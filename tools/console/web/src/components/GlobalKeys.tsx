@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useKeys } from '../api/hooks';
 import { useRunner } from '../jobs/JobRunner';
 import { FLAT, NAV, activeIndex, appPath } from '../nav';
+import { closeLauncher, shellOwnsKey } from './FleetShell';
 import { handlerFor } from './keyscope';
 
 /** Anything else that wants the key sheet (the sidebar's keys button). */
@@ -53,14 +54,17 @@ export function GlobalKeys() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        // The palette takes over from the shell's launcher rather than opening under it.
+        closeLauncher();
         spotlight.toggle();
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       const typing = Boolean(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)));
-      // A dialog, drawer or the palette owns the keyboard while it is open.
-      if (document.querySelector('[role="dialog"]')) return;
+      // A dialog, drawer or the palette owns the keyboard while it is open — Mantine's, and the fleet
+      // shell's launcher and navigation drawer, which may already have closed on this very key.
+      if (shellOwnsKey(e) || document.querySelector('[role="dialog"]')) return;
       // An open menu or list owns its own arrows and Escape.
       if (t?.closest('[role="menu"],[role="listbox"]')) return;
       // The terminal page hands every key to the TUI.

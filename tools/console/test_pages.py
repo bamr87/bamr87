@@ -233,7 +233,9 @@ def test_the_shell_keeps_its_keyboard_and_failure_contract():
     """What a reader without a mouse, or a page that breaks, depends on. The
     scenarios drive these in a browser; this holds them where no browser runs."""
     shell = (WEB / "components" / "Shell.tsx").read_text()
-    assert "Skip to content" in shell and 'id="main"' in shell, "the skip link or its target is gone"
+    frame = (WEB / "components" / "FleetShell.tsx").read_text()
+    assert "Skip to main content" in frame and 'href="#main-content"' in frame and 'id="main-content"' in frame, \
+        "the skip link or its target is gone"
     assert shell.count("<ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary>") == 2, \
         "both shell layouts must contain a page that throws"
     # the docked assistant has a boundary of its own: a dock that throws must not take the page with it

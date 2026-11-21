@@ -3,10 +3,12 @@
    dotted paper, an icon column, floating windows, a taskbar with a bashOS
    button. Every colour is an --os-* role from /theme.css
    (tools/fleetcore/theme.py OS_TOKENS); what is inside a window keeps the
-   console's own roles. */
+   console's own roles. It fills the page under the fleet shell's header
+   (components/FleetShell.module.css), which carries the colour-mode switch
+   and the launcher. */
 .os {
   position: fixed;
-  inset: 0;
+  inset: var(--fleet-shell-header-height, 0) 0 0;
   display: flex;
   flex-direction: column;
   background: var(--os-paper);

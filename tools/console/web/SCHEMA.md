@@ -17,10 +17,10 @@ coverage: listed
 | `.npmrc` | file | `package-lock=false` — npm never writes a lockfile here | required |
 | `.gitignore` | file | Ignores `node_modules/`, the two build outputs (`dist/`, `dist-pages/`) and `*.tsbuildinfo` | required |
 | `tsconfig.json` | file | Strict TypeScript, type-check only (Vite bundles) | required |
-| `vite.config.ts` | file | Build to `dist/` (or `CONSOLE_OUT`) under `CONSOLE_BASE`; the public build's CSP `<meta>`; the dev server's proxy to a running console (HTTP + the `/api/tui` WebSocket) | required |
-| `index.html` | file | The entry document — links `/theme.css` (fleetcore's palette) and the bundle | required |
-| `public/` | dir | Files copied verbatim into the build (`favicon.svg`; `headshot-448.jpg`, the avatar `_data/profile.yml` names, a 448 px copy of the full-size `headshot.jpg` kept beside it; `social-preview.png`, its 1280x640 `site.image` link card, also the repo's GitHub social preview; `readme-hero.jpg`, the profile README's hero screenshot) | terminal |
-| `src/` | dir | The app: `main.tsx`, `nav.ts`, `theme.ts`, `styles.css`, and `api/`, `lib/`, `components/`, `jobs/`, `github/`, `pages/`, `assist/` (see README) | terminal |
+| `vite.config.ts` | file | Build to `dist/` (or `CONSOLE_OUT`) under `CONSOLE_BASE`; the public build's CSP `<meta>`; the fleet shell's pre-paint snippet written beside the page byte for byte; the dev server's proxy to a running console (HTTP + the `/api/tui` WebSocket) | required |
+| `index.html` | file | The entry document — selects the tokens' `bashos` skin on `<html>`, runs `color-mode-migrate.js` and the fleet shell's pre-paint snippet (`fleet-shell-mode.js`, written by `vite.config.ts`) as files before the first paint, links `/theme.css` (fleetcore's palette) and the bundle | required |
+| `public/` | dir | Files copied verbatim into the build (`favicon.svg`; `headshot-448.jpg`, the avatar `_data/profile.yml` names, a 448 px copy of the full-size `headshot.jpg` kept beside it; `social-preview.png`, its 1280x640 `site.image` link card, also the repo's GitHub social preview; `readme-hero.jpg`, the profile README's hero screenshot; `color-mode-migrate.js`, which carries a colour mode stored under the console's old key `console_theme` over to the shell's `theme`) | terminal |
+| `src/` | dir | The app: `main.tsx`, `nav.ts`, `theme.ts`, `styles.css`, and `api/`, `lib/`, `components/`, `jobs/`, `github/`, `pages/`, `assist/`, `vendor/` (byte-identical copies under a checksum test: `bashos/`, `fleet-shell/`; see README) | terminal |
 | `dist/` | generated | Vite's build output — what the console serves; gitignored, rebuilt by `../run.sh` | generated |
 | `dist-pages/` | generated | The public site built locally by `../build-pages.sh` (page + snapshot); gitignored — CI builds into `_site/` | generated |
 | `node_modules/` | generated | Installed dependencies | generated |
@@ -36,4 +36,4 @@ coverage: listed
 
 ## Forbidden
 
-- No confirming question outside a Mantine modal: the page bridge keeps every modal out of an assistant session's reach, and `../test_console.py` fails a file that sends `confirm: true` without one. No lockfile, no pinned versions. No hex colour for a role fleetcore already defines; use the `var(--…)` roles from `/theme.css`. No inline `<script>` in `index.html` (the console's CSP is `script-src 'self'`). No credential value held in page state beyond the input that sends it.
+- No confirming question outside a Mantine modal: the page bridge keeps every modal out of an assistant session's reach, and `../test_console.py` fails a file that sends `confirm: true` without one. No lockfile, no pinned versions. No hex colour for a role fleetcore already defines; use the `var(--…)` roles from `/theme.css`. No inline `<script>` in `index.html` (the console's CSP is `script-src 'self'`). No edit to `src/vendor/` (change it upstream, then re-vendor). No credential value held in page state beyond the input that sends it.

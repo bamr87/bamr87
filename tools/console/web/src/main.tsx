@@ -1,12 +1,16 @@
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 import '@mantine/spotlight/styles.css';
+// The fleet app shell (vendor/fleet-shell/, bamr87.github.io's own copy): the zer0 tokens it is drawn
+// with, then its stylesheet. index.html selects the tokens' bashos skin, the console's palette.
+import './vendor/fleet-shell/zer0-tokens.css';
+import './vendor/fleet-shell/fleet-shell.css';
 import './styles.css';
 
 import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import { MantineProvider, localStorageColorSchemeManager } from '@mantine/core';
+import { MantineProvider } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,9 +21,9 @@ import { LEGACY_ROUTES } from './lib/legacy';
 import { PROFILE_PAGES } from './nav';
 import { resolver, theme } from './theme';
 import { Shell } from './components/Shell';
+import { shellColorSchemeManager } from './components/FleetShell';
 import { GlobalKeys } from './components/GlobalKeys';
 import { CommandCenter } from './components/CommandCenter';
-import { ErrorBoundary } from './components/ErrorBoundary';
 import { TokenGate } from './components/TokenGate';
 import { JobRunner } from './jobs/JobRunner';
 
@@ -73,7 +77,8 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: (failures, error) => failures < 1 && !(error instanceof ApiError && error.status >= 400 && error.status < 500), refetchOnWindowFocus: true } },
 });
 
-const colorSchemeManager = localStorageColorSchemeManager({ key: 'console_theme' });
+// One colour mode: the shell's. Mantine follows it (components/FleetShell.tsx) and stores nothing itself.
+const colorSchemeManager = shellColorSchemeManager();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -87,10 +92,10 @@ createRoot(document.getElementById('root')!).render(
               <GlobalKeys />
               <CommandCenter />
               <Routes>
-                {/* The OS shell is its own chrome: the desktop, not a page inside the console's frame. */}
-                <Route path="desktop" element={<ErrorBoundary resetKey="desktop"><Desktop /></ErrorBoundary>} />
                 <Route element={<Shell />}>
                   <Route index element={<Home />} />
+                  {/* The OS shell fills the page under the fleet shell's header: its own dock, windows and taskbar. */}
+                  <Route path="desktop" element={<Desktop />} />
                   {PROFILE_PAGES.map((slug) => <Route key={slug} path={slug} element={<ProfilePage key={slug} slug={slug} />} />)}
                   <Route path="portfolio" element={<Portfolio />} />
                   <Route path="blog" element={<Blog />} />

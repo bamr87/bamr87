@@ -320,7 +320,7 @@ function walk(el: Element, depth: number, out: Out): void {
 function overlays(): { el: Element; label: string; modal: boolean }[] {
   const out: { el: Element; label: string; modal: boolean }[] = [];
   document.querySelectorAll('[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]').forEach((el) => {
-    if (el.closest(DOCK) || el.closest('#main') || hidden(el)) return;
+    if (el.closest(DOCK) || el.closest('#main-content') || hidden(el)) return;
     if (out.some((o) => o.el.contains(el))) return;
     const modal = Boolean(el.closest(MODAL));
     const title = clean(el.getAttribute('aria-label')) || clean(document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent) || '';
@@ -361,7 +361,7 @@ function snapshot(env: Env, max: number): object {
     emit(out, 0, `== ${o.label}${o.modal ? " — nothing in it can be clicked or typed for the person; Escape closes it" : ''} ==`);
     walk(o.el, 1, out);
   });
-  const main = document.querySelector('#main');
+  const main = document.querySelector('#main-content');
   if (main) {
     emit(out, 0, blocking.length ? '== the page behind the dialog ==' : '== the page ==');
     walk(main, 1, out);

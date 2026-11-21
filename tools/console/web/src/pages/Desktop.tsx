@@ -44,7 +44,6 @@ import {
 import { BASENAME, EMBEDDED, OPEN_EVENT, hasConsole } from '../api/backend';
 import { useApps } from '../api/hooks';
 import type { AppsDoc, FleetApp, FleetRepo } from '../api/types';
-import { ThemeToggle } from '../components/Shell';
 import { Load, Status } from '../components/ui';
 import { to } from '../lib/links';
 import { FLAT, NAV, activeIndex } from '../nav';
@@ -60,7 +59,10 @@ import c from './Desktop.module.css';
 const SCENES = ['welcome', 'fleet', 'app', 'repo', 'page'];
 const LAYOUT_PARAM = 'windows';
 const TAB_KEY = 'bashos_desktop_layout';
-// The menu bar and taskbar heights in Desktop.module.css, for counting dock rows.
+// The menu bar and taskbar heights in Desktop.module.css, and the fleet shell's
+// header above the desktop (--fleet-shell-header-height in
+// components/FleetShell.module.css), for counting dock rows.
+const SHELL_HEADER_PX = 56;
 const MENUBAR_PX = 44;
 const TASKBAR_PX = 48;
 const DOCK_ROW_PX = 82; // an icon row (80) and its gap
@@ -454,7 +456,7 @@ function DesktopShell({ doc }: { doc: AppsDoc }) {
   const framed = useMemo(() => doc.apps.filter((a) => a.embed === 'frame'), [doc]);
   // The dock: as many icon rows as fit between the menu bar and the taskbar,
   // and the columns that takes (the apps, plus Fleet and Console).
-  const rows = Math.max(1, Math.floor(((viewport.height || window.innerHeight) - MENUBAR_PX - TASKBAR_PX - 24) / DOCK_ROW_PX));
+  const rows = Math.max(1, Math.floor(((viewport.height || window.innerHeight) - SHELL_HEADER_PX - MENUBAR_PX - TASKBAR_PX - 24) / DOCK_ROW_PX));
   const dock = { '--rows': rows, '--cols': Math.ceil((framed.length + 2) / rows) } as CSSProperties;
 
   // A layout remembers where a console page is now, not where its window was opened.
@@ -638,7 +640,6 @@ function DesktopShell({ doc }: { doc: AppsDoc }) {
         <div className={c.menuRight}>
           <span className={`${c.pill} ${c.mode}`}>{hasConsole() ? 'console connected' : 'public snapshot'}</span>
           <Link className={c.pill} to={to.overview()}>classic console</Link>
-          <ThemeToggle />
         </div>
       </header>
 

@@ -1,14 +1,16 @@
-// The frame every page renders in: a header that says where you are working
-// (branch, tree state, credentials, running jobs) and a sidebar grouped by
-// what you are doing. Each header chip is a link to the page that fixes it.
+// The frame every page renders in: the fleet app shell (FleetShell, the
+// showcase's own <fleet-shell>) with the console in its regions — a header
+// that says where you are working (branch, tree state, credentials, running
+// jobs) beside the shell's launcher and colour-mode switch, and a sidebar
+// grouped by what you are doing. Each header chip is a link to the page that
+// fixes it.
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import {
-  ActionIcon, Anchor, AppShell, Badge, Box, Burger, Button, Group, Indicator, Kbd, ScrollArea, Text, Tooltip, UnstyledButton, VisuallyHidden, useComputedColorScheme, useMantineColorScheme,
+  ActionIcon, Anchor, Badge, Box, Button, Group, Indicator, Kbd, Text, Tooltip, UnstyledButton, VisuallyHidden,
 } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
 import { spotlight } from '@mantine/spotlight';
 import {
-  IconApi, IconBox, IconBrandGithub, IconCamera, IconGitBranch, IconKey, IconMoonStars, IconPlugConnected, IconRefresh, IconSearch, IconSparkles, IconSun,
+  IconApi, IconBox, IconBrandGithub, IconCamera, IconGitBranch, IconKey, IconPlugConnected, IconRefresh, IconSearch, IconSparkles,
 } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -22,13 +24,14 @@ import { rememberPage } from '../lib/prefs';
 import { activeIndex, FLAT } from '../nav';
 import { to } from '../lib/links';
 import { LAYOUT } from '../theme';
+import { VERSION as SHELL_VERSION } from '../vendor/fleet-shell/fleet-shell.js';
 import { ErrorBoundary } from './ErrorBoundary';
+import { FleetShell } from './FleetShell';
 import { KEYS_EVENT } from './GlobalKeys';
 import { PageTitleContext, type PageTitle } from './pageTitle';
 import { ShellNav } from './ShellNav';
 import { Banner } from './ui';
 import u from '../styles/utils.module.css';
-import navClasses from './ShellNav.module.css';
 
 /** A header chip: a fact about where you are working, linking to the page that acts on it. */
 function Chip({ children, tone, href, title }: { children: ReactNode; tone?: 'good' | 'crit'; href?: string; title: string }) {
@@ -127,20 +130,17 @@ function JobsIndicator() {
   );
 }
 
-export function ThemeToggle() {
-  const { setColorScheme } = useMantineColorScheme();
-  const computed = useComputedColorScheme('dark');
-  // /theme.css (fleetcore) keys its dark roles on data-theme; Mantine keys its
-  // own on data-mantine-color-scheme. Keep the two attributes in step.
-  useEffect(() => {
-    document.documentElement.dataset.theme = computed;
-  }, [computed]);
+/** The shell's footer: what this page is and what it is built on. */
+function ShellFooter() {
   return (
-    <Tooltip label="Toggle light / dark">
-      <ActionIcon variant="default" size="lg" onClick={() => setColorScheme(computed === 'dark' ? 'light' : 'dark')} aria-label="Toggle theme">
-        {computed === 'dark' ? <IconSun size={18} /> : <IconMoonStars size={18} />}
-      </ActionIcon>
-    </Tooltip>
+    <Group justify="space-between" gap="xs" wrap="wrap">
+      <Text size="sm">
+        Harness Console · {hasConsole() ? 'connected to a console' : 'the public snapshot'} · on the{' '}
+        <Anchor href="https://github.com/bamr87/bamr87.github.io" size="sm">fleet app shell</Anchor> v{SHELL_VERSION} and the{' '}
+        <Anchor href="https://github.com/bamr87/zer0-mistakes" size="sm">zer0 design tokens</Anchor>
+      </Text>
+      <Anchor href="https://github.com/bamr87/bamr87" size="sm">Source</Anchor>
+    </Group>
   );
 }
 
@@ -151,7 +151,6 @@ const LEGACY: Record<string, string> = {
 };
 
 export function Shell() {
-  const [opened, { toggle, close }] = useDisclosure();
   const { pathname, hash, search } = useLocation();
   const navigate = useNavigate();
   useEffect(() => {
@@ -168,15 +167,17 @@ export function Shell() {
   const site = useSite();
   const brand = site.data?.profile.site?.title ?? 'Harness Console';
   const active = activeIndex(pathname);
-  useEffect(close, [pathname, close]);
   const [named, setNamed] = useState<PageTitle | null>(null);
   // The page's own name once it has said it; the sidebar's until then.
   const item = FLAT[active];
   const pageTitle = named?.path === pathname ? named.title : item?.label;
   const atHome = pathname === '/';
+  // The bashOS desktop fills the page below the header: its start menu and dock are its way around, and it names its own tab.
+  const desktop = pathname.replace(/\/+$/, '') === to.desktop(); // Pages serves /desktop/
   useEffect(() => {
+    if (desktop) return;
     document.title = pageTitle && !atHome ? `${pageTitle} · ${brand}` : `${brand}${site.data?.profile.name ? ` — ${site.data.profile.name}` : ''}`;
-  }, [pageTitle, atHome, brand, site.data]);
+  }, [pageTitle, atHome, desktop, brand, site.data]);
   useEffect(() => {
     if (item && pageTitle && !atHome && !EMBEDDED) rememberPage({ path: pathname, label: pageTitle });
   }, [item, pageTitle, atHome, pathname]);
@@ -207,41 +208,36 @@ export function Shell() {
   // second one inside it.
   if (EMBEDDED) {
     return (
-      <Box p="md" mih="100dvh" bg="var(--page)">
+      <Box component="main" id="main-content" p="md" mih="100dvh" bg="var(--page)">
         <ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary>
       </Box>
     );
   }
 
+  const page = <ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary>;
   return (
     <PageTitleContext.Provider value={setNamed}>
-    <a href="#main" className={navClasses.skip} onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to content</a>
     <VisuallyHidden aria-live="polite" aria-atomic>{pageTitle}</VisuallyHidden>
-    <AppShell
-      header={{ height: LAYOUT.headerHeight }} navbar={{ width: LAYOUT.navbarWidth, breakpoint: 'sm', collapsed: { mobile: !opened } }}
-      aside={{ width: LAYOUT.assistWidth, breakpoint: 'md', collapsed: { desktop: !assist.open, mobile: !assist.open } }} padding="lg"
-    >
-      <AppShell.Header px="md">
-        <Group h="100%" justify="space-between" wrap="nowrap" gap="sm">
-          <Group gap="sm" wrap="nowrap">
-            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Menu" aria-expanded={opened} aria-controls="console-nav" />
-            <UnstyledButton component={Link} to="/">
-              <Group gap={8} wrap="nowrap">
-                <img src={asset('favicon.svg')} width={24} height={24} alt="" />
-                <Text fw={650} fz={16} className={u.nowrap}>{brand}</Text>
-                <Text size="xs" c="dimmed" visibleFrom="lg" className={u.nowrap}>Harness Console</Text>
-              </Group>
-            </UnstyledButton>
-            <Box visibleFrom="md" className={u.clip}><HeaderStatus /></Box>
-          </Group>
-          <Group gap={8} wrap="nowrap">
-            <Button variant="default" size="sm" fw={400} c="dimmed" visibleFrom="xs"
-              leftSection={<IconSearch size={15} />} rightSection={<Kbd size="xs">:</Kbd>} onClick={() => spotlight.open()}>
-              Search or run…
-            </Button>
-            <ActionIcon variant="default" size="lg" hiddenFrom="xs" onClick={() => spotlight.open()} aria-label="Search"><IconSearch size={18} /></ActionIcon>
-            <JobsIndicator />
-            {hasConsole() ? (
+    <FleetShell
+      layout={desktop ? 'desktop' : 'page'} mainRef={main} assistOpen={assist.open}
+      brand={(
+        <>
+          <img src={asset('favicon.svg')} width={28} height={28} alt="" />
+          <span className="fleet-shell__brand-text">{brand}</span>
+          <Text span size="xs" c="dimmed" fw={400} visibleFrom="lg" className={u.nowrap}>Harness Console</Text>
+        </>
+      )}
+      tools={(
+        <>
+          <Box visibleFrom="xl" className={u.clip}><HeaderStatus /></Box>
+          <Button variant="default" size="sm" fw={400} c="dimmed" visibleFrom="md"
+            leftSection={<IconSearch size={15} />} rightSection={<Kbd size="xs">:</Kbd>} onClick={() => spotlight.open()}>
+            Search or run…
+          </Button>
+          <ActionIcon variant="default" size="lg" hiddenFrom="md" onClick={() => spotlight.open()} aria-label="Search"><IconSearch size={18} /></ActionIcon>
+          <Box visibleFrom="xs"><JobsIndicator /></Box>
+          {hasConsole() ? (
+            <Box visibleFrom="xs">
               <Tooltip label={assist.open ? 'Close the assistant' : 'Assistant: ask about this page, or have it shown to you'}>
                 <Indicator disabled={!assist.approvals.length} color="yellow" size={10} processing>
                   <ActionIcon
@@ -252,45 +248,42 @@ export function Shell() {
                   </ActionIcon>
                 </Indicator>
               </Tooltip>
-            ) : null}
-            <Tooltip label="Re-read every document (r)">
-              <ActionIcon variant="default" size="lg" visibleFrom="xs" onClick={refresh} aria-label="Refresh"><IconRefresh size={18} /></ActionIcon>
+            </Box>
+          ) : null}
+          <Tooltip label="Re-read every document (r)">
+            <ActionIcon variant="default" size="lg" visibleFrom="md" onClick={refresh} aria-label="Refresh"><IconRefresh size={18} /></ActionIcon>
+          </Tooltip>
+          {hasConsole() ? (
+            <Tooltip label="API docs (/docs)">
+              <ActionIcon component="a" href={`${consoleOrigin()}/docs`} target="_blank" rel="noopener" variant="default" size="lg" visibleFrom="lg" aria-label="API docs"><IconApi size={18} /></ActionIcon>
             </Tooltip>
-            <ThemeToggle />
-            {hasConsole() ? (
-              <Tooltip label="API docs (/docs)">
-                <ActionIcon component="a" href={`${consoleOrigin()}/docs`} target="_blank" rel="noopener" variant="default" size="lg" visibleFrom="sm" aria-label="API docs"><IconApi size={18} /></ActionIcon>
-              </Tooltip>
-            ) : null}
-          </Group>
-        </Group>
-      </AppShell.Header>
-      <AppShell.Navbar p="xs" id="console-nav" aria-label="Console">
-        <AppShell.Section grow component={ScrollArea}>
-          <ShellNav active={active} />
-        </AppShell.Section>
-        <AppShell.Section>
-          <Box hiddenFrom="md" px={8} pt={6}><HeaderStatus stacked /></Box>
+          ) : null}
+        </>
+      )}
+      nav={<ShellNav active={active} />}
+      navFoot={(
+        <Box>
+          <Box hiddenFrom="xl" px={8} pt={6}><HeaderStatus stacked /></Box>
           <Group gap={6} px={8} py={6} wrap="wrap">
             <UnstyledButton onClick={() => window.dispatchEvent(new Event(KEYS_EVENT))} aria-label="Show the keyboard keys">
               <Badge variant="default" size="sm" leftSection={<Kbd size="xs">?</Kbd>} className={u.pointer}>keys</Badge>
             </UnstyledButton>
             <Text size="xs" c="dimmed">keys v1 · same as <Anchor component={Link} to={to.terminal()} size="xs">the TUI</Anchor></Text>
           </Group>
-        </AppShell.Section>
-      </AppShell.Navbar>
-      <AppShell.Main ref={main} id="main" tabIndex={-1}>
+        </Box>
+      )}
+      /* Beside the page, not over it: the person keeps reading and using the page while the assistant
+         works on it. Mounted only while open, so a closed dock holds no session and no poll. */
+      aside={assist.open ? <ErrorBoundary resetKey="assist"><AssistDock /></ErrorBoundary> : null}
+      footer={<ShellFooter />}
+    >
+      {desktop ? page : (
         <Box maw={LAYOUT.contentMaxWidth} mx="auto">
           <ConnectionLost />
-          <ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary>
+          {page}
         </Box>
-      </AppShell.Main>
-      {/* Beside the page, not over it: the person keeps reading and using the page while the assistant
-          works on it. Mounted only while open, so a closed dock holds no session and no poll. */}
-      <AppShell.Aside id="console-assist">
-        {assist.open ? <ErrorBoundary resetKey="assist"><AssistDock /></ErrorBoundary> : null}
-      </AppShell.Aside>
-    </AppShell>
+      )}
+    </FleetShell>
     </PageTitleContext.Provider>
   );
 }

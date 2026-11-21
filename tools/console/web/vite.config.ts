@@ -9,6 +9,8 @@
 // a console's API. Pages cannot send headers, so that build carries its
 // Content-Security-Policy as a <meta>: no inline script, and network access
 // only to itself, api.github.com and a console on this machine.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -39,9 +41,32 @@ function pagesPolicy(): Plugin {
   };
 }
 
+// The fleet app shell's pre-paint snippet (src/vendor/fleet-shell/, vendored
+// byte for byte) sets the colour mode on <html> before the first paint, so it
+// is a classic script at the top of <head>, and a file, because the console
+// allows no inline script. The build writes it beside the page unchanged; the
+// dev server answers the same address with the same bytes.
+const MODE_SCRIPT = fileURLToPath(new URL('./src/vendor/fleet-shell/fleet-shell-mode.js', import.meta.url));
+
+function fleetShellMode(): Plugin {
+  return {
+    name: 'fleet-shell-mode',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url?.split('?')[0] !== `${server.config.base}fleet-shell-mode.js`) return next();
+        res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+        res.end(readFileSync(MODE_SCRIPT));
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'fleet-shell-mode.js', source: readFileSync(MODE_SCRIPT) });
+    },
+  };
+}
+
 export default defineConfig({
   base: process.env.CONSOLE_BASE ?? '/',
-  plugins: [react(), pagesPolicy()],
+  plugins: [react(), pagesPolicy(), fleetShellMode()],
   build: { outDir: process.env.CONSOLE_OUT ?? 'dist', emptyOutDir: true, chunkSizeWarningLimit: 1500, sourcemap: false },
   server: {
     port: 5173,

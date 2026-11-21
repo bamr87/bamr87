@@ -1,0 +1,138 @@
+/* How the console lays out the fleet app shell's regions (FleetShell.tsx).
+   The shell's own stylesheet (../vendor/fleet-shell/fleet-shell.css) draws
+   every region; this file only places them for a console: its navigation is a
+   long folding list, so from 48rem it is a rail beside the page rather than a
+   row in the header, and below 48rem it is the shell's own drawer, unchanged.
+   The assistant docks at the side. Every colour is a token. */
+
+.root {
+  /* The shell's documented layout properties (shell/README.md). */
+  --fleet-shell-header-height: 3.5rem;
+  --fleet-shell-max-width: none;
+  /* The console's two side columns: theme.ts LAYOUT.navbarWidth and assistWidth. */
+  --console-rail: 14.75rem;
+  --console-assist: 25rem;
+  /* The console's overlays are Mantine's (modal 200, popover 300, notifications 400): the header sits
+     under them, where Mantine's own app-shell header sat (100), not at the token scale's 1030. */
+  --zer0-layer-header: 100;
+}
+
+/* ---- the navigation: rail and drawer ---------------------------------- */
+
+/* A column in both forms: the folding list scrolls, its foot (where you are working, the keys) stays. */
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: rem(4px);
+}
+
+.tree {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.foot {
+  flex: none;
+}
+
+/* The shell styles its navigation's links for a short row in a header; these are a list. */
+.root .nav :global(a.mantine-NavLink-root) {
+  display: flex;
+  white-space: normal;
+}
+.root .nav :global(a.mantine-NavLink-root[aria-current='page']) {
+  box-shadow: inset 0.1875rem 0 0 var(--zer0-color-primary);
+}
+
+/* The foot keeps Mantine's own badges and links: the shell's link rule is for the list above it. */
+.root .foot :global(a) {
+  min-height: 0;
+  font-weight: inherit;
+}
+.root .foot :global(a.mantine-Badge-root) {
+  display: inline-grid;
+  padding-inline: var(--badge-padding-x);
+  border-radius: var(--badge-radius);
+}
+.root .foot :global(a.mantine-Anchor-root) {
+  display: inline;
+  padding-inline: 0;
+  color: var(--mantine-color-anchor);
+}
+
+@media (min-width: 48rem) {
+  /* One row: the rail and the assistant start where the header ends. */
+  .root :global(.fleet-shell__header) {
+    flex-wrap: nowrap;
+  }
+
+  .root[data-layout='page'] .nav {
+    position: fixed;
+    inset-block: var(--fleet-shell-header-height) 0;
+    inset-inline-start: 0;
+    width: var(--console-rail);
+    padding: var(--zer0-space-2);
+    overflow: hidden;
+    border-inline-end: 1px solid var(--zer0-color-border);
+    background: var(--zer0-color-bg-elevated);
+  }
+
+  .root[data-layout='page'] .nav :global(a.mantine-NavLink-root) {
+    min-height: 0;
+  }
+
+  .root[data-layout='page'] :global(.fleet-shell__body) {
+    padding-inline-start: var(--console-rail);
+  }
+
+  .root[data-layout='page'] :global(.fleet-shell__footer) {
+    margin-inline-start: var(--console-rail);
+  }
+
+  /* The Desktop's own start menu and dock are its way around; the drawer serves a phone. */
+  .root[data-layout='desktop'] .nav {
+    display: none;
+  }
+}
+
+/* The tools keep their width; the brand gives way first. */
+.root .tools {
+  flex: none;
+}
+
+/* ---- the page ---------------------------------------------------------- */
+
+.main {
+  padding: var(--mantine-spacing-lg);
+}
+
+.root[data-layout='desktop'] .main {
+  padding: 0;
+}
+
+/* ---- the docked assistant ---------------------------------------------- */
+
+/* Beside the page, not over it, from 62rem; the page's width below that. */
+.assist {
+  position: fixed;
+  inset-block: var(--fleet-shell-header-height) 0;
+  inset-inline-end: 0;
+  z-index: calc(var(--zer0-layer-header) - 1);
+  width: 100%;
+  border-inline-start: 1px solid var(--zer0-color-border);
+  background: var(--zer0-color-bg-elevated);
+}
+
+.assist[hidden] {
+  display: none;
+}
+
+@media (min-width: 62rem) {
+  .assist {
+    width: var(--console-assist);
+  }
+
+  .root[data-assist='open'] .main {
+    padding-inline-end: calc(var(--console-assist) + var(--mantine-spacing-lg));
+  }
+}
