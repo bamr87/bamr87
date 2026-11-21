@@ -1,0 +1,398 @@
+{
+  "id": "console-fleet-shell",
+  "title": "The console wears the fleet app shell: one header, one launcher, one colour-mode switch",
+  "features": [
+    "HUB-089"
+  ],
+  "path": "verify/scenarios/console-fleet-shell.yml",
+  "started": "2026-11-21T02:12:57.229Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/projects",
+          "ok": true,
+          "ms": 711
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "fleet-shell[data-enhanced]"
+          },
+          "ok": true,
+          "ms": 38
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "a[data-row-link]"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "contract",
+            "script": "(() => { const el = document.querySelector('fleet-shell'); const gaps = el.audit(); if (gaps.length) throw new Error(gaps.join('; ')); const mains = document.querySelectorAll('main'); if (mains.length !== 1 || mains[0].id !== 'main-content') throw new Error('not one main#main-content'); if (document.querySelectorAll('.fleet-shell__mode-set').length !== 1) throw new Error('not one colour-mode switch'); return 'audit clean'; })()"
+          },
+          "ok": true,
+          "value": "audit clean",
+          "ms": 2
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "one_mode",
+            "script": "(() => { const r = document.documentElement; const shell = r.dataset.bsTheme; const mantine = r.getAttribute('data-mantine-color-scheme'); if (shell !== mantine) throw new Error(`shell ${shell}, Mantine ${mantine}`); return `${r.dataset.theme} → ${shell}`; })()"
+          },
+          "ok": true,
+          "value": "auto → light",
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "projects",
+          "ok": true,
+          "file": "test/evidence/console-fleet-shell/desktop-projects.png",
+          "ms": 36
+        },
+        {
+          "step": "click",
+          "arg": ".fleet-shell__launcher",
+          "ok": true,
+          "ms": 72
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": ".fleet-shell__app"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "launcher",
+            "script": "(() => { const n = document.querySelectorAll('.fleet-shell__app').length; if (n < 5) throw new Error(`${n} apps listed`); return document.querySelector('.fleet-shell__launcher-status').textContent; })()"
+          },
+          "ok": true,
+          "value": "23 apps and sites",
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "launcher",
+          "ok": true,
+          "file": "test/evidence/console-fleet-shell/desktop-launcher.png",
+          "ms": 38
+        },
+        {
+          "step": "press",
+          "arg": "Escape",
+          "ok": true,
+          "ms": 6
+        },
+        {
+          "step": "click",
+          "arg": ".fleet-shell__mode-option:has(input[value='dark'])",
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "dark",
+            "script": "(() => { const r = document.documentElement; const got = [r.dataset.theme, r.dataset.bsTheme, r.getAttribute('data-mantine-color-scheme'), localStorage.getItem('theme')]; if (got.some((v) => v !== 'dark')) throw new Error(got.join(' ')); return got.join(' '); })()"
+          },
+          "ok": true,
+          "value": "dark dark dark dark",
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "projects-dark",
+          "ok": true,
+          "file": "test/evidence/console-fleet-shell/desktop-projects-dark.png",
+          "ms": 39
+        },
+        {
+          "step": "goto",
+          "arg": "/desktop",
+          "ok": true,
+          "ms": 543
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "nav[aria-label='Apps']"
+          },
+          "ok": true,
+          "ms": 23
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "title": "Desktop · bashOS"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "desktop-dark",
+          "ok": true,
+          "file": "test/evidence/console-fleet-shell/desktop-desktop-dark.png",
+          "ms": 37
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-fleet-shell/desktop-projects.png",
+        "test/evidence/console-fleet-shell/desktop-launcher.png",
+        "test/evidence/console-fleet-shell/desktop-projects-dark.png",
+        "test/evidence/console-fleet-shell/desktop-desktop-dark.png"
+      ],
+      "evals": {
+        "contract": "audit clean",
+        "one_mode": "auto → light",
+        "launcher": "23 apps and sites",
+        "dark": "dark dark dark dark"
+      },
+      "final_url": "http://127.0.0.1:4072/desktop/"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/projects",
+          "ok": true,
+          "ms": 622
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "fleet-shell[data-enhanced]"
+          },
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "a[data-row-link]"
+          },
+          "ok": true,
+          "ms": 3
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "contract",
+            "script": "(() => { const el = document.querySelector('fleet-shell'); const gaps = el.audit(); if (gaps.length) throw new Error(gaps.join('; ')); const mains = document.querySelectorAll('main'); if (mains.length !== 1 || mains[0].id !== 'main-content') throw new Error('not one main#main-content'); if (document.querySelectorAll('.fleet-shell__mode-set').length !== 1) throw new Error('not one colour-mode switch'); return 'audit clean'; })()"
+          },
+          "ok": true,
+          "value": "audit clean",
+          "ms": 2
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "one_mode",
+            "script": "(() => { const r = document.documentElement; const shell = r.dataset.bsTheme; const mantine = r.getAttribute('data-mantine-color-scheme'); if (shell !== mantine) throw new Error(`shell ${shell}, Mantine ${mantine}`); return `${r.dataset.theme} → ${shell}`; })()"
+          },
+          "ok": true,
+          "value": "auto → light",
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "projects",
+          "ok": true,
+          "file": "test/evidence/console-fleet-shell/mobile-projects.png",
+          "ms": 33
+        },
+        {
+          "step": "click",
+          "arg": ".fleet-shell__launcher",
+          "ok": true,
+          "ms": 50
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": ".fleet-shell__app"
+          },
+          "ok": true,
+          "ms": 38
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "launcher",
+            "script": "(() => { const n = document.querySelectorAll('.fleet-shell__app').length; if (n < 5) throw new Error(`${n} apps listed`); return document.querySelector('.fleet-shell__launcher-status').textContent; })()"
+          },
+          "ok": true,
+          "value": "23 apps and sites",
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "launcher",
+          "ok": true,
+          "file": "test/evidence/console-fleet-shell/mobile-launcher.png",
+          "ms": 28
+        },
+        {
+          "step": "press",
+          "arg": "Escape",
+          "ok": true,
+          "ms": 7
+        },
+        {
+          "step": "click",
+          "arg": ".fleet-shell__mode-option:has(input[value='dark'])",
+          "ok": true,
+          "ms": 37
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "dark",
+            "script": "(() => { const r = document.documentElement; const got = [r.dataset.theme, r.dataset.bsTheme, r.getAttribute('data-mantine-color-scheme'), localStorage.getItem('theme')]; if (got.some((v) => v !== 'dark')) throw new Error(got.join(' ')); return got.join(' '); })()"
+          },
+          "ok": true,
+          "value": "dark dark dark dark",
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "projects-dark",
+          "ok": true,
+          "file": "test/evidence/console-fleet-shell/mobile-projects-dark.png",
+          "ms": 27
+        },
+        {
+          "step": "goto",
+          "arg": "/desktop",
+          "ok": true,
+          "ms": 543
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "nav[aria-label='Apps']"
+          },
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "title": "Desktop · bashOS"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "desktop-dark",
+          "ok": true,
+          "file": "test/evidence/console-fleet-shell/mobile-desktop-dark.png",
+          "ms": 48
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-fleet-shell/mobile-projects.png",
+        "test/evidence/console-fleet-shell/mobile-launcher.png",
+        "test/evidence/console-fleet-shell/mobile-projects-dark.png",
+        "test/evidence/console-fleet-shell/mobile-desktop-dark.png"
+      ],
+      "evals": {
+        "contract": "audit clean",
+        "one_mode": "auto → light",
+        "launcher": "23 apps and sites",
+        "dark": "dark dark dark dark"
+      },
+      "final_url": "http://127.0.0.1:4072/desktop/"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-11-21T02:13:00.502Z",
+  "base": "http://127.0.0.1:4072"
+}

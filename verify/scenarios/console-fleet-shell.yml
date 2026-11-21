@@ -1,0 +1,29 @@
+# The console's chrome is the fleet app shell: the showcase's own header, skip link, launcher and colour-mode switch, with the console's navigation, pages and Desktop inside it.
+id: console-fleet-shell
+feature: HUB-089
+title: "The console wears the fleet app shell: one header, one launcher, one colour-mode switch"
+description: "Every console page is rendered in <fleet-shell>, vendored byte for byte from bamr87.github.io. The shell's own audit finds nothing missing, the page has one <main id=\"main-content\">, and there is one colour-mode switch, the shell's, which Mantine follows. The Apps control opens the shell's launcher listing the fleet from the console's launcher document. Choosing dark sets the shell's attributes, Mantine's scheme and the one stored key together. The bashOS Desktop fills the page under the same header. Nothing scrolls sideways at either width."
+viewports: [desktop, mobile]
+ignore_console: ["Failed to load resource", "net::ERR_"]
+steps:
+  - goto: /projects
+  - expect: { status: 200 }
+  - wait: { selector: "fleet-shell[data-enhanced]" }
+  - wait: { selector: "a[data-row-link]" }
+  - eval: { name: contract, script: "(() => { const el = document.querySelector('fleet-shell'); const gaps = el.audit(); if (gaps.length) throw new Error(gaps.join('; ')); const mains = document.querySelectorAll('main'); if (mains.length !== 1 || mains[0].id !== 'main-content') throw new Error('not one main#main-content'); if (document.querySelectorAll('.fleet-shell__mode-set').length !== 1) throw new Error('not one colour-mode switch'); return 'audit clean'; })()" }
+  - eval: { name: one_mode, script: "(() => { const r = document.documentElement; const shell = r.dataset.bsTheme; const mantine = r.getAttribute('data-mantine-color-scheme'); if (shell !== mantine) throw new Error(`shell ${shell}, Mantine ${mantine}`); return `${r.dataset.theme} → ${shell}`; })()" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: projects
+  - click: ".fleet-shell__launcher"
+  - wait: { selector: ".fleet-shell__app" }
+  - eval: { name: launcher, script: "(() => { const n = document.querySelectorAll('.fleet-shell__app').length; if (n < 5) throw new Error(`${n} apps listed`); return document.querySelector('.fleet-shell__launcher-status').textContent; })()" }
+  - screenshot: launcher
+  - press: Escape
+  - click: ".fleet-shell__mode-option:has(input[value='dark'])"
+  - eval: { name: dark, script: "(() => { const r = document.documentElement; const got = [r.dataset.theme, r.dataset.bsTheme, r.getAttribute('data-mantine-color-scheme'), localStorage.getItem('theme')]; if (got.some((v) => v !== 'dark')) throw new Error(got.join(' ')); return got.join(' '); })()" }
+  - screenshot: projects-dark
+  - goto: /desktop
+  - wait: { selector: "nav[aria-label='Apps']" }
+  - expect: { title: "Desktop · bashOS" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: desktop-dark
