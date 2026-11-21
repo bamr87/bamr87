@@ -1,0 +1,10 @@
+{
+  "name": "fleet-shell",
+  "version": "0.1.0",
+  "files": {
+    "fleet-shell.css": "a33da4462847f37e34a4cff7cb3a8687353f8fd2519ddd29bfe97098c3c73b77",
+    "fleet-shell.js": "a49865673427d63bbe1596c89adcf2ee485674e8712a5782a15337e11e7b3d81",
+    "fleet-shell.d.ts": "415ca29a809e5df0e0a3b47ea60b3399df3a3c6f35a68f39de5cb2de16f94f4f",
+    "fleet-shell-mode.js": "0475ec40932946687e514f42e19b91d83dc89de9cd2dc7d7c196b6ad37a66c82"
+  }
+}

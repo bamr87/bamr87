@@ -1,0 +1,728 @@
+/*! fleet-shell v0.1.0 | fleet-shell.css | sha256:4f64afbf229d4cc46d7a4d24bf710a86b6a1b180747c4043e02080ec3003b844 | generated from shell/ in bamr87/bamr87.github.io: change the source, not this file */
+
+/*
+ * The fleet app shell: header, primary navigation, launcher, colour-mode
+ * switch, optional side columns, footer. It styles markup the page already
+ * contains (see shell/README.md) and never the page's own content.
+ *
+ * Every colour, space, radius, shadow, duration and layer comes from the
+ * design tokens (--zer0-*), so load zer0-tokens.css first. Layout sizes a host
+ * may change are the --fleet-shell-* properties, read here with a default.
+ *
+ * Text colours keep to the pairs the token package checks for contrast: ink
+ * and link on the page background and on an elevated surface, muted ink on
+ * the page background only. So the header, the footer, the strip and the
+ * launcher dialog, which are elevated surfaces, never use muted ink.
+ */
+
+fleet-shell {
+  --_header-h: var(--fleet-shell-header-height, 3.5rem);
+  --_gutter: var(--fleet-shell-gutter, var(--zer0-space-container-x));
+  --_max-w: var(--fleet-shell-max-width, var(--zer0-layout-max-width-xxl));
+  --_sidenav-w: var(--fleet-shell-sidenav-width, var(--zer0-sidebar-width));
+  --_aside-w: var(--fleet-shell-aside-width, var(--zer0-sidebar-toc-width));
+  --_drawer-w: var(--fleet-shell-drawer-width, min(20rem, 85vw));
+  --_launcher-w: var(--fleet-shell-launcher-width, 40rem);
+  --_veil: color-mix(in srgb, var(--zer0-color-bg) 72%, transparent);
+  --_tint: color-mix(in srgb, var(--zer0-color-primary) 12%, transparent);
+  display: block;
+  color: var(--zer0-color-ink);
+  font-family: var(--zer0-font-sans);
+  font-size: var(--zer0-text-base);
+  line-height: var(--zer0-leading-normal);
+}
+
+/* The page variant is the page's chrome: header on top, footer at the bottom. */
+fleet-shell:not([variant="strip"]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--zer0-color-bg);
+}
+
+/* A focus ring on everything inside the shell, at the lowest specificity so a
+   host's own focus style wins. */
+:where(fleet-shell) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 0.125rem solid var(--zer0-color-link);
+  outline-offset: 0.125rem;
+}
+
+.fleet-shell__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.fleet-shell__layer {
+  display: contents;
+}
+
+/* ---- Skip link: first focusable element, shown on focus --------------- */
+
+.fleet-shell__skip {
+  position: fixed;
+  inset-block-start: var(--zer0-space-2);
+  inset-inline-start: var(--zer0-space-2);
+  z-index: var(--zer0-layer-skip-link);
+  padding: var(--zer0-space-2) var(--zer0-space-3);
+  border: 0.125rem solid currentColor;
+  border-radius: var(--zer0-radius);
+  background: var(--zer0-color-bg-elevated);
+  color: var(--zer0-color-link);
+  font-weight: var(--zer0-font-weight-semibold);
+  text-decoration: underline;
+}
+
+/* Out of sight, not out of the tab order, until it has focus. */
+.fleet-shell__skip:not(:focus):not(:active) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Header ------------------------------------------------------------ */
+
+.fleet-shell__header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--zer0-layer-header);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zer0-space-2) var(--zer0-space-3);
+  min-height: var(--_header-h);
+  padding-inline: var(--_gutter);
+  border-block-end: 1px solid var(--zer0-color-border);
+  background: var(--zer0-color-bg-elevated);
+}
+
+.fleet-shell__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zer0-space-2);
+  min-height: 2.75rem;
+  color: var(--zer0-color-ink);
+  font-weight: var(--zer0-font-weight-bold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.fleet-shell__brand:hover {
+  color: var(--zer0-color-link);
+}
+
+.fleet-shell__brand img,
+.fleet-shell__brand svg {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--zer0-radius-circle);
+}
+
+/* ---- Primary navigation ------------------------------------------------ */
+
+.fleet-shell__nav {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fleet-shell__nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--zer0-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fleet-shell__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: var(--zer0-space-3);
+  border-radius: var(--zer0-radius);
+  color: var(--zer0-color-ink);
+  font-weight: var(--zer0-font-weight-medium);
+  text-decoration: none;
+}
+
+.fleet-shell__nav a:hover {
+  background: var(--zer0-color-bg-muted);
+}
+
+/* The current page is marked by weight and an underline bar, not colour alone. */
+.fleet-shell__nav a[aria-current="page"] {
+  background: var(--_tint);
+  box-shadow: inset 0 -0.1875rem 0 var(--zer0-color-primary);
+  font-weight: var(--zer0-font-weight-bold);
+}
+
+/* ---- Tools: launcher, colour mode, menu ------------------------------- */
+
+.fleet-shell__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--zer0-space-2);
+  margin-inline-start: auto;
+}
+
+.fleet-shell__launcher,
+.fleet-shell__menu-button,
+.fleet-shell__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zer0-space-2);
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding-inline: var(--zer0-space-3);
+  border: 1px solid var(--zer0-color-border);
+  border-radius: var(--zer0-radius);
+  background: var(--zer0-color-bg);
+  color: var(--zer0-color-ink);
+  font: inherit;
+  font-weight: var(--zer0-font-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fleet-shell__launcher:hover,
+.fleet-shell__menu-button:hover,
+.fleet-shell__close:hover {
+  border-color: var(--zer0-color-primary);
+  background: var(--zer0-color-bg-muted);
+}
+
+.fleet-shell__launcher[aria-expanded="true"],
+.fleet-shell__menu-button[aria-expanded="true"] {
+  border-color: var(--zer0-color-primary);
+  background: var(--_tint);
+}
+
+.fleet-shell__menu-button,
+.fleet-shell__close {
+  padding-inline: var(--zer0-space-2);
+}
+
+.fleet-shell__icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fleet-shell__menu,
+.fleet-shell__mode {
+  display: contents;
+}
+
+/* Colour mode: a three-way segmented control built on radio inputs. */
+.fleet-shell__mode-set {
+  display: inline-flex;
+  margin: 0;
+  padding: 0.125rem;
+  border: 1px solid var(--zer0-color-border);
+  border-radius: var(--zer0-radius);
+  background: var(--zer0-color-bg);
+}
+
+.fleet-shell__mode-option {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.fleet-shell__mode-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.fleet-shell__mode-face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zer0-space-1);
+  min-width: 2.5rem;
+  min-height: 2.375rem;
+  padding-inline: var(--zer0-space-2);
+  border: 0.125rem solid transparent;
+  border-radius: var(--zer0-radius-sm);
+  color: var(--zer0-color-ink-muted);
+  font-size: var(--zer0-text-sm);
+  font-weight: var(--zer0-font-weight-medium);
+  justify-content: center;
+}
+
+.fleet-shell__mode-option:hover .fleet-shell__mode-face {
+  color: var(--zer0-color-ink);
+}
+
+/* The chosen segment gets a border and heavier text as well as a tint. */
+.fleet-shell__mode-option input:checked + .fleet-shell__mode-face {
+  border-color: var(--zer0-color-ink);
+  background: var(--zer0-color-bg-muted);
+  color: var(--zer0-color-ink);
+  font-weight: var(--zer0-font-weight-bold);
+}
+
+.fleet-shell__mode-option input:focus-visible + .fleet-shell__mode-face {
+  outline: 0.125rem solid var(--zer0-color-link);
+  outline-offset: 0.125rem;
+}
+
+/* ---- Body: optional left navigation, main, optional right aside -------- */
+
+.fleet-shell__body {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+
+.fleet-shell__main {
+  min-width: 0;
+  scroll-margin-block-start: var(--_header-h);
+}
+
+.fleet-shell__main:focus {
+  outline: none;
+}
+
+.fleet-shell__sidenav,
+.fleet-shell__aside {
+  min-width: 0;
+  padding: var(--zer0-space-3) var(--_gutter);
+  font-size: var(--zer0-text-sm);
+}
+
+.fleet-shell__sidenav {
+  border-block-end: 1px solid var(--zer0-color-border);
+}
+
+.fleet-shell__aside {
+  border-block-start: 1px solid var(--zer0-color-border);
+}
+
+.fleet-shell__sidenav ul,
+.fleet-shell__aside ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fleet-shell__sidenav a,
+.fleet-shell__aside a {
+  display: block;
+  padding: var(--zer0-space-2);
+  border-radius: var(--zer0-radius);
+  color: var(--zer0-color-ink);
+  text-decoration: none;
+}
+
+.fleet-shell__sidenav a:hover,
+.fleet-shell__aside a:hover {
+  background: var(--zer0-color-bg-muted);
+  text-decoration: underline;
+}
+
+.fleet-shell__sidenav a[aria-current],
+.fleet-shell__aside a[aria-current] {
+  box-shadow: inset 0.1875rem 0 0 var(--zer0-color-primary);
+  font-weight: var(--zer0-font-weight-bold);
+}
+
+.fleet-shell__region-title {
+  margin: 0 0 var(--zer0-space-2);
+  color: var(--zer0-color-ink-muted);
+  font-size: var(--zer0-text-sm);
+  font-weight: var(--zer0-font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 62rem) {
+  .fleet-shell__body:has(> .fleet-shell__sidenav),
+  .fleet-shell__body:has(> .fleet-shell__aside) {
+    max-width: var(--_max-w);
+    margin-inline: auto;
+  }
+
+  .fleet-shell__body:has(> .fleet-shell__sidenav) {
+    grid-template-columns: var(--_sidenav-w) minmax(0, 1fr);
+  }
+
+  .fleet-shell__body:has(> .fleet-shell__aside) {
+    grid-template-columns: minmax(0, 1fr) var(--_aside-w);
+  }
+
+  .fleet-shell__body:has(> .fleet-shell__sidenav):has(> .fleet-shell__aside) {
+    grid-template-columns: var(--_sidenav-w) minmax(0, 1fr) var(--_aside-w);
+  }
+
+  .fleet-shell__sidenav,
+  .fleet-shell__aside {
+    position: sticky;
+    inset-block-start: var(--_header-h);
+    align-self: start;
+    max-height: calc(100vh - var(--_header-h));
+    max-height: calc(100dvh - var(--_header-h));
+    overflow-y: auto;
+    border-block: 0;
+    padding-inline: var(--zer0-space-3);
+  }
+
+  .fleet-shell__sidenav {
+    border-inline-end: 1px solid var(--zer0-color-border);
+  }
+
+  .fleet-shell__aside {
+    border-inline-start: 1px solid var(--zer0-color-border);
+  }
+}
+
+/* ---- Footer ------------------------------------------------------------ */
+
+.fleet-shell__footer {
+  padding: var(--zer0-space-4) var(--_gutter);
+  border-block-start: 1px solid var(--zer0-color-border);
+  background: var(--zer0-color-bg-elevated);
+  color: var(--zer0-color-ink);
+  font-size: var(--zer0-text-sm);
+}
+
+.fleet-shell__footer a,
+.fleet-shell__strip a {
+  color: var(--zer0-color-link);
+  text-decoration: underline;
+}
+
+.fleet-shell__footer a:hover,
+.fleet-shell__strip a:hover {
+  color: var(--zer0-color-link-hover);
+}
+
+/* ---- Strip variant: the shell as one row of links (a launcher on a page
+        whose chrome belongs to something else) ---------------------------- */
+
+.fleet-shell__strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zer0-space-2) var(--zer0-space-4);
+  padding: var(--zer0-space-3) var(--_gutter);
+  border-block-start: 1px solid var(--zer0-color-border);
+  background: var(--zer0-color-bg-elevated);
+  color: var(--zer0-color-ink);
+  font-size: var(--zer0-text-sm);
+}
+
+.fleet-shell__strip ul {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fleet-shell__strip a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+/* ---- Mobile drawer ------------------------------------------------------
+   Below 48rem (the --zer0-bp-md breakpoint) the primary navigation is a
+   drawer under the header, opened by the menu button the element adds.
+   Without JavaScript there is no button, so the navigation stays in the page
+   as a second header row. */
+
+@media (min-width: 48rem) {
+  .fleet-shell__menu-button {
+    display: none;
+  }
+}
+
+@media (max-width: 47.9375rem) {
+  .fleet-shell__nav {
+    order: 3;
+    flex-basis: 100%;
+    overflow-x: auto;
+  }
+
+  .fleet-shell__nav ul {
+    flex-wrap: nowrap;
+  }
+
+  .fleet-shell__nav a {
+    white-space: nowrap;
+  }
+
+  /* The pre-paint snippet marks <html> so the navigation does not flash in
+     the page before the element upgrades. */
+  html[data-fleet-shell-js] fleet-shell:not([data-enhanced]):has(.fleet-shell__menu) .fleet-shell__nav {
+    display: none;
+  }
+
+  fleet-shell[data-drawer] .fleet-shell__header {
+    flex-wrap: nowrap;
+  }
+
+  fleet-shell[data-drawer] .fleet-shell__nav {
+    position: fixed;
+    inset-block: var(--_header-h) 0;
+    inset-inline-start: 0;
+    width: var(--_drawer-w);
+    padding: var(--zer0-space-3);
+    overflow-y: auto;
+    border-inline-end: 1px solid var(--zer0-color-border);
+    background: var(--zer0-color-bg-elevated);
+    box-shadow: var(--zer0-shadow-lg);
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform var(--zer0-motion-duration-base) var(--zer0-motion-ease-standard),
+      visibility 0s linear var(--zer0-motion-duration-base);
+  }
+
+  [dir="rtl"] fleet-shell[data-drawer] .fleet-shell__nav {
+    transform: translateX(100%);
+  }
+
+  fleet-shell[data-drawer] .fleet-shell__nav ul {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  fleet-shell[data-drawer] .fleet-shell__nav a {
+    display: flex;
+    white-space: normal;
+  }
+
+  fleet-shell[data-drawer="open"] .fleet-shell__nav {
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  /* The veil behind an open drawer. A click on it lands on the header. */
+  fleet-shell[data-drawer="open"] .fleet-shell__header::before {
+    content: "";
+    position: fixed;
+    inset: var(--_header-h) 0 0;
+    background: var(--_veil);
+  }
+
+  .fleet-shell__mode-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .fleet-shell__brand {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .fleet-shell__brand-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* A brand with a mark keeps the mark and drops its text from view (not from
+     the link's name), so the tools fit beside it on a phone. */
+  .fleet-shell__brand:has(img, svg) .fleet-shell__brand-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+html[data-fleet-shell-lock] {
+  overflow: hidden;
+}
+
+/* ---- Launcher dialog --------------------------------------------------- */
+
+.fleet-shell__launcher-dialog {
+  width: min(var(--_launcher-w), calc(100vw - 2 * var(--zer0-space-3)));
+  max-width: none;
+  max-height: min(42rem, calc(100vh - 2 * var(--zer0-space-4)));
+  max-height: min(42rem, calc(100dvh - 2 * var(--zer0-space-4)));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--zer0-color-border);
+  border-radius: var(--zer0-radius-xl);
+  background: var(--zer0-color-bg-elevated);
+  color: var(--zer0-color-ink);
+  box-shadow: var(--zer0-shadow-lg);
+  font-family: var(--zer0-font-sans);
+  font-size: var(--zer0-text-base);
+  line-height: var(--zer0-leading-normal);
+}
+
+.fleet-shell__launcher-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.fleet-shell__launcher-dialog::backdrop {
+  background: var(--_veil);
+}
+
+.fleet-shell__launcher-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zer0-space-3);
+  padding: var(--zer0-space-3) var(--zer0-space-3) var(--zer0-space-2) var(--zer0-space-4);
+}
+
+.fleet-shell__launcher-title {
+  margin: 0;
+  font-size: var(--zer0-text-lg);
+  font-weight: var(--zer0-font-weight-bold);
+  line-height: var(--zer0-leading-tight);
+}
+
+.fleet-shell__launcher-search {
+  margin: 0 var(--zer0-space-4);
+  padding: var(--zer0-space-2) var(--zer0-space-3);
+  min-height: 2.75rem;
+  border: 1px solid var(--zer0-color-border);
+  border-radius: var(--zer0-radius);
+  background: var(--zer0-color-bg);
+  color: var(--zer0-color-ink);
+  font: inherit;
+}
+
+.fleet-shell__launcher-search::placeholder {
+  color: var(--zer0-color-ink-muted);
+}
+
+.fleet-shell__launcher-status {
+  margin: 0;
+  padding: var(--zer0-space-2) var(--zer0-space-4);
+  color: var(--zer0-color-ink);
+  font-size: var(--zer0-text-sm);
+}
+
+.fleet-shell__launcher-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--zer0-space-2) var(--zer0-space-2);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.fleet-shell__app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--zer0-space-3);
+  align-items: start;
+  padding: var(--zer0-space-2);
+  border-block-start: 1px solid var(--zer0-color-border-translucent, var(--zer0-color-border));
+}
+
+.fleet-shell__app:first-child {
+  border-block-start: 0;
+}
+
+.fleet-shell__app-main {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+  padding: var(--zer0-space-2);
+  border-radius: var(--zer0-radius);
+  color: var(--zer0-color-ink);
+  text-decoration: none;
+}
+
+a.fleet-shell__app-main:hover,
+a.fleet-shell__app-main:focus-visible {
+  background: var(--zer0-color-bg-muted);
+}
+
+.fleet-shell__app-name {
+  font-weight: var(--zer0-font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+a.fleet-shell__app-main .fleet-shell__app-name {
+  color: var(--zer0-color-link);
+  text-decoration: underline;
+}
+
+.fleet-shell__app-meta,
+.fleet-shell__app-desc {
+  color: var(--zer0-color-ink);
+  font-size: var(--zer0-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.fleet-shell__app-meta {
+  font-weight: var(--zer0-font-weight-medium);
+}
+
+.fleet-shell__app-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.125rem;
+  padding-block: var(--zer0-space-2);
+  font-size: var(--zer0-text-sm);
+}
+
+.fleet-shell__app-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  color: var(--zer0-color-link);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.fleet-shell__launcher-foot {
+  margin: 0;
+  padding: var(--zer0-space-2) var(--zer0-space-4) var(--zer0-space-3);
+  border-block-start: 1px solid var(--zer0-color-border);
+  font-size: var(--zer0-text-sm);
+}
+
+.fleet-shell__launcher-foot a {
+  color: var(--zer0-color-link);
+  text-decoration: underline;
+}
+
+/* The design tokens already shorten every duration under reduced motion; this
+   also covers a host whose token file predates that rule. */
+@media (prefers-reduced-motion: reduce) {
+  fleet-shell[data-drawer] .fleet-shell__nav {
+    transition: none;
+  }
+}
