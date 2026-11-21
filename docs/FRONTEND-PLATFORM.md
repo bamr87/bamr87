@@ -35,7 +35,7 @@ A **fork** is a tracked copy of a token or shell build (`fleet-tokens.*`, `fleet
 
 | Surface | Shell runtime | Tokens as |
 | --- | --- | --- |
-| Browser | the Harness Console is the shell (`@bamr87/fleet-shell` once extracted, FF-0032); frontends are framed, bridged or federated per ADR 0005 | CSS custom properties |
+| Browser | the Harness Console is the shell; its chrome is `<fleet-shell>` from bamr87.github.io, vendored byte for byte in `tools/console/web/src/vendor/fleet-shell/` (the maintainer's instruction of 2026-11-20; amendment `design-system-ownership` not yet filed); frontends are framed, bridged or federated per ADR 0005 | CSS custom properties (the zer0 tokens, `bashos` skin) |
 | Desktop OS | the web shell installed as a PWA; Tauri where a native API is needed (Electron only with a documented reason); Godot reads an exported theme | CSS, Godot theme resource |
 | Mobile | the web shell as a PWA first; fleet-mobile (Compose Multiplatform) as the native shell, or Capacitor wrapping the web shell, reading the same launcher | Kotlin and Swift constants |
 | VS Code | planned: an extension in the hub hosting the web shell in a webview, with the launcher as a tree; extension webviews map `--vscode-*` | CSS |
