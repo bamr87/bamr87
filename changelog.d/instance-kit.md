@@ -1,0 +1,3 @@
+### Added
+
+- The fleet instance kit (ADR 0011): `tools/dash init --owner <owner>` writes an owner's instance from the framework (registry rows, settings overlay with the `framework: {repo, ref, kit}` pin, identity, organization profile README, and the kit's managed files under templates/instance/); `tools/dash instance check` reports how an instance has drifted from the framework, and instances run it weekly and on pull requests through the reusable `instance-check.yml`; `tools/dash upgrade` moves an instance to the current kit, replacing only files it has not edited. `tools/test_instance_kit.py` holds a freshly generated instance clean, so a framework change that would break instances fails in the framework first.

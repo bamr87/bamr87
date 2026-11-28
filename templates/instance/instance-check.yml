@@ -1,0 +1,23 @@
+# kit: instance v__KIT_VERSION__ — seeded by __FRAMEWORK_REPO__ templates/instance/ and moved forward by
+# `tools/dash upgrade`. Edit the kit, not this copy: an edited copy is skipped by every later upgrade.
+#
+# Checks this instance against the framework it pins (ADR 0011): settings the
+# framework does not know, registry rows that are malformed or disagree with the
+# framework's own, an identity that names no owner, and a skeleton older than
+# the framework's instance kit. Weekly, on every pull request, and on demand.
+name: instance-check
+
+on:
+  schedule:
+    - cron: '23 12 * * 1'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: __FRAMEWORK_REPO__/.github/workflows/instance-check.yml@__FRAMEWORK_REF__
+    with:
+      hub-ref: __FRAMEWORK_REF__
