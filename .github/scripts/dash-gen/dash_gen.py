@@ -52,6 +52,12 @@ Subcommands:
   evolve-file The evolution agent's local filer (JEV loop runner, ADR 0002 P3):
            a dry run of an attempt's validated patch + draft PR body; --apply
            is refused until #488's publish step. Implemented in fleet_evolve_file.py.
+  games    The fleet's games and the weekly game rotation: _data/games.yml lists
+           every repository that holds games; for those, repo-evolution improves
+           ONE game per pass, a different one each ISO week. Prints the rotation
+           (--json), validates the registry (--check) or re-lists the games from
+           checked-out submodules (--refresh). Implemented in games.py; doc
+           docs/GAME-EVOLUTION.md.
   remediate Merge the fleet's failing + expensive workflow signals into ONE
            ranked, deduped, capped fix queue and emit the work order that
            drives fleet-pulse.yml's `doctor` job. Implemented in remediation.py.
@@ -122,6 +128,7 @@ import cv_fragment
 import daily_report
 import engagements
 import evolution
+import games
 import repo_scout
 import fleet_compose
 import content_atlas
@@ -768,6 +775,13 @@ def main(argv: list[str] | None = None) -> int:
         help="weekly repo-evolution plan: select opted-in submodules, skip open passes, write briefs -> JSON matrix (feeds repo-evolution.yml)",
     )
     evolution.add_arguments(p_targets)
+
+    p_games = sub.add_parser(
+        "games",
+        help="the fleet's games (_data/games.yml) and the weekly rotation repo-evolution takes them in: "
+             "this week's game per repository; --check validates, --refresh re-lists from checkouts",
+    )
+    games.add_arguments(p_games)
 
     p_scout = sub.add_parser(
         "scout",

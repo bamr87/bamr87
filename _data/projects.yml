@@ -448,6 +448,7 @@
   stack: [bash, python]
   category: dev-tools
   status: maintenance
+  auto_evolve: true    # one game per pass, in weekly rotation (_data/games.yml, docs/GAME-EVOLUTION.md)
   featured: false
   maintained: true
   live_url: https://bamr87.github.io/bashcrawl/
@@ -658,6 +659,7 @@
   stack: [react, typescript, vite, canvas]
   category: dev-tools
   status: active
+  auto_evolve: true    # one game per pass, in weekly rotation (_data/games.yml, docs/GAME-EVOLUTION.md)
   featured: false
   maintained: true
   live_url: https://bamr87.github.io/rewind-arcade/
@@ -820,6 +822,7 @@
   stack: [gdscript, godot, docker]
   category: dev-tools
   status: experiment
+  auto_evolve: true    # one game per pass, in weekly rotation (_data/games.yml, docs/GAME-EVOLUTION.md)
   featured: false
   maintained: true
   live_url: null
