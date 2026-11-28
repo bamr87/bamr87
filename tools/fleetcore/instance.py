@@ -22,6 +22,17 @@ A surface that shows an instance reads its data through `data_path()` /
                     phase P3 splits the file, the defaults are this checkout's
                     fleet.yml.
 
+`check()` is how an instance and the framework stay aligned: it reports every
+way the instance has drifted from the framework it pins — settings the
+framework does not know, a registry row that is malformed or disagrees with the
+framework's own row for the same repository, an identity that names no owner,
+and a skeleton older than the framework's instance kit (`tools/dash upgrade`).
+The instance runs it on a schedule through the reusable instance-check.yml, and
+the framework's own tests run it on a freshly generated instance, so a change on
+either side that breaks the other fails where it was made.
+
+    python3 -m fleetcore.instance [show|check|json] [--instance DIR] [--strict]
+
 Standard library + PyYAML. Read-only.
 """
 from __future__ import annotations
@@ -44,7 +55,8 @@ FRAMEWORK_DATA = frozenset({
 # The settings blocks that belong to an instance (decision 3: the hub, per-repo
 # switches, nodes, content sites, API-key workspaces). Under another instance
 # they come from its overlay only, never from this checkout's defaults.
-OVERLAY_KEYS = ("hub", "switches", "nodes", "content", "api_keys", "variable_overrides", "image_overrides")
+OVERLAY_KEYS = ("hub", "switches", "nodes", "content", "api_keys", "variable_overrides", "image_overrides",
+                "framework")   # `framework:` is the instance's pin (decision 4): never a default
 
 
 def root(env: dict | None = None) -> Path:
@@ -146,3 +158,167 @@ def check_operation(op_id: str, inst: Path | None = None, allowed: frozenset[str
         raise OtherInstance(
             f"'{op_id}' runs tools that read this checkout's fleet, not the instance this console shows "
             f"({inst}); it joins once its tool honours FLEET_HOME (ADR 0011 P2)")
+
+
+# --------------------------------------------------------------------------- #
+# Alignment: how an instance has drifted from the framework it pins
+# --------------------------------------------------------------------------- #
+KIT_VERSION_FILE = Path("templates") / "instance" / "VERSION"
+REGISTRY_REQUIRED = ("name", "repo_url", "category", "status")
+# Fields compared between the instance's row and the framework's row for the
+# same repository while both list it (a tenant moving to its own instance).
+SHARED_FIELDS = ("description", "category", "status", "live_url", "branch")
+LEVELS = ("error", "warn", "info")
+
+
+def kit_version(framework: Path = FRAMEWORK) -> str:
+    """The framework's instance kit version (`templates/instance/VERSION`), or ''."""
+    doc = _yaml(framework / KIT_VERSION_FILE)
+    return str((doc or {}).get("version") or "") if isinstance(doc, dict) else ""
+
+
+def _semver(v: str) -> tuple[int, ...]:
+    out = []
+    for part in str(v).lstrip("v").split("."):
+        try:
+            out.append(int(part))
+        except ValueError:
+            break
+    return tuple(out)
+
+
+def _finding(level: str, code: str, message: str, path: str = "") -> dict:
+    return {"level": level, "code": code, "message": message, "path": path}
+
+
+def check(inst: Path | None = None, framework: Path = FRAMEWORK) -> list[dict]:
+    """Every way the instance at `inst` has drifted from `framework`, most severe first.
+
+    error  the instance is broken or ambiguous (no identity, a malformed row,
+           a setting the framework does not know — a typo or a retired key)
+    warn   it works but has drifted (an old skeleton, a row that disagrees with
+           the framework's row for the same repository, no pin, no identity file)
+    info   facts worth seeing in a review (repos listed but not owned)
+    """
+    inst = (inst or root()).resolve()
+    framework = Path(framework).resolve()
+    out: list[dict] = []
+    own = _yaml(inst / "_data" / "fleet.yml")
+    if not isinstance(own, dict):
+        return [_finding("error", "settings-missing", "no _data/fleet.yml overlay (run `tools/dash init`)",
+                         "_data/fleet.yml")]
+    defaults = _yaml(framework / "_data" / "fleet.yml")
+    known = set(defaults) if isinstance(defaults, dict) else set()
+    for key in own:
+        if key not in known and key not in OVERLAY_KEYS:
+            out.append(_finding("error", "settings-unknown-key",
+                                f"`{key}:` is not a setting the framework declares (a typo, or a key it retired)",
+                                "_data/fleet.yml"))
+
+    ident = fid.from_settings(settings(inst) if not is_framework(inst) else own)
+    if not ident.repo:
+        out.append(_finding("error", "identity-repo", "`hub.repo` is not set: the instance names no repository",
+                            "_data/fleet.yml"))
+    if not (own.get("hub") or {}).get("owners"):
+        out.append(_finding("warn", "identity-owners",
+                            "`hub.owners` is not set: only the owner of `hub.repo` is owned", "_data/fleet.yml"))
+    if not (inst / "_data" / "profile.yml").is_file():
+        out.append(_finding("warn", "identity-profile", "no _data/profile.yml: the console shows no name or links",
+                            "_data/profile.yml"))
+
+    pin = own.get("framework") if isinstance(own.get("framework"), dict) else {}
+    if not is_framework(inst):
+        if not pin.get("repo") or not pin.get("ref"):
+            out.append(_finding("warn", "framework-pin", "`framework: {repo, ref}` is not set: the instance does "
+                                "not say which framework version it is built for", "_data/fleet.yml"))
+        have, want = str(pin.get("kit") or ""), kit_version(framework)
+        if want and _semver(have) < _semver(want):
+            out.append(_finding("warn", "kit-behind", f"skeleton from instance kit {have or 'none'}, the framework "
+                                f"ships {want}: run `tools/dash upgrade --instance {inst}`", "_data/fleet.yml"))
+        elif want and _semver(have) > _semver(want):
+            out.append(_finding("warn", "kit-ahead", f"skeleton from instance kit {have}, newer than this framework's "
+                                f"{want}: the framework checkout is behind the instance's pin", "_data/fleet.yml"))
+
+    rows = _yaml(inst / "_data" / "projects.yml")
+    if rows is None:
+        out.append(_finding("error", "registry-missing", "no _data/projects.yml registry", "_data/projects.yml"))
+        rows = []
+    elif not isinstance(rows, list):
+        out.append(_finding("error", "registry-shape", "_data/projects.yml is not a list", "_data/projects.yml"))
+        rows = []
+    seen: set[str] = set()
+    theirs = {}
+    if not is_framework(inst):
+        fw_rows = _yaml(framework / "_data" / "projects.yml")
+        for r in fw_rows if isinstance(fw_rows, list) else []:
+            slug = _slug(r.get("repo_url")) if isinstance(r, dict) else ""
+            if slug:
+                theirs[slug] = r
+    for i, row in enumerate(rows):
+        where = f"_data/projects.yml[{i}]"
+        if not isinstance(row, dict):
+            out.append(_finding("error", "registry-shape", "a row is not a mapping", where))
+            continue
+        name = str(row.get("name") or "")
+        missing = [k for k in REGISTRY_REQUIRED if not row.get(k)]
+        if missing:
+            out.append(_finding("error", "registry-row", f"{name or 'row'}: missing {', '.join(missing)}", where))
+        if name in seen:
+            out.append(_finding("error", "registry-duplicate", f"{name}: listed twice", where))
+        seen.add(name)
+        slug = _slug(row.get("repo_url"))
+        if slug and not ident.owned(slug):
+            out.append(_finding("info", "registry-external", f"{name}: {slug} is listed but not owned "
+                                "(read-only to this instance)", where))
+        other = theirs.get(slug)
+        if other:
+            diff = [f for f in SHARED_FIELDS if (row.get(f) or None) != (other.get(f) or None)]
+            if diff:
+                out.append(_finding("warn", "registry-diverged", f"{name}: {', '.join(diff)} differ from the "
+                                    "framework's row for the same repository", where))
+    return sorted(out, key=lambda f: (LEVELS.index(f["level"]), f["code"], f["path"]))
+
+
+def _slug(url) -> str:
+    """`owner/name` (lower-cased) of a GitHub address, or ''."""
+    s = str(url or "").strip().rstrip("/").removesuffix(".git")
+    for prefix in ("https://github.com/", "http://github.com/", "git@github.com:"):
+        if s.lower().startswith(prefix):
+            parts = s[len(prefix):].split("/")
+            return f"{parts[0]}/{parts[1]}".lower() if len(parts) >= 2 and parts[0] and parts[1] else ""
+    return ""
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import json
+    ap = argparse.ArgumentParser(prog="dash instance", description="Which instance a surface shows, and how it has "
+                                 "drifted from the framework (ADR 0011).")
+    ap.add_argument("cmd", nargs="?", default="show", choices=("show", "check", "json"))
+    ap.add_argument("--instance", default=None, help="the instance root (default: FLEET_HOME, else this checkout)")
+    ap.add_argument("--strict", action="store_true", help="check: warnings fail too (exit 1)")
+    a = ap.parse_args(argv)
+    inst = Path(a.instance).expanduser().resolve() if a.instance else root()
+    if a.cmd == "show":
+        d = describe(inst)
+        for k in ("title", "root", "framework", "is_framework"):
+            print(f"{k}={d[k]}")
+        for k, v in d["identity"].items():
+            print(f"identity.{k}={' '.join(v) if isinstance(v, list) else v}")
+        print(f"kit={(settings(inst).get('framework') or {}).get('kit', '')} (framework ships {kit_version()})")
+        return 0
+    findings = check(inst)
+    if a.cmd == "json":
+        print(json.dumps({"schema": "fleet-instance-check/v1", **describe(inst), "findings": findings}, indent=2))
+    else:
+        for f in findings:
+            print(f"{f['level']:5}  {f['code']:22} {f['message']}" + (f"  ({f['path']})" if f["path"] else ""))
+        counts = {lv: sum(f["level"] == lv for f in findings) for lv in LEVELS}
+        print(f"instance check: {inst} — {counts['error']} error(s), {counts['warn']} warning(s), "
+              f"{counts['info']} note(s)")
+    failing = ("error", "warn") if a.strict else ("error",)
+    return 1 if any(f["level"] in failing for f in findings) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
