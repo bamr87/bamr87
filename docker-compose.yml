@@ -75,6 +75,13 @@ services:
       <<: *fleet-labels
       com.bamr87.fleet.stack: workspace
     logging: *fleet-logging
+    # Rootless Podman maps container uid 1000 (vscode) to a host subuid, so the
+    # /workspace bind mount is read-only to it and git calls it "dubious
+    # ownership". FLEET_USERNS_MODE=keep-id (.env, Podman only) maps it to your
+    # own uid. Empty — the Docker default — leaves Docker untouched. Named
+    # volumes seed with the mapping they are created under: switching modes
+    # means removing the fleet_* volumes once (docs/CONTAINERS.md#podman).
+    userns_mode: ${FLEET_USERNS_MODE:-}
     build:
       context: .
       dockerfile: .devcontainer/Dockerfile
@@ -83,6 +90,11 @@ services:
       - node-modules:/workspace/projects/cv-pro/app/node_modules
       - venv-docs:/workspace/.venv-docs
       - venv-readme:/workspace/projects/README/.venv
+      # The console page's Linux node_modules, shared with `console`, so
+      # `tools/dash serve` here neither writes Linux-native binaries into the
+      # host tree nor hits the empty mount point `console` leaves there (which
+      # rootless Podman creates unwritable).
+      - console-web-modules:/workspace/tools/console/web/node_modules
       - bundle-gems:/home/vscode/.bundle-gems
     working_dir: /workspace
     ports:
@@ -172,6 +184,7 @@ services:
       <<: *fleet-labels
       com.bamr87.fleet.stack: python
     logging: *fleet-logging
+    userns_mode: ${FLEET_USERNS_MODE:-}   # Podman: keep-id (see devenv)
     build:
       context: .
       dockerfile: .devcontainer/Dockerfile
@@ -390,6 +403,7 @@ services:
     logging:
       driver: none
     profiles: [tui]
+    userns_mode: ${FLEET_USERNS_MODE:-}   # Podman: keep-id (see devenv)
     build:
       context: .
       dockerfile: .devcontainer/Dockerfile
@@ -397,7 +411,8 @@ services:
       - .:/workspace:cached
       - venv-tui:/workspace/.venv-tui
       - console-run:/home/vscode/.dash-run
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Rootless Podman: DOCKER_SOCK=$XDG_RUNTIME_DIR/podman/podman.sock
+      - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:ro
       - ${TUI_SSH_DIR:-~/.ssh}:/home/vscode/.ssh:ro
     group_add:
       - "${DOCKER_GID:-0}"
