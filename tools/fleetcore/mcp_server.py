@@ -48,10 +48,13 @@ from fleetcore import fleet as fl  # noqa: E402
 from fleetcore import views  # noqa: E402
 from fleetcore.client import ConsoleClient, ConsoleError  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[2]
-SERVER = {"name": "fleet", "title": "bamr87 fleet console", "version": "0.1.0"}
+from fleetcore import instance as finstance  # noqa: E402
+
+ROOT = finstance.root()   # the instance this server shows (ADR 0011): FLEET_HOME, else this checkout
+OWNER = finstance.identity(ROOT).owner or "fleet"
+SERVER = {"name": "fleet", "title": f"{OWNER} fleet console", "version": "0.1.0"}
 INSTRUCTIONS = (
-    "The bamr87 fleet: every project in the registry (_data/projects.yml), its health, triage and harness signals, and the Harness "
+    f"The {OWNER} fleet: every project in the registry (_data/projects.yml), its health, triage and harness signals, and the Harness "
     "Console's allowlisted operations. Read with fleet_* tools. Act with console_run: it runs exactly what "
     "the console's Jobs tab runs. An operation that writes to GitHub is refused unless confirm=true — ask "
     "the user before setting it. Follow a job with console_job_log."

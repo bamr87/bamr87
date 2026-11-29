@@ -131,8 +131,23 @@ def clear_cache() -> None:
     _cache.clear()
 
 
-def list_projects(owners=OWNERS, http: Callable | None = None, tok: str | None = None) -> dict:
+def instance_owners() -> tuple[tuple[str, str], ...]:
+    """The owners whose Projects this console reads: every fleet owner here, or
+    under another owner's instance (FLEET_HOME, ADR 0011) that instance's
+    `hub.owners`. An owner not in OWNERS is read as an organization."""
+    try:
+        from fleetcore import instance as finstance   # on the path whenever the console runs
+    except ImportError:
+        return OWNERS
+    if finstance.is_framework():
+        return OWNERS
+    kinds = {login.lower(): kind for kind, login in OWNERS}
+    return tuple((kinds.get(o, "organization"), o) for o in finstance.identity().owners)
+
+
+def list_projects(owners=None, http: Callable | None = None, tok: str | None = None) -> dict:
     """Every project of every owner. Never raises on a missing scope."""
+    owners = instance_owners() if owners is None else owners
     out: dict = {"owners": [], "projects": [], "scope_missing": False}
     for kind, login in owners:
         try:
@@ -459,8 +474,8 @@ def _status(rows: list[dict]) -> str:
 
 def projects_view(*, owner: str = "", include_closed: bool = True, refresh: bool = False,
                   budget_s: float | None = None, http: Callable | None = None, token: Any = None,
-                  calls: CallBudget | None = None, owners=OWNERS, now: Callable[[], float] = time.time) -> dict:
-    """Every project of every owner in `owners`, in one document (`gh-projects/v1`).
+                  calls: CallBudget | None = None, owners=None, now: Callable[[], float] = time.time) -> dict:
+    """Every project of every owner in `owners` (default: instance_owners()), in one document (`gh-projects/v1`).
 
     Each owner row says `ok` (with its project count), `scope_missing`, `error` or `skipped` (a budget or
     a failure every later read would share stopped the read first), with the reason. `status` is fresh
@@ -468,6 +483,7 @@ def projects_view(*, owner: str = "", include_closed: bool = True, refresh: bool
     unavailable. `owner` narrows the answer, `include_closed=False` drops closed projects; the read
     itself always covers every owner, so the cache serves each narrowing. `token` is a (source, value)
     pair or a function returning one; the default is `resolve_token()`."""
+    owners = instance_owners() if owners is None else owners
     logins = {login.lower(): login for _, login in owners}
     if owner and owner.lower() not in logins:
         raise ValueError(f"owner must be one of {', '.join(logins.values())}")

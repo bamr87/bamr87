@@ -79,7 +79,6 @@ if _HERE not in sys.path:  # the console imports its siblings by bare name
 import subscription  # noqa: E402  (sibling module; the console runs with its own dir on sys.path)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DATA = REPO_ROOT / "_data"
 TOOLS = REPO_ROOT / "tools"
 DASH = str(TOOLS / "dash")
 DASH_GEN = str(TOOLS / "dash-gen")
@@ -87,7 +86,10 @@ DASH_GEN_DIR = REPO_ROOT / ".github" / "scripts" / "dash-gen"
 if str(TOOLS) not in sys.path:  # tools/fleetcore, the core every surface shares
     sys.path.insert(0, str(TOOLS))
 from fleetcore import assistlog  # noqa: E402  (the assistant's records, read back: page audit + ledger)
+from fleetcore import instance as finstance  # noqa: E402  (ADR 0011: whose fleet this console shows)
 from fleetcore import yamlio  # noqa: E402
+INSTANCE = finstance.root()   # whose fleet this shows (ADR 0011): FLEET_HOME, else this checkout (REPO_ROOT)
+DATA = INSTANCE / "_data"
 JOB_DIR = Path(os.environ.get("DASH_CONSOLE_JOBS") or (Path(tempfile.gettempdir()) / "dash-console"))
 # The local data lake (dash-gen lake) and the Phoenix trace store it exports
 # to — the other two services of the local stack (docs/HARNESS-OPS.md).
@@ -140,6 +142,11 @@ def load_yaml(path: Path):
     except (yaml.YAMLError, OSError):
         return None
 
+
+
+def load_settings() -> dict:
+    """fleet.yml as the instance shown sees it: its defaults plus its overlay (ADR 0011)."""
+    return finstance.settings_for(DATA, INSTANCE)
 
 def _dash_gen_on_path() -> None:
     """dash-gen's modules are imported by bare name. Once: these helpers run on
@@ -435,7 +442,7 @@ def loop_cards(fleet: dict, sources: dict) -> list[dict]:
 
 def load_state(now: dt.datetime | None = None) -> dict:
     now = now or dt.datetime.now(dt.timezone.utc)
-    fleet = load_yaml(DATA / "fleet.yml") or {}
+    fleet = load_settings()
     registry = load_yaml(DATA / "projects.yml") or []
     raw = {name: load_yaml(DATA / fname) for name, fname in SOURCES.items()}
     sources = {name: source_meta(data, now) for name, data in raw.items()}
@@ -860,6 +867,26 @@ def _prs_apply(params: dict, op: str) -> list[str]:
     return [DASH, "prs", "apply", "--plan-id", plan_id, "--expect-op", op] + (["--apply"] if _flag(params, "apply") else [])
 
 
+# The loop switches (constitution § 17; tools/console/switches.py): a flip is previewed by
+# POST /api/switches/preview (or `tools/dash switches plan`), which keeps the plan under
+# .fleet/switches/plans/; `switches-apply` applies it by its id, re-planned from live state.
+def _switches_list(params: dict) -> list[str]:
+    repo = str(params.get("repo") or "").strip()
+    if repo and not NWO_RX.match(repo):
+        raise ValueError("repo must be owner/name")
+    return [DASH, "switches", "list"] + (["--repo", repo] if repo else [])
+
+
+def _switches_apply(params: dict) -> list[str]:
+    """`tools/dash switches apply --plan-id <id> [--apply]`: without apply it only says whether the preview
+    still matches; with apply it sets the variables, reads them back and records the map (§ 17.3, § 17.4)."""
+    plan_id = str(params.get("plan_id") or "").strip()
+    if not PRQ_PLAN_RX.fullmatch(plan_id):
+        raise ValueError("plan_id must be the 16-hex id a preview returned (POST /api/switches/preview, or "
+                         "tools/dash switches plan)")
+    return [DASH, "switches", "apply", "--plan-id", plan_id] + (["--apply"] if _flag(params, "apply") else [])
+
+
 def _pm(params: dict) -> list[str]:
     view = str(params.get("view") or "review").strip()
     if view not in PM_VIEWS:
@@ -882,7 +909,7 @@ def _evidence(params: dict) -> list[str]:
 
 def contract_secrets() -> list[dict]:
     """The token contract's live (non-deprecated) entries — names and scope only."""
-    fleet = load_yaml(DATA / "fleet.yml") or {}
+    fleet = load_settings()
     return [{"name": t["name"], "scope": t.get("scope"), "required": bool(t.get("required"))}
             for t in (fleet.get("tokens") or [])
             if t.get("name") and not t.get("deprecated") and not t.get("managed_by")]
@@ -1148,7 +1175,7 @@ class AssistConfig(dict):
 
 
 def assistant_config(fleet: dict | None = None) -> AssistConfig:
-    fleet = fleet if fleet is not None else (load_yaml(DATA / "fleet.yml") or {})
+    fleet = fleet if fleet is not None else load_settings()
     raw = fleet.get("assistant") if isinstance(fleet, dict) else None
     if not isinstance(raw, dict):
         raise ValueError("_data/fleet.yml has no `assistant:` block (tools/console/README.md, The assistant)")
@@ -1623,6 +1650,24 @@ OPS: dict[str, dict] = {
                         needs_token=True, remote=lambda p: _flag(p, "apply"),
                         desc="fleet.yml `variables:` → every repo's Actions variables — DRY RUN unless apply.",
                         params=["apply"]),
+    "switches": dict(title="Loop switches: every kill switch, live vs the map", group="observe",
+                     argv=_switches_list, needs_token=True,
+                     desc="tools/dash switches — every _data/fleet.yml `switches.loops` record with its live variable "
+                          "(one list call per repository; unreadable is never off), the effective state (the most "
+                          "restrictive level wins, then the gate and any hold), the map's state and drift "
+                          "(constitution § 17). Read-only; reads no secret.",
+                     params=["repo"]),
+    "switches-apply": dict(title="Loop switches: apply a previewed flip", group="deploy",
+                           argv=_switches_apply, needs_token=True, exclusive="switches",
+                           remote=lambda p: _flag(p, "apply"),
+                           desc="tools/dash switches apply --plan-id <id> — the flip previewed on the Switches page "
+                                "(POST /api/switches/preview), planned again from live state and refused when it moved. "
+                                "DRY RUN unless apply. With apply (§ 17.3, the OPS remote-write path § 11.8): only while "
+                                "the console's GitHub writes are on and only on repositories the hub owns, each variable "
+                                "is set and read back, the map records are spliced into _data/fleet.yml (the rest of the "
+                                "file byte-identical), each flip goes to the fleet activity log and the JSONL audit "
+                                "(§ 17.4). Commit the map change yourself; it never commits.",
+                           params=["plan_id", "apply"]),
     "dispatch": dict(title="Dispatch a control-plane workflow in CI", group="deploy",
                      argv=_dispatch, needs_token=True, remote=lambda p: True,
                      desc="`gh workflow run <workflow>.yml -f key=value` for the allowlisted workflows; "
@@ -1899,6 +1944,7 @@ def build_argv(op_id: str, params: dict | None = None) -> tuple[list[str], bool]
     params = params or {}
     if op_id not in OPS:
         raise ValueError(f"unknown operation '{op_id}'")
+    finstance.check_operation(op_id, INSTANCE)   # another instance: only ops that act on it (ADR 0011)
     op = OPS[op_id]
     argv = op["argv"](params)
     remote = bool(op["remote"](params)) if "remote" in op else False

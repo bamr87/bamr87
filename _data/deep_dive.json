@@ -2,15 +2,15 @@
   "schema": "deep-dive/v1",
   "owner": "bamr87",
   "label": "deep-dive",
-  "refreshed_at": "2026-11-27T12:26:50Z",
+  "refreshed_at": "2026-11-29T12:24:25Z",
   "summary": {
-    "as_of": "2026-11-27",
+    "as_of": "2026-11-29",
     "cycle": 1,
     "cycle_start": "2026-10-30",
     "cycle_end": "2026-12-10",
     "cycle_days": 42,
     "total": 38,
-    "day": 29,
+    "day": 31,
     "processed": 19,
     "counts": {
       "pending": 19,
@@ -20,26 +20,26 @@
     },
     "progress": 0.5,
     "today": {
-      "date": "2026-11-27",
+      "date": "2026-11-29",
       "cycle": 1,
-      "day": 29,
+      "day": 31,
       "cycle_days": 42,
       "kind": "scheduled",
-      "repo": "kvlite"
+      "repo": "fleet-observe"
     },
     "next": {
-      "date": "2026-11-28",
+      "date": "2026-11-30",
       "cycle": 1,
-      "day": 30,
+      "day": 32,
       "cycle_days": 42,
       "kind": "scheduled",
-      "repo": "netprobe"
+      "repo": "zer0-id"
     },
     "last": "netprobe",
     "last_date": "2026-11-28",
     "avg_score": 57.4,
-    "open_issues": 58,
-    "open_prs": 4
+    "open_issues": 72,
+    "open_prs": 7
   },
   "repos": [
     {
@@ -93,7 +93,8 @@
         "https://github.com/bamr87/bamr87/issues/514",
         "https://github.com/bamr87/bamr87/issues/513",
         "https://github.com/bamr87/bamr87/issues/512",
-        "https://github.com/bamr87/bamr87/issues/511"
+        "https://github.com/bamr87/bamr87/issues/511",
+        "https://github.com/bamr87/bamr87/issues/1002"
       ],
       "prs": [
         "https://github.com/bamr87/bamr87/pull/431",
@@ -101,10 +102,11 @@
         "https://github.com/bamr87/bamr87/pull/509",
         "https://github.com/bamr87/bamr87/pull/508",
         "https://github.com/bamr87/bamr87/pull/579",
-        "https://github.com/bamr87/bamr87/pull/975"
+        "https://github.com/bamr87/bamr87/pull/975",
+        "https://github.com/bamr87/bamr87/pull/995"
       ],
-      "open_issues": 9,
-      "open_prs": 0,
+      "open_issues": 10,
+      "open_prs": 1,
       "findings": "Cycle 1 day 2, final. Outcomes: Amr merged #508 (docs_index --lint fix) and #509 (governance-records-lint feature); issues #500-#505 filed (dead amendment links + FR45/HUB-049 #500, amendment status/\u00a7 13 ordering #501, NFR11 budget mismatch #502, ungated docs_index lint #503, console a11y #504, governance-records-lint #505). Previously known python-tests and v1/v2 tag items were already fixed. HUB-039 has no PRD requirement (warning).",
       "score": 78.0,
       "next_focus": "Amr: go-ahead on #500 and #501 status flips; budget decision in #502. Gate docs_index --lint in CI (#503); console a11y pass (#504) with \u00a7 15 evidence; land #494/#496 so \u00a7 15/\u00a7 16 numbering is final."
@@ -734,8 +736,8 @@
       "prs": [
         "https://github.com/bamr87/kvlite/pull/23"
       ],
-      "open_issues": 0,
-      "open_prs": 0,
+      "open_issues": 9,
+      "open_prs": 1,
       "findings": "Cycle 1 day 29. Phase-1 MemStore + interactive put/get/del CLI is small and clean: cargo test 11/11 passes locally (fmt/clippy not installed on the box; CI build job green on #13), no unsafe, no non-test unwraps, BrokenPipe and invalid UTF-8 handled. Architecture: MemStore deletes physically and keys on String, so once SSTables land deleted keys resurrect; needs tombstones, byte keys and size accounting before KVL-002/003 (#14). CLI bug: put silently trims leading/trailing value whitespace and cannot store an empty value, contrary to README (#15). Needs Amr: main unprotected, no rulesets, private vulnerability reporting off while SECURITY.md points to it (#16). Governance: amendment 0002 merged in #12 but still proposed, KVL-008 planned (fixed in PR #23), constitution \u00a77 gates omit fmt/clippy (needs amendment 0003), release-please declared but not wired (#17). ADR needed before KVL-002 for WAL record format, checksum, fsync contract and torn-tail recovery (#18). Cargo.toml hygiene: no MSRV, no [lints] unsafe_code=forbid, no metadata, no CI cache (#19). Planned KVL-009/FR7 model-based + WAL fault-injection tests (#20), KVL-010/FR8 range scans (#21), KVL-011/FR9 benchmarks + amplification metrics (#22) in PR #23. Draft evolve #13 already fixes the stale docs/README.md index and @main/@stable pins, so not refiled.",
       "score": 74.0,
       "next_focus": "Land #23 and draft #13; Amr decides the WAL durability ADR (#18) and settings (#16); Claude Code takes #14 (tombstones/bytes) then #15 and #19 before KVL-002; amendment 0003 for constitution \u00a77; wire release-please with release-type rust (#17); then KVL-002 WAL with #20 tests."
@@ -757,8 +759,8 @@
       "prs": [
         "https://github.com/bamr87/netprobe/pull/24"
       ],
-      "open_issues": 0,
-      "open_prs": 0,
+      "open_issues": 4,
+      "open_prs": 1,
       "findings": "go vet/test pass (97.6% cov); governance_lint ok. Bug: invalid/out-of-range port, port 0, whitespace host report closed (exit 1) not usage (exit 2), contradicting README. Security: private vuln reporting disabled though SECURITY.md relies on it; main unprotected (needs Amr). PRD/catalog lack FR/NETP for HTTP probe, ping, --timeout despite missions (PR #24). PRD FR1 'subcommand' wording drifts from positional CLI. Hub: UPS-QA-10 misses Go *_test.go (false MUST fail). Open: DOC-03 stale index covered by evolve PR #19; #4 pin refs.",
       "score": 72.0,
       "next_focus": "Ship issue #20 fix; implement NETP-002 port scan; enable PVR/branch protection (Amr); fix hub UPS-QA-10 for Go"

@@ -20,7 +20,7 @@
 	branch = main
 [submodule "projects/bashos"]
 	path = projects/bashos
-	url = https://github.com/bamr87/bashos.git
+	url = https://github.com/bash-365/bashos.git
 	branch = main
 [submodule "projects/cv-pro"]
 	path = projects/cv-pro

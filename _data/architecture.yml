@@ -83,7 +83,7 @@ ledger:
     .github/scripts/dash-gen/workflow_atlas.py: 1800
     tools/conformance.py: 2250
     tools/console/app.py: 1700
-    tools/console/core.py: 2000
+    tools/console/core.py: 2005
     tools/console/mcp_layer/server.py: 1900
     tools/console/web/src/api/types.ts: 1600
     tools/fanout.sh: 1600
@@ -123,6 +123,7 @@ ledger:
     tools/console/site_docs.py: 1
     tools/console/smoke_mcp_layer.py: 1
     tools/console/snapshot.py: 2
+    tools/console/switches.py: 1
     tools/docker_view.py: 1
     tools/evals.py: 3
     tools/fleet-compose.py: 1
@@ -131,6 +132,7 @@ ledger:
     tools/fleetcore/prqueue.py: 1
     tools/fleetcore/workflows.py: 1
     tools/frontend_registry.py: 1
+    tools/instance_kit.py: 1
     tools/pm_review.py: 2
     tools/projects_backfill.py: 1
     tools/scorecard_snapshot.py: 1
