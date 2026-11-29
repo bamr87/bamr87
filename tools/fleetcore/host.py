@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -76,13 +77,64 @@ def host_label(host: str) -> str:
     return host.split("://", 1)[-1] or host
 
 
-def _parse_labels(raw: str) -> dict[str, str]:
+def _parse_labels(raw) -> dict[str, str]:
+    """Docker prints labels as `k=v,k=v`; Podman's `ps --format '{{json .}}'` as an object."""
+    if isinstance(raw, dict):
+        return {str(k): str(v) for k, v in raw.items()}
     out: dict[str, str] = {}
     for part in (raw or "").split(","):
         if "=" in part:
             k, v = part.split("=", 1)
             out[k.strip()] = v.strip()
     return out
+
+
+def _ago(seconds: float) -> str:
+    """Docker's wording for an age: `3 minutes`, `About an hour`, `2 days`."""
+    s = max(0, int(seconds))
+    for unit, size in (("week", 604800), ("day", 86400), ("hour", 3600), ("minute", 60)):
+        n = s // size
+        if n >= 2:
+            return f"{n} {unit}s"
+        if n == 1:
+            return "About an hour" if unit == "hour" else f"1 {unit}" if unit != "minute" else "About a minute"
+    return "Less than a second" if s < 1 else f"{s} seconds"
+
+
+def _ports(raw) -> str:
+    """Docker prints `0.0.0.0:3000->3000/tcp, …`; Podman a list of objects (with a `range`)."""
+    if not isinstance(raw, list):
+        return str(raw or "")
+    out = []
+    for p in raw:
+        if not isinstance(p, dict):
+            continue
+        cport, hport, n = p.get("container_port"), p.get("host_port"), int(p.get("range") or 1)
+        proto = p.get("protocol") or "tcp"
+        ip = p.get("host_ip") or "0.0.0.0"
+        if n > 1 and cport is not None and hport is not None:
+            out.append(f"{ip}:{hport}-{int(hport) + n - 1}->{cport}-{int(cport) + n - 1}/{proto}")
+        elif hport:
+            out.append(f"{ip}:{hport}->{cport}/{proto}")
+        elif cport is not None:
+            out.append(f"{cport}/{proto}")
+    return ", ".join(out)
+
+
+def _status(row: dict, now: float | None = None) -> str:
+    """Docker fills `Status` (`Up 2 hours`, `Exited (0) 3 days ago`); Podman's JSON leaves it
+    empty and gives `StartedAt` / `ExitedAt` / `ExitCode`, so the same words are made here."""
+    if row.get("Status"):
+        return str(row["Status"])
+    state, now = str(row.get("State") or ""), now if now is not None else time.time()
+    started, exited = row.get("StartedAt"), row.get("ExitedAt")
+    if state == "running" and isinstance(started, (int, float)) and started > 0:
+        return f"Up {_ago(now - started)}"
+    if state == "exited":
+        code = row.get("ExitCode", 0)
+        when = f" {_ago(now - exited)} ago" if isinstance(exited, (int, float)) and exited > 0 else ""
+        return f"Exited ({code}){when}"
+    return state.capitalize()
 
 
 def _command(host: str) -> list[str]:
@@ -116,14 +168,15 @@ def list_containers(host: str, timeout: int = 8) -> tuple[list[Container], str |
         except json.JSONDecodeError:
             continue
         labels = _parse_labels(row.get("Labels") or "")
-        name = (row.get("Names") or "").lstrip("/")
+        names = row.get("Names") or ""
+        name = str(names[0] if isinstance(names, list) and names else names or "").lstrip("/")
         boxes.append(
             Container(
                 name=name,
                 state=row.get("State") or "",
-                status=row.get("Status") or "",
+                status=_status(row),
                 project=labels.get("com.docker.compose.project") or "",
-                ports=row.get("Ports") or "",
+                ports=_ports(row.get("Ports")),
                 labels=labels,
                 host=label,
             )
@@ -147,7 +200,15 @@ def engine_info(host: str, timeout: int = 8) -> tuple[dict | None, str | None]:
     if r.returncode != 0:
         return None, (r.stderr or r.stdout or "docker info failed").strip()[-400:]
     try:
-        info = json.loads(r.stdout.strip().splitlines()[-1])
+        try:
+            info = json.loads(r.stdout)                     # one document (Docker; Podman, indented or not)
+        except json.JSONDecodeError:
+            info = json.loads(r.stdout.strip().splitlines()[-1])   # a warning printed before it
+        if "NCPU" not in info and isinstance(info.get("host"), dict):   # Podman's `info` answer
+            pod_host, store = info["host"], (info.get("store") or {}).get("containerStore") or {}
+            return {"via": "engine", "cpus": int(pod_host["cpus"]), "mem_total": int(pod_host["memTotal"]),
+                    "containers_running": int(store.get("running") or 0),
+                    "server_version": str((info.get("version") or {}).get("Version") or "")}, None
         return {"via": "engine", "cpus": int(info["NCPU"]), "mem_total": int(info["MemTotal"]),
                 "containers_running": int(info.get("ContainersRunning") or 0),
                 "server_version": str(info.get("ServerVersion") or "")}, None
