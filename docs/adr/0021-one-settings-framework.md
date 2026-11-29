@@ -17,7 +17,7 @@ The hub has one control-plane file and no settings framework. The full inventory
 - **The environment is read ad hoc.** About 150 variable names are read with `os.environ.get` across about 80 files, through six separate `.env` parsers and three conventions for a boolean. Django's `settings.py` parses `DATABASE_URL` by hand.
 - **The console's Settings are three pages that overlap.** Config is a hand-kept allowlist of about 90 knobs (`CONFIG_SECTIONS` in `tools/console/core_config.py`) validated by regular expressions; it saves with a direct `PUT` and shows the diff after the write, while switches, voices and the work board each preview first, in three different ways. GitHub is connected from three places (`/auth`, the panel on `/github`, `/connect`). The command palette's config list is hard-coded and misses two of the eleven sections. `/api/contract` duplicates `/api/config`.
 - **Personal preferences have no home.** Ten browser keys sit behind six storage helpers, unnamespaced on the `github.io` origin every Pages site shares, and no page lists or resets them. The theme toggle cannot return to "auto", and the code that keeps fleetcore's `data-theme` in step with Mantine lives inside the toggle button, so an embedded Desktop frame can disagree with its parent. The TUI's theme is hard-coded dark. Django has no models yet, so nothing is kept per person.
-- **No form is built from a schema.** The console has no forms library; each form rebuilds its own dirty tracking and validation.
+- **The config form is fed by a list written twice.** `pages/ConfigPage.tsx` already renders each field from its kind (a checkbox, a select, a number input, a text input), but the fields it renders come from `CONFIG_SECTIONS`, written by hand beside the file it describes. Every one of the 92 editable fields is a single value (41 integers, 15 booleans, 12 decimals, 11 crons, 5 versions, 4 plain values, 3 choices, one list), the nested ones addressed by a dotted path such as `caps.max_turns`.
 
 ADR 0016 already names "one loader for `_data/fleet.yml` in the lowest layer" as the third repair and says splitting the file is small only after it. ADR 0011 already split defaults from the instance overlay but left the readers on the raw file. Without a decision, every new loop adds another private loader, another defaults dict and another hand-built form.
 
@@ -40,7 +40,7 @@ ADR 0016 already names "one loader for `_data/fleet.yml` in the lowest layer" as
 
 5. **One write path for everything the console changes.** Preview returns a `plan_id` and the exact diff; the person confirms in a Mantine modal through `runOp`; the op plans again and refuses if anything moved; ruamel writes back only the touched keys; an audit line and a fleet activity event are recorded; nothing is committed. This is the path switches already use, lifted into `fleetcore/settings/write.py` and shared. The fields a form may edit are those marked `x-edit: console`, which replaces `CONFIG_SECTIONS` while keeping it an allowlist.
 
-6. **One settings module in the frontend.** `tools/console/web/src/settings/` holds four parts the whole console uses: a typed registry of every browser key with a `usePreference` hook on Mantine's `useLocalStorage` (keys namespaced, the ten existing keys migrated once, credentials session-scoped by default); a `ThemeProvider` with auto, light and dark that is the one place `data-theme` and Mantine are kept in step, applied before first paint by a same-origin script (allowed by `script-src 'self'`; no inline script); `SchemaForm`, a small renderer (about 200 lines) that maps each field of the JSON Schema the Python side emits (a string with a format such as version, cron or model id, an integer, a number, a boolean, an enum, a list of strings, a nested object as a collapsible group) to the matching Mantine input, with `@mantine/form` holding the values, dirty state and errors; validation stays on the server, where the preview step runs pydantic and returns its errors by field path for the form to show on each field, so no validator runs in the browser and the console's CSP is untouched; and the `useSettings` query hooks behind `api()`. It imports nothing console-specific, so the FF-0032 shell package can carry it to the fleet.
+6. **One settings module in the frontend.** `tools/console/web/src/settings/` holds three parts the whole console uses: a typed registry of every browser key with a `usePreference` hook on Mantine's `useLocalStorage` (keys namespaced, the ten existing keys migrated once, credentials session-scoped by default); a `ThemeProvider` with auto, light and dark that is the one place `data-theme` and Mantine are kept in step, applied before first paint by a same-origin script (allowed by `script-src 'self'`; no inline script); and the `useSettings` query hooks behind `api()`. It imports nothing console-specific, so the FF-0032 shell package can carry it to the fleet. **No form library is added.** The Configuration page keeps the renderer it has (the `switch` in `pages/ConfigPage.tsx` that maps a field's kind to a Mantine input), fed from the models instead of `CONFIG_SECTIONS`; a kind gets a new case only when a model needs one. Validation stays on the server: the preview step runs pydantic and returns its errors by field path for the page to show on each field, so no validator runs in the browser and the console's CSP is untouched.
 
 7. **The Settings section has three pages.** It stays nav section 9 (key `9`).
 
@@ -61,9 +61,9 @@ ADR 0016 already names "one loader for `_data/fleet.yml` in the lowest layer" as
 | Side | Added | Kept |
 | --- | --- | --- |
 | Python | `pydantic` (declared; today it arrives only through FastAPI), `pydantic-settings` | `ruamel.yaml`, PyYAML, Django |
-| Web | `@mantine/form`, Mantine's own form package | Mantine and its hooks, TanStack Query, React Router |
+| Web | none | Mantine and its hooks, TanStack Query, React Router |
 
-All unpinned, per the always-latest policy. Three packages in all, each the common, maintained choice for its job, and none brings a second configuration vocabulary.
+All unpinned, per the always-latest policy. Two packages in all, both Python and both the common, maintained choice for their job; neither brings a second configuration vocabulary.
 
 ### Phases
 
@@ -75,7 +75,7 @@ Each phase is its own pull request and becomes a sub-issue of the tracking epic 
 | S1, schema core | `fleetcore/settings/` with models for the eleven console-editable sections plus `hub`, `toolchain` and `variables`; the one loader; the generated schema and its drift check; `dash config validate`, `schema` and `explain`; `CONFIG_SECTIONS` derived from the models with `/api/config` unchanged; the parser ledger | — |
 | S2, runtime | `RuntimeSettings` read by the console, Django, MCP, TUI and JEV; the six `.env` parsers removed; runtime settings shown read-only | S1 |
 | S3, preferences | `web/src/settings/` registry, hook and `ThemeProvider`; the Preferences page; key migration | — (can run beside S1) |
-| S4, configuration | `/api/settings` (index, schema, values, provenance) with preview and the `settings-apply` op; `SchemaForm`; the Configuration page rebuilt on it; the generated palette group; `/api/contract` removed | S1, S3 |
+| S4, configuration | `/api/settings` (index, schema, values, provenance) with preview and the `settings-apply` op; the Configuration page fed from it, with preview, confirm, errors on their fields, search and provenance; the generated palette group; `/api/contract` removed | S1, S3 |
 | S5, integrations | `fleetcore/integrations.py` and the Integrations page; `/auth` and `/connect` redirected | S2, S4 |
 | S6, account preferences | the Django `preferences` app, `/api/v1/me/preferences`, sync in the hook, the TUI's theme | S3, ADR 0006 B3 |
 
@@ -96,7 +96,7 @@ Later, and not committed by this record: the remaining sections and the other `_
 
 - `pydantic` becomes a declared dependency of `dash-gen` and of CI runs that load settings (one wheel).
 - The generated schema is one more drift check, and the model and file must move together.
-- The console owns a small form renderer. A field kind it does not know yet renders as a text input until a widget is added, and deeply nested sections are less comfortable than in a generic form library.
+- The console keeps owning its field renderer, one `switch` over field kinds. A nested section, which no editable field is today, needs a case added when one first appears.
 - Errors appear at preview rather than on each keystroke, except for what the input itself enforces (a number field, an enum's choices, a required value).
 - Modelling a 4,500-line file takes many small pull requests; until the last one lands, some readers still parse the file themselves.
 - New and redirected routes touch `snapshot.STATIC_ROUTES`, `lib/legacy.ts` and the literal-string checks in `test_pages.py`.
@@ -105,7 +105,8 @@ Later, and not committed by this record: the remaining sections and the other `_
 
 - **Dynaconf, or Hydra with OmegaConf** — each adds a second configuration vocabulary on top of the YAML and emits no JSON Schema, so forms and editor completion would still be written by hand.
 - **Hand-written JSON Schema with the `jsonschema` library** — the schema and the Python types would be written twice; pydantic writes the schema from the types.
-- **react-jsonschema-form with its Mantine theme (`@rjsf/mantine`)** — the first draft of this record. It is generic and handles deep nesting, but it brings five packages, its ajv validator compiles with `new Function` (so it must be precompiled at build time under the console's `script-src 'self'`), and cron, version and model fields would need custom widgets anyway. The fields are mostly flat scalars, so a small renderer on `@mantine/form` with the server's validation is less to carry.
+- **react-jsonschema-form with its Mantine theme (`@rjsf/mantine`)** — the first draft of this record. It is generic and handles deep nesting, but it brings five packages, its ajv validator compiles with `new Function` (so it must be precompiled at build time under the console's `script-src 'self'`), and cron, version and model fields would need custom widgets anyway. Every editable field is a flat value, which the Configuration page already renders.
+- **A new renderer on `@mantine/form`** — the second draft. One package instead of five, but it rewrites a page that already renders every editable field, and the page's own state is enough for a form this size.
 - **JSON Forms** — no maintained Mantine renderer set, so the console would carry its own renderers.
 - **react-hook-form with zod** — the schema would be restated in TypeScript, a second source to drift.
 - **Configuration in the Django database** — contradicts ADR 0006 decision 3 and § 17.2; git stays the source and the review gate.
