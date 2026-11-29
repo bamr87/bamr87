@@ -4,7 +4,7 @@ title: "Another owner's console: the Harness Console shows the instance FLEET_HO
 description: "The Harness Console, the terminal dash and the fleet MCP server show one fleet instance (ADR 0011 decision 1): this checkout by default, or the control plane `FLEET_HOME` names, such as an organization's `.github` repository holding its own `_data/projects.yml`, `_data/fleet.yml` overlay and `_data/profile.yml`. tools/fleetcore/instance.py resolves the two roots: instance data (the registry, the snapshots, the identity, the pages) is read from the instance alone and never borrowed from this checkout, framework data from the checkout, and `fleet.yml` is the framework's defaults without the instance blocks plus the instance's overlay (decision 3). Under another instance the console lists only its repositories, writes to GitHub only for repositories under its `hub.owners` (the identity resolver), presents its own title and identity, reads the Projects boards of its owners only, and refuses with 403 every operation whose tool still reads this checkout until that tool accepts an instance (phase P2). `GET /api/instance` reports which instance a console shows. Without `FLEET_HOME` nothing changes. bashOS runs its harness this way for the bash-365 organization."
 implemented: true
 status: partial
-surface: console
+surface: ui
 link: tools/fleetcore/instance.py
 docs: docs/HARNESS-OPS.md#another-owners-console
 tags: [ console, instance, adr-0011, bash-365, tenancy, identity ]
