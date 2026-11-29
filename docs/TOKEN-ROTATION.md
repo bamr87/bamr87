@@ -92,6 +92,34 @@ It also explains a maintenance wart worth knowing about. Because a workflow cann
 
 If the hub lacks a variable the contract declares, the run falls back to the value declared in `fleet.yml` and says so. Set it on the hub to make it authoritative.
 
+### Changing a declared variable
+
+**A change to `variables:` in `_data/fleet.yml` changes no behaviour until the hub's own variable holds the new value.** The declared value is the fallback, and the hub's live value wins. That gives two cases:
+
+| The hub… | What the weekly run does | When the new value takes effect |
+| --- | --- | --- |
+| lacks the name | falls back to the declared value, says so, and writes it to the hub and the fleet | at the next Monday run, up to a week after the merge; until then a workflow reads `vars.<NAME>` as empty |
+| holds the name at another value | keeps the hub's value and carries it to the fleet | **never**, until someone sets the hub's variable |
+
+So the pull request that changes a value previews the hub, and after it merges the maintainer sets it:
+
+```bash
+tools/dash config sync --repo bamr87/bamr87           # dry run: what the hub lacks, what it holds at another value
+tools/dash config sync --repo bamr87/bamr87 --apply   # set the hub to the declared values
+tools/dash config sync --apply                        # optional: the whole fleet now, rather than at the next weekly run
+```
+
+The dry run reads only the hub's variables, never the fleet's, so it is safe to run while a pull request is open. Setting a variable is a settings change, so the maintainer does it; an agent only previews it.
+
+The hub keeps winning: it is the master copy for variables just as for secrets. What the tools add is a report. Every surface that reads the hub names each canonical variable the hub holds at a value other than the declared one:
+
+- **`dash config sync`**, dry run or apply, prints the hub's missing and disagreeing names before any per-repo line. When the hub is not in the run, it also warns that a repo synced to the declared value goes back to the hub's value at the next weekly run.
+- **The weekly run** prints them in its log, shows them in the run summary (`Hub value ≠ declared (hub wins)`, from the step output `variables_disagree`), records them in the ledger as `variables.hub_disagrees_with_declared`, and files them in the tracking issue under the reason `variables-disagree`. Only a person can choose between the hub's value and the declared one, so the loop asks; it never decides.
+
+The report came from an incident. On 2026-11-23, [#971](https://github.com/bamr87/bamr87/pull/971) declared `PR_READINESS_ENABLED`, `PR_AI_ANALYSIS_ENABLED` and `PR_AI_REVIEW_ENABLED` as `"true"` fleet-wide. The weekly run had gone out that morning, about 19 hours before the merge. Five days later, 99 of the 100 runs of `pr-ai-review.yml` so far had been skipped at its `vars.PR_AI_REVIEW_ENABLED == 'true'` gate, and `pr-review.yml`'s `readiness` job was skipped too. If the hub had held `"false"`, no run would ever have changed that, and none would have said so.
+
+A name the hub's own `variable_overrides:` entry sets is marked as an override, because syncing the hub writes the override back. The weekly pass carries the hub's value to every repo, so a hub override behaves as a fleet-wide value. Drop the override, or declare its value fleet-wide.
+
 ## How a run goes
 
 ```
@@ -160,6 +188,13 @@ tokens:
     repos:
       - {nwo: bamr87/it-journey, state: ok, age_days: 0, updated_at: '2026-11-02T02:20:00Z',
          action: written, observed_state: stale, observed_age_days: 91}
+variables:
+  source: hub:bamr87/bamr87
+  from_hub: [FLEET_HUB, NODE_VERSION, PR_AI_REVIEW_ENABLED]   # the hub held these; its value won
+  from_declared_fallback: [PR_READINESS_ENABLED]              # the hub lacked these; the declared value was used
+  hub_disagrees_with_declared:     # {} = checked, none; null = the hub could not be read
+    PR_AI_REVIEW_ENABLED: {hub: 'false', declared: 'true'}
+  values: {NODE_VERSION: '20', PR_AI_REVIEW_ENABLED: 'false', PR_READINESS_ENABLED: 'true'}
 ```
 
 In an **apply** run the survey happens before the writes, so a repo whose write succeeded is published in its **post-write** condition: `state: ok`, `age_days: 0`, `updated_at` the write time, with what the survey saw kept beside it as `observed_state` / `observed_age_days`. `counts` and `oldest_age_days` are taken over those post-write rows. A failed write keeps the observed row. A **dry run** publishes what it observed, and its `action: written` only means "would write". The variables block follows the same rule: a repo whose values were all set reads `ok`, with `observed_state`. Readers of ledgers written before this rule (harness.py's `credential-overdue` wire and scorecard, harness_registry's `oauth-secret` coverage gap) read an applied `action: written` row as present and fresh, through `harness.rotation_repo_state`.
@@ -177,10 +212,11 @@ The loop files **one** issue, updated in place each week rather than forked into
 | `bad-value` | A candidate did not match the declared shape, so nothing was written | This is the guard working — check what got seeded |
 | `write-failures` | Some repos rejected the write | `FLEET_TOKEN` lost `secrets:write` on those repos |
 | `refresh-store-failed` | The new refresh token could not be stored | Re-seed `CLAUDE_CODE_OAUTH_REFRESH_TOKEN`; the old one is now spent |
+| `variables-disagree` | The hub holds a canonical variable at a value `_data/fleet.yml` does not declare, so the fleet got the hub's value | Adopt the declaration with `tools/dash config sync --repo bamr87/bamr87 --apply`, or change `variables:` to match the hub ([Changing a declared variable](#changing-a-declared-variable)) |
 
-There is a sixth shape the issue can take, and it is deliberately worded to be unmistakable: **the job broke before it could probe for secret access**. Nothing was audited and nothing was written, and — importantly — that is *not* evidence that `FLEET_TOKEN` is missing a scope. The probe's output is empty rather than `false`, and the report says so, because the first scheduled run conflated the two and filed an issue blaming a missing scope for what was actually a workflow that could not load one of its own composite actions. Read the run log and start at the first red step.
+There is a seventh shape the issue can take, and it is deliberately worded to be unmistakable: **the job broke before it could probe for secret access**. Nothing was audited and nothing was written, and — importantly — that is *not* evidence that `FLEET_TOKEN` is missing a scope. The probe's output is empty rather than `false`, and the report says so, because the first scheduled run conflated the two and filed an issue blaming a missing scope for what was actually a workflow that could not load one of its own composite actions. Read the run log and start at the first red step.
 
-**The issue closes itself.** A full apply run is every scheduled run, and any manual run with `apply` checked and no `repo` or `only` filter. The first full apply run that finds nothing for a human to do (`attention: []` for every token) closes the issue with a comment linking that run, and the next run that needs attention files a fresh one. The `report` job decides in one step: `open` on attention or a failed or missing probe, `close` only on an explicit `attention=false` from a full apply run, and otherwise it leaves the issue as it is. Three kinds of run land in that last case, and none of them may post an all-clear: a rotate step that died before judging has no verdict at all, a dry run writes nothing and so cannot meet a write failure, and a `repo` or `only` dispatch audits only part of the fleet or of the contract. Until 2026-11 the job ran only when there was attention, so the issue could never close ([#148](https://github.com/bamr87/bamr87/issues/148)); `.github/scripts/dash-gen/test_token_rotation.py` holds the lifecycle.
+**The issue closes itself.** A full apply run is every scheduled run, and any manual run with `apply` checked and no `repo` or `only` filter. The first full apply run that finds nothing for a human to do (`attention: []` for every token, and no variable the hub holds at another value than the declared one) closes the issue with a comment linking that run, and the next run that needs attention files a fresh one. The `report` job decides in one step: `open` on attention or a failed or missing probe, `close` only on an explicit `attention=false` from a full apply run, and otherwise it leaves the issue as it is. Three kinds of run land in that last case, and none of them may post an all-clear: a rotate step that died before judging has no verdict at all, a dry run writes nothing and so cannot meet a write failure, and a `repo` or `only` dispatch audits only part of the fleet or of the contract. Until 2026-11 the job ran only when there was attention, so the issue could never close ([#148](https://github.com/bamr87/bamr87/issues/148)); `.github/scripts/dash-gen/test_token_rotation.py` holds the lifecycle.
 
 ---
 
@@ -195,6 +231,7 @@ dash secrets rotate --source refresh --apply       # force a re-mint via the OAu
 dash secrets rotate --repo bamr87/it-journey --apply
 dash secrets rotate --force --apply                # write every reachable repo
 dash secrets rotate --no-variables --apply         # secrets only, skip the variable pass
+dash config sync --repo bamr87/bamr87              # the hub's variables against variables: (dry run)
 ```
 
 A manual `workflow_dispatch` is a **dry run unless you tick `apply`**, so you can see the plan before touching 40 repos. Scheduled runs always apply.
