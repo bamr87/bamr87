@@ -156,7 +156,7 @@ services:
       - QDRANT_URL=http://qdrant:6333
       - PROMETHEUS_URL=http://prometheus:9090
       - OTEL_COLLECTOR_URL=http://otel-collector:13133     # health_check extension
-      - OLLAMA_URL=http://host.docker.internal:11434
+      - OLLAMA_URL=${FLEET_OLLAMA_URL:-http://host.docker.internal:11434}   # Podman node: http://ollama:11434
     extra_hosts:
       - "host.docker.internal:host-gateway"
     stdin_open: true
@@ -266,7 +266,7 @@ services:
       - QDRANT_URL=http://qdrant:6333
       - PROMETHEUS_URL=http://prometheus:9090
       - OTEL_COLLECTOR_URL=http://otel-collector:13133     # health_check extension
-      - OLLAMA_URL=http://host.docker.internal:11434
+      - OLLAMA_URL=${FLEET_OLLAMA_URL:-http://host.docker.internal:11434}   # Podman node: http://ollama:11434
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
@@ -637,15 +637,19 @@ services:
   # alone are unreachable from the host and autodiscover is the only way in.
   # It is the broadest grant in this compose file — read-only, loopback stack,
   # local bench only.
+  #
+  # Rootless Podman has neither path: set DOCKER_SOCK to the Podman socket and
+  # CONTAINER_LOG_ROOT to its overlay-containers directory (.env.example,
+  # docs/OBSERVABILITY.md#rootless-podman). Unset, both are Docker's.
   # --------------------------------------------------------------------------
   filebeat:
     image: elastic/filebeat:${ELASTIC_VERSION:-9.5.3}
-    user: root # needs to read /var/lib/docker/containers
+    user: root # needs to read the container log root
     command: ['filebeat', '-e', '--strict.perms=false']
     volumes:
       - ./tools/observability/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:ro
+      - ${CONTAINER_LOG_ROOT:-/var/lib/docker/containers}:/var/lib/docker/containers:ro
       - filebeat-data:/usr/share/filebeat/data
     depends_on:
       logstash:
