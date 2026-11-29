@@ -642,16 +642,29 @@ repos:
 - day: 31
   repo: fleet-observe
   scheduled: '2026-11-29'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-11-29'
   cycle: 1
-  issues: []
-  prs: []
+  issues:
+  - https://github.com/bamr87/fleet-observe/issues/15
+  - https://github.com/bamr87/fleet-observe/issues/16
+  - https://github.com/bamr87/fleet-observe/issues/17
+  - https://github.com/bamr87/fleet-observe/issues/18
+  - https://github.com/bamr87/fleet-observe/issues/19
+  - https://github.com/bamr87/fleet-observe/issues/20
+  - https://github.com/bamr87/fleet-observe/issues/21
+  - https://github.com/bamr87/fleet-observe/issues/22
+  - https://github.com/bamr87/fleet-observe/issues/23
+  prs:
+  - https://github.com/bamr87/fleet-observe/pull/24
+  - https://github.com/bamr87/fleet-observe/pull/25
+  - https://github.com/bamr87/fleet-observe/pull/26
   open_issues: 0
   open_prs: 0
-  findings: ''
-  score: null
-  next_focus: ''
+  findings: 'Cycle 1 day 31. Phase-1 compose stack (OTel Collector 0.111.0, Prometheus v2.54.1, Grafana 11.2.0) is well built: loopback-only ports, required Grafana password, health checks, persistent volumes; validate.sh/smoke.sh/check_compose.py are careful and CI (build+smoke) was green on main 2026-11-18. Local box: shellcheck clean, otelcol validate + promtool check pass with the pinned versions, governance_lint ok; docker not available so smoke/check_compose not run locally (check_compose.py tracebacks without docker, #20). UPS conformance 41/48, MUST failing 4 (docs index -> PR #25 closes #13; ai-lane@main pin already #12), SHOULD pre-commit already #14, WARN release-please not wired + sdlc kinds infra invalid (#20). Security: all three images ~2 years stale, Grafana missing 10 patch/security releases, nothing bumps them since dependabot is actions-only by kit (#15, needs Amr decision on a docker-compose deviation); PVR off and main unprotected (#16, needs Amr). Architecture: FR2
+    unserved - the only scrape job hits the exporter :8889, not collector self-telemetry :8888, and the pipeline has no memory_limiter/batch (#17). Traces dropped by debug exporter, no logs pipeline, no Grafana provisioning or dashboards (UX design #19). Governance: amendment 0002 merged in #11 but still proposed, FOBS-008 planned, FOBS-003 title truncated (PR #24); constitution s7 gate stale and fails as written (#18, needs amendment 0003). Feature requests FR7 Tempo (#23), FR8 logs (#21), FR9 fleet activity ingest (#22) planned in PR #26.'
+  score: 66.0
+  next_focus: 'Land #24/#25/#26 (rebase #26 after #24); Amr decides #15 image-update path and #16 settings; Claude Code: Grafana security bump then #17 (FR2 + processors), then FR3 provisioning per #19, #12 pin, #20 hygiene; amendment 0003 for s7 (#18); then Phase 4 Tempo (#23).'
 - day: 32
   repo: zer0-id
   scheduled: '2026-11-30'
