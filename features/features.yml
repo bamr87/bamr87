@@ -3573,3 +3573,70 @@ features:
     - tools/test_fleetcore_clouds.py
     prd:
     - FR151
+  - id: HUB-139
+    title: 'Another owner''s console: the Harness Console shows the instance FLEET_HOME names'
+    description: 'The Harness Console, the terminal dash and the fleet MCP server show one fleet instance
+      (ADR 0011 decision 1): this checkout by default, or the control plane `FLEET_HOME` names, such as
+      an organization''s `.github` repository holding its own `_data/projects.yml`, `_data/fleet.yml` overlay
+      and `_data/profile.yml`. tools/fleetcore/instance.py resolves the two roots: instance data (the registry,
+      the snapshots, the identity, the pages) is read from the instance alone and never borrowed from this
+      checkout, framework data from the checkout, and `fleet.yml` is the framework''s defaults without the
+      instance blocks plus the instance''s overlay (decision 3). Under another instance the console lists
+      only its repositories, writes to GitHub only for repositories under its `hub.owners` (the identity
+      resolver), presents its own title and identity, reads the Projects boards of its owners only, and
+      refuses with 403 every operation whose tool still reads this checkout until that tool accepts an instance
+      (phase P2). `GET /api/instance` reports which instance a console shows. Without `FLEET_HOME` nothing
+      changes. bashOS runs its harness this way for the bash-365 organization.'
+    implemented: true
+    status: partial
+    surface: ui
+    link: tools/fleetcore/instance.py
+    docs: docs/HARNESS-OPS.md#another-owners-console
+    tags:
+    - console
+    - instance
+    - adr-0011
+    - bash-365
+    - tenancy
+    - identity
+    date: 2026-11-28
+    tests:
+    - tools/test_fleetcore_instance.py
+    - tools/console/test_console_instance.py
+    prd:
+    - FR152
+  - id: HUB-140
+    title: Fleet instances created from the framework and kept aligned with it
+    description: 'An owner''s fleet instance (ADR 0011: an organization''s `.github` repository holding
+      its registry, settings overlay and identity) is created and moved forward by the framework rather
+      than copied from it. `tools/dash init --owner <owner>` writes one from the framework''s registry rows
+      for that owner and the instance kit (templates/instance/): the overlay records the framework pin `framework:
+      {repo, ref, kit}`, and the kit seeds a caller of the reusable instance-check.yml, a .gitignore, the
+      instance README and the organization profile README with a project list generated from the registry.
+      `tools/dash instance check` (tools/fleetcore/instance.py) reports drift both ways: settings the framework
+      does not declare, registry rows that are malformed or disagree with the framework''s row for the same
+      repository, an identity with no owner, a missing pin, and a skeleton older than the kit; the instance
+      runs it weekly and on every pull request at the tag it pins. `tools/test_instance_kit.py` holds the
+      framework to a freshly generated instance checking clean. `tools/dash upgrade` replaces only the kit
+      files an instance has not edited, names the ones it skipped, regenerates the project list and records
+      the new kit version; moving the pinned major is the owner''s decision (`--ref`). Dry runs unless `--write`;
+      nothing touches GitHub.'
+    implemented: true
+    status: partial
+    surface: cli
+    link: tools/instance_kit.py
+    docs: templates/instance/README.md
+    tags:
+    - instance
+    - adr-0011
+    - kit
+    - drift
+    - upgrade
+    - alignment
+    - tenancy
+    date: 2026-11-28
+    tests:
+    - tools/test_instance_kit.py
+    - tools/test_fleetcore_instance.py
+    prd:
+    - FR153
