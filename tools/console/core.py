@@ -1875,7 +1875,7 @@ def docker_unavailable() -> str | None:
         reason = "no docker CLI in this process"
     elif run_quiet(["docker", "compose", "version"], timeout=10)[0] != 0:
         reason = "the docker CLI here has no compose plugin"
-    elif run_quiet(["docker", "info", "--format", "{{.ServerVersion}}"], timeout=10)[0] != 0:
+    elif run_quiet(["docker", "ps", "--quiet"], timeout=10)[0] != 0:   # Docker and Podman alike
         reason = "no Docker daemon is reachable (this container is not given the socket)"
     _DOCKER_CHECK.update(at=now, reason=reason)
     return reason
