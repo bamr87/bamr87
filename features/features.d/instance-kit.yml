@@ -1,0 +1,19 @@
+id: HUB-NEW
+slug: instance-kit
+title: "Fleet instances created from the framework and kept aligned with it"
+description: "An owner's fleet instance (ADR 0011: an organization's `.github` repository holding its registry, settings overlay and identity) is created and moved forward by the framework rather than copied from it. `tools/dash init --owner <owner>` writes one from the framework's registry rows for that owner and the instance kit (templates/instance/): the overlay records the framework pin `framework: {repo, ref, kit}`, and the kit seeds a caller of the reusable instance-check.yml, a .gitignore, the instance README and the organization profile README with a project list generated from the registry. `tools/dash instance check` (tools/fleetcore/instance.py) reports drift both ways: settings the framework does not declare, registry rows that are malformed or disagree with the framework's row for the same repository, an identity with no owner, a missing pin, and a skeleton older than the kit; the instance runs it weekly and on every pull request at the tag it pins. `tools/test_instance_kit.py` holds the framework to a freshly generated instance checking clean. `tools/dash upgrade` replaces only the kit files an instance has not edited, names the ones it skipped, regenerates the project list and records the new kit version; moving the pinned major is the owner's decision (`--ref`). Dry runs unless `--write`; nothing touches GitHub."
+implemented: true
+status: partial
+surface: cli
+link: tools/instance_kit.py
+docs: templates/instance/README.md
+tags: [ instance, adr-0011, kit, drift, upgrade, alignment, tenancy ]
+date: 2026-11-28
+tests:
+  - tools/test_instance_kit.py
+  - tools/test_fleetcore_instance.py
+prd: ["FR-NEW:instance-kit"]
+prd_new:
+  - key: instance-kit
+    kind: FR
+    text: "Any owner must be able to get a control plane from the framework without copying it: one command must generate the owner's instance pinned to a framework version, the instance must report on a schedule every way it has drifted from that framework, the framework's own tests must hold a freshly generated instance clean, and moving an instance to a newer framework kit must replace only the files the kit manages and the instance has not edited."

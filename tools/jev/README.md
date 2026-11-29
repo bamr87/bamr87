@@ -13,6 +13,7 @@ python3 -m tools.jev number next                        # the next free id in ev
 python3 -m tools.jev number plan                        # what the pending fragments would be assigned
 python3 -m tools.jev number apply                       # assign, compile, consume the fragments
 python3 -m tools.jev number lint --base origin/main     # reject a hand-picked next number
+python3 -m tools.jev number verify                      # the pending fragments compile into a valid index (drift check t)
 
 python3 -m tools.jev ratify plan                        # records a maintainer's merge decided that still say otherwise (GETs only)
 python3 -m tools.jev ratify plan --json --out plan.json # … as the JSON the ratify job applies and checks

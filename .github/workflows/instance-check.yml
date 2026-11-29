@@ -1,0 +1,89 @@
+name: instance-check
+
+# Reusable: how a fleet instance has drifted from the framework it pins
+# (ADR 0011). An instance — an owner's control plane, such as an organization's
+# `.github` repository — calls it with the thin caller `tools/dash init` seeds
+# from templates/instance/instance-check.yml, weekly and on every pull request.
+# It checks out the framework at `hub-ref` beside the instance and runs
+# `fleetcore.instance check`: settings the framework does not know, registry
+# rows that are malformed or disagree with the framework's own, an identity that
+# names no owner, a skeleton older than the framework's instance kit.
+#
+# Errors fail the job; warnings fail it only with `strict: true`. Static and
+# offline: two checkouts and a YAML read, no token beyond the default, nothing
+# written. The fix for a kit warning is `tools/dash upgrade` in the instance.
+#
+# Call it pinned to the framework's floating major tag, passing the same ref as
+# `hub-ref` so the checker matches the workflow (docs/WORKFLOW-VERSIONING.md):
+#   jobs:
+#     check:
+#       uses: bamr87/bamr87/.github/workflows/instance-check.yml@v2
+#       with: { hub-ref: v2 }
+
+on:
+  workflow_call:
+    inputs:
+      hub-ref:
+        description: "The framework ref to take the checker from (pass the tag the caller pins)"
+        type: string
+        default: "main"
+      strict:
+        description: "Fail on warnings too (drift), not only on errors"
+        type: boolean
+        default: false
+      python-version:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_V: ${{ inputs.python-version || vars.PYTHON_VERSION || '3.12' }}
+  # The framework's address (ADR 0011 decision 4: fixed, unlike an instance's identity).
+  FRAMEWORK_REPO: bamr87/bamr87
+
+jobs:
+  check:
+    name: Instance alignment
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the instance
+        uses: actions/checkout@v7
+
+      - name: Checkout the framework (the checker)
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.FRAMEWORK_REPO }}
+          ref: ${{ inputs.hub-ref }}
+          path: .fleet-hub
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_V }}
+
+      - name: Install checker dependency
+        run: python -m pip install --quiet --upgrade pyyaml
+
+      - name: Check the instance against the framework
+        env:
+          STRICT: ${{ inputs.strict }}
+          HUB_REF: ${{ inputs.hub-ref }}
+        run: |
+          set -euo pipefail
+          args=(check --instance "$GITHUB_WORKSPACE")
+          [ "$STRICT" = "true" ] && args+=(--strict)
+          rc=0
+          PYTHONPATH=.fleet-hub/tools python3 -m fleetcore.instance "${args[@]}" | tee instance-check.txt || rc=$?
+          {
+            echo "## Instance alignment"
+            echo
+            echo "Checked against \`${FRAMEWORK_REPO}@${HUB_REF}\`. A \`kit-behind\` warning is fixed by \`tools/dash upgrade\`."
+            echo
+            echo '```text'
+            cat instance-check.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"

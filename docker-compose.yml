@@ -227,6 +227,7 @@ services:
       - CONSOLE_HOST=0.0.0.0
       - CONSOLE_PORT=4001
       - CONSOLE_UDS=/home/vscode/.dash-run/console.sock
+      - FLEET_HOME=${FLEET_HOME:-}   # the fleet instance to show (ADR 0011); empty = this checkout
       # Job history (jobs.json + every job's log) lives on the same named
       # volume, so it survives the container being recreated — the default
       # /tmp dir does not, and a recreate is what every compose change does.
@@ -315,6 +316,7 @@ services:
       - ./.fleet/mcp:/audit
     environment:
       - DASH_CONSOLE_URL=http://console:4001
+      - FLEET_HOME=${FLEET_HOME:-}   # the fleet instance to show (ADR 0011); empty = this checkout
       - DASH_CONSOLE_HOST_HEADER=127.0.0.1:4001
       - HARNESS_MCP_ALLOW_WRITES=${HARNESS_MCP_ALLOW_WRITES:-0}
       - HARNESS_MCP_SCOPES=${HARNESS_MCP_SCOPES:-}
@@ -434,6 +436,7 @@ services:
       - TUI_SKIP_INSTALL=${TUI_SKIP_INSTALL:-0}
       - GH_TOKEN=${GH_TOKEN:-${FLEET_TOKEN:-${GITHUB_TOKEN:-}}}
       - DASH_CONSOLE_URL=${DASH_CONSOLE_URL:-unix:///home/vscode/.dash-run/console.sock}
+      - FLEET_HOME=${FLEET_HOME:-}   # the fleet instance to show (ADR 0011); empty = this checkout
       - DASH_CONSOLE_TOKEN=${DASH_CONSOLE_TOKEN:-}
     depends_on:
       - console

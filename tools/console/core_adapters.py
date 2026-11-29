@@ -559,7 +559,7 @@ def _atlas_module():
 def _default_branch_text(rel: str) -> str | None:
     """A file as the hub's default branch holds it — what `gh workflow run`
     runs — from the last fetch; None when git cannot say."""
-    branch = str(((core.load_yaml(core.DATA / "fleet.yml") or {}).get("hub") or {}).get("default_branch") or "main")
+    branch = str((core.load_settings().get("hub") or {}).get("default_branch") or "main")
     rc, out = core.run_quiet(["git", "show", f"origin/{branch}:{rel}"], timeout=10)
     return out if rc == 0 and out.strip() else None
 
@@ -604,7 +604,7 @@ def workflow_health(days: int = 30) -> dict:
     """The /api/workflows/health document: the lake's runs of the hub per
     workflow, with each failure's cause and class. Local only."""
     atlas = _atlas_module()
-    hub = str(((core.load_yaml(core.DATA / "fleet.yml") or {}).get("hub") or {}).get("repo") or atlas.HUB_DEFAULT)
+    hub = str((core.load_settings().get("hub") or {}).get("repo") or atlas.HUB_DEFAULT)
     try:
         return atlas.lake_health(core.LAKE_DIR, hub, days, core.REPO_ROOT)
     except Exception as exc:
@@ -620,7 +620,7 @@ def workflow_lint(text: str, wid: str = "draft") -> dict:
         raise ValueError("a workflow draft is limited to 200 KB")
     if not atlas.ID_RX.match(wid or ""):
         raise ValueError("id must be lowercase letters, digits and dashes, starting with a letter")
-    return atlas.lint_text(text, core.load_yaml(core.DATA / "fleet.yml") or {}, f".github/workflows/{wid}.yml")
+    return atlas.lint_text(text, core.load_settings(), f".github/workflows/{wid}.yml")
 
 
 def workflow_scaffold(params: dict) -> dict:

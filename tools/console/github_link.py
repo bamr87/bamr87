@@ -56,7 +56,7 @@ import core
 
 API = (os.environ.get("GITHUB_API_URL") or "https://api.github.com").rstrip("/")
 WEB = (os.environ.get("GITHUB_WEB_URL") or "https://github.com").rstrip("/")
-USER_AGENT = "bamr87-harness-console"
+USER_AGENT = f"{core.finstance.identity(core.INSTANCE).owner or 'fleet'}-harness-console"
 DEFAULT_SCOPES = "repo workflow read:org"
 CALLBACK_PATH = "/api/github/oauth/callback"
 FLOW_TTL = 15 * 60           # GitHub's device codes live 15 minutes; web flows get the same
@@ -401,7 +401,7 @@ def _int(v):
 # The fleet — which repos the console may WRITE to
 # --------------------------------------------------------------------------- #
 def _hub() -> dict:
-    return ((core.load_yaml(core.DATA / "fleet.yml") or {}).get("hub") or {})
+    return (core.load_settings().get("hub") or {})
 
 
 def _hub_owner() -> str:
@@ -410,14 +410,26 @@ def _hub_owner() -> str:
 
 def fleet_repos() -> dict[str, str]:
     """owner/name (lowercased) → registry name, for the repos the hub OWNS.
-    An external mirror in the registry (microsoft/skills) is readable, not writable."""
-    owner = _hub_owner().lower()
+    An external mirror in the registry (microsoft/skills) is readable, not writable.
+
+    Another owner's instance (FLEET_HOME, ADR 0011) owns what its identity says:
+    `hub.owners`, through the one resolver. This checkout keeps the owner of
+    `hub.repo` alone: widening it to every `hub.owners` entry changes which repos
+    the bamr87 console writes to, the reviewed half of ADR 0011 P1 (#1007's notes)."""
+    if not core.finstance.is_framework(core.INSTANCE):
+        ident = core.finstance.identity(core.INSTANCE)
+        is_owned = ident.owned
+    else:
+        owner = _hub_owner().lower()
+
+        def is_owned(slug: str) -> bool:
+            return slug.split("/")[0].lower() == owner
     out: dict[str, str] = {}
     for p in core.load_yaml(core.DATA / "projects.yml") or []:
         if not isinstance(p, dict):
             continue
         m = re.match(r"^https?://github\.com/([^/]+/[^/#?]+?)(?:\.git)?/?$", str(p.get("repo_url") or ""))
-        if m and m.group(1).split("/")[0].lower() == owner:
+        if m and is_owned(m.group(1)):
             out[m.group(1).lower()] = str(p.get("name"))
     hub = _hub()
     for key in ("repo", "shared"):

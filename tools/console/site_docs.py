@@ -35,10 +35,14 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT / "tools") not in sys.path:  # tools/fleetcore, the core every surface shares
     sys.path.insert(0, str(REPO_ROOT / "tools"))
+from fleetcore import instance as finstance  # noqa: E402
 from fleetcore import yamlio  # noqa: E402
 
-DATA = REPO_ROOT / "_data"
-PAGES = REPO_ROOT / "pages"
+# The instance's identity, pages and registries (ADR 0011): FLEET_HOME, else
+# this checkout. An instance without pages/ simply has no long-form pages.
+INSTANCE = finstance.root()
+DATA = INSTANCE / "_data"
+PAGES = INSTANCE / "pages"
 
 SLUG_RX = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
 POST_RX = re.compile(r"^(\d{4}-\d{2}-\d{2})-([a-z0-9][a-z0-9-]{0,80})\.md$")
