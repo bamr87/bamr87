@@ -72,6 +72,10 @@
 #       request's head in CI, the checked-out branch locally) matches a
 #       declared prefix (UPS-QA-35), which warns. Offline.
 #
+#   (t) pending fragments compile into a valid index: `python3 -m tools.jev number
+#       verify` runs what jev-number.yml's verification runs on main, in a scratch
+#       copy, so a fragment that would block every later merge's numbering (a bad
+#       `surface:`, an unknown field value) fails in its own pull request.
 # (e) is LOCAL-ONLY (skipped when submodules aren't checked out, e.g. CI).
 # (c) the internal-link check needs a built _site + lychee, so it is NOT part of
 #     the CI gate (which no longer builds the site) — run it locally with --links.
@@ -1114,6 +1118,20 @@ if [[ -f "$ROOT/tools/branch_policy.py" ]] && "$PY" -c 'import yaml' >/dev/null 
   fi
 else
   warn "skipped (tools/branch_policy.py or PyYAML unavailable)"
+fi
+
+echo "(t) pending fragments compile into a valid index (jev number verify)"
+if [[ -f "$ROOT/tools/jev/number.py" ]] && "$PY" -c 'import yaml' >/dev/null 2>&1; then
+  t_rc=0
+  t_out="$(cd "$ROOT" && "$PY" -m tools.jev number verify 2>&1)" || t_rc=$?
+  if [[ $t_rc -eq 0 ]]; then
+    ok "$(printf '%s' "$t_out" | tail -1)"
+  else
+    printf '%s\n' "$t_out" | grep '^  error:' | sed 's/^  error:/    /' || true
+    bad "a pending fragment would fail jev-number.yml on main — fix it here (docs/JEV.md)"
+  fi
+else
+  warn "skipped (tools/jev/number.py or PyYAML unavailable)"
 fi
 
 # --- (c): internal links ---------------------------------------------------
