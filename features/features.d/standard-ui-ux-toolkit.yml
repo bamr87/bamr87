@@ -1,0 +1,19 @@
+# features/features.d/standard-ui-ux-toolkit.yml — compiled into features/features.yml at merge (HUB-NEW)
+id: HUB-NEW
+slug: standard-ui-ux-toolkit
+title: "The fleet's standard UI/UX toolkit for new and reworked React/web surfaces"
+description: "New or substantially reworked React/web UI surfaces must use the fleet's standard UI/UX toolkit (the 17 tools Amr adopted on 2026-11-29), grouped as design and prototyping (UI UX Pro Max, Penpot), foundation (shadcn/ui, Radix UI, Tailwind CSS, Lucide), interaction and motion (Motion, Magic UI, Floating UI, cmdk, Sonner, Embla Carousel, dnd kit), data visualization (Recharts), and quality gates (Storybook, axe-core, Playwright). The toolkit consumes § 18 tokens and the shared app shell rather than replacing them. Non-React stacks are exempt from the component layers by default; axe-core and Playwright apply to all sites where feasible; departures are recorded as an ADR or a § 15 deviation (constitution § 33). The hub writes the standard in this pull request; the seed kit, shared package, CI gates and spoke fan-out are follow-up work executed by Claude Code after ratification."
+implemented: false
+status: partial
+surface: infra
+link: docs/constitution.md
+docs: docs/amendments/proposed/standard-ui-ux-toolkit.md
+tags: [governance, frontend, ui, ux, design-system, accessibility, react, tailwind, shadcn, playwright, standards]
+date: 2026-11-29
+tests:
+  - {na: "standard and docs in this PR; the seed kit, conformance check, CI gates and spoke fan-out are follow-up work (constitution § 33)"}
+prd: ["FR-NEW:standard-ui-ux-toolkit"]
+prd_new:
+  - key: standard-ui-ux-toolkit
+    kind: FR
+    text: "New or substantially reworked React/web UI surfaces must use the fleet's standard UI/UX toolkit — UI UX Pro Max and Penpot for design and prototyping; Tailwind CSS, Radix UI, shadcn/ui and Lucide as the foundation; Motion, Magic UI, Floating UI, cmdk, Sonner, Embla Carousel and dnd kit for interaction and motion; Recharts for charts; and Storybook, axe-core and Playwright as quality gates — consuming the § 18 design tokens and shared app shell rather than replacing them; axe-core and Playwright must run on every public or operator-facing site where feasible, including non-React stacks; a departure must be recorded as an ADR or as a standard deviation the § 15 completeness review accepts (constitution § 33; docs/amendments/proposed/standard-ui-ux-toolkit.md)."
