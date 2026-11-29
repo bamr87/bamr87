@@ -27,10 +27,9 @@ flowchart LR
   L --> API["/api/settings<br/>preview → plan_id → apply op"]
   L --> CLI["dash config<br/>validate · schema · explain"]
   L --> MCP["MCP fleet_settings<br/>read-only"]
-  S --> F["SchemaForm<br/>@rjsf/mantine + ajv"]
+  S --> F["SchemaForm<br/>@mantine/form + a small renderer"]
   S --> VS["VS Code completion<br/>redhat.vscode-yaml"]
-  S --> TS["TypeScript types<br/>json-schema-to-typescript"]
-  API --> F
+  API -- "schema, values, errors by field" --> F
   F --> C["Configuration page"]
   P["preference registry<br/>usePreference"] --> PP["Preferences page"]
   I["fleetcore/integrations.py"] --> IP["Integrations page"]
@@ -70,7 +69,7 @@ The console's frontend (`tools/console/web/`) is React with Mantine, TanStack Qu
 | `src/components/CommandCenter.tsx` | Mantine Spotlight; a hard-coded config group | a settings group generated from `/api/settings` and the preference registry |
 | `src/theme.ts`, `/theme.css` | Mantine mapped onto fleetcore's roles; the sync in the toggle | unchanged mapping; the sync moves into `ThemeProvider` |
 | `src/lib/prefs.ts` and five other helpers | each writes storage its own way | replaced by `src/settings/` |
-| new: `src/settings/` | — | `registry.ts`, `usePreference.ts`, `ThemeProvider.tsx`, `SchemaForm.tsx`, generated `fleet.gen.ts`; no console-only imports, so the FF-0032 shell package can carry it |
+| new: `src/settings/` | — | `registry.ts`, `usePreference.ts`, `ThemeProvider.tsx`, `SchemaForm.tsx`; no console-only imports, so the FF-0032 shell package can carry it |
 
 ### What each mode can do
 
@@ -90,10 +89,8 @@ The console's frontend (`tools/console/web/`) is React with Mantine, TanStack Qu
 | `pydantic` (v2) | the models, validation, JSON Schema | already installed through FastAPI; writes the schema from the types, so nothing is written twice |
 | `pydantic-settings` | runtime settings from the environment and `.env` | one object for the console, Django, MCP, the TUI and JEV; `SecretStr` keeps values out of logs |
 | `ruamel.yaml` (kept) | writes that keep comments and order | already used by the config editor and switches |
-| `@rjsf/core`, `@rjsf/utils`, `@rjsf/mantine`, `@rjsf/validator-ajv8` | forms from JSON Schema, in Mantine | a maintained Mantine theme (`@rjsf/mantine` supports Mantine 8 and later); ajv validates with the same schema Python emits, through validators precompiled at build time, since the console's `script-src 'self'` forbids the `new Function` ajv's runtime compiler uses |
-| `@mantine/dates` | a peer of `@rjsf/mantine` | required by it |
+| `@mantine/form` | values, dirty state and errors for `SchemaForm` | Mantine's own form package, one dependency; the renderer that maps schema fields to Mantine inputs is about 200 lines the console owns |
 | `@mantine/hooks` `useLocalStorage` (kept) | browser storage with cross-tab sync | already installed |
-| `json-schema-to-typescript` (dev) | TypeScript types from the schema | the form and the code agree with Python by construction |
 | Django (kept) | account preferences and their admin | ADR 0006's backend |
 
 ## Phases
@@ -120,8 +117,8 @@ Each phase is one pull request and one sub-issue of the tracking epic opened aft
 
 ### S4 — configuration
 
-- **Scope:** `GET /api/settings` (each section's JSON Schema, UI hints, values, provenance, and whether this console may edit it); `POST /api/settings/{section}/preview` returning `plan_id`, the diff and any errors; the `settings-apply` op. `tools/fleetcore/settings/write.py` lifted from `switches.py` and `core_config.py` (plan store, ruamel splice of only the touched keys, audit line, activity event), which `switches.py` then calls. `src/settings/SchemaForm.tsx` and `pages/ConfigPage.tsx` rebuilt on it: section list, a search across every field, a provenance badge per field, the doc link, and the runtime settings as a read-only section. The palette's settings group generated. The static snapshot gains `settings.json` (schema and values) so Pages renders the same forms read-only. MCP `fleet_settings`, read-only. `fleet.gen.ts` and the precompiled validators (`src/settings/validators.gen.js`, from `compileSchemaValidators`) generated and drift-checked; no `'unsafe-eval'` is added to either CSP. `/api/contract` and `contract_editing` removed. The service lives in `fleetcore`, so ADR 0006 B5 ports the route as a thin Django view with the rest of the config family.
-- **Acceptance:** every write previews and confirms in a Mantine modal (the `test_console.py` rule holds); what lands equals the previewed diff (test); a field not marked `x-edit: console` is refused by the API (test); an invalid value is refused in the form with the same message Python gives; Pages renders read-only; the palette finds "python" and opens `/config/toolchain`; § 15 visual evidence.
+- **Scope:** `GET /api/settings` (each section's JSON Schema, UI hints, values, provenance, and whether this console may edit it); `POST /api/settings/{section}/preview` returning `plan_id`, the diff and any errors; the `settings-apply` op. `tools/fleetcore/settings/write.py` lifted from `switches.py` and `core_config.py` (plan store, ruamel splice of only the touched keys, audit line, activity event), which `switches.py` then calls. `src/settings/SchemaForm.tsx` and `pages/ConfigPage.tsx` rebuilt on it: section list, a search across every field, a provenance badge per field, the doc link, and the runtime settings as a read-only section. The palette's settings group generated. The static snapshot gains `settings.json` (schema and values) so Pages renders the same forms read-only. MCP `fleet_settings`, read-only. `SchemaForm` maps each schema field (a string with a `format` of version, cron or model id; integer; number; boolean; enum; list of strings; a nested object as a collapsible group) to a Mantine input under `@mantine/form`; an unknown kind renders as a text input. No validator runs in the browser: the preview returns pydantic's errors by field path and the form shows each on its field. `/api/contract` and `contract_editing` removed. The service lives in `fleetcore`, so ADR 0006 B5 ports the route as a thin Django view with the rest of the config family.
+- **Acceptance:** every write previews and confirms in a Mantine modal (the `test_console.py` rule holds); what lands equals the previewed diff (test); a field not marked `x-edit: console` is refused by the API (test); an invalid value is refused at preview and pydantic's message appears on that field (test); Pages renders read-only; the palette finds "python" and opens `/config/toolchain`; § 15 visual evidence.
 - **Guardrails:** never commits; never edits an unmarked key; no GitHub write here (`config sync` stays its own op under § 11); switches are not editable from this page.
 
 ### S5 — integrations

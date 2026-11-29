@@ -40,7 +40,7 @@ ADR 0016 already names "one loader for `_data/fleet.yml` in the lowest layer" as
 
 5. **One write path for everything the console changes.** Preview returns a `plan_id` and the exact diff; the person confirms in a Mantine modal through `runOp`; the op plans again and refuses if anything moved; ruamel writes back only the touched keys; an audit line and a fleet activity event are recorded; nothing is committed. This is the path switches already use, lifted into `fleetcore/settings/write.py` and shared. The fields a form may edit are those marked `x-edit: console`, which replaces `CONFIG_SECTIONS` while keeping it an allowlist.
 
-6. **One settings module in the frontend.** `tools/console/web/src/settings/` holds four parts the whole console uses: a typed registry of every browser key with a `usePreference` hook on Mantine's `useLocalStorage` (keys namespaced, the ten existing keys migrated once, credentials session-scoped by default); a `ThemeProvider` with auto, light and dark that is the one place `data-theme` and Mantine are kept in step, applied before first paint by a same-origin script (allowed by `script-src 'self'`; no inline script); `SchemaForm`, which is `@rjsf/mantine` with the ajv validator over the same JSON Schema the Python side emits, its validators precompiled at build time (`@rjsf/validator-ajv8`'s `compileSchemaValidators`) because ajv's runtime compiler needs `new Function` and the console's CSP has no `'unsafe-eval'`; and the `useSettings` query hooks behind `api()`. It imports nothing console-specific, so the FF-0032 shell package can carry it to the fleet.
+6. **One settings module in the frontend.** `tools/console/web/src/settings/` holds four parts the whole console uses: a typed registry of every browser key with a `usePreference` hook on Mantine's `useLocalStorage` (keys namespaced, the ten existing keys migrated once, credentials session-scoped by default); a `ThemeProvider` with auto, light and dark that is the one place `data-theme` and Mantine are kept in step, applied before first paint by a same-origin script (allowed by `script-src 'self'`; no inline script); `SchemaForm`, a small renderer (about 200 lines) that maps each field of the JSON Schema the Python side emits (a string with a format such as version, cron or model id, an integer, a number, a boolean, an enum, a list of strings, a nested object as a collapsible group) to the matching Mantine input, with `@mantine/form` holding the values, dirty state and errors; validation stays on the server, where the preview step runs pydantic and returns its errors by field path for the form to show on each field, so no validator runs in the browser and the console's CSP is untouched; and the `useSettings` query hooks behind `api()`. It imports nothing console-specific, so the FF-0032 shell package can carry it to the fleet.
 
 7. **The Settings section has three pages.** It stays nav section 9 (key `9`).
 
@@ -61,9 +61,9 @@ ADR 0016 already names "one loader for `_data/fleet.yml` in the lowest layer" as
 | Side | Added | Kept |
 | --- | --- | --- |
 | Python | `pydantic` (declared; today it arrives only through FastAPI), `pydantic-settings` | `ruamel.yaml`, PyYAML, Django |
-| Web | `@rjsf/core`, `@rjsf/utils`, `@rjsf/mantine`, `@rjsf/validator-ajv8`, `@mantine/dates` (an `@rjsf/mantine` peer); `json-schema-to-typescript` (dev) | Mantine and its hooks, TanStack Query, React Router |
+| Web | `@mantine/form`, Mantine's own form package | Mantine and its hooks, TanStack Query, React Router |
 
-All unpinned, per the always-latest policy. Each is the common, maintained choice for its job, and none brings a second configuration vocabulary.
+All unpinned, per the always-latest policy. Three packages in all, each the common, maintained choice for its job, and none brings a second configuration vocabulary.
 
 ### Phases
 
@@ -90,13 +90,14 @@ Later, and not committed by this record: the remaining sections and the other `_
 - Every console write previews before it writes, in one flow the person learns once.
 - Preferences become visible, resettable, namespaced and, once signed in, portable; the theme stops flashing and stops disagreeing between frames.
 - GitHub, Claude and the other connections are managed from one page that shows what each unlocks and never shows a value.
-- The Python and browser sides validate against one JSON Schema, so a field cannot pass one and fail the other.
+- Validation has one implementation, pydantic on the server; the browser shows its messages on the field, so a value cannot pass one side and fail the other.
 
 **Negative**
 
 - `pydantic` becomes a declared dependency of `dash-gen` and of CI runs that load settings (one wheel).
 - The generated schema is one more drift check, and the model and file must move together.
-- `@rjsf` adds bundle weight; it is loaded lazily on the settings routes only.
+- The console owns a small form renderer. A field kind it does not know yet renders as a text input until a widget is added, and deeply nested sections are less comfortable than in a generic form library.
+- Errors appear at preview rather than on each keystroke, except for what the input itself enforces (a number field, an enum's choices, a required value).
 - Modelling a 4,500-line file takes many small pull requests; until the last one lands, some readers still parse the file themselves.
 - New and redirected routes touch `snapshot.STATIC_ROUTES`, `lib/legacy.ts` and the literal-string checks in `test_pages.py`.
 
@@ -104,6 +105,7 @@ Later, and not committed by this record: the remaining sections and the other `_
 
 - **Dynaconf, or Hydra with OmegaConf** — each adds a second configuration vocabulary on top of the YAML and emits no JSON Schema, so forms and editor completion would still be written by hand.
 - **Hand-written JSON Schema with the `jsonschema` library** — the schema and the Python types would be written twice; pydantic writes the schema from the types.
+- **react-jsonschema-form with its Mantine theme (`@rjsf/mantine`)** — the first draft of this record. It is generic and handles deep nesting, but it brings five packages, its ajv validator compiles with `new Function` (so it must be precompiled at build time under the console's `script-src 'self'`), and cron, version and model fields would need custom widgets anyway. The fields are mostly flat scalars, so a small renderer on `@mantine/form` with the server's validation is less to carry.
 - **JSON Forms** — no maintained Mantine renderer set, so the console would carry its own renderers.
 - **react-hook-form with zod** — the schema would be restated in TypeScript, a second source to drift.
 - **Configuration in the Django database** — contradicts ADR 0006 decision 3 and § 17.2; git stays the source and the review gate.
