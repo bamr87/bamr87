@@ -10,10 +10,11 @@ Constitution § 13 says every agent role keeps an eval set of about 20 real past
 | --- | --- | --- |
 | `console-assist` | model | The console's assistant ([tools/console/README.md](../tools/console/README.md), the `assist` operation): given a question and a recorded page, which tools it calls, what it sends to the page after a refusal, and what its answer says and does not say. `--dry-run` validates the set offline. A model run uses `assistant.model` and must name its cases. See [The console-assist role](#the-console-assist-role). |
 | `jev-classify` | deterministic | JEV's conflict classifier ([JEV.md](JEV.md)): the tier (0–3) and file kinds for a given conflict shape. The adapter imports `tools/jev/classify.py` directly, with no network and no `claude`. |
+| `jev-tier1-local` | model | JEV's local tier ([JEV.md](JEV.md#the-local-tier), constitution § 30.3): one file's base / ours / theirs, merged so git writes the markers, resolved by the node's pinned local model through `resolve_with_model("tier1_local")` and graded by JEV's `validate()` plus the lines a correct resolution keeps. `--dry-run` builds every case and proves it conflicts inside tier 1's envelope, with no model. A model run is $0 metered and refuses a model whose digests are not the pinned ones. |
 | `pr-ai-analysis` | model | The CI failure analyst of `pr-review.yml` (constitution § 19.11, [templates/pr-review/README.md](../templates/pr-review/README.md#ai-analysis--1911)): given a past failed run's recorded log, workflow file and the PR's diff, whether the PR caused it and a root cause that names what actually broke. The adapter imports the shipped prompt builder, system prompt and answer parser (`pr_ai_analysis.compose`, `SYSTEM`, `parse_answer`); `--dry-run` validates the set and holds each composed prompt to the workflow's byte budget. A model run asks the shipped model with one turn and no tools. |
 | `t1-intake` | model | Issue-pipeline tier 1 ([ISSUE-PIPELINE.md](ISSUE-PIPELINE.md#tier-1--intake)): given an issue and its gaps, the ready / blocked exit and the type label. `--dry-run` validates the set offline. A model run asks the set's pinned `model`. |
 
-Still to come, in later issues: issue-pipeline T2/T3, repo-scout, the fleet-pulse doctor, JEV's model tiers and deep-dive.
+Still to come, in later issues: issue-pipeline T2/T3, repo-scout, the fleet-pulse doctor, JEV's hosted model tiers and deep-dive.
 
 ## Reproduce
 
@@ -88,6 +89,8 @@ cases:
 `jev-classify` input is `files[]` (`path`, `hunks`, `lines`, and optionally `kind` or `binary`), optional `globs` (`generated`, `fragments`, `union`, `append`), and any `classify()` option (`attempts`, `id_collision`, `squash_only`, `budget_exhausted`, `force_min_tier`, the envelopes). Its `expected` is `tier`, plus optional `kinds` (path to kind) and `reason_contains`.
 
 `t1-intake` input is `repo`, `title`, `summary` and `gaps[]` (`gap`, `by: agent|human`). Its `expected` is `exit` (`ready` or `blocked`) and `type` (from `_data/fleet.yml` `issue_pipeline.labels.types`).
+
+`jev-tier1-local` input is `path` and the file's three versions, `base`, `ours` (the pull request's branch) and `theirs` (main). Its `expected` is `contains` (lines a resolution keeping both sides' intent must have) and optionally `absent` (lines it must not keep).
 
 `console-assist` is described in the next section: its input is a question and a recorded page, and its `expected` is a set of deterministic rules.
 

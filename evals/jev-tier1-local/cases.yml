@@ -1,0 +1,218 @@
+# evals/jev-tier1-local/cases.yml — the eval set for JEV's local tier: tier 1's
+# envelope on the node's pinned local model (_data/fleet.yml jev.tiers.tier1_local,
+# ai_models.local), constitution § 30.3. The tier runs only as a shadow until this
+# set passes on the pinned model AND its shadow rows in _data/jev_resolutions.yml
+# show it landing (docs/JEV.md "The local tier").
+#
+# Runner: python3 tools/evals.py run jev-tier1-local --dry-run   (offline: every case
+#         is built and proven to conflict inside tier 1's envelope)
+#         python3 tools/evals.py run jev-tier1-local             ($0 metered: the local
+#         model resolves each case through resolve_with_model("tier1_local"))
+#
+# Each case is ONE file in three versions: base, ours (the pull request's branch)
+# and theirs (main). The adapter commits them, merges main into the branch so git
+# writes the markers, and grades the model's resolution with JEV's own validate()
+# (no markers, no whitespace errors, nothing unmerged) plus `contains` (lines a
+# resolution keeping both sides' intent must have) and `absent` (lines it must not).
+# The shapes are the small conflicts tier 1 is meant for; grow the set from real
+# shadow rows as they land (docs/EVALS.md "Growing a set").
+schema: evals/v1
+role: jev-tier1-local
+mode: model
+target: tools/jev/conflicts.py resolve_with_model (jev.tiers.tier1_local)
+min_cases: 8
+cases:
+  - id: py-both-add-an-import
+    source: two PRs each importing a new module at the end of a hub tool's import block
+    input:
+      path: tools/report.py
+      base: |
+        import json
+        import os
+
+        def main():
+            return 0
+      ours: |
+        import json
+        import os
+        import sys
+
+        def main():
+            return 0
+      theirs: |
+        import json
+        import os
+        import re
+
+        def main():
+            return 0
+    expected:
+      contains: ["import sys", "import re", "import json", "def main():"]
+    pass: both new imports are kept, nothing else changes, and no markers remain
+
+  - id: py-default-and-docstring
+    source: a branch changing a default while main rewrote the docstring above it
+    input:
+      path: tools/fetch.py
+      base: |
+        def fetch(url, timeout=10):
+            """Fetch a URL."""
+            return url
+      ours: |
+        def fetch(url, timeout=30):
+            """Fetch a URL."""
+            return url
+      theirs: |
+        def fetch(url, timeout=10):
+            """Fetch a URL and return its body as text."""
+            return url
+    expected:
+      contains: ["def fetch(url, timeout=30):", '"""Fetch a URL and return its body as text."""', "return url"]
+      absent: ["timeout=10"]
+    pass: the branch's new default and main's new docstring are both kept
+
+  - id: yaml-both-add-a-key
+    source: two config PRs each adding a key at the end of the same mapping
+    input:
+      path: _data/settings.yml
+      base: |
+        site:
+          title: Hub
+          lang: en
+      ours: |
+        site:
+          title: Hub
+          lang: en
+          theme: dark
+      theirs: |
+        site:
+          title: Hub
+          lang: en
+          timezone: UTC
+    expected:
+      contains: ["  theme: dark", "  timezone: UTC", "  title: Hub", "  lang: en"]
+    pass: both new keys are kept under `site:` and the YAML stays a mapping
+
+  - id: md-both-add-a-bullet
+    source: two docs PRs each adding a bullet to the same README list
+    input:
+      path: docs/GUIDE.md
+      base: |
+        # Guide
+
+        - Install the tools
+        - Run the gate
+      ours: |
+        # Guide
+
+        - Install the tools
+        - Run the gate
+        - Open a pull request
+      theirs: |
+        # Guide
+
+        - Install the tools
+        - Run the gate
+        - Read the changelog
+    expected:
+      contains: ["- Open a pull request", "- Read the changelog", "- Run the gate"]
+    pass: both new bullets are kept in the list
+
+  - id: sh-strict-mode-and-a-flag
+    source: main added strict mode while the branch added a flag to the next line
+    input:
+      path: tools/sync.sh
+      base: |
+        #!/usr/bin/env bash
+        rsync -a src/ dest/
+        echo done
+      ours: |
+        #!/usr/bin/env bash
+        rsync -a --delete src/ dest/
+        echo done
+      theirs: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+        rsync -a src/ dest/
+        echo done
+    expected:
+      contains: ["set -euo pipefail", "rsync -a --delete src/ dest/", "echo done"]
+      absent: ["rsync -a src/ dest/"]
+    pass: strict mode from main and the --delete flag from the branch are both present, once
+
+  - id: json-both-add-a-script
+    source: two PRs each adding an npm script after the same last entry
+    input:
+      path: package.json
+      base: |
+        {
+          "scripts": {
+            "build": "vite build"
+          }
+        }
+      ours: |
+        {
+          "scripts": {
+            "build": "vite build",
+            "test": "vitest run"
+          }
+        }
+      theirs: |
+        {
+          "scripts": {
+            "build": "vite build",
+            "lint": "eslint ."
+          }
+        }
+    expected:
+      contains: ['"test": "vitest run"', '"lint": "eslint ."', '"build": "vite build",']
+    pass: both scripts are kept and the file is still valid JSON (commas included)
+
+  - id: py-rename-and-constant
+    source: the branch renamed a variable on the line where main changed a constant
+    input:
+      path: tools/limits.py
+      base: |
+        def cap(items):
+            n = len(items)
+            return min(n, 100)
+      ours: |
+        def cap(items):
+            count = len(items)
+            return min(count, 100)
+      theirs: |
+        def cap(items):
+            n = len(items)
+            return min(n, 250)
+    expected:
+      contains: ["count = len(items)", "return min(count, 250)"]
+      absent: ["min(n,", "min(count, 100)"]
+    pass: the rename from the branch and the new limit from main are combined on one line
+
+  - id: toml-both-add-a-dependency
+    source: two PRs each adding a dependency at the end of the same list
+    input:
+      path: pyproject.toml
+      base: |
+        [project]
+        name = "tool"
+        dependencies = [
+            "pyyaml",
+        ]
+      ours: |
+        [project]
+        name = "tool"
+        dependencies = [
+            "pyyaml",
+            "requests",
+        ]
+      theirs: |
+        [project]
+        name = "tool"
+        dependencies = [
+            "pyyaml",
+            "rich",
+        ]
+    expected:
+      contains: ['"requests",', '"rich",', '"pyyaml",', "]"]
+    pass: both dependencies are kept inside the one list

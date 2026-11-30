@@ -173,6 +173,14 @@ Every phase is its own pull request or deploy step, reversible, and changes no m
 | **P5** The weekly lanes locally | The local adapter for `weekly_closeout`, `weekly_gather` and `weekly_finalize` (option A), closing `R6:no-local-entry`. Option B, the runner, only if A shows a need, under § 30.5 and with an ADR that amends ADR 0002 | The node | Agent PR; Amr arms | Flip the switch; the CI lanes still exist |
 | **P6** A local model tier | `tier1-local` in JEV and local typed decisions, in shadow for at least 14 days, then promoted per step on green evals | No (config); the node runs it | Agent PR; Amr merges the gated promotion | Remove the tier |
 
+**Status (2026-11-29).** The node runs SteamOS, not bashOS or Debian, with rootless Podman, so P1 happened differently and P2 (enrolment in `nodes:`) is still open. Parts of P3 and P6 landed ahead of it:
+
+- **Ollama.** It runs with ROCm in a container (the Vulkan comparison is still open), on loopback and the `fleet` network ([infra/ollama/](../infra/ollama/README.md)).
+- **Embeddings.** The code index embeds through it.
+- **The pin.** `qwen3-8b-cc` is pinned under `ai_models.allowed.local` and `ai_models.local`.
+- **The local tier.** JEV's `tier1_local` runs in shadow with the `local` cost source and its eval set ([JEV.md](JEV.md#the-local-tier)).
+- **Kilo Code.** It routes its work to the local model under an Opus orchestrator ([KILO.md](KILO.md)).
+
 ### Next steps for Amr
 
 1. Read this plan and the amendment, and merge the PR if you agree. Merging ratifies § 30; leaving the amendment out is also fine, and the plan still stands as a design doc.

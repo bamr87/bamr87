@@ -1,0 +1,41 @@
+# Ollama (ROCm) — the local-model server on an enrolled on-premise node
+# (constitution § 30, docs/ONPREM-COMPUTE.md). Rootless Podman Quadlet: copy to
+# ~/.config/containers/systemd/ollama.container, then
+#   systemctl --user daemon-reload && systemctl --user restart ollama
+# Per node: the model store mount (/mnt/fast/... below) and the GPU in Description.
+[Unit]
+Description=Ollama LLM server (ROCm, RX 9070 XT)
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/var/mnt/fast
+
+[Container]
+ContainerName=ollama
+# Pinned: ollama 0.40.19 / ROCm 7.2, tested 2026-11-28. Bump on purpose, not by drift.
+Image=docker.io/ollama/ollama@sha256:4f73cdd3226204f3778e1c81f87c0b10ed92fd33270ccfcc815ffffc0b2600cd
+AddDevice=/dev/kfd
+AddDevice=/dev/dri
+SecurityLabelDisable=true
+# Loopback only: Ollama never listens on the LAN (docs/ONPREM-COMPUTE.md § security).
+# Fleet containers reach it as http://ollama:11434 on the shared `fleet` network
+# (rootless Podman's host.docker.internal cannot reach a host loopback port).
+PublishPort=127.0.0.1:11434:11434
+Network=fleet
+NetworkAlias=ollama
+Volume=/mnt/fast/llm/models/ollama:/models
+Environment=OLLAMA_MODELS=/models
+# One slot: Claude Code is one stream, and 4 x 32k of KV cache filled the 16 GB
+# card and cut qwen3-8b-cc from 88 to 31 tok/s (measured 2026-11-29).
+Environment=OLLAMA_NUM_PARALLEL=1
+Environment=OLLAMA_FLASH_ATTENTION=1
+Environment=OLLAMA_KV_CACHE_TYPE=q8_0
+Environment=OLLAMA_CONTEXT_LENGTH=8192
+# Free VRAM for games after 10 idle minutes.
+Environment=OLLAMA_KEEP_ALIVE=10m
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

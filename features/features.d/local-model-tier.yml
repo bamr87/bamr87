@@ -1,0 +1,15 @@
+id: HUB-NEW
+slug: local-model-tier
+title: "Local model tier: Kilo Code routes work to the node's pinned model under an Opus orchestrator, and JEV shadows tier 1 on it"
+description: "The node's Qwen3 8B (qwen3-8b-cc, 32k) is pinned by tag, manifest digest and weights digest in _data/fleet.yml ai_models.local and listed in ai_models.allowed.local (constitution § 30.3), with its Modelfile and Ollama Quadlet in infra/ollama/. Kilo Code's kilo.jsonc makes an Opus orchestrator at low effort the session default; it routes each subtask down JEV's tier ladder to a local worker ($0, six tools, no secret reads) and has a read-only Sonnet validator check every local result, with only those three models reachable. JEV gains a tier1_local tier that runs as a shadow of tier 1: same prompt and capped argv against the pinned model in a credential-free environment, a pin check against Ollama's API before it runs, the same validate(), a ledger row with cost_source local at $0, never pushed and never an attempt. Its eval set (evals/jev-tier1-local, eight real three-way conflicts) runs offline as a dry run and on the node as a model run."
+implemented: true
+status: partial
+surface: infra
+link: kilo.jsonc
+docs: docs/KILO.md
+tags: [ local-llm, kilo-code, jev, evals, on-premise ]
+date: 2026-11-29
+tests:
+  - tools/test_jev_conflicts.py
+  - tools/test_evals.py
+prd: ["FR131"]
