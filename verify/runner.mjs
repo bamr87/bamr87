@@ -2,7 +2,7 @@
 // =============================================================================
 // verify/runner.mjs — execute USER SCENARIOS into EVIDENCE with Playwright
 // =============================================================================
-// kit: verify v0.1.0 (seeded from bamr87/bamr87 templates/verify/)
+// kit: verify v0.3.1 (seeded from bamr87/bamr87 templates/verify/)
 //
 // Reads verify/verify.yml (where the app runs) and verify/scenarios/*.yml (what
 // a user does), drives a real Chromium through each scenario at each viewport,
@@ -31,6 +31,10 @@
 //             passed (comments preserved). This is how "verified" reaches the
 //             fleet features index without anyone hand-editing YAML.
 //   --list    print scenario ids, titles, and feature ids (JSON) and exit.
+//   --out     where bundles are written (default verify.yml evidence_dir, else
+//             test/evidence). report.json paths are always repo-relative: a
+//             bundle written outside the checkout records
+//             <evidence_dir>/<scenario>/<file>, where it lands once copied in.
 //
 // Exit code: 1 when any scenario failed (0 with --no-fail). Never throws on a
 // single bad step — every step is recorded as ok/failed with its error so a
@@ -59,6 +63,17 @@ const BASE = (flag('--base', process.env.BASE_URL || app.url || 'http://127.0.0.
 const SCEN_DIR = flag('--scenarios', cfg.scenarios || 'verify/scenarios');
 const OUT_DIR = flag('--out', cfg.evidence_dir || 'test/evidence');
 const FEATURES_PATH = cfg.features || 'features/features.yml';
+// report.json records every screenshot path repo-relative, never relative to
+// wherever --out pointed. A bundle written outside the checkout (a session
+// scratchpad, /tmp) is recorded where it belongs once copied in:
+// <evidence_dir>/<scenario>/<file>. A path.relative() of an outside file would
+// otherwise commit "../../private/tmp/..." into test/evidence (bamr87/bamr87#979).
+const EVIDENCE_DIR = String(cfg.evidence_dir || 'test/evidence').replace(/^\.\//, '').replace(/\/$/, '');
+const repoPath = (file) => {
+  const rel = path.relative(process.cwd(), path.resolve(file));
+  if (rel && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel)) return rel.split(path.sep).join('/');
+  return [EVIDENCE_DIR, path.basename(path.dirname(file)), path.basename(file)].join('/');
+};
 const ONLY = flag('--only', '') ? String(flag('--only', '')).split(',').map((s) => s.trim()).filter(Boolean) : [];
 const FEATURE = flag('--feature', '');
 const HEADED = has('--headed');
@@ -178,7 +193,7 @@ async function runStep(page, step, ctx) {
       case 'screenshot': {
         const file = path.join(ctx.outDir, `${ctx.viewport.name}-${slug(arg)}.png`);
         await page.screenshot({ path: file, fullPage: !!step.full_page });
-        rec.file = path.relative(process.cwd(), file);
+        rec.file = repoPath(file);
         ctx.screenshots.push(rec.file);
         break;
       }
@@ -223,7 +238,7 @@ async function runScenario(browser, s) {
         failed = true;
         // A failure screenshot is the single most useful artifact for the next reader.
         const file = path.join(outDir, `${vp.name}-FAILED-step${steps.length}.png`);
-        await page.screenshot({ path: file, fullPage: false }).then(() => { rec.screenshot = path.relative(process.cwd(), file); ctx.screenshots.push(rec.screenshot); }).catch(() => {});
+        await page.screenshot({ path: file, fullPage: false }).then(() => { rec.screenshot = repoPath(file); ctx.screenshots.push(rec.screenshot); }).catch(() => {});
       }
     }
     result.viewports.push({ name: vp.name, width: vp.width, height: vp.height, ok: !failed, steps, console_errors: ctx.consoleErrors, screenshots: ctx.screenshots, evals: ctx.evals, final_url: page.url() });

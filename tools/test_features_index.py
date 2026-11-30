@@ -16,6 +16,8 @@ alarm):
     forgot the back-link;
   * hard errors (bad id, duplicate id, missing title) fail `check`; warnings
     never do;
+  * an evidence report.json whose file / screenshot path is absolute or climbs
+    out of the repo fails `check` (bamr87/bamr87#979);
   * fleet aggregation reads the registry, skips archived + unmounted repos,
     includes the hub itself, and produces stable, `--check`-comparable output.
 
@@ -150,6 +152,35 @@ def test_hard_errors_fail_check_and_warnings_do_not():
         assert fi.analyze(r3)["format"] == "prose"
         r4 = tmp / "none"; r4.mkdir()
         assert fi.analyze(r4)["format"] == "none" and fi.gaps_for(fi.analyze(r4))[0].startswith("no feature index")
+
+
+def test_evidence_paths_must_be_repo_relative():
+    """A report.json that records a path outside the repo (a scratchpad bundle
+    copied in unchanged, bamr87/bamr87#979) fails `check`; repo-relative paths
+    and route values such as "/desktop" do not."""
+    import json
+    with tempfile.TemporaryDirectory() as d:
+        tmp = Path(d)
+        r = repo_with(tmp, [{"id": "APP-001", "title": "t", "description": "d", "implemented": True}])
+        good = {"id": "ok", "path": "/desktop", "viewports": [{"final_url": "http://x/home/", "steps": [
+            {"step": "goto", "arg": "/home/"},
+            {"step": "screenshot", "file": "test/evidence/ok/desktop-x.png"}],
+            "screenshots": ["test/evidence/ok/desktop-x.png"]}]}
+        write(r, "test/evidence/ok/report.json", json.dumps(good))
+        assert fi.analyze(r)["ok"], fi.analyze(r)["errors"]
+        assert fi.main(["check", str(r)]) == 0
+        bad = {"id": "leak", "viewports": [{"steps": [
+            {"step": "screenshot", "file": "../../private/tmp/x.png"},
+            {"step": "click", "ok": False, "screenshot": "/Users/x/y.png"}],
+            "screenshots": ["../../private/tmp/x.png", "/Users/x/y.png"]}]}
+        write(r, "test/evidence/leak/report.json", json.dumps(bad))
+        res = fi.analyze(r)
+        assert not res["ok"]
+        msgs = " | ".join(res["errors"])
+        assert "test/evidence/leak/report.json" in msgs and "not repo-relative" in msgs, msgs
+        assert "../../private/tmp/x.png" in msgs and "/Users/x/y.png" in msgs, msgs
+        assert "evidence/ok/" not in msgs
+        assert fi.main(["check", str(r)]) == 1
 
 
 def test_fleet_aggregation():
