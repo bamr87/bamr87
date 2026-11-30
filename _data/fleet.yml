@@ -856,11 +856,19 @@ pr_ai_review:
 # pull request (.fleet/prqueue/, gitignored). Every action is planned from live
 # GitHub first and applied only with the same plan_id after the confirm.
 #
-# `merge` and `close` stay off: § 11.2 says the console never merges, § 11.1
-# lists no pull-request close, and § 12.2 lets an agent merge only an ungated
-# pull request with a merge commit. A merge the maintainer selects and confirms
-# here is arguably his own, but the constitution has to say so first; turning
-# either on is a gated change (§ 12.3) after that amendment is ratified.
+# `merge` and `close` stay off: § 11.2 says the console never merges and that a
+# confirm in the queue does not lift that (amendment 0040), § 11.1 lists no
+# pull-request close, and § 12.2 lets an agent merge only an ungated pull
+# request with a merge commit. Enabling either needs a new ratified amendment.
+#
+# `standing` is standing approval: an agent applying a REVERSIBLE action (mark
+# ready, update branch, re-run, the needs-amr label, the next-action comment, a
+# question) without the maintainer's confirm on that plan
+# (`tools/dash prs apply --standing --actor NAME`, the MCP's pr_queue_apply
+# under the `prs` scope). It is off: § 11.8 asks for a confirm on every GitHub
+# write and § 13.9 gates a tier change, so turning it on is a gated change
+# (§ 12.3) after an amendment says so. A merge, a close, the agent dispatch and
+# an answer to a question are never part of it, whatever this list says.
 # --------------------------------------------------------------------------- #
 pr_queue:
   ttl_s: 600                # a pull request's detail older than this, or read before its last update, is read again
@@ -872,9 +880,20 @@ pr_queue:
   batch_min_repos: 2        # a head branch open in this many repos is a fan-out batch
   rerun_wait_s: 900         # one re-run must finish before the next on the same pull request starts
   merge:
-    enabled: false          # see above: off until the amendment; never_merge repos come from weekly.closeout
+    enabled: false          # see above: off (§ 11.2, amendment 0040); never_merge repos come from weekly.closeout
   close:
-    enabled: false          # see above: off until the amendment
+    enabled: false          # see above: off (§ 11.2, amendment 0040)
+  standing:
+    enabled: false          # see above: off until an amendment says an agent may apply these without a confirm per plan
+    # What an agent may apply while it is on. Only ever a subset of these six; anything else here is ignored.
+    actions:
+      - ready
+      - update-branch
+      - rerun
+      - needs-amr
+      - comment
+      - ask
+    per_hour: 200           # ops an hour under standing approval, counted from .fleet/prqueue/audit.jsonl (§ 11.5)
   agent:                    # local:pr-queue-agent (_data/agents.yml): one capped session per pull request
     enabled: true           # runs only on the maintainer's confirm in the console (confirm: spend)
     model: claude-sonnet-5-5   # an exact id in ai_models.allowed (§ 13.3)
