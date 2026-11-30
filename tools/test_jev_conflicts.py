@@ -1501,6 +1501,26 @@ def test_jev_stages_a_marker_free_resolution_and_never_one_with_markers():
     assert "<<<<<<<" in still_conflicted, "the fixture must really be conflicted"
 
 
+def test_a_hosted_tier_that_forgets_git_add_is_staged_too():
+    """Run side by side on the local eval set, hosted Haiku also wrote a correct resolution and skipped
+    `git add` (2026-11-30): the engine stages it after any model tier, not only the local one."""
+    repo = conflicted_repo()
+    ws = cf.Workspace(path=repo, pr=pr(), conflicted=[cls.ConflictFile("file.txt", 1, 2, cls.SOURCE)],
+                      merge_failed=True)
+
+    def fake(argv, cwd=None, env=None, timeout=900, stdin=None):
+        if argv[1:] == ["--version"]:
+            return Run(0, "2.1.308 (Claude Code)\n", "")
+        (repo / "file.txt").write_text("resolved: both sides\n")  # the edit, without the `git add`
+        return Run(0, '{"total_cost_usd": 0.002, "subtype": "success"}', "")
+
+    ok, usd, _model, detail = cf.resolve_with_model(_model_cfg(), ws, cls.classify(ws.conflicted), "tier1",
+                                                    runner=fake)
+    assert ok and usd == 0.002
+    assert detail == "success; staged by JEV: file.txt", detail
+    assert git(["diff", "--name-only", "--diff-filter=U"], cwd=repo).out.strip() == ""
+
+
 def test_the_hub_fleet_pins_the_local_tier_it_shadows_with():
     cfg = load_config()
     for shadow in cfg.shadow_tiers:

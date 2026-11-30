@@ -620,7 +620,7 @@ def resolve_with_model(cfg: JevConfig, ws: Workspace, triage: cls.Triage, tier: 
     if res.code == 127:
         return False, 0.0, policy.model, "the `claude` CLI is not installed"
     detail = detail or ("ok" if res.ok else res.err.strip()[:200])
-    if local and res.ok:
+    if res.ok:
         staged = stage_resolved(ws)
         if staged:
             detail = f"{detail}; staged by JEV: {', '.join(staged)}"
@@ -629,9 +629,12 @@ def resolve_with_model(cfg: JevConfig, ws: Workspace, triage: cls.Triage, tier: 
 
 def stage_resolved(ws: Workspace) -> list[str]:
     """`git add` every conflicted file the model left free of conflict markers
-    but unstaged. Deterministic work a script does (JEV's tier 0 principle):
-    in its eval set the local model wrote correct resolutions and then forgot
-    the `git add` the prompt asks for. A file that still has a marker is left
+    but unstaged, after any model tier. Deterministic work a script does (JEV's
+    tier 0 principle): in the jev-tier1-local eval set the local model wrote
+    correct resolutions and then forgot the `git add` the prompt asks for, and
+    run side by side on the same cases hosted Haiku did the same (2026-11-30),
+    so a correct resolution failed validation and climbed to a dearer tier.
+    A file that still has a marker is left
     unstaged, and validate() judges everything staged here exactly as it judges
     a model's own `git add`. Returns the paths it staged."""
     unmerged = set(git(["diff", "--name-only", "--diff-filter=U"], cwd=ws.path).out.split())
