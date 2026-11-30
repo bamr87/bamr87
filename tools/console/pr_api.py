@@ -9,25 +9,27 @@
 
 Both are read-only and behind the console's token, and neither is ever part of the public snapshot: a
 private repo's text can pass through them. They live here, and not in app.py, because app.py is held to
-its size (docs/ARCHITECTURE.md); app.py includes this router. Docs: docs/PR-QUEUE.md.
+its size (docs/ARCHITECTURE.md); app.py calls `add_routes` once. The routes are added to the app itself
+and not through an included router, so everything that walks `app.routes` still sees plain routes.
+Docs: docs/PR-QUEUE.md.
 """
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Callable
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 
 import decision_index as di
 import pr_detail
 import pr_queue
 
 
-def router(require_token: Callable, instance: Callable[[], Path]) -> APIRouter:
-    """The routes, behind `require_token`; `instance()` is the checkout this console shows (ADR 0011)."""
-    r = APIRouter(dependencies=[Depends(require_token)])
+def add_routes(app: FastAPI, require_token: Callable, instance: Callable[[], Path]) -> None:
+    """Add the routes to `app`, behind `require_token`; `instance()` is the checkout this console shows (ADR 0011)."""
+    guarded = [Depends(require_token)]
 
-    @r.get("/api/prs/detail")
+    @app.get("/api/prs/detail", dependencies=guarded)
     def prs_detail(pr: str = Query(..., min_length=3, max_length=160)) -> dict:
         """One pull request in full, read live with one GraphQL query: what the PR queue's drawer shows.
         Only a repo of the hub or the registry is read, by the registry's own spelling of it."""
@@ -40,10 +42,8 @@ def router(require_token: Callable, instance: Callable[[], Path]) -> APIRouter:
         except LookupError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
 
-    @r.get("/api/prs/plans")
+    @app.get("/api/prs/plans", dependencies=guarded)
     def prs_plans(state: str = Query(default="pending", pattern=r"^(pending|applied|all)$")) -> dict:
         """The stored plans, newest first: the ones waiting for a confirm (who proposed each and why, and
         whether an agent may apply it under standing approval) or the applied ones with who applied them."""
         return pr_detail.plans(instance(), state=state)
-
-    return r

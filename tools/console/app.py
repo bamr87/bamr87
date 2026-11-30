@@ -1551,7 +1551,7 @@ def prs_plan_get(plan_id: str) -> dict:
     return doc
 
 
-app.include_router(pr_api.router(require_token, lambda: core.INSTANCE))  # /api/prs/detail, /api/prs/plans
+pr_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/prs/detail, /api/prs/plans
 
 
 class SwitchPreview(BaseModel):
