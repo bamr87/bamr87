@@ -1,6 +1,7 @@
 # ADR 0021 — One settings framework: every setting declared once as a typed model, and the console's Settings built from it
 
-- **Status**: proposed
+- **Status**: accepted
+- **Accepted in**: https://github.com/bamr87/bamr87/pull/1023 (merged 2026-11-30 by @bamr87)
 - **Date**: 2026-11-29
 - **Deciders**: proposed by an agent at the maintainer's request (2026-11-29: rebuild the settings and configuration framework for the monorepo and the console's UI/UX on standard libraries, so configuration, settings and personalization are managed through the console and integrated across the platform; "seamless integrations, configurations and other administrative functions … keep it simple")
 - **Related**: constitution § 17 (switches have one source), § 18 (one design language, one shell); [ADR 0006](0006-django-management-backend.md) decision 3 (git holds what the constitution governs; the database holds what git never held) and phase B3 (accounts); [ADR 0011](0011-one-framework-many-instances.md) decision 3 (defaults plus an overlay); [ADR 0016](0016-hub-structure-contract.md) decision 6 (one loader for `_data/fleet.yml` in the lowest layer); roadmap FF-0032 (the shell); the plan [docs/SETTINGS.md](../SETTINGS.md)

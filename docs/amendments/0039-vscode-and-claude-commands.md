@@ -1,11 +1,11 @@
 <!-- kit: governance v0.1.0 -->
 # 0039 — Every fleet repo ships VS Code tooling and aligned Claude Code slash commands that cross-reference
 
-- **Status:** proposed
+- **Status:** ratified
 - **Number:** 0039
 - **Date:** 2026-11-27
 - **Proposed by:** Grok Bot, at Amr's request on 2026-11-27: add to the constitution that every repo should have vscode tools, such as the run/debug settings, but also align/add/update the slash commands for claude code that cross reference
-- **Ratified by:** (leave blank until merged)
+- **Ratified by:** https://github.com/bamr87/bamr87/pull/999 (merged 2026-11-30 by @bamr87)
 - **Affects:** constitution § 20 items 5, 7 and 8 (extends amendment [0018](../0018-editor-front-door.md)); AGENTS.md convention; feature `HUB-141`; requirement `FR154`; UPS-REPO-40 (promoted from SHOULD to MUST in a follow-up spec edit); a new UPS-REPO row for slash commands and cross-references (follow-up)
 - **Supersedes:** none (extends § 20; does not replace items 1–4 or 6)
 - **Related:** [`.vscode/README.md`](../../.vscode/README.md), [`.claude/README.md`](../../.claude/README.md), [specs/REPOSITORY.md](../../specs/REPOSITORY.md) UPS-REPO-30 / UPS-REPO-40, [specs/STACKS.md](../../specs/STACKS.md), 0016's warn-then-fail rollout pattern, the `templates/vscode/` seed-kit gap recorded in amendment 0018
