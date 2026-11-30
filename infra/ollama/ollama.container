@@ -22,6 +22,15 @@ SecurityLabelDisable=true
 PublishPort=127.0.0.1:11434:11434
 Network=fleet
 NetworkAlias=ollama
+# The log plane's attribution (UPS-OPS-17): Filebeat ships only containers that
+# carry com.bamr87.fleet.project, so without these Ollama's request log never
+# reached Kibana beside the Claude Code runs it served.
+Label=com.bamr87.fleet.repo=bamr87/bamr87
+Label=com.bamr87.fleet.project=bamr87
+Label=com.bamr87.fleet.stack=ollama
+# A Quadlet logs to journald by default; Filebeat reads each container's
+# ctr.log file, so the labels alone shipped nothing (podman's json-file).
+LogDriver=k8s-file
 Volume=/mnt/fast/llm/models/ollama:/models
 Environment=OLLAMA_MODELS=/models
 # One slot: Claude Code is one stream, and 4 x 32k of KV cache filled the 16 GB

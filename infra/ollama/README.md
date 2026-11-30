@@ -15,6 +15,8 @@ Three settings came from measurement on the node (2026-11-29, RX 9070 XT, 16 GB)
 - **Loopback plus the `fleet` network.** Rootless Podman's `host.docker.internal` cannot reach a host loopback port, so the console and devenv reach Ollama as `http://ollama:11434` (`.env` `FLEET_OLLAMA_URL`) while nothing listens on the LAN (§ 30.1).
 - **`num_ctx 32768` in the Modelfile.** Claude Code's system prompt is about 12k tokens and Kilo Code's about 18k; the base model's 8k default cannot hold either.
 
+Two more make it observable: the `com.bamr87.fleet.*` labels and `LogDriver=k8s-file`, so Filebeat ships its request log to Kibana beside the runs it served (a Quadlet's default journald log has no file for Filebeat to read). The cost a Claude Code session books against the local model is removed at the OTel collector (docs/OBSERVABILITY.md), since it is $0 metered (§ 30.4).
+
 ## Install or update on a node (a deploy step, § 10.5)
 
 ```bash
