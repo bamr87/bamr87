@@ -220,8 +220,9 @@ def register(mcp: Any, c: Any, call: Any, kit: SimpleNamespace) -> None:
                     out.update(job=d.get("job", job), done=True, log_tail=str(d.get("text") or "")[-3000:])
                     try:
                         out["result"] = c.get(f"/api/prs/result/{plan_id}")
-                    except ConsoleError:
-                        pass  # a refused apply writes no result: the log tail says why
+                    except ConsoleError as e:
+                        # A refused apply writes no result: the job's log tail above says why.
+                        out["result"], out["result_error"] = None, str(e)
                     break
                 time.sleep(APPLY_POLL_S)
             out.setdefault("next", "job_status(job_id) and job_log(job_id) follow it; pr_plans(state='applied') shows the result")

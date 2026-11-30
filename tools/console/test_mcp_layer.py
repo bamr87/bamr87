@@ -1220,6 +1220,18 @@ class PrQueueApply(ScopedCase):
             self.assertTrue(is_err(res))
             self.assertEqual(self.posts(fc), [])
 
+    def test_a_job_the_engine_refused_has_no_result_and_says_so(self):
+        fc = self.console(**{f"/api/prs/result/{self.PID}": ConsoleError("console GET -> 404: no result for this plan yet", 404),
+                             f"/api/jobs/{self.JOB}": {"done": True, "job": {"id": self.JOB, "status": "failed"},
+                                                       "text": "refused: standing approval is off"}})
+        res, text = call(self.server(fc, "prs"), "pr_queue_apply", {"plan_id": self.PID, "actor": "claude-code", "wait_s": 5})
+        self.assertFalse(is_err(res), text)
+        doc = payload(res, text)
+        self.assertIsNone(doc["result"])
+        self.assertIn("404", doc["result_error"])
+        self.assertIn("standing approval is off", doc["log_tail"])
+        self.assertEqual(doc["job"]["status"], "failed")
+
     def test_the_actor_defaults_to_the_client_and_is_always_a_label(self):
         fc = self.console()
         res, text = call(self.server(fc, "prs"), "pr_queue_apply", {"plan_id": self.PID, "actor": "Grok Bot (ops) $(rm -rf)", "wait_s": 0})
