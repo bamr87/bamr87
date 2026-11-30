@@ -45,7 +45,10 @@ python3 -m tools.jev number next     # what the next free id is in each series
 python3 -m tools.jev number plan     # what the pending fragments would be assigned
 python3 -m tools.jev number apply    # assign, compile, consume (what CI runs on main)
 python3 -m tools.jev number lint --base origin/main
+python3 -m tools.jev number verify   # compile the pending fragments in a scratch copy and check them as main will
 ```
+
+**A fragment is checked before it merges.** `number verify` runs what `jev-number.yml`'s "Verify the result before publishing it" step runs on `main` (the feature index), against a scratch copy, so the checkout is untouched. It is drift check (t) on every pull request. On 2026-11-29 a feature fragment with `surface: console`, a value the index refuses, passed its pull request, and then blocked the numbering of every merge after it until a fix landed.
 
 **Generated files are not merged, they are regenerated.** [`.gitattributes`](../.gitattributes) marks each one `merge=jev-regen`; the driver ([`tools/jev/merge-regen.sh`](../tools/jev/merge-regen.sh)) keeps *ours* and records the path in `.git/jev-regen-pending`. Git cannot install a merge driver from `.gitattributes`, so each clone opts in once:
 

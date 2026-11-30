@@ -1,5 +1,5 @@
 // Types for ./shell.js — the bashOS layout reducer, vendored byte-identical
-// from bamr87/bashos (src/bashos/gui/web/shell.js; see ./README.md). The
+// from bash-365/bashos (src/bashos/gui/web/shell.js; see ./README.md). The
 // module is plain JavaScript on purpose (bashOS's GUI has no build step), so
 // its shapes are declared here rather than by editing the file.
 

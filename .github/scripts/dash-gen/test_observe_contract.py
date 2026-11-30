@@ -77,11 +77,18 @@ def _host_ports(svc: dict) -> list[str]:
     return out
 
 
+def _default(value: str) -> str:
+    """A `${VAR:-default}` value as compose resolves it with VAR unset — the
+    Docker default the contract holds; a node overrides it from .env."""
+    m = re.fullmatch(r"\$\{[A-Z0-9_]+:-([^}]*)\}", value.strip())
+    return m.group(1) if m else value
+
+
 def _env(svc: dict) -> dict:
     raw = svc.get("environment") or []
     if isinstance(raw, dict):
-        return {k: str(v) for k, v in raw.items()}
-    return dict(item.split("=", 1) for item in raw if "=" in item)
+        return {k: _default(str(v)) for k, v in raw.items()}
+    return {k: _default(v) for k, v in (item.split("=", 1) for item in raw if "=" in item)}
 
 
 # --------------------------------------------------------------------------- #
@@ -137,7 +144,9 @@ def test_every_elk_service_follows_the_house_conventions():
 
 def test_every_elk_service_has_a_named_volume_or_is_stateless():
     for name, svc in ELK.items():
-        named = [v for v in (svc.get("volumes") or []) if not v.startswith((".", "/"))]
+        # A bind mount starts with a path, or with `${VAR:-/path}` when a node
+        # (rootless Podman) points it somewhere else; neither is a named volume.
+        named = [v for v in (svc.get("volumes") or []) if not v.startswith((".", "/", "${"))]
         assert named, f"{name} has no named volume — its state dies with the container"
         for spec in named:
             vol = spec.split(":", 1)[0]

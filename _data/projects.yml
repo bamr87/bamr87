@@ -600,7 +600,7 @@
   slug: bashos
   submodule_path: projects/bashos
   branch: main
-  repo_url: https://github.com/bamr87/bashos
+  repo_url: https://github.com/bash-365/bashos
   description: "Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto the OpenCode engine."
   stack: [python, langgraph, opencode, ai, cli]
   category: dev-tools

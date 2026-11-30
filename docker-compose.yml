@@ -75,6 +75,13 @@ services:
       <<: *fleet-labels
       com.bamr87.fleet.stack: workspace
     logging: *fleet-logging
+    # Rootless Podman maps container uid 1000 (vscode) to a host subuid, so the
+    # /workspace bind mount is read-only to it and git calls it "dubious
+    # ownership". FLEET_USERNS_MODE=keep-id (.env, Podman only) maps it to your
+    # own uid. Empty — the Docker default — leaves Docker untouched. Named
+    # volumes seed with the mapping they are created under: switching modes
+    # means removing the fleet_* volumes once (docs/CONTAINERS.md#podman).
+    userns_mode: ${FLEET_USERNS_MODE:-}
     build:
       context: .
       dockerfile: .devcontainer/Dockerfile
@@ -83,6 +90,11 @@ services:
       - node-modules:/workspace/projects/cv-pro/app/node_modules
       - venv-docs:/workspace/.venv-docs
       - venv-readme:/workspace/projects/README/.venv
+      # The console page's Linux node_modules, shared with `console`, so
+      # `tools/dash serve` here neither writes Linux-native binaries into the
+      # host tree nor hits the empty mount point `console` leaves there (which
+      # rootless Podman creates unwritable).
+      - console-web-modules:/workspace/tools/console/web/node_modules
       - bundle-gems:/home/vscode/.bundle-gems
     working_dir: /workspace
     ports:
@@ -144,7 +156,7 @@ services:
       - QDRANT_URL=http://qdrant:6333
       - PROMETHEUS_URL=http://prometheus:9090
       - OTEL_COLLECTOR_URL=http://otel-collector:13133     # health_check extension
-      - OLLAMA_URL=http://host.docker.internal:11434
+      - OLLAMA_URL=${FLEET_OLLAMA_URL:-http://host.docker.internal:11434}   # Podman node: http://ollama:11434
     extra_hosts:
       - "host.docker.internal:host-gateway"
     stdin_open: true
@@ -172,6 +184,7 @@ services:
       <<: *fleet-labels
       com.bamr87.fleet.stack: python
     logging: *fleet-logging
+    userns_mode: ${FLEET_USERNS_MODE:-}   # Podman: keep-id (see devenv)
     build:
       context: .
       dockerfile: .devcontainer/Dockerfile
@@ -214,6 +227,7 @@ services:
       - CONSOLE_HOST=0.0.0.0
       - CONSOLE_PORT=4001
       - CONSOLE_UDS=/home/vscode/.dash-run/console.sock
+      - FLEET_HOME=${FLEET_HOME:-}   # the fleet instance to show (ADR 0011); empty = this checkout
       # Job history (jobs.json + every job's log) lives on the same named
       # volume, so it survives the container being recreated — the default
       # /tmp dir does not, and a recreate is what every compose change does.
@@ -252,7 +266,7 @@ services:
       - QDRANT_URL=http://qdrant:6333
       - PROMETHEUS_URL=http://prometheus:9090
       - OTEL_COLLECTOR_URL=http://otel-collector:13133     # health_check extension
-      - OLLAMA_URL=http://host.docker.internal:11434
+      - OLLAMA_URL=${FLEET_OLLAMA_URL:-http://host.docker.internal:11434}   # Podman node: http://ollama:11434
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
@@ -302,6 +316,7 @@ services:
       - ./.fleet/mcp:/audit
     environment:
       - DASH_CONSOLE_URL=http://console:4001
+      - FLEET_HOME=${FLEET_HOME:-}   # the fleet instance to show (ADR 0011); empty = this checkout
       - DASH_CONSOLE_HOST_HEADER=127.0.0.1:4001
       - HARNESS_MCP_ALLOW_WRITES=${HARNESS_MCP_ALLOW_WRITES:-0}
       - HARNESS_MCP_SCOPES=${HARNESS_MCP_SCOPES:-}
@@ -390,6 +405,7 @@ services:
     logging:
       driver: none
     profiles: [tui]
+    userns_mode: ${FLEET_USERNS_MODE:-}   # Podman: keep-id (see devenv)
     build:
       context: .
       dockerfile: .devcontainer/Dockerfile
@@ -397,7 +413,8 @@ services:
       - .:/workspace:cached
       - venv-tui:/workspace/.venv-tui
       - console-run:/home/vscode/.dash-run
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Rootless Podman: DOCKER_SOCK=$XDG_RUNTIME_DIR/podman/podman.sock
+      - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:ro
       - ${TUI_SSH_DIR:-~/.ssh}:/home/vscode/.ssh:ro
     group_add:
       - "${DOCKER_GID:-0}"
@@ -419,6 +436,7 @@ services:
       - TUI_SKIP_INSTALL=${TUI_SKIP_INSTALL:-0}
       - GH_TOKEN=${GH_TOKEN:-${FLEET_TOKEN:-${GITHUB_TOKEN:-}}}
       - DASH_CONSOLE_URL=${DASH_CONSOLE_URL:-unix:///home/vscode/.dash-run/console.sock}
+      - FLEET_HOME=${FLEET_HOME:-}   # the fleet instance to show (ADR 0011); empty = this checkout
       - DASH_CONSOLE_TOKEN=${DASH_CONSOLE_TOKEN:-}
     depends_on:
       - console
@@ -619,15 +637,19 @@ services:
   # alone are unreachable from the host and autodiscover is the only way in.
   # It is the broadest grant in this compose file — read-only, loopback stack,
   # local bench only.
+  #
+  # Rootless Podman has neither path: set DOCKER_SOCK to the Podman socket and
+  # CONTAINER_LOG_ROOT to its overlay-containers directory (.env.example,
+  # docs/OBSERVABILITY.md#rootless-podman). Unset, both are Docker's.
   # --------------------------------------------------------------------------
   filebeat:
     image: elastic/filebeat:${ELASTIC_VERSION:-9.5.3}
-    user: root # needs to read /var/lib/docker/containers
+    user: root # needs to read the container log root
     command: ['filebeat', '-e', '--strict.perms=false']
     volumes:
       - ./tools/observability/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:ro
+      - ${CONTAINER_LOG_ROOT:-/var/lib/docker/containers}:/var/lib/docker/containers:ro
       - filebeat-data:/usr/share/filebeat/data
     depends_on:
       logstash:
