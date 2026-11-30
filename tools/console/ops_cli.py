@@ -355,7 +355,7 @@ def loop_rows() -> list[dict]:
     """The console's loops table (core.LOOPS) joined to the schedule, the
     loop's local agent steps, its CI dispatch and the slash command that runs
     each of its stages."""
-    fleet = core.load_yaml(core.DATA / "fleet.yml") or {}
+    fleet = core.load_settings()
     schedule = fleet.get("schedule") or {}
     steps = core.agent_steps()
     commands: dict[str, list[str]] = {}
