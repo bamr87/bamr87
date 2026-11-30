@@ -18,6 +18,7 @@ coverage: listed
 | `release-pipeline/` | dir | release-please pipeline kit seeded by adopt-release: ci.yml + release.yml callers (`bamr87/.github` release workflows pinned `@v1`), RELEASING.md, VERSION + archive (`adopt-release.sh --upgrade`) | terminal |
 | `prose/` | dir | Prose style kit: markdown-oneline CI check enforcing one-paragraph-per-line (self-healing on PRs), seeded by fanout; VERSION + archive of every seeded shape, contract test `test_prose_kit.py` | terminal |
 | `conformance/` | dir | In-repo UPS gate kit: thin caller of the reusable fleet-conformance.yml (artifact `conformance`) | terminal |
+| `instance/` | dir | The fleet instance kit (ADR 0011): an owner's control plane — the scheduled caller of the reusable instance-check.yml, the .gitignore, the instance README and the organization profile README; seeded by `tools/dash init`, moved forward by `tools/dash upgrade` (tools/instance_kit.py), VERSION, contract test `test_instance_kit.py` | terminal |
 | `pr-review/` | dir | The fleet's one PR comment: stub calling the reusable pr-review.yml (constitution § 19), seeded by fanout, VERSION + archive | terminal |
 | `ux-audit/` | dir | OPT-IN UX audit kit: R1–R13 gate + axe evidence + critique prompts (UPS-FE-53/60) | terminal |
 | `governance/` | dir | Governance kit: constitution template, amendment log (README, 0000 template, 0001 ratification record), PRD ↔ feature catalog link (specs/WORK.md UPS-WORK-15/16; validator tools/governance_lint.py; fan-out `tools/fanout.sh --kit governance`), VERSION | terminal |

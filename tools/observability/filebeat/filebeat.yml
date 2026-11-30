@@ -10,6 +10,11 @@
 # Desktop for Mac those files live inside the VM, so the socket is the only
 # route to that mapping. Read-only, loopback stack, local bench only.
 #
+# Rootless Podman keeps the same json-file logs (in CRI format, which the
+# `container` parser reads too) one level down, at
+# <storage>/overlay-containers/<id>/userdata/ctr.log; the compose file mounts
+# that root here when CONTAINER_LOG_ROOT says so, hence the second path.
+#
 # This file is ALSO the fan-out payload: templates/elk/filebeat.fleet.yml is
 # the vendored copy every repo gets, and drift check (i) holds them equal.
 # ---------------------------------------------------------------------------
@@ -28,7 +33,9 @@ filebeat.autodiscover:
             # ids, and the id is what its registry keys the read offset on.
             - type: filestream
               id: container-${data.docker.container.id}
-              paths: ['/var/lib/docker/containers/${data.docker.container.id}/*.log']
+              paths:
+                - '/var/lib/docker/containers/${data.docker.container.id}/*.log'
+                - '/var/lib/docker/containers/${data.docker.container.id}/userdata/*.log'
               prospector.scanner.symlinks: true
               close.on_state_change.removed: false
               parsers:

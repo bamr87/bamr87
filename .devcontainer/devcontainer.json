@@ -16,17 +16,18 @@
             "installDirectlyFromGitHubRelease": true,
             "version": "latest"
         },
-        "ghcr.io/devcontainers/features/node:1": {
-            "version": "lts",
-            "nodeGypDependencies": true
-        },
+        // No node feature: the Dockerfile copies Node from the node image that
+        // _data/fleet.yml `images:` pins. The feature added a second, nvm-managed
+        // Node and failed enabling corepack into the root-owned /usr/local/bin.
         "ghcr.io/devcontainers/features/python:1": {
             "version": "3.12",
             "installTools": true
         },
         "ghcr.io/devcontainers/features/docker-in-docker:2": {
             "version": "latest",
-            "moby": true,
+            // Moby packages do not exist for Debian trixie (the Dockerfile's
+            // base), and the feature refuses to install with moby: true there.
+            "moby": false,
             "dockerDashComposeVersion": "v2"
         },
         "ghcr.io/devcontainers-extra/features/bash-command:1": {
@@ -110,5 +111,11 @@
     },
 
     // Run as non-root user
-    "remoteUser": "vscode"
+    "remoteUser": "vscode",
+
+    // No UID-rewrite image layer. Under rootless Podman FLEET_USERNS_MODE=keep-id
+    // (.env) already runs vscode as your uid, and the rewrite build looks for the
+    // compose image as localhost/fleet-devenv, a name Podman's Docker API never
+    // tags, so it fails. Docker Desktop never applies the rewrite either.
+    "updateRemoteUserUID": false
 }

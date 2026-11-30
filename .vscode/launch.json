@@ -147,6 +147,22 @@
       "presentation": { "group": "0-fleet", "order": 8 }
     },
     {
+      "name": "☁️ Fleet: cloud (where every repo deploys, by provider)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash cloud",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
+      "name": "☁️ Fleet: cloud check (stored credentials, undeclared resources)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash cloud check",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
       "name": "📜 Fleet: dev logs (pick a project)",
       "type": "node-terminal",
       "request": "launch",
@@ -887,6 +903,46 @@
       "type": "node-terminal",
       "request": "launch",
       "command": "tools/dash config show ${input:configKey}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "🪪 Identity: who this instance is (hub, owners, bot — _data/fleet.yml hub:, read once)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash identity",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "🪪 Identity: literal owners the framework still writes out (report only)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash identity literals --files",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "🧭 Instance: which instance the surfaces show, and its drift from the framework (FLEET_HOME)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash instance show && tools/dash instance check",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "🧭 Instance: init an owner's instance (dry run → .fleet/instances/<owner>)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash init --owner ${input:instanceOwner}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "🧭 Instance: upgrade a staged instance to this framework's kit (dry run)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash upgrade --instance .fleet/instances/${input:instanceOwner}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "4-generate", "order": 18 }
     },
@@ -1823,6 +1879,12 @@
       "description": "tools/dash <subcommand and args> (tools/dash help)",
       "type": "promptString",
       "default": "help"
+    },
+    {
+      "id": "instanceOwner",
+      "description": "GitHub owner of the fleet instance (ADR 0011): its .github repo is the control plane",
+      "type": "promptString",
+      "default": "bash-365"
     },
     {
       "id": "configKey",
