@@ -1,5 +1,5 @@
 """claude_telemetry.py: Prometheus/ES reads shaped for the console, no identity leaks, cost labelled."""
-import json, os, sys, unittest
+import json, os, re, sys, unittest
 from pathlib import Path
 from unittest import mock
 
@@ -30,6 +30,33 @@ def fake_prom(q):
         if k in q:
             return v
     return []
+
+
+class Endpoints(unittest.TestCase):
+    """Where the module looks for Prometheus and the log store, held to what compose sets."""
+
+    def test_the_fleets_name_is_read_and_the_old_one_still_wins(self):
+        default = "http://host.docker.internal:9200"
+        self.assertEqual(ct.endpoint({"ES_URL": "http://elasticsearch:9200/"}, ct.ES_ENV, default),
+                         "http://elasticsearch:9200")
+        self.assertEqual(ct.endpoint({"ES_URL": "http://elasticsearch:9200", "ELASTICSEARCH_URL": "http://es:9200"},
+                                     ct.ES_ENV, default), "http://es:9200")
+        self.assertEqual(ct.endpoint({"ELASTICSEARCH_URL": "", "ES_URL": "http://elasticsearch:9200"},
+                                     ct.ES_ENV, default), "http://elasticsearch:9200")
+        self.assertEqual(ct.endpoint({}, ct.ES_ENV, default), default)
+
+    def test_compose_sets_a_name_this_module_reads_on_every_service_that_runs_it(self):
+        """The bug this holds: compose set ES_URL, the module read only ELASTICSEARCH_URL, and the console
+        fell back to an address rootless Podman cannot reach. Text, not YAML: the test needs no PyYAML."""
+        compose = (Path(__file__).resolve().parents[2] / "docker-compose.yml").read_text(encoding="utf-8")
+        blocks = re.split(r"^  (?=[a-z][\w-]*:\s*$)", compose, flags=re.M)
+        for service in ("console", "devenv"):
+            block = next(b for b in blocks if b.startswith(f"{service}:"))
+            for names in (ct.ES_ENV, ct.PROM_ENV):
+                set_here = [n for n in names if re.search(rf"^\s+- {n}=\S", block, flags=re.M)]
+                self.assertTrue(set_here, f"docker-compose.yml sets none of {names} on {service}")
+                self.assertTrue(all(re.search(rf"^\s+- {n}=http://[a-z][\w-]*:\d+", block, flags=re.M)
+                                    for n in set_here), f"{service}: {set_here} must be a service address")
 
 
 class Telemetry(unittest.TestCase):
