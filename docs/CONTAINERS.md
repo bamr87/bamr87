@@ -112,6 +112,23 @@ A project's own internal networks are preserved; `fleet` is added alongside. The
 
 Optionally add it to a group in `_data/fleet.yml` `containers.groups`; a test asserts every group member is a real submodule, because a typo there silently drops a project from `--group`.
 
+## Podman
+
+The hub runs on rootless Podman as well as Docker (the Steam Deck node has no Docker). Podman's `podman compose` hands the compose files to the real `docker-compose` binary over the Podman socket, so the files need no Podman dialect, with one exception: user namespaces.
+
+Rootless Podman maps container uid 0 to your uid and container uid 1000 (`vscode`) to a subordinate uid. Under that default `devenv`, `console` and `tui` cannot write the `/workspace` bind mount, and git refuses it as "dubious ownership". Two `.env` keys fix it, and both are no-ops under Docker:
+
+```bash
+FLEET_USERNS_MODE=keep-id                          # vscode runs as your own uid
+DOCKER_SOCK=/run/user/1000/podman/podman.sock      # the socket tui mounts
+```
+
+A named volume is seeded with the uid mapping it was created under, so after changing `FLEET_USERNS_MODE` remove the `fleet_*` volumes once (`podman volume rm …`) and let compose recreate them.
+
+The host also needs a `docker` command for the repo's `docker compose` tasks, launch entries and `tools/dash`: a two-line `~/.local/bin/docker` that runs `exec podman "$@"` is enough (`compose_warning_logs = false` under `[engine]` in `~/.config/containers/containers.conf` silences the per-call provider banner).
+
+**VS Code as a Flatpak.** Extensions run inside the sandbox, which has no engine and a private `/tmp`. Point the extensions at wrapper scripts that run the host's binaries through `flatpak-spawn --host` (`containers.containerCommand`, `dev.containers.dockerPath`, `dev.containers.dockerComposePath`, and `dev.containers.dockerSocketPath` for the socket), and give the app a `TMPDIR` the host can read, because Dev Containers builds its features context there: `flatpak override --user --env=TMPDIR=$HOME/.var/app/com.visualstudio.code/cache/tmp com.visualstudio.code`. These are machine settings, kept in user settings rather than `.vscode/`.
+
 ## What is deliberately not done
 
 - **`--all` is capped.** `containers.max_projects` is 8, and `--all` refuses past it without `--force`. This bench OOM-killed Elasticsearch at a 1 GB heap with five extra containers; law-ai alone pulls neo4j, ollama, vllm and Phoenix.

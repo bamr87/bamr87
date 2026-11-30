@@ -2,7 +2,7 @@
 # Secret NAMES, AGES, and outcomes only; never a credential value.
 # Variables are not secret, so their VALUES are recorded — this is the
 # only committed record of what the fleet is meant to hold.
-generated_at: 2026-11-23 02:22 UTC
+generated_at: 2026-11-30 02:22 UTC
 mode: apply
 tokens:
 - name: CLAUDE_CODE_OAUTH_TOKEN
@@ -11,280 +11,240 @@ tokens:
   minted: false
   max_age_days: 45
   lifetime_days: 365
-  oldest_age_days: 7
+  oldest_age_days: 14
   attention: []
   counts:
-    repos: 38
-    ok: 38
+    repos: 37
+    ok: 37
     stale: 0
     missing: 0
     unreachable: 0
-    written: 17
+    written: 0
     failed: 0
   repos:
   - nwo: bamr87/.github
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:20Z'
     behind_hub: false
     action: none
   - nwo: bamr87/README
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:21Z'
     behind_hub: false
     action: none
   - nwo: bamr87/SCHEMA
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:21Z'
     behind_hub: false
     action: none
   - nwo: bamr87/amrchy
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:21:57Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 27
+    action: none
   - nwo: bamr87/bamr87
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:20Z'
     behind_hub: false
     action: none
   - nwo: bamr87/bamr87.github.io
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:21Z'
     behind_hub: false
     action: none
   - nwo: bamr87/bashcrawl
     state: ok
-    age_days: 7
-    updated_at: '2026-11-16T02:21:22Z'
-    behind_hub: false
-    action: none
-  - nwo: bamr87/bashos
-    state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:22Z'
     behind_hub: false
     action: none
   - nwo: bamr87/cv-pro
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:21:58Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 27
+    action: none
   - nwo: bamr87/djangoerp
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:23Z'
     behind_hub: false
     action: none
   - nwo: bamr87/edgar-pipeline
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:21:58Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 21
+    action: none
   - nwo: bamr87/fleet-infra
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:21:59Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 21
+    action: none
   - nwo: bamr87/fleet-mobile
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:22:00Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 21
+    action: none
   - nwo: bamr87/fleet-observe
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:22:00Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 21
+    action: none
   - nwo: bamr87/fredgar-ai
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:23Z'
     behind_hub: false
     action: none
   - nwo: bamr87/githubai
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:23Z'
     behind_hub: false
     action: none
   - nwo: bamr87/gitorio
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:24Z'
     behind_hub: false
     action: none
   - nwo: bamr87/godotgo
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:22:01Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 27
+    action: none
   - nwo: bamr87/it-journey
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:24Z'
     behind_hub: false
     action: none
   - nwo: bamr87/kvlite
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:22:02Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 21
+    action: none
   - nwo: bamr87/law-ai
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:25Z'
     behind_hub: false
     action: none
   - nwo: bamr87/lifehacker.dev
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:25Z'
     behind_hub: false
     action: none
   - nwo: bamr87/netprobe
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:22:03Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 21
+    action: none
   - nwo: bamr87/ocrmd
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:25Z'
     behind_hub: false
     action: none
   - nwo: bamr87/outbox
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:22:03Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 41
+    action: none
   - nwo: bamr87/ragio-ai
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:22:04Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 21
+    action: none
   - nwo: bamr87/recon-engine
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:22:05Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 14
+    action: none
   - nwo: bamr87/rewind-arcade
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:26Z'
     behind_hub: false
     action: none
   - nwo: bamr87/schema-lang
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:22:06Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 21
+    action: none
   - nwo: bamr87/scripts
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:26Z'
     behind_hub: false
     action: none
   - nwo: bamr87/sec-lab
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:22:06Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 21
+    action: none
   - nwo: bamr87/sensor-mesh
     state: ok
-    age_days: 0
-    updated_at: '2026-11-23T02:22:08Z'
+    age_days: 6
+    updated_at: '2026-11-23T02:22:07Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 21
+    action: none
   - nwo: bamr87/vs-sonic-pi
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:26Z'
     behind_hub: false
     action: none
   - nwo: bamr87/zer0-CMS
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:27Z'
     behind_hub: false
     action: none
   - nwo: bamr87/zer0-id
     state: ok
-    age_days: 0
+    age_days: 6
     updated_at: '2026-11-23T02:22:08Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 21
+    action: none
   - nwo: bamr87/zer0-kernel
     state: ok
-    age_days: 0
+    age_days: 6
     updated_at: '2026-11-23T02:22:08Z'
     behind_hub: false
-    action: written
-    observed_state: stale
-    observed_age_days: 21
+    action: none
   - nwo: bamr87/zer0-mistakes
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:27Z'
     behind_hub: false
     action: none
   - nwo: bamr87/zpl-viewer
     state: ok
-    age_days: 7
+    age_days: 14
     updated_at: '2026-11-16T02:21:28Z'
     behind_hub: false
     action: none
-  observed_oldest_age_days: 41
+  observed_oldest_age_days: 14
 - name: RELEASE_APP_CLIENT_ID
   scope: fleet
   source: none
@@ -294,10 +254,10 @@ tokens:
   oldest_age_days: null
   attention: []
   counts:
-    repos: 38
+    repos: 37
     ok: 0
     stale: 0
-    missing: 38
+    missing: 37
     unreachable: 0
     written: 0
     failed: 0
@@ -339,12 +299,6 @@ tokens:
     behind_hub: false
     action: none
   - nwo: bamr87/bashcrawl
-    state: missing
-    age_days: null
-    updated_at: null
-    behind_hub: false
-    action: none
-  - nwo: bamr87/bashos
     state: missing
     age_days: null
     updated_at: null
@@ -539,10 +493,10 @@ tokens:
   oldest_age_days: null
   attention: []
   counts:
-    repos: 38
+    repos: 37
     ok: 0
     stale: 0
-    missing: 38
+    missing: 37
     unreachable: 0
     written: 0
     failed: 0
@@ -584,12 +538,6 @@ tokens:
     behind_hub: false
     action: none
   - nwo: bamr87/bashcrawl
-    state: missing
-    age_days: null
-    updated_at: null
-    behind_hub: false
-    action: none
-  - nwo: bamr87/bashos
     state: missing
     age_days: null
     updated_at: null
@@ -781,11 +729,11 @@ tokens:
   minted: false
   max_age_days: 45
   lifetime_days: 365
-  oldest_age_days: 24
+  oldest_age_days: 31
   attention: []
   counts:
-    repos: 38
-    ok: 38
+    repos: 37
+    ok: 37
     stale: 0
     missing: 0
     unreachable: 0
@@ -794,238 +742,235 @@ tokens:
   repos:
   - nwo: bamr87/.github
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:22Z'
     behind_hub: false
     action: none
   - nwo: bamr87/README
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:08Z'
     behind_hub: false
     action: none
   - nwo: bamr87/SCHEMA
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:22Z'
     behind_hub: false
     action: none
   - nwo: bamr87/amrchy
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:23Z'
     behind_hub: false
     action: none
   - nwo: bamr87/bamr87
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:00Z'
     behind_hub: false
     action: none
   - nwo: bamr87/bamr87.github.io
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:23Z'
     behind_hub: false
     action: none
   - nwo: bamr87/bashcrawl
     state: ok
-    age_days: 21
-    updated_at: '2026-11-02T02:20:24Z'
-    behind_hub: false
-    action: none
-  - nwo: bamr87/bashos
-    state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:24Z'
     behind_hub: false
     action: none
   - nwo: bamr87/cv-pro
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:10Z'
     behind_hub: false
     action: none
   - nwo: bamr87/djangoerp
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:08Z'
     behind_hub: false
     action: none
   - nwo: bamr87/edgar-pipeline
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:25Z'
     behind_hub: false
     action: none
   - nwo: bamr87/fleet-infra
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:25Z'
     behind_hub: false
     action: none
   - nwo: bamr87/fleet-mobile
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:25Z'
     behind_hub: false
     action: none
   - nwo: bamr87/fleet-observe
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:26Z'
     behind_hub: false
     action: none
   - nwo: bamr87/fredgar-ai
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:26Z'
     behind_hub: false
     action: none
   - nwo: bamr87/githubai
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:00Z'
     behind_hub: false
     action: none
   - nwo: bamr87/gitorio
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:07Z'
     behind_hub: false
     action: none
   - nwo: bamr87/godotgo
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:04Z'
     behind_hub: false
     action: none
   - nwo: bamr87/it-journey
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:11Z'
     behind_hub: false
     action: none
   - nwo: bamr87/kvlite
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:27Z'
     behind_hub: false
     action: none
   - nwo: bamr87/law-ai
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:02Z'
     behind_hub: false
     action: none
   - nwo: bamr87/lifehacker.dev
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:06Z'
     behind_hub: false
     action: none
   - nwo: bamr87/netprobe
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:27Z'
     behind_hub: false
     action: none
   - nwo: bamr87/ocrmd
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:01Z'
     behind_hub: false
     action: none
   - nwo: bamr87/outbox
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:05Z'
     behind_hub: false
     action: none
   - nwo: bamr87/ragio-ai
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:28Z'
     behind_hub: false
     action: none
   - nwo: bamr87/recon-engine
     state: ok
-    age_days: 14
+    age_days: 21
     updated_at: '2026-11-09T02:20:11Z'
     behind_hub: false
     action: none
   - nwo: bamr87/rewind-arcade
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:03Z'
     behind_hub: false
     action: none
   - nwo: bamr87/schema-lang
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:28Z'
     behind_hub: false
     action: none
   - nwo: bamr87/scripts
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:09Z'
     behind_hub: false
     action: none
   - nwo: bamr87/sec-lab
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:29Z'
     behind_hub: false
     action: none
   - nwo: bamr87/sensor-mesh
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:29Z'
     behind_hub: false
     action: none
   - nwo: bamr87/vs-sonic-pi
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:30Z'
     behind_hub: false
     action: none
   - nwo: bamr87/zer0-CMS
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:30Z'
     behind_hub: false
     action: none
   - nwo: bamr87/zer0-id
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:31Z'
     behind_hub: false
     action: none
   - nwo: bamr87/zer0-kernel
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:31Z'
     behind_hub: false
     action: none
   - nwo: bamr87/zer0-mistakes
     state: ok
-    age_days: 21
+    age_days: 28
     updated_at: '2026-11-02T02:20:32Z'
     behind_hub: false
     action: none
   - nwo: bamr87/zpl-viewer
     state: ok
-    age_days: 24
+    age_days: 31
     updated_at: '2026-10-30T02:12:04Z'
     behind_hub: false
     action: none
-  observed_oldest_age_days: 24
+  observed_oldest_age_days: 31
 variables:
   source: hub:bamr87/bamr87
   canonical:
   - FLEET_HUB
   - NODE_VERSION
+  - PR_AI_ANALYSIS_ENABLED
+  - PR_AI_REVIEW_ENABLED
+  - PR_READINESS_ENABLED
   - PYTHON_VERSION
   - RUBY_VERSION
   from_hub:
@@ -1033,12 +978,18 @@ variables:
   - NODE_VERSION
   - PYTHON_VERSION
   - RUBY_VERSION
-  from_declared_fallback: []
+  from_declared_fallback:
+  - PR_AI_ANALYSIS_ENABLED
+  - PR_AI_REVIEW_ENABLED
+  - PR_READINESS_ENABLED
   values:
     NODE_VERSION: '20'
     PYTHON_VERSION: '3.12'
     RUBY_VERSION: '3.3'
     FLEET_HUB: bamr87/bamr87
+    PR_READINESS_ENABLED: 'true'
+    PR_AI_ANALYSIS_ENABLED: 'true'
+    PR_AI_REVIEW_ENABLED: 'true'
   auth_order:
     bamr87/.github: oauth
     bamr87/README: oauth
@@ -1047,7 +998,6 @@ variables:
     bamr87/bamr87: oauth
     bamr87/bamr87.github.io: oauth
     bamr87/bashcrawl: oauth
-    bamr87/bashos: oauth
     bamr87/cv-pro: oauth
     bamr87/djangoerp: oauth
     bamr87/edgar-pipeline: oauth
@@ -1079,128 +1029,158 @@ variables:
     bamr87/zer0-mistakes: oauth
     bamr87/zpl-viewer: oauth
   counts:
-    repos: 38
-    ok: 38
+    repos: 37
+    ok: 37
     stale: 0
     missing: 0
     unreachable: 0
-    written: 38
+    written: 37
     failed: 0
   repos:
   - nwo: bamr87/.github
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/README
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/SCHEMA
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/amrchy
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/bamr87
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/bamr87.github.io
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/bashcrawl
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
-    action: written
-  - nwo: bamr87/bashos
-    state: ok
-    observed_state: stale
-    differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/cv-pro
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/djangoerp
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/edgar-pipeline
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/fleet-infra
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/fleet-mobile
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/fleet-observe
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/fredgar-ai
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/githubai
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/gitorio
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/godotgo
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/it-journey
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
     - NODE_VERSION
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     - PYTHON_VERSION
     - RUBY_VERSION
     action: written
@@ -1208,21 +1188,27 @@ variables:
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/law-ai
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/lifehacker.dev
     state: ok
     observed_state: missing
     differing:
-    - CLAUDE_AUTH_ORDER
     - FLEET_HUB
     - NODE_VERSION
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     - PYTHON_VERSION
     - RUBY_VERSION
     action: written
@@ -1230,95 +1216,127 @@ variables:
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/ocrmd
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/outbox
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/ragio-ai
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/recon-engine
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/rewind-arcade
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/schema-lang
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/scripts
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/sec-lab
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/sensor-mesh
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/vs-sonic-pi
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/zer0-CMS
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/zer0-id
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/zer0-kernel
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/zer0-mistakes
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
   - nwo: bamr87/zpl-viewer
     state: ok
     observed_state: stale
     differing:
-    - CLAUDE_AUTH_ORDER
+    - PR_AI_ANALYSIS_ENABLED
+    - PR_AI_REVIEW_ENABLED
+    - PR_READINESS_ENABLED
     action: written
