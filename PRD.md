@@ -194,6 +194,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-142](features/features.yml) | The fleet's standard UI/UX toolkit for new and reworked React/web surfaces | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/standard-ui-ux-toolkit.md` | FR155 |
 | [HUB-143](features/features.yml) | Local model tier: Kilo Code routes work to the node's pinned model under an Opus orchestrator, and JEV shadows tier 1 on it | partial | [`kilo.jsonc`](kilo.jsonc) · [`docs/KILO.md`](docs/KILO.md) | FR131 |
 | [HUB-144](features/features.yml) | PR queue as decisions: groups, one pull request in full, questions answered in the console, and the same tools for agents | partial | [`tools/console/web/src/pages/PrQueue.tsx`](tools/console/web/src/pages/PrQueue.tsx) · [`docs/PR-QUEUE.md`](docs/PR-QUEUE.md) | FR134, FR135, FR156, FR157, FR158, NFR34 |
+| [HUB-145](features/features.yml) | Evaluators in Phoenix: span, session and JEV-outcome annotations, eval runs as experiments, and a local-model merge-intent judge | partial | [`.github/scripts/dash-gen/phoenix_evals.py`](.github/scripts/dash-gen/phoenix_evals.py) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR131 |
 
 **Requirement → feature trace**
 
@@ -359,7 +360,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | NFR31 | HUB-112 |
 | FR129 | HUB-113 |
 | FR130 | HUB-114, HUB-116 |
-| FR131 | HUB-115, HUB-116, HUB-143 |
+| FR131 | HUB-115, HUB-116, HUB-143, HUB-145 |
 | FR132 | HUB-116 |
 | FR133 | HUB-116 |
 | NFR32 | HUB-116 |
