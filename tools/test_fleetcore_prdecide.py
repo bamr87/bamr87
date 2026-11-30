@@ -180,11 +180,13 @@ class QueueTests(unittest.TestCase):
                        contexts=[run(f"check-{i}", "SUCCESS", "2026-11-14T01:00:00Z") for i in range(40)])
         r = self.row(d=gated)
         c = pd.compact(r)
-        self.assertLess(len(json.dumps(c)), 900)
-        self.assertGreater(len(json.dumps(r)), 5 * len(json.dumps(c)))
+        self.assertLess(len(json.dumps(c)), 700)
+        self.assertGreater(len(json.dumps(r)), 8 * len(json.dumps(c)))
         self.assertNotIn("check_runs", c)
-        self.assertEqual((c["key"], c["who"], c["act"], c["group"], c["checks"], c["gated"]),
-                         ("o/app#7", "amr", "decide", "questions", "green", True))
+        self.assertNotIn("draft", c)  # false and empty fields are left out
+        self.assertEqual((c["key"], c["who"], c["act"], c["group"], c["checks"]), ("o/app#7", "amr", "decide", "questions", "green"))
+        self.assertIn("the review gate holds", c["gate"])
+        self.assertNotIn("gate", pd.compact(self.row()))  # an ungated row carries no gate at all
         self.assertEqual(c["questions"], [{"id": "ship-the-importer-behind-a-flag", "question": ASK["question"], "open": True}])
         self.assertTrue(any("question" in t for t in c["left"]))
 

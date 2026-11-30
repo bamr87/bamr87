@@ -58,6 +58,7 @@ import decision_index
 import gh_projects as gp
 import github_link as ghl
 import page_bridge
+import pr_api
 import pr_queue
 import site_docs
 import switches
@@ -1500,18 +1501,20 @@ def prs(repo: str = Query(default="", max_length=140), kind: str = Query(default
         batch: str = Query(default="", max_length=200), check: str = Query(default="", pattern=r"^[a-z_]{0,20}$"),
         flag: str = Query(default="", pattern=r"^[a-z-]{0,24}$"), verdict: str = Query(default="", pattern=r"^[a-z-]{0,12}$"),
         refresh: str = Query(default="auto", pattern=r"^[a-z]{1,10}$"), budget: float = Query(default=0, ge=0, le=60),
-        limit: int = Query(default=500, ge=0, le=1000)) -> dict:
+        limit: int = Query(default=500, ge=0, le=1000), offset: int = Query(default=0, ge=0, le=10000),
+        group: str = Query(default="", pattern=r"^[a-z-]{0,16}$"), view: str = Query(default="full", pattern=r"^(full|compact)$")) -> dict:
     """The PR queue (pr_queue.py over fleetcore.prqueue; docs/PR-QUEUE.md): every open pull request of the
     hub and the registry repos with its checks collapsed per check, the review gate, the merge method and
     who moves it next, plus the fan-out batches and the bulk actions with their switches. Each row also
     says where the page disagrees with that reading (`flags`: a gated pull request with no needs-amr label,
-    a next-action comment the facts contradict or none at all, unticked tasks); `flag` filters on one. Read-only;
-    never part of the public snapshot (the index can hold a private repo's titles)."""
+    a next-action comment the facts contradict or none at all, unticked tasks); `flag` filters on one. `groups`
+    is the queue by the decision each group takes and `group` filters on one; `view=compact` is the agent's
+    view (a few hundred characters a row, paged by `offset`). Read-only; never part of the public snapshot."""
     try:
-        return pr_queue.queue(core.INSTANCE, refresh=refresh, budget_s=budget or None, limit=limit,
+        return pr_queue.queue(core.INSTANCE, refresh=refresh, budget_s=budget or None, limit=limit, offset=offset, view=view,
                               token=lambda: ghl.token_source()[1],
                               filters={"repo": repo, "kind": kind, "who": who, "gate": gate, "batch": batch, "check": check,
-                                       "flag": flag, "verdict": verdict})
+                                       "flag": flag, "verdict": verdict, "group": group})
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -1520,6 +1523,8 @@ class PrPlanRequest(BaseModel):
     action: str = Field(pattern=r"^[a-z-]{2,20}$")
     prs: list[str] = Field(min_length=1, max_length=50)
     params: dict = Field(default_factory=dict)
+    by: str = Field("", max_length=64)          # who proposes it (an agent's label); shown to whoever confirms
+    rationale: str = Field("", max_length=500)  # why, shown with the plan
 
 
 @app.post("/api/prs/plan", dependencies=[Depends(require_token)])
@@ -1529,7 +1534,7 @@ def prs_plan(req: PrPlanRequest) -> dict:
     only the plan file (.fleet/prqueue/plans/); the `prs-act` / `prs-agent` operation applies it by
     that id after the confirm, and refuses it if a pull request moved since."""
     try:
-        return pr_queue.plan(req.action, req.prs, req.params, root=core.INSTANCE)
+        return pr_queue.plan(req.action, req.prs, req.params, root=core.INSTANCE, by=req.by, rationale=req.rationale)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -1544,6 +1549,9 @@ def prs_plan_get(plan_id: str) -> dict:
     if doc is None:
         raise HTTPException(status_code=404, detail="no such plan")
     return doc
+
+
+app.include_router(pr_api.router(require_token, lambda: core.INSTANCE))  # /api/prs/detail, /api/prs/plans
 
 
 class SwitchPreview(BaseModel):

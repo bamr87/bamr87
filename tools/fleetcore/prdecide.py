@@ -318,22 +318,23 @@ def hygiene(rows: Iterable[dict], standing: Iterable[str] = ()) -> list[dict]:
 # --------------------------------------------------------------------------- #
 def compact(r: dict) -> dict:
     """One row as an agent needs it: identity, the checks' state, the gate, who moves it next, what is
-    left before it merges, and any question on it. Everything else is one `pr_detail` call away."""
+    left before it merges, and any question on it. Empty and false fields are left out, and the URL is
+    `https://github.com/<key with # as /pull/>`. Everything else is one `pr_detail` call away."""
     checks = r.get("checks") or {}
     gate = r.get("gate") or {}
     nxt = r.get("next") or {}
     rd = r.get("readiness") or {}
     out: dict[str, Any] = {
-        "key": r.get("key"), "title": str(r.get("title") or "")[:120], "url": r.get("url"), "author": r.get("author"),
+        "key": r.get("key"), "title": str(r.get("title") or "")[:90], "author": r.get("author"),
         "draft": bool(r.get("draft")), "age_days": r.get("age_days"), "idle_days": r.get("idle_days"), "files": r.get("files"),
-        "kinds": r.get("kinds") or [], "labels": (r.get("labels") or [])[:8],
-        "checks": checks.get("state"), "failing": [str(n)[:80] for n in (checks.get("failing") or [])[:3]],
-        "gated": bool(gate.get("gated")), "gate": str(gate.get("reason") or "")[:160],
-        "who": nxt.get("who"), "next": nxt.get("action"), "act": nxt.get("act"),
-        "verdict": rd.get("verdict"), "merge_by": rd.get("merge"),
-        "left": [str(i.get("text") or "")[:120] for i in rd.get("items") or [] if i.get("state") == "todo"][:4],
-        "flags": r.get("flags") or [], "group": group_of(r),
+        "kinds": [k for k in r.get("kinds") or [] if k != "draft"], "labels": (r.get("labels") or [])[:5],
+        "checks": checks.get("state"), "failing": [str(n)[:60] for n in (checks.get("failing") or [])[:2]],
+        "gate": str(gate.get("reason") or "")[:110] if gate.get("gated") else None,
+        "who": nxt.get("who"), "next": str(nxt.get("action") or "")[:110], "act": nxt.get("act"),
+        "verdict": rd.get("verdict"),
+        "left": [str(i.get("text") or "")[:80] for i in rd.get("items") or [] if i.get("state") == "todo"][:3],
+        "group": group_of(r),
         "questions": [{"id": d.get("id"), "question": d.get("question"), "open": bool(d.get("open")),
                        **({"decided": d["decided"].get("choice")} if d.get("decided") else {})} for d in r.get("decisions") or []],
     }
-    return {k: v for k, v in out.items() if v not in (None, [], "", False) or k in ("draft", "gated")}
+    return {k: v for k, v in out.items() if v not in (None, [], "", False, 0) or k == "age_days"}

@@ -23,6 +23,14 @@ Bulk actions are planned, then applied:
           it only says whether the preview still matches. With --apply (the
           console's confirm) it runs each op and records each result.
 
+  standing  `tools/dash prs apply --plan-id X --apply --standing --actor NAME`: an
+          agent applying a REVERSIBLE action (mark ready, update branch, re-run,
+          the label, a comment, a question) without the maintainer's confirm on
+          that plan. Refused unless `_data/fleet.yml` `pr_queue.standing.enabled`
+          is true and the action is in its list; never a merge, a close, the
+          agent dispatch or an answer; capped per hour (§ 11.5); and every op
+          is one line in .fleet/prqueue/audit.jsonl (§ 11.6, § 13.6 medium).
+
 Never: `--admin`, `--auto`, a force-push, a rebase, a delete, a settings change,
 or a merge while `_data/fleet.yml` `pr_queue.merge.enabled` is false.
 `DASH_CONSOLE_GITHUB_WRITES=off` refuses every apply. Docs: docs/PR-QUEUE.md.
@@ -51,11 +59,12 @@ sys.path.insert(0, str(ROOT / "tools"))
 import decision_index as di  # noqa: E402
 import governance_trace_lint as trace_lint  # noqa: E402
 from gh_projects import redact  # noqa: E402
+from fleetcore import prdecide as pd  # noqa: E402
 from fleetcore import prqueue as pq  # noqa: E402
 from fleetcore import yamlio  # noqa: E402
 
 DASH_GEN = str(ROOT / "tools" / "dash-gen")
-CACHE_SCHEMA = "pr-queue-detail/v3"  # v2: the task list, the head commit's date, the repo's gate label; v3: the governance trace
+CACHE_SCHEMA = "pr-queue-detail/v4"  # v2: tasks, head date, gate label; v3: the governance trace; v4: the questions
 REF_RX = re.compile(r"^([A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100})#(\d{1,7})$")
 LIVE_FIELDS = ("number,state,isDraft,title,url,mergeable,mergeStateStatus,reviewDecision,headRefOid,headRefName,"
                "baseRefName,labels,files,statusCheckRollup,author,updatedAt,createdAt,isCrossRepository")
@@ -64,6 +73,14 @@ AGENT_TASKS = ("fix-ci", "address-review")
 AGENT_TOOLS = ("Read", "Grep", "Glob", "Edit", "Write", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)",
                "Bash(ls:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(wc:*)")
 NOTE_CHARS, REASON_CHARS = 500, 200
+DECISION_SELECT = "<!-- fleet:decision id="
+ACTOR_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._@/-]{0,63}$")
+MAINTAINER = "the maintainer"
+#: What each action's plan may carry. `by` and `why` are the plan's own (who proposes it and why): they
+#: are shown with the plan and never part of its id.
+PARAMS = {"comment": {"note"}, "close": {"reason"}, "agent": {"task"}, "rerun": {"wait"},
+          "ask": {"id", "question", "options", "suggested", "suggested_why", "context", "asked_by"},
+          "decide": {"id", "choice", "note"}}
 
 DETAIL_FIELDS = """ id number updatedAt isDraft mergeable mergeStateStatus
   reviewDecision headRefOid body
@@ -145,6 +162,13 @@ def detail_record(node: dict, now: float) -> dict:
             triage = {"id": c.get("databaseId"), "url": c.get("url"), "updated_at": c.get("updatedAt"),
                       "author": (c.get("author") or {}).get("login"), "body": redact(str(c.get("body") or ""))[:4000]}
             break
+    decisions: dict[str, dict] = {}
+    for c in (node.get("comments") or {}).get("nodes") or []:
+        d = pd.parse(redact(str((c or {}).get("body") or "")))
+        if d:  # a later comment under the same id is the one that counts
+            decisions.pop(d["id"], None)
+            decisions[d["id"]] = {**d, **{k: v for k, v in (("comment_id", c.get("databaseId")), ("url", c.get("url")),
+                                                           ("updated_at", c.get("updatedAt"))) if v}}
     keep = ("__typename", "name", "status", "conclusion", "startedAt", "completedAt", "detailsUrl", "checkSuite",
             "context", "state", "createdAt", "targetUrl")
     return {
@@ -164,6 +188,7 @@ def detail_record(node: dict, now: float) -> dict:
         "contexts": [{k: c[k] for k in keep if k in c} for c in contexts if isinstance(c, dict)],
         "contexts_total": (rollup.get("contexts") or {}).get("totalCount"),
         "unresolved_threads": sum(1 for t in threads if t and not t.get("isResolved")), "triage": triage,
+        "decisions": list(decisions.values()),
     }
 
 
@@ -225,7 +250,8 @@ def read_details(records: dict[str, dict], cache: dict[str, dict], cfg: dict, *,
 # --------------------------------------------------------------------------- #
 # The queue: the one function every surface calls
 # --------------------------------------------------------------------------- #
-FILTERS = ("repo", "kind", "who", "gate", "batch", "check", "flag", "verdict")
+FILTERS = ("repo", "kind", "who", "gate", "batch", "check", "flag", "verdict", "group")
+VIEWS = ("full", "compact")
 
 
 def filtered(rows: list[dict], f: dict) -> list[dict]:
@@ -247,16 +273,21 @@ def filtered(rows: list[dict], f: dict) -> list[dict]:
         out = [r for r in out if f["flag"] in r.get("flags", [])]
     if f.get("verdict"):
         out = [r for r in out if (r.get("readiness") or {}).get("verdict") == f["verdict"]]
+    if f.get("group"):
+        out = [r for r in out if r.get("group") == f["group"]]
     return out
 
 
 def queue(root: Path = ROOT, *, refresh: str = "auto", budget_s: float | None = None, http: Callable | None = None,
-          token: Any = None, now: Callable[[], float] | None = None, filters: dict | None = None, limit: int = 500) -> dict:
+          token: Any = None, now: Callable[[], float] | None = None, filters: dict | None = None, limit: int = 500,
+          view: str = "full", offset: int = 0) -> dict:
     """The PR queue inside `budget_s`: the decision index (refreshed when past its TTL), then the detail
     of each pull request whose detail is old, then the model. A slow GitHub yields a dated, partial
     answer that says what is old, never a hung request."""
     if refresh not in di.REFRESH_MODES:
         raise ValueError(f"refresh must be one of {', '.join(di.REFRESH_MODES)}")
+    if view not in VIEWS:
+        raise ValueError(f"view must be one of {', '.join(VIEWS)}")
     f = {k: str(v) for k, v in (filters or {}).items() if k in FILTERS and v}
     if f.get("kind") and f["kind"] not in pq.KINDS:
         raise ValueError(f"kind must be one of {', '.join(pq.KINDS)}")
@@ -268,6 +299,8 @@ def queue(root: Path = ROOT, *, refresh: str = "auto", budget_s: float | None = 
         raise ValueError(f"flag must be one of {', '.join(pq.FLAGS)}")
     if f.get("verdict") and f["verdict"] not in pq.VERDICTS:
         raise ValueError(f"verdict must be one of {', '.join(pq.VERDICTS)}")
+    if f.get("group") and f["group"] not in pd.GROUP_IDS:
+        raise ValueError(f"group must be one of {', '.join(pd.GROUP_IDS)}")
     cfg = pq.config(load_fleet(root))
     clock = now or time.time
     budget = di.Budget(min(di.BUDGET_MAX_S, max(di.BUDGET_MIN_S, float(budget_s or cfg["budget_s"]))))
@@ -306,16 +339,24 @@ def queue(root: Path = ROOT, *, refresh: str = "auto", budget_s: float | None = 
     if status == "fresh" and old:
         status = "partial"
     rows = filtered(doc["rows"], f)
+    if view == "compact":  # an agent's view: each row in a few hundred characters, and no list a row already answers
+        rows = [pd.compact(r) for r in rows]
+        doc["groups"] = [{k: v for k, v in g.items() if k != "keys"} for g in doc["groups"]]
+        doc["actions"] = [{k: a[k] for k in ("id", "title", "enabled", "reversible", "standing")} for a in doc["actions"]]
+        doc["batches"] = [{k: v for k, v in b.items() if k != "keys"} for b in doc["batches"]]
+    start = max(0, int(offset))
     doc.update({
         "status": status, "complete": status == "fresh", "index": {k: idx_doc.get(k) for k in
                                                                     ("status", "source", "age_s", "read_at", "ttl_s")},
         "detail": {"wanted": report.get("wanted", 0), "read": report.get("read", 0), "stale": old, "ttl_s": cfg["ttl_s"]},
         "budget_s": budget.seconds, "elapsed_s": round(budget.spent(), 2), "filters": f, "outside_registry": outside,
-        "matched": len(rows), "rows": rows[:max(0, min(int(limit), 1000))],
+        "matched": len(rows), "offset": start, "rows": rows[start:start + max(0, min(int(limit), 1000))],
         "warnings": warnings, "errors": list(idx_doc.get("errors") or []) + list(report.get("errors") or []),
         "hint": idx_doc.get("hint"),
         "switches": {"merge": cfg["merge"]["enabled"], "close": cfg["close"]["enabled"], "agent": cfg["agent"]["enabled"],
+                     "standing": cfg["standing"]["enabled"],
                      "github_writes": os.environ.get("DASH_CONSOLE_GITHUB_WRITES", "on") != "off"},
+        "view": view,
     })
     return doc
 
@@ -348,15 +389,25 @@ def live_row(repo: str, number: int, *, root: Path = ROOT, runner: Callable = ru
     """One pull request read live and run through the model: the row the queue would show for it, with
     its merge readiness. One GraphQL query about that pull request alone, so its own workflow can ask
     (a pull-request check never reads the fleet). Raises LookupError when it cannot be read."""
+    return row_of_node(read_node(repo, number, runner), repo, number, root=root, now=now)
+
+
+def read_node(repo: str, number: int, runner: Callable = run, query: str = PR_Q) -> dict:
+    """One pull request's GraphQL node, by `query` (PR_Q, or a wider one built on DETAIL_FIELDS)."""
     if not REF_RX.match(f"{repo}#{int(number)}"):
         raise ValueError(f"{repo}#{number} is not owner/repo#number")
     owner, name = repo.split("/", 1)
-    r = runner(["gh", "api", "graphql", "-f", f"query={PR_Q}", "-f", f"owner={owner}", "-f", f"name={name}",
+    r = runner(["gh", "api", "graphql", "-f", f"query={query}", "-f", f"owner={owner}", "-f", f"name={name}",
                 "-F", f"number={int(number)}"], timeout=90)
     doc = _json(r)
     node = (((doc or {}).get("data") or {}).get("repository") or {}).get("pullRequest") if isinstance(doc, dict) else None
     if not isinstance(node, dict):
         raise LookupError(f"{repo}#{number} could not be read: {redact(str(r.stderr or '').strip())[:200] or 'no such pull request'}")
+    return node
+
+
+def row_of_node(node: dict, repo: str, number: int, *, root: Path = ROOT, now: Callable[[], float] | None = None) -> dict:
+    """A pull request's node run through the model: the row the queue would show for it."""
     clock = now or time.time
     author = node.get("author") or {}
     rec = {"id": node.get("id") or f"live:{repo}#{number}", "repo": repo, "number": int(number), "title": node.get("title"),
@@ -449,9 +500,30 @@ def marker_comment(repo: str, number: int, runner: Callable = run) -> dict | Non
             doc = json.loads(line)
         except ValueError:
             continue
-        if isinstance(doc, dict) and doc.get("id"):
+        if isinstance(doc, dict) and doc.get("id") and pq.TRIAGE_MARKER in str(doc.get("body") or ""):
             found = doc
     return found
+
+
+def decision_comments(repo: str, number: int, runner: Callable = run) -> list[dict] | None:
+    """Every question on a pull request, read live → [{id, body, decision}], the last comment under each
+    decision id. None when the comments could not be read (a plan then skips: it never asks twice or
+    answers blind)."""
+    r = runner(["gh", "api", f"repos/{repo}/issues/{number}/comments", "--paginate", "--jq",
+                f'.[] | select(.body | contains("{DECISION_SELECT}")) | {{id, updated_at, body}}'], timeout=60)
+    if r.returncode != 0:
+        return None
+    found: dict[str, dict] = {}
+    for line in r.stdout.splitlines():
+        try:
+            doc = json.loads(line)
+        except ValueError:
+            continue
+        d = pd.parse(doc.get("body")) if isinstance(doc, dict) and doc.get("id") else None
+        if d:
+            found.pop(d["id"], None)
+            found[d["id"]] = {"id": doc["id"], "body": str(doc.get("body") or ""), "decision": d}
+    return list(found.values())
 
 
 def label_exists(repo: str, name: str, runner: Callable = run) -> bool | None:
@@ -511,9 +583,20 @@ def check_params(action: str, params: dict | None) -> dict:
         out["task"] = task
     if action == "rerun":
         out["wait"] = p.get("wait") not in (False, "false", "0")
-    unknown = set(p) - {"note", "reason", "task", "wait"}
+    if action == "ask":
+        out = pd.check_ask({k: p[k] for k in PARAMS["ask"] if k in p})
+    if action == "decide":
+        did, choice, note = str(p.get("id") or "").strip().lower(), str(p.get("choice") or "").strip().upper(), str(p.get("note") or "").strip()
+        if not pd.ID_RX.match(did):
+            raise ValueError("decide needs the question's id (the `id` of one of the pull request's decisions)")
+        if len(choice) != 1 or choice not in pd.KEYS:
+            raise ValueError(f"decide needs a choice: one of the question's option letters ({', '.join(pd.KEYS)})")
+        if len(note) > NOTE_CHARS or "\0" in note or "<!--" in note:
+            raise ValueError(f"note: at most {NOTE_CHARS} characters, without a marker")
+        out = {"id": did, "choice": choice, **({"note": note} if note else {})}
+    unknown = set(p) - {"note", "reason", "task", "wait"} - PARAMS.get(action, set())
     if unknown:
-        raise ValueError(f"unknown parameter(s) {sorted(unknown)}")
+        raise ValueError(f"unknown parameter(s) {sorted(unknown)} for {action}")
     return out
 
 
@@ -594,6 +677,34 @@ def plan_one(action: str, repo: str, number: int, params: dict, cfg: dict, di_cf
             return _skip(item, "the repo's labels could not be read")
         item.update(op={"argv": ["gh", "pr", "edit", num, "--repo", repo, "--add-label", "needs-amr"]}, against={"labels": sorted(labels)},
                     preview=f"gh pr edit {num} --repo {repo} --add-label needs-amr")
+    elif action in ("ask", "decide"):
+        found = decision_comments(repo, number, runner)
+        if found is None:
+            return _skip(item, "its comments could not be read, so its questions cannot be found")
+        same = next((c for c in found if c["decision"]["id"] == params["id"]), None)
+        if action == "ask":
+            if same:
+                return _skip(item, "this question is already asked on it" + ("" if same["decision"]["open"] else ", and answered"))
+            body = pd.ask_body(params, today)
+            item.update(op={"method": "POST", "endpoint": f"repos/{repo}/issues/{num}/comments", "body": body},
+                        against={"decisions": sorted(c["decision"]["id"] for c in found)}, preview="posts a new comment:\n" + body)
+        else:
+            if not same:
+                return _skip(item, f"no question with the id {params['id']} on it")
+            d = same["decision"]
+            given = d.get("decided") or {}
+            if given.get("choice") == params["choice"] and (given.get("note") or "") == params.get("note", "") and "via" not in given:
+                return _skip(item, f"already answered {params['choice']}")
+            try:
+                body = pd.answer_body(same["body"], params["choice"], params.get("note"), MAINTAINER, today)
+            except ValueError as exc:
+                return _skip(item, str(exc))
+            if given.get("choice") and given["choice"] != params["choice"]:
+                item["warnings"].append(f"this changes an answer already given ({given['choice']})")
+            text = next((o["text"] for o in d["options"] if o["key"] == params["choice"]), "")
+            item.update(op={"method": "PATCH", "endpoint": f"repos/{repo}/issues/comments/{same['id']}", "body": body},
+                        against={"comment": same["id"], "comment_sha": hashlib.sha256(same["body"].encode()).hexdigest()[:16]},
+                        preview=f"answers {params['choice']} ({text}) to: {d['question']}\nedits comment {same['id']}:\n" + body)
     elif action == "close":
         item.update(op={"argv": ["gh", "pr", "close", num, "--repo", repo, "--comment", params["reason"]]},
                     preview=f"gh pr close {num} --repo {repo} --comment {json.dumps(params['reason'])}")
@@ -659,10 +770,17 @@ def plan_one(action: str, repo: str, number: int, params: dict, cfg: dict, di_cf
 
 
 def plan(action: str, refs: list[str] | str, params: dict | None = None, *, root: Path = ROOT, runner: Callable = run,
-         save: bool = True, workers: int = 6) -> dict:
-    """The plan for one bulk action over the named pull requests, from live GitHub. Writes only the plan file."""
+         save: bool = True, workers: int = 6, by: str | None = None, rationale: str | None = None) -> dict:
+    """The plan for one bulk action over the named pull requests, from live GitHub. Writes only the plan
+    file. `by` (who proposes it: an agent's label) and `rationale` (why) travel with the plan to whoever
+    confirms it; neither is part of its id."""
     if action not in pq.ACTIONS:
         raise ValueError(f"action must be one of {', '.join(pq.ACTIONS)}")
+    by, rationale = str(by or "").strip(), re.sub(r"\s+", " ", str(rationale or "")).strip()
+    if by and not ACTOR_RX.match(by):
+        raise ValueError("by: a short label (letters, digits, : . _ @ / -), at most 64 characters")
+    if len(rationale) > NOTE_CHARS:
+        raise ValueError(f"rationale: at most {NOTE_CHARS} characters")
     fleet = load_fleet(root)
     cfg = pq.config(fleet)
     di_cfg = di.load_config(root)
@@ -691,6 +809,8 @@ def plan(action: str, refs: list[str] | str, params: dict | None = None, *, root
     if action == "agent":
         doc["ceiling_usd"] = round(doc["counts"]["do"] * float(cfg["agent"]["usd"]), 2)
         doc["cost_label"] = "API-equivalent (estimate)"
+    doc["standing"] = dict(zip(("ok", "why"), pq.standing_ok(action, cfg)))
+    doc.update({k: v for k, v in (("proposed_by", by), ("rationale", redact(rationale))) if v})
     if save:
         failed = _write(state_dir(root) / "plans" / f"{doc['plan_id']}.json", doc)
         if failed:  # the OS error names local paths: it goes to the console's log, never into a response
@@ -762,12 +882,65 @@ def do_comment(item: dict, runner: Callable) -> tuple[bool, str]:
     return ok, ("edited " if op["method"] == "PATCH" else "posted ") + text if ok else text
 
 
+def audit_path(root: Path = ROOT) -> Path:
+    return state_dir(root) / "audit.jsonl"
+
+
+def audit(root: Path, rec: dict) -> None:
+    """One append-only line per applied op (§ 11.6): who, when, the plan, what it was planned against, the
+    result. Owner-only, redacted; a write that fails goes to stderr so the job log keeps it."""
+    line = redact(json.dumps(rec, sort_keys=True, default=str))
+    try:
+        path = audit_path(root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    except OSError:
+        print(f"pr_queue audit {line}", file=sys.stderr)
+
+
+def audit_lines(root: Path = ROOT, limit: int = 200) -> list[dict]:
+    try:
+        lines = audit_path(root).read_text(encoding="utf-8").splitlines()[-max(1, limit):]
+    except OSError:
+        return []
+    out = []
+    for line in lines:
+        try:
+            doc = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(doc, dict):
+            out.append(doc)
+    return out
+
+
+def standing_ops(root: Path, now: float, window_s: int = 3600) -> int:
+    """Ops applied under standing approval in the last hour, from the audit record (§ 11.5)."""
+    since = _iso(datetime.fromtimestamp(now - window_s, timezone.utc))
+    return sum(1 for r in audit_lines(root, 2000) if r.get("standing") and str(r.get("at") or "") >= since)
+
+
 def apply(plan_id: str, *, do_apply: bool = False, root: Path = ROOT, runner: Callable = run, agent_runner: Callable | None = None,
-          out: Callable[[str], None] = print) -> dict:
-    """Re-plan from live state, refuse a plan that moved, then (with do_apply) run each op once."""
+          out: Callable[[str], None] = print, actor: str | None = None, standing: bool = False,
+          clock: Callable[[], float] = time.time) -> dict:
+    """Re-plan from live state, refuse a plan that moved, then (with do_apply) run each op once. `standing`
+    is an agent applying a reversible action without the maintainer's confirm on this plan: refused unless
+    the switch is on and the action is in its list, capped per hour, and named by `actor` in the audit."""
     stored = stored_plan(plan_id, root)
     if stored is None:
         raise Refused(f"no stored plan {plan_id} under {state_dir(root) / 'plans'}: plan it first", 2)
+    cfg = pq.config(load_fleet(root))
+    actor = str(actor or "").strip()
+    if actor and not ACTOR_RX.match(actor):
+        raise Refused("actor: a short label (letters, digits, : . _ @ / -), at most 64 characters", 2)
+    if standing:
+        if not actor:
+            raise Refused("standing approval needs --actor NAME: who applies it, for the audit record", 2)
+        allowed, why = pq.standing_ok(stored["action"], cfg)
+        if not allowed:
+            raise Refused(why)
     refs = [i["key"] for i in stored["items"]]
     fresh = plan(stored["action"], refs, stored.get("params"), root=root, runner=runner, save=False)
     if fresh["plan_id"] != plan_id:
@@ -786,21 +959,31 @@ def apply(plan_id: str, *, do_apply: bool = False, root: Path = ROOT, runner: Ca
         raise Refused(f"{stored['action']} is {fresh['why']}")
     if os.environ.get("DASH_CONSOLE_GITHUB_WRITES", "on") == "off":
         raise Refused("DASH_CONSOLE_GITHUB_WRITES=off: this console writes nothing to GitHub")
-    cfg = pq.config(load_fleet(root))
     results = []
     todo = [i for i in fresh["items"] if i["do"]]
-    out(f"applying plan {plan_id}: {stored['title']} on {len(todo)} pull request(s)")
+    if standing:
+        used, cap = standing_ops(root, clock()), int(cfg["standing"]["per_hour"])
+        if used + len(todo) > cap:
+            raise Refused(f"standing approval is capped at {cap} ops an hour (§ 11.5): {used} used in the last hour, "
+                          f"and this plan has {len(todo)}")
+    who = actor or MAINTAINER
+    out(f"applying plan {plan_id}: {stored['title']} on {len(todo)} pull request(s)"
+        + (f" — standing approval, applied by {who}" if standing else ""))
 
     def one(item: dict) -> dict:
         action = stored["action"]
         if action == "rerun":
             ok, text = do_rerun(item, runner, int(cfg["rerun_wait_s"]))
-        elif action == "comment":
+        elif action in ("comment", "ask", "decide"):
             ok, text = do_comment(item, runner)
         elif action == "agent":
             ok, text = (agent_runner or run_agent)(item, cfg, root, runner)
         else:
             ok, text = _gh_ok(runner(item["op"]["argv"], timeout=120))
+        audit(root, {"at": _iso(datetime.fromtimestamp(clock(), timezone.utc)), "plan_id": plan_id, "action": action,
+                     "key": item["key"], "head_sha": item.get("head_sha"), "against": item.get("against"),
+                     "wrote": str(item.get("preview") or "").splitlines()[0][:200] if item.get("preview") else None,
+                     "ok": ok, "result": text, "actor": who, "standing": bool(standing)})
         return {"key": item["key"], "ok": ok, "result": text}
 
     if stored["action"] in ("rerun",):  # one at a time within a pull request; pull requests side by side
@@ -814,6 +997,7 @@ def apply(plan_id: str, *, do_apply: bool = False, root: Path = ROOT, runner: Ca
         if not i["do"]:
             out(f"  skip {i['key']}: {i.get('skip')}")
     doc = {"plan_id": plan_id, "action": stored["action"], "applied_at": _iso(_now()), "applied": True,
+           "actor": who, "standing": bool(standing),
            "ok": sum(r["ok"] for r in results), "failed": sum(not r["ok"] for r in results), "results": results,
            "skipped": [{"key": i["key"], "why": i.get("skip")} for i in fresh["items"] if not i["do"]]}
     _write(state_dir(root) / "results" / f"{plan_id}.json", doc)
@@ -927,7 +1111,7 @@ def run_agent(item: dict, cfg: dict, root: Path, runner: Callable = run) -> tupl
 
 
 # --------------------------------------------------------------------------- #
-# CLI: tools/dash prs [queue|refresh|plan|apply|actions|show]
+# CLI: tools/dash prs [queue|refresh|plan|apply|actions|ready|show|plans]
 # --------------------------------------------------------------------------- #
 def render(doc: dict, limit: int = 60) -> str:
     c = doc["counts"]
@@ -940,6 +1124,12 @@ def render(doc: dict, limit: int = 60) -> str:
         out.append("says one thing, is another: " + " · ".join(f"{pq.FLAG_TITLES[f]} {flags[f]}" for f in pq.FLAGS if flags.get(f))
                    + (f" · tasks ticked {t.get('done', 0)} of {t.get('total', 0)}" if t.get("total") else "")
                    + (f" · {c['repos_without_gate_label']} repo(s) have no needs-amr label" if c.get("repos_without_gate_label") else ""))
+    if doc.get("groups"):
+        out.append("by decision: " + " · ".join(f"{g['title']} {g['count']}" + (f" ({len(g['parts'])} causes)" if g["id"] == "fix-checks" else "")
+                                                 for g in doc["groups"]))
+    st = doc.get("standing") or {}
+    out.append("standing approval: " + (f"ON for {', '.join(st.get('actions') or [])} (at most {st.get('per_hour')} ops an hour)"
+                                        if st.get("enabled") else "off — every apply waits for the maintainer's confirm"))
     for r in doc["rows"][:limit]:
         n = r["next"]
         marks = f"  !{','.join(r['flags'])}" if r.get("flags") else ""
@@ -958,6 +1148,10 @@ def render(doc: dict, limit: int = 60) -> str:
 def render_plan(doc: dict) -> str:
     out = [f"plan {doc['plan_id']}: {doc['title']} — {doc['counts']['do']} to do, {doc['counts']['skip']} skipped"
            + ("" if doc["enabled"] else f"  [{doc['why']}]"), f"  writes: {doc['writes']}", f"  governed by: {doc['governed']}"]
+    if doc.get("proposed_by"):
+        out.append(f"  proposed by: {doc['proposed_by']}" + (f" — {doc['rationale']}" if doc.get("rationale") else ""))
+    standing = doc.get("standing") or {}
+    out.append("  standing approval: " + ("an agent may apply it (--standing --actor NAME)" if standing.get("ok") else str(standing.get("why"))))
     if doc.get("ceiling_usd") is not None:
         out.append(f"  ceiling: ${doc['ceiling_usd']:g} {doc['cost_label']}")
     for i in doc["items"]:
@@ -979,6 +1173,8 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--refresh", default="auto", choices=di.REFRESH_MODES)
     q.add_argument("--budget", type=float, default=None)
     q.add_argument("--limit", type=int, default=60)
+    q.add_argument("--compact", action="store_true", help="with --json: each row in a few hundred characters, for an agent")
+    q.add_argument("--offset", type=int, default=0, help="skip this many rows (with --limit, a page)")
     for name in FILTERS:
         q.add_argument(f"--{name}", default="")
     r = sub.add_parser("refresh", help="read GitHub now under pr_queue.refresh_budget_s")
@@ -990,18 +1186,49 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--reason", default="")
     p.add_argument("--task", default="")
     p.add_argument("--no-wait", action="store_true", help="rerun: do not wait for one run before the next")
+    p.add_argument("--question", default="", help="ask: the question, one line")
+    p.add_argument("--option", action="append", default=[], help="ask: one option (repeat, 2 to 6)")
+    p.add_argument("--suggest", default="", help="ask: the option letter you would pick")
+    p.add_argument("--suggest-why", default="", help="ask: why, one line")
+    p.add_argument("--context", default="", help="ask: what the maintainer needs to know to choose")
+    p.add_argument("--id", default="", help="ask: the decision's id (default: the question's first words); decide: which question")
+    p.add_argument("--choice", default="", help="decide: the option letter")
+    p.add_argument("--by", default="", help="who proposes this plan (an agent's label), shown to whoever confirms it")
+    p.add_argument("--why", default="", help="why, one paragraph, shown with the plan")
     p.add_argument("--json", action="store_true")
     a = sub.add_parser("apply", help="re-plan, refuse a plan that moved, then (--apply) run it")
     a.add_argument("--plan-id", required=True)
     a.add_argument("--apply", action="store_true")
     a.add_argument("--expect-op", choices=("prs-act", "prs-agent"), default=None,
                    help="refuse a plan whose action belongs to the other console operation")
+    a.add_argument("--standing", action="store_true",
+                   help="an agent applying a reversible action without the maintainer's confirm on this plan "
+                        "(pr_queue.standing; refused while it is off)")
+    a.add_argument("--actor", default="", help="who applies it, for the audit record (required with --standing)")
+    sh = sub.add_parser("show", help="one pull request in full, read live: readiness, checks, files, review threads, questions")
+    sh.add_argument("--pr", required=True, help="owner/repo#number")
+    sh.add_argument("--json", action="store_true")
+    pl = sub.add_parser("plans", help="the plans waiting for a confirm, what was applied and by whom")
+    pl.add_argument("--state", default="pending", choices=("pending", "applied", "all"))
+    pl.add_argument("--json", action="store_true")
     sub.add_parser("actions", help="the bulk actions, their governance and their switches")
     rd = sub.add_parser("ready", help="one pull request's merge readiness, read live: what is left before it merges")
     rd.add_argument("--pr", required=True, help="owner/repo#number")
     rd.add_argument("--json", action="store_true")
     args = ap.parse_args(list(argv or []) or ["queue"])
     try:
+        if args.cmd in ("show", "plans"):
+            import pr_detail  # deferred: it imports this module
+            if args.cmd == "plans":
+                doc = pr_detail.plans(ROOT, state=args.state)
+                print(json.dumps(doc, indent=1) if args.json else pr_detail.render_plans(doc))
+                return 0
+            m = REF_RX.match(args.pr.strip())
+            if not m:
+                raise ValueError(f"{args.pr!r} is not owner/repo#number")
+            doc = pr_detail.detail(m.group(1), int(m.group(2)), root=ROOT)
+            print(json.dumps(doc, indent=1) if args.json else pr_detail.render_detail(doc))
+            return 0
         if args.cmd == "ready":
             m = REF_RX.match(args.pr.strip())
             if not m:
@@ -1011,7 +1238,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd in ("queue", None):
             filters = {k: getattr(args, k) for k in FILTERS}
-            doc = queue(ROOT, refresh=args.refresh, budget_s=args.budget, filters=filters, limit=args.limit)
+            doc = queue(ROOT, refresh=args.refresh, budget_s=args.budget, filters=filters, limit=args.limit,
+                        view="compact" if args.compact and args.json else "full", offset=args.offset)
             print(json.dumps(doc, indent=1) if args.json else render(doc, args.limit))
             return 1 if doc["status"] == "unavailable" else 0
         if args.cmd == "refresh":
@@ -1025,7 +1253,13 @@ def main(argv: list[str] | None = None) -> int:
             params = {"note": args.note, "reason": args.reason, "task": args.task}
             if args.action == "rerun" and args.no_wait:
                 params["wait"] = False
-            doc = plan(args.action, refs, {k: v for k, v in params.items() if v not in ("", None)}, root=ROOT)
+            if args.action == "ask":
+                params.update(question=args.question, options=args.option, suggested=args.suggest, suggested_why=args.suggest_why,
+                              context=args.context, id=args.id, asked_by=args.by)
+            if args.action == "decide":
+                params.update(id=args.id, choice=args.choice)
+            doc = plan(args.action, refs, {k: v for k, v in params.items() if v not in ("", None, [])}, root=ROOT,
+                       by=args.by, rationale=args.why)
             print(json.dumps(doc, indent=1) if args.json else render_plan(doc))
             return 0
         if args.cmd == "apply":
@@ -1034,7 +1268,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"refused: plan {args.plan_id} is a {stored['action']} plan, run by the {stored.get('op')} operation",
                       file=sys.stderr)
                 return 3
-            doc = apply(args.plan_id, do_apply=args.apply, root=ROOT)
+            doc = apply(args.plan_id, do_apply=args.apply, root=ROOT, actor=args.actor, standing=args.standing)
             return 0 if not doc.get("failed") else 1
         if args.cmd == "actions":
             cfg = pq.config(load_fleet(ROOT))
