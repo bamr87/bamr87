@@ -3640,3 +3640,31 @@ features:
     - tools/test_fleetcore_instance.py
     prd:
     - FR153
+  - id: HUB-141
+    title: Every fleet repo ships VS Code tooling and aligned Claude Code slash commands that cross-reference
+    description: Every non-exempt fleet repo must ship VS Code workspace tooling (launch.json run/debug
+      configurations, tasks.json, extensions.json, and settings.json where the stack needs it) and a shared
+      core of Claude Code slash commands under .claude/commands/ (/dev, /test, /lint, /debug, /review, /implement,
+      plus repo-specific commands), with bidirectional cross-references among the editor entries, the commands
+      and AGENTS.md (constitution § 20 items 5, 7 and 8). The hub writes the standard in this pull request;
+      the seed kit, the conformance check and spoke fan-out are follow-up work executed by Claude Code after
+      ratification.
+    implemented: false
+    status: partial
+    surface: infra
+    link: docs/constitution.md
+    docs: docs/amendments/proposed/vscode-and-claude-commands.md
+    tags:
+    - governance
+    - vscode
+    - editor
+    - claude
+    - slash-commands
+    - developer-experience
+    - standards
+    date: 2026-11-27
+    tests:
+    - na: standard and docs in this PR; the seed kit, conformance check and spoke fan-out are follow-up
+        work (constitution § 20.5, § 20.7, § 20.8)
+    prd:
+    - FR154

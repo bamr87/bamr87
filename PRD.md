@@ -190,6 +190,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-138](features/features.yml) | Where every repo deploys, by provider, read from the repos | partial | [`tools/fleetcore/clouds.py`](tools/fleetcore/clouds.py) · [`docs/CLOUDS.md`](docs/CLOUDS.md) | FR151 |
 | [HUB-139](features/features.yml) | Another owner's console: the Harness Console shows the instance FLEET_HOME names | partial | [`tools/fleetcore/instance.py`](tools/fleetcore/instance.py) · `docs/HARNESS-OPS.md#another-owners-console` | FR152 |
 | [HUB-140](features/features.yml) | Fleet instances created from the framework and kept aligned with it | partial | [`tools/instance_kit.py`](tools/instance_kit.py) · [`templates/instance/README.md`](templates/instance/README.md) | FR153 |
+| [HUB-141](features/features.yml) | Every fleet repo ships VS Code tooling and aligned Claude Code slash commands that cross-reference | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/vscode-and-claude-commands.md` | FR154 |
 
 **Requirement → feature trace**
 
@@ -380,6 +381,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR151 | HUB-138 |
 | FR152 | HUB-139 |
 | FR153 | HUB-140 |
+| FR154 | HUB-141 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -527,6 +529,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - FR151: The product must show, for every fleet repo, where its deliverable is deployed when it does not run on a fleet node: the provider, the service and its kind, the evidence, and how the deployment signs in, read from the repo's own workflows and infrastructure files and not from a hand-kept field; a provider must be declared once as data, so that adding AWS, Google Cloud, Azure or any other platform needs no code; a repo that was not read must be named and never counted as clean; and no read of a provider's own API may happen while that provider's switch is off.
 - FR152: The control plane's console must be able to serve another owner's fleet instance, named by a setting rather than by a copy of the hub: it must show only that instance's repositories and identity, write to GitHub only for repositories that instance owns, never fill a missing instance file with the hub's own data, and refuse any operation that would act on the hub's fleet instead of the instance shown.
 - FR153: Any owner must be able to get a control plane from the framework without copying it: one command must generate the owner's instance pinned to a framework version, the instance must report on a schedule every way it has drifted from that framework, the framework's own tests must hold a freshly generated instance clean, and moving an instance to a newer framework kit must replace only the files the kit manages and the instance has not edited.
+- FR154: Every non-exempt fleet repo must ship VS Code workspace tooling for its stack — .vscode/launch.json with run and debug configurations that call the repo's own one-command entry points, .vscode/tasks.json, .vscode/extensions.json recommending the fleet extension set, and .vscode/settings.json where the stack needs workspace settings — and Claude Code slash commands under .claude/commands/ that include a shared core set with consistent names (/dev, /test, /lint, /debug, /review, /implement) plus repo-specific commands; VS Code tasks and launch configurations, the slash commands and AGENTS.md must point at each other both ways (constitution § 20 items 5, 7 and 8; docs/amendments/proposed/vscode-and-claude-commands.md).
 
 **Non-functional**
 

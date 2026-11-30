@@ -1,12 +1,12 @@
 <!-- kit: governance v0.1.0 -->
-# NEW — Every fleet repo ships VS Code tooling and aligned Claude Code slash commands that cross-reference
+# 0039 — Every fleet repo ships VS Code tooling and aligned Claude Code slash commands that cross-reference
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0039
 - **Date:** 2026-11-27
 - **Proposed by:** Grok Bot, at Amr's request on 2026-11-27: add to the constitution that every repo should have vscode tools, such as the run/debug settings, but also align/add/update the slash commands for claude code that cross reference
 - **Ratified by:** (leave blank until merged)
-- **Affects:** constitution § 20 items 5, 7 and 8 (extends amendment [0018](../0018-editor-front-door.md)); AGENTS.md convention; feature `HUB-NEW:vscode-and-claude-commands`; requirement `FR-NEW:vscode-and-claude-commands`; UPS-REPO-40 (promoted from SHOULD to MUST in a follow-up spec edit); a new UPS-REPO row for slash commands and cross-references (follow-up)
+- **Affects:** constitution § 20 items 5, 7 and 8 (extends amendment [0018](../0018-editor-front-door.md)); AGENTS.md convention; feature `HUB-141`; requirement `FR154`; UPS-REPO-40 (promoted from SHOULD to MUST in a follow-up spec edit); a new UPS-REPO row for slash commands and cross-references (follow-up)
 - **Supersedes:** none (extends § 20; does not replace items 1–4 or 6)
 - **Related:** [`.vscode/README.md`](../../.vscode/README.md), [`.claude/README.md`](../../.claude/README.md), [specs/REPOSITORY.md](../../specs/REPOSITORY.md) UPS-REPO-30 / UPS-REPO-40, [specs/STACKS.md](../../specs/STACKS.md), 0016's warn-then-fail rollout pattern, the `templates/vscode/` seed-kit gap recorded in amendment 0018
 
@@ -61,7 +61,7 @@ Profiles are those in [specs/STACKS.md](../../specs/STACKS.md). Exemptions in it
 
 ## Consequences
 
-- **Hub, this PR.** Constitution § 20 items 5, 7 and 8, this record, a feature fragment (`HUB-NEW:vscode-and-claude-commands` / `FR-NEW:vscode-and-claude-commands`), and a changelog fragment. The matching AGENTS.md convention line is deferred to the hub follow-up: AGENTS.md sits at the always-on cap (`harness_refinement.always_on_max_chars`, `tools/test_jev_surface.py`), so the line lands there with a cut that pays for it; AGENTS.md already points at § 20. The hub already has a complete `.vscode/` set and many repo-specific slash commands; adding the shared core names and the bidirectional cross-references is follow-up, so this pull request stays a constitution change.
+- **Hub, this PR.** Constitution § 20 items 5, 7 and 8, this record, a feature fragment (`HUB-141` / `FR154`), and a changelog fragment. The matching AGENTS.md convention line is deferred to the hub follow-up: AGENTS.md sits at the always-on cap (`harness_refinement.always_on_max_chars`, `tools/test_jev_surface.py`), so the line lands there with a cut that pays for it; AGENTS.md already points at § 20. The hub already has a complete `.vscode/` set and many repo-specific slash commands; adding the shared core names and the bidirectional cross-references is follow-up, so this pull request stays a constitution change.
 - **Seed kit, follow-up (Claude Code, after ratification).** `templates/vscode/` (the gap amendment 0018 already named) and `templates/claude-commands/` with the shared core and per-stack skeletons, each with a `SCHEMA.md`. This pull request does not add those directories.
 - **Standards, follow-up.** UPS-REPO-40 is promoted from SHOULD to MUST for the same applicability (app, api, site, ext, cli, lib, and any other non-exempt repo with a run, test or debug command). A new UPS-REPO row covers `.claude/commands/`, the shared core names and the cross-reference rule. `_data/standards.yml` gains or updates the `vscode` and `claude-commands` artifacts. Those numbers are not claimed here.
 - **Verification, follow-up.** `tools/conformance.py` and `dash audit` check that the required files exist, that launch and task JSONC is parseable, that every `preLaunchTask` resolves, that the six core command files exist (or documented wrappers), and that the cross-references are present. The fleet-pulse doctor can run the same check across the fleet. The check is warn-only per repo until that repo's fan-out PR lands, then a hard failure for that repo (amendment 0016's rollout pattern). A Fleet issue to add the doctor check is proposed as follow-up and is not filed by this pull request.
