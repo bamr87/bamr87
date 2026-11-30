@@ -612,6 +612,13 @@ def resolve_with_model(cfg: JevConfig, ws: Workspace, triage: cls.Triage, tier: 
             raise TypeError("the CLI payload is not an object")
         usd = float(payload.get("total_cost_usd") or 0.0)
         detail = str(payload.get("subtype") or payload.get("result") or "")[:200]
+        if not res.ok or payload.get("is_error"):
+            # A failed run can still say `subtype: success` (the conversation ended; the run did not):
+            # five shadow rows on 2026-11-30 read "shadow of tier1: success" and said nothing else.
+            # The ledger gets the exit code and what the CLI said went wrong.
+            errors = payload.get("errors")
+            said = "; ".join(map(str, errors)) if isinstance(errors, list) and errors else payload.get("result")
+            detail = f"{detail or 'error'} (exit {res.code}): {str(said or res.err).strip()}"[:200]
         denied = _denials(payload)
     except (ValueError, TypeError):
         usd, detail = policy.max_usd, "unparseable CLI output; charged at the tier cap"
@@ -720,8 +727,36 @@ def _reset_trial_merge(ws: Workspace, pr: PullRequest, *, clean: bool = False) -
     git(["merge", "--abort"], cwd=ws.path)
     git(["checkout", "-B", pr.head, f"origin/{pr.head}"], cwd=ws.path)
     if clean:
-        git(["clean", "-fdq"], cwd=ws.path)
+        remove_untracked(ws.path)
     git(["merge", "--no-ff", f"origin/{pr.base}", "-m", f"Merge branch '{pr.base}' into {pr.head}"], cwd=ws.path)
+
+
+def remove_untracked(repo_path: Path) -> list[str]:
+    """What `git clean -f` would remove, done here: `clean` is not one of the
+    git commands JEV issues (common._GIT_ALLOWED fails closed), and calling it
+    raised JevError after every shadow attempt on the fleet's real pull
+    requests (2026-11-30), which in resolve() would have aborted the very tier
+    the shadow ran beside. Only paths git itself lists as untracked and not
+    ignored are touched; each is unlinked without following a link, and one
+    whose directory resolves outside the clone is left alone. Empty
+    directories stay: git neither lists nor commits them. Returns the paths."""
+    out = git_bytes(["ls-files", "-z", "--others", "--exclude-standard"], cwd=repo_path)
+    if not out:
+        return []
+    root = repo_path.resolve()
+    removed: list[str] = []
+    for raw in out.split(b"\0"):
+        if not raw:
+            continue
+        rel = os.fsdecode(raw)
+        target = repo_path / rel
+        parent = target.parent.resolve()
+        if parent != root and root not in parent.parents:
+            continue
+        if target.is_symlink() or target.is_file():
+            target.unlink()
+            removed.append(rel)
+    return removed
 
 
 def shadow_attempt(cfg: JevConfig, ws: Workspace, pr: PullRequest, triage: cls.Triage, shadow: str,

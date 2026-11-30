@@ -1521,6 +1521,60 @@ def test_a_hosted_tier_that_forgets_git_add_is_staged_too():
     assert git(["diff", "--name-only", "--diff-filter=U"], cwd=repo).out.strip() == ""
 
 
+def test_the_trial_merge_reset_issues_only_git_commands_the_guard_allows():
+    """The reset after a shadow called `git clean`, which JEV's own guard refuses: every shadow on the
+    fleet's real PRs raised JevError (2026-11-30). A stub of the reset hid it; here each call it makes
+    goes through the real assert_safe_git."""
+    from tools.jev.common import assert_safe_git
+    calls: list[list[str]] = []
+
+    def guarded(args, cwd=None, **kw):
+        assert_safe_git(args)
+        calls.append(args)
+        return Run(0, "", "")
+
+    saved = (cf.git, cf.git_bytes)
+    try:
+        cf.git = guarded
+        cf.git_bytes = lambda args, cwd=None, **kw: (assert_safe_git(args), b"")[1]
+        ws = cf.Workspace(path=Path(tempfile.mkdtemp()), pr=pr(), conflicted=[], merge_failed=True)
+        cf._reset_trial_merge(ws, pr(), clean=True)
+    finally:
+        cf.git, cf.git_bytes = saved
+    assert [c[0] for c in calls] == ["merge", "checkout", "merge"], calls
+
+
+def test_remove_untracked_takes_what_git_lists_and_nothing_else():
+    repo = conflicted_repo()
+    (repo / ".gitignore").write_text("ignored.log\n")
+    (repo / "ignored.log").write_text("kept: git ignores it\n")
+    (repo / "made-by-a-shadow.txt").write_text("x\n")
+    (repo / "sub").mkdir()
+    (repo / "sub" / "also.txt").write_text("y\n")
+    outside = Path(tempfile.mkdtemp()) / "outside.txt"
+    outside.write_text("never touched\n")
+    (repo / "link").symlink_to(outside)
+    removed = sorted(cf.remove_untracked(repo))
+    assert removed == [".gitignore", "link", "made-by-a-shadow.txt", "sub/also.txt"], removed
+    assert (repo / "ignored.log").exists() and (repo / "file.txt").exists()
+    assert outside.read_text() == "never touched\n", "a link is unlinked, never followed"
+
+
+def test_a_failed_run_says_why_even_when_its_subtype_reads_success():
+    """Five shadow rows read "shadow of tier1: success" and nothing more: the CLI can end a failed run
+    with `subtype: success`. The detail now carries the exit code and what the CLI said."""
+    ws, triage = _triaged()
+
+    def fake(argv, cwd=None, env=None, timeout=900, stdin=None):
+        if argv[1:] == ["--version"]:
+            return Run(0, "2.1.308 (Claude Code)\n", "")
+        return Run(1, '{"subtype": "success", "is_error": true, "result": "API Error: 500 model runner stopped"}', "")
+
+    ok, _usd, _model, detail = cf.resolve_with_model(_model_cfg(), ws, triage, "tier1", runner=fake)
+    assert not ok
+    assert detail == "success (exit 1): API Error: 500 model runner stopped", detail
+
+
 def test_the_hub_fleet_pins_the_local_tier_it_shadows_with():
     cfg = load_config()
     for shadow in cfg.shadow_tiers:
