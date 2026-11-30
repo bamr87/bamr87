@@ -1486,6 +1486,21 @@ def test_a_shadow_that_cannot_run_writes_nothing():
     assert led.resolutions == [], "a shadow that attempted nothing must write no row"
 
 
+def test_jev_stages_a_marker_free_resolution_and_never_one_with_markers():
+    """The local model wrote correct resolutions and forgot `git add` (its eval set); the engine stages
+    what no longer has a marker, and leaves a file that still has one for validate() to refuse."""
+    repo = conflicted_repo()
+    ws = cf.Workspace(path=repo, pr=pr(), conflicted=[cls.ConflictFile("file.txt", 1, 2, cls.SOURCE)],
+                      merge_failed=True)
+    still_conflicted = (repo / "file.txt").read_text()
+    assert cf.stage_resolved(ws) == [], "a file with markers must not be staged"
+    assert "file.txt" in git(["diff", "--name-only", "--diff-filter=U"], cwd=repo).out
+    (repo / "file.txt").write_text("resolved: both sides\n")
+    assert cf.stage_resolved(ws) == ["file.txt"]
+    assert git(["diff", "--name-only", "--diff-filter=U"], cwd=repo).out.strip() == ""
+    assert "<<<<<<<" in still_conflicted, "the fixture must really be conflicted"
+
+
 def test_the_hub_fleet_pins_the_local_tier_it_shadows_with():
     cfg = load_config()
     for shadow in cfg.shadow_tiers:

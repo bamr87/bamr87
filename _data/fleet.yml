@@ -1278,7 +1278,7 @@ jev:
       provider: local
       max_files: 3
       max_lines: 40
-      max_turns: 8
+      max_turns: 16             # a local turn costs time, not money; 8 ran out on 2 of 8 eval cases
 
   # Shadow tiers run beside the tier they shadow, on the same trial merge and
   # the same validation, and are recorded in _data/jev_resolutions.yml with
