@@ -79,7 +79,6 @@ if _HERE not in sys.path:  # the console imports its siblings by bare name
 import subscription  # noqa: E402  (sibling module; the console runs with its own dir on sys.path)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DATA = REPO_ROOT / "_data"
 TOOLS = REPO_ROOT / "tools"
 DASH = str(TOOLS / "dash")
 DASH_GEN = str(TOOLS / "dash-gen")
@@ -87,7 +86,10 @@ DASH_GEN_DIR = REPO_ROOT / ".github" / "scripts" / "dash-gen"
 if str(TOOLS) not in sys.path:  # tools/fleetcore, the core every surface shares
     sys.path.insert(0, str(TOOLS))
 from fleetcore import assistlog  # noqa: E402  (the assistant's records, read back: page audit + ledger)
+from fleetcore import instance as finstance  # noqa: E402  (ADR 0011: whose fleet this console shows)
 from fleetcore import yamlio  # noqa: E402
+INSTANCE = finstance.root()   # whose fleet this shows (ADR 0011): FLEET_HOME, else this checkout (REPO_ROOT)
+DATA = INSTANCE / "_data"
 JOB_DIR = Path(os.environ.get("DASH_CONSOLE_JOBS") or (Path(tempfile.gettempdir()) / "dash-console"))
 # The local data lake (dash-gen lake) and the Phoenix trace store it exports
 # to — the other two services of the local stack (docs/HARNESS-OPS.md).
@@ -140,6 +142,11 @@ def load_yaml(path: Path):
     except (yaml.YAMLError, OSError):
         return None
 
+
+
+def load_settings() -> dict:
+    """fleet.yml as the instance shown sees it: its defaults plus its overlay (ADR 0011)."""
+    return finstance.settings_for(DATA, INSTANCE)
 
 def _dash_gen_on_path() -> None:
     """dash-gen's modules are imported by bare name. Once: these helpers run on
@@ -435,7 +442,7 @@ def loop_cards(fleet: dict, sources: dict) -> list[dict]:
 
 def load_state(now: dt.datetime | None = None) -> dict:
     now = now or dt.datetime.now(dt.timezone.utc)
-    fleet = load_yaml(DATA / "fleet.yml") or {}
+    fleet = load_settings()
     registry = load_yaml(DATA / "projects.yml") or []
     raw = {name: load_yaml(DATA / fname) for name, fname in SOURCES.items()}
     sources = {name: source_meta(data, now) for name, data in raw.items()}
@@ -902,7 +909,7 @@ def _evidence(params: dict) -> list[str]:
 
 def contract_secrets() -> list[dict]:
     """The token contract's live (non-deprecated) entries — names and scope only."""
-    fleet = load_yaml(DATA / "fleet.yml") or {}
+    fleet = load_settings()
     return [{"name": t["name"], "scope": t.get("scope"), "required": bool(t.get("required"))}
             for t in (fleet.get("tokens") or [])
             if t.get("name") and not t.get("deprecated") and not t.get("managed_by")]
@@ -1168,7 +1175,7 @@ class AssistConfig(dict):
 
 
 def assistant_config(fleet: dict | None = None) -> AssistConfig:
-    fleet = fleet if fleet is not None else (load_yaml(DATA / "fleet.yml") or {})
+    fleet = fleet if fleet is not None else load_settings()
     raw = fleet.get("assistant") if isinstance(fleet, dict) else None
     if not isinstance(raw, dict):
         raise ValueError("_data/fleet.yml has no `assistant:` block (tools/console/README.md, The assistant)")
@@ -1872,7 +1879,7 @@ def docker_unavailable() -> str | None:
         reason = "no docker CLI in this process"
     elif run_quiet(["docker", "compose", "version"], timeout=10)[0] != 0:
         reason = "the docker CLI here has no compose plugin"
-    elif run_quiet(["docker", "info", "--format", "{{.ServerVersion}}"], timeout=10)[0] != 0:
+    elif run_quiet(["docker", "ps", "--quiet"], timeout=10)[0] != 0:   # Docker and Podman alike
         reason = "no Docker daemon is reachable (this container is not given the socket)"
     _DOCKER_CHECK.update(at=now, reason=reason)
     return reason
@@ -1941,6 +1948,7 @@ def build_argv(op_id: str, params: dict | None = None) -> tuple[list[str], bool]
     params = params or {}
     if op_id not in OPS:
         raise ValueError(f"unknown operation '{op_id}'")
+    finstance.check_operation(op_id, INSTANCE)   # another instance: only ops that act on it (ADR 0011)
     op = OPS[op_id]
     argv = op["argv"](params)
     remote = bool(op["remote"](params)) if "remote" in op else False

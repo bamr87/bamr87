@@ -86,7 +86,7 @@ def claude_live(now: datetime | None = None) -> dict:
     c1 = _prom(f"sum(increase({COST}[1h]))")
     mtd = _guard(lambda: _prom(f"sum(increase({COST}[{mtd_s}s]))"))
     mtd = mtd if isinstance(mtd, (int, float)) else None
-    budget = ((core.load_yaml(core.DATA / "fleet.yml") or {}).get("harnesses") or {}).get("budget") or {}
+    budget = (core.load_settings().get("harnesses") or {}).get("budget") or {}
     return {
         "source": PROM,
         "cost_kind": subscription.LABEL_API_EQUIV,

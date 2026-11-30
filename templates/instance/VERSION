@@ -1,0 +1,19 @@
+kit: instance
+version: 0.1.0
+source: the framework's templates/instance/ (its `hub.repo`)
+seeded-by: tools/dash init --owner <owner> (tools/instance_kit.py); moved forward by tools/dash upgrade
+files: instance-check.yml, gitignore, README.instance.md, profile.README.md
+spec: docs/adr/0011-one-framework-many-instances.md (decisions 4, 6, 7); checker tools/fleetcore/instance.py check; reusable .github/workflows/instance-check.yml
+updated: 2026-11-28
+changelog: |
+  0.1.0 — initial skeleton: the scheduled instance-check caller (pinned to the
+  framework's major tag, passing the same hub-ref), the .gitignore for the
+  fleet tools' local state, the instance README, and the organization profile
+  README whose AUTO:projects span the upgrade regenerates from the registry.
+notes: |
+  - Snapshot the managed files to archive/<version>/ before changing them, so
+    `tools/dash upgrade` can still recognise untouched copies seeded from the
+    old version (the same rule as the other kits).
+  - Managed (replaced by upgrade when untouched): instance-check.yml, gitignore.
+    Seeded once, then the instance's: README.instance.md, and profile.README.md
+    outside its AUTO:projects span.
