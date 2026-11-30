@@ -48,6 +48,7 @@ ASSIST_SET = evals.EVALS_DIR / "console-assist" / "cases.yml"
 ANALYSIS_SET = evals.EVALS_DIR / "pr-ai-analysis" / "cases.yml"
 LOCAL_SET = evals.EVALS_DIR / "jev-tier1-local" / "cases.yml"
 JUDGE_SET = evals.EVALS_DIR / "jev-merge-judge" / "cases.yml"
+INDEX_SET = evals.EVALS_DIR / "index-supplement" / "cases.yml"
 STANDIN = evals.CONSOLE_DIR / "assist_standin.py"
 
 
@@ -66,8 +67,8 @@ def write_set(data: dict) -> Path:
 
 class CommittedSets(unittest.TestCase):
     def test_roles_are_discovered(self):
-        self.assertEqual(evals.roles(), ["console-assist", "jev-classify", "jev-merge-judge", "jev-tier1-local",
-                                         "pr-ai-analysis", "t1-intake"])
+        self.assertEqual(evals.roles(), ["console-assist", "index-supplement", "jev-classify", "jev-merge-judge",
+                                         "jev-tier1-local", "pr-ai-analysis", "t1-intake"])
 
     def test_jev_merge_judge_set_is_well_formed_offline(self):
         """The judge's set (§ 30.3) points every case at a real jev-tier1-local conflict and holds both
@@ -164,6 +165,83 @@ class CommittedSets(unittest.TestCase):
     def test_t1_model_is_pinned(self):
         cfg = evals.fleet_config()
         self.assertIn(evals.load_set(T1_SET)["model"], evals.allowed_models(cfg))
+
+
+
+class IndexSupplementSet(unittest.TestCase):
+    """The embedder's set on the dot-directories the hub indexes itself (§ 30.3). Offline: no store, no model."""
+
+    def test_validates_offline_with_20_real_questions(self):
+        code, out = run_cli("run", "index-supplement", "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("20 passed, 0 failed", out)
+        self.assertEqual(evals.validate_index_supplement(evals.load_set(INDEX_SET), evals.fleet_config()), [])
+
+    def test_every_case_names_the_session_it_came_from(self):
+        for case in evals.load_set(INDEX_SET)["cases"]:
+            self.assertRegex(case["source"], r"^session [0-9a-f]{8}, 2026-\d\d-\d\d: grep ", case["id"])
+
+    def test_a_file_the_supplement_does_not_index_is_refused(self):
+        cfg = evals.fleet_config()
+        outside = copy.deepcopy(evals.load_set(INDEX_SET))
+        outside["cases"][0]["expected"]["paths"] = ["tools/dash"]
+        self.assertTrue(any("not under a tree the supplement indexes" in e
+                            for e in evals.validate_index_supplement(outside, cfg)))
+        missing = copy.deepcopy(evals.load_set(INDEX_SET))
+        missing["cases"][0]["expected"]["paths"] = [".github/workflows/no-such-workflow.yml"]
+        self.assertTrue(any("is not a file in this tree" in e for e in evals.validate_index_supplement(missing, cfg)))
+
+    def test_the_embedder_must_be_pinned_and_name_the_set(self):
+        data = evals.load_set(INDEX_SET)
+        cfg = evals.fleet_config()
+        model = cfg["observability"]["indexing"]["model"]
+        unlisted = copy.deepcopy(cfg)
+        unlisted["ai_models"]["local"][model]["evals"] = []
+        self.assertTrue(any("does not name this set" in e for e in evals.validate_index_supplement(data, unlisted)))
+        unpinned = copy.deepcopy(cfg)
+        del unpinned["ai_models"]["local"][model]
+        self.assertTrue(any("30.3" in e for e in evals.validate_index_supplement(data, unpinned)))
+
+    def test_the_two_thresholds_are_required_and_bounded(self):
+        cfg = evals.fleet_config()
+        for key, bad in (("top_k", 0), ("top_k", 10_000), ("min_pass", None), ("min_pass", 21), ("min_pass", True)):
+            data = copy.deepcopy(evals.load_set(INDEX_SET))
+            data[key] = bad
+            self.assertTrue(any(key in e for e in evals.validate_index_supplement(data, cfg)), (key, bad))
+
+    def test_a_ranked_set_passes_at_its_floor_and_an_ordinary_set_needs_every_case(self):
+        def result(passed, failed, min_pass=None, errors=()):
+            res = evals.RoleResult(role="index-supplement", mode="model", min_pass=min_pass, errors=list(errors))
+            res.cases = [evals.CaseResult(f"c{i}", i < passed, {}) for i in range(passed + failed)]
+            return res
+        self.assertTrue(result(16, 4, min_pass=16).ok)
+        self.assertFalse(result(13, 7, min_pass=16).ok)
+        self.assertFalse(result(20, 0, min_pass=16, errors=["the store did not answer"]).ok)
+        self.assertFalse(result(19, 1).ok)
+        self.assertTrue(result(20, 0).ok)
+        self.assertIn("the set passes at 16", evals.render_text(result(13, 7, min_pass=16)))
+        self.assertEqual(result(13, 7, min_pass=16).to_json()["ok"], False)
+
+    def test_a_model_run_measures_the_search_as_served_and_stops_at_the_pin(self):
+        seen = {}
+
+        class FakeIndex:
+            @staticmethod
+            def analysis_config(_contract):
+                return {"model": "nomic-embed-text", "limit": 40, "min_score": 0.66,
+                        "supplement": {"paths": [".github"], "serve": False}}
+
+            @staticmethod
+            def pin_problem(icfg, _fleet):
+                seen["serve"] = icfg["supplement"]["serve"]
+                return "nomic-embed-text:latest is served with another digest"
+
+        with mock.patch.object(evals, "_dash_gen_module", lambda _name: FakeIndex):
+            res = evals.run_role("index-supplement")
+        self.assertEqual(res.errors, ["nomic-embed-text:latest is served with another digest"])
+        self.assertIs(seen["serve"], True)
+        self.assertEqual(res.cases, [])
+        self.assertFalse(res.ok)
 
 
 class TheGateFails(unittest.TestCase):

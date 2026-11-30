@@ -1,0 +1,16 @@
+# features/features.d/index-dotdir-supplement.yml
+id: HUB-NEW
+slug: index-dotdir-supplement
+title: "Code index supplement: the dot-directories the scanner skips, indexed by the hub"
+description: "Kilo's scanner globs with dot: false, so .github (the workflows, the actions and the dash-gen generator) held 0 chunks in the code index. tools/dash index supplement embeds the tracked files of those trees into a Qdrant collection of the hub's own beside Kilo's (fleet-dotdirs; about 2,900 chunks), with the embedder the contract names and only when ai_models.local pins it by tag, manifest digest and weights (constitution § 30.3); it is a dry run until --apply, stops at a chunk cap and a deadline, and writes nowhere else. A search reads the supplement only when observability.indexing.supplement.serve is true, and then the two collections take turns in the ranking. The embedder's eval set (evals/index-supplement, 20 questions local sessions had about .github) scored 13 on 2026-11-30 against the pass mark of 16 it was written with; the maintainer chose to serve it at that baseline, so the set's pass mark is 13, a regression floor."
+implemented: true
+status: shipped
+surface: cli
+link: .github/scripts/dash-gen/fleet_index.py
+docs: docs/OBSERVABILITY.md
+tags: [ index, search, observability, evals, local-model ]
+date: 2026-11-30
+tests:
+  - .github/scripts/dash-gen/test_fleet_index.py
+  - tools/test_evals.py
+prd: [FR133, FR45]
