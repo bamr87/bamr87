@@ -192,6 +192,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-140](features/features.yml) | Fleet instances created from the framework and kept aligned with it | partial | [`tools/instance_kit.py`](tools/instance_kit.py) · [`templates/instance/README.md`](templates/instance/README.md) | FR153 |
 | [HUB-141](features/features.yml) | Every fleet repo ships VS Code tooling and aligned Claude Code slash commands that cross-reference | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/vscode-and-claude-commands.md` | FR154 |
 | [HUB-142](features/features.yml) | The fleet's standard UI/UX toolkit for new and reworked React/web surfaces | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/standard-ui-ux-toolkit.md` | FR155 |
+| [HUB-143](features/features.yml) | Local model tier: Kilo Code routes work to the node's pinned model under an Opus orchestrator, and JEV shadows tier 1 on it | partial | [`kilo.jsonc`](kilo.jsonc) · [`docs/KILO.md`](docs/KILO.md) | FR131 |
 
 **Requirement → feature trace**
 
@@ -357,7 +358,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | NFR31 | HUB-112 |
 | FR129 | HUB-113 |
 | FR130 | HUB-114, HUB-116 |
-| FR131 | HUB-115, HUB-116 |
+| FR131 | HUB-115, HUB-116, HUB-143 |
 | FR132 | HUB-116 |
 | FR133 | HUB-116 |
 | NFR32 | HUB-116 |
