@@ -114,6 +114,7 @@ ERP, finance data and CV tooling.
 
 VS Code extensions and terminal tooling.
 
+- **[csv-vscoode](https://github.com/bash-365/csv-vscoode)**: CSV Grid Editor: a VS Code extension that edits CSV and TSV files in a spreadsheet grid, with Excel-style filters, SQL queries and re-runnable pipelines. · [live site](https://apps.bash-365.com/csv-vscode/)
 - **[kvlite](https://github.com/bamr87/kvlite)**: A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster. · `🧪 experimental`
 - **[netprobe](https://github.com/bamr87/netprobe)**: A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP probes. · `🧪 experimental`
 - **[sec-lab](https://github.com/bamr87/sec-lab)**: A deliberately vulnerable practice app with SAST/DAST pipelines and CTF-style challenges. Local use only. · `🧪 experimental`
@@ -134,7 +135,6 @@ Games, game frameworks and retro emulation.
 Upstreams vendored into the fleet hub, and repos that moved to other owners.
 
 - **[archify](https://github.com/tt-a1i/archify)**: Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams — the hub vendors it to illustrate the harness and its loops (diagrams/, /harness/). · [live site](https://tt-a1i.github.io/archify/) · `🛠️ maintenance mode`
-- **[csv-vscoode](https://github.com/bash-365/csv-vscoode)**: CSV Grid Editor: a VS Code extension that edits CSV and TSV files in a spreadsheet grid, with Excel-style filters, SQL queries and re-runnable pipelines. · [live site](https://apps.bash-365.com/csv-vscode/)
 - **[skills](https://github.com/microsoft/skills)**: Microsoft Agent Skills — reusable markdown skills, MCP servers, and custom agents to ground coding agents. · `🛠️ maintenance mode`
 
 ### 🍴 Forks
