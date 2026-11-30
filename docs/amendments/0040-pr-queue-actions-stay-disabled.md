@@ -1,11 +1,11 @@
 <!-- kit: governance v0.1.0 -->
 # 0040 — The console PR queue's merge and close stay disabled (completes 0035 with option 3)
 
-- **Status:** proposed
+- **Status:** ratified
 - **Number:** 0040
 - **Date:** 2026-11-24
 - **Proposed by:** Platform Architect (Grok Bot), at the maintainer's direction (2026-11-24: "Draft the 0035 follow-up amendment with option 3"); direction-setting work under § 26.2 and § 28
-- **Ratified by:** the merged PR URL (leave blank until merged)
+- **Ratified by:** https://github.com/bamr87/bamr87/pull/976 (merged 2026-11-30 by @bamr87)
 - **Affects:** constitution § 11.2 (one sentence added); amendment [0035](../0035-pr-queue-maintainer-actions.md) (its Status line and index cell become `superseded`); no PRD requirement, feature id or `_data/fleet.yml` value changes
 - **Supersedes:** [0035](../0035-pr-queue-maintainer-actions.md) `pr-queue-maintainer-actions`, which was merged in [#905](https://github.com/bamr87/bamr87/pull/905) carrying all three options and no chosen rule; this record completes it with option 3
 - **Related:** [bamr87/bamr87#863](https://github.com/bamr87/bamr87/issues/863) (closed as completed 2026-11-18), [bamr87/bamr87#905](https://github.com/bamr87/bamr87/pull/905), [bamr87/bamr87#864](https://github.com/bamr87/bamr87/pull/864) (the PR queue), § 11.1, § 11.2, § 11.8, § 12.2–12.5, § 19.5

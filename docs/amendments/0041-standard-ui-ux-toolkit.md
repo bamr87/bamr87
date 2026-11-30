@@ -1,11 +1,11 @@
 <!-- kit: governance v0.1.0 -->
 # 0041 — The fleet's standard UI/UX toolkit for new and reworked React/web surfaces
 
-- **Status:** proposed
+- **Status:** ratified
 - **Number:** 0041
 - **Date:** 2026-11-29
 - **Proposed by:** Grok Bot, at Amr's request on 2026-11-29: incorporate this list of 17 GitHub UI/UX tools into the platform
-- **Ratified by:** (leave blank until merged)
+- **Ratified by:** https://github.com/bamr87/bamr87/pull/1022 (merged 2026-11-30 by @bamr87)
 - **Affects:** constitution § 33 (new); extends § 18, § 15 and § 10.8; feature `HUB-142`; requirement `FR155`; AGENTS.md pointer deferred (the always-on text is already at the 32,000-character cap)
 - **Supersedes:** none (adds § 33; does not replace § 18, [FRONTEND-PLATFORM.md](../../FRONTEND-PLATFORM.md), the zer0 theme, or existing Mantine surfaces)
 - **Related:** amendment [0016](../0016-fleet-design-consistency.md) (§ 18), amendment [0008](../0008-harness-prior-art-research.md) (prior art / build-vs-adopt), amendment [0010](../0010-major-change-evidence.md) (§ 15 visual evidence), [docs/FRONTEND-PLATFORM.md](../../FRONTEND-PLATFORM.md), [docs/DESIGN-HARMONIZATION.md](../../DESIGN-HARMONIZATION.md), [docs/UX-HARNESS.md](../../UX-HARNESS.md), [ADR 0005](../../adr/0005-console-as-fleet-portal.md), `templates/ux-audit/` (Playwright + axe evidence already), specs UPS-FE, 0016's warn-then-fail rollout, constitution § 26
