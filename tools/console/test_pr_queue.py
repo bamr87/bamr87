@@ -779,6 +779,30 @@ class CliTests(unittest.TestCase):
         self.assertIn("merge", buf.getvalue())
         self.assertIn("OFF", buf.getvalue())
 
+    def test_flags_alone_mean_the_queue_and_the_plans_and_standing_flags_parse(self):
+        import contextlib
+        import io
+        seen = {}
+
+        def fake_queue(root, **kw):
+            seen.update(kw)
+            raise ValueError("stop before any read")
+
+        out, err = io.StringIO(), io.StringIO()
+        real = q.queue
+        q.queue = fake_queue
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                self.assertEqual(q.main(["--group", "fix-checks", "--refresh", "never", "--compact", "--json", "--offset", "5"]), 2)
+        finally:
+            q.queue = real
+        self.assertEqual((seen["filters"]["group"], seen["refresh"], seen["view"], seen["offset"]), ("fix-checks", "never", "compact", 5))
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(q.main(["plans", "--state", "applied"]), 0)
+            # A standing apply names its actor; a plan that does not exist is refused before anything else.
+            self.assertEqual(q.main(["apply", "--plan-id", "0" * 16, "--apply", "--standing", "--actor", "claude-code"]), 2)
+        self.assertIn("no stored plan", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

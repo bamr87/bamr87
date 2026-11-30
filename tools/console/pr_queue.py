@@ -1215,7 +1215,10 @@ def main(argv: list[str] | None = None) -> int:
     rd = sub.add_parser("ready", help="one pull request's merge readiness, read live: what is left before it merges")
     rd.add_argument("--pr", required=True, help="owner/repo#number")
     rd.add_argument("--json", action="store_true")
-    args = ap.parse_args(list(argv or []) or ["queue"])
+    argv = list(argv or []) or ["queue"]
+    if argv[0].startswith("-") and argv[0] not in ("-h", "--help"):  # `tools/dash prs --who amr` is the queue, filtered
+        argv = ["queue", *argv]
+    args = ap.parse_args(argv)
     try:
         if args.cmd in ("show", "plans"):
             import pr_detail  # deferred: it imports this module
