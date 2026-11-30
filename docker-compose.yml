@@ -156,6 +156,7 @@ services:
       - QDRANT_URL=http://qdrant:6333
       - PROMETHEUS_URL=http://prometheus:9090
       - OTEL_COLLECTOR_URL=http://otel-collector:13133     # health_check extension
+      - STARS_OTLP_ENDPOINT=http://otel-collector:4318     # the stars radar's OTLP push (see console)
       - OLLAMA_URL=${FLEET_OLLAMA_URL:-http://host.docker.internal:11434}   # Podman node: http://ollama:11434
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -266,6 +267,10 @@ services:
       - QDRANT_URL=http://qdrant:6333
       - PROMETHEUS_URL=http://prometheus:9090
       - OTEL_COLLECTOR_URL=http://otel-collector:13133     # health_check extension
+      # The stars radar's OTLP push (`stars-metrics`, docs/STARGAZER.md): the
+      # contract's 127.0.0.1:4318 is this container's loopback, so the job
+      # failed with "no collector" while the collector was up.
+      - STARS_OTLP_ENDPOINT=http://otel-collector:4318
       - OLLAMA_URL=${FLEET_OLLAMA_URL:-http://host.docker.internal:11434}   # Podman node: http://ollama:11434
     extra_hosts:
       - "host.docker.internal:host-gateway"

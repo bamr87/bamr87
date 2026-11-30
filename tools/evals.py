@@ -1038,7 +1038,132 @@ def run_pr_ai_analysis(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
         res.cases.append(CaseResult(case["id"], not problems, case["expected"], entry, "; ".join(problems)))
 
 
+# --------------------------------------------------------------------------- #
+# adapter: jev-tier1-local — JEV's local tier on real three-way conflicts
+#
+# Constitution § 30.3: a local model runs a JEV tier only where its eval set
+# passes. Each case is one file's base / ours (the pull request) / theirs (main);
+# the adapter builds the repository, merges main into the branch so git writes
+# the markers, and hands the tree to JEV's own resolve_with_model("tier1_local")
+# — the shipped prompt, the capped argv, the credential-free environment, the
+# pin check — then to JEV's own validate() and the case's content checks. The
+# dry run builds every case and proves it conflicts inside tier 1's envelope,
+# offline. A model run spends $0 metered (cost_source local).
+# --------------------------------------------------------------------------- #
+LOCAL_TIER = "tier1_local"
+
+
+def _local_case_repo(case: dict) -> tuple[Path, list]:
+    """A real repository mid-merge for one case: (path, conflicted files)."""
+    from tools.jev import classify as jcls
+    inp = case["input"]
+    rel = str(inp["path"])
+    repo = Path(tempfile.mkdtemp(prefix="eval-jev-local-")) / "repo"
+    repo.mkdir(parents=True)
+
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=False)
+
+    git("init", "-q", "-b", "main")
+    git("config", "user.name", "eval")
+    git("config", "user.email", "eval@example.com")
+    target = repo / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(inp["base"], encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-qm", "base")
+    git("checkout", "-qb", "feature")
+    target.write_text(inp["ours"], encoding="utf-8")
+    git("commit", "-qam", "the pull request's change")
+    git("checkout", "-q", "main")
+    target.write_text(inp["theirs"], encoding="utf-8")
+    git("commit", "-qam", "main's change")
+    git("checkout", "-q", "feature")
+    if git("merge", "--no-ff", "main", "-m", "Merge branch 'main' into feature").returncode == 0:
+        return repo, []
+    hunks, lines = jcls.count_conflict_hunks(target.read_text(encoding="utf-8"))
+    return repo, [jcls.ConflictFile(path=rel, hunks=hunks, lines=lines, kind=jcls.kind_of(rel))]
+
+
+def validate_jev_tier1_local(data: dict, cfg: dict) -> list[str]:
+    """Offline: the tier is configured and pinned, and every case is a real
+    conflict inside tier 1's envelope with checks to grade the resolution by."""
+    from tools.jev import classify as jcls
+    from tools.jev.common import JevError, load_config
+    errs: list[str] = []
+    try:
+        jcfg = load_config(cfg)
+    except JevError as exc:
+        return [f"_data/fleet.yml jev: {exc}"]
+    policy = jcfg.tier(LOCAL_TIER)
+    if policy.provider != "local" or jcfg.pin(LOCAL_TIER) is None:
+        return [f"jev.tiers.{LOCAL_TIER} must be a provider: local tier with a pin in ai_models.local"]
+    evals = (((cfg.get("ai_models") or {}).get("local") or {}).get(policy.model) or {}).get("evals") or []
+    if data.get("role") not in evals:
+        errs.append(f"ai_models.local.{policy.model}.evals does not name this set ({data.get('role')})")
+    t1 = jcfg.tier(jcls.TIER1)
+    for case in data["cases"]:
+        cid, inp, exp = case["id"], case["input"], case["expected"]
+        missing = [k for k in ("path", "base", "ours", "theirs") if not isinstance(inp.get(k), str)]
+        if missing:
+            errs.append(f"{cid}: input needs {missing}")
+            continue
+        if not isinstance(exp.get("contains"), list) or not exp["contains"]:
+            errs.append(f"{cid}: expected.contains must list the lines a correct resolution keeps")
+        repo, conflicted = _local_case_repo(case)
+        shutil.rmtree(repo.parent, ignore_errors=True)
+        if not conflicted:
+            errs.append(f"{cid}: the three versions merge cleanly — nothing to resolve")
+            continue
+        tri = jcls.classify(conflicted, tier1_max_files=t1.max_files or 3, tier1_max_lines=t1.max_lines or 40)
+        if tri.tier != jcls.TIER1:
+            errs.append(f"{cid}: triages to {tri.tier}, not tier1 ({tri.reason})")
+    return errs
+
+
+def run_jev_tier1_local(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, **_) -> None:
+    from tools.jev import classify as jcls
+    from tools.jev import conflicts as cf
+    from tools.jev.common import load_config
+    errs = validate_jev_tier1_local(data, cfg)
+    if errs:
+        res.errors.extend(errs)
+        return
+    if dry_run:
+        for case in data["cases"]:
+            res.cases.append(CaseResult(case["id"], True, case["expected"], detail="conflicts in tier 1 (dry run)"))
+        return
+    jcfg = load_config(cfg)
+    pin = jcfg.pin(LOCAL_TIER)
+    problem = cf.local_pin_problem(pin)
+    if problem:
+        res.errors.append(f"{LOCAL_TIER}: {problem}")
+        return
+    if shutil.which("claude") is None:
+        res.errors.append("the `claude` CLI is not installed; use --dry-run for an offline check")
+        return
+    res.model = jcfg.tier(LOCAL_TIER).model
+    for case in data["cases"]:
+        exp, rel = case["expected"], case["input"]["path"]
+        repo, conflicted = _local_case_repo(case)
+        try:
+            ws = cf.Workspace(path=repo, pr=cf.PullRequest(repo=f"eval/{case['id']}", number=0, author="eval",
+                                                           base="main", head="feature"),
+                              conflicted=conflicted, merge_failed=True)
+            ok, _usd, _model, detail = cf.resolve_with_model(jcfg, ws, jcls.classify(conflicted), LOCAL_TIER)
+            good, problems = cf.validate(repo, [rel], None) if ok else (False, [detail])
+            text = (repo / rel).read_text(encoding="utf-8") if (repo / rel).is_file() else ""
+            lost = [s for s in exp.get("contains") or [] if s not in text]
+            kept = [s for s in exp.get("absent") or [] if s in text]
+            why = problems + [f"missing {s!r}" for s in lost] + [f"still has {s!r}" for s in kept]
+            res.cases.append(CaseResult(case["id"], ok and good and not lost and not kept, exp,
+                                        {"resolved": ok, "validated": good}, "; ".join(why)[:300]))
+        finally:
+            shutil.rmtree(repo.parent, ignore_errors=True)
+
+
 ADAPTERS = {"console-assist": run_console_assist, "jev-classify": run_jev_classify,
+            "jev-tier1-local": run_jev_tier1_local,
             "pr-ai-analysis": run_pr_ai_analysis, "t1-intake": run_t1_intake}
 
 

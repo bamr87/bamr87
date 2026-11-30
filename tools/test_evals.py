@@ -46,6 +46,7 @@ JEV_SET = evals.EVALS_DIR / "jev-classify" / "cases.yml"
 T1_SET = evals.EVALS_DIR / "t1-intake" / "cases.yml"
 ASSIST_SET = evals.EVALS_DIR / "console-assist" / "cases.yml"
 ANALYSIS_SET = evals.EVALS_DIR / "pr-ai-analysis" / "cases.yml"
+LOCAL_SET = evals.EVALS_DIR / "jev-tier1-local" / "cases.yml"
 STANDIN = evals.CONSOLE_DIR / "assist_standin.py"
 
 
@@ -64,7 +65,35 @@ def write_set(data: dict) -> Path:
 
 class CommittedSets(unittest.TestCase):
     def test_roles_are_discovered(self):
-        self.assertEqual(evals.roles(), ["console-assist", "jev-classify", "pr-ai-analysis", "t1-intake"])
+        self.assertEqual(evals.roles(), ["console-assist", "jev-classify", "jev-tier1-local", "pr-ai-analysis",
+                                         "t1-intake"])
+
+    def test_jev_tier1_local_cases_conflict_inside_tier1_offline(self):
+        """The dry run builds every case's repository with real git, proves the merge conflicts and
+        that it triages to tier 1, and never asks a model (§ 30.3's eval set must be real conflicts)."""
+        data = evals.load_set(LOCAL_SET)
+        self.assertGreaterEqual(len(data["cases"]), 8)
+        code, out = run_cli("run", "jev-tier1-local", "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 failed", out)
+
+    def test_jev_tier1_local_refuses_a_case_that_does_not_conflict(self):
+        data = evals.load_set(LOCAL_SET)
+        broken = copy.deepcopy(data)
+        case = broken["cases"][0]
+        case["input"]["theirs"] = case["input"]["base"]          # main changed nothing: a clean merge
+        code, out = run_cli("run", "jev-tier1-local", "--dry-run", "--cases", str(write_set(broken)))
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("merge cleanly", out)
+
+    def test_jev_tier1_local_refuses_an_unpinned_tier(self):
+        cfg = copy.deepcopy(evals.fleet_config())
+        cfg["ai_models"]["local"]["qwen3-8b-cc"]["evals"] = []
+        errs = evals.validate_jev_tier1_local(evals.load_set(LOCAL_SET), cfg)
+        self.assertTrue(any("does not name this set" in e for e in errs), errs)
+        cfg["jev"]["tiers"]["tier1_local"]["provider"] = "anthropic"
+        errs = evals.validate_jev_tier1_local(evals.load_set(LOCAL_SET), cfg)
+        self.assertTrue(any("provider: local" in e for e in errs), errs)
 
     def test_jev_classify_has_20_cases_and_passes_offline(self):
         data = evals.load_set(JEV_SET)

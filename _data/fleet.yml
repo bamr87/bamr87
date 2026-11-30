@@ -1139,6 +1139,11 @@ budget:
     scheduled_stop_pct: 80     # a CRON run stops here, leaving the rest for a human's manual run
     tier1_usd: 0.25            # per attempt, cheap model
     tier2_usd: 1.50            # per attempt, strong model
+    # The local tier spends no metered money: its rows record $0, cost_source
+    # `local`. Claude Code still prices an unknown model at list rates, so this
+    # is the --max-budget-usd a local attempt carries — a runaway-turn stop,
+    # not spend. It never enters the monthly ceiling.
+    tier1_local_usd: 5
 
   # JEV's LOCAL LOOP RUNNER (`tools/dash loop run`, docs/JEV.md "The loop
   # runner") — the same shape as `jev` above, for the same reason: a local run
@@ -1264,6 +1269,24 @@ jev:
       max_files: 15
       max_lines: 400
       max_turns: 24
+    # The local tier (constitution § 30.3, ONPREM-COMPUTE.md phase 6): tier 1's
+    # envelope on the node's pinned local model, through the same capped
+    # `claude -p` pointed at Ollama. It runs only as a SHADOW (below) until its
+    # eval set and 14 days of shadow rows say it may take tier 1's place.
+    tier1_local:
+      model: qwen3-8b-cc        # an id in ai_models.allowed.local, pinned in ai_models.local
+      provider: local
+      max_files: 3
+      max_lines: 40
+      max_turns: 16             # a local turn costs time, not money; 8 ran out on 2 of 8 eval cases
+
+  # Shadow tiers run beside the tier they shadow, on the same trial merge and
+  # the same validation, and are recorded in _data/jev_resolutions.yml with
+  # outcome shadow-pass / shadow-fail and cost_source `local` — never pushed,
+  # never counted as an attempt, never summed with API spend (§ 30.4). Local
+  # sessions only: a runner has no node to reach.
+  shadow_tiers:
+    tier1_local: tier1           # shadows tier1
 
   # Path classes the classifier uses when a repo carries no `.gitattributes`
   # (its attributes win when it does — tools/jev/conflicts.py reads them with
@@ -2411,9 +2434,11 @@ containers:
 # Nodes — WHERE the fleet's workloads run (ADR 0003, docs/PLATFORM.md)
 #
 # The Mac is the EDGE: the editor, Claude Code, the browser, the working tree
-# and every service that bind-mounts it. forge is the WORKLOAD node: the
-# always-on planes and the batch work the Mac's 7.7 GiB Docker VM should not
-# carry. Placement is declared once, here. `tools/dash node plan` resolves and
+# and every service that bind-mounts it. x870e is the WORKLOAD node: the
+# planes and the batch work the Mac's 7.7 GiB Docker VM should not carry. It
+# is the X870E desktop, bashOS's machine, and it took forge's place here on
+# 2026-11-28 (docs/ONPREM-COMPUTE.md is the plan for it); forge is no longer a
+# node. Placement is declared once, here. `tools/dash node plan` resolves and
 # validates it against docker-compose.yml, `dash node gen` writes each node's
 # compose overlay, OpenTofu inputs and the Ansible inventory (.fleet/nodes/,
 # gitignored), and `dash infra plan` shows what OpenTofu would create on the
@@ -2430,16 +2455,26 @@ nodes:
       role: edge
       runtime: compose # compose today; `kubernetes` (a cluster context) is the scale-out target, phase 10
       docker: local # a fleetcore.host endpoint (DASH_DOCKER_HOST vocabulary)
-    forge:
+    # The ASUS ROG Crosshair X870E Dark Hero desktop: a Ryzen 9 9950X3D2 (16
+    # cores, 32 threads), 64 GB and a Radeon RX 9070 XT (AMD, so no CUDA). Its
+    # facts are bashOS's: one-os/machines/x870e-dark-hero.yaml and docs/OS.md
+    # there. It boots SteamOS from its 2 TB NVMe, which is kept, and bashOS
+    # installs onto the 2 TB SATA SSD beside it: the firmware's boot menu picks
+    # the system, so it is this node only while it runs bashOS.
+    # `disk_gb` is that SATA SSD whole (2,000,398,934,016 bytes), not free
+    # space; the NVMe and the 8 TB hard disk are not counted. The 8 TB disk is
+    # in the same box, so it is not an off-box `backup:`.
+    # Not known for this machine, so not declared: its LAN (`lan_cidr`) and a
+    # Wake-on-LAN broadcast (`wol_broadcast`). Both are optional; the Ansible
+    # inventory carries them only when they are set.
+    x870e:
       role: workload
       runtime: compose
       enabled: false # the deploy switch — false: everything placed here stays on the edge
-      ssh: forge # ~/.ssh/config alias; SSH is the only API (docs/FORGE-HOST.md)
-      docker: ssh://forge
-      checkout: ~/dev/bamr87 # a git clone of the hub on the node; compose runs FROM it
-      capacity: { cpus: 8, mem_gb: 32, disk_gb: 464 } # i7-3820, 1 TB SSD (bashOS docs/FORGE.md)
-      lan_cidr: 192.168.4.0/22
-      wol_broadcast: 192.168.7.255 # the /22's broadcast — magic packets to .4.255 go nowhere
+      ssh: x870e # ~/.ssh/config alias for the hostname bashOS seeds (x870e.local); SSH is the only API
+      docker: ssh://x870e
+      checkout: ~/dev/bamr87 # a git clone of the hub on the node (bashOS's BASHOS_HUB_DIR); compose runs FROM it
+      capacity: { cpus: 32, mem_gb: 64, disk_gb: 2000 } # threads, RAM, the SATA SSD bashOS installs onto
       backup: null # an OFF-box restic target; durable volumes may not move here until set
 
   # How the edge reaches services placed elsewhere: one SSH connection with a
@@ -2455,15 +2490,15 @@ nodes:
   # of the host it runs on). Services that bind-mount the working tree or the
   # user's own state (devenv, console, tui, mcp) are edge-bound and refused here.
   services:
-    elasticsearch: forge
-    logstash: forge
-    kibana: forge
-    grafana: forge
-    prometheus: forge
-    otel-collector: forge
-    phoenix: forge
-    qdrant: forge
-    mkdocs: forge
+    elasticsearch: x870e
+    logstash: x870e
+    kibana: x870e
+    grafana: x870e
+    prometheus: x870e
+    otel-collector: x870e
+    phoenix: x870e
+    qdrant: x870e
+    mkdocs: x870e
     filebeat: every
 
   # Volumes whose loss is not recoverable by rebuilding (a reindex, a re-export
@@ -4527,3 +4562,25 @@ ai_models:
       - claude-opus-5-5
       - claude-sonnet-5-5
       - claude-haiku-5-5
+    # Constitution § 30.3: a model served on an enrolled node runs a step, a JEV
+    # tier or a typed decision only when it is listed here AND pinned below by
+    # exact tag and digest, and only where its eval set passes. It is never the
+    # default model of a session, and it receives no secret.
+    local:
+      - qwen3-8b-cc
+
+  # The pins behind `allowed.local`. `digest` is the served manifest (Ollama
+  # /api/tags); `weights` is the GGUF blob, the part that decides behaviour and
+  # survives a rebuild on another node; a caller checks both before it runs
+  # (tools/jev/conflicts.py local_pin_problem). `modelfile` rebuilds the tag.
+  local:
+    qwen3-8b-cc:
+      tag: qwen3-8b-cc:latest
+      digest: sha256:832ec0a2bf635292efd0e049165dfbaaddd50e0e5b209c4e1c150239c8d0eeac
+      weights: sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f
+      base: qwen3:8b@sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41
+      modelfile: infra/ollama/qwen3-8b-cc.Modelfile
+      endpoint: http://127.0.0.1:11434   # the node's loopback Ollama (§ 30.1)
+      context: 32768
+      output: 8192
+      evals: [jev-tier1-local]

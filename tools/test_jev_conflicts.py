@@ -1325,6 +1325,262 @@ def test_both_local_entry_points_read_the_one_local_ledger():
         assert local in body, f"{fn} does not point JEV at the local ledger"
 
 
+# --------------------------------------------------------------------------- #
+# the local tier (constitution § 30.3) and its shadow
+# --------------------------------------------------------------------------- #
+from tools.jev.common import LocalPin, load_config  # noqa: E402
+
+DIGEST = "sha256:" + "a" * 64
+WEIGHTS = "sha256:" + "b" * 64
+
+
+def _fleet_with_local(**over) -> dict:
+    fleet = {
+        "ai_models": {"allowed": {"anthropic": ["claude-haiku-5-5"], "local": ["tiny"]},
+                      "local": {"tiny": {"tag": "tiny:latest", "digest": DIGEST, "weights": WEIGHTS,
+                                         "endpoint": "http://127.0.0.1:11434", "context": 32768, "output": 8192}}},
+        "jev": {"auto_tiers": ["tier0", "tier1"],
+                "tiers": {"tier1": {"model": "claude-haiku-5-5", "max_files": 3, "max_lines": 40, "max_turns": 8},
+                          "tier1_local": {"model": "tiny", "provider": "local", "max_files": 3, "max_lines": 40,
+                                          "max_turns": 8}},
+                "shadow_tiers": {"tier1_local": "tier1"}},
+        "budget": {"jev": {"monthly_usd": 10, "tier1_usd": 0.25, "tier1_local_usd": 5}},
+    }
+    for path, value in over.items():
+        node = fleet
+        *head, last = path.split(".")
+        for key in head:
+            node = node[key]
+        node[last] = value
+    return fleet
+
+
+def _refused(fleet: dict, needle: str) -> None:
+    try:
+        load_config(fleet)
+    except JevError as exc:
+        assert needle in str(exc), exc
+        return
+    raise AssertionError(f"load_config accepted a fleet it must refuse ({needle})")
+
+
+def test_a_local_tier_loads_with_its_pin_and_its_shadow_target():
+    cfg = load_config(_fleet_with_local())
+    assert cfg.tier("tier1_local").provider == "local" and cfg.tier("tier1").provider == "anthropic"
+    assert cfg.shadows_of("tier1") == ["tier1_local"] and cfg.shadows_of("tier2") == []
+    pin = cfg.pin("tier1_local")
+    assert pin is not None and pin.digest == DIGEST and pin.context == 32768
+    assert cfg.pin("tier1") is None, "a hosted tier has no local pin"
+
+
+def test_a_local_model_must_be_allowed_pinned_by_digest_and_served_on_loopback():
+    _refused(_fleet_with_local(**{"ai_models.allowed.local": []}), "not listed in ai_models.allowed.local")
+    _refused(_fleet_with_local(**{"ai_models.local.tiny.digest": "latest"}), "digest must be sha256")
+    _refused(_fleet_with_local(**{"ai_models.local.tiny.weights": None}), "weights must be sha256")
+    _refused(_fleet_with_local(**{"ai_models.local.tiny.endpoint": "http://192.168.4.152:11434"}), "loopback")
+    _refused(_fleet_with_local(**{"jev.tiers.tier1_local.model": "other"}), "is not pinned")
+    unpinned = _fleet_with_local()
+    del unpinned["ai_models"]["local"]["tiny"]
+    _refused(unpinned, "with no pin in ai_models.local")
+
+
+def test_a_shadow_never_takes_a_turn_on_the_ladder():
+    _refused(_fleet_with_local(**{"jev.auto_tiers": ["tier0", "tier1", "tier1_local"]}), "a shadow never takes a turn")
+    _refused(_fleet_with_local(**{"jev.shadow_tiers": {"tier1_local": "tier9"}}), "names a tier")
+
+
+def test_the_local_environment_carries_no_credential_and_the_pinned_limits():
+    pin = LocalPin("tiny", "tiny:latest", DIGEST, WEIGHTS, "http://127.0.0.1:11434", 32768, 8192)
+    parent = {name: "secret" for name in headless.SECRET_ENV}
+    parent.update(PATH="/usr/bin", HOME="/home/x", ANTHROPIC_BASE_URL="https://elsewhere",
+                  CLAUDE_CODE_USE_BEDROCK="1", OTEL_EXPORTER_OTLP_ENDPOINT="http://x")
+    env = cf.local_env(pin, parent)
+    assert env["PATH"] == "/usr/bin" and env["HOME"] == "/home/x"
+    for name in headless.SECRET_ENV:
+        assert env.get(name) in (None, "ollama"), f"{name} reached the local model's environment"
+    assert env["ANTHROPIC_AUTH_TOKEN"] == "ollama", "the placeholder Ollama ignores, never a real credential"
+    assert env["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:11434"
+    assert "CLAUDE_CODE_USE_BEDROCK" not in env and "OTEL_EXPORTER_OTLP_ENDPOINT" not in env
+    assert env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "32768" and env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "8192"
+
+
+def test_a_local_tier_runs_in_its_own_environment_and_records_no_spend():
+    cfg = load_config(_fleet_with_local())
+    ws, triage = _triaged()
+    seen: list[dict] = []
+
+    def fake(argv, cwd=None, env=None, timeout=900, stdin=None, **kw):
+        seen.append({"argv": argv, "env": env, **kw})
+        if argv[1:] == ["--version"]:
+            return Run(0, "2.1.332 (Claude Code)\n", "")
+        return Run(0, '{"total_cost_usd": 0.31, "subtype": "success"}', "")
+
+    ok, usd, model, detail = cf.resolve_with_model(cfg, ws, triage, "tier1_local", runner=fake)
+    assert ok and usd == 0.0 and model == "tiny" and detail == "success", (ok, usd, detail)
+    assert all(call["inherit_env"] is False for call in seen), "a local run must not inherit the parent environment"
+    assert all(call["env"]["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:11434" for call in seen)
+    run_argv = seen[-1]["argv"]
+    assert run_argv[run_argv.index("--model") + 1] == "tiny"
+    assert run_argv[run_argv.index("--max-budget-usd") + 1] == "5", "the runaway-turn stop from budget.jev"
+
+
+def test_the_served_model_must_match_the_pin():
+    pin = LocalPin("tiny", "tiny:latest", DIGEST, WEIGHTS, "http://127.0.0.1:11434", 32768, 8192)
+
+    def serve(digest: str, weights: str, name: str = "tiny:latest"):
+        def fetch(path, body):
+            if path == "/api/tags":
+                return {"models": [{"name": name, "digest": digest}]}
+            return {"modelfile": f"FROM /models/blobs/{weights}\nPARAMETER num_ctx 32768\n"}
+        return fetch
+
+    assert cf.local_pin_problem(pin, serve("a" * 64, "sha256-" + "b" * 64)) is None
+    assert "not the pinned" in cf.local_pin_problem(pin, serve("c" * 64, "sha256-" + "b" * 64))
+    assert "weights" in cf.local_pin_problem(pin, serve("a" * 64, "sha256-" + "d" * 64))
+    assert "is not served" in cf.local_pin_problem(pin, serve("a" * 64, "sha256-" + "b" * 64, name="other:latest"))
+
+    def down(path, body):
+        raise OSError("connection refused")
+    assert "did not answer" in cf.local_pin_problem(pin, down)
+
+
+def test_a_shadow_is_validated_recorded_at_no_cost_reset_and_never_an_attempt():
+    cfg = load_config(_fleet_with_local())
+    ws, triage = _triaged()
+    led = Ledger(path=Path(tempfile.mkdtemp()) / "ledger.yml")
+    resets: list[bool] = []
+    saved = (cf.local_pin_problem, cf.resolve_with_model, cf.validate, cf._reset_trial_merge, cf.on_runner)
+    try:
+        cf.local_pin_problem = lambda pin, fetch=None: None
+        cf.resolve_with_model = lambda c, w, t, tier, runner=None: (True, 0.0, "tiny", "success")
+        cf.validate = lambda path, files=(), baseline=None: (False, ["conflict markers remain in: a.py"])
+        cf._reset_trial_merge = lambda w, p, clean=False: resets.append(clean)
+        cf.on_runner = lambda: False
+        note = cf.shadow_attempt(cfg, ws, pr(), triage, "tier1_local", None, led)
+    finally:
+        (cf.local_pin_problem, cf.resolve_with_model, cf.validate, cf._reset_trial_merge, cf.on_runner) = saved
+    assert note.startswith("tier1_local: shadow-fail"), note
+    [row] = led.resolutions
+    assert row["tier"] == "tier1_local" and row["outcome"] == "shadow-fail" and row["cost_source"] == "local"
+    assert row["cost_usd"] == 0.0 and "shadow of tier1" in row["reason"] and "markers" in row["reason"]
+    assert resets == [True], "the tree goes back to the trial merge, untracked files included"
+    assert led.attempts("o/r", 1) == 0, "a shadow row must never use up the pull request's attempts"
+    assert led.month_total() == 0.0, "a shadow row must never enter the monthly ceiling"
+
+
+def test_a_shadow_that_cannot_run_writes_nothing():
+    cfg = load_config(_fleet_with_local())
+    ws, triage = _triaged()
+    led = Ledger(path=Path(tempfile.mkdtemp()) / "ledger.yml")
+    saved = (cf.local_pin_problem, cf.on_runner)
+    try:
+        cf.on_runner = lambda: False
+        cf.local_pin_problem = lambda pin, fetch=None: "tiny:latest is not served at http://127.0.0.1:11434"
+        assert "not run" in cf.shadow_attempt(cfg, ws, pr(), triage, "tier1_local", None, led)
+        assert "would shadow tier1" in cf.shadow_attempt(cfg, ws, pr(), triage, "tier1_local", None, led,
+                                                         dry_run=True)
+        cf.on_runner = lambda: True
+        assert "runner" in cf.shadow_attempt(cfg, ws, pr(), triage, "tier1_local", None, led)
+    finally:
+        (cf.local_pin_problem, cf.on_runner) = saved
+    assert led.resolutions == [], "a shadow that attempted nothing must write no row"
+
+
+def test_jev_stages_a_marker_free_resolution_and_never_one_with_markers():
+    """The local model wrote correct resolutions and forgot `git add` (its eval set); the engine stages
+    what no longer has a marker, and leaves a file that still has one for validate() to refuse."""
+    repo = conflicted_repo()
+    ws = cf.Workspace(path=repo, pr=pr(), conflicted=[cls.ConflictFile("file.txt", 1, 2, cls.SOURCE)],
+                      merge_failed=True)
+    still_conflicted = (repo / "file.txt").read_text()
+    assert cf.stage_resolved(ws) == [], "a file with markers must not be staged"
+    assert "file.txt" in git(["diff", "--name-only", "--diff-filter=U"], cwd=repo).out
+    (repo / "file.txt").write_text("resolved: both sides\n")
+    assert cf.stage_resolved(ws) == ["file.txt"]
+    assert git(["diff", "--name-only", "--diff-filter=U"], cwd=repo).out.strip() == ""
+    assert "<<<<<<<" in still_conflicted, "the fixture must really be conflicted"
+
+
+def test_a_hosted_tier_that_forgets_git_add_is_staged_too():
+    """Run side by side on the local eval set, hosted Haiku also wrote a correct resolution and skipped
+    `git add` (2026-11-30): the engine stages it after any model tier, not only the local one."""
+    repo = conflicted_repo()
+    ws = cf.Workspace(path=repo, pr=pr(), conflicted=[cls.ConflictFile("file.txt", 1, 2, cls.SOURCE)],
+                      merge_failed=True)
+
+    def fake(argv, cwd=None, env=None, timeout=900, stdin=None):
+        if argv[1:] == ["--version"]:
+            return Run(0, "2.1.308 (Claude Code)\n", "")
+        (repo / "file.txt").write_text("resolved: both sides\n")  # the edit, without the `git add`
+        return Run(0, '{"total_cost_usd": 0.002, "subtype": "success"}', "")
+
+    ok, usd, _model, detail = cf.resolve_with_model(_model_cfg(), ws, cls.classify(ws.conflicted), "tier1",
+                                                    runner=fake)
+    assert ok and usd == 0.002
+    assert detail == "success; staged by JEV: file.txt", detail
+    assert git(["diff", "--name-only", "--diff-filter=U"], cwd=repo).out.strip() == ""
+
+
+def test_the_trial_merge_reset_issues_only_git_commands_the_guard_allows():
+    """The reset after a shadow called `git clean`, which JEV's own guard refuses: every shadow on the
+    fleet's real PRs raised JevError (2026-11-30). A stub of the reset hid it; here each call it makes
+    goes through the real assert_safe_git."""
+    from tools.jev.common import assert_safe_git
+    calls: list[list[str]] = []
+
+    def guarded(args, cwd=None, **kw):
+        assert_safe_git(args)
+        calls.append(args)
+        return Run(0, "", "")
+
+    saved = (cf.git, cf.git_bytes)
+    try:
+        cf.git = guarded
+        cf.git_bytes = lambda args, cwd=None, **kw: (assert_safe_git(args), b"")[1]
+        ws = cf.Workspace(path=Path(tempfile.mkdtemp()), pr=pr(), conflicted=[], merge_failed=True)
+        cf._reset_trial_merge(ws, pr(), clean=True)
+    finally:
+        cf.git, cf.git_bytes = saved
+    assert [c[0] for c in calls] == ["merge", "checkout", "merge"], calls
+
+
+def test_remove_untracked_takes_what_git_lists_and_nothing_else():
+    repo = conflicted_repo()
+    (repo / ".gitignore").write_text("ignored.log\n")
+    (repo / "ignored.log").write_text("kept: git ignores it\n")
+    (repo / "made-by-a-shadow.txt").write_text("x\n")
+    (repo / "sub").mkdir()
+    (repo / "sub" / "also.txt").write_text("y\n")
+    outside = Path(tempfile.mkdtemp()) / "outside.txt"
+    outside.write_text("never touched\n")
+    (repo / "link").symlink_to(outside)
+    removed = sorted(cf.remove_untracked(repo))
+    assert removed == [".gitignore", "link", "made-by-a-shadow.txt", "sub/also.txt"], removed
+    assert (repo / "ignored.log").exists() and (repo / "file.txt").exists()
+    assert outside.read_text() == "never touched\n", "a link is unlinked, never followed"
+
+
+def test_a_failed_run_says_why_even_when_its_subtype_reads_success():
+    """Five shadow rows read "shadow of tier1: success" and nothing more: the CLI can end a failed run
+    with `subtype: success`. The detail now carries the exit code and what the CLI said."""
+    ws, triage = _triaged()
+
+    def fake(argv, cwd=None, env=None, timeout=900, stdin=None):
+        if argv[1:] == ["--version"]:
+            return Run(0, "2.1.308 (Claude Code)\n", "")
+        return Run(1, '{"subtype": "success", "is_error": true, "result": "API Error: 500 model runner stopped"}', "")
+
+    ok, _usd, _model, detail = cf.resolve_with_model(_model_cfg(), ws, triage, "tier1", runner=fake)
+    assert not ok
+    assert detail == "success (exit 1): API Error: 500 model runner stopped", detail
+
+
+def test_the_hub_fleet_pins_the_local_tier_it_shadows_with():
+    cfg = load_config()
+    for shadow in cfg.shadow_tiers:
+        assert cfg.tier(shadow).provider == "local" and cfg.pin(shadow) is not None, shadow
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

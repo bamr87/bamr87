@@ -42,4 +42,5 @@ Add an ADR in the same PR as the change it justifies.
 | 0016 | [The hub structure contract: declared layers and limits, a ledger that only shrinks, and one pass over the checks a change owes](0016-hub-structure-contract.md) | accepted |
 | 0017 | [ADR 0008 withdrawn: typed decisions go back to direction, and its cost levers join the Workflow Studio](0017-withdraw-typed-decision-gates.md) | accepted |
 | 0018 | [Clouds are fleet targets: providers declared once, deployments read from the repos, and one neutral contract each for identity, infrastructure, workload, telemetry and cost](0018-clouds-as-fleet-targets.md) | accepted |
+| 0021 | [One settings framework: every setting declared once as a typed model, and the console's Settings built from it](0021-one-settings-framework.md) | accepted |
 | 0022 | [A home-grown coding model on the x870e node: the fleet owns the yardstick, the harness, the data and the adapters, serves an open-weight base under them, and a class of work moves to it only on recorded parity](0022-home-grown-local-coding-model.md) | proposed |

@@ -1313,14 +1313,14 @@ features:
   - id: HUB-068
     title: Workloads placed across fleet nodes, with OpenTofu for node infrastructure
     description: 'Where every hub service runs is data: _data/fleet.yml `nodes:` places each compose service
-      on the Mac (the edge) or forge (a workload node), and tools/fleetcore/nodes.py resolves it against
+      on the Mac (the edge) or x870e (a workload node), and tools/fleetcore/nodes.py resolves it against
       docker-compose.yml, refusing an edge-bound service off the edge, a workload service that calls back
       to the edge, durable data on a node without a backup and a colliding link port. `tools/dash node status|plan|gen|key`
       show reachability, capacity and drift, preview the move (--assume-enabled), write each node''s compose
       overlay, its OpenTofu inputs and the Ansible inventory of the workload nodes, and print the forwarding-only
       link key; `tools/dash infra plan|apply` runs OpenTofu (infra/node) for the node''s network and data
       volumes, apply gated on --yes and a saved plan of the current inputs; .github/workflows/infra.yml
-      validates the HCL. forge ships disabled, so nothing moves until that flag is the deploy step (ADR
+      validates the HCL. x870e ships disabled, so nothing moves until that flag is the deploy step (ADR
       0003, docs/PLATFORM.md). The status is one document, fleetcore.nodes.status_doc, read on every surface
       (P11, bamr87/bamr87#605): `tools/dash node status --json`, the console''s GET /api/nodes and Nodes page
       (a card per node with its role, on/off state, reachability, capacity and placed services, the drift
@@ -1337,7 +1337,7 @@ features:
     tags:
     - platform
     - nodes
-    - forge
+    - x870e
     - opentofu
     - iac
     - docker
@@ -2820,9 +2820,10 @@ features:
     - FR131
   - id: HUB-116
     title: 'On-premise compute node: local LLMs and Claude Code sessions on Amr''s own machine (planned)'
-    description: 'Plan only: enrol Amr''s new on-premise machine (Ryzen 9 9950X3D2, 64 GB, Radeon RX 9070
-      XT 16 GB, picked up 2026-11-10) as a second workload node in _data/fleet.yml nodes:, disabled until
-      its deploy step. It serves local LLMs through Ollama on its loopback (Vulkan baseline, ROCm in a container
+    description: 'Plan only: Amr''s on-premise machine (Ryzen 9 9950X3D2, 64 GB, Radeon RX 9070 XT 16
+      GB, picked up 2026-11-10) is the workload node x870e in _data/fleet.yml nodes: (in forge''s place
+      since 2026-11-28), disabled until its deploy step. It serves local LLMs through Ollama on its
+      loopback (Vulkan baseline, ROCm in a container
       compared; no CUDA), hosts Claude Code sessions (ssh + tmux, bashOS''s oneos-remote, and the hub''s
       own headless entry points tools/dash loop | conflicts | weekly | refine under systemd user timers),
       cleans its own worktrees, clones and idle session state with the weekly classifier, and closes the
@@ -3640,3 +3641,95 @@ features:
     - tools/test_fleetcore_instance.py
     prd:
     - FR153
+  - id: HUB-141
+    title: Every fleet repo ships VS Code tooling and aligned Claude Code slash commands that cross-reference
+    description: Every non-exempt fleet repo must ship VS Code workspace tooling (launch.json run/debug
+      configurations, tasks.json, extensions.json, and settings.json where the stack needs it) and a shared
+      core of Claude Code slash commands under .claude/commands/ (/dev, /test, /lint, /debug, /review, /implement,
+      plus repo-specific commands), with bidirectional cross-references among the editor entries, the commands
+      and AGENTS.md (constitution § 20 items 5, 7 and 8). The hub writes the standard in this pull request;
+      the seed kit, the conformance check and spoke fan-out are follow-up work executed by Claude Code after
+      ratification.
+    implemented: false
+    status: partial
+    surface: infra
+    link: docs/constitution.md
+    docs: docs/amendments/proposed/vscode-and-claude-commands.md
+    tags:
+    - governance
+    - vscode
+    - editor
+    - claude
+    - slash-commands
+    - developer-experience
+    - standards
+    date: 2026-11-27
+    tests:
+    - na: standard and docs in this PR; the seed kit, conformance check and spoke fan-out are follow-up
+        work (constitution § 20.5, § 20.7, § 20.8)
+    prd:
+    - FR154
+  - id: HUB-142
+    title: The fleet's standard UI/UX toolkit for new and reworked React/web surfaces
+    description: New or substantially reworked React/web UI surfaces must use the fleet's standard UI/UX
+      toolkit (the 17 tools Amr adopted on 2026-11-29), grouped as design and prototyping (UI UX Pro Max,
+      Penpot), foundation (shadcn/ui, Radix UI, Tailwind CSS, Lucide), interaction and motion (Motion, Magic
+      UI, Floating UI, cmdk, Sonner, Embla Carousel, dnd kit), data visualization (Recharts), and quality
+      gates (Storybook, axe-core, Playwright). The toolkit consumes § 18 tokens and the shared app shell
+      rather than replacing them. Non-React stacks are exempt from the component layers by default; axe-core
+      and Playwright apply to all sites where feasible; departures are recorded as an ADR or a § 15 deviation
+      (constitution § 33). The hub writes the standard in this pull request; the seed kit, shared package,
+      CI gates and spoke fan-out are follow-up work executed by Claude Code after ratification.
+    implemented: false
+    status: partial
+    surface: infra
+    link: docs/constitution.md
+    docs: docs/amendments/proposed/standard-ui-ux-toolkit.md
+    tags:
+    - governance
+    - frontend
+    - ui
+    - ux
+    - design-system
+    - accessibility
+    - react
+    - tailwind
+    - shadcn
+    - playwright
+    - standards
+    date: 2026-11-29
+    tests:
+    - na: standard and docs in this PR; the seed kit, conformance check, CI gates and spoke fan-out are
+        follow-up work (constitution § 33)
+    prd:
+    - FR155
+  - id: HUB-143
+    title: 'Local model tier: Kilo Code routes work to the node''s pinned model under an Opus orchestrator,
+      and JEV shadows tier 1 on it'
+    description: 'The node''s Qwen3 8B (qwen3-8b-cc, 32k) is pinned by tag, manifest digest and weights
+      digest in _data/fleet.yml ai_models.local and listed in ai_models.allowed.local (constitution § 30.3),
+      with its Modelfile and Ollama Quadlet in infra/ollama/. Kilo Code''s kilo.jsonc makes an Opus orchestrator
+      at low effort the session default; it routes each subtask down JEV''s tier ladder to a local worker
+      ($0, six tools, no secret reads) and has a read-only Sonnet validator check every local result, with
+      only those three models reachable. JEV gains a tier1_local tier that runs as a shadow of tier 1: same
+      prompt and capped argv against the pinned model in a credential-free environment, a pin check against
+      Ollama''s API before it runs, the same validate(), a ledger row with cost_source local at $0, never
+      pushed and never an attempt. Its eval set (evals/jev-tier1-local, eight real three-way conflicts)
+      runs offline as a dry run and on the node as a model run.'
+    implemented: true
+    status: partial
+    surface: infra
+    link: kilo.jsonc
+    docs: docs/KILO.md
+    tags:
+    - local-llm
+    - kilo-code
+    - jev
+    - evals
+    - on-premise
+    date: 2026-11-29
+    tests:
+    - tools/test_jev_conflicts.py
+    - tools/test_evals.py
+    prd:
+    - FR131

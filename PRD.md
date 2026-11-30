@@ -190,6 +190,9 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-138](features/features.yml) | Where every repo deploys, by provider, read from the repos | partial | [`tools/fleetcore/clouds.py`](tools/fleetcore/clouds.py) · [`docs/CLOUDS.md`](docs/CLOUDS.md) | FR151 |
 | [HUB-139](features/features.yml) | Another owner's console: the Harness Console shows the instance FLEET_HOME names | partial | [`tools/fleetcore/instance.py`](tools/fleetcore/instance.py) · `docs/HARNESS-OPS.md#another-owners-console` | FR152 |
 | [HUB-140](features/features.yml) | Fleet instances created from the framework and kept aligned with it | partial | [`tools/instance_kit.py`](tools/instance_kit.py) · [`templates/instance/README.md`](templates/instance/README.md) | FR153 |
+| [HUB-141](features/features.yml) | Every fleet repo ships VS Code tooling and aligned Claude Code slash commands that cross-reference | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/vscode-and-claude-commands.md` | FR154 |
+| [HUB-142](features/features.yml) | The fleet's standard UI/UX toolkit for new and reworked React/web surfaces | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/standard-ui-ux-toolkit.md` | FR155 |
+| [HUB-143](features/features.yml) | Local model tier: Kilo Code routes work to the node's pinned model under an Opus orchestrator, and JEV shadows tier 1 on it | partial | [`kilo.jsonc`](kilo.jsonc) · [`docs/KILO.md`](docs/KILO.md) | FR131 |
 
 **Requirement → feature trace**
 
@@ -355,7 +358,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | NFR31 | HUB-112 |
 | FR129 | HUB-113 |
 | FR130 | HUB-114, HUB-116 |
-| FR131 | HUB-115, HUB-116 |
+| FR131 | HUB-115, HUB-116, HUB-143 |
 | FR132 | HUB-116 |
 | FR133 | HUB-116 |
 | NFR32 | HUB-116 |
@@ -380,6 +383,8 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR151 | HUB-138 |
 | FR152 | HUB-139 |
 | FR153 | HUB-140 |
+| FR154 | HUB-141 |
+| FR155 | HUB-142 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -527,6 +532,8 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - FR151: The product must show, for every fleet repo, where its deliverable is deployed when it does not run on a fleet node: the provider, the service and its kind, the evidence, and how the deployment signs in, read from the repo's own workflows and infrastructure files and not from a hand-kept field; a provider must be declared once as data, so that adding AWS, Google Cloud, Azure or any other platform needs no code; a repo that was not read must be named and never counted as clean; and no read of a provider's own API may happen while that provider's switch is off.
 - FR152: The control plane's console must be able to serve another owner's fleet instance, named by a setting rather than by a copy of the hub: it must show only that instance's repositories and identity, write to GitHub only for repositories that instance owns, never fill a missing instance file with the hub's own data, and refuse any operation that would act on the hub's fleet instead of the instance shown.
 - FR153: Any owner must be able to get a control plane from the framework without copying it: one command must generate the owner's instance pinned to a framework version, the instance must report on a schedule every way it has drifted from that framework, the framework's own tests must hold a freshly generated instance clean, and moving an instance to a newer framework kit must replace only the files the kit manages and the instance has not edited.
+- FR154: Every non-exempt fleet repo must ship VS Code workspace tooling for its stack — .vscode/launch.json with run and debug configurations that call the repo's own one-command entry points, .vscode/tasks.json, .vscode/extensions.json recommending the fleet extension set, and .vscode/settings.json where the stack needs workspace settings — and Claude Code slash commands under .claude/commands/ that include a shared core set with consistent names (/dev, /test, /lint, /debug, /review, /implement) plus repo-specific commands; VS Code tasks and launch configurations, the slash commands and AGENTS.md must point at each other both ways (constitution § 20 items 5, 7 and 8; docs/amendments/proposed/vscode-and-claude-commands.md).
+- FR155: New or substantially reworked React/web UI surfaces must use the fleet's standard UI/UX toolkit — UI UX Pro Max and Penpot for design and prototyping; Tailwind CSS, Radix UI, shadcn/ui and Lucide as the foundation; Motion, Magic UI, Floating UI, cmdk, Sonner, Embla Carousel and dnd kit for interaction and motion; Recharts for charts; and Storybook, axe-core and Playwright as quality gates — consuming the § 18 design tokens and shared app shell rather than replacing them; axe-core and Playwright must run on every public or operator-facing site where feasible, including non-React stacks; a departure must be recorded as an ADR or as a standard deviation the § 15 completeness review accepts (constitution § 33; docs/amendments/proposed/standard-ui-ux-toolkit.md).
 
 **Non-functional**
 
