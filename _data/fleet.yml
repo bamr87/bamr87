@@ -1139,6 +1139,11 @@ budget:
     scheduled_stop_pct: 80     # a CRON run stops here, leaving the rest for a human's manual run
     tier1_usd: 0.25            # per attempt, cheap model
     tier2_usd: 1.50            # per attempt, strong model
+    # The local tier spends no metered money: its rows record $0, cost_source
+    # `local`. Claude Code still prices an unknown model at list rates, so this
+    # is the --max-budget-usd a local attempt carries — a runaway-turn stop,
+    # not spend. It never enters the monthly ceiling.
+    tier1_local_usd: 5
 
   # JEV's LOCAL LOOP RUNNER (`tools/dash loop run`, docs/JEV.md "The loop
   # runner") — the same shape as `jev` above, for the same reason: a local run
@@ -1264,6 +1269,24 @@ jev:
       max_files: 15
       max_lines: 400
       max_turns: 24
+    # The local tier (constitution § 30.3, ONPREM-COMPUTE.md phase 6): tier 1's
+    # envelope on the node's pinned local model, through the same capped
+    # `claude -p` pointed at Ollama. It runs only as a SHADOW (below) until its
+    # eval set and 14 days of shadow rows say it may take tier 1's place.
+    tier1_local:
+      model: qwen3-8b-cc        # an id in ai_models.allowed.local, pinned in ai_models.local
+      provider: local
+      max_files: 3
+      max_lines: 40
+      max_turns: 16             # a local turn costs time, not money; 8 ran out on 2 of 8 eval cases
+
+  # Shadow tiers run beside the tier they shadow, on the same trial merge and
+  # the same validation, and are recorded in _data/jev_resolutions.yml with
+  # outcome shadow-pass / shadow-fail and cost_source `local` — never pushed,
+  # never counted as an attempt, never summed with API spend (§ 30.4). Local
+  # sessions only: a runner has no node to reach.
+  shadow_tiers:
+    tier1_local: tier1           # shadows tier1
 
   # Path classes the classifier uses when a repo carries no `.gitattributes`
   # (its attributes win when it does — tools/jev/conflicts.py reads them with
@@ -4539,3 +4562,25 @@ ai_models:
       - claude-opus-5-5
       - claude-sonnet-5-5
       - claude-haiku-5-5
+    # Constitution § 30.3: a model served on an enrolled node runs a step, a JEV
+    # tier or a typed decision only when it is listed here AND pinned below by
+    # exact tag and digest, and only where its eval set passes. It is never the
+    # default model of a session, and it receives no secret.
+    local:
+      - qwen3-8b-cc
+
+  # The pins behind `allowed.local`. `digest` is the served manifest (Ollama
+  # /api/tags); `weights` is the GGUF blob, the part that decides behaviour and
+  # survives a rebuild on another node; a caller checks both before it runs
+  # (tools/jev/conflicts.py local_pin_problem). `modelfile` rebuilds the tag.
+  local:
+    qwen3-8b-cc:
+      tag: qwen3-8b-cc:latest
+      digest: sha256:832ec0a2bf635292efd0e049165dfbaaddd50e0e5b209c4e1c150239c8d0eeac
+      weights: sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f
+      base: qwen3:8b@sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41
+      modelfile: infra/ollama/qwen3-8b-cc.Modelfile
+      endpoint: http://127.0.0.1:11434   # the node's loopback Ollama (§ 30.1)
+      context: 32768
+      output: 8192
+      evals: [jev-tier1-local]

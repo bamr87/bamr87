@@ -136,7 +136,8 @@ Tiers are decided by `classify.py` from the trial merge alone — conflicted fil
 | Tier | Cost | What it handles | How |
 | --- | --- | --- | --- |
 | 0 | $0, no model | Every conflicted file is generated, a fragment, union-safe, a pure append to an `append_paths` list (`_data/roadmap.yml`), or an id collision | regenerate · main's copy (main-only, or compiled from fragments) · union · append (main's entries, then the branch's; refused when an entry was edited, the YAML breaks or both sides claim one id) — numbering stays on main |
-| 1 | ≤ $0.25/attempt, Haiku 4.5 | ≤ 3 files, ≤ 40 conflicted lines, nothing under `.github/workflows/`, no auth/secret, migration or lockfile | a capped headless `claude -p` |
+| 1 | ≤ $0.25/attempt, Haiku 5.5 | ≤ 3 files, ≤ 40 conflicted lines, nothing under `.github/workflows/`, no auth/secret, migration or lockfile | a capped headless `claude -p` |
+| 1 (shadow) | $0, the node's pinned local model | tier 1's envelope, run just before tier 1 (`jev.shadow_tiers`) | the same `claude -p` against Ollama in a credential-free environment, after a pin check; validated and recorded as `shadow-pass`/`shadow-fail`, `cost_source: local`, then reset — never pushed, never an attempt ([JEV.md](../../docs/JEV.md#the-local-tier)) |
 | 2 | ≤ $1.50/attempt, Sonnet | ≤ 15 files **or** ≤ 400 conflicted lines, or tier 1 failed | the same, with a stronger model |
 | 3 | $0 | Anything larger; binary or lockfile; a workflow/secret semantic conflict; a squash-only repo; two failed attempts; the monthly cap | label `jev:needs-human` + the triage report as a comment |
 
