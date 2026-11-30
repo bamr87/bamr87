@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import difflib
 import json
+import re
 import time
 import urllib.error
 import urllib.request
@@ -33,6 +34,8 @@ from dataclasses import dataclass
 from .common import JevError, LocalPin, load_local_pins
 
 LABELS = ("keeps_both", "drops_a_side", "unclear")
+#: a conflict-marker line as git writes one: such a file is not a resolution, and is never judged
+_MARKER = re.compile(r"^(<{7}|={7}|>{7}|\|{7})( |$)", re.M)
 STATUSES = ("shadow", "active")
 SHADOW_SUFFIX = ".shadow"
 NAME = "merge_intent"
@@ -209,6 +212,8 @@ def judge_merge(judge: JudgeConfig, path: str, base: str, ours: str, theirs: str
     never a call to an unpinned model."""
     if pin_problem is None:
         from .conflicts import local_pin_problem as pin_problem  # noqa: PLC0415 - conflicts imports this package
+    if _MARKER.search(result):
+        return Verdict("unclear", "", judge.model, error="not a resolution: RESULT still has conflict markers")
     if certain_keep(base, ours, theirs, result):
         return Verdict("keeps_both", "every line either side added is in RESULT verbatim and every line either "
                        "side removed is gone (computed; no model call)", judge.model, decided_by="rule")

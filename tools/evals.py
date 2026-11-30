@@ -1198,7 +1198,11 @@ def run_jev_tier1_local(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool
             actual = {"resolved": ok, "validated": good}
             if ws.session:
                 actual["session"] = ws.session
-            if judge_cfg is not None and ok:
+            if ok:
+                actual["result"] = text[:4000]  # what a reviewer of the Phoenix experiment reads the verdicts against
+            # The judge asks what validate() cannot: only a validated resolution is one to judge. A file that
+            # still has markers is not a resolution, and a rule reading its lines said keeps_both of one.
+            if judge_cfg is not None and good:
                 actual["judge"] = _judgment(judge_cfg, rel, inp, text)
             res.cases.append(CaseResult(case["id"], ok and good and not lost and not kept, exp, actual,
                                         "; ".join(why)[:300], secs=round(time.monotonic() - started, 1),

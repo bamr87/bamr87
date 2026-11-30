@@ -136,6 +136,16 @@ def test_an_unpinned_or_failing_model_is_unclear_never_a_verdict():
     assert v.label == "unclear" and "no verdict" in v.error, v
 
 
+def test_a_file_with_conflict_markers_is_never_judged():
+    """A local resolution that left its markers still holds both sides' lines, and the keep rule read it
+    as keeps_both (2026-11-30). A file with markers is not a resolution."""
+    marked = "<<<<<<< HEAD\nimport sys\n=======\nimport re\n>>>>>>> main\n"
+    calls: list = []
+    v = J.judge_merge(JUDGE, "r.py", "", "import sys\n", "import re\n", marked, post=_answer(True, True, calls),
+                      pin_problem=lambda pin: None)
+    assert v.label == "unclear" and "conflict markers" in v.error and not calls, v
+
+
 def test_long_files_are_clipped_not_dropped():
     big = "x = 1\n" * 5000
     text = J.prompt("big.py", big, big + "y = 2\n", big + "z = 3\n", big, max_chars=500)
