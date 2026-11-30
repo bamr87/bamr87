@@ -165,66 +165,64 @@ def register(mcp: Any, c: Any, call: Any, kit: SimpleNamespace) -> None:
             body["rationale"] = str(why)[:500]
         return call(lambda: c.post("/api/prs/plan", body))
 
-    if "prs" not in kit.granted:
-        return
-
-    @mcp.tool(annotations=kit.SCOPED, description=(
-        "Apply a plan from pr_queue_plan WITHOUT the maintainer's confirm on it — standing approval. Only for a "
-        "REVERSIBLE action (ready, update-branch, rerun, comment, needs-amr, ask) that `_data/fleet.yml` "
-        "`pr_queue.standing.actions` lists, and only while `pr_queue.standing.enabled` is true: the plan's "
-        "`standing.ok` says so, and the console's engine checks it again. merge, close, agent and decide are "
-        "always refused here. The engine re-plans from live GitHub and refuses a plan whose pull requests moved "
-        "(plan again), caps the ops per hour (§ 11.5) and writes one audit line per op naming `actor`. Returns "
-        "the job and, when it finishes inside wait_s (at most "
-        f"{APPLY_WAIT_MAX_S}), each pull request's result. At most {APPLY_PER_HOUR} calls an hour. Audited."))
-    def pr_queue_apply(plan_id: str, actor: str = "", wait_s: int = 60, ctx: Context | None = None) -> Any:
-        if not PLAN_RX.match(str(plan_id or "")):
-            kit.refuse("pr_queue_apply", "prs", ctx, "plan_id is the 16-hex id pr_queue_plan returned", plan_id=plan_id)
-        try:
-            plan = c.get(f"/api/prs/plan/{plan_id}")
-        except ConsoleError as e:
-            raise ToolError(str(e)) from None
-        action, standing = plan.get("action"), plan.get("standing") or {}
-        who = actor_of(actor, kit.client_label(ctx))
-        if not standing.get("ok"):
-            kit.refuse("pr_queue_apply", "prs", ctx,
-                       f"refused: {action} — {standing.get('why') or 'not an action an agent may apply'}. Show the user the "
-                       "plan; they confirm it on the console (PR queue → Plans).", plan_id=plan_id, action=action, actor=who)
-        if not plan.get("enabled") or not (plan.get("counts") or {}).get("do"):
-            kit.refuse("pr_queue_apply", "prs", ctx, f"refused: plan {plan_id} has nothing to apply"
-                       + ("" if plan.get("enabled") else f" ({plan.get('why')})"), plan_id=plan_id, action=action, actor=who)
-        try:
-            kit.cap.take("pr_queue_apply")
-        except ToolError as e:
-            kit.refuse("pr_queue_apply", "prs", ctx, str(e), plan_id=plan_id, action=action, actor=who)
-        targets = [i.get("key") for i in plan.get("items") or [] if i.get("do")]
-        try:
-            # confirm=true is the console's gate for a GitHub write (§ 11.8). Here it stands for the standing
-            # approval, which the engine itself checks before any write (`--standing --actor`).
-            job = c.post("/api/jobs", {"op": "prs-act", "confirm": True,
-                                       "params": {"plan_id": plan_id, "apply": True, "standing": True, "actor": who}})
-        except ConsoleError as e:
-            kit.log.record(tool="pr_queue_apply", scope="prs", plan_id=plan_id, action=action, actor=who, targets=targets,
-                           outcome="error", reason=str(e), **kit.client_label(ctx))
-            raise ToolError(str(e)) from None
-        jid = str(job.get("id") or "")
-        where = kit.log.record(tool="pr_queue_apply", scope="prs", plan_id=plan_id, action=action, actor=who, targets=targets,
-                               outcome="started", job_id=jid, **kit.client_label(ctx))
-        out: dict[str, Any] = {"plan_id": plan_id, "action": action, "actor": who, "targets": targets, "job": job, "audit": where}
-        end = time.monotonic() + max(0, min(int(wait_s or 0), APPLY_WAIT_MAX_S))
-        while jid and time.monotonic() < end:
+    if "prs" in kit.granted:
+        @mcp.tool(annotations=kit.SCOPED, description=(
+            "Apply a plan from pr_queue_plan WITHOUT the maintainer's confirm on it — standing approval. Only for a "
+            "REVERSIBLE action (ready, update-branch, rerun, comment, needs-amr, ask) that `_data/fleet.yml` "
+            "`pr_queue.standing.actions` lists, and only while `pr_queue.standing.enabled` is true: the plan's "
+            "`standing.ok` says so, and the console's engine checks it again. merge, close, agent and decide are "
+            "always refused here. The engine re-plans from live GitHub and refuses a plan whose pull requests moved "
+            "(plan again), caps the ops per hour (§ 11.5) and writes one audit line per op naming `actor`. Returns "
+            "the job and, when it finishes inside wait_s (at most "
+            f"{APPLY_WAIT_MAX_S}), each pull request's result. At most {APPLY_PER_HOUR} calls an hour. Audited."))
+        def pr_queue_apply(plan_id: str, actor: str = "", wait_s: int = 60, ctx: Context | None = None) -> Any:
+            if not PLAN_RX.match(str(plan_id or "")):
+                kit.refuse("pr_queue_apply", "prs", ctx, "plan_id is the 16-hex id pr_queue_plan returned", plan_id=plan_id)
             try:
-                d = c.get(f"/api/jobs/{jid}")
+                plan = c.get(f"/api/prs/plan/{plan_id}")
             except ConsoleError as e:
-                out["wait_error"] = str(e)
-                break
-            if d.get("done"):
-                out.update(job=d.get("job", job), done=True, log_tail=str(d.get("text") or "")[-3000:])
+                raise ToolError(str(e)) from None
+            action, standing = plan.get("action"), plan.get("standing") or {}
+            who = actor_of(actor, kit.client_label(ctx))
+            if not standing.get("ok"):
+                kit.refuse("pr_queue_apply", "prs", ctx,
+                           f"refused: {action} — {standing.get('why') or 'not an action an agent may apply'}. Show the user the "
+                           "plan; they confirm it on the console (PR queue → Plans).", plan_id=plan_id, action=action, actor=who)
+            if not plan.get("enabled") or not (plan.get("counts") or {}).get("do"):
+                kit.refuse("pr_queue_apply", "prs", ctx, f"refused: plan {plan_id} has nothing to apply"
+                           + ("" if plan.get("enabled") else f" ({plan.get('why')})"), plan_id=plan_id, action=action, actor=who)
+            try:
+                kit.cap.take("pr_queue_apply")
+            except ToolError as e:
+                kit.refuse("pr_queue_apply", "prs", ctx, str(e), plan_id=plan_id, action=action, actor=who)
+            targets = [i.get("key") for i in plan.get("items") or [] if i.get("do")]
+            try:
+                # confirm=true is the console's gate for a GitHub write (§ 11.8). Here it stands for the standing
+                # approval, which the engine itself checks before any write (`--standing --actor`).
+                job = c.post("/api/jobs", {"op": "prs-act", "confirm": True,
+                                           "params": {"plan_id": plan_id, "apply": True, "standing": True, "actor": who}})
+            except ConsoleError as e:
+                kit.log.record(tool="pr_queue_apply", scope="prs", plan_id=plan_id, action=action, actor=who, targets=targets,
+                               outcome="error", reason=str(e), **kit.client_label(ctx))
+                raise ToolError(str(e)) from None
+            jid = str(job.get("id") or "")
+            where = kit.log.record(tool="pr_queue_apply", scope="prs", plan_id=plan_id, action=action, actor=who, targets=targets,
+                                   outcome="started", job_id=jid, **kit.client_label(ctx))
+            out: dict[str, Any] = {"plan_id": plan_id, "action": action, "actor": who, "targets": targets, "job": job, "audit": where}
+            end = time.monotonic() + max(0, min(int(wait_s or 0), APPLY_WAIT_MAX_S))
+            while jid and time.monotonic() < end:
                 try:
-                    out["result"] = c.get(f"/api/prs/result/{plan_id}")
-                except ConsoleError:
-                    pass  # a refused apply writes no result: the log tail says why
-                break
-            time.sleep(APPLY_POLL_S)
-        out.setdefault("next", "job_status(job_id) and job_log(job_id) follow it; pr_plans(state='applied') shows the result")
-        return kit.clip(out)
+                    d = c.get(f"/api/jobs/{jid}")
+                except ConsoleError as e:
+                    out["wait_error"] = str(e)
+                    break
+                if d.get("done"):
+                    out.update(job=d.get("job", job), done=True, log_tail=str(d.get("text") or "")[-3000:])
+                    try:
+                        out["result"] = c.get(f"/api/prs/result/{plan_id}")
+                    except ConsoleError:
+                        pass  # a refused apply writes no result: the log tail says why
+                    break
+                time.sleep(APPLY_POLL_S)
+            out.setdefault("next", "job_status(job_id) and job_log(job_id) follow it; pr_plans(state='applied') shows the result")
+            return kit.clip(out)
