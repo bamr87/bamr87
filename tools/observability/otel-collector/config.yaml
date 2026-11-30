@@ -57,7 +57,6 @@ processors:
           # A request to the node's local model (§ 30.3) is not Anthropic's: see filter/local-cost.
           - set(attributes["llm.provider"], "local") where name == "claude_code.llm_request" and attributes["model"] != nil and not IsMatch(attributes["model"], "^claude-")
           - set(attributes["llm.system"], "local") where name == "claude_code.llm_request" and attributes["model"] != nil and not IsMatch(attributes["model"], "^claude-")
-          - set(attributes["cost_usd"], 0.0) where attributes["cost_usd"] != nil and attributes["model"] != nil and not IsMatch(attributes["model"], "^claude-")
           - set(attributes["llm.model_name"], attributes["model"]) where attributes["model"] != nil
           - set(attributes["llm.token_count.completion"], attributes["output_tokens"]) where attributes["output_tokens"] != nil
           - set(attributes["llm.token_count.prompt_details.cache_read"], attributes["cache_read_tokens"]) where attributes["cache_read_tokens"] != nil
@@ -88,6 +87,12 @@ processors:
           - set(attributes["cost_source"], "local") where attributes["model"] != nil and not IsMatch(attributes["model"], "^claude-")
           - set(attributes["cost_usd"], 0.0) where attributes["cost_source"] == "local" and attributes["cost_usd"] != nil
           - set(attributes["cost_usd_micros"], 0) where attributes["cost_source"] == "local" and attributes["cost_usd_micros"] != nil
+    # Not in transform/openinference: that block is the GenAI ↔ OpenInference
+    # mapping (genai-openinference.yml holds it to the map), and this is a cost rule.
+    trace_statements:
+      - context: span
+        statements:
+          - set(attributes["cost_usd"], 0.0) where attributes["cost_usd"] != nil and attributes["model"] != nil and not IsMatch(attributes["model"], "^claude-")
 
 exporters:
   # Cumulative counters, one series per session (contract: temporality,
@@ -130,5 +135,5 @@ service:
       exporters: [otlphttp/logstash]
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, resource/phoenix, transform/openinference, batch]
+      processors: [memory_limiter, resource/phoenix, transform/openinference, transform/local-cost, batch]
       exporters: [otlphttp/phoenix]

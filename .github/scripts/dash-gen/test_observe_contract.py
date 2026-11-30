@@ -650,10 +650,12 @@ def test_a_local_models_cost_never_reaches_the_api_equivalent_totals():
     logs = " ".join(procs["transform/local-cost"]["log_statements"][0]["statements"])
     for field in ('attributes["cost_usd"], 0.0', 'attributes["cost_usd_micros"], 0', 'attributes["cost_source"], "local"'):
         assert field in logs, f"{field} is not set for a local model's events"
-    spans = " ".join(procs["transform/openinference"]["trace_statements"][0]["statements"])
+    assert "transform/local-cost" in pipes["traces"]["processors"], "spans keep the local model's cost"
+    spans = " ".join(procs["transform/local-cost"]["trace_statements"][0]["statements"])
     assert f'set(attributes["cost_usd"], 0.0) where attributes["cost_usd"] != nil and attributes["model"] != nil and {local}' in spans
-    assert f'set(attributes["llm.provider"], "local") where name == "claude_code.llm_request" and attributes["model"] != nil and {local}' in spans
-    for name in ("metrics", "logs"):
+    mapping = " ".join(procs["transform/openinference"]["trace_statements"][0]["statements"])
+    assert f'set(attributes["llm.provider"], "local") where name == "claude_code.llm_request" and attributes["model"] != nil and {local}' in mapping
+    for name in ("metrics", "logs", "traces"):
         order = pipes[name]["processors"]
         assert order[0] == "memory_limiter" and order[-1] == "batch", order
 
