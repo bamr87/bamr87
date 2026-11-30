@@ -10,7 +10,7 @@ import type {
   AppsDoc, AuthDoc, Capabilities, ProjectReadme, ConfigDoc, DockerView, FleetView, Job, LakeLine, LakeRun, Op,
   ProjectDetail, StateDoc, TuiStatus, Dict, GithubStatus, GhRepo, GhRepoDetail, GhAction, GhIssue,
   SiteIndex, SitePage, SitePost, GithubFleet, PullSpecs, WorkBoard, WorkItemDetail, WorkPlan,
-  WorkflowAtlas, WorkflowHealth, Scaffold, DraftLint, RefineDoc, EvidenceDoc, TextFile, AssistDoc, AssistActivity, JobTail, PrQueue, NodesDoc, SprintsDoc, VoicesDoc,
+  WorkflowAtlas, WorkflowHealth, Scaffold, DraftLint, RefineDoc, EvidenceDoc, TextFile, AssistDoc, AssistActivity, JobTail, PrQueue, PrDetail, PrPlans, NodesDoc, SprintsDoc, VoicesDoc,
   GhProjectsDoc, GhProjectItemsDoc, DecisionsDoc, StarsDoc,
 } from './types';
 import type { SwitchesDoc } from './switchTypes';
@@ -144,6 +144,14 @@ export const useTuiStatus = () => useQuery({ queryKey: ['tui-status'], queryFn: 
  * "Read GitHub now" puts one forced read into this same cache entry. */
 export const usePrQueue = () =>
   useQuery({ queryKey: ['prs', 'auto'], queryFn: () => api<PrQueue>('/api/prs?refresh=auto'), staleTime: 60_000, placeholderData: keepPreviousData });
+/** One pull request in full, read live when its drawer opens (never part of the public build). */
+export const usePrDetail = (key: string | null) =>
+  useQuery({ queryKey: ['prs', 'detail', key], queryFn: () => api<PrDetail>(`/api/prs/detail?pr=${encodeURIComponent(key ?? '')}`),
+    enabled: Boolean(key), staleTime: 30_000, retry: false });
+/** The plans waiting for a confirm, what was applied and by whom, and the audit record's tail. */
+export const usePrPlans = (enabled = true) =>
+  useQuery({ queryKey: ['prs', 'plans'], queryFn: () => api<PrPlans>('/api/prs/plans?state=all'), enabled, staleTime: 15_000,
+    placeholderData: keepPreviousData });
 export const useWork = () => useQuery({ queryKey: ['work'], queryFn: () => api<WorkBoard>('/api/work'), staleTime: 30_000 });
 /** The board as a staged plan would leave it; nothing is written. */
 export const useWorkPreview = (plan: WorkPlan | null) =>

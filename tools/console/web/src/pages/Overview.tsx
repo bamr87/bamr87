@@ -458,7 +458,7 @@ function Flow({ s }: { s: StateDoc }) {
   const drafts = tri.draft_prs ?? 0;
   const prSegs: Segment[] = [
     { key: 'ready', label: 'ready for review', value: Math.max(0, prs - drafts), tone: 'info', href: to.prs() },
-    { key: 'draft', label: 'drafts', value: drafts, tone: 'muted', href: to.prs() },
+    { key: 'draft', label: 'drafts', value: drafts, tone: 'muted', href: to.prs({ kind: 'draft' }) },
   ];
   const queued = ['intake', 'implement', 'complete'].map((k) => `${k} ${fmt(pipe[`queued_${k}`], 0)}`).join(' · ');
   return (
