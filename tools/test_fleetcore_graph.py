@@ -470,6 +470,16 @@ class HubGraphTests(unittest.TestCase):
         self.assertTrue(self.g.nodes["tool:console_run"]["attrs"].get("write"))
         self.assertIn(("calls", "route:GET /api/work"), self.g.out("tool:work_board"))
 
+    def test_tools_and_routes_in_a_sibling_module_are_in_the_graph_too(self):
+        """The PR queue's tools and two of its routes live beside server.py and app.py (they outgrew them):
+        the graph reads those files as well, so a moved tool is still joined to its route."""
+        self.assertIn(("calls", "route:GET /api/prs"), self.g.out("tool:pr_queue"))
+        self.assertIn(("calls", "route:GET /api/prs/detail"), self.g.out("tool:pr_detail"))
+        self.assertIn(("calls", "route:GET /api/prs/plans"), self.g.out("tool:pr_plans"))
+        self.assertTrue(self.g.nodes["tool:pr_queue_apply"]["attrs"].get("write"))
+        self.assertFalse(self.g.nodes["tool:pr_queue_plan"]["attrs"].get("write"))
+        self.assertEqual([f["message"] for f in self.findings if f["rule"] == "route-without-tool" and "/api/prs" in f["message"]], [])
+
 
 class CliTests(unittest.TestCase):
     def run_cli(self, *argv):

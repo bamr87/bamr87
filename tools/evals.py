@@ -85,6 +85,10 @@ class CaseResult:
     expected: dict
     actual: dict = field(default_factory=dict)
     detail: str = ""
+    #: wall-clock and metered cost of the case, where the adapter measures them (a Phoenix experiment run's
+    #: duration; cost labelled COST_LABEL, 0 for a local model)
+    secs: float = 0.0
+    usd: float = 0.0
 
 
 @dataclass
@@ -98,6 +102,8 @@ class RoleResult:
     #: things a reader should know that are neither an error nor a case (where a run's files are, …)
     notes: list[str] = field(default_factory=list)
     cases: list[CaseResult] = field(default_factory=list)
+    #: the set's cases by id, as loaded: what a Phoenix experiment records as its dataset (not in to_json)
+    inputs: dict = field(default_factory=dict, repr=False)
 
     @property
     def passed(self) -> int:
@@ -919,12 +925,17 @@ ANALYSIS_VERDICTS = ("yes", "no", "unclear")
 ANALYSIS_MIN_CASES = 10
 
 
-def _analysis_module():
+def _dash_gen_module(name: str):
+    """A dash-gen module (the CI analyst under test, the Phoenix recorder), imported where it is used."""
+    import importlib  # noqa: PLC0415
     path = str(ROOT / ".github" / "scripts" / "dash-gen")
     if path not in sys.path:
         sys.path.insert(0, path)
-    import pr_ai_analysis  # noqa: PLC0415 - the module under test, imported where it is used
-    return pr_ai_analysis
+    return importlib.import_module(name)
+
+
+def _analysis_module():
+    return _dash_gen_module("pr_ai_analysis")
 
 
 def analysis_material(case: dict) -> dict:
@@ -1121,7 +1132,27 @@ def validate_jev_tier1_local(data: dict, cfg: dict) -> list[str]:
     return errs
 
 
-def run_jev_tier1_local(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, **_) -> None:
+def _tier_for(jcfg, model: str | None, allowed: list[str]):
+    """(jev config, tier) a run of this set uses: the local tier, or — with --model naming a hosted model in
+    ai_models.allowed — tier 1's envelope on that model, so the same cases compare local and hosted (a
+    Phoenix experiment each). Returns an error string instead when the model is not allowed."""
+    import dataclasses
+    local = jcfg.tier(LOCAL_TIER)
+    if not model or model == local.model:
+        return jcfg, LOCAL_TIER, ""
+    if model not in allowed:
+        return jcfg, "", f"--model {model!r} is not in ai_models.allowed {allowed}"
+    from tools.jev import classify as jcls
+    tier = dataclasses.replace(jcfg.tier(jcls.TIER1), model=model)
+    return dataclasses.replace(jcfg, tiers={**jcfg.tiers, jcls.TIER1: tier}), jcls.TIER1, ""
+
+
+def run_jev_tier1_local(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, model: str | None = None,
+                        judge: bool = False, **_) -> None:
+    """`judge`: also ask the merge-intent judge (tools/jev/judge.py) about each resolution; its verdict goes
+    into the case's `actual.judge` — reported, and recorded in a Phoenix experiment, never the case's grade."""
+    import time
+
     from tools.jev import classify as jcls
     from tools.jev import conflicts as cf
     from tools.jev.common import load_config
@@ -1133,37 +1164,132 @@ def run_jev_tier1_local(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool
         for case in data["cases"]:
             res.cases.append(CaseResult(case["id"], True, case["expected"], detail="conflicts in tier 1 (dry run)"))
         return
-    jcfg = load_config(cfg)
-    pin = jcfg.pin(LOCAL_TIER)
-    problem = cf.local_pin_problem(pin)
-    if problem:
-        res.errors.append(f"{LOCAL_TIER}: {problem}")
+    hosted = [m for kind, ids in (((cfg.get("ai_models") or {}).get("allowed")) or {}).items()
+              if kind != "local" for m in (ids or [])]
+    jcfg, tier, bad = _tier_for(load_config(cfg), model, hosted)
+    if bad:
+        res.errors.append(bad)
         return
+    if tier == LOCAL_TIER:
+        problem = cf.local_pin_problem(jcfg.pin(LOCAL_TIER))
+        if problem:
+            res.errors.append(f"{LOCAL_TIER}: {problem}")
+            return
     if shutil.which("claude") is None:
         res.errors.append("the `claude` CLI is not installed; use --dry-run for an offline check")
         return
-    res.model = jcfg.tier(LOCAL_TIER).model
+    judge_cfg = _judge_or_error(cfg, res) if judge else None
+    res.model = jcfg.tier(tier).model
     for case in data["cases"]:
-        exp, rel = case["expected"], case["input"]["path"]
+        inp, exp, rel = case["input"], case["expected"], case["input"]["path"]
         repo, conflicted = _local_case_repo(case)
+        started = time.monotonic()
         try:
             ws = cf.Workspace(path=repo, pr=cf.PullRequest(repo=f"eval/{case['id']}", number=0, author="eval",
                                                            base="main", head="feature"),
                               conflicted=conflicted, merge_failed=True)
-            ok, _usd, _model, detail = cf.resolve_with_model(jcfg, ws, jcls.classify(conflicted), LOCAL_TIER)
+            ok, usd, _model, detail = cf.resolve_with_model(jcfg, ws, jcls.classify(conflicted), tier)
+            res.cost_usd += usd
             good, problems = cf.validate(repo, [rel], None) if ok else (False, [detail])
             text = (repo / rel).read_text(encoding="utf-8") if (repo / rel).is_file() else ""
             lost = [s for s in exp.get("contains") or [] if s not in text]
             kept = [s for s in exp.get("absent") or [] if s in text]
             why = problems + [f"missing {s!r}" for s in lost] + [f"still has {s!r}" for s in kept]
-            res.cases.append(CaseResult(case["id"], ok and good and not lost and not kept, exp,
-                                        {"resolved": ok, "validated": good}, "; ".join(why)[:300]))
+            actual = {"resolved": ok, "validated": good}
+            if ws.session:
+                actual["session"] = ws.session
+            if ok:
+                actual["result"] = text[:4000]  # what a reviewer of the Phoenix experiment reads the verdicts against
+            # The judge asks what validate() cannot: only a validated resolution is one to judge. A file that
+            # still has markers is not a resolution, and a rule reading its lines said keeps_both of one.
+            if judge_cfg is not None and good:
+                actual["judge"] = _judgment(judge_cfg, rel, inp, text)
+            res.cases.append(CaseResult(case["id"], ok and good and not lost and not kept, exp, actual,
+                                        "; ".join(why)[:300], secs=round(time.monotonic() - started, 1),
+                                        usd=round(usd, 4)))
         finally:
             shutil.rmtree(repo.parent, ignore_errors=True)
 
 
+# --------------------------------------------------------------------------- #
+# adapter: jev-merge-judge — the merge-intent judge (tools/jev/judge.py), a role
+# of the node's pinned local model (§ 30.3). It stays `shadow` until this set
+# passes; a dry run checks every case offline, a model run spends $0 metered.
+# --------------------------------------------------------------------------- #
+def _judge_or_error(cfg: dict, res: RoleResult):
+    from tools.jev.common import JevError
+    from tools.jev.judge import load_judge
+    try:
+        return load_judge(cfg)
+    except JevError as exc:
+        res.errors.append(f"judge: {exc}")
+        return None
+
+
+def _judgment(judge_cfg, rel: str, inp: dict, text: str) -> dict:
+    from tools.jev.judge import judge_merge
+    v = judge_merge(judge_cfg, rel, inp["base"], inp["ours"], inp["theirs"], text)
+    return {"name": judge_cfg.annotation_name, "label": v.label, "score": v.score, "explanation": v.explanation,
+            "error": v.error, "model": v.model, "decided_by": v.decided_by, "status": judge_cfg.status,
+            "secs": round(v.secs, 1)}
+
+
+def _judge_conflicts() -> dict[str, dict]:
+    """The jev-tier1-local cases' inputs, by id: the conflicts the judge's cases point at."""
+    data = load_set(EVALS_DIR / "jev-tier1-local" / "cases.yml")
+    return {c["id"]: c["input"] for c in data.get("cases") or []}
+
+
+def validate_jev_merge_judge(data: dict, cfg: dict) -> list[str]:
+    from tools.jev.judge import LABELS
+    errs: list[str] = []
+    probe = RoleResult(role="jev-merge-judge", mode="model")
+    if _judge_or_error(cfg, probe) is None:
+        return probe.errors
+    try:
+        conflicts = _judge_conflicts()
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        return [f"evals/jev-tier1-local/cases.yml: {exc}"]
+    for case in data["cases"]:
+        cid, inp, exp = case["id"], case["input"], case["expected"]
+        if inp.get("conflict") not in conflicts:
+            errs.append(f"{cid}: input.conflict {inp.get('conflict')!r} is not a jev-tier1-local case")
+        if not isinstance(inp.get("result"), str) or not inp["result"].strip():
+            errs.append(f"{cid}: input.result must be the resolution to judge")
+        if exp.get("label") not in LABELS[:2]:
+            errs.append(f"{cid}: expected.label must be keeps_both or drops_a_side")
+    labels = {c["expected"].get("label") for c in data["cases"]}
+    if labels != {"keeps_both", "drops_a_side"}:
+        errs.append("the set must hold both verdicts: a judge that always says one passes half by default")
+    return errs
+
+
+def run_jev_merge_judge(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, **_) -> None:
+    from tools.jev.judge import judge_merge
+    errs = validate_jev_merge_judge(data, cfg)
+    if errs:
+        res.errors.extend(errs)
+        return
+    if dry_run:
+        for case in data["cases"]:
+            res.cases.append(CaseResult(case["id"], True, case["expected"], detail="well formed (dry run)"))
+        return
+    judge_cfg = _judge_or_error(cfg, res)
+    conflicts = _judge_conflicts()
+    res.model = judge_cfg.model
+    for case in data["cases"]:
+        src, exp = conflicts[case["input"]["conflict"]], case["expected"]
+        v = judge_merge(judge_cfg, src["path"], src["base"], src["ours"], src["theirs"], case["input"]["result"])
+        if v.error and v.error.startswith("not judged"):
+            res.errors.append(v.error)
+            return
+        res.cases.append(CaseResult(case["id"], v.label == exp["label"], exp,
+                                    {"label": v.label, "decided_by": v.decided_by},
+                                    (v.error or v.explanation)[:300], secs=round(v.secs, 1)))
+
+
 ADAPTERS = {"console-assist": run_console_assist, "jev-classify": run_jev_classify,
-            "jev-tier1-local": run_jev_tier1_local,
+            "jev-merge-judge": run_jev_merge_judge, "jev-tier1-local": run_jev_tier1_local,
             "pr-ai-analysis": run_pr_ai_analysis, "t1-intake": run_t1_intake}
 
 
@@ -1176,9 +1302,10 @@ def roles() -> list[str]:
 
 def run_role(role: str, *, cases_path: Path | None = None, dry_run: bool = False,
              model: str | None = None, cfg: dict | None = None, select=None, env: dict | None = None,
-             out_dir: Path | None = None) -> RoleResult:
+             out_dir: Path | None = None, judge: bool = False) -> RoleResult:
     """`select` (console-assist): which cases a model run takes — "canary", "all" or a list of ids. `env` is
-    the environment its sessions run in (default: this process's); `out_dir` where they leave their files."""
+    the environment its sessions run in (default: this process's); `out_dir` where they leave their files.
+    `judge` (jev-tier1-local): also ask the merge-intent judge about each resolution."""
     cfg = fleet_config() if cfg is None else cfg
     path = cases_path or EVALS_DIR / role / "cases.yml"
     try:
@@ -1197,7 +1324,9 @@ def run_role(role: str, *, cases_path: Path | None = None, dry_run: bool = False
     res.errors.extend(validate_common(data, role))
     if res.errors:
         return res
-    adapter(data, res, cfg=cfg, dry_run=dry_run, model=model, select=select, env=env, out_dir=out_dir)
+    res.inputs = {c["id"]: c for c in data["cases"]}
+    adapter(data, res, cfg=cfg, dry_run=dry_run, model=model, select=select, env=env, out_dir=out_dir,
+            judge=judge)
     return res
 
 
@@ -1208,7 +1337,20 @@ def render_text(res: RoleResult) -> str:
     lines += [f"  ERROR {e}" for e in res.errors]
     lines += [f"  note  {n}" for n in res.notes]
     lines += [f"  FAIL  {c.id}: {c.detail}" for c in res.cases if not c.passed]
+    judged = [c for c in res.cases if isinstance((c.actual or {}).get("judge"), dict)]
+    for c in judged:
+        j = c.actual["judge"]
+        lines.append(f"  judge {c.id}: {j.get('label')} ({j.get('decided_by')}, {j.get('name')})"
+                     + (f" — {j.get('error')}" if j.get("error") else ""))
     return "\n".join(lines)
+
+
+def record_in_phoenix(res: RoleResult) -> str:
+    """Record a finished run as a Phoenix experiment (phoenix_evals.log_experiment); returns where it is."""
+    phoenix_evals = _dash_gen_module("phoenix_evals")
+    ev = phoenix_evals.settings(fleet_config())
+    phx = phoenix_evals.Phoenix(ev["endpoint"])
+    return phoenix_evals.log_experiment(phx, res.role, res.to_json(), res.inputs, ui=ev["ui"])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1228,6 +1370,10 @@ def main(argv: list[str] | None = None) -> int:
     spends.add_argument("--case", action="append", default=[], metavar="ID", help="run one case by id; repeatable")
     spends.add_argument("--out", type=Path, metavar="DIR",
                         help="keep each case's prompt, trace, console log and result here (default: a new temporary directory)")
+    run.add_argument("--judge", action="store_true",
+                     help="jev-tier1-local: also ask the merge-intent judge about each resolution ($0, local model)")
+    run.add_argument("--phoenix", action="store_true",
+                     help="record the run as a Phoenix experiment over the set's cases (docs/OBSERVABILITY.md)")
     args = ap.parse_args(argv)
 
     if args.cmd == "list":
@@ -1243,8 +1389,17 @@ def main(argv: list[str] | None = None) -> int:
     targets = roles() if args.all else [args.role]
     cfg = fleet_config()
     results = [run_role(r, cases_path=args.cases, dry_run=args.dry_run, model=args.model, cfg=cfg,
-                        select=select, out_dir=args.out)
+                        select=select, out_dir=args.out, judge=args.judge)
                for r in targets]
+    if args.phoenix:
+        for r in results:
+            if r.dry_run or r.errors or not r.cases:
+                r.notes.append("phoenix: not recorded (a dry run, an error, or no case ran)")
+                continue
+            try:
+                r.notes.append(f"phoenix: recorded as an experiment — {record_in_phoenix(r)}")
+            except (OSError, RuntimeError, ValueError) as exc:
+                r.notes.append(f"phoenix: not recorded — {exc}")
     if args.json:
         payload = [r.to_json() for r in results]
         print(json.dumps(payload[0] if len(payload) == 1 and not args.all else payload, indent=2))

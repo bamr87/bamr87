@@ -1,21 +1,21 @@
 # PR queue
 
-> Every open pull request of the hub and the registry repos in one queue: its checks with superseded runs set aside, the review gate and its reason, the merge method its repo allows, and who moves it next. Select rows, choose a bulk action, review its plan, and an agent applies exactly that plan once the maintainer confirms.
+> Every open pull request of the hub and the registry repos in one queue, read as decisions: what is asked of the maintainer, what is ready for his merge, and what an agent or a loop moves next. Each row has its checks with superseded runs set aside, the review gate and its reason, and what is left before it merges. A person on the page and an agent through the MCP layer see the same queue, open the same pull request, and plan the same actions; a plan is applied once the maintainer confirms it, or by an agent under standing approval when that is switched on.
 
 On 2026-11-15 a Claude Code session triaged all 160 open pull requests in 39 fleet repos. None was agent-mergeable: the hub's `gate_paths` (`tools/weekly/closeout.py`) held anything that touches `.github/`, `templates/`, `tools/fleetcore/` and similar paths, and repo rules and major or security bumps held the rest. Doing it took about forty subagents and a scratchpad of one-off scripts: a GraphQL fetch, a marker-edit comment poster, a live-recheck merger, a sequential re-runner. The PR queue is that work as a standing console surface, built on the decision index and the close-out's own rules instead of a second implementation.
 
 | | |
 | --- | --- |
-| **Model** | [`tools/fleetcore/prqueue.py`](../tools/fleetcore/prqueue.py) (`pr-queue/v1`, pure: no network, no process, no write) |
-| **Reads, plans, applies** | [`tools/console/pr_queue.py`](../tools/console/pr_queue.py) (`pr-queue-plan/v1`; the cache is `pr-queue-detail/v1`) |
+| **Model** | [`tools/fleetcore/prqueue.py`](../tools/fleetcore/prqueue.py) (`pr-queue/v1`) and [`tools/fleetcore/prdecide.py`](../tools/fleetcore/prdecide.py) (questions, groups, the compact row); both pure: no network, no process, no write |
+| **Reads, plans, applies** | [`tools/console/pr_queue.py`](../tools/console/pr_queue.py) (`pr-queue-plan/v1`; the cache is `pr-queue-detail/v4`) · [`tools/console/pr_detail.py`](../tools/console/pr_detail.py) (one pull request in full, `pr-detail/v1`; the plans, `pr-queue-plans/v1`) |
 | **Config** | `_data/fleet.yml` `pr_queue:`; the gate reuses `weekly.closeout` and `jev.allowed_authors` |
-| **CLI** | `tools/dash prs [queue \| refresh \| plan \| apply \| actions]` |
-| **API** | `GET /api/prs` · `POST /api/prs/plan` · `GET /api/prs/plan/{id}` · `GET /api/prs/result/{id}` · operations `prs`, `prs-refresh`, `prs-act`, `prs-agent` |
-| **MCP** | `pr_queue` (read) · `pr_queue_plan` (a plan; writes nothing to GitHub) |
-| **Page** | the console's **Fleet → PR queue** (`/prs`); never in the public snapshot |
-| **State** | `.fleet/prqueue/` (gitignored, owner-only; `DASH_PRQUEUE_DIR` moves it): `detail.json`, `plans/<id>.json`, `results/<id>.json` |
+| **CLI** | `tools/dash prs [queue \| refresh \| plan \| apply \| actions \| ready \| show \| plans]` |
+| **API** | `GET /api/prs` (`view=compact`, `group`, `offset`) · `GET /api/prs/detail?pr=` · `GET /api/prs/plans` · `POST /api/prs/plan` · `GET /api/prs/plan/{id}` · `GET /api/prs/result/{id}` · operations `prs`, `prs-refresh`, `prs-act`, `prs-agent` |
+| **MCP** | `pr_queue`, `pr_detail`, `pr_plans` (read) · `pr_queue_plan` (a plan or a question; writes nothing to GitHub) · `pr_queue_apply` (the `prs` scope: a reversible action under standing approval) — [`tools/console/mcp_layer/pr_tools.py`](../tools/console/mcp_layer/pr_tools.py) |
+| **Page** | the console's **Fleet → PR queue** (`/prs`): the *Decide*, *All* and *Plans* views, and a drawer for one pull request (`?pr=owner/repo#n`); never in the public snapshot |
+| **State** | `.fleet/prqueue/` (gitignored, owner-only; `DASH_PRQUEUE_DIR` moves it): `detail.json`, `plans/<id>.json`, `results/<id>.json`, `audit.jsonl` (one line per applied op) |
 | **Agent** | `local:pr-queue-agent` in `_data/agents.yml` (§ 29) |
-| **Tests** | `python3 tools/test_fleetcore_prqueue.py` · `python3 tools/console/test_pr_queue.py` · `test_console.py` (ops, routes) · `test_mcp_layer.py` (tools) |
+| **Tests** | `python3 tools/test_fleetcore_prqueue.py` · `python3 tools/test_fleetcore_prdecide.py` · `python3 tools/console/test_pr_queue.py` · `test_console.py` (ops, routes) · `test_mcp_layer.py` (tools) · `src/pages/prQueueView.test.ts` (what the page offers) |
 | **Scenario** | [`verify/scenarios/pr-queue.yml`](../verify/scenarios/pr-queue.yml), evidence in [`test/evidence/pr-queue/`](../test/evidence/pr-queue/) |
 
 ## Run it
@@ -27,11 +27,18 @@ tools/dash prs --kind batch --batch chore/agent-context-kit
 tools/dash prs --flag unlabelled --limit 300      # gated pull requests that carry no needs-amr label
 tools/dash prs --verdict not-ready --who agent    # pull requests with work left that an agent moves
 tools/dash prs ready --pr bamr87/bamr87#873       # one pull request, read live: what is left before it merges
+tools/dash prs show --pr bamr87/bamr87#1029       # the same pull request in full: files, review threads, the AI review, questions
+tools/dash prs --group fix-checks                 # one decision group's rows (the first lines of `prs` name the groups)
+tools/dash prs queue --json --compact --limit 50  # the agent's view: a few hundred characters a row, paged by --offset
+tools/dash prs plans                              # what waits for a confirm, what was applied and by whom
 tools/dash prs refresh                           # read everything again under pr_queue.refresh_budget_s
 tools/dash prs actions                           # the bulk actions, what each writes, what governs it, its switch
 tools/dash prs plan rerun --pr bamr87/zer0-mistakes#625 --pr bamr87/fredgar-ai#140
 tools/dash prs apply --plan-id 1a2b3c4d5e6f7a8b            # dry run: does the preview still match GitHub?
 tools/dash prs apply --plan-id 1a2b3c4d5e6f7a8b --apply    # run it (the console's prs-act asks first)
+tools/dash prs plan ask --pr bamr87/bamr87#1029 --question "Flag or not?" --option "Behind a flag" --option "On for everyone" --suggest A --by claude-code
+tools/dash prs plan decide --pr bamr87/bamr87#1029 --id flag-or-not --choice B     # the maintainer's answer; never an agent's
+tools/dash prs apply --plan-id 1a2b3c4d5e6f7a8b --apply --standing --actor claude-code   # an agent, a reversible action, only while pr_queue.standing is on
 ```
 
 ## What a row says
@@ -44,9 +51,61 @@ The queue starts from the decision index ([DECISION-INDEX.md](DECISION-INDEX.md)
 | `gate` | The review gate (§ 12.3) alone: `closeout.gate_verdict` asked of the pull request as if it were green, mergeable and not a draft, so the answer is the gate labels, ratification, the release heads, `gate_paths` and `repo_gate_paths`, `never_merge`, an untrusted author or a major or unversioned Dependabot bump. A pull request whose files were not all read is gated. |
 | `merge_method` | What the maintainer's merge uses: a merge commit where the repo allows one, else squash, else rebase (zer0-mistakes is squash only). |
 | `agent_merge` | Whether an agent may merge it now under § 12.2: closeout's whole live verdict on the collapsed checks, including merge-commit-only, a public repo and the default branch. Always read again before a merge. |
-| `next` | Who moves it next (`amr`, `agent`, `loop`, `author`), what they do, why, and the bulk action that does it. The first rule that holds wins: an unread pull request, a draft, a conflict (JEV), failing checks (an agent), a held run (Amr approves it), cancelled checks (a re-run), a bot pull request opened with `GITHUB_TOKEN` that never ran CI (Amr pushes with `FLEET_TOKEN` or closes and reopens it), behind its base (update the branch), changes requested, checks still running, gated (Amr reviews and merges), blocked by protection, no check that proves it green, and finally an ungated green pull request an agent may merge under § 12.2. |
+| `next` | Who moves it next (`amr`, `agent`, `loop`, `author`), what they do, why, and the bulk action that does it. The first rule that holds wins: an unread pull request, an open question (the maintainer answers it), a draft (a green one whose title and task list say it is finished is an agent's to mark ready; one that says it is not finished stays with its author), a conflict (JEV), failing checks (an agent), a held run (Amr approves it), cancelled checks (a re-run), a bot pull request opened with `GITHUB_TOKEN` that never ran CI (Amr pushes with `FLEET_TOKEN` or closes and reopens it), behind its base (update the branch), changes requested, checks still running, gated (Amr reviews and merges), blocked by protection, no check that proves it green, and finally an ungated green pull request an agent may merge under § 12.2. |
 | `kinds` | security, dependabot, release, batch (a head branch open in `batch_min_repos` repos or more, never `dependabot/` or `release-please--`), harness (it changes `.claude/`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, an agent workflow or a JEV step spec), ratification, draft. |
 | `triage` | The triage comment's next action, question and commands, shown as a hint for the person. Nothing in it is run, and it never changes the row's own verdict. |
+| `decisions` | The questions asked of the maintainer on it, each with its options and its answer when it has one ([Questions for the maintainer](#questions-for-the-maintainer)). |
+| `group` | The one decision group the row belongs to ([The queue by decision](#the-queue-by-decision)). |
+
+## The queue by decision
+
+A hundred rows are not a hundred decisions. The document's `groups` are the rows by the decision each group takes, in the order a maintainer works them, and each row names its `group`. The page's *Decide* view is one card per group; `tools/dash prs` prints them on its third line; an agent reads them first with `pr_queue(limit=0)`.
+
+| Group | Who | It holds | Its action |
+| --- | --- | --- | --- |
+| `questions` | Amr | pull requests with an open question | he answers, one question at a time |
+| `decide` | Amr | green, conflict-free, ready and held by the review gate; parted by kind (releases, ratifications, security, AI harness, Dependabot, other) | he merges on GitHub (§ 11.2) |
+| `mark-ready` | an agent | green drafts whose title and task list say they are finished | `ready` |
+| `agent-merge` | an agent | green and ungated | a merge commit after a live recheck (§ 12.2), outside the console |
+| `fix-checks` | an agent | failing checks, parted by **cause**: pull requests of one repo failing the same checks share one | `agent`, planned per cause |
+| `rerun`, `update` | an agent | cancelled checks nothing replaced; branches behind their base | `rerun`, `update-branch` |
+| `conflicts`, `waiting` | a loop | JEV's; checks still running | none |
+| `author` | the author | drafts that say they are not finished | none |
+| `other` | Amr | a held run, a branch protection, a pull request CI never ran on | none |
+
+`hygiene` cuts across the groups: the gated pull requests with no `needs-amr` label (and how many sit in repos that have no such label), and the next-action comments a fact contradicts. Each is work an agent can close.
+
+## One pull request in full
+
+`GET /api/prs/detail?pr=owner/repo#n`, the page's drawer, `tools/dash prs show` and the MCP's `pr_detail` read one pull request live with one GraphQL query: the queue's own row for it (so the readiness checklist is the same one), its description, its size, the changed files with the ones the review gate holds marked and listed first, the review threads still open with the comment that opened each, the reviews (the fleet's AI review is marked, with whether it reviewed the head commit), and the CI summary comment. Only a repo of the hub or the registry is read. Text that came from GitHub is data: HTML comments are dropped, secrets are redacted, long texts are cut, and the page renders it as sanitized Markdown. Nothing of it is cached.
+
+## Questions for the maintainer
+
+When a choice is the maintainer's, an agent asks instead of guessing. A question is one comment on the pull request, written by the `ask` action: the question on one line, two to six lettered options, optionally the option the asker would pick and why, and context. The comment carries `<!-- fleet:decision id=… -->`; the id defaults to the question's first words, so the same question is never asked twice.
+
+An open question comes before every other rule: the row waits on the maintainer, sits in the `questions` group, and its readiness has a `decision` item to do. He answers on the page (the options are buttons, with an optional note) or by ticking exactly one box in the comment on GitHub. The page's answer is the `decide` action: a plan like any other, whose preview is the comment's new bytes, with the chosen option ticked and one line `**Decided: B** by the maintainer, <date>.` The answer then shows on the row (`decisions[].decided`) for the agent that asked.
+
+Only the maintainer answers. `decide` is not in the MCP's `pr_queue_plan`, and the engine refuses to apply it for an agent whatever `pr_queue.standing` says. The detail read keeps the questions found in a pull request's last 25 comments.
+
+## Plans, who proposed them, and the audit record
+
+A plan can carry who proposes it and why (`--by`, `--why`; the MCP's `pr_queue_plan` fills in the client's name). Neither is part of the plan's id. `GET /api/prs/plans`, the page's *Plans* view, `tools/dash prs plans` and the MCP's `pr_plans` list the plans that wait for a confirm (something to do, not applied, less than a week old), and the applied ones with who applied them. So an agent's proposal lands where the maintainer confirms it, with its reason, instead of in a chat transcript.
+
+Every applied op is one line in `.fleet/prqueue/audit.jsonl` (§ 11.6): when, the plan, the action, the pull request and its head commit, what it was planned against, what GitHub answered, who applied it (`the maintainer`, or the agent's label) and whether it was under standing approval. The file is owner-only and redacted.
+
+## Standing approval
+
+Standing approval lets an agent apply a **reversible** action without the maintainer's confirm on that plan: `tools/dash prs apply --plan-id X --apply --standing --actor NAME`, or the MCP's `pr_queue_apply` (the `prs` scope of `HARNESS_MCP_SCOPES`). The reversible actions are mark ready, update branch, re-run checks, the `needs-amr` label, the next-action comment and a question. A merge, a close, the agent dispatch (it spends) and an answer to a question are never applied this way.
+
+It is **off**: `_data/fleet.yml` `pr_queue.standing.enabled` is `false`. § 11.8 asks for a confirm on every GitHub write and § 13.9 says a tier change is gated, so turning it on needs a ratified amendment and then a gated change to that file. Under § 26 and § 28.5 the amendment is direction-setting work a Grok bot or the maintainer writes. The mechanics are in place and tested either way:
+
+- The engine checks the switch and the action's place in `pr_queue.standing.actions` before anything else, and refuses with the reason.
+- It still plans again from live GitHub and refuses a plan whose pull requests moved.
+- At most `pr_queue.standing.per_hour` ops an hour (200, § 11.5), counted from the audit record; the maintainer's own applies do not count against it.
+- `DASH_CONSOLE_GITHUB_WRITES=off` refuses it like every other apply.
+- Each op is audited with the actor's label, and the page's *Plans* view shows it with a `standing` mark.
+
+One question the amendment has to settle: § 19.5 says automation never comments under the maintainer's personal token, and the console's GitHub identity is his today. Listing `comment` and `ask` in `pr_queue.standing.actions` therefore waits on the fleet bot identity ([bamr87/bamr87#565](https://github.com/bamr87/bamr87/issues/565)) or on the amendment saying otherwise.
 
 ## Merge readiness
 
@@ -97,6 +156,8 @@ Every action is a plan first. `POST /api/prs/plan` (or `tools/dash prs plan`) re
 | Re-run checks | `gh run rerun` for the latest cancelled or failed run of each workflow on the head, `--failed` for a failure; within a pull request one at a time, each waited for up to `rerun_wait_s`, because re-runs in one cancel-in-progress group cancel each other | nothing red; a run held for approval is named, not re-run | the console's GitHub page (re-run) · § 11.8 |
 | Next-action comment | one comment under `<!-- fleet:pr-triage -->`, edited in place when it exists, with the § 19.4 signature; an optional note | the comment already says it; comments unreadable | § 11.8 · § 19.2 |
 | Add `needs-amr` | the label | already labelled; the repo has no such label (creating one is a repo change the queue does not make) | § 11.1 · § 12.4 |
+| Ask | one comment per question, under `<!-- fleet:decision id=… -->` | the question is already asked there; comments unreadable | § 11.8 · § 19.2 · § 19.4 |
+| Decide | the question's comment, edited in place with the answer | no such question; the same answer already given; an option that is not there | § 11.8; the maintainer's own, never an agent's |
 | Agent | one capped local Claude Code session per pull request (below) | private repos; no failing check (fix CI) or no change requested (address review); past `agent.max_prs` | § 10.9 · § 29 · § 12.7's gate on a model's change |
 | Close | `gh pr close` with the reason given | — | **off** (`pr_queue.close.enabled`): § 11.1 lists no pull-request close |
 | Merge | `gh pr merge --<method> --match-head-commit <sha>`, never `--admin` or `--auto`; gitorio's Dependabot pull requests get `dep:merge-approved` instead (ADR-039) | `weekly.closeout.never_merge` (lifehacker.dev), a draft, not mergeable, not green after the collapse | **off** (`pr_queue.merge.enabled`): § 11.2 and § 12.2, below |
@@ -107,7 +168,7 @@ Every action is a plan first. `POST /api/prs/plan` (or `tools/dash prs plan`) re
 
 ## Governance: merge and close
 
-§ 11.2 says the console's write-back never merges, and § 11.1's allowlist names no pull-request close. § 12.2 lets an agent merge only a pull request that is mergeable under § 12.1, ungated, with a merge commit. A merge the maintainer selects and confirms in the console is arguably his own merge, executed by Claude Code, but the constitution has to say so: until it does, the code for both is in place and each is refused at apply while its `pr_queue` switch is false. A plan for either still shows what it would do. Under § 26 and § 28.5 the amendment is direction-setting work that a Grok bot or Amr writes, so this change filed it as a Fleet issue, [bamr87/bamr87#863](https://github.com/bamr87/bamr87/issues/863), rather than drafting it (roadmap `FF-NEW:pr-queue-maintainer-merge`). Turning the switches on is a gated change to `_data/fleet.yml` after that amendment is ratified.
+§ 11.2 says the console's write-back never merges, and § 11.1's allowlist names no pull-request close. § 12.2 lets an agent merge only a pull request that is mergeable under § 12.1, ungated, with a merge commit. The question whether a merge the maintainer selects and confirms in the console is his own went to him as [bamr87/bamr87#863](https://github.com/bamr87/bamr87/issues/863) and amendment 0035, and [amendment 0040](amendments/0040-pr-queue-actions-stay-disabled.md) settled it on 2026-11-30: both actions stay disabled, a confirm in the queue does not lift that, and enabling either needs a new ratified amendment. The code for both stays in place and each is refused at apply while its `pr_queue` switch is false; a plan for either still shows what it would do. So the page sends the maintainer to GitHub for a merge, and the `decide` group has no bulk button.
 
 The comment action raises a smaller question the same amendment should settle: § 19.5 says automation never comments under Amr's personal token. A comment the maintainer confirms in the console goes out under the console's identity, which today is his.
 
@@ -129,3 +190,20 @@ The comment action raises a smaller question the same amendment should settle: �
 **Decision: build on the hub's own parts.** The queue is the decision index plus one detail read; the gate is `closeout.gate_verdict`, unchanged; the plan-and-apply shape is § 11's; the actions run as console jobs behind the existing confirm and remote lock. Nothing external gets write access, and nothing merges unattended.
 
 `checks_green` in `tools/weekly/closeout.py` is not changed here: a parallel change to it was in flight. The queue sets superseded runs aside itself, by the same rule (a superseded cancel or pass drops out, an earlier failure stays), and hands closeout's verdict the result. When that change lands, the queue's collapse can defer to `tools/check_rollup.py`.
+
+### The decision inbox (2026-11-30)
+
+**Needs.** The maintainer asked for the console to be where every fleet pull request is reviewed, triaged and decided, by him or by any agent, with a question answered where it is asked. Measured on 2026-11-29: 101 open pull requests; 58 waited on him, of which 23 were green drafts to mark ready and 32 were green, conflict-free and ready; 14 were agent-mergeable with nothing merging them; 19 failed checks from about ten causes. The page rendered none of the readiness, flags or task counts the model computes, had no view of one pull request and kept three rows in view; the MCP's `pr_queue` answer for the whole queue was about 625,000 characters; a plan an agent made had nowhere to wait for the confirm.
+
+**Prior art.**
+
+| Option | Fit |
+| --- | --- |
+| GitHub's pull-request dashboard and notification inbox | Lists by the viewer's role (created, assigned, review requested). It has no review gate, no agent or loop as an actor and no question with options, and one account authors most of the fleet's pull requests, so GitHub never notifies him of them (#565). |
+| Hosted review inboxes that section pull requests by what the viewer must do (Graphite's inbox is the known one) | The same idea as the groups here. A third-party app with write access to every repo, and it knows nothing of § 12.3 or of which agent moves a row. |
+| A poll or an approval button in a chat tool | The interaction a question copies: options as buttons. The answer lives outside GitHub, so the pull request does not carry it. |
+| GitHub's task lists and review states | A box in a comment can be ticked by anyone who can edit it, which is why a ticked box counts as the maintainer's answer here; a review's approve or request-changes has two fixed options and no question. |
+| The hub's own readiness model (ADR 0012), decision index and Work board | Readiness already says what is left and who moves it; the decision index reads every pull request cheaply; the Work board has the plan-then-apply shape and a detail drawer. None grouped rows by decision, showed one pull request, or carried a question. |
+
+**Decision: build on the hub's own parts, again.** The groups are a pure function over the rows the queue already builds; a question is a comment on the pull request, so GitHub stays the record and nothing new is stored; the detail view is one more GraphQL read through the same token; the agent's tools are the page's routes in a smaller shape. Standing approval reuses the plan, the re-plan and the job, and adds only who applies it and an audit line.
+

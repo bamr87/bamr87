@@ -54,6 +54,7 @@ import threading
 import time
 from collections import deque
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Literal, NoReturn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # tools/console, for mcp_layer
@@ -62,6 +63,7 @@ from mcp.server.mcpserver import Context, MCPServer  # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 from mcp.types import ToolAnnotations  # noqa: E402
 
+from mcp_layer import pr_tools  # noqa: E402
 from mcp_layer.client import ROOT, Console, ConsoleError, dotenv_value  # noqa: E402
 
 VERSION = "0.3.0"
@@ -71,8 +73,9 @@ INSTRUCTIONS = (
     "traces_query), jobs_list/job_status/job_log, spend_vs_budget, lake_runs, workflow_lines, "
     "code_search, deep_dive. Past local sessions by keyword: lake_recall. What waits on the maintainer across "
     "every repo is ONE call: decision_queue (never a sweep of each repo); every open pull request with who moves "
-    "it next is ONE call: pr_queue, and pr_queue_plan previews a bulk action the user then confirms on the "
-    "console. Every loop's kill switch, live against the map, is ONE call: switches_list; switch_preview shows "
+    "it next is ONE call: pr_queue (start with limit=0 for its groups, then one group's rows), pr_detail reads one in "
+    "full, and pr_queue_plan proposes a bulk action or ASKS the maintainer a question (a choice that is theirs is "
+    "asked, never guessed); the plan waits on the console, and pr_plans lists what waits. Every loop's kill switch, live against the map, is ONE call: switches_list; switch_preview shows "
     "what a flip would write (it writes nothing) and the user applies it on the console's Switches page. "
     "GitHub Projects (v2) of every owner is ONE call "
     "too: gh_projects, then gh_project_items(project_id) for one board's items (read-only). To reprioritize open "
@@ -130,12 +133,11 @@ BOARD_FILTERS = ("lane", "repo", "kind", "stage", "priority")
 # timeout that says nothing.
 DECISION_BUDGET_MAX_S = 15.0
 DECISION_LIMIT_MAX = 200
-# The PR queue's rows trimmed for a client: what identifies a pull request and what decides its next move
-# (each row's per-check list and timestamps stay on the console's page).
-PRQ_LIMIT_MAX = 200
-PRQ_ROW_FIELDS = ("key", "title", "url", "author", "draft", "private", "labels", "kinds", "batch", "head", "head_sha",
-                  "mergeable", "merge_state", "review", "gate", "merge_method", "agent_merge", "next", "idle_days",
-                  "flags", "label", "comment", "tasks", "readiness")
+PRQ_LIMIT_MAX = pr_tools.PRQ_LIMIT_MAX  # the PR queue's tools are mcp_layer/pr_tools.py
+
+
+def _raise(exc: Exception) -> NoReturn:
+    raise exc
 
 
 def decision_local(**query: Any) -> dict:
@@ -343,9 +345,12 @@ def clip(obj: Any, limit: int | None = None) -> Any:
 #          ask mode, never inside a modal dialog. Stdio only. A click can only
 #          do what that person could do on that page, and the console's own
 #          confirm (always a modal) stays theirs.
-# HARNESS_MCP_ALLOW_WRITES=1 implies every scope. No scope writes to GitHub
-# by itself, so none is a § 11 write-back path.
-SCOPES = ("jobs", "work", "page")
+#   prs    pr_queue_apply — a REVERSIBLE PR-queue action applied under standing
+#          approval (pr_tools.py): the one scope that writes to GitHub, and only
+#          while _data/fleet.yml pr_queue.standing.enabled is true (the engine
+#          checks it again and refuses a merge, a close, a spend or an answer).
+# HARNESS_MCP_ALLOW_WRITES=1 implies every scope. No other scope writes to GitHub.
+SCOPES = ("jobs", "work", "page", "prs")
 
 # op -> the params a client may pass and the wall clock the layer allows it.
 DISPATCH_OPS: dict[str, dict] = {
@@ -816,7 +821,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
     @mcp.tool(annotations=READ)
     def console_overview() -> Any:
         """Console health, git head, signal freshness, KPIs and which MCP write tools are enabled
-        (mcp_writes_enabled: the broad switch; mcp_scopes: the narrow jobs/work/page grants)."""
+        (mcp_writes_enabled: the broad switch; mcp_scopes: the narrow jobs/work/page/prs grants)."""
         def run():
             s = state()
             h = s.get("health", {})
@@ -1337,49 +1342,12 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
                 doc = {**doc, "items": [compact_gh_item(i) for i in doc.get("items") or []], "summary": True}
             return doc
         return call(run)
-    # ------------------------------------------------------------ the PR queue
-    @mcp.tool(annotations=READ)
-    def pr_queue(who: Literal["", "amr", "agent", "loop", "author"] = "", kind: str = "", repo: str = "",
-                 gate: Literal["", "gated", "ungated"] = "", batch: str = "", limit: int = 50,
-                 refresh: Literal["auto", "never", "force"] = "auto",
-                 flag: Literal["", "unlabelled", "stale-comment", "no-comment", "open-tasks", "tasks-contradict"] = "",
-                 verdict: Literal["", "ready", "waiting", "not-ready"] = "") -> Any:
-        """Every open pull request of the hub and the registry repos in ONE call (docs/PR-QUEUE.md): its checks
-        collapsed per check (a cancelled run followed by a success is green — `false_red` marks the ones GitHub
-        still shows red), the review gate (§ 12.3, with its reason), the merge method the repo allows, who moves
-        it next (amr · agent · loop · author) and the bulk action that does it, the fan-out batches by head
-        branch, and the 2026-11-15 triage comment's next action as a hint. Each row's `flags` say where the
-        page disagrees with that reading: `unlabelled` (gated, but no needs-amr label, so the label does not
-        tell an agent to leave it), `stale-comment` / `no-comment` (the next-action comment), `open-tasks` and
-        `tasks-contradict` (the description's task list; `tasks` has done/total); `counts.flags` totals them.
-        Filter by who, kind (security, dependabot, release, batch, harness, ratification, draft), repo, gate,
-        batch (a head branch), flag or verdict. `readiness` on each row is what is left before it merges
-        (ADR 0012): a verdict (`ready`, `waiting`, `not-ready`), who merges it, and the items with their state
-        (`todo` names who moves it and the bulk action that does). Read
-        `status` and `warnings` before relying on it. Read-only: to act, plan with pr_queue_plan and let the
-        user confirm the plan on the console (the prs-act / prs-agent operations)."""
-        def run():
-            q = {"who": who, "kind": kind, "repo": repo, "gate": gate, "batch": batch, "refresh": refresh,
-                 "flag": flag, "verdict": verdict, "limit": max(0, min(int(limit), PRQ_LIMIT_MAX))}
-            doc = c.get("/api/prs", **q)
-            doc["rows"] = [{k: r.get(k) for k in PRQ_ROW_FIELDS if r.get(k) not in (None, [], {})}
-                           | {"checks": {k: (r.get("checks") or {}).get(k) for k in ("state", "false_red", "failing", "cancelled")},
-                              "triage": ((r.get("triage") or {}).get("next_action"))} for r in doc.get("rows") or []]
-            return doc
-        return call(run)
-
-    @mcp.tool(annotations=READ)
-    def pr_queue_plan(action: Literal["ready", "update-branch", "rerun", "comment", "needs-amr", "agent", "close", "merge"],
-                      prs: list[str], note: str = "", reason: str = "", task: str = "") -> Any:
-        """Plan one bulk action over pull requests (owner/repo#number, at most 50) from LIVE GitHub: each one's
-        exact op — the argv, the comment's bytes, the run ids — or why it is skipped, with a deterministic
-        plan_id. It writes nothing to GitHub (only the plan file on the console's machine). Show the user the
-        plan; only the user applies it, on the console (the `prs-act` operation, or `prs-agent` for `agent`,
-        with plan_id and apply=true behind its confirm). merge and close are refused at apply while their
-        pr_queue switch is off. `note` (comment), `reason` (close, required) and `task` (agent: fix-ci or
-        address-review) are the action's parameters."""
-        params = {k: v for k, v in (("note", note), ("reason", reason), ("task", task)) if v}
-        return call(lambda: c.post("/api/prs/plan", {"action": action, "prs": list(prs)[:50], "params": params}))
+    # ------------------------------------------------------------ the PR queue (pr_tools.py)
+    pr_tools.register(mcp, c, call, SimpleNamespace(
+        READ=READ, SCOPED=SCOPED, granted=granted, log=log, client_label=client_label, clip=clip,
+        cap=RateCap(pr_tools.APPLY_PER_HOUR),
+        refuse=lambda tool, scope, ctx, why, **rec: (log.record(tool=tool, scope=scope, outcome="refused", reason=why,
+                                                                **client_label(ctx), **rec), _raise(ToolError(why)))))
 
     # ------------------------------------------------------- loop switches
     @mcp.tool(annotations=READ)

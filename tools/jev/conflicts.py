@@ -211,6 +211,8 @@ class Workspace:
     pr: PullRequest
     conflicted: list[cls.ConflictFile] = field(default_factory=list)
     merge_failed: bool = False
+    #: the Claude session id of the last model run here (its Phoenix `session.id`), "" before one
+    session: str = ""
 
     def cleanup(self) -> None:
         shutil.rmtree(self.path, ignore_errors=True)
@@ -606,10 +608,14 @@ def resolve_with_model(cfg: JevConfig, ws: Workspace, triage: cls.Triage, tier: 
     argv = claude_argv(policy.model, _prompt(ws, triage), policy.max_usd, policy.max_turns)
     res = runner(argv, cwd=ws.path, timeout=1800, **kw)
     usd, detail, denied = 0.0, "", ""
+    ws.session = ""
     try:
         payload = json.loads(res.out or "{}")
         if not isinstance(payload, dict):
             raise TypeError("the CLI payload is not an object")
+        # The CLI's session id is the `session.id` its OTel spans carry in Phoenix: the ledger row
+        # keeps it, and `dash observe evaluate` joins the row's outcome onto that session.
+        ws.session = str(payload.get("session_id") or "")
         usd = float(payload.get("total_cost_usd") or 0.0)
         detail = str(payload.get("subtype") or payload.get("result") or "")[:200]
         if not res.ok or payload.get("is_error"):
@@ -782,6 +788,7 @@ def shadow_attempt(cfg: JevConfig, ws: Workspace, pr: PullRequest, triage: cls.T
     problem = local_pin_problem(pin, fetch)
     if problem:
         return f"{shadow}: not run — {problem}"
+    prior = ws.session
     done, _usd, model, detail = resolve_with_model(cfg, ws, triage, shadow, runner=runner)
     good, problems = False, []
     if done:
@@ -792,8 +799,10 @@ def shadow_attempt(cfg: JevConfig, ws: Workspace, pr: PullRequest, triage: cls.T
     why = detail if not done else ("validated" if good else "validation failed — " + "; ".join(problems))
     led.append(Resolution(repo=pr.repo, pr=pr.number, tier=shadow, outcome=outcome, model=model,
                           cost_usd=0.0, cost_source="local", files=triage.file_count,
-                          lines=triage.line_count, reason=f"shadow of {target}: {why}"[:400]))
+                          lines=triage.line_count, reason=f"shadow of {target}: {why}"[:400],
+                          session=ws.session))
     _reset_trial_merge(ws, pr, clean=True)
+    ws.session = prior  # the shadow's session is its row's; a later escalation must not inherit it
     return f"{shadow}: {outcome} ({why[:120]})"
 
 
@@ -1213,7 +1222,7 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
                                   model=model, cost_usd=round(spent, 4),
                                   cost_source="reported" if spent else "no-spend",
                                   files=triage.file_count, lines=triage.line_count,
-                                  reason="; ".join(notes)[:400])
+                                  reason="; ".join(notes)[:400], session=ws.session)
             message = (f"merge: resolve conflicts with {pr.base} ({tier})\n\n"
                        f"Resolved by JEV ({tier}) and validated by the repository's own checks.\n"
                        f"{triage.reason}\n")
@@ -1230,7 +1239,7 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
                              cost_usd=round(spent, 4),
                              cost_source="reported" if spent else "no-spend",
                              files=triage.file_count, lines=triage.line_count,
-                             reason="; ".join(notes)[:400])
+                             reason="; ".join(notes)[:400], session=ws.session if tier != cls.TIER0 else "")
             led.append(res)
             return res
 
@@ -1241,7 +1250,8 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
         res = Resolution(repo=pr.repo, pr=pr.number, tier=cls.TIER3, outcome="escalated",
                          model=model, cost_usd=round(spent, 4),
                          cost_source="reported" if spent else "no-spend",
-                         files=triage.file_count, lines=triage.line_count, reason=triage.reason)
+                         files=triage.file_count, lines=triage.line_count, reason=triage.reason,
+                         session=ws.session)
         if not dry_run:
             led.append(res)
         return res

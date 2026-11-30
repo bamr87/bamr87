@@ -1,0 +1,17 @@
+id: HUB-NEW
+slug: phoenix-evaluators
+title: "Evaluators in Phoenix: span, session and JEV-outcome annotations, eval runs as experiments, and a local-model merge-intent judge"
+description: "The trace plane's Phoenix now carries judgments, not only spans. `tools/dash observe evaluate` (and the console's observe-evaluate op) runs code evaluators over the live Claude Code spans and writes them back as upserted annotations: tool_outcome, llm_call, context_pressure against the model's own window (a local pin's 32k, a hosted model's 1M), cache_reuse, and a per-session session_health that reads autocompact thrash as failing. JEV records each model attempt's Claude session id in its ledger, and the evaluate run joins the row's outcome onto that session as jev_outcome, the run-to-outcome join ADR 0009 found missing. `tools/evals.py run <role> --phoenix` records an eval run as a Phoenix experiment over the set's cases, so the local and hosted runs of jev-tier1-local compare side by side. The merge-intent judge (tools/jev/judge.py) asks the question JEV's validate() cannot: did a resolution keep both sides' changes? It computes the line evidence, settles the certain keep by rule and asks the node's pinned local model the rest; its eval set evals/jev-merge-judge (18 cases) gates it, and until a gated PR makes it active its verdicts are recorded as merge_intent.shadow. All local and $0."
+implemented: true
+status: partial
+surface: infra
+link: .github/scripts/dash-gen/phoenix_evals.py
+docs: docs/OBSERVABILITY.md
+tags: [ observability, phoenix, evals, jev, local-llm ]
+date: 2026-11-30
+tests:
+  - .github/scripts/dash-gen/test_phoenix_evals.py
+  - tools/test_jev_judge.py
+  - tools/test_evals.py
+  - tools/test_jev_conflicts.py
+prd: ["FR131"]

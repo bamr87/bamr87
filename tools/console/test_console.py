@@ -121,6 +121,18 @@ def test_pr_queue_ops_apply_a_plan_by_id_and_ask_first():
         except ValueError:
             continue
         raise AssertionError(f"accepted {bad}")
+    # Standing approval: the flag and who is acting reach the engine, which decides; a standing apply
+    # with no actor, or an actor that is not a label, never becomes an argv.
+    argv, remote = core.build_argv("prs-act", {"plan_id": "0123456789abcdef", "apply": True, "standing": True, "actor": "claude-code"})
+    assert argv[-4:] == ["--apply", "--standing", "--actor", "claude-code"] and remote is True
+    assert core.build_argv("prs-act", {"plan_id": "0123456789abcdef", "apply": True, "actor": "amr"})[0][-3:] == ["--apply", "--actor", "amr"]
+    for bad in ({"standing": True}, {"standing": True, "actor": "two words"}, {"actor": "--apply"}, {"actor": "x" * 65}):
+        try:
+            core.build_argv("prs-act", {"plan_id": "0123456789abcdef", "apply": True, **bad})
+        except ValueError:
+            continue
+        raise AssertionError(f"accepted {bad}")
+    assert {"standing", "actor"} <= set(core.OPS["prs-act"]["params"])
     assert core.build_argv("prs", {"who": "amr"})[0][-2:] == ["--who", "amr"]
     try:
         core.build_argv("prs", {"who": "everyone"})
@@ -462,6 +474,26 @@ def test_pr_queue_routes_read_plan_and_never_apply():
         assert client.get("/api/prs/plan/0123456789abcdef").status_code == 404
         assert client.get("/api/prs/plan/../../etc").status_code in (400, 404)
         assert client.get("/api/prs/result/zz").status_code == 400
+        # The agent's view, the groups and standing approval, which is off until an amendment says otherwise.
+        compact = client.get("/api/prs", params={"refresh": "never", "view": "compact", "group": "decide", "offset": 5}).json()
+        assert (compact["view"], compact["offset"], compact["groups"], compact["hygiene"]) == ("compact", 5, [], []), compact
+        assert compact["standing"]["enabled"] is False and compact["switches"]["standing"] is False
+        acts = {a["id"]: a for a in doc["actions"]}
+        assert acts["ask"]["reversible"] and not acts["decide"]["reversible"] and not any(a["standing"] for a in doc["actions"])
+        assert client.get("/api/prs", params={"refresh": "never", "group": "everything"}).status_code == 400
+        assert client.get("/api/prs", params={"refresh": "never", "view": "huge"}).status_code == 422
+        # One pull request in full: only a fleet repo, by a well-formed reference, and refused before any read.
+        assert client.get("/api/prs/detail", params={"pr": "stranger/elsewhere#1"}).status_code == 400
+        assert client.get("/api/prs/detail", params={"pr": "not a ref"}).status_code == 400
+        assert client.get("/api/prs/detail").status_code == 422
+        # The plans: nothing waits, nothing was applied, and the state is one of three.
+        plans = client.get("/api/prs/plans").json()
+        assert (plans["schema"], plans["plans"], plans["counts"]) == ("pr-queue-plans/v1", [], {"pending": 0, "applied": 0, "stale": 0}), plans
+        assert plans["standing"]["enabled"] is False and plans["audit"] == []
+        assert client.get("/api/prs/plans", params={"state": "everything"}).status_code == 422
+        # A question needs its options, and who proposes a plan is a short label.
+        assert client.post("/api/prs/plan", json={"action": "ask", "prs": ["o/a#1"], "params": {"question": "Flag?"}}).status_code == 400
+        assert client.post("/api/prs/plan", json={"action": "ready", "prs": ["o/a#1"], "by": "x" * 65}).status_code == 422
     routes = {getattr(r, "path", "") for r in console_app.app.routes}
     assert not any(p.startswith("/api/prs") and ("apply" in p or "merge" in p) for p in routes), routes
 
