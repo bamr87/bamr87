@@ -3733,3 +3733,51 @@ features:
     - tools/test_evals.py
     prd:
     - FR131
+  - id: HUB-144
+    title: 'PR queue as decisions: groups, one pull request in full, questions answered in the console,
+      and the same tools for agents'
+    description: 'The console''s /prs page, /api/prs, tools/dash prs and the MCP layer read the open pull
+      requests as decisions. The queue is grouped by the decision each group takes (questions for the maintainer,
+      ready for his merge by kind, green drafts to mark ready, what an agent may merge, failing checks by
+      cause, conflicts), each group with the one button that plans its action. One pull request opens in
+      full, read live: who moves it next, the readiness checklist, failing checks, the AI review and open
+      threads, the files with the gated ones first. A question for the maintainer is one marked comment
+      with lettered options (the ask action); he answers it on the page or by ticking a box on GitHub (the
+      decide action), and an agent never answers. A plan carries who proposed it and why, waits in the Plans
+      view for the confirm, and every applied op is one audit line. Agents get the same reads and proposals
+      through pr_queue (groups first, compact rows that always fit), pr_detail, pr_plans and pr_queue_plan.
+      Standing approval (an agent applying a reversible action without a confirm per plan, through the prs
+      MCP scope or prs apply --standing) is built, capped and audited, and stays off behind pr_queue.standing.enabled
+      until an amendment turns it on; a merge, a close, the agent dispatch and an answer are never part
+      of it.'
+    implemented: true
+    status: partial
+    surface: ui
+    link: tools/console/web/src/pages/PrQueue.tsx
+    docs: docs/PR-QUEUE.md
+    tags:
+    - console
+    - pull-requests
+    - decisions
+    - mcp
+    - fleetcore
+    - governance
+    date: 2026-11-30
+    tests:
+    - tools/test_fleetcore_prdecide.py
+    - tools/test_fleetcore_prqueue.py
+    - tools/console/test_pr_queue.py
+    - tools/console/test_mcp_layer.py
+    - tools/console/test_console.py
+    - tools/console/web/src/pages/prQueueView.test.ts
+    scenarios:
+    - verify/scenarios/pr-queue.yml
+    evidence:
+    - test/evidence/pr-queue
+    prd:
+    - FR134
+    - FR135
+    - FR156
+    - FR157
+    - FR158
+    - NFR34
