@@ -72,7 +72,7 @@ Each phase is its own pull request and becomes a sub-issue of the tracking epic 
 | Phase | Delivers | Needs |
 | --- | --- | --- |
 | S0, this pull request | This record and the plan | — |
-| S1, schema core | `fleetcore/settings/` with models for the eleven console-editable sections plus `hub`, `toolchain` and `variables`; the one loader; the generated schema and its drift check; `dash config validate`, `schema` and `explain`; `CONFIG_SECTIONS` derived from the models with `/api/config` unchanged; the parser ledger | — |
+| S1, schema core | `fleetcore/settings/` with models for the eleven console-editable sections (`toolchain` and `variables` among them) plus `hub`; the one loader; the generated schema and its drift check; `dash config validate`, `schema` and `explain`; `CONFIG_SECTIONS` derived from the models with `/api/config` unchanged; the parser ledger | — |
 | S2, runtime | `RuntimeSettings` read by the console, Django, MCP, TUI and JEV; the six `.env` parsers removed; runtime settings shown read-only | S1 |
 | S3, preferences | `web/src/settings/` registry, hook and `ThemeProvider`; the Preferences page; key migration | — (can run beside S1) |
 | S4, configuration | `/api/settings` (index, schema, values, provenance) with preview and the `settings-apply` op; the Configuration page fed from it, with preview, confirm, errors on their fields, search and provenance; the generated palette group; `/api/contract` removed | S1, S3 |
