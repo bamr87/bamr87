@@ -2165,6 +2165,35 @@ observability:
     engine: phoenix
     endpoint: http://127.0.0.1:6006
     doc: docs/HARNESS-OPS.md
+    # Evaluators: code and LLM judgments written back onto Phoenix's spans,
+    # sessions and experiments (.github/scripts/dash-gen/phoenix_evals.py,
+    # docs/OBSERVABILITY.md "Evaluators in Phoenix"). `tools/dash observe
+    # evaluate` runs the trace evaluators and the JEV outcome join over the
+    # window; `tools/evals.py run <role> --phoenix` records an eval run as an
+    # experiment. Everything here is local and $0: no GitHub write, no hosted model.
+    evaluators:
+      project: claude-code-otel          # the live spans the trace evaluators annotate
+      window_hours: 24                   # the default look-back of one evaluate run
+      max_spans: 5000                    # the read cap of one run
+      identifier: fleet-evaluators       # the annotation upsert key: a re-run replaces, never duplicates
+      # A hosted model's window, for context_pressure: every model in
+      # ai_models.allowed (Opus, Sonnet and Haiku 5.5) has a 1M-token context
+      # window. A local model's pin (ai_models.local.<model>.context) is its own.
+      context_window: 1000000
+      context_pressure: { high: 0.6, overflow: 0.9 }
+      # Compactions in one session that read as autocompact thrash: the local
+      # tier's real-PR failure on 2026-11-30 (docs/JEV.md "The local tier").
+      thrash_compactions: 3
+      # The merge-intent judge (tools/jev/judge.py): did a conflict resolution
+      # keep both sides' changes? A role of the pinned local model, so it is
+      # `shadow` — recorded as merge_intent.shadow, never a grade — until its
+      # eval set passes; the move to `active` is a gated PR (§ 13.4, § 30.3).
+      judge:
+        role: jev-merge-judge
+        model: qwen3-8b-cc
+        status: shadow
+        max_chars: 6000                  # per version and per diff, so all seven fit the pin's 32k context
+        timeout_s: 300
 
   # ---- Activity: the fleet activity replay store (HUB-072) ------------------ #
   # Not a fourth plane: an ordered ledger of EVENTS and pointers (trace_id,
@@ -4602,4 +4631,6 @@ ai_models:
       endpoint: http://127.0.0.1:11434   # the node's loopback Ollama (§ 30.1)
       context: 32768
       output: 8192
-      evals: [jev-tier1-local]
+      # Each role this model may take, by the eval set it must pass (§ 30.3):
+      # JEV's local tier, and the merge-intent judge of the Phoenix evaluators.
+      evals: [jev-tier1-local, jev-merge-judge]

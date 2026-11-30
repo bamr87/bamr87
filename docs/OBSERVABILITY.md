@@ -163,6 +163,34 @@ Worked example: $92.91 API-equivalent in 24 h against a $6.45 subscription share
 
 **The two capture paths reconcile.** Validated 2026-10-17 with sessions configured only by `~/.claude/settings.json` (no `OTEL_*` in the environment): Prometheus, the Elasticsearch event sum and Claude Code's own `total_cost_usd` agree to the last digit; Phoenix's LLM token counts equal Prometheus' token counter; each session's events carry the `trace.id` of its trace in Phoenix. The lake's transcript-derived totals equal OTel's `query_source="main"` exactly and are short by the **`auxiliary`** requests (session titles and summaries, ~900 tokens, ~1.5% of a short session's cost), which Claude Code meters but never writes to a transcript. So the lake slightly undercounts; OTel is the complete figure from the day it was enabled.
 
+## Evaluators in Phoenix
+
+Phoenix holds every Claude Code span, but a span says what happened, not whether it went well, and nothing joined a run to what became of its output ([ADR 0009](adr/0009-agentic-efficacy-model.md)). The evaluators write that judgment back onto Phoenix's own objects as annotations, so its UI can filter, sort and compare by them. All of it is local and $0: no GitHub write and no hosted model. The code is `.github/scripts/dash-gen/phoenix_evals.py`; the settings are `_data/fleet.yml` `observability.traces.evaluators`.
+
+```bash
+tools/dash observe evaluate                 # the last 24 h of claude-code-otel (console: "Observe: run the evaluators in Phoenix")
+tools/dash observe evaluate --since 7d --dry-run   # read and judge, write nothing
+python3 tools/evals.py run jev-tier1-local --judge --phoenix   # an eval run, recorded as a Phoenix experiment
+```
+
+| Evaluator | On | Kind | What it says |
+| --- | --- | --- | --- |
+| `tool_outcome` | each `claude_code.tool.execution` span | CODE | `ok` or `error`, with the error class |
+| `llm_call` | each `claude_code.llm_request` span | CODE | `ok`, `retried` (attempt > 1) or `failed` |
+| `context_pressure` | each `claude_code.llm_request` span | CODE | prompt tokens (input + cache read + cache write) over the model's window: a local model's pin `context` (32k for `qwen3-8b-cc`), else `context_window` (1M, every allowed hosted model); `ok`, `high` (≥ 0.6) or `overflow` (≥ 0.9) |
+| `cache_reuse` | each `claude_code.llm_request` span | CODE | the prompt's share read from the cache |
+| `session_health` | each session in the window | CODE | `failing` for autocompact thrash (`thrash_compactions` compactions or more), a request at overflow, or three failed requests; `degraded` for a failed request, high pressure, or a quarter of four or more tool calls in error; else `healthy` |
+| `jev_outcome` | the session of each JEV ledger row that recorded one | CODE | what JEV did with that attempt: `resolved`, `failed`, `shadow-pass`, `shadow-fail`, `escalated`, with the row's reason, tier, model and cost |
+| `merge_intent` | an experiment run of `jev-tier1-local --judge` | LLM | the local-model judge: did the resolution keep both sides' changes? `merge_intent.shadow` until its eval set passes |
+
+Every annotation carries the same `identifier` (`fleet-evaluators`), so Phoenix upserts it: a re-run replaces the last verdict and never stacks a second. The first run creates each evaluator's annotation config (its labels, scores and direction) and assigns it to the project; a config that already exists is left as it is. A JEV row whose session Phoenix does not have (an attempt from before the OTel export, or from another machine) is counted and skipped.
+
+The outcome join needs the session id. JEV now records the CLI's `session_id` on every model attempt's ledger row (`_data/jev_resolutions.yml` `session`), and that id is the `session.id` the attempt's spans carry in Phoenix ([JEV.md](JEV.md)).
+
+The first run, over 12 hours of this node's spans on 2026-11-30, rated ten sessions `failing`. All ten were the local model's, with 3 to 5 compactions in 7 to 19 requests: the autocompact thrash behind the local tier's real-PR failures, now visible per session instead of only in a ledger reason.
+
+**The merge-intent judge** (`tools/jev/judge.py`) is the one LLM evaluator, a role of the node's pinned local model (constitution § 30.3). A program first computes what it can know for certain: each line either side added, whether the result has it verbatim and if not its closest line, and each line either side removed, whether it is still there and whether the other side changed it too. When every added line is present and every removed line is gone, a rule answers `keeps_both` with no model call. Otherwise the model reads the four versions, the diffs and that evidence, writes its reasoning first and answers one yes/no per side, and the label is derived from the two answers. Asked for a label directly, the model committed to it before it looked: it once wrote that the result was missing an import and still answered `keeps_both`. Its eval set, `evals/jev-merge-judge` (18 cases), passed 18 of 18 on 2026-11-30, the same on two runs; until a gated pull request moves `judge.status` to `active`, its verdicts are recorded as `merge_intent.shadow`.
+
 ## The field contract
 
 Documents are ECS where ECS has a field and `fleet.*` where it does not.

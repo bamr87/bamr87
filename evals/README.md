@@ -6,6 +6,7 @@ The hub's agent eval sets (constitution § 13.1–13.2). Each directory is one a
 | --- | --- | ---: | --- |
 | [`console-assist/`](console-assist/cases.yml) | model | 24 | the console's assistant (the `assist` op): its shipped prompt, tool allowlist and the real MCP layer, against a recorded page |
 | [`jev-classify/`](jev-classify/cases.yml) | deterministic | 31 | `tools/jev/classify.py` `classify()` + `kind_of()`: JEV's conflict tier ladder |
+| [`jev-merge-judge/`](jev-merge-judge/cases.yml) | model | 18 | the merge-intent judge (§ 30.3): the pinned local model labelling resolutions of the jev-tier1-local conflicts `keeps_both` or `drops_a_side`, the check JEV's `validate()` cannot make |
 | [`jev-tier1-local/`](jev-tier1-local/cases.yml) | model | 8 | JEV's local tier (§ 30.3): the pinned local model resolving real three-way conflicts through `resolve_with_model("tier1_local")`, graded by JEV's `validate()` and the kept lines |
 | [`pr-ai-analysis/`](pr-ai-analysis/cases.yml) | model | 20 | the CI failure analyst of `pr-review.yml` (§ 19.11): its shipped prompt and parser, against past failed PR runs |
 | [`t1-intake/`](t1-intake/cases.yml) | model | 14 | the issue pipeline's tier-1 intake prompt: the ready / blocked exit and the type label |
@@ -17,6 +18,9 @@ python3 tools/evals.py run t1-intake --dry-run           # schema only, no model
 python3 tools/evals.py run console-assist --dry-run      # recordings, sources and rules, no model
 python3 tools/evals.py run jev-tier1-local --dry-run     # builds every case and proves it conflicts, no model
 python3 tools/evals.py run jev-tier1-local               # $0 metered: the node's pinned local model resolves each case
+python3 tools/evals.py run jev-tier1-local --judge --phoenix   # …and judge each resolution; record the run as a Phoenix experiment
+python3 tools/evals.py run jev-tier1-local --model claude-haiku-5-5 --judge --phoenix   # SPENDS (~$0.02): the same cases on hosted tier 1, to compare
+python3 tools/evals.py run jev-merge-judge --phoenix    # $0 metered: the judge's own set, as an experiment
 python3 tools/evals.py run --all --dry-run --json        # every set offline, as JSON
 python3 tools/evals.py run t1-intake                     # SPENDS: asks the set's pinned model, capped by budget.local_usd
 python3 tools/evals.py run console-assist --canary       # SPENDS: five capped sessions on assistant.model

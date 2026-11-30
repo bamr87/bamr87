@@ -588,6 +588,14 @@
       "presentation": { "group": "3-observe", "order": 9 }
     },
     {
+      "name": "🔭 Observe: evaluate in Phoenix (span, session and JEV-outcome annotations)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash observe evaluate",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "3-observe", "order": 9 }
+    },
+    {
       "name": "🔭 Observe: Claude Code OTel status (this machine)",
       "type": "node-terminal",
       "request": "launch",
