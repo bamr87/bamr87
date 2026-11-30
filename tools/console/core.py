@@ -1559,6 +1559,11 @@ OPS: dict[str, dict] = {
                            argv=lambda p: [DASH_GEN, "observe", "verify"], needs_token=False,
                            desc="Offline diff of _data/fleet.yml `observability:` against the committed "
                                 "tools/observability files, and resolves every pinned dashboard id."),
+    "observe-evaluate": dict(title="Observe: run the evaluators in Phoenix", group="observe", needs_token=False,
+                             argv=lambda p: [DASH_GEN, "phoenix", "evaluate", "--since", _days({"days": p.get("days", 1)})
+                                             + "d"] + (["--dry-run"] if _flag(p, "dry_run") else []),
+                             desc="dash-gen phoenix evaluate — span, session and JEV-outcome annotations in Phoenix "
+                                  "(local, $0; at most 30 days). Dry run writes nothing.", params=["days", "dry_run"]),
     # content — the content atlas (docs/CONTENT-ATLAS.md). sync/report write only
     # to the lake; `content-file` with apply opens issues in a site's repo.
     "content-sync": dict(title="Content: extract the content sites into the atlas", group="content", exclusive="lake",

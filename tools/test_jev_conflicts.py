@@ -465,7 +465,7 @@ class Stage:
 
     def __enter__(self):
         stage = self
-        ws = SimpleNamespace(merge_failed=False, conflicted=[], path=Path("."), cleanup=lambda: None)
+        ws = SimpleNamespace(merge_failed=False, conflicted=[], path=Path("."), cleanup=lambda: None, session="")
         ws.merge_failed = True
         triage = SimpleNamespace(tier=self.tier, reason="fixture", file_count=1, line_count=3, report=lambda: "report")
         self.saved = {n: getattr(cf, n) for n in ("trial_merge", "resolve_tier0", "resolve_with_model", "validate",
@@ -1466,6 +1466,48 @@ def test_a_shadow_is_validated_recorded_at_no_cost_reset_and_never_an_attempt():
     assert resets == [True], "the tree goes back to the trial merge, untracked files included"
     assert led.attempts("o/r", 1) == 0, "a shadow row must never use up the pull request's attempts"
     assert led.month_total() == 0.0, "a shadow row must never enter the monthly ceiling"
+
+
+def test_a_model_runs_session_id_is_kept_for_the_phoenix_outcome_join():
+    """The CLI's session_id is the session.id its spans carry in Phoenix; the workspace keeps it for the
+    ledger row, and `dash observe evaluate` joins the row's outcome onto that session (ADR 0009)."""
+    ws, triage = _triaged()
+
+    def fake(argv, cwd=None, env=None, timeout=900, stdin=None):
+        if argv[1:] == ["--version"]:
+            return Run(0, "2.1.308 (Claude Code)\n", "")
+        return Run(0, '{"total_cost_usd": 0.01, "subtype": "success", "session_id": "045f14b2-56a0"}', "")
+
+    cf.resolve_with_model(_model_cfg(), ws, triage, "tier1", runner=fake)
+    assert ws.session == "045f14b2-56a0"
+    cf.resolve_with_model(_model_cfg(), ws, triage, "tier1", runner=lambda argv, **kw: (
+        Run(0, "2.1.308 (Claude Code)\n", "") if argv[1:] == ["--version"] else Run(1, "not json", "boom")))
+    assert ws.session == "", "an unreadable run has no session, never the previous one's"
+
+
+def test_a_shadow_row_carries_its_own_session_and_leaves_the_tiers_alone():
+    cfg = load_config(_fleet_with_local())
+    ws, triage = _triaged()
+    ws.session = "hosted-before"
+    led = Ledger(path=Path(tempfile.mkdtemp()) / "ledger.yml")
+
+    def shadow_run(c, w, t, tier, runner=None):
+        w.session = "local-shadow"
+        return True, 0.0, "tiny", "success"
+
+    saved = (cf.local_pin_problem, cf.resolve_with_model, cf.validate, cf._reset_trial_merge, cf.on_runner)
+    try:
+        cf.local_pin_problem = lambda pin, fetch=None: None
+        cf.resolve_with_model = shadow_run
+        cf.validate = lambda path, files=(), baseline=None: (True, [])
+        cf._reset_trial_merge = lambda w, p, clean=False: None
+        cf.on_runner = lambda: False
+        cf.shadow_attempt(cfg, ws, pr(), triage, "tier1_local", None, led)
+    finally:
+        (cf.local_pin_problem, cf.resolve_with_model, cf.validate, cf._reset_trial_merge, cf.on_runner) = saved
+    [row] = led.resolutions
+    assert row["session"] == "local-shadow" and row["outcome"] == "shadow-pass"
+    assert ws.session == "hosted-before", "a later escalation must not inherit the shadow's session"
 
 
 def test_a_shadow_that_cannot_run_writes_nothing():
