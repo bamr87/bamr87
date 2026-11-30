@@ -1,12 +1,12 @@
 <!-- kit: governance v0.1.0 -->
-# NEW — The fleet's standard UI/UX toolkit for new and reworked React/web surfaces
+# 0041 — The fleet's standard UI/UX toolkit for new and reworked React/web surfaces
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0041
 - **Date:** 2026-11-29
 - **Proposed by:** Grok Bot, at Amr's request on 2026-11-29: incorporate this list of 17 GitHub UI/UX tools into the platform
 - **Ratified by:** (leave blank until merged)
-- **Affects:** constitution § 33 (new); extends § 18, § 15 and § 10.8; feature `HUB-NEW:standard-ui-ux-toolkit`; requirement `FR-NEW:standard-ui-ux-toolkit`; AGENTS.md pointer deferred (the always-on text is already at the 32,000-character cap)
+- **Affects:** constitution § 33 (new); extends § 18, § 15 and § 10.8; feature `HUB-142`; requirement `FR155`; AGENTS.md pointer deferred (the always-on text is already at the 32,000-character cap)
 - **Supersedes:** none (adds § 33; does not replace § 18, [FRONTEND-PLATFORM.md](../../FRONTEND-PLATFORM.md), the zer0 theme, or existing Mantine surfaces)
 - **Related:** amendment [0016](../0016-fleet-design-consistency.md) (§ 18), amendment [0008](../0008-harness-prior-art-research.md) (prior art / build-vs-adopt), amendment [0010](../0010-major-change-evidence.md) (§ 15 visual evidence), [docs/FRONTEND-PLATFORM.md](../../FRONTEND-PLATFORM.md), [docs/DESIGN-HARMONIZATION.md](../../DESIGN-HARMONIZATION.md), [docs/UX-HARNESS.md](../../UX-HARNESS.md), [ADR 0005](../../adr/0005-console-as-fleet-portal.md), `templates/ux-audit/` (Playwright + axe evidence already), specs UPS-FE, 0016's warn-then-fail rollout, constitution § 26
 
@@ -84,7 +84,7 @@ No `bash-ui` repository or workstream was found in the bamr87 account or the yea
 
 ## Consequences
 
-- **Hub, this PR.** Constitution § 33, this record, a feature fragment (`HUB-NEW:standard-ui-ux-toolkit` / `FR-NEW:standard-ui-ux-toolkit`), and a changelog fragment. AGENTS.md is not edited: [bamr87/bamr87#999](https://github.com/bamr87/bamr87/pull/999) failed CI by adding a convention line that took the always-on text over the 32,000-character cap, and [bamr87/bamr87#1009](https://github.com/bamr87/bamr87/pull/1009) deferred its pointer for the same reason. A short pointer is follow-up, once cap room is cut to pay for it. This pull request stays a constitution change and does not add templates, packages or CI workflows.
+- **Hub, this PR.** Constitution § 33, this record, a feature fragment (`HUB-142` / `FR155`), and a changelog fragment. AGENTS.md is not edited: [bamr87/bamr87#999](https://github.com/bamr87/bamr87/pull/999) failed CI by adding a convention line that took the always-on text over the 32,000-character cap, and [bamr87/bamr87#1009](https://github.com/bamr87/bamr87/pull/1009) deferred its pointer for the same reason. A short pointer is follow-up, once cap room is cut to pay for it. This pull request stays a constitution change and does not add templates, packages or CI workflows.
 - **Overlap with existing standards.** § 18 tokens, shell, ownership, conformance and evidence still bind. FRONTEND-PLATFORM's "standardize the layers between frameworks" still binds: this toolkit is the React implementation of those layers, not a mandate that every frontend become React. The `ux-audit` kit and UPS-FE accessibility/visual rules are extended, not replaced. Mantine in the console and `zer0-CMS` is a recorded temporary deviation until rework, not a silent second standard.
 - **Seed kit and shared package, follow-up (Claude Code, after ratification).** A hub kit (token-mapped Tailwind/shadcn baselines, Storybook, Playwright and axe snippets) and, if needed, a shared React component package beside `@bamr87/fleet-components`. This pull request does not add those directories. Draft follow-up Fleet issues are saved at `/workspace/drafts/ui-toolkit-followups.md` and are not filed here.
 - **Verification, follow-up.** `tools/conformance.py` and the ux-audit / fleet-doctor path check that a new or reworked React surface uses the toolkit (or a recorded ADR / deviation), and that axe-core and Playwright run where feasible. Warn-only per repo until that repo's adoption PR lands, then a hard failure (amendment 0016).

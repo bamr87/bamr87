@@ -3668,3 +3668,37 @@ features:
         work (constitution § 20.5, § 20.7, § 20.8)
     prd:
     - FR154
+  - id: HUB-142
+    title: The fleet's standard UI/UX toolkit for new and reworked React/web surfaces
+    description: New or substantially reworked React/web UI surfaces must use the fleet's standard UI/UX
+      toolkit (the 17 tools Amr adopted on 2026-11-29), grouped as design and prototyping (UI UX Pro Max,
+      Penpot), foundation (shadcn/ui, Radix UI, Tailwind CSS, Lucide), interaction and motion (Motion, Magic
+      UI, Floating UI, cmdk, Sonner, Embla Carousel, dnd kit), data visualization (Recharts), and quality
+      gates (Storybook, axe-core, Playwright). The toolkit consumes § 18 tokens and the shared app shell
+      rather than replacing them. Non-React stacks are exempt from the component layers by default; axe-core
+      and Playwright apply to all sites where feasible; departures are recorded as an ADR or a § 15 deviation
+      (constitution § 33). The hub writes the standard in this pull request; the seed kit, shared package,
+      CI gates and spoke fan-out are follow-up work executed by Claude Code after ratification.
+    implemented: false
+    status: partial
+    surface: infra
+    link: docs/constitution.md
+    docs: docs/amendments/proposed/standard-ui-ux-toolkit.md
+    tags:
+    - governance
+    - frontend
+    - ui
+    - ux
+    - design-system
+    - accessibility
+    - react
+    - tailwind
+    - shadcn
+    - playwright
+    - standards
+    date: 2026-11-29
+    tests:
+    - na: standard and docs in this PR; the seed kit, conformance check, CI gates and spoke fan-out are
+        follow-up work (constitution § 33)
+    prd:
+    - FR155
