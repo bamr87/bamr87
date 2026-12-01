@@ -61,11 +61,11 @@ default_span_kind: CHAIN # any span still without a kind, as the transform's las
 attributes:
   - openinference: llm.provider
     gen_ai: gen_ai.provider.name
-    collector: applied # the constant anthropic on claude_code.llm_request
+    collector: applied # anthropic on claude_code.llm_request; local when the model is not a claude- id (the node's Ollama, § 30.3)
   - openinference: llm.system
     gen_ai: gen_ai.provider.name
     collector: applied
-    note: GenAI folded gen_ai.system into gen_ai.provider.name; OpenInference keeps llm.system (the API shape) apart from llm.provider (the host). Both are anthropic for a direct Anthropic call.
+    note: GenAI folded gen_ai.system into gen_ai.provider.name; OpenInference keeps llm.system (the API shape) apart from llm.provider (the host). Both are anthropic for a direct Anthropic call, and both local for a request to the node's local model.
   - openinference: llm.model_name
     gen_ai: gen_ai.request.model
     claude_code: model

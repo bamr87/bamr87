@@ -45,14 +45,18 @@ class Resolution:
     repo: str
     pr: int
     tier: str
-    outcome: str                      # resolved | failed | escalated | triaged | dry-run
+    outcome: str                      # resolved | failed | escalated | triaged | dry-run | shadow-pass | shadow-fail
     date: str = ""
     model: str = ""
     cost_usd: float = 0.0
-    cost_source: str = "reported"     # reported | estimated | tokens | no-spend
+    cost_source: str = "reported"     # reported | estimated | tokens | no-spend | local
     files: int = 0
     lines: int = 0
     reason: str = ""
+    #: the model run's Claude session id, which is its `session.id` in Phoenix: `dash observe evaluate`
+    #: writes this row's outcome onto that session as `jev_outcome` (the run-to-outcome join, ADR 0009).
+    #: Empty for a row no model ran in, and dropped from the file then (append() writes no empty field).
+    session: str = ""
     call_site: str = CALL_SITE
 
     def __post_init__(self) -> None:

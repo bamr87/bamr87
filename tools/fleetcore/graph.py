@@ -596,7 +596,11 @@ def build_governance(g: Graph, root: Path, fleet: dict) -> None:
 
 # ------------------------------------------------------------------ surfaces
 CMD_RX = re.compile(r"^\s{4}([a-z][a-z0-9-]*)(?:\|[-a-z]+)*\)\s+cmd_\w+", re.M)
-ROUTE_RX = re.compile(r"^@app\.(get|post|put|delete|patch|websocket)\(\s*\"([^\"]+)\"", re.M)
+ROUTE_RX = re.compile(r"^[ \t]*@app\.(get|post|put|delete|patch|websocket)\(\s*\"([^\"]+)\"", re.M)
+#: Where the console's routes and the MCP layer's tools are written: the main module of each, then the
+#: sibling modules that hold what outgrew it (docs/ARCHITECTURE.md). A sibling that is absent is skipped.
+ROUTE_FILES = ("tools/console/app.py", "tools/console/pr_api.py")
+TOOL_FILES = ("tools/console/mcp_layer/server.py", "tools/console/mcp_layer/pr_tools.py")
 OP_CMD_RX = re.compile(r"(?:DASH_GEN|DASH|TOOLS\s*/\s*\"dash\"\))\s*,\s*\"([a-z][a-z0-9-]*)\"")
 # dash-gen subcommands that are spelled differently from the `tools/dash` command that runs them
 GEN_TO_CMD = {"harnesses": "harnesses", "ai-usage": "gen", "health": "monitor", "targets": "gen", "readme": "gen",
@@ -717,21 +721,25 @@ def build_surfaces(g: Graph, root: Path, fleet: dict) -> None:
         if ops:
             g.note_input("tools/console/core.py OPS", True, n)
 
-    app = _text(g, root, "tools/console/app.py")
     routes: dict[str, list[str]] = {}
-    for method, path in ROUTE_RX.findall(app or ""):
-        nid = g.node(f"route:{method.upper()} {path}", f"{method.upper()} {path}")
-        routes.setdefault(_route_key(path), []).append(nid)
-    if app is not None:
-        g.note_input("tools/console/app.py", True, sum(len(v) for v in routes.values()))
+    for rel in ROUTE_FILES:
+        app = _text(g, root, rel) if rel == ROUTE_FILES[0] or (root / rel).is_file() else None
+        found = ROUTE_RX.findall(app or "")
+        for method, path in found:
+            nid = g.node(f"route:{method.upper()} {path}", f"{method.upper()} {path}")
+            routes.setdefault(_route_key(path), []).append(nid)
+        if app is not None:
+            g.note_input(rel, True, len(found))
 
-    layer = _text(g, root, "tools/console/mcp_layer/server.py")
-    if layer is not None:
+    for rel in TOOL_FILES:
+        layer = _text(g, root, rel) if rel == TOOL_FILES[0] or (root / rel).is_file() else None
+        if layer is None:
+            continue
         try:
             tools = mcp_tools(layer)
         except SyntaxError as exc:
             tools = {}
-            g.note_input("tools/console/mcp_layer/server.py", True, why=f"unparseable ({exc.msg})")
+            g.note_input(rel, True, why=f"unparseable ({exc.msg})")
         for name, info in sorted(tools.items()):
             tid = g.node(f"tool:{name}", name, write=info["write"] or None)
             for key in info["routes"]:
@@ -744,7 +752,7 @@ def build_surfaces(g: Graph, root: Path, fleet: dict) -> None:
                         if info["write"] or rid.startswith("route:GET "):
                             g.edge(tid, "calls", rid)
         if tools:
-            g.note_input("tools/console/mcp_layer/server.py", True, len(tools))
+            g.note_input(rel, True, len(tools))
 
     snap = _text(g, root, "tools/console/snapshot.py")
     if snap is not None:

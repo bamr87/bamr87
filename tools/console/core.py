@@ -848,7 +848,7 @@ def _conflicts_resolve(params: dict) -> list[str]:
 
 # The PR queue's `who` values (tools/fleetcore/prqueue.py WHO; test_console.py holds the two equal).
 PRQ_WHO = ("amr", "agent", "loop", "author")
-PRQ_PLAN_RX = re.compile(r"^[0-9a-f]{16}$")
+PRQ_PLAN_RX, PRQ_ACTOR_RX = re.compile(r"^[0-9a-f]{16}$"), re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._@/-]{0,63}$")
 
 
 def _prs_queue(params: dict) -> list[str]:
@@ -859,12 +859,13 @@ def _prs_queue(params: dict) -> list[str]:
 
 
 def _prs_apply(params: dict, op: str) -> list[str]:
-    """`tools/dash prs apply --plan-id <id>`: the plan a person previewed, re-planned from live GitHub and
-    refused when it moved; `--expect-op` keeps an agent plan off prs-act and the rest off prs-agent."""
-    plan_id = str(params.get("plan_id") or "").strip()
-    if not PRQ_PLAN_RX.fullmatch(plan_id):
-        raise ValueError("plan_id must be the 16-hex id a plan returned (POST /api/prs/plan, or tools/dash prs plan)")
-    return [DASH, "prs", "apply", "--plan-id", plan_id, "--expect-op", op] + (["--apply"] if _flag(params, "apply") else [])
+    """`tools/dash prs apply --plan-id <id>`: the plan a person previewed, re-planned from live GitHub and refused when
+    it moved; `--expect-op` keeps an agent plan off prs-act. `standing` + `actor`: an agent, checked by the engine."""
+    plan_id, actor = str(params.get("plan_id") or "").strip(), str(params.get("actor") or "").strip()
+    if not PRQ_PLAN_RX.fullmatch(plan_id) or (actor or _flag(params, "standing")) and not PRQ_ACTOR_RX.fullmatch(actor):
+        raise ValueError("plan_id must be the 16-hex id a plan returned (POST /api/prs/plan, or tools/dash prs plan); actor a short label")
+    return ([DASH, "prs", "apply", "--plan-id", plan_id, "--expect-op", op] + (["--apply"] if _flag(params, "apply") else [])
+            + (["--standing"] if _flag(params, "standing") else []) + (["--actor", actor] if actor else []))
 
 
 # The loop switches (constitution § 17; tools/console/switches.py): a flip is previewed by
@@ -1559,6 +1560,11 @@ OPS: dict[str, dict] = {
                            argv=lambda p: [DASH_GEN, "observe", "verify"], needs_token=False,
                            desc="Offline diff of _data/fleet.yml `observability:` against the committed "
                                 "tools/observability files, and resolves every pinned dashboard id."),
+    "observe-evaluate": dict(title="Observe: run the evaluators in Phoenix", group="observe", needs_token=False,
+                             argv=lambda p: [DASH_GEN, "phoenix", "evaluate", "--since", _days({"days": p.get("days", 1)})
+                                             + "d"] + (["--dry-run"] if _flag(p, "dry_run") else []),
+                             desc="dash-gen phoenix evaluate — span, session and JEV-outcome annotations in Phoenix "
+                                  "(local, $0; at most 30 days). Dry run writes nothing.", params=["days", "dry_run"]),
     # content — the content atlas (docs/CONTENT-ATLAS.md). sync/report write only
     # to the lake; `content-file` with apply opens issues in a site's repo.
     "content-sync": dict(title="Content: extract the content sites into the atlas", group="content", exclusive="lake",
@@ -1756,9 +1762,9 @@ OPS: dict[str, dict] = {
                          "pull request's op once: mark ready, update branch (a base merge, never a force-push), "
                          "re-run cancelled or failed checks one at a time, post or edit the next-action comment, "
                          "add needs-amr; close and merge only while pr_queue.close / pr_queue.merge are enabled "
-                         "(off until an amendment says a merge the maintainer confirms here is his own). Without "
-                         "apply it only says whether the preview still matches. A GitHub write, so it asks first.",
-                    params=["plan_id", "apply"]),
+                         "(§ 11.2: both stay off); ask, or the maintainer's decide. Without apply it only says whether the "
+                         "preview still matches. A GitHub write, so it asks first; `standing` + `actor`: an agent, reversible only.",
+                    params=["plan_id", "apply", "standing", "actor"]),
     "prs-agent": dict(title="PR queue: a capped local Claude Code session per pull request", group="plan",
                       argv=lambda p: _prs_apply(p, "prs-agent"), needs_token=True, needs="claude", exclusive="prs",
                       agent="local:pr-queue-agent",
