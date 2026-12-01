@@ -83,6 +83,11 @@ READINESS_CONTEXT = "Merge readiness"
 #: Labels a repo uses to say "a person decides this one" that the review gate does not read (it reads
 #: needs-amr, agent:hold and blocked). Readiness treats them as a hold, so it never tells an agent to merge.
 HOLD_LABELS = ("needs-human", "human-review", "do-not-merge")
+#: Loops whose pull requests a person reviews by the loop's own promise, matched by head-branch prefix
+#: (docs/BRANCHING.md's automation prefixes) or label. Such a pull request pushes with FLEET_TOKEN, so it
+#: looks like the maintainer's own: without this, a green one was offered to an agent to merge.
+REVIEWED_LOOPS = (("ai-evolution/", "ai-evolution",
+                   "the evolution loop's draft: a person reviews it and nothing merges automatically (docs/EVOLUTION.md)"),)
 
 DEFAULTS: dict[str, Any] = {
     "ttl_s": 600,              # a detail record older than this, or read for an older updated_at, is read again
@@ -391,6 +396,52 @@ def _names(names: Iterable[str], limit: int = 3) -> str:
     return ", ".join(names[:limit]) + (f" and {len(names) - limit} more" if len(names) > limit else "")
 
 
+def reviewed_loop(r: dict) -> str | None:
+    """Why a person reviews this pull request by its loop's own promise (REVIEWED_LOOPS), or None."""
+    head, labels = str(r.get("head") or ""), {str(x).lower() for x in r.get("labels") or []}
+    for prefix, label, why in REVIEWED_LOOPS:
+        if head.startswith(prefix) or label in labels:
+            return why
+    return None
+
+
+#: What the one who moves a readiness item does, by the item's key, when it is the first thing left.
+SETTLE_ACTIONS = {"threads": "answer the open review threads (fix or reply, then resolve)",
+                  "tasks": "tick or remove the unticked tasks in the description",
+                  "review": "address the requested changes"}
+
+
+def settle_next(r: dict) -> dict:
+    """`next_of` reads the checks, the base and the gate; readiness also reads the review threads, the
+    task list, the hold labels, the loop a pull request came from and the merge method. An agent is
+    offered the merge only when readiness agrees that nothing is left and the merge is an agent's.
+    Otherwise the first item left says who moves it. On 2026-12-01 rows with open review threads,
+    unticked tasks or an evolution-loop head sat in the agent-merge group while readiness said
+    "not ready", and a merge plan would have taken them."""
+    nxt = r.get("next") or {}
+    if not (nxt.get("who") == "agent" and nxt.get("act") == "merge"):
+        return nxt
+    rd = r.get("readiness") or {}
+    if rd.get("verdict") == "ready" and rd.get("merge") == "agent":
+        return nxt
+    items = rd.get("items") or []
+    todo = next((i for i in items if i.get("state") == "todo"), None)
+    if todo:
+        out = {"who": todo.get("who") or "author", "action": SETTLE_ACTIONS.get(str(todo.get("key")), "finish what is left"),
+               "why": str(todo.get("text") or "readiness has an item left")}
+        return {**out, "act": todo["act"]} if todo.get("act") else out
+    held = next((i for i in items if i.get("state") == "held"), None)
+    if held or rd.get("merge") == "maintainer":
+        return {"who": "amr", "action": "review and merge it", "act": "merge",
+                "why": str((held or {}).get("text") or "the merge is the maintainer's")}
+    wait = next((i for i in items if i.get("state") == "wait"), None)
+    if wait:
+        return {"who": "loop", "action": "wait", "why": str(wait.get("text"))}
+    # No verdict to agree with (a row built without its readiness): no agent merges what was not checked.
+    return {"who": "loop", "action": "read its merge readiness", "why": "the row carries no readiness verdict",
+            "command": f"tools/dash prs ready --pr {r.get('key')}"}
+
+
 def readiness_of(r: dict, detail: dict) -> dict:
     """What is left before this pull request merges, as an ordered list of items and one verdict.
 
@@ -449,6 +500,10 @@ def readiness_of(r: dict, detail: dict) -> dict:
     held_by = sorted(set(r.get("labels") or []) & set(HOLD_LABELS))
     if held_by:
         add("hold", "held", f"carries the {', '.join(held_by)} label: a person decides", "amr")
+        by_maintainer = True
+    loop = reviewed_loop(r)
+    if loop and not gate.get("gated"):
+        add("loop", "held", loop, "amr")
         by_maintainer = True
     if not gate.get("gated") and r.get("merge_method") in ("squash", "rebase"):
         add("method", "held", f"the repo allows only a {r['merge_method']} merge, and § 12.2 gives an agent a merge commit", "amr")
@@ -708,6 +763,7 @@ def row(rec: dict, detail: dict | None, cfg: dict, now: datetime, batch_heads: s
     out.update(tasks=tasks, label=label, comment=comment,
                flags=flags_of(label, comment, tasks, checks["state"], out["read"]))
     out["readiness"] = readiness_of(out, detail)
+    out["next"] = settle_next(out)   # an agent's merge only when readiness says nothing is left
     out["group"] = pd.group_of(out)
     return {k: v for k, v in out.items() if v is not None}
 
