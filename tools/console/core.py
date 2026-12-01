@@ -1438,8 +1438,7 @@ OPS: dict[str, dict] = {
                     desc="Select auto_evolve opt-ins and write their briefs (no GitHub dedupe)."),
     "games": dict(title="Show the game rotation (offline)", group="plan",
                   argv=lambda p: [DASH_GEN, "games"], needs_token=False,
-                  desc="Every game in the fleet (_data/games.yml) and which one each game repository's "
-                       "repo-evolution pass takes this week and the weeks after."),
+                  desc="Every game in the fleet (_data/games.yml) and which one each game repository's repo-evolution pass takes this week and the weeks after."),
     "scout": dict(title="Plan today's repo-scout sample (offline)", group="plan",
                   argv=lambda p: [DASH_GEN, "scout", "--offline"], needs_token=False,
                   desc="Today's rotation over the owned, non-archived registry repos + their briefs (no backpressure check without GitHub)."),
