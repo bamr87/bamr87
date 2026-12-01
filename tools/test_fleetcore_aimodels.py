@@ -306,6 +306,45 @@ class DocAndPlanTests(unittest.TestCase):
         plan = aimodels.switch_plan(root, "plat-mid-2", cls="fast", framework=root)
         self.assertIn("acme-big-1 is also bound to deep", " | ".join(plan["reasons"]))
 
+    def test_incomplete_input_is_never_ready(self):
+        agents = [{"id": "ci:hub:review", "repo": "own/hub", "model": "acme-small-1"}]
+
+        def clean(name):
+            root = instance(Path(self._tmp.name) / name, agents=agents)
+            path = eval_set(root, "review", pin=None)
+            runs_file(root, [aimodels.run_record("review", "acme-big-1", "acme", 3, 0, aimodels.WHOLE_SET,
+                                                 aimodels.set_hash(path), 0.2, "2026-11-28")])
+            return root
+
+        root = clean("complete")
+        self.assertTrue(aimodels.switch_plan(root, "acme-big-1", cls="fast", framework=root)["ready"])
+        # an unread checkout
+        (root / "projects/site/.git").unlink()
+        plan = aimodels.switch_plan(root, "acme-big-1", cls="fast", framework=root)
+        self.assertFalse(plan["ready"])
+        self.assertIn("not read (site)", " | ".join(plan["reasons"]))
+        # a missing agents.yml
+        root = clean("noagents")
+        (root / "_data/agents.yml").unlink()
+        plan = aimodels.switch_plan(root, "acme-big-1", cls="fast", framework=root)
+        self.assertFalse(plan["ready"])
+        self.assertIn("agents.yml is missing", " | ".join(plan["reasons"]))
+        # a mistyped --instance: settings fall back to the framework's
+        good = clean("framework")
+        empty = Path(self._tmp.name) / "typo"
+        empty.mkdir()
+        plan = aimodels.switch_plan(empty, "acme-big-1", cls="fast", framework=good)
+        self.assertFalse(plan["ready"])
+        self.assertIn("is --instance the control plane", " | ".join(plan["reasons"]))
+
+    def test_a_from_switch_is_not_blocked_by_the_classes_that_share_the_model(self):
+        block = copy.deepcopy(BLOCK)
+        block["classes"] = {"deep": "acme-big-1", "fast": "acme-big-1"}
+        root = instance(Path(self._tmp.name) / "fromshared", block=block,
+                        agents=[{"id": "ci:hub:review", "repo": "own/hub", "model": "acme-big-1"}])
+        plan = aimodels.switch_plan(root, "acme-small-1", old="acme-big-1", framework=root)
+        self.assertNotIn("also bound", " | ".join(plan["reasons"]))
+
     def test_a_plan_needs_a_class_or_a_model(self):
         with self.assertRaises(aimodels.ModelError):
             self.plan(new="plat-mid-2", cls="nope")

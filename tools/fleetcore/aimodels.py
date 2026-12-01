@@ -450,6 +450,22 @@ def status_doc(instance: Path = HUB, framework: Path = HUB, now: dt.datetime | N
     }
 
 
+def _incomplete(instance: Path, read: dict) -> list[str]:
+    """Why what was read cannot vouch for a switch: a plan built on missing input must not say READY."""
+    out = []
+    unread = read.get("unread") or []
+    if unread:
+        out.append(f"{len(unread)} repo(s) were not read ({', '.join(u['name'] for u in unread[:6])}"
+                   f"{'…' if len(unread) > 6 else ''}): places that name the model there are unknown")
+    settings = instance / SETTINGS_FILE
+    if not settings.is_file() or not isinstance(_load(settings), dict):
+        out.append(f"{SETTINGS_FILE} is missing or unreadable under {instance}: is --instance the control plane?")
+    inventory = _load(instance / AGENTS_FILE)
+    if not isinstance(inventory, dict) or not isinstance(inventory.get("agents"), list) or not inventory["agents"]:
+        out.append(f"{AGENTS_FILE} is missing, unreadable or lists no agents: nothing can be proven for the agents on the model")
+    return out
+
+
 def switch_plan(instance: Path, new: str, cls: str | None = None, old: str | None = None,
                 framework: Path = HUB) -> dict:
     """What moving one class of work (or every place that names `old`) to `new` takes.
@@ -464,7 +480,8 @@ def switch_plan(instance: Path, new: str, cls: str | None = None, old: str | Non
     found, _, read = bindings(instance, model)
     sets, runs, roster = eval_sets(instance, model), eval_runs(instance), agents(instance)
     mine = [b for b in found if b["model"] == old]
-    shared = [c for c in classes_of(model, old) if c != cls]
+    # A class switch moves one class's line; a --from switch moves every class bound to `old` together.
+    shared = [c for c in classes_of(model, old) if c != cls] if cls is not None else []
     moved = []
     for agent in (a for a in roster if old in a["models"]):
         moved.append({"id": agent["id"], "repo": agent["repo"], **agent_state(agent["id"], sets, runs, new)})
@@ -473,7 +490,7 @@ def switch_plan(instance: Path, new: str, cls: str | None = None, old: str | Non
     was, now = model["provider_of"].get(old), model["provider_of"].get(new)
     edits = [b for b in mine if b["class"] in EDIT_CLASSES]
     counts = {state: sum(1 for a in moved if a["state"] == state) for state in order}
-    reasons = []
+    reasons = _incomplete(instance, read)
     if now is None:
         reasons.append(f"{new} is not in ai_models.allowed: adding it is a gated change (constitution § 12.3 and § 13.3)")
     elif now != was:
