@@ -353,6 +353,15 @@ class ActionTests(unittest.TestCase):
         self.assertTrue(pq.applies("comment", r, CFG)[0])
         self.assertFalse(pq.applies("ready", r, CFG)[0])
 
+    def test_update_branch_applies_to_behind_and_to_failing(self):
+        """BEHIND exists only where protection asks for an up-to-date branch; a failing pull request may only
+        lack its base's fix, so it is a candidate too (the plan reads how far behind it is)."""
+        self.assertTrue(pq.applies("update-branch", pq.row(rec(), detail(merge_state="BEHIND"), CFG, NOW, set()), CFG)[0])
+        red = pq.row(rec(), detail(merge_state="UNSTABLE", contexts=[run("ci", "FAILURE", "2026-11-14T01:00:00Z")]), CFG, NOW, set())
+        self.assertEqual(red["checks"]["state"], "failing")
+        self.assertTrue(pq.applies("update-branch", red, CFG)[0])
+        self.assertFalse(pq.applies("update-branch", pq.row(rec(), detail(), CFG, NOW, set()), CFG)[0])
+
     def test_plan_id_is_stable_and_sensitive(self):
         items = [{"key": "o/a#1", "do": True, "op": {"argv": ["gh"]}, "head_sha": "a"}]
         self.assertEqual(pq.plan_id("ready", {}, items), pq.plan_id("ready", {}, [dict(items[0])]))
