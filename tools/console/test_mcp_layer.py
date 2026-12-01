@@ -699,6 +699,22 @@ class PrQueueTools(unittest.TestCase):
         self.assertFalse(res.is_error, text)
         self.assertEqual(fc.calls, [("GET", "/api/prs/plans", {"state": "applied"}, None)])
 
+    def test_a_route_the_console_lacks_comes_with_why(self):
+        """2026-11-30: a console started before a pull answered 404 for /api/prs/plans, a route its own
+        checkout defined, and the tool error alone read as "this feature does not exist"."""
+        missing = ConsoleError("console GET /api/prs/plans -> 404: no such API route", 404)
+        stale = {"ok": True, "code": {"stale": True, "hint": "12 loaded module(s) changed on disk since this console "
+                                                             "started: it is serving the older code; restart the console"}}
+        res, text = call(srv.build_server(FakeConsole({"/api/prs/plans": missing, "/api/health": stale})), "pr_plans")
+        self.assertTrue(res.is_error)
+        self.assertIn("404: no such API route — 12 loaded module(s) changed on disk", text)
+        res, text = call(srv.build_server(FakeConsole({"/api/prs/plans": missing})), "pr_plans")  # a console too old to say
+        self.assertIn("runs other (probably older) code than this MCP server", text)
+        res, text = call(srv.build_server(FakeConsole({"/api/prs/plans": ConsoleError("console GET /api/prs/plans -> 500: boom", 500),
+                                                       "/api/health": stale})), "pr_plans")
+        self.assertTrue(res.is_error)
+        self.assertNotIn("restart", text, "only a missing route is explained this way")
+
     def test_plan_is_one_post_and_never_an_apply(self):
         fc = FakeConsole({("POST", "/api/prs/plan"): lambda body: {"plan_id": "0" * 16, "echo": body}})
         res, text = call(srv.build_server(fc), "pr_queue_plan", {"action": "ready", "prs": ["o/a#1"], "note": "n"})

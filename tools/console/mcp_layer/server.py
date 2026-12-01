@@ -811,8 +811,9 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
             # A bare list becomes one object, so every client sees one JSON document (and structured content).
             return clip({"count": len(out), "items": out} if isinstance(out, list) else out)
         except ConsoleError as e:
-            # Surface as a tool error (isError) with the console's reason; never the token.
-            raise ToolError(str(e)) from None
+            # Surface as a tool error (isError) with the console's reason; never the token. A route the
+            # console does not have comes with why: it is serving code older than its checkout (code_state.py).
+            raise ToolError(str(e) + c.missing_route_hint(e)) from None
 
     def state() -> dict:
         return c.get("/api/state")

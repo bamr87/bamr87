@@ -160,7 +160,7 @@ Read tools are annotated `readOnlyHint: true`. Lists come back as `{count, items
 
 | Tool | Console route | What it answers |
 | --- | --- | --- |
-| `console_overview` | `/api/health`, `/api/state` | Is the console up, git head, signal freshness, tripped wires, harness totals, whether writes are on (`mcp_writes_enabled`) and which scopes are granted (`mcp_scopes`) |
+| `console_overview` | `/api/health`, `/api/state` | Is the console up, is it serving the code that is on disk (`console.code.stale`, below), git head, signal freshness, tripped wires, harness totals, whether writes are on (`mcp_writes_enabled`) and which scopes are granted (`mcp_scopes`) |
 | `fleet_status` | `/api/fleet` | Every registry project: health, triage, CI, docker (`q`, `sort`, `limit`) |
 | `fleet_docker` | `/api/fleet/docker` | Containers on every Docker host, with a reason per unreachable host; errors when none answers (the console's container holds no Docker socket by design) |
 | `fleet_nodes` | `/api/nodes` | Where hub workloads run (`fleetcore.nodes.status_doc`, [docs/PLATFORM.md](../../../docs/PLATFORM.md#surfaces)): each node's role, on/off state, reachability (`up` · `unknown` · `off`), capacity and hub services, the placement rows and the drift (`null` when no node's containers could be read, which is not the same as no drift; `drift_read` names the nodes it covers). A node that is off is never probed. With no console, or one without the route, the same function answers in this process; a refusal (401) stays an error |
@@ -260,6 +260,10 @@ These guards apply to every scoped call, and the console's own gates still apply
 The `jobs` and `work` scopes do not write to GitHub, so neither is a write-back path under constitution § 11; under § 13.6 their actions are reversible, local and $0. The `page` scope has no write of its own either: what a click reaches is whatever that page offers the person, and a page action that would write to GitHub or spend opens the console's confirm, which stays theirs. The person's `confirm` comes before each one, and each is audited. A scope can only narrow what the console allows. Turning a scope on for the sidecar is a runtime change on the Mac: set `HARNESS_MCP_SCOPES` in `.env` or the environment, then recreate the `mcp` service.
 
 The `prs` scope is the one that does write to GitHub, which is why it has two gates of its own beyond the scope: the layer refuses a plan whose `standing.ok` the console did not set, and the engine behind the job (`tools/dash prs apply --standing --actor`) checks the switch and the action again and refuses before any write. It sends the console `confirm=true`, as `console_run` does, because the console's job API refuses a GitHub-writing job without it (§ 11.8); here that confirm stands for the standing approval, and nothing else can ride on it, because `prs-act` with the standing flag can only apply a reversible action. At most 30 calls an hour, each audited like the other scoped calls.
+
+## A route the console does not have
+
+A tool whose route answers `404: no such API route` is talking to a console that runs other code than this server expects, almost always older: the console started before the checkout it shows was pulled, and Python reads a module once. The tool error then carries the console's own account from `/api/health` `code` ([`code_state.py`](../code_state.py)): how many loaded modules were written on disk since it started, the head it started on, the head now, and the fix, which is a restart (`docker compose restart console`, or stop and start `tools/dash console`). A console too old to report `code` gets the plain version of the same advice. `console_overview` shows `console.code` at any time, so a session can check before it concludes a feature is missing.
 
 ## Result size
 
