@@ -481,8 +481,23 @@ def post(gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, c
     notes = _notes_from_run(gh, run, number, sha) if run.get("conclusion") == "success" else []
     body = render(facts, decided, notes, f"<!-- fleet:source=qa-lead trigger={trigger} run={self_url} -->", sha)
     marker = MARKER_RX.search(body).group(0)
-    previous = _reviews(gh, number)
-    if any(marker in str(rv.get("body") or "") for rv in previous):
+    # Only reviews QA Lead itself wrote, and that still stand, count: the marker is computable, so a
+    # review by anyone else (the author included) must neither suppress nor trigger anything.
+    previous = [rv for rv in _reviews(gh, number)
+                if is_self(str((rv.get("user") or {}).get("login") or ""), cfg)
+                and str(rv.get("state") or "").upper() != "DISMISSED"
+                and MARKER_RX.search(str(rv.get("body") or ""))]
+
+    def dismiss_earlier() -> None:
+        # Nothing is missing any more: its own earlier requests for changes no longer stand.
+        for rv in previous:
+            if str(rv.get("state") or "").upper() == "CHANGES_REQUESTED":
+                gh._run("-X", "PUT", f"repos/{gh.repo}/pulls/{number}/reviews/{int(rv['id'])}/dismissals", "--input", "-",
+                        stdin=json.dumps({"message": f"QA Lead found nothing missing on {sha[:7]}.", "event": "DISMISS"}))
+
+    if previous and marker in str(previous[-1].get("body") or ""):  # reviews arrive oldest first
+        if decided["event"] == "COMMENT" and not dry_run:
+            dismiss_earlier()
         return f"QA Lead: #{number} already carries this review for {sha[:7]}"
     say(body)
     if dry_run:
@@ -490,11 +505,7 @@ def post(gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, c
     gh._run("-X", "POST", f"repos/{gh.repo}/pulls/{number}/reviews", "--input", "-",
             stdin=json.dumps({"event": decided["event"], "commit_id": sha, "body": body}))
     if decided["event"] == "COMMENT":
-        # Nothing is missing any more: its own earlier requests for changes no longer stand.
-        for rv in previous:
-            if rv.get("state") == "CHANGES_REQUESTED" and MARKER_RX.search(str(rv.get("body") or "")):
-                gh._run("-X", "PUT", f"repos/{gh.repo}/pulls/{number}/reviews/{int(rv['id'])}/dismissals", "--input", "-",
-                        stdin=json.dumps({"message": f"QA Lead found nothing missing on {sha[:7]}.", "event": "DISMISS"}))
+        dismiss_earlier()
     return f"QA Lead: posted {decided['event']} on #{number}"
 
 

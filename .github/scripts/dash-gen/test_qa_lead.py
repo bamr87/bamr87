@@ -238,18 +238,42 @@ class EventTests(unittest.TestCase):
         self.assertEqual([p["event"] for p in posted], ["REQUEST_CHANGES"])
         self.assertEqual(posted[0]["commit_id"], SHA)
         # the same result on the same commit is not posted twice
-        gh2 = FakeGh(fixture(ci_runs=[]), reviews=[{"id": 1, "state": "CHANGES_REQUESTED", "body": posted[0]["body"]}])
+        gh2 = FakeGh(fixture(ci_runs=[]), reviews=[{"id": 1, "user": {"login": "github-actions[bot]"}, "state": "CHANGES_REQUESTED", "body": posted[0]["body"]}])
         self.assertIn("already carries", Q.post(gh2, qa_run(), False, "workflow_run", "u", say=lambda *_: None))
         self.assertEqual(gh2.writes, [])
 
     def test_a_clean_pass_dismisses_its_own_earlier_request(self):
         old = Q.render(fixture(), Q.decide(fixture(ci_runs=[]), CFG), [], "sig", SHA)
-        gh = FakeGh(fixture(), reviews=[{"id": 41, "state": "CHANGES_REQUESTED", "body": old},
-                                        {"id": 42, "state": "CHANGES_REQUESTED", "body": "a human's review"}])
+        gh = FakeGh(fixture(), reviews=[{"id": 41, "user": {"login": "github-actions[bot]"}, "state": "CHANGES_REQUESTED", "body": old},
+                                        {"id": 42, "user": {"login": "amr"}, "state": "CHANGES_REQUESTED", "body": old}])
         Q.post(gh, qa_run(), False, "workflow_run", "u", say=lambda *_: None)
         paths = [a[2] for a, _ in gh.writes]
         self.assertIn(f"repos/{REPO}/pulls/7/reviews/41/dismissals", paths)
         self.assertNotIn(f"repos/{REPO}/pulls/7/reviews/42/dismissals", paths)
+
+    def _gap_and_clean(self):
+        gap = Q.render(fixture(ci_runs=[]), Q.decide(fixture(ci_runs=[]), CFG), [], "sig", SHA)
+        clean = Q.render(fixture(), Q.decide(fixture(), CFG), [], "sig", SHA)
+        return gap, clean
+
+    def test_a_dismissed_review_does_not_suppress_a_repeat(self):
+        gap, _ = self._gap_and_clean()
+        gh = FakeGh(fixture(ci_runs=[]), reviews=[{"id": 1, "user": {"login": "github-actions[bot]"}, "state": "DISMISSED", "body": gap}])
+        self.assertIn("REQUEST_CHANGES", Q.post(gh, qa_run(), False, "w", "u", say=lambda *_: None))
+
+    def test_only_the_latest_review_is_compared_and_the_stale_request_is_dismissed(self):
+        gap, clean = self._gap_and_clean()
+        bot = {"login": "github-actions[bot]"}
+        gh = FakeGh(fixture(), reviews=[{"id": 1, "user": bot, "state": "COMMENTED", "body": clean},
+                                        {"id": 2, "user": bot, "state": "CHANGES_REQUESTED", "body": gap}])
+        out = Q.post(gh, qa_run(), False, "w", "u", say=lambda *_: None)
+        self.assertIn("posted COMMENT", out)
+        self.assertIn(f"repos/{REPO}/pulls/7/reviews/2/dismissals", [a[2] for a, _ in gh.writes])
+
+    def test_a_forged_marker_from_anyone_else_is_ignored(self):
+        gap, _ = self._gap_and_clean()
+        gh = FakeGh(fixture(ci_runs=[]), reviews=[{"id": 1, "user": {"login": "author"}, "state": "COMMENTED", "body": gap}])
+        self.assertIn("REQUEST_CHANGES", Q.post(gh, qa_run(), False, "w", "u", say=lambda *_: None))
 
     def test_private_repositories_and_non_qualifying_prs_post_nothing(self):
         gh = FakeGh(fixture(private=True))
