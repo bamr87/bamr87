@@ -415,6 +415,33 @@ def test_review_unifies_both_planes_and_finds_problems():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_review_keeps_one_repo_however_it_is_named():
+    """A session's repo is a folder name and a CI run's is owner/name: one filter value keeps both planes."""
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        conn = fl.connect(tmp)
+        fl.store_session(conn, fl.session_facts(_session_records(), "/x/sess-1.jsonl"))
+        run, jobs, steps = _run_fixture()
+        fl.upsert(conn, "runs", {**run, "head_branch": "main", "head_sha": "a", "run_number": 1,
+                                 "logs_url": "l", "ai": 1, "synced_at": "2026-09-01T08:00:00Z"}, ["id"])
+        fl.record_agent_run(conn, run["id"], run["nwo"], fl.parse_agent_log(DOCTOR_LOG))
+        name = run["nwo"].split("/")[-1]
+        conn.execute("UPDATE sessions SET repo=?", (name,))     # the session was run in that repo's checkout
+        conn.commit()
+        conn.close()
+        for want in (run["nwo"], name, "/" + run["nwo"] + "/"):
+            doc = fl.review(tmp, days=36500, repo=want)
+            assert doc["local"]["sessions"] == 1, want
+            assert doc["ci"]["runs"] == 1, want
+        other = fl.review(tmp, days=36500, repo="bamr87/nope")
+        assert other["local"]["sessions"] == 0 and other["ci"]["runs"] == 0
+        # a name is matched whole: `_` and `%` in it are not SQL wildcards
+        assert fl.repo_filter("repo", "a_b") == (" AND (repo=? OR repo LIKE ? ESCAPE '\\')", ["a_b", "%/a\\_b"])
+        assert fl.repo_filter("repo", None) == ("", [])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_review_survives_a_lake_that_predates_the_session_tables():
     """A lake built before `lake sessions` existed has no session tables. Review
     must report an empty local plane, not die on `no such table: sessions`."""
