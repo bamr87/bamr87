@@ -1,0 +1,11 @@
+# qwen3-8b-cc — Qwen3 8B with a 32k context, for agent harnesses (Claude Code,
+# Kilo Code, JEV's local tier). The base model's 8k default context cannot hold
+# a harness's system prompt (about 12k tokens for Claude Code, 18k for Kilo)
+# plus any work. Pinned in _data/fleet.yml ai_models.local.qwen3-8b-cc.
+#
+# Build on a node:  podman exec ollama ollama pull qwen3:8b
+#                   podman cp infra/ollama/qwen3-8b-cc.Modelfile ollama:/tmp/
+#                   podman exec ollama ollama create qwen3-8b-cc -f /tmp/qwen3-8b-cc.Modelfile
+# Then compare `ollama list` with the pin; a different digest is a re-pin (README.md).
+FROM qwen3:8b
+PARAMETER num_ctx 32768

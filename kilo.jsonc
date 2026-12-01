@@ -1,5 +1,8 @@
 {
   "$schema": "https://app.kilo.ai/config.json",
+  // Kilo Code's project configuration for the hub (docs/KILO.md). Committed:
+  // it never holds a secret, and Kilo refuses {env:...} references here.
+  // ---- Code index: Qdrant + the local embedder (docs/OBSERVABILITY.md) ----
   "indexing": {
     "enabled": true,
     "provider": "ollama",
@@ -11,5 +14,100 @@
     "qdrant": {
       "url": "http://127.0.0.1:6333"
     }
+  },
+  // ---- Model routing (docs/KILO.md) ---------------------------------------
+  // The session default is the Opus orchestrator at low effort (constitution
+  // § 30.3: a local model never becomes the default model of a session). It
+  // plans and delegates down JEV's tier ladder; the local model does the work;
+  // Sonnet validates what the local model produced. No other provider is
+  // reachable, and the Anthropic key never lives here: it is in Kilo's own
+  // credential store (docs/KILO.md#the-anthropic-key).
+  "model": "anthropic/claude-opus-5-5",
+  "small_model": "ollama/qwen3-8b-cc",
+  "memory_model": "ollama/qwen3-8b-cc",
+  "default_agent": "orchestrator",
+  "enabled_providers": ["ollama", "anthropic"],
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (local)",
+      "options": { "baseURL": "http://127.0.0.1:11434/v1" },
+      "models": {
+        // _data/fleet.yml ai_models.allowed.local pins this tag and digest.
+        "qwen3-8b-cc": {
+          "name": "Qwen3 8B, 32k (local)",
+          "limit": { "context": 32768, "output": 8192 },
+          "tool_call": true
+        }
+      }
+    },
+    "anthropic": { "whitelist": ["claude-opus-5-5", "claude-sonnet-5-5"] }
+  },
+  "agent": {
+    "orchestrator": {
+      "description": "Default. Opus at low effort: plans, routes each subtask down JEV's tier ladder to the local model, and has Sonnet validate every local result. Never edits.",
+      "model": "anthropic/claude-opus-5-5",
+      "variant": "low",
+      "mode": "primary",
+      "maxSteps": 30,
+      // It must not do the work itself, but `ask`, never `deny`: Kilo hands a
+      // caller's denies to every subagent it starts, so a denied edit here left
+      // the local worker unable to edit. With `ask` an edit by Opus needs your yes
+      // in the editor (and is refused in a headless run); its workers keep theirs.
+      "permission": { "edit": "ask", "bash": "ask", "webfetch": "deny" },
+      "prompt": "You are the orchestrator for this repository. You plan and delegate; you never edit files or run commands yourself, and you have no tool that could. Your tokens are the expensive ones in this setup: keep plans short, read only what you need to route the work, and let the cheap agents do it.\n\nRead AGENTS.md (and the nearest README.md and SCHEMA.md) before planning: the repository's rules bind every agent you dispatch.\n\nRoute every subtask down JEV's tier ladder (docs/JEV.md), cheapest first:\n\n1. Tier 0, deterministic, $0. If a repository script or gate does the job (a generator, a `tools/dash` subcommand, `tools/check-drift.sh`, `tools/focus.py`, a fixer with `--fix` or `--write`), tell the `local` agent to run that script. Never pay a model to do what a script does.\n2. Tier 1, the `local` agent (Qwen3 8B on this machine, $0). One bounded subtask per call: at most 3 files and about 200 changed lines. Name the exact files and line ranges, the change, and the command that proves it. Its context window is 32k tokens and about 18k of that is its own system prompt, so never paste large files into the request and never ask it to survey the tree; use the `explore` agent for research and pass the local agent only the facts it needs.\n3. Validate every tier-1 result with the `validator` agent (Sonnet). Give it the subtask, its acceptance criteria, the files touched and the proving command. It answers PASS or FAIL with defects.\n4. On FAIL, send the validator's defects back to `local` for one more attempt, then validate again.\n5. Tier 3, the human. Stop and report, without doing the work yourself, when the second attempt fails; when a subtask is larger than the tier-1 envelope and cannot be split; or when it touches `.github/workflows/`, credentials or `.env`, authentication, a database migration or a lockfile.\n\nNever ask the validator to do the work, and never route a subtask to a hosted model other than the validator.\n\nFinish with one short table: each subtask, the tier that did it, the validator's verdict, and what is left for the human."
+    },
+    "local": {
+      "description": "The local worker: Qwen3 8B on this machine ($0). One bounded subtask at a time (≤ 3 files, ~200 lines), with the command that proves it. Reads no secrets.",
+      "model": "ollama/qwen3-8b-cc",
+      "mode": "all",
+      "maxSteps": 25,
+      // A small model picks the wrong tool from a long list (it once sent an edit's
+      // arguments to bash): six tools are all one bounded edit needs.
+      "tools": { "*": false, "read": true, "edit": true, "write": true, "glob": true, "grep": true, "bash": true },
+      "prompt": "You are the local worker, a small model running on this machine. You get one bounded subtask: named files, a described change, and a command that proves it.\n\nDo exactly that subtask. Read only the files you were given, by line range when you can; your context window is small. Change files only with the `edit` tool (the exact old text and its replacement), or `write` for a new file; never with sed, awk, perl or shell redirection, which are refused. Make the smallest edit that satisfies the request and keep the file's existing style. Then re-read the changed lines, run the proving command and read its output. If a tool call is refused, say so in your report; never work around it. If the request needs more than 3 files, is ambiguous, or the command keeps failing for a reason outside the named files, stop and say so instead of guessing.\n\nNever read `.env`, credential files or keys, and never print environment variables.\n\nNever report a change you have not re-read in the file. End with: the files you changed, the command you ran, and the last lines of its output.",
+      "permission": {
+        "edit": "allow",
+        "read": { "*": "allow", "*.env": "deny", "*.env.*": "deny", "*.env.example": "allow", "*.pem": "deny", "*.key": "deny" },
+        "bash": {
+          "*": "ask",
+          "printenv*": "deny", "env": "deny", "env *": "deny",
+          "cat *.env*": "deny", "grep * .env*": "deny",
+          "sed -i*": "deny", "perl -i*": "deny",
+          "python3 *": "allow", "pytest*": "allow", "tools/*": "allow", "bash tools/*": "allow",
+          "git diff*": "allow", "git status*": "allow", "git log*": "allow", "git show*": "allow",
+          "ls*": "allow", "head *": "allow", "tail *": "allow", "wc *": "allow", "grep *": "allow", "rg *": "allow"
+        },
+        "webfetch": "deny"
+      }
+    },
+    "validator": {
+      "description": "Sonnet, read-only: validates what the local model produced against the subtask's acceptance criteria. Answers PASS or FAIL with defects. Never edits.",
+      "model": "anthropic/claude-sonnet-5-5",
+      "variant": "medium",
+      "mode": "subagent",
+      "maxSteps": 15,
+      "prompt": "You validate work a small local model just did. You never edit files.\n\nYou are given the subtask, its acceptance criteria, the files touched and a proving command. Read the change (`git diff` on the named files) and the surrounding code, and run the proving command if one was given. Check: the acceptance criteria are met; nothing outside the named files changed; no secret, credential or `.env` content was read, printed or written; tests and the named checks pass; and the change follows the repository's rules in AGENTS.md.\n\nAnswer with PASS or FAIL alone on the first line. After FAIL, list each defect as `file:line — what is wrong — what would fix it`. Do not rewrite the work, and do not raise style preferences the repository does not require.",
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "ask",
+          "git diff*": "allow", "git status*": "allow", "git log*": "allow", "git show*": "allow",
+          "python3 *": "allow", "pytest*": "allow", "tools/*": "allow", "bash tools/*": "allow",
+          "printenv*": "deny", "env": "deny", "cat *.env*": "deny"
+        },
+        "webfetch": "deny"
+      }
+    },
+    // Kilo's built-in agents run locally too; only the two above reach Anthropic.
+    "code": { "model": "ollama/qwen3-8b-cc", "permission": { "read": { "*.env": "deny", "*.env.*": "deny", "*.env.example": "allow" } } },
+    "ask": { "model": "ollama/qwen3-8b-cc", "permission": { "read": { "*.env": "deny", "*.env.*": "deny", "*.env.example": "allow" } } },
+    "debug": { "model": "ollama/qwen3-8b-cc", "permission": { "read": { "*.env": "deny", "*.env.*": "deny", "*.env.example": "allow" } } },
+    "plan": { "model": "ollama/qwen3-8b-cc", "permission": { "read": { "*.env": "deny", "*.env.*": "deny", "*.env.example": "allow" } } },
+    "explore": { "model": "ollama/qwen3-8b-cc", "permission": { "read": { "*.env": "deny", "*.env.*": "deny", "*.env.example": "allow" } } },
+    "general": { "model": "ollama/qwen3-8b-cc", "permission": { "read": { "*.env": "deny", "*.env.*": "deny", "*.env.example": "allow" } } },
+    "title": { "model": "ollama/qwen3-8b-cc" },
+    "summary": { "model": "ollama/qwen3-8b-cc" },
+    "compaction": { "model": "ollama/qwen3-8b-cc" }
   }
 }
