@@ -47,6 +47,8 @@ T1_SET = evals.EVALS_DIR / "t1-intake" / "cases.yml"
 ASSIST_SET = evals.EVALS_DIR / "console-assist" / "cases.yml"
 ANALYSIS_SET = evals.EVALS_DIR / "pr-ai-analysis" / "cases.yml"
 QA_SET = evals.EVALS_DIR / "qa-lead" / "cases.yml"
+LOCAL_SET = evals.EVALS_DIR / "jev-tier1-local" / "cases.yml"
+JUDGE_SET = evals.EVALS_DIR / "jev-merge-judge" / "cases.yml"
 STANDIN = evals.CONSOLE_DIR / "assist_standin.py"
 
 
@@ -65,7 +67,68 @@ def write_set(data: dict) -> Path:
 
 class CommittedSets(unittest.TestCase):
     def test_roles_are_discovered(self):
-        self.assertEqual(evals.roles(), ["console-assist", "jev-classify", "pr-ai-analysis", "qa-lead", "t1-intake"])
+        self.assertEqual(evals.roles(), ["console-assist", "jev-classify", "jev-merge-judge", "jev-tier1-local",
+                                         "pr-ai-analysis", "qa-lead", "t1-intake"])
+
+    def test_jev_merge_judge_set_is_well_formed_offline(self):
+        """The judge's set (§ 30.3) points every case at a real jev-tier1-local conflict and holds both
+        verdicts, so a judge that always says one thing cannot pass it."""
+        data = evals.load_set(JUDGE_SET)
+        self.assertGreaterEqual(len(data["cases"]), 18)
+        code, out = run_cli("run", "jev-merge-judge", "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 failed", out)
+        self.assertIn("toml-both-add-a-dependency.dropped", [c["id"] for c in data["cases"]],
+                      "the resolution validate() passed and the judge exists to catch")
+
+    def test_jev_merge_judge_refuses_a_stray_conflict_and_a_one_sided_set(self):
+        cfg = evals.fleet_config()
+        data = copy.deepcopy(evals.load_set(JUDGE_SET))
+        data["cases"][0]["input"]["conflict"] = "no-such-case"
+        self.assertTrue(any("not a jev-tier1-local case" in e for e in evals.validate_jev_merge_judge(data, cfg)))
+        one_sided = copy.deepcopy(evals.load_set(JUDGE_SET))
+        one_sided["cases"] = [c for c in one_sided["cases"] if c["expected"]["label"] == "keeps_both"]
+        self.assertTrue(any("both verdicts" in e for e in evals.validate_jev_merge_judge(one_sided, cfg)))
+        unlisted = copy.deepcopy(cfg)
+        unlisted["ai_models"]["local"]["qwen3-8b-cc"]["evals"] = ["jev-tier1-local"]
+        self.assertTrue(any("judge" in e for e in evals.validate_jev_merge_judge(evals.load_set(JUDGE_SET), unlisted)))
+
+    def test_a_hosted_comparison_run_takes_only_a_hosted_allowed_model(self):
+        from tools.jev.common import load_config
+        jcfg = load_config(evals.fleet_config())
+        _cfg, tier, bad = evals._tier_for(jcfg, None, ["claude-haiku-5-5"])
+        self.assertEqual((tier, bad), (evals.LOCAL_TIER, ""))
+        cfg2, tier, bad = evals._tier_for(jcfg, "claude-haiku-5-5", ["claude-haiku-5-5"])
+        self.assertEqual((tier, bad, cfg2.tier("tier1").model), ("tier1", "", "claude-haiku-5-5"))
+        _cfg, tier, bad = evals._tier_for(jcfg, "gpt-9", ["claude-haiku-5-5"])
+        self.assertIn("not in ai_models.allowed", bad)
+
+    def test_jev_tier1_local_cases_conflict_inside_tier1_offline(self):
+        """The dry run builds every case's repository with real git, proves the merge conflicts and
+        that it triages to tier 1, and never asks a model (§ 30.3's eval set must be real conflicts)."""
+        data = evals.load_set(LOCAL_SET)
+        self.assertGreaterEqual(len(data["cases"]), 8)
+        code, out = run_cli("run", "jev-tier1-local", "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 failed", out)
+
+    def test_jev_tier1_local_refuses_a_case_that_does_not_conflict(self):
+        data = evals.load_set(LOCAL_SET)
+        broken = copy.deepcopy(data)
+        case = broken["cases"][0]
+        case["input"]["theirs"] = case["input"]["base"]          # main changed nothing: a clean merge
+        code, out = run_cli("run", "jev-tier1-local", "--dry-run", "--cases", str(write_set(broken)))
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("merge cleanly", out)
+
+    def test_jev_tier1_local_refuses_an_unpinned_tier(self):
+        cfg = copy.deepcopy(evals.fleet_config())
+        cfg["ai_models"]["local"]["qwen3-8b-cc"]["evals"] = []
+        errs = evals.validate_jev_tier1_local(evals.load_set(LOCAL_SET), cfg)
+        self.assertTrue(any("does not name this set" in e for e in errs), errs)
+        cfg["jev"]["tiers"]["tier1_local"]["provider"] = "anthropic"
+        errs = evals.validate_jev_tier1_local(evals.load_set(LOCAL_SET), cfg)
+        self.assertTrue(any("provider: local" in e for e in errs), errs)
 
     def test_jev_classify_has_20_cases_and_passes_offline(self):
         data = evals.load_set(JEV_SET)

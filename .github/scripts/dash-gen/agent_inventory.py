@@ -549,22 +549,29 @@ def build_entries(fleet: dict, contract: dict, hub_nwo: str, hub_wfs: list[dict]
     tiers = jev.get("tiers") if isinstance(jev.get("tiers"), dict) else {}
     auto, ci_tiers = list(jev.get("auto_tiers") or []), list(jev.get("ci_tiers") or [])
     sched = dig(fleet, "schedule.jev_conflicts")
+    shadows = jev.get("shadow_tiers") if isinstance(jev.get("shadow_tiers"), dict) else {}
     for tier in ["tier0", *sorted(tiers)]:
         where_runs = []
         if tier in ci_tiers:
             where_runs.append(f"CI jev-conflicts.yml ({hr.describe_cron(sched)})" if sched else "CI jev-conflicts.yml")
         if tier in auto:
             where_runs.append("local tools/dash conflicts sweep (com.bamr87.conflict-sweep)")
+        if tier in shadows:
+            # A shadow runs beside its target in a local sweep and is recorded, never pushed.
+            where_runs.append(f"local tools/dash conflicts sweep, shadow of {shadows[tier]} (never pushes)")
         spec = tiers.get(tier) or {}
         if tier == "tier0":
             model, budget = "none", {"per_run_usd": 0.0}
+        elif spec.get("provider") == "local":
+            # § 30.4: $0 metered; budget.jev.<tier>_usd is only the CLI's runaway-turn stop.
+            model, budget = spec.get("model"), {"per_run_usd": 0.0}
         else:
             model = spec.get("model")
             per = bjev.get(f"{tier}_usd")
             budget = {"per_run_usd": float(per)} if isinstance(per, (int, float)) else None
             if budget is not None and isinstance(bjev.get("monthly_usd"), (int, float)):
                 budget["monthly_usd"] = float(bjev["monthly_usd"])
-        switch = {"config": "jev.enabled", "tiers": "jev.auto_tiers"}
+        switch = {"config": "jev.enabled", "tiers": "jev.shadow_tiers" if tier in shadows else "jev.auto_tiers"}
         if tier in ci_tiers:
             switch["variable"] = "JEV_CONFLICTS_ENABLED"
         entries.append({

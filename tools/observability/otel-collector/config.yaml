@@ -54,6 +54,9 @@ processors:
           - set(attributes["openinference.span.kind"], "CHAIN") where attributes["openinference.span.kind"] == nil
           - set(attributes["llm.provider"], "anthropic") where name == "claude_code.llm_request"
           - set(attributes["llm.system"], "anthropic") where name == "claude_code.llm_request"
+          # A request to the node's local model (§ 30.3) is not Anthropic's: see filter/local-cost.
+          - set(attributes["llm.provider"], "local") where name == "claude_code.llm_request" and attributes["model"] != nil and not IsMatch(attributes["model"], "^claude-")
+          - set(attributes["llm.system"], "local") where name == "claude_code.llm_request" and attributes["model"] != nil and not IsMatch(attributes["model"], "^claude-")
           - set(attributes["llm.model_name"], attributes["model"]) where attributes["model"] != nil
           - set(attributes["llm.token_count.completion"], attributes["output_tokens"]) where attributes["output_tokens"] != nil
           - set(attributes["llm.token_count.prompt_details.cache_read"], attributes["cache_read_tokens"]) where attributes["cache_read_tokens"] != nil
@@ -62,6 +65,34 @@ processors:
           - set(attributes["llm.token_count.total"], attributes["llm.token_count.prompt"] + attributes["output_tokens"]) where attributes["llm.token_count.prompt"] != nil and attributes["output_tokens"] != nil
           - set(attributes["tool.name"], attributes["tool_name"]) where attributes["tool_name"] != nil
           - set(attributes["input.value"], attributes["user_prompt"]) where attributes["user_prompt"] != nil and attributes["user_prompt"] != "<REDACTED>"
+
+  # Constitution § 30.4: a local model's cost is the node's, never summed with
+  # API spend. Claude Code prices every model it talks to, the node's Ollama
+  # included — it booked qwen3-8b-cc at $0.79 of "API-equivalent" in half an
+  # hour of JEV's local tier (2026-11-30) — and Grafana, the console's Live and
+  # costs pages and the lake all sum these signals as Anthropic spend.
+  # Anthropic's model ids all start `claude-`; anything else is not metered by
+  # Anthropic, so its estimate is removed here, at the one ingress, instead of
+  # in each consumer. Its TOKENS stay: they are the local model's real work.
+  filter/local-cost:
+    error_mode: ignore
+    metrics:
+      datapoint:
+        - 'metric.name == "claude_code.cost.usage" and attributes["model"] != nil and not IsMatch(attributes["model"], "^claude-")'
+  transform/local-cost:
+    error_mode: ignore
+    log_statements:
+      - context: log
+        statements:
+          - set(attributes["cost_source"], "local") where attributes["model"] != nil and not IsMatch(attributes["model"], "^claude-")
+          - set(attributes["cost_usd"], 0.0) where attributes["cost_source"] == "local" and attributes["cost_usd"] != nil
+          - set(attributes["cost_usd_micros"], 0) where attributes["cost_source"] == "local" and attributes["cost_usd_micros"] != nil
+    # Not in transform/openinference: that block is the GenAI ↔ OpenInference
+    # mapping (genai-openinference.yml holds it to the map), and this is a cost rule.
+    trace_statements:
+      - context: span
+        statements:
+          - set(attributes["cost_usd"], 0.0) where attributes["cost_usd"] != nil and attributes["model"] != nil and not IsMatch(attributes["model"], "^claude-")
 
 exporters:
   # Cumulative counters, one series per session (contract: temporality,
@@ -96,13 +127,13 @@ service:
   pipelines:
     metrics:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, filter/local-cost, batch]
       exporters: [prometheus]
     logs:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, transform/local-cost, batch]
       exporters: [otlphttp/logstash]
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, resource/phoenix, transform/openinference, batch]
+      processors: [memory_limiter, resource/phoenix, transform/openinference, transform/local-cost, batch]
       exporters: [otlphttp/phoenix]
