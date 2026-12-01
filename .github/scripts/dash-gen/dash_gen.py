@@ -39,6 +39,13 @@ Subcommands:
            is never written twice. LOCAL-ONLY — never runs in CI, nothing is
            published. Implemented in fleet_observe.py; doc docs/OBSERVABILITY.md.
 
+  phoenix  Evaluators in Phoenix: `evaluate` runs the code evaluators over the
+           live Claude Code spans (tool outcome, model call, context pressure,
+           cache reuse, session health) and joins JEV's ledger outcomes onto
+           their sessions, then writes it all back as Phoenix annotations
+           (upserted, $0, local only). Reached as `dash observe evaluate`.
+           Implemented in phoenix_evals.py; doc docs/OBSERVABILITY.md.
+
   agent-fill  The fan-out agent fill's planner (JEV loop runner, ADR 0002 P3):
            one item per bamr87-owned registry repo at the kit's PR branch, the
            branch and the `(Claude agent pass)` dedupe checked online. Read-only.
@@ -137,6 +144,7 @@ import fleet_lake
 import fleet_index
 import fleet_observe
 import fleet_triage
+import phoenix_evals
 import harness
 import harness_registry
 import issue_pipeline
@@ -678,6 +686,14 @@ def main(argv: list[str] | None = None) -> int:
              "(local-only; never committed, never in CI)",
     )
     fleet_observe.add_arguments(p_observe)
+
+    p_phoenix = sub.add_parser(
+        "phoenix",
+        help="evaluators in Phoenix: `evaluate` annotates the live Claude Code spans and sessions (tool "
+             "outcome, model call, context pressure, cache reuse, session health) and joins JEV's ledger "
+             "outcomes onto their sessions (local-only, $0; `dash observe evaluate`)",
+    )
+    phoenix_evals.add_arguments(p_phoenix)
 
     p_context = sub.add_parser(
         "context",

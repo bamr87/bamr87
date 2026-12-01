@@ -151,7 +151,7 @@ A repo opens in a drawer (`?repo=owner/name`) with every field, its AI review, i
 | `hub_stack` | the hub's themes | the stack the hub is matched on |
 | `ai.enabled` / `model` / `budget_usd` / `max_turns` / `timeout_s` | true / `claude-sonnet-5-5` / 1.0 / 2 / 420 | the AI pass: its switch, an exact model id, the cap of one session (API-equivalent) |
 | `ai.batch` / `max_batches` / `max_age_days` / `groups_min` / `groups_max` | 12 / 4 / 90 / 6 / 12 | repos per session, sessions per run, when a review is redone, how many themes |
-| `metrics.push` / `endpoint` / `timeout_s` | true / `observability.claude_code.endpoint` / 3 | the push to the OTel collector after a refresh or a review; `STARS_OTLP_ENDPOINT` overrides it |
+| `metrics.push` / `endpoint` / `timeout_s` | true / `observability.claude_code.endpoint` / 3 | the push to the OTel collector after a refresh or a review; `STARS_OTLP_ENDPOINT` overrides it, and the compose file sets it to `http://otel-collector:4318` in the console and the devenv, where the contract's loopback address is the container's own |
 
 ## Turning the loop on
 
