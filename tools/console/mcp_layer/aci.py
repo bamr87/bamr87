@@ -15,8 +15,10 @@ server, so `server.py` stays inside its size (docs/ARCHITECTURE.md):
   lint     the check over the published tools: `../test_mcp_aci.py` runs it in python-tests, and so does
            `python3 -m mcp_layer.aci` from tools/console.
 
-`short` and `same_repo` are the one repo-name rule: every tool that takes a repository accepts its
-registry name (`zer0-mistakes`) and `owner/name` (`bamr87/zer0-mistakes`) alike.
+`short`, `same_repo` and `registry_name` are the one repo-name rule: every tool that takes a repository
+accepts its registry name (`zer0-mistakes`) and `owner/name` (`bamr87/zer0-mistakes`) alike, and an
+owner, when one is given, is never ignored. A tool that filters rows compares it (`same_repo`); a tool
+whose read is keyed by the name alone holds it to the owner the registry records (`registry_name`).
 """
 from __future__ import annotations
 
@@ -88,6 +90,7 @@ OPEN: dict[tuple[str, str], str] = {
 # ------------------------------------------------------------ parameter docs
 _JOB = "The job's id as jobs_list shows it in `id`: 12 lowercase hex characters, e.g. `3fa9c01b77de`."
 _REPO = "its registry name (e.g. `zer0-mistakes`) or owner/name (e.g. `bamr87/zer0-mistakes`)"
+_OWNER = "With owner/name, the owner must be the one the registry records for that name: another owner is refused."
 _CONFIRM = "Must be true, and set only after the user approved this exact call."
 _REF = "A ref from the last page_snapshot, e.g. `e12`. Refs expire when the page changes: take a new snapshot."
 _MAX_CHARS = "Cut the answer at this many characters. Default 24000."
@@ -107,8 +110,7 @@ PARAMS: dict[str, dict[str, str]] = {
         "sort": "The order of the rows.",
         "limit": "Rows returned, 1–200 (a value outside is clamped). `total` counts every match."},
     "project_detail": {
-        "name": "The project's registry name as fleet_status lists it in `name`, e.g. `zer0-mistakes`. "
-                "An owner/name is reduced to its name."},
+        "name": f"The project's registry name as fleet_status lists it in `name`, e.g. `zer0-mistakes`. {_OWNER}"},
     "harness_scorecard": {
         "repo": f"One repository's entry: {_REPO}. Empty returns the fleet totals, trends and attention list."},
     "claude_telemetry": {
@@ -149,7 +151,7 @@ PARAMS: dict[str, dict[str, str]] = {
         "query": "Words that must all appear in a session's first prompt or in one assistant turn, e.g. "
                  "`postgres upgrade volume`. Only the first 300 characters are used.",
         "days": "The window in days, 1–3650 (clamped). Default 30.",
-        "repo": "Keep one repository's sessions, by its folder name, e.g. `zer0-mistakes`. An owner/name is reduced to its name.",
+        "repo": f"Keep one repository's sessions, by its folder name, e.g. `zer0-mistakes`. {_OWNER}",
         "limit": "Sessions returned, best match first, 1–50 (clamped). Default 10."},
     "jobs_list": {
         "status": "Keep jobs with this raw status.",
@@ -266,12 +268,12 @@ PARAMS: dict[str, dict[str, str]] = {
         "health": "Keep projects at one health level. Empty keeps all.",
         "limit": "Rows returned, 1–100 (clamped). Default 50."},
     "fleet_inbox": {
-        "repo": "Every open item of one repository instead of the flagged inbox: its registry name, e.g. `zer0-mistakes`. "
-                "An owner/name is reduced to its name.",
+        "repo": "Every open item of one repository instead of the flagged inbox: its registry name, e.g. "
+                f"`zer0-mistakes`. {_OWNER}",
         "limit": "Items returned, highest priority first, 1–150 (clamped). Default 30."},
     "fleet_work": {
         "lane": "Keep one lane.",
-        "repo": "Keep one repository's items: its registry name, e.g. `zer0-mistakes`. An owner/name is reduced to its name.",
+        "repo": f"Keep one repository's items: its registry name, e.g. `zer0-mistakes`. {_OWNER}",
         "kind": "Keep one kind of item.",
         "next_only": "Keep only what a loop's next run takes.",
         "limit": "Items returned, in the order the loops take them, 1–200 (clamped). Default 25."},
@@ -488,6 +490,24 @@ def same_repo(want: str | None, *have: Any) -> bool:
     return False
 
 
+def registry_name(repo: str | None, rows: Callable[[], Any]) -> str:
+    """`repo` as the name the registry keys it by, for a read that is keyed by that name alone.
+
+    An owner, when one is given, must be the one the registry records for the name. `rows` gives the
+    registry's entries (`name`, `repo_url`) and is called only then. Several owners share the registry, so
+    without the check another owner's repository of the same name is answered with the fleet's. A name
+    the registry does not carry (the hub itself) is passed on for the read to answer."""
+    given = str(repo or "").strip().strip("/")
+    name = short(given)
+    if "/" in given:
+        for row in rows() or ():
+            found = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$", str(row.get("repo_url") or ""))
+            if found and str(row.get("name") or "").lower() == name.lower() and found[1].lower() != given.lower():
+                raise ValueError(f"no fleet repository {given!r}: the registry's {name} is {found[1]}. "
+                                 f"Pass {found[1]!r}, or {name!r} alone.")
+    return name
+
+
 def unknown(what: str, got: Any, valid: Any) -> str:
     """The message for a value that names nothing: what was asked and what exists."""
     names = sorted(str(v) for v in valid if v not in (None, ""))
@@ -550,12 +570,20 @@ class Server(MCPServer):
             if NOTES.get(tool):
                 text = f"{text}\n\n{NOTES[tool]}"
 
-            @functools.wraps(fn)
-            def run(*a: Any, **kw: Any) -> Any:
-                out = fn(*a, **kw)
+            def hinted(out: Any) -> Any:
                 if isinstance(out, dict) and out.get("truncated") is True and "json_prefix" in out:
                     out = {**out, "how_to_narrow": narrow_hint(tool, params)}
                 return out
+
+            async def awaited(*a: Any, **kw: Any) -> Any:
+                return hinted(await fn(*a, **kw))
+
+            def called(*a: Any, **kw: Any) -> Any:
+                return hinted(fn(*a, **kw))
+
+            # The wrapper is the same kind of function as the tool: the SDK awaits a coroutine function
+            # and calls any other, so a plain wrapper round an `async def` would hand back a coroutine.
+            run = functools.wraps(fn)(awaited if inspect.iscoroutinefunction(fn) else called)
 
             # What the SDK reads to build the schema, said outright: `wraps` copies these differently
             # from one Python version to the next.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests for the Harness Console MCP layer (mcp_layer/) — mocked HTTP, no console, no network.
 
-    python3 tools/console/test_mcp_layer.py      (needs the `mcp` package; skips cleanly without it)
+    python3 tools/console/test_mcp_layer.py      (needs the `mcp` package: without it, a skip here and a failure in CI)
 """
 from __future__ import annotations
 

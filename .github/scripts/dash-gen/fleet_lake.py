@@ -2161,7 +2161,11 @@ def cost_state(run: dict) -> tuple[str, str]:
 def repo_filter(column: str, repo: str | None) -> tuple[str, list]:
     """SQL and its params that keep one repository however it is named. A session's repo is its
     checkout's folder name (`zer0-mistakes`) and a CI run's is owner/name (`bamr87/zer0-mistakes`),
-    so one exact match on the caller's string left one of the two planes empty."""
+    so one exact match on the caller's string left one of the two planes empty.
+
+    The owner is kept where the data has one and no further. Given `owner/name`, a CI run must be that
+    owner's, and a session matches on the folder name, because a session records no owner. Given the
+    bare name, CI runs of any owner's repository of that name match."""
     if not repo:
         return "", []
     name = repo.strip("/").rsplit("/", 1)[-1]

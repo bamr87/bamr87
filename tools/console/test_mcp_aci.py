@@ -7,11 +7,12 @@ each closed set held equal to the constant its owner keeps, and the behaviour th
 a wrong value is refused with the valid ones listed, a repository is named either way, a cut answer
 says how to ask for less, and an error names what to do next. Mocked HTTP, no console, no network.
 
-    python3 tools/console/test_mcp_aci.py      (needs the `mcp` package; skips cleanly without it)
+    python3 tools/console/test_mcp_aci.py      (needs the `mcp` package: without it, a skip here and a failure in CI)
 """
 from __future__ import annotations
 
 import copy
+import inspect
 import os
 import re
 import sys
@@ -35,6 +36,12 @@ except ModuleNotFoundError as e:  # pragma: no cover
     sys.exit(1 if os.environ.get("CI") else 0)    # a skip in CI is a suite that never ran: fail there
 
 FakeConsole, call, payload, BOARD = base.FakeConsole, base.call, base.payload, base.BOARD
+
+
+# A registry of three, two owners: what `reg` reads when a caller names an owner (legacy.t_apps).
+REGISTRY = {"rows": [{"name": "zer0-mistakes", "repo_url": "https://github.com/bamr87/zer0-mistakes"},
+                     {"name": "it-journey", "repo_url": "https://github.com/bamr87/it-journey"},
+                     {"name": "bash-365.com", "repo_url": "https://github.com/bash-365/bash-365.com.git"}]}
 
 
 def is_error(res) -> bool:
@@ -239,6 +246,17 @@ class RepoNames(unittest.TestCase):
         self.assertFalse(aci.same_repo("other/zer0-mistakes", "bamr87/zer0-mistakes"))   # two owners are two repos
         self.assertFalse(aci.same_repo("mistakes", "bamr87/zer0-mistakes"))              # a name is matched whole
 
+    def test_the_rule_where_a_read_is_keyed_by_the_name_alone(self):
+        def rows():
+            return REGISTRY["rows"]
+        self.assertEqual(aci.registry_name("zer0-mistakes", self.fail), "zer0-mistakes")   # no owner: no registry read
+        self.assertEqual(aci.registry_name("", self.fail), "")
+        self.assertEqual(aci.registry_name("BAMR87/Zer0-Mistakes", rows), "Zer0-Mistakes")
+        self.assertEqual(aci.registry_name("bash-365/bash-365.com", rows), "bash-365.com")
+        self.assertEqual(aci.registry_name("bamr87/bamr87", rows), "bamr87")              # the hub is in no registry row
+        with self.assertRaisesRegex(ValueError, "the registry's bash-365.com is bash-365/bash-365.com"):
+            aci.registry_name("bamr87/bash-365.com", rows)                                # the usual wrong guess
+
     def test_work_board_finds_the_same_items_either_way(self):
         s = srv.build_server(FakeConsole({"/api/work": BOARD(64)}))
         by_name = payload(*call(s, "work_board", {"repo": "r3"}))
@@ -266,16 +284,99 @@ class RepoNames(unittest.TestCase):
         seen: list[tuple[str, dict]] = []
         s = srv.build_server(FakeConsole())
         with mock.patch.object(legacy, "t_inbox", lambda a: seen.append(("inbox", a)) or {"items": []}), \
-                mock.patch.object(legacy, "t_work", lambda a: seen.append(("work", a)) or {"items": []}):
+                mock.patch.object(legacy, "t_work", lambda a: seen.append(("work", a)) or {"items": []}), \
+                mock.patch.object(legacy, "t_apps", lambda a: REGISTRY):
             call(s, "fleet_inbox", {"repo": "bamr87/zer0-mistakes", "limit": 9000})
             call(s, "fleet_work", {"repo": "bamr87/zer0-mistakes"})
         self.assertEqual(seen[0], ("inbox", {"repo": "zer0-mistakes", "limit": 150}))
         self.assertEqual(seen[1][1]["repo"], "zer0-mistakes")
 
     def test_lake_recall_asks_for_the_folder_name(self):
+        from fleetcore import mcp_server as legacy
         fc = FakeConsole({"/api/lake/recall": {"results": []}})
-        call(srv.build_server(fc), "lake_recall", {"query": "postgres upgrade", "repo": "bamr87/zer0-mistakes"})
+        with mock.patch.object(legacy, "t_apps", lambda a: REGISTRY):
+            call(srv.build_server(fc), "lake_recall", {"query": "postgres upgrade", "repo": "bamr87/zer0-mistakes"})
         self.assertEqual(fc.calls[-1][2]["repo"], "zer0-mistakes")
+
+    def test_another_owner_is_refused_where_the_read_is_keyed_by_the_name(self):
+        """These five reads are keyed by the registry name, so the owner would otherwise be dropped unseen."""
+        from fleetcore import mcp_server as legacy
+        fc = FakeConsole({"/api/project/zer0-mistakes": {"name": "zer0-mistakes"}, "/api/lake/recall": {"results": []}})
+        s = srv.build_server(fc)
+        asked: list[str] = []
+        with mock.patch.object(legacy, "t_apps", lambda a: REGISTRY), \
+                mock.patch.object(legacy, "t_inbox", lambda a: asked.append("inbox") or {"items": []}), \
+                mock.patch.object(legacy, "t_work", lambda a: asked.append("work") or {"items": []}):
+            for tool, args in (("project_detail", {"name": "other/zer0-mistakes"}),
+                               ("fleet_inbox", {"repo": "other/zer0-mistakes"}),
+                               ("fleet_work", {"repo": "other/zer0-mistakes"}),
+                               ("lake_recall", {"query": "postgres", "repo": "other/zer0-mistakes"}),
+                               ("harness_scorecard", {"repo": "other/it-journey"})):
+                res, text = call(s, tool, args)
+                self.assertTrue(is_error(res), tool)
+                self.assertIn("no fleet repository 'other/", text, tool)
+                self.assertIn("the registry's", text, tool)
+        self.assertEqual(asked, [])                                              # refused before the read
+        self.assertFalse([c for c in fc.calls if c[1].startswith(("/api/project", "/api/lake/recall"))])
+
+    def test_a_bare_name_reads_no_registry(self):
+        from fleetcore import mcp_server as legacy
+        fc = FakeConsole({"/api/project/zer0-mistakes": {"name": "zer0-mistakes"}})
+        with mock.patch.object(legacy, "t_apps", side_effect=AssertionError("the registry was read")):
+            p = payload(*call(srv.build_server(fc), "project_detail", {"name": "zer0-mistakes"}))
+        self.assertEqual(p["name"], "zer0-mistakes")
+
+
+class Bounds(unittest.TestCase):
+    """A count outside the bounds its description gives is brought inside them, never passed on."""
+
+    def test_the_checkout_tools_hold_a_count_to_its_bounds(self):
+        from fleetcore import mcp_server as legacy
+        seen: dict[str, dict] = {}
+
+        def record(name):
+            return lambda a: seen.__setitem__(name, a) or {}
+        s = srv.build_server(FakeConsole())
+        with mock.patch.multiple(legacy, t_apps=record("apps"), t_work=record("work"), t_graph=record("graph"),
+                                 t_learning=record("learning")):
+            call(s, "fleet_apps", {"limit": 0})                 # 0 used to mean "the default", never "no rows"
+            self.assertEqual(seen["apps"]["limit"], 1)
+            call(s, "fleet_apps", {"limit": 9000})
+            self.assertEqual(seen["apps"]["limit"], 100)
+            call(s, "fleet_work", {"limit": -3})                # a negative count used to slice from the end
+            self.assertEqual(seen["work"]["limit"], 1)
+            call(s, "fleet_graph", {"depth": 99, "limit": 0})
+            self.assertEqual((seen["graph"]["depth"], seen["graph"]["limit"]), (6, 1))
+            call(s, "fleet_learning", {"slots": 0, "limit": 9000})
+            self.assertEqual((seen["learning"]["slots"], seen["learning"]["limit"]), (1, 200))
+
+    def test_every_clamped_count_says_so_in_its_description(self):
+        for tool, param in (("fleet_apps", "limit"), ("fleet_inbox", "limit"), ("fleet_work", "limit"),
+                            ("fleet_graph", "depth"), ("fleet_graph", "limit"), ("fleet_learning", "slots"),
+                            ("fleet_learning", "limit")):
+            self.assertRegex(aci.PARAMS[tool][param], r"\d+–\d+ \(clamped\)", f"{tool}.{param}")
+
+
+class Wrapper(unittest.TestCase):
+    """`aci.Server.tool` stands between the SDK and every tool: it must not change what either expects."""
+
+    def test_tool_takes_what_the_sdk_tool_takes(self):
+        from mcp.server.mcpserver import MCPServer
+        def shape(fn):
+            return [(p.name, p.kind, p.default) for p in inspect.signature(fn).parameters.values()]
+        self.assertEqual(shape(aci.Server.tool), shape(MCPServer.tool),
+                         "the MCP SDK changed tool(): mirror it in mcp_layer/aci.py Server.tool")
+
+    def test_an_async_tool_is_awaited_and_its_cut_answer_still_says_how_to_narrow(self):
+        s = aci.Server("wrapper-test")
+
+        @s.tool()
+        async def later(limit: int = 5) -> dict:
+            """An async tool whose answer was cut to fit the client."""
+            return {"truncated": True, "json_prefix": "{", "limit": limit}
+        p = payload(*call(s, "later", {"limit": 2}))
+        self.assertEqual(p["limit"], 2)
+        self.assertEqual(p["how_to_narrow"], "narrow it with later's own parameters: limit")
 
 
 class Addresses(unittest.TestCase):
