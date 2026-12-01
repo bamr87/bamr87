@@ -8,7 +8,7 @@ label: deep-dive
 cycle: 1
 cycle_start: '2026-10-30'
 cycle_days: 42
-refreshed_at: '2026-11-30T12:27:25Z'
+refreshed_at: '2026-12-01T12:35:17Z'
 repos:
 - day: 1
   repo: it-journey
@@ -635,7 +635,7 @@ repos:
   prs:
   - https://github.com/bamr87/netprobe/pull/24
   open_issues: 4
-  open_prs: 1
+  open_prs: 0
   findings: 'go vet/test pass (97.6% cov); governance_lint ok. Bug: invalid/out-of-range port, port 0, whitespace host report closed (exit 1) not usage (exit 2), contradicting README. Security: private vuln reporting disabled though SECURITY.md relies on it; main unprotected (needs Amr). PRD/catalog lack FR/NETP for HTTP probe, ping, --timeout despite missions (PR #24). PRD FR1 ''subcommand'' wording drifts from positional CLI. Hub: UPS-QA-10 misses Go *_test.go (false MUST fail). Open: DOC-03 stale index covered by evolve PR #19; #4 pin refs.'
   score: 72.0
   next_focus: 'Ship issue #20 fix; implement NETP-002 port scan; enable PVR/branch protection (Amr); fix hub UPS-QA-10 for Go'
@@ -681,11 +681,16 @@ repos:
   - https://github.com/bamr87/zer0-id/issues/19
   - https://github.com/bamr87/zer0-id/issues/20
   - https://github.com/bamr87/zer0-id/issues/21
+  - https://github.com/bamr87/zer0-id/issues/12
+  - https://github.com/bamr87/zer0-id/issues/11
+  - https://github.com/bamr87/zer0-id/issues/10
+  - https://github.com/bamr87/zer0-id/issues/8
+  - https://github.com/bamr87/zer0-id/issues/7
   prs:
   - https://github.com/bamr87/zer0-id/pull/22
   - https://github.com/bamr87/zer0-id/pull/23
-  open_issues: 0
-  open_prs: 0
+  open_issues: 14
+  open_prs: 1
   findings: 'Foundation-stage Go OIDC provider (39-line main.go, 1 test). Open already: discovery advertises 404 endpoints (#7), listen/timeouts (#8/PR9), tests/docs/release (#10-12). New: gofmt drift + CI lacks gofmt/race/govulncheck (#13); security settings (needs Amr): PVR off, main unprotected, no code scanning (#14); governance drift 0002 proposed/ZID-008 planned (#15, PR22); build-vs-adopt ADR for OIDC/JWT/WebAuthn (#16); README run/config gaps (#17). Features #18 key rotation FR7, #19 storage FR8, #20 audit log FR9, #21 passkey UI FR10 (PR23). Local go vet/test pass; CI on main green.'
   score: 62.0
   next_focus: 'Re-check #7/#8 fixes and ADR #16 decision; once FR2-FR4 land, review PKCE/redirect-URI/JWT validation and token handling for security.'
