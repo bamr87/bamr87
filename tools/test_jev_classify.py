@@ -57,6 +57,14 @@ def test_a_claude_path_is_protected_unless_a_script_can_settle_it():
     t = c.classify([f(".claude/skills/run-godotgo/SKILL.md", lines=3), f("games/a.gd", lines=2)])
     assert t.tier == c.TIER3 and "protected" in t.reason, t.reason
     assert c.classify([f(".claude/ledger.yml", c.UNION)]).tier == c.TIER0
+    # the other tier-0 kinds a repo may declare under .claude/ stay tier 0's: a script runs no model
+    assert c.kind_of(".claude/agents/x.md", fragments=[".claude/agents/*"]) == c.FRAGMENT
+    assert c.kind_of(".claude/index.md", generated=[".claude/index.md"]) == c.GENERATED
+    # one protected file holds the whole pull request: a model's partial resolution leaves markers in the
+    # protected file, validation refuses it, and nothing lands, so the paid tiers buy nothing (as a lockfile)
+    mixed = c.classify([f(".claude/skills/x/SKILL.md", lines=2), f("CATALOG.md"), f("tools/a.py", lines=3)])
+    assert mixed.tier == c.TIER3 and "protected" in mixed.reason, mixed.reason
+    assert c.classify([f(".claude/ledger.yml", c.UNION), f("CATALOG.md")]).tier == c.TIER0
 
 
 def test_conflict_hunks_count_both_sides_but_not_the_markers():
