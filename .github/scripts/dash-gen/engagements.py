@@ -259,7 +259,7 @@ def ai_cost_from_tier(rates: dict, tier_row: dict) -> tuple[float, str]:
     cost = (
         out_tok * p["out"]
         + fresh * p["in"] * ai_activity.CACHE_5M_MULT
-        + cached * p["in"] * ai_activity.CACHE_READ_MULT
+        + cached * p["in"] * ai_activity.cache_read_mult(model)
     ) / 1_000_000
     return cost, model
 
