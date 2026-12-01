@@ -26,8 +26,10 @@
 # dedicated ChatGPT `codex login` (docs/OPENAI-AUTH.md). It is refreshed in one
 # place, the hub's weekly token rotation; this action refuses a bundle older
 # than `max-seed-age-days` rather than let Codex refresh it (that would rotate
-# the fleet's one refresh token). No credential, or a stale one: a clean no-op
-# with the reason (outcome `skipped`). Attempted and failed: RED.
+# the fleet's one refresh token), and gives Codex a reader copy with the
+# refresh token blanked, so neither the model nor Codex can reach that token.
+# No credential, or a stale one: a clean no-op with the reason (outcome
+# `skipped`). Attempted and failed: RED.
 #
 # Everything runs in run.sh beside this manifest, which tools/openai-auth.sh
 # also calls locally (§ 10.9). Defaults mirror openai_auth: and are held equal
@@ -86,7 +88,7 @@ outputs:
     description: Why the step did what it did, in one line.
     value: ${{ steps.run.outputs.reason }}
   refreshed:
-    description: "'true' when Codex rotated the OAuth bundle during the call (the fleet's stored copy then needs re-seeding)."
+    description: "'true' when Codex rotated a whole bundle during the call, in a home restored some other way (never the reader copy this action restores): the fleet's stored copy then needs re-seeding."
     value: ${{ steps.run.outputs.refreshed }}
   image:
     description: The PNG written (image mode).

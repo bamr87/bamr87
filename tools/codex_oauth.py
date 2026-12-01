@@ -15,6 +15,9 @@ The rules:
   - OpenAI's refresh tokens rotate, so a refresh consumes the stored one: only
     an applying run refreshes (a dry run that did would leave every stored copy
     dead), and the caller writes the new bundle hub-first to every repo;
+  - so a run refreshes only when it will write every copy it can reach, the
+    hub's among them (`refresh_hold`): never under --repo, never with the hub
+    out of reach; a held run propagates the seeded bundle instead;
   - a refresh that fails falls back to propagating the seeded bundle and is
     flagged `needs-reseed`, because consumers stop using it within days.
 """
@@ -70,17 +73,46 @@ def refresh(policy: dict, text: str, *, grant, mask, now) -> tuple[str | None, s
     return value, f"refreshed the ChatGPT OAuth bundle via {result['endpoint']}"
 
 
+def refresh_hold(rows: list[dict], hub: str, repo_filter: str | None, rotation: dict,
+                 unreachable: str) -> str:
+    """Why this run must not refresh the bundle even when it applies, or "" when it may.
+
+    The grant spends the refresh token that every stored copy holds, and the hub's
+    copy is the one next week's run refreshes from. So a refresh is safe only when
+    the run then writes the new bundle to every copy it can reach, the hub's first.
+    `rows` are the run's survey rows; `unreachable` is the survey's state for a repo
+    it could not read; `rotation` is the `rotation:` block (its `max_repos` cap).
+    """
+    if repo_filter:
+        return f"--repo {repo_filter} writes one repo, and every other copy would keep a spent refresh token"
+    reachable = [r["nwo"] for r in rows if r.get("state") != unreachable]
+    if hub not in reachable:
+        return f"the hub ({hub}) is not a reachable write target, and its copy is the one the next refresh reads"
+    cap = int(rotation.get("max_repos") or 0)
+    if 0 < cap < len(reachable):
+        return (f"rotation.max_repos={cap} would defer {len(reachable) - cap} of {len(reachable)} "
+                "copies, and they would keep a spent refresh token")
+    return ""
+
+
 def resolve(token: dict, policy: dict, source: str, apply: bool, *, grant, mask, now,
-            log=print) -> tuple[str | None, str, bool, str] | None:
+            log=print, hold: str = "") -> tuple[str | None, str, bool, str] | None:
     """fleet-config's resolve_value for this kind: a (value, source, minted, note)
     decision, or None to fall through to the seeded value. A failed refresh is
-    left on `token["_refresh_failed"]` for the run's `needs-reseed` flag."""
+    left on `token["_refresh_failed"]` for the run's `needs-reseed` flag. `hold`
+    (refresh_hold) is why the run may not refresh: it then uses the seeded value."""
     secret = policy.get("secret") or token["name"]
     seeded = os.environ.get(secret, "").strip()
     if not seeded:
         if source == "refresh":
             return None, "refresh", False, f"{secret} is not in the environment — nothing to refresh"
         return None
+    if hold:
+        mask(seeded)
+        if source == "refresh":
+            return None, "refresh", False, f"not refreshed: {hold}"
+        log(f"  \033[2mnot refreshing the ChatGPT OAuth bundle: {hold}; using the seeded value\033[0m")
+        return seeded, "seed", False, "using the seeded value from the environment"
     if not apply:
         mask(seeded)
         if source == "refresh":

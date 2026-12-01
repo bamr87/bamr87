@@ -2078,7 +2078,8 @@ def cmd_rotate(args: argparse.Namespace) -> int:
         print(f"\n\033[1m{name}\033[0m — {len(rows)} target repo(s)")
 
         # --- where does this run's value come from? -------------------------
-        value, source, minted, note = resolve_value(t, pol, args.source, apply=args.apply)
+        hold = _codex().refresh_hold(rows, hub_nwo, args.repo, rot, S_UNREACHABLE)
+        value, source, minted, note = resolve_value(t, pol, args.source, apply=args.apply, hold=hold)
         if note:
             print(f"  \033[2m{note}\033[0m")
         minted_any = minted_any or minted
@@ -2243,7 +2244,7 @@ def cmd_rotate(args: argparse.Namespace) -> int:
 
 
 def resolve_value(token: dict, pol: dict, source: str,
-                  apply: bool = True) -> tuple[str | None, str, bool, str]:
+                  apply: bool = True, hold: str = "") -> tuple[str | None, str, bool, str]:
     """Where this run's credential comes from: (value, source, minted, note).
 
     `refresh` mints a genuinely new credential; `env` re-seeds the one an
@@ -2251,7 +2252,7 @@ def resolve_value(token: dict, pol: dict, source: str,
     handed in by the workflow). Anything that fails falls THROUGH to the next
     source rather than aborting — propagate-and-alert is a useful run, and it
     is the only run available when the refresh grant is not provisioned. A
-    `codex_auth_json` bundle refreshes only when the run applies (codex_oauth.py).
+    `codex_auth_json` bundle refreshes only on an applying run with no `hold` (codex_oauth.py).
     """
     name = token["name"]
     refresh_pol = pol.get("refresh") or {}
@@ -2259,7 +2260,7 @@ def resolve_value(token: dict, pol: dict, source: str,
     want_refresh = source in ("auto", "refresh") and refresh_secret
 
     if want_refresh and refresh_pol.get("kind") == REFRESH_KIND_CODEX:
-        decided = _codex().resolve(token, refresh_pol, source, apply,
+        decided = _codex().resolve(token, refresh_pol, source, apply, hold=hold,
                                    grant=oauth_refresh, mask=mask, now=utcnow)
         if decided:
             return decided

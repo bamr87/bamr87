@@ -27,6 +27,7 @@ No network, no gh, no pytest — PyYAML only:
 """
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 import sys
@@ -678,6 +679,68 @@ def test_a_failed_openai_refresh_falls_back_and_asks_for_a_reseed():
     finally:
         fc.oauth_refresh = real
     assert "needs-reseed" in fc.REASON_TEXT
+
+
+def _rotate_codex(repo: str | None) -> tuple[int, list, str]:
+    """`rotate --only CODEX_AUTH_JSON --apply` on the live contract (rotation on, no cap),
+    the survey and the grant stubbed: every copy is current, so a run that does not
+    refresh writes nothing."""
+    grants = []
+    real = fc.oauth_refresh, fc.survey, fc.rotation_config
+    fc.oauth_refresh = lambda *a, **k: grants.append(a) or (None, "stub grant")
+    fc.survey = lambda token, repos, cache, hub_nwo=None: [
+        {"nwo": r["nwo"], "state": fc.S_OK, "age_days": 1, "updated_at": None, "behind_hub": False}
+        for r in repos]
+    fc.rotation_config = lambda c: {**real[2](c), "enabled": True, "max_repos": 0}
+    out = io.StringIO()
+    try:
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(out), \
+                _env(CODEX_AUTH_JSON=_codex_bundle(), GITHUB_OUTPUT=None):
+            rc = fc.cmd_rotate(argparse.Namespace(
+                only=["CODEX_AUTH_JSON"], repo=repo, source="auto", force=False, apply=True,
+                ledger=str(Path(tmp) / "ledger.yml"), attention_file=None, no_variables=True, json=False))
+    finally:
+        fc.oauth_refresh, fc.survey, fc.rotation_config = real
+    return rc, grants, out.getvalue()
+
+
+def test_a_rotation_limited_to_one_repo_never_spends_the_openai_bundle():
+    """The grant spends the refresh token every stored copy holds. Under --repo the run
+    writes one repo, so a refresh would leave the hub's copy (the one next week's run
+    refreshes from) and every other copy holding a dead token: it propagates the seed."""
+    live = fc.load(fc.FLEET)
+    hub = live["hub"]["repo"]
+    other = next(r["nwo"] for r in fc.fleet_repos(live, fc.load(fc.REGISTRY)) if r["nwo"] != hub)
+    for repo in (other, hub):
+        rc, grants, printed = _rotate_codex(repo)
+        assert rc == 0 and not grants, f"--repo {repo} spent the fleet's refresh token:\n{printed}"
+        assert f"not refreshing the ChatGPT OAuth bundle: --repo {repo}" in printed, printed
+    rc, grants, printed = _rotate_codex(None)
+    assert len(grants) == 1, f"a full applying run is the one that refreshes:\n{printed}"
+
+
+def test_a_refresh_waits_for_a_run_that_rewrites_every_copy():
+    hold = fc._codex().refresh_hold
+    rows = [{"nwo": HUB, "state": fc.S_OK}, {"nwo": "bamr87/alpha", "state": fc.S_STALE},
+            {"nwo": "bamr87/beta", "state": fc.S_UNREACHABLE}]
+    assert hold(rows, HUB, None, {"max_repos": 0}, fc.S_UNREACHABLE) == "", "a full run may refresh"
+    assert "--repo bamr87/alpha" in hold(rows, HUB, "bamr87/alpha", {}, fc.S_UNREACHABLE)
+    assert "--repo" in hold(rows[:1], HUB, HUB, {}, fc.S_UNREACHABLE), "the hub alone is not every copy"
+    out_of_reach = [{**rows[0], "state": fc.S_UNREACHABLE}] + rows[1:]
+    assert "hub" in hold(out_of_reach, HUB, None, {}, fc.S_UNREACHABLE), "the hub's copy is the store"
+    assert "max_repos=1" in hold(rows, HUB, None, {"max_repos": 1}, fc.S_UNREACHABLE)
+    assert hold(rows, HUB, None, {"max_repos": 2}, fc.S_UNREACHABLE) == "", "two reachable copies fit a cap of 2"
+    pol = _live_policy("CODEX_AUTH_JSON")
+    calls = []
+    real = fc.oauth_refresh
+    fc.oauth_refresh = lambda *a, **k: calls.append(a) or (None, "unexpected")
+    try:
+        with _env(CODEX_AUTH_JSON=_codex_bundle()), contextlib.redirect_stdout(io.StringIO()):
+            value, source, minted, note = fc.resolve_value({"name": "CODEX_AUTH_JSON"}, pol, "refresh",
+                                                           apply=True, hold="--repo x writes one repo")
+    finally:
+        fc.oauth_refresh = real
+    assert not calls and value is None and not minted and "--repo x" in note, (calls, note)
 
 
 def test_the_refresh_grant_sends_a_scope_only_when_the_policy_names_one():

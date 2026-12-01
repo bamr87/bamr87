@@ -13,11 +13,13 @@ What is held:
     is a clean no-op (exit 0, outcome skipped) that names the fix;
   - the call is read-only for review, forced to the ChatGPT login, and never
     sees OPENAI_API_KEY;
+  - Codex gets a reader copy of the bundle (no refresh token) and no
+    CODEX_AUTH_JSON in its environment, in every mode and in setup's home;
   - what the reviewer writes is redacted before it reaches a file;
   - an image is found where Codex left it and carries a provenance sidecar;
     no image is RED, never a silent success;
-  - a refresh inside the job is reported, a spent usage window is a warning,
-    a retired model is named;
+  - a refresh inside a home restored some other way is reported, a spent
+    usage window is a warning, a retired model is named;
   - run.sh's defaults equal openai_auth: in _data/fleet.yml.
 
     python3 tools/test_codex_run.py
@@ -52,11 +54,14 @@ if sys.argv[1:2] == ["--version"]:
 args = sys.argv[1:]
 prompt = sys.stdin.read()
 rec = Path(os.environ["FAKE_RECORD"])
+home = Path(os.environ["CODEX_HOME"])
 rec.write_text(json.dumps({"args": args, "prompt": prompt,
                            "openai_key": os.environ.get("OPENAI_API_KEY"),
+                           "codex_auth_json": os.environ.get("CODEX_AUTH_JSON"),
                            "codex_home": os.environ.get("CODEX_HOME"),
-                           "config": Path(os.environ["CODEX_HOME"], "config.toml").read_text()
-                           if Path(os.environ["CODEX_HOME"], "config.toml").exists() else ""}))
+                           "auth": (home / "auth.json").read_text() if (home / "auth.json").exists() else "",
+                           "config": (home / "config.toml").read_text()
+                           if (home / "config.toml").exists() else ""}))
 case = os.environ.get("FAKE_CASE", "ok")
 def opt(name):
     return args[args.index(name) + 1] if name in args else None
@@ -217,14 +222,36 @@ def test_an_image_lands_with_its_provenance_and_none_is_red():
     assert "no PNG" in out["reason"] and "result/h.png" not in files
 
 
+def test_codex_never_holds_the_fleet_refresh_token():
+    """A read-only sandbox still reads any file, and the reviewer reads untrusted
+    pull-request text. So Codex gets a READER copy (the refresh token blanked: it
+    runs on the access token alone) and no CODEX_AUTH_JSON in its environment."""
+    auth = bundle()
+    tokens = json.loads(auth)["tokens"]
+    for mode, case, name in (("review", "ok", "r.json"), ("image", "image", "h.png")):
+        proc, out, rec, _, _ = run(mode, "--prompt", "x", "--out", f"@TMP@/result/{name}", auth=auth,
+                                   case=case, env={"GITHUB_ACTIONS": "true", "CODEX_SKIP_INSTALL": "1"})
+        assert proc.returncode == 0 and out["outcome"] == "success", (mode, proc.stderr, out)
+        seen = json.loads(rec["auth"])["tokens"]
+        assert seen["refresh_token"] == "", f"{mode}: the fleet's refresh token reached Codex's home"
+        assert seen["access_token"] == tokens["access_token"] and seen["id_token"] == tokens["id_token"]
+        assert rec["codex_auth_json"] is None, f"{mode}: CODEX_AUTH_JSON reached Codex's environment"
+        assert tokens["refresh_token"] not in json.dumps(rec), mode
+        assert out["refreshed"] == "false", out
+    assert f"::add-mask::{tokens['refresh_token']}" in proc.stdout, "token masks must reach the runner's stdout"
+
+
 def test_a_refresh_inside_the_job_is_reported():
-    proc, out, _, _, _ = run("review", "--prompt", "x", "--out", "@TMP@/result/r.json",
-                             auth=bundle(), case="rotate",
-                             env={"GITHUB_ACTIONS": "true", "CODEX_SKIP_INSTALL": "1"})
+    """A reader copy cannot be refreshed. A home restored some other way, with the
+    whole auth.json (CODEX_HOME_READY), can, and that rotation is reported."""
+    with tempfile.TemporaryDirectory() as home:
+        Path(home, "auth.json").write_text(bundle())
+        proc, out, _, _, _ = run("review", "--prompt", "x", "--out", "@TMP@/result/r.json",
+                                 auth=bundle(), case="rotate",
+                                 env={"GITHUB_ACTIONS": "true", "CODEX_SKIP_INSTALL": "1",
+                                      "CODEX_HOME": home, "CODEX_HOME_READY": "1"})
     assert proc.returncode == 0 and out["refreshed"] == "true", out
     assert "::warning::" in proc.stdout and "Re-seed" in proc.stdout, proc.stdout
-    refresh = json.loads(bundle())["tokens"]["refresh_token"]
-    assert f"::add-mask::{refresh}" in proc.stdout, "token masks must reach the runner's stdout"
 
 
 def test_a_spent_usage_window_is_capacity_and_a_retired_model_is_named():
@@ -242,11 +269,14 @@ def test_a_spent_usage_window_is_capacity_and_a_retired_model_is_named():
 def test_setup_exports_a_home_the_image_helper_reuses():
     with tempfile.TemporaryDirectory() as tmp:
         env_file = Path(tmp) / "gh_env"
-        proc, out, _, _, homes = run("setup", auth=bundle(), env={"GITHUB_ENV": str(env_file)})
+        # RUNNER_TEMP here, so the home setup leaves for the job outlives the call.
+        proc, out, _, _, homes = run("setup", auth=bundle(), env={"GITHUB_ENV": str(env_file), "RUNNER_TEMP": tmp})
         assert proc.returncode == 0 and out["outcome"] == "success", proc.stderr
         exported = dict(line.split("=", 1) for line in env_file.read_text().splitlines())
         assert exported["CODEX_HOME_READY"] == "1" and exported["FLEET_IMAGEGEN"].endswith("imagegen.sh")
         assert Path(exported["CODEX_HOME"]).name.startswith("codex-home."), exported
+        restored = json.loads(Path(exported["CODEX_HOME"], "auth.json").read_text())
+        assert restored["tokens"]["refresh_token"] == "", "the lane's agent has a shell: it gets a reader copy"
 
 
 def test_usage_errors_exit_2():

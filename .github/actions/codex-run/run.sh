@@ -21,15 +21,16 @@
 #   check   restore and prove the login with one tiny call (the model pin too).
 #
 # THE CREDENTIAL (docs/OPENAI-AUTH.md)
-#   CI: $CODEX_AUTH_JSON, the fleet's ChatGPT-login auth.json. It is written to
-#   a fresh 0700 CODEX_HOME, Codex is forced to the ChatGPT login and
-#   OPENAI_API_KEY is unset for the call, so the metered path is unreachable.
-#   The bundle is refused when it is older than CODEX_MAX_SEED_AGE_DAYS or its
-#   access token lapses within CODEX_MIN_TTL_MINUTES: the hub's weekly re-mint
-#   is the ONE refresher, and Codex refreshing it here would rotate the fleet's
-#   refresh token. If Codex rotates it anyway, the run says so loudly. The
-#   CODEX_HOME is deleted when the call ends (never in setup mode): nothing is
-#   ever persisted back.
+#   CI: $CODEX_AUTH_JSON, the fleet's ChatGPT-login auth.json. Codex gets a
+#   READER copy in a fresh 0700 CODEX_HOME: the access and id tokens, the
+#   refresh token blanked, because the model can read any file in its sandbox
+#   while it reads untrusted text; CODEX_AUTH_JSON is not in its environment
+#   either. It is forced to the ChatGPT login and OPENAI_API_KEY is unset, so
+#   the metered path is unreachable. A bundle older than CODEX_MAX_SEED_AGE_DAYS,
+#   or whose access token lapses within CODEX_MIN_TTL_MINUTES, is refused: the
+#   hub's weekly re-mint is the ONE refresher. If Codex rotates a home restored
+#   some other way, the run says so loudly. The CODEX_HOME is deleted when the
+#   call ends (never in setup mode): nothing is ever persisted back.
 #   Local: CODEX_LOCAL=1 uses your own `codex login` as it is (no restore).
 #
 # EXIT CODES (the attempted-and-failed-is-RED rule, as in claude-run)
@@ -132,7 +133,11 @@ else
   export CODEX_HOME
   [ "$MODE" = setup ] || created_home="$CODEX_HOME"
   chmod 700 "$CODEX_HOME"
-  ( umask 077; printf '%s' "$CODEX_AUTH_JSON" > "$CODEX_HOME/auth.json" )
+  # A reader copy: Codex runs on the access token alone (as for an external
+  # one), so nothing the model can read here outlives it, and a refresh in here
+  # fails instead of rotating the fleet's refresh token.
+  ( umask 077; python3 -c 'import json,os,sys; b=json.loads(os.environ["CODEX_AUTH_JSON"]); b["tokens"]["refresh_token"]=""; sys.stdout.write(json.dumps(b))' \
+      > "$CODEX_HOME/auth.json" ) || fail "could not restore CODEX_AUTH_JSON"
   # The ChatGPT login or nothing: a credential that does not match makes Codex
   # log out and exit, rather than quietly reaching for a key.
   printf '%s\n' 'forced_login_method = "chatgpt"' 'cli_auth_credentials_store = "file"' \
@@ -180,7 +185,8 @@ case "$MODE" in
     [ -n "$WORKDIR" ] && args+=(--cd "$WORKDIR")
     [ -n "$SCHEMA" ] && args+=(--output-schema "$SCHEMA")
     [ "$MODE" = check ] && PROMPT="Reply with the single word OK."
-    printf '%s' "$PROMPT" | env -u OPENAI_API_KEY -u CODEX_API_KEY ${tmo[@]+"${tmo[@]}"} codex "${args[@]}" - >"$log" 2>&1
+    printf '%s' "$PROMPT" | env -u OPENAI_API_KEY -u CODEX_API_KEY -u CODEX_AUTH_JSON ${tmo[@]+"${tmo[@]}"} \
+      codex "${args[@]}" - >"$log" 2>&1
     rc=$?
     ;;
   image)
@@ -191,13 +197,15 @@ case "$MODE" in
 
 Image brief:
 ${PROMPT}"
-    printf '%s' "$instruction" | env -u OPENAI_API_KEY -u CODEX_API_KEY ${tmo[@]+"${tmo[@]}"} \
+    printf '%s' "$instruction" | env -u OPENAI_API_KEY -u CODEX_API_KEY -u CODEX_AUTH_JSON ${tmo[@]+"${tmo[@]}"} \
       codex exec --skip-git-repo-check --sandbox workspace-write --cd "$work" --model "$MODEL" - >"$log" 2>&1
     rc=$?
     ;;
 esac
 
-# Did Codex refresh the bundle in here? Then the fleet's stored copy is dead.
+# Did Codex refresh the bundle in here? Never a reader copy (no refresh token);
+# a home restored some other way (CODEX_HOME_READY with a whole auth.json) can,
+# and then the fleet's stored copy is dead.
 fp_after="$("${HELPER[@]}" fingerprint "$CODEX_HOME/auth.json")"
 if [ "${CODEX_LOCAL:-}" != "1" ] && [ -n "$fp_before" ] && [ "$fp_after" != "$fp_before" ]; then
   emit refreshed true

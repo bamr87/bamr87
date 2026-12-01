@@ -26,12 +26,12 @@ A workflow whose workspace is another repo takes it from a sparse checkout of th
 
 ## Outputs
 
-`ready` (a usable credential was restored), `outcome` (`success`, `skipped`, `limited`, `failure`), `reason`, `refreshed` (Codex rotated the bundle mid-call: the fleet's copies need a re-seed), `image`.
+`ready` (a usable credential was restored), `outcome` (`success`, `skipped`, `limited`, `failure`), `reason`, `refreshed` (Codex rotated a whole bundle mid-call, in a home restored some other way; a reader copy cannot be rotated: the fleet's copies need a re-seed), `image`.
 
 ## The credential rules
 
 - `CODEX_AUTH_JSON` comes from the job env. Absent, not a ChatGPT login, older than `max-seed-age-days` (7.5) or with an access token lapsing within `min-ttl-minutes` (30): a clean no-op with the reason. The hub's weekly rotation is the bundle's one refresher; a consumer that let Codex refresh it would rotate the fleet's one refresh token.
-- The bundle goes into a fresh 0700 `CODEX_HOME` with `forced_login_method = "chatgpt"`; `OPENAI_API_KEY` is unset for the call; the home is deleted afterwards (not in `setup` mode). Nothing is persisted back.
+- A reader copy of the bundle goes into a fresh 0700 `CODEX_HOME` with `forced_login_method = "chatgpt"`: the access and id tokens, the refresh token blanked, because the model can read any file in its sandbox while it reads untrusted text (Codex runs on the access token alone). `OPENAI_API_KEY` and `CODEX_AUTH_JSON` are unset for the call; the home is deleted afterwards (not in `setup` mode). Nothing is persisted back.
 - Every token is masked when read; everything the model writes is redacted before it reaches a file. An `OPENAI_API_KEY` in the bundle is refused and written nowhere, not even as a mask: a mask is registered by printing the value, and a refused bundle is never restored, so nothing later could print the key.
 - The CLI is `@openai/codex` at latest, installed each job ([DEPENDENCIES.md](../../../docs/DEPENDENCIES.md)).
 - A spent ChatGPT usage window is capacity, not a defect: with `usage-limit: skip` (default) it is outcome `limited` and a warning.

@@ -200,6 +200,8 @@ dash secrets rotate --no-variables --apply         # secrets only, skip the vari
 
 A manual `workflow_dispatch` is a **dry run unless you tick `apply`**, so you can see the plan before touching 40 repos. Scheduled runs always apply.
 
+`--repo` never refreshes `CODEX_AUTH_JSON`: its grant spends the refresh token every stored copy holds, so only a run that writes every copy refreshes it, and a one-repo run propagates the current bundle instead ([OPENAI-AUTH.md](OPENAI-AUTH.md)).
+
 Values are read from the environment:
 
 ```bash
