@@ -331,6 +331,17 @@ class ReadinessTests(unittest.TestCase):
         self.assertIn("docs/EVOLUTION.md", loop["next"]["why"])
         self.assertIsNone(pq.reviewed_loop(rec(head="docs/evolution-notes")), "only the loop's own prefix or label")
 
+    def test_settle_waits_on_a_wait_item_and_never_merges_unchecked(self):
+        merge = {"who": "agent", "action": "merge it", "act": "merge", "why": "ok"}
+        waiting = pq.settle_next({"key": "o/app#7", "next": merge, "readiness": {"verdict": "waiting", "merge": "agent", "items": [
+            {"key": "base", "state": "wait", "text": "GitHub has not yet said whether it merges"}]}})
+        self.assertEqual((waiting["who"], waiting["why"]), ("loop", "GitHub has not yet said whether it merges"))
+        unchecked = pq.settle_next({"key": "o/app#7", "next": merge})
+        self.assertEqual((unchecked["who"], unchecked["action"]), ("loop", "read its merge readiness"))
+        self.assertIn("tools/dash prs ready --pr o/app#7", unchecked["command"])
+        other = {"who": "amr", "action": "review and merge it", "act": "merge", "why": "gated"}
+        self.assertIs(pq.settle_next({"next": other, "readiness": {}}), other, "only an agent's merge is settled")
+
     def test_trace_tasks_threads_and_review(self):
         untraced = self.ready(d=detail(trace={"ok": False, "exempt": False}))
         self.assertEqual((untraced["verdict"], self.states(untraced)["trace"]), ("ready", "note"))   # § 28.4 is warn-only

@@ -435,7 +435,11 @@ def settle_next(r: dict) -> dict:
         return {"who": "amr", "action": "review and merge it", "act": "merge",
                 "why": str((held or {}).get("text") or "the merge is the maintainer's")}
     wait = next((i for i in items if i.get("state") == "wait"), None)
-    return {"who": "loop", "action": "wait", "why": str((wait or {}).get("text") or "something is still running")}
+    if wait:
+        return {"who": "loop", "action": "wait", "why": str(wait.get("text"))}
+    # No verdict to agree with (a row built without its readiness): no agent merges what was not checked.
+    return {"who": "loop", "action": "read its merge readiness", "why": "the row carries no readiness verdict",
+            "command": f"tools/dash prs ready --pr {r.get('key')}"}
 
 
 def readiness_of(r: dict, detail: dict) -> dict:
