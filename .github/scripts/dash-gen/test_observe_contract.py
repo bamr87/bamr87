@@ -384,7 +384,9 @@ def test_kilo_indexing_agrees_with_the_contract_and_includes_submodules():
     submodule working trees by walking the worktree — so the config must not
     exclude projects/, and status must be able to name every declared path.
     """
-    cfg = json.loads((REPO_ROOT / "kilo.jsonc").read_text())["indexing"]
+    # JSONC, as Kilo reads it: whole-line comments and trailing commas (tools/test_vscode_launch.py jsonc).
+    text = re.sub(r"^\s*//.*$", "", (REPO_ROOT / "kilo.jsonc").read_text(), flags=re.M)
+    cfg = json.loads(re.sub(r",(\s*[}\]])", r"\1", text))["indexing"]
     contract = CONTRACT["indexing"]
     assert cfg["enabled"] is True
     assert cfg["provider"] == contract["provider"]
@@ -631,6 +633,31 @@ def test_traces_go_to_phoenix_as_openinference_under_the_contract_project():
     for kind, span in (("LLM", "claude_code.llm_request"), ("TOOL", "claude_code.tool"),
                        ("AGENT", "claude_code.interaction")):
         assert f'"{kind}") where name == "{span}"' in stmts, f"{span} is not mapped to {kind}"
+
+
+def test_a_local_models_cost_never_reaches_the_api_equivalent_totals():
+    """Constitution § 30.4: Claude Code prices the node's Ollama model too ($0.79 in half an hour on
+    2026-11-30), and every consumer sums these signals as Anthropic spend. The collector, the one
+    ingress, removes a non-`claude-` model's cost from all three signals and keeps its tokens."""
+    pipes = COLLECTOR["service"]["pipelines"]
+    procs = COLLECTOR["processors"]
+    local = 'not IsMatch(attributes["model"], "^claude-")'
+    assert "filter/local-cost" in pipes["metrics"]["processors"], "metrics keep the local model's cost"
+    dropped = " ".join(procs["filter/local-cost"]["metrics"]["datapoint"])
+    assert 'metric.name == "claude_code.cost.usage"' in dropped and local in dropped
+    assert "token" not in dropped, "the local model's tokens are its real work: keep them"
+    assert "transform/local-cost" in pipes["logs"]["processors"], "events keep the local model's cost"
+    logs = " ".join(procs["transform/local-cost"]["log_statements"][0]["statements"])
+    for field in ('attributes["cost_usd"], 0.0', 'attributes["cost_usd_micros"], 0', 'attributes["cost_source"], "local"'):
+        assert field in logs, f"{field} is not set for a local model's events"
+    assert "transform/local-cost" in pipes["traces"]["processors"], "spans keep the local model's cost"
+    spans = " ".join(procs["transform/local-cost"]["trace_statements"][0]["statements"])
+    assert f'set(attributes["cost_usd"], 0.0) where attributes["cost_usd"] != nil and attributes["model"] != nil and {local}' in spans
+    mapping = " ".join(procs["transform/openinference"]["trace_statements"][0]["statements"])
+    assert f'set(attributes["llm.provider"], "local") where name == "claude_code.llm_request" and attributes["model"] != nil and {local}' in mapping
+    for name in ("metrics", "logs", "traces"):
+        order = pipes[name]["processors"]
+        assert order[0] == "memory_limiter" and order[-1] == "batch", order
 
 
 def test_the_grafana_prometheus_panels_use_the_pinned_datasource():

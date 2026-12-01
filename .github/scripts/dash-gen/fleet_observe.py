@@ -566,6 +566,14 @@ def claude_prometheus_panels(y: int) -> list[dict]:
          "options": {"orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"]}},
          "targets": [q(f"sum by (vcs_repository_name) (increase({cost}[$__range] anchored))",
                        "{{vcs_repository_name}}", instant=True)]},
+        {"id": 19, "type": "bargauge", "title": "Tokens by model in range (local and hosted)",
+         "description": "The work each model did: Anthropic's claude-* models beside the node's pinned local "
+                        "model (constitution § 30.3). A local model's cost is removed at the collector "
+                        "(§ 30.4), so it shows here and never in the API-equivalent panels.",
+         "gridPos": {"h": 6, "w": 24, "x": 0, "y": y + 20}, "datasource": ds,
+         "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+         "options": {"orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"]}},
+         "targets": [q(f"sum by (model) (increase({tokens}[$__range] anchored))", "{{model}}", instant=True)]},
     ]
 
 
