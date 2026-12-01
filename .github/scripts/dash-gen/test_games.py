@@ -76,6 +76,15 @@ class RotationTests(unittest.TestCase):
         for a, b in zip(seen, seen[1:]):
             self.assertNotEqual(a, b, "two weeks running on one game")
 
+    def test_the_rotation_steps_once_across_a_52_week_year(self):
+        entry = FIXTURE["repos"][0]
+        last, first = dt.date(2027, 12, 27), dt.date(2028, 1, 3)
+        self.assertEqual(last.isocalendar()[:2], (2027, 52))
+        self.assertEqual(first.isocalendar()[:2], (2028, 1))
+        self.assertEqual(games.week_number(first) - games.week_number(last), 1)
+        a, b = (games.pick(entry, d)["index"] for d in (last, first))
+        self.assertEqual((a + 1) % len(entry["games"]), b)
+
     def test_a_named_game_wins_over_the_rotation(self):
         entry = FIXTURE["repos"][0]
         chosen = games.pick(entry, MONDAY, "tetra")

@@ -112,8 +112,9 @@ def problems(data: dict, project_names: set[str] | None = None) -> list[str]:
 def week_number(day: dt.date) -> int:
     """A counter that rises by one each ISO week, so the rotation steps once a
     week and a run on Monday and a dispatch on Thursday pick the same game."""
-    year, week, _ = day.isocalendar()
-    return year * 53 + week
+    # 0001-01-01 is a Monday, so this counts whole Monday-to-Sunday weeks and
+    # does not skip a step where an ISO year has 52 weeks instead of 53.
+    return (day.toordinal() - 1) // 7
 
 
 def pick(entry: dict, day: dt.date, game: str | None = None) -> dict:
