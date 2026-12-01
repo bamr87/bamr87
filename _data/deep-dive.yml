@@ -668,16 +668,27 @@ repos:
 - day: 32
   repo: zer0-id
   scheduled: '2026-11-30'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-11-30'
   cycle: 1
-  issues: []
-  prs: []
+  issues:
+  - https://github.com/bamr87/zer0-id/issues/13
+  - https://github.com/bamr87/zer0-id/issues/14
+  - https://github.com/bamr87/zer0-id/issues/15
+  - https://github.com/bamr87/zer0-id/issues/16
+  - https://github.com/bamr87/zer0-id/issues/17
+  - https://github.com/bamr87/zer0-id/issues/18
+  - https://github.com/bamr87/zer0-id/issues/19
+  - https://github.com/bamr87/zer0-id/issues/20
+  - https://github.com/bamr87/zer0-id/issues/21
+  prs:
+  - https://github.com/bamr87/zer0-id/pull/22
+  - https://github.com/bamr87/zer0-id/pull/23
   open_issues: 0
   open_prs: 0
-  findings: ''
-  score: null
-  next_focus: ''
+  findings: 'Foundation-stage Go OIDC provider (39-line main.go, 1 test). Open already: discovery advertises 404 endpoints (#7), listen/timeouts (#8/PR9), tests/docs/release (#10-12). New: gofmt drift + CI lacks gofmt/race/govulncheck (#13); security settings (needs Amr): PVR off, main unprotected, no code scanning (#14); governance drift 0002 proposed/ZID-008 planned (#15, PR22); build-vs-adopt ADR for OIDC/JWT/WebAuthn (#16); README run/config gaps (#17). Features #18 key rotation FR7, #19 storage FR8, #20 audit log FR9, #21 passkey UI FR10 (PR23). Local go vet/test pass; CI on main green.'
+  score: 62.0
+  next_focus: 'Re-check #7/#8 fixes and ADR #16 decision; once FR2-FR4 land, review PKCE/redirect-URI/JWT validation and token handling for security.'
 - day: 33
   repo: sec-lab
   scheduled: '2026-12-01'
