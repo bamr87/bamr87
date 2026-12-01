@@ -152,6 +152,23 @@ def test_an_api_key_login_never_runs():
     assert "OPENAI_API_KEY" in out["reason"] and "abcdefghijklmnop" not in out["reason"]
 
 
+def test_a_refused_api_key_is_written_nowhere_not_even_as_a_mask():
+    """A mask is registered by printing the value. The tokens need one (they go
+    to disk and to Codex); a refused bundle is never restored, so a mask for
+    its key would be the only place the key ever left the helper."""
+    metered = "sk-proj-abcdefghijklmnop"
+    with_tokens = {**json.loads(bundle()), "OPENAI_API_KEY": metered}
+    for auth in (json.dumps({"OPENAI_API_KEY": metered, "tokens": None}), json.dumps(with_tokens)):
+        proc, out, rec, _, homes = run("review", "--prompt", "hi", auth=auth,
+                                       env={"GITHUB_ACTIONS": "true", "CODEX_SKIP_INSTALL": "1"})
+        assert proc.returncode == 0 and out["outcome"] == "skipped" and rec is None, out
+        assert not homes, "a refused bundle must not be restored"
+        written = proc.stdout + proc.stderr + json.dumps(out)
+        assert metered not in written, "a refused API key must not be written, masked or not"
+    refresh = with_tokens["tokens"]["refresh_token"]
+    assert f"::add-mask::{refresh}" in proc.stdout, "the tokens beside a refused key are still masked"
+
+
 def test_review_is_read_only_forced_to_chatgpt_and_never_sees_an_api_key():
     proc, out, rec, files, homes = run(
         "review", "--prompt", "Review it.", "--out", "@TMP@/result/review.json",

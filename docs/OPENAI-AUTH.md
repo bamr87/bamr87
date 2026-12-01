@@ -99,4 +99,4 @@ Both jobs draw on the ChatGPT plan's usage window, not metered spend, so there i
 - `pull_request` only, never `pull_request_target`: a fork's run gets no secret and idles.
 - The model call has no GitHub token in its environment and a read-only sandbox (review); image mode writes only to a private temp dir.
 - An agent in an `images: true` lane can read the restored `auth.json` (it has a shell); that is the same trust the lane gave `OPENAI_API_KEY` before, with a token that lives a week instead of a key that lives until revoked.
-- Nothing prints a token: every token is registered with the log scrubber the moment it is read, and the step's output is redacted.
+- Nothing prints a token: every token is registered with the log scrubber the moment it is read, and the step's output is redacted. An API key in a refused bundle is not registered: registering means printing the value for the runner to consume, and a refused bundle is never restored, so the key is written nowhere at all.

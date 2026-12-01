@@ -122,7 +122,12 @@ def verdict(text: str, max_age_days: float, min_ttl_minutes: float,
     for key in ("access_token", "refresh_token", "id_token"):
         mask(tokens.get(key) or "")
     if bundle.get("OPENAI_API_KEY"):
-        mask(str(bundle["OPENAI_API_KEY"]))
+        # Refused, and the key is written nowhere, not even as a mask. A mask is
+        # registered by printing the value, and nothing reads a refused bundle
+        # afterwards (the caller idles on this verdict before it restores
+        # anything), so that print would be the only place the key ever left
+        # this process. The tokens are masked because an accepted bundle goes
+        # to disk and to Codex.
         out["reason"] = ("CODEX_AUTH_JSON carries an OPENAI_API_KEY: the fleet runs OpenAI on the "
                          "ChatGPT OAuth login only, never a metered key — re-seed from a ChatGPT login")
         return out
