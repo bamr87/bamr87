@@ -588,6 +588,14 @@
       "presentation": { "group": "3-observe", "order": 9 }
     },
     {
+      "name": "🔭 Observe: evaluate in Phoenix (span, session and JEV-outcome annotations)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash observe evaluate",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "3-observe", "order": 9 }
+    },
+    {
       "name": "🔭 Observe: Claude Code OTel status (this machine)",
       "type": "node-terminal",
       "request": "launch",
@@ -903,6 +911,46 @@
       "type": "node-terminal",
       "request": "launch",
       "command": "tools/dash config show ${input:configKey}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "🪪 Identity: who this instance is (hub, owners, bot — _data/fleet.yml hub:, read once)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash identity",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "🪪 Identity: literal owners the framework still writes out (report only)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash identity literals --files",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "🧭 Instance: which instance the surfaces show, and its drift from the framework (FLEET_HOME)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash instance show && tools/dash instance check",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "🧭 Instance: init an owner's instance (dry run → .fleet/instances/<owner>)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash init --owner ${input:instanceOwner}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "🧭 Instance: upgrade a staged instance to this framework's kit (dry run)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash upgrade --instance .fleet/instances/${input:instanceOwner}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "4-generate", "order": 18 }
     },
@@ -1833,6 +1881,12 @@
       "default": "help"
     },
     {
+      "id": "instanceOwner",
+      "description": "GitHub owner of the fleet instance (ADR 0011): its .github repo is the control plane",
+      "type": "promptString",
+      "default": "bash-365"
+    },
+    {
       "id": "configKey",
       "description": "fleet.yml dotted key (empty = the whole contract)",
       "type": "promptString",
@@ -1895,7 +1949,7 @@
       "id": "verifyScenario",
       "description": "Scenario id (verify/scenarios/)",
       "type": "pickString",
-      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "assist-dock", "overview-story", "stars", "console-switches"],
+      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches"],
       "default": "home"
     },
     {

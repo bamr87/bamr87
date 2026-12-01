@@ -1,0 +1,22 @@
+# The PR queue's views on the published site: none of them is ever published. The decide view, the plans and a pull request's drawer read GitHub under the console's identity, so the public build shows the notice instead, whatever the address bar asks for. The console run is recorded by hand in the evidence README.
+id: pr-queue-decisions
+feature: HUB-144
+title: "The PR queue's decide view, plans and pull-request drawer never render on the published site"
+description: "/prs on the public build, opened on its plans view and on a pull request's drawer, renders the PR queue header with 'Runs on a console' in place of the queue: no decision group, no plan, no drawer and no bulk action bar, and it does not scroll sideways. On a running console the same addresses show the queue grouped by decision, one pull request in full, and the plans waiting for a confirm; that run is recorded in test/evidence/pr-queue-decisions/README.md."
+viewports: [desktop, mobile]
+ignore_console: ["Failed to load resource", "net::ERR_"]
+steps:
+  - goto: /prs?view=plans
+  - expect: { status: 200 }
+  - wait: { selector: "text=Runs on a console" }
+  - expect: { text: "PR queue" }
+  - expect: { text: "it is never published" }
+  - expect: { count: { selector: "[data-plans]", max: 0 } }
+  - expect: { count: { selector: "[data-decide]", max: 0 } }
+  - goto: "/prs?pr=bamr87%2Fbamr87%231"
+  - wait: { selector: "text=Runs on a console" }
+  - expect: { count: { selector: "[data-pr-drawer]", max: 0 } }
+  - expect: { count: { selector: "[data-group]", max: 0 } }
+  - expect: { count: { selector: "[data-bulk-bar]", max: 0 } }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: pr-queue-decisions-public

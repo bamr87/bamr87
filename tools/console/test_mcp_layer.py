@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     import anyio
     from mcp import Client
+    from mcp_layer import pr_tools
     from mcp_layer import server as srv
     from mcp_layer.client import Console, ConsoleError, dotenv_value
 except ModuleNotFoundError as e:  # pragma: no cover
@@ -643,37 +644,94 @@ class GhProjectsTools(unittest.TestCase):
 
 
 class PrQueueTools(unittest.TestCase):
-    """pr_queue is ONE GET of /api/prs with its rows trimmed; pr_queue_plan is ONE POST of /api/prs/plan.
-    Neither applies anything: applying is the console's prs-act / prs-agent behind its confirm."""
+    """pr_queue is ONE GET of /api/prs in the compact view, cut to fit and never truncated mid-document;
+    pr_detail and pr_plans are one GET each; pr_queue_plan is ONE POST of /api/prs/plan that names who
+    proposes it. None of them applies anything: applying is the console's prs-act / prs-agent behind its
+    confirm, or pr_queue_apply under the `prs` scope (PrQueueApply below)."""
 
-    DOC = {"schema": "pr-queue/v1", "status": "fresh", "counts": {"total": 1}, "batches": [], "warnings": [],
-           "rows": [{"key": "o/a#1", "title": "t", "next": {"who": "amr", "action": "review and merge it"},
-                     "gate": {"gated": True, "reason": "labelled needs-amr"}, "check_runs": [{"name": "x" * 500}],
-                     "checks": {"state": "green", "false_red": True, "superseded": 3, "green": 4},
-                     "triage": {"next_action": "Amr merges.", "commands": ["gh pr merge 1"]}}]}
+    ROW = {"key": "o/a#1", "title": "t", "who": "amr", "next": "review and merge it", "act": "merge", "group": "decide",
+           "checks": "green"}
+    DOC = {"schema": "pr-queue/v1", "status": "fresh", "counts": {"total": 1}, "groups": [{"id": "decide", "count": 1}],
+           "matched": 1, "offset": 0, "rows": [ROW], "warnings": []}
 
-    def test_one_get_with_trimmed_rows(self):
+    def test_one_get_in_the_compact_view(self):
         fc = FakeConsole({"/api/prs": self.DOC})
-        res, text = call(srv.build_server(fc), "pr_queue", {"who": "amr", "limit": 999})
+        res, text = call(srv.build_server(fc), "pr_queue", {"who": "amr", "limit": 999, "group": "decide"})
         self.assertFalse(res.is_error, text)
-        row = payload(res, text)["rows"][0]
-        self.assertNotIn("check_runs", row)
-        self.assertEqual(row["checks"], {"state": "green", "false_red": True, "failing": None, "cancelled": None})
-        self.assertEqual(row["triage"], "Amr merges.")
-        self.assertEqual(fc.calls, [("GET", "/api/prs", {"who": "amr", "refresh": "auto", "limit": srv.PRQ_LIMIT_MAX}, None)])
+        doc = payload(res, text)
+        self.assertEqual(doc["rows"], [self.ROW])
+        self.assertNotIn("more", doc)
+        self.assertEqual(fc.calls, [("GET", "/api/prs", {"who": "amr", "refresh": "auto", "group": "decide",
+                                                         "limit": srv.PRQ_LIMIT_MAX, "view": "compact"}, None)])
+
+    def test_rows_past_the_budget_are_cut_and_the_answer_says_where_to_continue(self):
+        rows = [{"key": f"o/a#{i}", "title": "x" * 400} for i in range(200)]
+        fc = FakeConsole({"/api/prs": {**self.DOC, "rows": rows, "matched": 250, "offset": 50}})
+        res, text = call(srv.build_server(fc), "pr_queue", {"limit": 200, "offset": 50})
+        doc = payload(res, text)
+        self.assertNotIn("truncated", doc)  # one valid document, never a clipped string
+        self.assertTrue(0 < len(doc["rows"]) < 200)
+        self.assertEqual(doc["more"]["offset"], 50 + len(doc["rows"]))
+        self.assertEqual(doc["more"]["remaining"], 200 - len(doc["rows"]))
+        self.assertLess(len(json.dumps(doc)), srv.max_chars())
+        self.assertEqual(fc.calls[0][2]["offset"], 50)
+
+    def test_detail_is_one_get_and_fits(self):
+        runs = [{"name": "c", "state": "failing", "workflow": "CI", "url": "u", "run_id": 5, "at": "x" * 500}] * 80
+        big = {"schema": "pr-detail/v1", "key": "o/a#1", "row": {"key": "o/a#1", "check_runs": runs, "readiness": {"verdict": "not-ready"}},
+               "body": "b" * 6000, "summary": {"body": "s" * 4000}, "reviews": [{"body": "r" * 3000}] * 10,
+               "files": [{"path": f"f{i}", **({"gated": "the review gate holds (§ 12.3)"} if i > 97 else {})} for i in range(100)],
+               "threads": [{"resolved": i % 2 == 0, "body": "t" * 600} for i in range(30)]}
+        fc = FakeConsole({"/api/prs/detail": big})
+        res, text = call(srv.build_server(fc), "pr_detail", {"pr": "o/a#1"})
+        self.assertFalse(res.is_error, text)
+        doc = payload(res, text)
+        self.assertEqual(fc.calls, [("GET", "/api/prs/detail", {"pr": "o/a#1"}, None)])
+        self.assertNotIn("check_runs", doc["row"])
+        self.assertEqual(doc["row"]["failing_checks"][0], {"workflow": "CI", "name": "c", "url": "u", "run_id": 5})
+        self.assertEqual(doc["row"]["readiness"], {"verdict": "not-ready"})
+        self.assertLessEqual(len(json.dumps(doc)), pr_tools.DETAIL_BUDGET)
+        self.assertEqual([f["path"] for f in doc["files"] if f.get("gated")], ["f98", "f99"])  # the gated files survive every cut
+
+    def test_plans_is_one_get(self):
+        fc = FakeConsole({"/api/prs/plans": {"schema": "pr-queue-plans/v1", "plans": [], "counts": {"pending": 0}}})
+        res, text = call(srv.build_server(fc), "pr_plans", {"state": "applied"})
+        self.assertFalse(res.is_error, text)
+        self.assertEqual(fc.calls, [("GET", "/api/prs/plans", {"state": "applied"}, None)])
 
     def test_plan_is_one_post_and_never_an_apply(self):
         fc = FakeConsole({("POST", "/api/prs/plan"): lambda body: {"plan_id": "0" * 16, "echo": body}})
         res, text = call(srv.build_server(fc), "pr_queue_plan", {"action": "ready", "prs": ["o/a#1"], "note": "n"})
         self.assertFalse(res.is_error, text)
-        self.assertEqual(fc.calls, [("POST", "/api/prs/plan", {}, {"action": "ready", "prs": ["o/a#1"], "params": {"note": "n"}})])
+        (method, path, _, body), = fc.calls
+        self.assertEqual((method, path), ("POST", "/api/prs/plan"))
+        self.assertEqual({k: body[k] for k in ("action", "prs", "params")}, {"action": "ready", "prs": ["o/a#1"], "params": {"note": "n"}})
+        self.assertRegex(body["by"], pr_tools.ACTOR_RX)  # the client's own name when none is given
+        self.assertNotIn("rationale", body)
         self.assertFalse(any(c[1] == "/api/jobs" for c in fc.calls))
 
-    def test_listed_read_only_and_named(self):
+    def test_a_question_is_a_plan_that_names_who_asks(self):
+        fc = FakeConsole({("POST", "/api/prs/plan"): lambda body: {"plan_id": "0" * 16, "echo": body}})
+        res, text = call(srv.build_server(fc), "pr_queue_plan",
+                         {"action": "ask", "prs": ["o/a#1"], "question": "Flag or not?", "options": ["Flag", "No flag"],
+                          "suggested": "A", "why": "blocked on it", "actor": "grok:platform architect"})
+        self.assertFalse(res.is_error, text)
+        body = fc.calls[0][3]
+        self.assertEqual((body["by"], body["rationale"]), ("grok:platform-architect", "blocked on it"))
+        self.assertEqual(body["params"], {"question": "Flag or not?", "options": ["Flag", "No flag"], "suggested": "A",
+                                          "asked_by": "grok:platform-architect"})
+        self.assertFalse(any(c[1] == "/api/jobs" for c in fc.calls))
+
+    def test_listed_read_only_named_and_an_agent_never_answers(self):
         tools = {t.name: t for t in anyio.run(srv.build_server(FakeConsole(), allow_writes=False, scopes="").list_tools)}
-        for name in ("pr_queue", "pr_queue_plan"):
-            self.assertTrue(tools[name].annotations.read_only_hint)
-        self.assertIn("pr_queue", srv.INSTRUCTIONS)
+        for name in ("pr_queue", "pr_detail", "pr_plans", "pr_queue_plan"):
+            self.assertTrue(tools[name].annotations.read_only_hint, name)
+            self.assertIn(name, srv.INSTRUCTIONS)
+        self.assertNotIn("pr_queue_apply", tools)
+        schema = getattr(tools["pr_queue_plan"], "input_schema", None) or tools["pr_queue_plan"].inputSchema
+        self.assertNotIn("ctx", schema["properties"])
+        self.assertIn("ask", json.dumps(schema["properties"]["action"]))
+        self.assertNotIn("decide", json.dumps(schema["properties"]["action"]))  # the answer is the maintainer's
 
 
 class SwitchTools(unittest.TestCase):
@@ -1091,6 +1149,97 @@ class Scopes(ScopedCase):
         res, text = call(self.server(FakeConsole(), "work"), "console_overview")
         doc = payload(res, text)
         self.assertEqual((doc["mcp_writes_enabled"], doc["mcp_scopes"]), (False, ["work"]))
+
+
+class PrQueueApply(ScopedCase):
+    """pr_queue_apply: an agent applying a plan under standing approval. It exists only with the `prs`
+    scope, applies only a plan the console says an agent may apply, starts the console's prs-act job with
+    the standing flag and who is acting, and audits every call."""
+
+    PID = "ab" * 8
+    PLAN = {"plan_id": PID, "action": "ready", "enabled": True, "counts": {"do": 1, "skip": 1},
+            "standing": {"ok": True, "why": "a reversible action under standing approval"},
+            "items": [{"key": "o/a#1", "do": True}, {"key": "o/a#2", "do": False}]}
+    JOB = "0123456789ab"
+
+    def console(self, plan=None, **routes):
+        plan = plan or self.PLAN
+        return FakeConsole({f"/api/prs/plan/{self.PID}": plan,
+                            ("POST", "/api/jobs"): lambda body: {"id": self.JOB, "op": body["op"], "status": "queued"},
+                            f"/api/jobs/{self.JOB}": {"done": True, "job": {"id": self.JOB, "status": "succeeded"}, "text": "done: 1 ok"},
+                            f"/api/prs/result/{self.PID}": {"ok": 1, "failed": 0, "actor": "claude-code", "standing": True}, **routes})
+
+    def posts(self, fc):
+        return [c for c in fc.calls if c[0] == "POST" and c[1] == "/api/jobs"]
+
+    def test_the_tool_exists_only_with_the_scope(self):
+        for scopes, there in (("", False), ("jobs,work", False), ("prs", True), ("jobs,prs", True)):
+            tools = {t.name: t for t in anyio.run(self.server(FakeConsole(), scopes).list_tools)}
+            self.assertEqual("pr_queue_apply" in tools, there, scopes)
+        a = tools["pr_queue_apply"].annotations
+        self.assertFalse(a.read_only_hint)
+        self.assertTrue(a.destructive_hint)
+        props = (getattr(tools["pr_queue_apply"], "input_schema", None) or tools["pr_queue_apply"].inputSchema)["properties"]
+        self.assertNotIn("ctx", props)
+
+    def test_a_standing_plan_runs_as_one_job_and_is_audited(self):
+        fc = self.console()
+        res, text = call(self.server(fc, "prs"), "pr_queue_apply", {"plan_id": self.PID, "actor": "claude-code", "wait_s": 5})
+        self.assertFalse(is_err(res), text)
+        (post,) = self.posts(fc)
+        self.assertEqual(post[3], {"op": "prs-act", "confirm": True,
+                                   "params": {"plan_id": self.PID, "apply": True, "standing": True, "actor": "claude-code"}})
+        doc = payload(res, text)
+        self.assertTrue(doc["done"])
+        self.assertEqual((doc["actor"], doc["targets"], doc["result"]["ok"]), ("claude-code", ["o/a#1"], 1))
+        (line,) = self.audit_lines()
+        self.assertEqual((line["tool"], line["scope"], line["outcome"], line["actor"], line["plan_id"], line["targets"], line["job_id"]),
+                         ("pr_queue_apply", "prs", "started", "claude-code", self.PID, ["o/a#1"], self.JOB))
+
+    def test_refused_when_the_console_says_an_agent_may_not_apply_it(self):
+        for plan in ({**self.PLAN, "action": "merge", "standing": {"ok": False, "why": "merge is never applied under standing approval"}},
+                     {**self.PLAN, "standing": {"ok": False, "why": "standing approval is off: pr_queue.standing.enabled is false"}},
+                     {**self.PLAN, "action": "decide", "standing": {"ok": False, "why": "the answer is the maintainer's own"}},
+                     {k: v for k, v in self.PLAN.items() if k != "standing"}):
+            fc = self.console(plan)
+            res, text = call(self.server(fc, "prs"), "pr_queue_apply", {"plan_id": self.PID, "actor": "claude-code"})
+            self.assertTrue(is_err(res), plan.get("action"))
+            self.assertIn("refused", text)
+            self.assertEqual(self.posts(fc), [], "nothing is started")
+        self.assertEqual({line["outcome"] for line in self.audit_lines()}, {"refused"})
+        self.assertEqual(len(self.audit_lines()), 4)
+
+    def test_a_bad_id_an_empty_plan_and_a_switched_off_action_are_refused(self):
+        fc = self.console()
+        res, text = call(self.server(fc, "prs"), "pr_queue_apply", {"plan_id": "../../etc/passwd"})
+        self.assertTrue(is_err(res))
+        self.assertEqual(fc.calls, [], "a bad id never reaches the console")
+        for plan in ({**self.PLAN, "counts": {"do": 0, "skip": 2}}, {**self.PLAN, "enabled": False, "why": "off"}):
+            fc = self.console(plan)
+            res, text = call(self.server(fc, "prs"), "pr_queue_apply", {"plan_id": self.PID})
+            self.assertTrue(is_err(res))
+            self.assertEqual(self.posts(fc), [])
+
+    def test_a_job_the_engine_refused_has_no_result_and_says_so(self):
+        fc = self.console(**{f"/api/prs/result/{self.PID}": ConsoleError("console GET -> 404: no result for this plan yet", 404),
+                             f"/api/jobs/{self.JOB}": {"done": True, "job": {"id": self.JOB, "status": "failed"},
+                                                       "text": "refused: standing approval is off"}})
+        res, text = call(self.server(fc, "prs"), "pr_queue_apply", {"plan_id": self.PID, "actor": "claude-code", "wait_s": 5})
+        self.assertFalse(is_err(res), text)
+        doc = payload(res, text)
+        self.assertIsNone(doc["result"])
+        self.assertIn("404", doc["result_error"])
+        self.assertIn("standing approval is off", doc["log_tail"])
+        self.assertEqual(doc["job"]["status"], "failed")
+
+    def test_the_actor_defaults_to_the_client_and_is_always_a_label(self):
+        fc = self.console()
+        res, text = call(self.server(fc, "prs"), "pr_queue_apply", {"plan_id": self.PID, "actor": "Grok Bot (ops) $(rm -rf)", "wait_s": 0})
+        self.assertFalse(is_err(res), text)
+        actor = self.posts(fc)[0][3]["params"]["actor"]
+        self.assertRegex(actor, pr_tools.ACTOR_RX)
+        self.assertNotIn(" ", actor)
+        self.assertNotIn("$", actor)
 
 
 class ScopedJobs(ScopedCase):
