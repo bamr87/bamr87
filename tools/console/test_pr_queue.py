@@ -223,6 +223,8 @@ class PlanTests(Base):
         self.gh.prs[("o/app", 7)] = live(7, mergeable="CONFLICTING", mergeStateStatus="DIRTY")
         self.gh.behind["o/app"] = 3
         self.assertIn("JEV resolves it", self.plan("update-branch", ["o/app#7"])["items"][0]["skip"])
+        self.gh.prs[("o/app", 7)] = live(7, mergeStateStatus="BEHIND", baseRefName="")   # BEHIND, but no base read
+        self.assertEqual(self.plan("update-branch", ["o/app#7"])["items"][0]["skip"], "its base branch could not be read")
 
     def test_a_base_that_moves_again_keeps_the_update_plan(self):
         self.gh.prs[("o/app", 9)] = live(9, mergeStateStatus="UNSTABLE")

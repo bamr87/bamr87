@@ -644,6 +644,8 @@ def plan_one(action: str, repo: str, number: int, params: dict, cfg: dict, di_cf
         # Read how far behind it is: BEHIND alone misses every repo without an up-to-date rule, where a
         # failing pull request that only lacks its base's fix reads UNSTABLE (bashos, gitorio, law-ai).
         base = str(live.get("baseRefName") or "")
+        if not base:  # a read without its base cannot say what would be merged in, whatever the merge state
+            return _skip(item, "its base branch could not be read")
         behind = behind_by(repo, base, sha, runner)
         if behind is None and live.get("mergeStateStatus") != "BEHIND":
             return _skip(item, f"how far it is behind {base or 'its base'} could not be read")
