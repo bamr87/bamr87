@@ -80,7 +80,12 @@ class Console:
             raise ConsoleError(f"console {method} {path} -> {e.code}: {detail}", e.code) from None
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             raise ConsoleError(f"console unreachable at {self.url}: {getattr(e, 'reason', e)}") from None
-        return json.loads(raw) if raw.strip() else {}
+        try:
+            return json.loads(raw) if raw.strip() else {}
+        except ValueError:
+            # A proxy's error page, or a console that is not this one: say so instead of a bare crash.
+            raise ConsoleError(f"console {method} {path} answered with something that is not JSON "
+                               f"(it starts {raw.strip()[:80]!r}): is {self.url} the Harness Console?") from None
 
     def get(self, path: str, **query):
         return self.request("GET", path, query=query)

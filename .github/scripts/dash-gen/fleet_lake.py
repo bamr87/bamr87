@@ -2158,6 +2158,19 @@ def cost_state(run: dict) -> tuple[str, str]:
     return "unknown", "no-log"
 
 
+def repo_filter(column: str, repo: str | None) -> tuple[str, list]:
+    """SQL and its params that keep one repository however it is named. A session's repo is its
+    checkout's folder name (`zer0-mistakes`) and a CI run's is owner/name (`bamr87/zer0-mistakes`),
+    so one exact match on the caller's string left one of the two planes empty."""
+    if not repo:
+        return "", []
+    name = repo.strip("/").rsplit("/", 1)[-1]
+    if "/" in repo.strip("/"):
+        return f" AND ({column}=? OR {column}=?)", [repo.strip("/"), name]
+    like = "%/" + name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f" AND ({column}=? OR {column} LIKE ? ESCAPE '\\')", [name, like]
+
+
 def review(lake_dir: Path | str | None = None, days: int = 30, repo: str | None = None,
            limit: int = 10) -> dict:
     """Unify the two planes — local Claude Code sessions and the CI agent runs
@@ -2191,8 +2204,8 @@ def review(lake_dir: Path | str | None = None, days: int = 30, repo: str | None 
     # table: sessions" instead of reporting an empty local plane.
     conn = connect(d)
     try:
-        rf = " AND repo=?" if repo else ""
-        rp = [cutoff] + ([repo] if repo else [])
+        rf, rargs = repo_filter("repo", repo)
+        rp = [cutoff] + rargs
         s = conn.execute(
             "SELECT COUNT(*) AS sessions, COALESCE(SUM(turns),0) AS turns, "
             "COALESCE(SUM(tool_calls),0) AS tool_calls, COALESCE(SUM(tool_errors),0) AS tool_errors, "
@@ -2217,18 +2230,18 @@ def review(lake_dir: Path | str | None = None, days: int = 30, repo: str | None 
             "SELECT t.name, COUNT(*) AS calls, SUM(t.is_error) AS errors, "
             "ROUND(AVG(t.duration_ms),1) AS avg_ms "
             "FROM session_tools t JOIN sessions s ON s.key=t.key "
-            f"WHERE s.started_at >= ?{(' AND s.repo=?' if repo else '')} "
+            f"WHERE s.started_at >= ?{repo_filter('s.repo', repo)[0]} "
             "GROUP BY t.name ORDER BY calls DESC", rp)]
         local["models"] = {r["model"] or "unknown": r["n"] for r in conn.execute(
             "SELECT u.model, COUNT(*) AS n FROM session_turns u JOIN sessions s ON s.key=u.key "
-            f"WHERE s.started_at >= ?{(' AND s.repo=?' if repo else '')} GROUP BY u.model", rp)}
+            f"WHERE s.started_at >= ?{repo_filter('s.repo', repo)[0]} GROUP BY u.model", rp)}
         local["untraced"] = conn.execute(
             "SELECT COUNT(*) AS n FROM sessions s LEFT JOIN exports e ON e.key=s.key "
             f"WHERE s.started_at >= ?{rf} AND e.key IS NULL", rp).fetchone()["n"]
         out["local"] = local
 
-        cf = " AND r.nwo=?" if repo else ""
-        cp = [cutoff] + ([repo] if repo else [])
+        cf, cargs = repo_filter("r.nwo", repo)
+        cp = [cutoff] + cargs
         c = conn.execute(
             "SELECT COUNT(*) AS agent_runs, COALESCE(SUM(a.cost_usd),0) AS cost, "
             "COALESCE(SUM(a.num_turns),0) AS turns, COALESCE(SUM(a.permission_denials),0) AS denials, "
@@ -2529,7 +2542,7 @@ def _recall_source(cutoff: str, repo: str | None) -> tuple[str, list]:
     """Every searchable row of the window as (key, field, idx, body, at, ord):
     each session's first prompt and each of its assistant turns' text. Newest
     session first, and within a session the prompt, then the turns in order."""
-    rf = " AND s.repo = ?" if repo else ""
+    rf, rargs = repo_filter("s.repo", repo)
     sql = ("SELECT key, field, idx, body, at, ord FROM ("
            "SELECT s.key AS key, 'first_prompt' AS field, NULL AS idx, s.first_prompt AS body, "
            "s.started_at AS at, -1 AS ord FROM lake.sessions s "
@@ -2538,7 +2551,7 @@ def _recall_source(cutoff: str, repo: str | None) -> tuple[str, list]:
            "SELECT t.key, 'turn', t.idx, t.text, s.started_at, t.idx FROM lake.session_turns t "
            f"JOIN lake.sessions s ON s.key = t.key WHERE t.text IS NOT NULL AND s.started_at >= ?{rf}"
            ") ORDER BY at DESC, key, ord LIMIT ?")
-    one = [cutoff] + ([repo] if repo else [])
+    one = [cutoff] + rargs
     return sql, one + one + [RECALL_MAX_ROWS]
 
 
