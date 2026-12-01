@@ -44,6 +44,9 @@ describe('to: plain pages', () => {
     expect(to.projects()).toBe('/projects');
     expect(to.apps()).toBe('/apps');
     expect(to.prs()).toBe('/prs');
+    expect(to.prs({ kind: 'draft' })).toBe('/prs?view=all&kind=draft');
+    expect(to.prs({ group: 'decide' })).toBe('/prs?view=all&group=decide');
+    expect(to.prs({ view: 'plans' })).toBe('/prs?view=plans');
     expect(to.containers()).toBe('/containers');
     expect(to.nodes()).toBe('/nodes');
     expect(to.health()).toBe('/harnesses/health');

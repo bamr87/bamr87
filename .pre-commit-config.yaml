@@ -16,9 +16,13 @@ repos:
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
       - id: end-of-file-fixer
+      # Safe loading is check-yaml's default; it has no --safe flag (only --unsafe),
+      # so passing one failed the hook on every commit.
       - id: check-yaml
-        args: [--safe]
+      # JSONC (JSON with comments) is what VS Code and Dev Containers read; strict
+      # JSON parsing rejects every edit to these files.
       - id: check-json
+        exclude: ^(\.devcontainer/devcontainer\.json|\.vscode/[^/]+\.json)$
       - id: check-added-large-files
         args: ['--maxkb=1000']
       - id: check-merge-conflict

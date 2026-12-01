@@ -22,6 +22,7 @@ coverage: listed
 | `node/` | dir | Root module for one fleet node: its `fleet` Docker network and the volumes of the services placed on it | required |
 | `azure/` | dir | Bicep deployments for the fleet's Azure resources (the bash-365 portal); compiled and linted by `infra.yml`, deployed by the maintainer | required |
 | `gcp/` | dir | OpenTofu root modules for the platform on Google Cloud (ADR 0020): the landing zone and the machine the platform runs on, each read from `_data/hosting.yml`; validated by `infra.yml`, planned and applied by the maintainer with `gcp/deploy.sh` | required |
+| `ollama/` | dir | The local-model server on an enrolled node: its Podman Quadlet and the Modelfile behind each model pinned in `ai_models.local` (§ 30.3); not OpenTofu, so `infra.yml` skips it | required |
 
 ## Placement
 

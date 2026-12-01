@@ -1313,14 +1313,14 @@ features:
   - id: HUB-068
     title: Workloads placed across fleet nodes, with OpenTofu for node infrastructure
     description: 'Where every hub service runs is data: _data/fleet.yml `nodes:` places each compose service
-      on the Mac (the edge) or forge (a workload node), and tools/fleetcore/nodes.py resolves it against
+      on the Mac (the edge) or x870e (a workload node), and tools/fleetcore/nodes.py resolves it against
       docker-compose.yml, refusing an edge-bound service off the edge, a workload service that calls back
       to the edge, durable data on a node without a backup and a colliding link port. `tools/dash node status|plan|gen|key`
       show reachability, capacity and drift, preview the move (--assume-enabled), write each node''s compose
       overlay, its OpenTofu inputs and the Ansible inventory of the workload nodes, and print the forwarding-only
       link key; `tools/dash infra plan|apply` runs OpenTofu (infra/node) for the node''s network and data
       volumes, apply gated on --yes and a saved plan of the current inputs; .github/workflows/infra.yml
-      validates the HCL. forge ships disabled, so nothing moves until that flag is the deploy step (ADR
+      validates the HCL. x870e ships disabled, so nothing moves until that flag is the deploy step (ADR
       0003, docs/PLATFORM.md). The status is one document, fleetcore.nodes.status_doc, read on every surface
       (P11, bamr87/bamr87#605): `tools/dash node status --json`, the console''s GET /api/nodes and Nodes page
       (a card per node with its role, on/off state, reachability, capacity and placed services, the drift
@@ -1337,7 +1337,7 @@ features:
     tags:
     - platform
     - nodes
-    - forge
+    - x870e
     - opentofu
     - iac
     - docker
@@ -2820,9 +2820,10 @@ features:
     - FR131
   - id: HUB-116
     title: 'On-premise compute node: local LLMs and Claude Code sessions on Amr''s own machine (planned)'
-    description: 'Plan only: enrol Amr''s new on-premise machine (Ryzen 9 9950X3D2, 64 GB, Radeon RX 9070
-      XT 16 GB, picked up 2026-11-10) as a second workload node in _data/fleet.yml nodes:, disabled until
-      its deploy step. It serves local LLMs through Ollama on its loopback (Vulkan baseline, ROCm in a container
+    description: 'Plan only: Amr''s on-premise machine (Ryzen 9 9950X3D2, 64 GB, Radeon RX 9070 XT 16
+      GB, picked up 2026-11-10) is the workload node x870e in _data/fleet.yml nodes: (in forge''s place
+      since 2026-11-28), disabled until its deploy step. It serves local LLMs through Ollama on its
+      loopback (Vulkan baseline, ROCm in a container
       compared; no CUDA), hosts Claude Code sessions (ssh + tmux, bashOS''s oneos-remote, and the hub''s
       own headless entry points tools/dash loop | conflicts | weekly | refine under systemd user timers),
       cleans its own worktrees, clones and idle session state with the weekly classifier, and closes the
@@ -3573,3 +3574,245 @@ features:
     - tools/test_fleetcore_clouds.py
     prd:
     - FR151
+  - id: HUB-139
+    title: 'Another owner''s console: the Harness Console shows the instance FLEET_HOME names'
+    description: 'The Harness Console, the terminal dash and the fleet MCP server show one fleet instance
+      (ADR 0011 decision 1): this checkout by default, or the control plane `FLEET_HOME` names, such as
+      an organization''s `.github` repository holding its own `_data/projects.yml`, `_data/fleet.yml` overlay
+      and `_data/profile.yml`. tools/fleetcore/instance.py resolves the two roots: instance data (the registry,
+      the snapshots, the identity, the pages) is read from the instance alone and never borrowed from this
+      checkout, framework data from the checkout, and `fleet.yml` is the framework''s defaults without the
+      instance blocks plus the instance''s overlay (decision 3). Under another instance the console lists
+      only its repositories, writes to GitHub only for repositories under its `hub.owners` (the identity
+      resolver), presents its own title and identity, reads the Projects boards of its owners only, and
+      refuses with 403 every operation whose tool still reads this checkout until that tool accepts an instance
+      (phase P2). `GET /api/instance` reports which instance a console shows. Without `FLEET_HOME` nothing
+      changes. bashOS runs its harness this way for the bash-365 organization.'
+    implemented: true
+    status: partial
+    surface: ui
+    link: tools/fleetcore/instance.py
+    docs: docs/HARNESS-OPS.md#another-owners-console
+    tags:
+    - console
+    - instance
+    - adr-0011
+    - bash-365
+    - tenancy
+    - identity
+    date: 2026-11-28
+    tests:
+    - tools/test_fleetcore_instance.py
+    - tools/console/test_console_instance.py
+    prd:
+    - FR152
+  - id: HUB-140
+    title: Fleet instances created from the framework and kept aligned with it
+    description: 'An owner''s fleet instance (ADR 0011: an organization''s `.github` repository holding
+      its registry, settings overlay and identity) is created and moved forward by the framework rather
+      than copied from it. `tools/dash init --owner <owner>` writes one from the framework''s registry rows
+      for that owner and the instance kit (templates/instance/): the overlay records the framework pin `framework:
+      {repo, ref, kit}`, and the kit seeds a caller of the reusable instance-check.yml, a .gitignore, the
+      instance README and the organization profile README with a project list generated from the registry.
+      `tools/dash instance check` (tools/fleetcore/instance.py) reports drift both ways: settings the framework
+      does not declare, registry rows that are malformed or disagree with the framework''s row for the same
+      repository, an identity with no owner, a missing pin, and a skeleton older than the kit; the instance
+      runs it weekly and on every pull request at the tag it pins. `tools/test_instance_kit.py` holds the
+      framework to a freshly generated instance checking clean. `tools/dash upgrade` replaces only the kit
+      files an instance has not edited, names the ones it skipped, regenerates the project list and records
+      the new kit version; moving the pinned major is the owner''s decision (`--ref`). Dry runs unless `--write`;
+      nothing touches GitHub.'
+    implemented: true
+    status: partial
+    surface: cli
+    link: tools/instance_kit.py
+    docs: templates/instance/README.md
+    tags:
+    - instance
+    - adr-0011
+    - kit
+    - drift
+    - upgrade
+    - alignment
+    - tenancy
+    date: 2026-11-28
+    tests:
+    - tools/test_instance_kit.py
+    - tools/test_fleetcore_instance.py
+    prd:
+    - FR153
+  - id: HUB-141
+    title: Every fleet repo ships VS Code tooling and aligned Claude Code slash commands that cross-reference
+    description: Every non-exempt fleet repo must ship VS Code workspace tooling (launch.json run/debug
+      configurations, tasks.json, extensions.json, and settings.json where the stack needs it) and a shared
+      core of Claude Code slash commands under .claude/commands/ (/dev, /test, /lint, /debug, /review, /implement,
+      plus repo-specific commands), with bidirectional cross-references among the editor entries, the commands
+      and AGENTS.md (constitution § 20 items 5, 7 and 8). The hub writes the standard in this pull request;
+      the seed kit, the conformance check and spoke fan-out are follow-up work executed by Claude Code after
+      ratification.
+    implemented: false
+    status: partial
+    surface: infra
+    link: docs/constitution.md
+    docs: docs/amendments/proposed/vscode-and-claude-commands.md
+    tags:
+    - governance
+    - vscode
+    - editor
+    - claude
+    - slash-commands
+    - developer-experience
+    - standards
+    date: 2026-11-27
+    tests:
+    - na: standard and docs in this PR; the seed kit, conformance check and spoke fan-out are follow-up
+        work (constitution § 20.5, § 20.7, § 20.8)
+    prd:
+    - FR154
+  - id: HUB-142
+    title: The fleet's standard UI/UX toolkit for new and reworked React/web surfaces
+    description: New or substantially reworked React/web UI surfaces must use the fleet's standard UI/UX
+      toolkit (the 17 tools Amr adopted on 2026-11-29), grouped as design and prototyping (UI UX Pro Max,
+      Penpot), foundation (shadcn/ui, Radix UI, Tailwind CSS, Lucide), interaction and motion (Motion, Magic
+      UI, Floating UI, cmdk, Sonner, Embla Carousel, dnd kit), data visualization (Recharts), and quality
+      gates (Storybook, axe-core, Playwright). The toolkit consumes § 18 tokens and the shared app shell
+      rather than replacing them. Non-React stacks are exempt from the component layers by default; axe-core
+      and Playwright apply to all sites where feasible; departures are recorded as an ADR or a § 15 deviation
+      (constitution § 33). The hub writes the standard in this pull request; the seed kit, shared package,
+      CI gates and spoke fan-out are follow-up work executed by Claude Code after ratification.
+    implemented: false
+    status: partial
+    surface: infra
+    link: docs/constitution.md
+    docs: docs/amendments/proposed/standard-ui-ux-toolkit.md
+    tags:
+    - governance
+    - frontend
+    - ui
+    - ux
+    - design-system
+    - accessibility
+    - react
+    - tailwind
+    - shadcn
+    - playwright
+    - standards
+    date: 2026-11-29
+    tests:
+    - na: standard and docs in this PR; the seed kit, conformance check, CI gates and spoke fan-out are
+        follow-up work (constitution § 33)
+    prd:
+    - FR155
+  - id: HUB-143
+    title: 'Local model tier: Kilo Code routes work to the node''s pinned model under an Opus orchestrator,
+      and JEV shadows tier 1 on it'
+    description: 'The node''s Qwen3 8B (qwen3-8b-cc, 32k) is pinned by tag, manifest digest and weights
+      digest in _data/fleet.yml ai_models.local and listed in ai_models.allowed.local (constitution § 30.3),
+      with its Modelfile and Ollama Quadlet in infra/ollama/. Kilo Code''s kilo.jsonc makes an Opus orchestrator
+      at low effort the session default; it routes each subtask down JEV''s tier ladder to a local worker
+      ($0, six tools, no secret reads) and has a read-only Sonnet validator check every local result, with
+      only those three models reachable. JEV gains a tier1_local tier that runs as a shadow of tier 1: same
+      prompt and capped argv against the pinned model in a credential-free environment, a pin check against
+      Ollama''s API before it runs, the same validate(), a ledger row with cost_source local at $0, never
+      pushed and never an attempt. Its eval set (evals/jev-tier1-local, eight real three-way conflicts)
+      runs offline as a dry run and on the node as a model run.'
+    implemented: true
+    status: partial
+    surface: infra
+    link: kilo.jsonc
+    docs: docs/KILO.md
+    tags:
+    - local-llm
+    - kilo-code
+    - jev
+    - evals
+    - on-premise
+    date: 2026-11-29
+    tests:
+    - tools/test_jev_conflicts.py
+    - tools/test_evals.py
+    prd:
+    - FR131
+  - id: HUB-144
+    title: 'PR queue as decisions: groups, one pull request in full, questions answered in the console,
+      and the same tools for agents'
+    description: 'The console''s /prs page, /api/prs, tools/dash prs and the MCP layer read the open pull
+      requests as decisions. The queue is grouped by the decision each group takes (questions for the maintainer,
+      ready for his merge by kind, green drafts to mark ready, what an agent may merge, failing checks by
+      cause, conflicts), each group with the one button that plans its action. One pull request opens in
+      full, read live: who moves it next, the readiness checklist, failing checks, the AI review and open
+      threads, the files with the gated ones first. A question for the maintainer is one marked comment
+      with lettered options (the ask action); he answers it on the page or by ticking a box on GitHub (the
+      decide action), and an agent never answers. A plan carries who proposed it and why, waits in the Plans
+      view for the confirm, and every applied op is one audit line. Agents get the same reads and proposals
+      through pr_queue (groups first, compact rows that always fit), pr_detail, pr_plans and pr_queue_plan.
+      Standing approval (an agent applying a reversible action without a confirm per plan, through the prs
+      MCP scope or prs apply --standing) is built, capped and audited, and stays off behind pr_queue.standing.enabled
+      until an amendment turns it on; a merge, a close, the agent dispatch and an answer are never part
+      of it.'
+    implemented: true
+    status: partial
+    surface: ui
+    link: tools/console/web/src/pages/PrQueue.tsx
+    docs: docs/PR-QUEUE.md
+    tags:
+    - console
+    - pull-requests
+    - decisions
+    - mcp
+    - fleetcore
+    - governance
+    date: 2026-11-30
+    tests:
+    - tools/test_fleetcore_prdecide.py
+    - tools/test_fleetcore_prqueue.py
+    - tools/console/test_pr_queue.py
+    - tools/console/test_mcp_layer.py
+    - tools/console/test_console.py
+    - tools/console/web/src/pages/prQueueView.test.ts
+    scenarios:
+    - verify/scenarios/pr-queue.yml
+    evidence:
+    - test/evidence/pr-queue
+    prd:
+    - FR134
+    - FR135
+    - FR156
+    - FR157
+    - FR158
+    - NFR34
+  - id: HUB-145
+    title: 'Evaluators in Phoenix: span, session and JEV-outcome annotations, eval runs as experiments,
+      and a local-model merge-intent judge'
+    description: 'The trace plane''s Phoenix now carries judgments, not only spans. `tools/dash observe
+      evaluate` (and the console''s observe-evaluate op) runs code evaluators over the live Claude Code
+      spans and writes them back as upserted annotations: tool_outcome, llm_call, context_pressure against
+      the model''s own window (a local pin''s 32k, a hosted model''s 1M), cache_reuse, and a per-session
+      session_health that reads autocompact thrash as failing. JEV records each model attempt''s Claude
+      session id in its ledger, and the evaluate run joins the row''s outcome onto that session as jev_outcome,
+      the run-to-outcome join ADR 0009 found missing. `tools/evals.py run <role> --phoenix` records an eval
+      run as a Phoenix experiment over the set''s cases, so the local and hosted runs of jev-tier1-local
+      compare side by side. The merge-intent judge (tools/jev/judge.py) asks the question JEV''s validate()
+      cannot: did a resolution keep both sides'' changes? It computes the line evidence, settles the certain
+      keep by rule and asks the node''s pinned local model the rest; its eval set evals/jev-merge-judge
+      (18 cases) gates it, and until a gated PR makes it active its verdicts are recorded as merge_intent.shadow.
+      All local and $0.'
+    implemented: true
+    status: partial
+    surface: infra
+    link: .github/scripts/dash-gen/phoenix_evals.py
+    docs: docs/OBSERVABILITY.md
+    tags:
+    - observability
+    - phoenix
+    - evals
+    - jev
+    - local-llm
+    date: 2026-11-30
+    tests:
+    - .github/scripts/dash-gen/test_phoenix_evals.py
+    - tools/test_jev_judge.py
+    - tools/test_evals.py
+    - tools/test_jev_conflicts.py
+    prd:
+    - FR131

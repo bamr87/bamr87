@@ -27,7 +27,10 @@ web_deps() {
   local web="$1" lock before after
   lock="$web/node_modules/.package-lock.json"
   WEB_DEPS_CHANGED=0
-  if [[ ! -d "$web/node_modules" || "$web/package.json" -nt "$web/node_modules" ]]; then
+  # Test for an install, not the directory: node_modules is also a compose
+  # volume's mount point, left behind EMPTY in the bind-mounted tree, and an
+  # empty one skipped the install (then `npx tsc` fetched an unrelated package).
+  if [[ ! -f "$lock" || "$web/package.json" -nt "$web/node_modules" ]]; then
     (cd "$web" && npm install --no-package-lock --no-audit --no-fund --loglevel=error) && touch "$web/node_modules"
     WEB_DEPS_CHANGED=1
     return 0
