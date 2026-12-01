@@ -125,7 +125,7 @@ Every row carries `readiness` ([ADR 0012](adr/0012-merge-readiness.md)): what is
 | `gate`, `label` | no gate holds it; or it is gated and labelled | the gate is `held`, never `todo`; a gated pull request with no `needs-amr` label is a `todo` for the label action |
 | `hold`, `method` | (absent) | `held` for a hold label or a repo that allows no merge commit |
 | `trace` | the description names what governs it (§ 28.4, by `tools/governance_trace_lint.py`'s rule), or is trace-exempt | `note`, because § 28.4 is warn-only until adoption; left out for Dependabot, release and bot pull requests |
-| `tasks` | every task in the description is ticked, template options aside | `todo`, with the first unticked items |
+| `tasks` | every task in the description is ticked, template options aside; an unticked claim that CI is green or the tests pass counts as done while every check on the head commit passes, because the checks prove it (the community kit's template carries one, and a loop opening a pull request cannot know the result yet; `tasks-contradict` still flags the description) | `todo`, with the first unticked items |
 | `threads` | (absent) | `todo` for unresolved review threads |
 | `review` | a reviewer approved | `todo` for requested changes, `wait` for a required review, `note` when none is recorded |
 
@@ -206,4 +206,3 @@ The comment action raises a smaller question the same amendment should settle: �
 | The hub's own readiness model (ADR 0012), decision index and Work board | Readiness already says what is left and who moves it; the decision index reads every pull request cheaply; the Work board has the plan-then-apply shape and a detail drawer. None grouped rows by decision, showed one pull request, or carried a question. |
 
 **Decision: build on the hub's own parts, again.** The groups are a pure function over the rows the queue already builds; a question is a comment on the pull request, so GitHub stays the record and nothing new is stored; the detail view is one more GraphQL read through the same token; the agent's tools are the page's routes in a smaller shape. Standing approval reuses the plan, the re-plan and the job, and adds only who applies it and an audit line.
-

@@ -310,13 +310,22 @@ class ReadinessTests(unittest.TestCase):
         self.assertNotIn("trace", self.states(bot))                      # a bump or a release cites nothing
         unknown = self.ready(d=detail())                                    # a read that did not ask says nothing
         self.assertNotIn("trace", self.states(unknown))
-        body = "- [x] Docs updated\n- [ ] **CI is green**\n- [ ] Bug fix\n"
+        body = "- [x] Docs updated\n- [ ] **CI is green**\n- [ ] Manual check on a phone\n- [ ] Bug fix\n"
         tasks = self.ready(d=detail(tasks=pq.tasks_of(body), trace={"ok": True}))
         item = next(i for i in tasks["items"] if i["key"] == "tasks")
         self.assertEqual((item["state"], item["who"]), ("todo", "author"))
-        self.assertIn("CI is green", item["text"])
+        self.assertIn("1 unticked task(s)", item["text"])                 # the CI claim is proven by the green checks
+        self.assertIn("Manual check", item["text"])
+        self.assertNotIn("CI is green", item["text"])
+        red = self.ready(d=detail(tasks=pq.tasks_of(body), trace={"ok": True}, contexts=[run("verify", "FAILURE", "2026-11-14T01:00:00Z")]))
+        self.assertIn("2 unticked task(s)", next(i for i in red["items"] if i["key"] == "tasks")["text"])  # red: still open
         ticked = self.ready(d=detail(tasks=pq.tasks_of("- [x] Docs updated\n- [ ] Bug fix\n"), trace={"ok": True}))
         self.assertEqual(self.states(ticked)["tasks"], "done")              # an unticked template option is not work
+        only_ci = self.ready(d=detail(tasks=pq.tasks_of("- [x] Docs updated\n- [ ] **CI is green**: tests, lint\n"), trace={"ok": True}))
+        self.assertEqual((only_ci["verdict"], self.states(only_ci)["tasks"]), ("ready", "done"))
+        self.assertIn("1 unticked CI claim(s) the passing checks prove", next(i for i in only_ci["items"] if i["key"] == "tasks")["text"])
+        cached = {"total": 2, "done": 1, "open": 1, "options": 0, "items": ["CI is green (checks running)."], "ci_open": True}
+        self.assertEqual(self.states(self.ready(d=detail(tasks=cached, trace={"ok": True})))["tasks"], "done")  # read before ci_items
         threads = self.ready(d=detail(unresolved_threads=2, trace={"ok": True}))
         self.assertEqual(self.states(threads)["threads"], "todo")
         self.assertEqual(self.states(self.ready(d=detail(review="CHANGES_REQUESTED")))["review"], "todo")
