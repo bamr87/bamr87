@@ -165,6 +165,20 @@
       "fleet_status": "active"
     },
     {
+      "id": "fleet-csv-vscoode",
+      "name": "csv-vscoode",
+      "description": "CSV Grid Editor: a VS Code extension that edits CSV and TSV files in a spreadsheet grid, with Excel-style filters, SQL queries and re-runnable pipelines.",
+      "technologies": [
+        "typescript",
+        "vscode"
+      ],
+      "github": "https://github.com/bash-365/csv-vscoode",
+      "startDate": "",
+      "url": "https://apps.bash-365.com/csv-vscode/",
+      "featured": false,
+      "fleet_status": "active"
+    },
+    {
       "id": "fleet-cv-pro",
       "name": "cv-pro",
       "description": "CV as code and the CV Builder Pro app in one repository: cv/ holds the data, the CVData contract and every render; app/ is the React builder.",

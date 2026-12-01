@@ -176,7 +176,7 @@ Deltas are split into **explainable** (itemized, exit 0) and **unexplained** (ex
 | reason | what it means |
 | --- | --- |
 | `unpriced-model` | no `PRICING` row, so we bill $0 while ccusage reports real cost. **Cost only** — a token gap on an unpriced model is still drift. |
-| `intro-pricing` | `ai_activity.INTRO_PRICING_UNTIL` says we deliberately use list price where ccusage billed the intro rate (`claude-sonnet-5`, through 2026-08-31). Cost only, and it expires. |
+| `intro-pricing` | `ai_activity.INTRO_PRICING_UNTIL` names a model and the last day on which we deliberately use list price where ccusage billed an intro rate. Cost only, and it expires. The table is empty today and is kept for the next intro rate: `claude-sonnet-5` was in it through 2026-08-31 (the week of the run below), but the $3/$15 that was to follow never came, so $2/$10 is its list price and its `PRICING` row. |
 | `day-boundary` | an adjacent day carries an opposing delta that cancels this one — a timezone/bucketing difference, not a lost record. |
 
 Two scoping rules keep it from crying wolf: **today is excluded** (`--include-today` opts back in), because the ledger is a snapshot and ccusage is read seconds later, so a day still being written can never reconcile; and the window is clamped to the range ccusage observed, since Claude Code prunes transcripts after ~30 days while the ledger keeps that history.
