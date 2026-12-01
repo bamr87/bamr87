@@ -51,7 +51,8 @@ class Endpoints(unittest.TestCase):
         compose = (Path(__file__).resolve().parents[2] / "docker-compose.yml").read_text(encoding="utf-8")
         blocks = re.split(r"^  (?=[a-z][\w-]*:\s*$)", compose, flags=re.M)
         for service in ("console", "devenv"):
-            block = next(b for b in blocks if b.startswith(f"{service}:"))
+            block = next((b for b in blocks if b.startswith(f"{service}:")), None)
+            self.assertIsNotNone(block, f"docker-compose.yml has no `{service}:` service on a line of its own")
             for names in (ct.ES_ENV, ct.PROM_ENV):
                 set_here = [n for n in names if re.search(rf"^\s+- {n}=\S", block, flags=re.M)]
                 self.assertTrue(set_here, f"docker-compose.yml sets none of {names} on {service}")
