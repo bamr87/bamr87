@@ -47,6 +47,18 @@ def test_kind_of_reads_the_fragment_generated_and_union_globs():
     assert c.kind_of("tools/dash", binary=True) == c.BINARY
 
 
+def test_a_claude_path_is_protected_unless_a_script_can_settle_it():
+    # godotgo#42, 2026-11-30: tier 1 and tier 2 were both paid for, and both left the
+    # markers in a skill file, because the headless model may not edit under .claude/
+    assert c.kind_of(".claude/skills/run-godotgo/SKILL.md") == c.PROTECTED
+    assert c.kind_of("projects/app/.claude/agents/a.md") == c.PROTECTED
+    assert c.kind_of("docs/claude/notes.md") == c.SOURCE
+    assert c.kind_of(".claude/ledger.yml", union=[".claude/ledger.yml"]) == c.UNION
+    t = c.classify([f(".claude/skills/run-godotgo/SKILL.md", lines=3), f("games/a.gd", lines=2)])
+    assert t.tier == c.TIER3 and "protected" in t.reason, t.reason
+    assert c.classify([f(".claude/ledger.yml", c.UNION)]).tier == c.TIER0
+
+
 def test_conflict_hunks_count_both_sides_but_not_the_markers():
     text = (
         "intro\n"
