@@ -303,6 +303,34 @@ class ReadinessTests(unittest.TestCase):
                                      trace={"ok": True}))
         self.assertEqual((squash["merge"], self.states(squash)["method"]), ("maintainer", "held"))
 
+    def row(self, r=None, d=None):
+        return pq.row(r or rec(), d or detail(trace={"ok": True, "exempt": False}), CFG, NOW, set())
+
+    def test_an_agent_is_offered_the_merge_only_when_nothing_is_left(self):
+        """2026-12-01: rows with open review threads or unticked tasks sat in the agent-merge group while
+        readiness said not ready; a merge plan would have taken them past an unanswered finding."""
+        clean = self.row()
+        self.assertEqual((clean["next"]["who"], clean["next"]["act"], clean["group"]), ("agent", "merge", "agent-merge"))
+        threads = self.row(d=detail(trace={"ok": True}, unresolved_threads=2))
+        self.assertEqual((threads["next"]["who"], threads["group"]), ("author", "author"))
+        self.assertIn("review threads", threads["next"]["action"])
+        self.assertIn("2 unresolved review thread(s)", threads["next"]["why"])
+        tasks = self.row(d=detail(trace={"ok": True}, tasks={"total": 3, "done": 2, "open": 1, "items": ["Manual check"]}))
+        self.assertEqual((tasks["next"]["who"], tasks["group"]), ("author", "author"))
+        self.assertIn("unticked tasks", tasks["next"]["action"])
+
+    def test_a_hold_label_a_squash_repo_and_a_reviewed_loop_go_to_the_maintainer(self):
+        for r, d in ((rec(labels=["human-review"]), None),
+                     (rec(head="ai-evolution/20261130-1", labels=["ai-evolution", "automation"]), None),
+                     (rec(), detail(repo={"merge_commit": False, "squash": True, "rebase": False, "private": False,
+                                          "default_branch": "main"}, trace={"ok": True}))):
+            got = self.row(r, d)
+            self.assertEqual((got["next"]["who"], got["next"]["act"], got["group"]), ("amr", "merge", "decide"), got["key"])
+        loop = self.row(rec(head="ai-evolution/20261130-1"))
+        self.assertEqual((loop["readiness"]["merge"], self.states(loop["readiness"])["loop"]), ("maintainer", "held"))
+        self.assertIn("docs/EVOLUTION.md", loop["next"]["why"])
+        self.assertIsNone(pq.reviewed_loop(rec(head="docs/evolution-notes")), "only the loop's own prefix or label")
+
     def test_trace_tasks_threads_and_review(self):
         untraced = self.ready(d=detail(trace={"ok": False, "exempt": False}))
         self.assertEqual((untraced["verdict"], self.states(untraced)["trace"]), ("ready", "note"))   # § 28.4 is warn-only
