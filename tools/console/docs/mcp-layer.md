@@ -42,7 +42,7 @@ tools/dash mcp --list-tools     # print the catalog (read / WRITE) and exit
 | `HARNESS_MCP_SCOPES` | empty | comma list of narrow write scopes: `jobs` (`job_dispatch`, `job_cancel`), `work` (`work_apply`), `page` (`page_navigate`, `page_click`, `page_fill`, `page_press` on a paired console page; stdio only), `prs` (`pr_queue_apply`: a reversible PR-queue action under standing approval); unknown names grant nothing ([Scoped write access](#scoped-write-access-harness_mcp_scopes)) |
 | `HARNESS_MCP_PAGE_SESSION` | unset | set by the console for the one server process it starts for a docked-assistant message: the page-bridge session that process may reach. Never set by hand; a paired session uses `page_attach` |
 | `HARNESS_MCP_AUDIT` | `<repo>/.fleet/mcp/audit.jsonl` | the scoped-write audit file (gitignored); the sidecar writes `/audit/audit.jsonl`, which is `.fleet/mcp/` on the host |
-| `HARNESS_MCP_MAX_CHARS` | `60000` | larger results come back as `{truncated, total_chars, json_prefix}` |
+| `HARNESS_MCP_MAX_CHARS` | `60000` | larger results come back as `{truncated, total_chars, json_prefix, how_to_narrow}` |
 | `QDRANT_URL` / `OLLAMA_URL` | the `_data/fleet.yml` URLs | where the code index is reached from THIS process (the contract's are the browser's) |
 | `QDRANT_COLLECTION` | the fullest `ws-` collection | the code index's collection name, when the store's listing should not decide |
 
@@ -154,6 +154,24 @@ async def main():
 anyio.run(main)
 ```
 
+## The tool interface (`mcp_layer/aci.py`)
+
+A tool whose use is not obvious from its description and its parameters is not obvious to a model either, so what a model is told about each tool is kept in one module and checked ([bamr87/bamr87#1048](https://github.com/bamr87/bamr87/issues/1048)):
+
+- **Every parameter is described in the schema** (`aci.PARAMS`): its format, an example value and its bounds. An integer that is clamped says so, and a value outside its bounds becomes the nearest bound (`limit=0` returns one row, where the checkout tools used to read it as the default); one the console refuses outside its range says that instead.
+- **A closed set is an enum** (`aci.ENUMS`): a lane, a sort, a kind, a job status, a graph action, a key. A value outside the set is refused with the valid ones listed. It used to match nothing: `work_board(lane="building")` returned zero rows and no error. The sets are literals in `aci.py`, and `test_mcp_aci.py` holds each one equal to the constant its owner keeps (`fleetcore.fleet.SORTS`, `work_board.LANES`, `page_bridge.KEYS`, …) and to the stdlib fallback server's schema. A string that names a set and stays open is listed in `aci.OPEN` with its reason.
+- **A repository is named either way.** Every tool that takes one accepts its registry name (`zer0-mistakes`) and `owner/name` (`bamr87/zer0-mistakes`) and finds the same rows (`aci.same_repo`, `aci.short`). An owner is never ignored. A tool that filters rows compares it, so `other/zer0-mistakes` matches nothing of `bamr87/zer0-mistakes`. A read keyed by the registry name alone (`project_detail`, `harness_scorecard`, `fleet_inbox`, `fleet_work`, `lake_recall`) refuses an owner that is not the registry's for that name and says which one is (`aci.registry_name`); the registry is read only when an owner is given. `agent_activity` is the exception the data forces: a local session records its checkout's folder name and no owner, so its session half matches on the name.
+- **Similar tools say which to use** (`aci.NOTES`): `work_board` and `fleet_work`, `fleet_status` and `fleet_apps`, `run_op` and `job_dispatch`, the legacy aliases.
+- **An error says what to do next.** An unknown harness entry lists the entries. With no console running, the error names the tools that still answer from the checkout. A reply that is not JSON is reported as that. No error carries an internal function name.
+- **A cut answer says how to ask for less.** `how_to_narrow` names the tool's own filter and paging parameters, or, for a tool with none, what to read instead (`aci.NARROW`).
+- **An id is one segment of the address.** A job id or project name a caller gives is percent-encoded, so it cannot name another route.
+
+`aci.Server` is the `MCPServer` the layer builds: its `tool()` applies the tables as each tool is registered, so `server.py` and `pr_tools.py` keep plain signatures. A new tool adds its parameters to `aci.PARAMS` (and `aci.ENUMS` for a closed set); the lint fails otherwise.
+
+```bash
+cd tools/console && ../../.venv-mcp/bin/python -m mcp_layer.aci    # the lint, over the fullest server this checkout builds
+```
+
 ## Tool catalog
 
 Read tools are annotated `readOnlyHint: true`. Lists come back as `{count, items}`.
@@ -263,7 +281,7 @@ The `prs` scope is the one that does write to GitHub, which is why it has two ga
 
 ## Result size
 
-`HARNESS_MCP_MAX_CHARS` (60,000) is the last line of defence: a result over it becomes `{truncated, total_chars, json_prefix}`, which an agent reads as nothing useful. So a tool whose route answers with the whole of something pages instead of relying on the clip. `work_board` is the one that needs it — `/api/work` is ~390,000 characters over ~400 items, a quarter of it each item's `detail` record — so it defaults to `summary=true` and 40 items (~25,000 characters) and reports `matched`, `matched_by_lane` and `next_offset` so the rest can be walked. `summary=false` returns full items and caps `limit` at 25; one item's whole record is `work_item` / `fleet_work`. `fleet_status`, `jobs_list`, `lake_runs`, `workflow_lines` and `job_log` take the same shape of limit.
+`HARNESS_MCP_MAX_CHARS` (60,000) is the last line of defence: a result over it becomes `{truncated, total_chars, json_prefix, how_to_narrow}`. The prefix alone is read as nothing useful, so `how_to_narrow` names the parameters of that tool that make the answer smaller. So a tool whose route answers with the whole of something pages instead of relying on the clip. `work_board` is the one that needs it — `/api/work` is ~390,000 characters over ~400 items, a quarter of it each item's `detail` record — so it defaults to `summary=true` and 40 items (~25,000 characters) and reports `matched`, `matched_by_lane` and `next_offset` so the rest can be walked. `summary=false` returns full items and caps `limit` at 25; one item's whole record is `work_item` / `fleet_work`. `fleet_status`, `jobs_list`, `lake_runs`, `workflow_lines` and `job_log` take the same shape of limit.
 
 ## Reaching the planes from a container
 
@@ -274,7 +292,7 @@ The MCP sidecar and the console run in containers, and the `_data/fleet.yml` URL
 [`../server.json`](../server.json) describes this server in the MCP Registry's `server.json` format (schema `2025-12-11`), as constitution § 16.4 asks of every fleet MCP server. It is a description only: nothing publishes it, and publishing to the public registry, with the namespace sign-in that needs, is the maintainer's decision.
 
 - **name** `io.github.bamr87/fleet`: the registry's GitHub namespace for the owner, then `fleet`, the server's stable id under § 25.4 and in `_data/mcp_servers.yml`. The repository name (`bamr87`) would name the hub, not this server, and the hub registers more than one.
-- **version** equals `VERSION` in `mcp_layer/server.py` (0.3.0). Bump both together: `tools/mcp_servers_lint.py` and `tools/test_mcp_servers_lint.py` fail when they differ.
+- **version** equals `VERSION` in `mcp_layer/server.py` (0.4.0). Bump both together: `tools/mcp_servers_lint.py` and `tools/test_mcp_servers_lint.py` fail when they differ.
 - **repository** points at `tools/console` in `bamr87/bamr87`.
 - **No `packages` or `remotes`.** The schema requires a package to name a registry (npm, PyPI, OCI, NuGet or MCPB), and this server is not published to any of them; a checkout runs it. A remote needs a URL, and the only HTTP endpoints are loopback or a quick tunnel whose hostname changes, which § 25.6 keeps out of git. How a checkout starts it is therefore recorded under `_meta` → `io.modelcontextprotocol.registry/publisher-provided`: transport `stdio`, the launch `tools/console/mcp.sh --fleet-compat` (what `.mcp.json` runs) from the repository root, and the environment variables it reads, by name only.
 
@@ -292,12 +310,13 @@ curl -fsS -o /tmp/mcp-schema/server.schema.json https://static.modelcontextproto
 ```bash
 tools/console/mcp.sh --list-tools >/dev/null   # bootstrap .venv-mcp once
 .venv-mcp/bin/python tools/console/test_mcp_layer.py      # unit: mocked HTTP, the protocol, HTTP auth, scopes
+.venv-mcp/bin/python tools/console/test_mcp_aci.py        # the tool interface: the lint, the closed sets, the refusals
 .venv-mcp/bin/python tools/console/smoke_mcp_layer.py     # live: stdio against the running console
 .venv-mcp/bin/python tools/console/smoke_mcp_layer.py --url http://127.0.0.1:4002/mcp   # live: the HTTP sidecar
 python3 tools/test_mcp_servers_lint.py                    # server.json: the lint, and its version equal to VERSION
 ```
 
-`test_mcp_layer.py` skips cleanly where `mcp` is not installed. It covers the scoped tools too: which tools each scope registers, the refusals (no confirm, an op off the allowlist, an undeclared parameter, a stale `plan_id`, a `stage` move), the running and hourly caps, the watchdog's cancel, the round trip of a plan and its `undo_plan`, and the audit's scrubbing. The smoke test lists tools and resources and calls a few read tools, printing sizes and top-level keys only. With `--url` it runs the remote handshake against a running HTTP server, reading the bearer token in-process, and fails when no tools are listed. The page tools are covered too: which server carries them (never the HTTP one), that the docked session cannot re-pair, the action and arguments each tool sends and how long it waits, and that a refusal, a decline and a timeout arrive as tool errors with their reason; `test_page_bridge.py` covers the console's side.
+Where `mcp` is not installed, `test_mcp_layer.py` and `test_mcp_aci.py` skip on a workstation and fail in CI (`CI` set), so a missing package is never a green run. `test_mcp_layer.py` covers the scoped tools too: which tools each scope registers, the refusals (no confirm, an op off the allowlist, an undeclared parameter, a stale `plan_id`, a `stage` move), the running and hourly caps, the watchdog's cancel, the round trip of a plan and its `undo_plan`, and the audit's scrubbing. The smoke test lists tools and resources and calls a few read tools, printing sizes and top-level keys only. With `--url` it runs the remote handshake against a running HTTP server, reading the bearer token in-process, and fails when no tools are listed. The page tools are covered too: which server carries them (never the HTTP one), that the docked session cannot re-pair, the action and arguments each tool sends and how long it waits, and that a refusal, a decline and a timeout arrive as tool errors with their reason; `test_page_bridge.py` covers the console's side.
 
 ## Not yet
 

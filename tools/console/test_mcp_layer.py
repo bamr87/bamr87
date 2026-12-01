@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests for the Harness Console MCP layer (mcp_layer/) — mocked HTTP, no console, no network.
 
-    python3 tools/console/test_mcp_layer.py      (needs the `mcp` package; skips cleanly without it)
+    python3 tools/console/test_mcp_layer.py      (needs the `mcp` package: without it, a skip here and a failure in CI)
 """
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ try:
     from mcp_layer import server as srv
     from mcp_layer.client import Console, ConsoleError, dotenv_value
 except ModuleNotFoundError as e:  # pragma: no cover
-    print(f"skip: {e} (pip install mcp)")
-    sys.exit(0)
+    print(f"skip: {e} (pip install -r tools/console/requirements-mcp.txt)")
+    sys.exit(1 if os.environ.get("CI") else 0)    # a skip in CI is a suite that never ran: fail there
 
 STATE = {
     "generated_at": "t0", "git": {"head": "abc"}, "sources": {},
@@ -298,8 +298,12 @@ class ReadTools(unittest.TestCase):
         self.assertEqual(payload(*call(s, "work_board", {"offset": 1000}))["returned"], 0)
         # q is a substring over the identity fields
         self.assertEqual(payload(*call(s, "work_board", {"q": "r3#7"}))["matched"], 1)
-        # an unknown filter value matches nothing rather than everything
-        self.assertEqual(payload(*call(s, "work_board", {"lane": "nosuch"}))["matched"], 0)
+        # a filter value that matches no item matches nothing rather than everything
+        self.assertEqual(payload(*call(s, "work_board", {"stage": "nosuch"}))["matched"], 0)
+        # a lane outside the board's set is refused with the lanes listed (test_mcp_aci.py), never read as empty
+        res, text = call(s, "work_board", {"lane": "nosuch"})
+        self.assertTrue(res.is_error if hasattr(res, "is_error") else res.isError)
+        self.assertIn("'doing'", text)
 
     def test_compact_item_cuts_a_long_title_and_drops_empties(self):
         row = srv.compact_item({"key": "k", "title": "t" * 400, "rank": None, "labels": [], "lane": "ready"})
