@@ -13,9 +13,11 @@ coverage: listed
 |---|---|---|---|
 | `__init__.py` | file | Package marker | required |
 | `server.py` | file | The MCP server (`MCPServer`): read tools and resources, write tools only with `HARNESS_MCP_ALLOW_WRITES=1` (destructive, `confirm=true`), the scoped `job_dispatch` / `job_cancel` / `work_apply` only with `HARNESS_MCP_SCOPES` (allowlisted, capped, time-limited, audited to `.fleet/mcp/audit.jsonl`), stdio and streamable HTTP with bearer auth and a loopback Host allowlist | required |
+| `pr_tools.py` | file | The PR queue's MCP tools, registered by `server.py` (`register`): `pr_queue` (the queue by decision, compact rows that always fit and say where the next page starts), `pr_detail`, `pr_plans`, `pr_queue_plan` (a bulk action, or a question for the maintainer) and, only with the `prs` scope, `pr_queue_apply` (a reversible action under standing approval, checked again by the console's engine) — docs/PR-QUEUE.md | required |
 | `client.py` | file | Stdlib HTTP client for the console; reads `DASH_CONSOLE_TOKEN` from env or parses `.env`, never prints it | required |
 
 ## Placement
 
 - A new read tool → a function in `server.py` over an existing console route, annotated read-only, with a test in `../test_mcp_layer.py` and a row in the docs catalog.
+- A new PR-queue tool → `pr_tools.py` (it is registered through `register`, with what it needs from `server.py` passed in), with a test in `../test_mcp_layer.py`.
 - A new write tool → only inside the `allow_writes` block, annotated destructive, refusing without `confirm=true`, calling a console route that keeps its own allowlist or confirm gate. Never a free-form command, merge, push or settings change.

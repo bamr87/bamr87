@@ -15,23 +15,23 @@ contract:
     R5: its run records reach the reflector
     R6: a local entry point
 totals:
-  agents: 148
+  agents: 149
   by_category:
     ci-agent-step: 133
     local-loop-step: 5
-    jev-tier: 3
+    jev-tier: 4
     scheduled-local-job: 7
   by_kind:
     ci-scheduled: 51
     ci-event: 40
     ci-mention: 42
     loop-step: 5
-    jev-tier: 3
+    jev-tier: 4
     local-job: 7
-  with_gaps: 139
+  with_gaps: 140
   gaps_by_rule:
     R1: 60
-    R2: 139
+    R2: 140
     R3: 0
     R4: 0
     R5: 5
@@ -4258,6 +4258,35 @@ agents:
   feeds_reflector: true
   local_entry: tools/dash conflicts sweep
   first_seen: '2026-11-07'
+  gaps:
+  - R2:missing:turns,permission_denials,tool_errors
+- id: jev:tier1_local
+  kind: jev-tier
+  category: jev-tier
+  repo: bamr87/bamr87
+  where: tools/jev/conflicts.py
+  owner: bamr87
+  trigger: local tools/dash conflicts sweep, shadow of tier1 (never pushes)
+  switch:
+    config: jev.enabled
+    tiers: jev.shadow_tiers
+  budget:
+    per_run_usd: 0.0
+  model: qwen3-8b-cc
+  kpis:
+    accepted_per_usd: 1.0
+    accepted_per_actions_min: null
+    time_to_outcome_h: 12
+    false_signal_pct: 10
+    silent_failure_pct: 5
+  reads:
+    fleet-config: maintainer (reviewed PR)
+    github-live: GitHub
+    jev-ledger: jev-conflicts.yml and tools/dash conflicts (the conflict engine, one row per attempt)
+  run_record: jev-ledger
+  feeds_reflector: true
+  local_entry: tools/dash conflicts sweep
+  first_seen: '2026-11-30'
   gaps:
   - R2:missing:turns,permission_denials,tool_errors
 - id: jev:tier2

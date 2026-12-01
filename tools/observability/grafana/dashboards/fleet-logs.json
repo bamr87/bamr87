@@ -345,12 +345,55 @@
       "type": "bargauge"
     },
     {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fleet-prometheus"
+      },
+      "description": "The work each model did: Anthropic's claude-* models beside the node's pinned local model (constitution \u00a7 30.3). A local model's cost is removed at the collector (\u00a7 30.4), so it shows here and never in the API-equivalent panels.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "id": 19,
+      "options": {
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fleet-prometheus"
+          },
+          "expr": "sum by (model) (increase(claude_code_token_usage_tokens_total[$__range] anchored))",
+          "instant": true,
+          "legendFormat": "{{model}}",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Tokens by model in range (local and hosted)",
+      "type": "bargauge"
+    },
+    {
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 20
+        "y": 26
       },
       "id": 9,
       "panels": [],
@@ -367,7 +410,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 21
+        "y": 27
       },
       "id": 1,
       "targets": [
@@ -422,7 +465,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 21
+        "y": 27
       },
       "id": 2,
       "targets": [
@@ -477,7 +520,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 29
+        "y": 35
       },
       "id": 3,
       "targets": [
@@ -533,7 +576,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 29
+        "y": 35
       },
       "id": 4,
       "targets": [
