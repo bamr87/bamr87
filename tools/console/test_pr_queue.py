@@ -382,7 +382,8 @@ class DetailTests(unittest.TestCase):
 
     def test_the_task_list_is_kept_and_the_description_is_not(self):
         d = q.detail_record(copy.deepcopy(self.NODE), 1.0)
-        self.assertEqual(d["tasks"], {"total": 3, "done": 1, "open": 1, "options": 1, "items": ["CI is green"], "ci_open": True})
+        self.assertEqual(d["tasks"], {"total": 3, "done": 1, "open": 1, "options": 1, "items": ["CI is green"], "ci_open": True,
+                                      "ci_items": 1})
         self.assertEqual(d["head_at"], "2026-11-15T09:00:00Z")
         self.assertNotIn("Private words", json.dumps(d))
 

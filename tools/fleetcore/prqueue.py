@@ -315,7 +315,20 @@ TASK_RX = re.compile(r"^[ \t]*[-*+][ \t]+\[([ xX])\][ \t]+(\S.*?)[ \t]*$", re.M)
 OPTION_TASKS = frozenset({"bug fix", "new feature", "breaking change", "documentation update",
                           "maintenance or refactor", "test improvement"})
 CI_TASK_RX = re.compile(r"\bci is green\b|\btests? pass(es)?\b|\bchecks? (pass|are green)\b", re.I)
+#: A task that is nothing but a claim the checks prove: it starts with the claim (the community template's
+#: "CI is green: tests, lint, build and the conformance check") and names nothing CI cannot see. "Manual tests
+#: pass on a phone" or "Tests pass locally" stay the author's work however green the checks are.
+CI_PROOF_RX = re.compile(r"^(?:ci (?:is green|passes)|all checks (?:pass(?:es)?|are green)|checks? (?:pass(?:es)?|are green)"
+                         r"|tests? pass(?:es)?)\b", re.I)
+NOT_CI_RX = re.compile(r"\b(?:manual(?:ly)?|locally|by hand|on (?:a|my|the) (?:phone|device|laptop|mac)|device|staging"
+                       r"|production|smoke|e2e|in (?:a|the) browser)\b", re.I)
 _TASK_TEXT = re.compile(r"[*_`]")
+
+
+def is_ci_claim(text: str) -> bool:
+    """Whether an open task only claims what every passing check on the head commit proves."""
+    text = str(text or "").strip()
+    return bool(CI_PROOF_RX.match(text)) and not NOT_CI_RX.search(text)
 _MERGE_WORD = re.compile(r"\bmerges?\b", re.I)
 _CONFLICT_WORD = re.compile(r"\bconflicts?\b|\brebase\b|\bupdate (the )?branch\b", re.I)
 _FAILING_WORD = re.compile(r"\bfailing\b|\bfix (the |its )?(ci|checks?)\b|\bred checks?\b", re.I)
@@ -332,7 +345,18 @@ def tasks_of(body: str | None) -> dict | None:
     options = [t for t in opened if t.lower().rstrip(".") in OPTION_TASKS]
     work = [t for t in opened if t.lower().rstrip(".") not in OPTION_TASKS]
     return {"total": len(found), "done": len(found) - len(opened), "open": len(work), "options": len(options),
-            "items": [t[:100] for t in work[:5]], "ci_open": any(CI_TASK_RX.search(t) for t in work)}
+            "items": [t[:100] for t in work[:5]], "ci_open": any(CI_TASK_RX.search(t) for t in work),
+            "ci_items": sum(1 for t in work if is_ci_claim(t))}
+
+
+def ci_claims(tasks: dict) -> int:
+    """How many of the open tasks only claim that CI is green or the tests pass (`is_ci_claim`). A detail
+    cached before `ci_items` existed counts them in its first items, which hold every open task when there
+    are five or fewer."""
+    n = tasks.get("ci_items")
+    if isinstance(n, int):
+        return n
+    return sum(1 for t in tasks.get("items") or [] if is_ci_claim(str(t)))
 
 
 def label_of(gate: dict, labels: Iterable[str], detail: dict) -> dict:
@@ -517,11 +541,21 @@ def readiness_of(r: dict, detail: dict) -> dict:
             add("trace", "note", "the description has no `Governed by:` line naming an amendment or a requirement (§ 28.4, warn-only)")
     tasks = r.get("tasks")
     if tasks:
-        if tasks.get("open"):
-            add("tasks", "todo", f"{tasks['open']} unticked task(s) in the description: " + "; ".join(tasks.get("items") or [])[:240], "author")
+        # An unticked "CI is green" or "tests pass" is a claim the checks prove or refute: when every check
+        # on the head commit passes it is not work left (the community kit's template carries one, and a
+        # loop that opens a pull request cannot know the result yet). `tasks-contradict` still flags it.
+        # Only `green` proves it: checks that were all skipped proved nothing.
+        proven = min(ci_claims(tasks), int(tasks.get("open") or 0)) if state == "green" else 0
+        left = int(tasks.get("open") or 0) - proven
+        if left > 0:
+            work = [str(t) for t in tasks.get("items") or [] if not (proven and is_ci_claim(str(t)))]
+            listed = "; ".join(work)[:240] if work else "the open ones are past the first five the queue keeps"
+            add("tasks", "todo", f"{left} unticked task(s) in the description: {listed}", "author")
         else:
+            aside = [f"{tasks['options']} unticked template option(s)"] if tasks.get("options") else []
+            aside += [f"{proven} unticked CI claim(s) the passing checks prove"] if proven else []
             add("tasks", "done", f"every task in the description is ticked ({tasks.get('done')} of {tasks.get('total')}"
-                + (f", {tasks['options']} unticked template option(s) aside)" if tasks.get("options") else ")"))
+                + (", " + " and ".join(aside) + " aside)" if aside else ")"))
     threads = int(r.get("review_threads") or 0)
     if threads:
         add("threads", "todo", f"{threads} unresolved review thread(s)", "author")

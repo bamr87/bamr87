@@ -126,7 +126,7 @@ Every row carries `readiness` ([ADR 0012](adr/0012-merge-readiness.md)): what is
 | `hold`, `method` | (absent) | `held` for a hold label or a repo that allows no merge commit |
 | `loop` | (absent) | `held` for a pull request from a loop whose own document promises a person reviews it, by head prefix or label (`REVIEWED_LOOPS`: the evolution loop's `ai-evolution/` drafts, docs/EVOLUTION.md). It pushes with `FLEET_TOKEN`, so it looks like the maintainer's own |
 | `trace` | the description names what governs it (§ 28.4, by `tools/governance_trace_lint.py`'s rule), or is trace-exempt | `note`, because § 28.4 is warn-only until adoption; left out for Dependabot, release and bot pull requests |
-| `tasks` | every task in the description is ticked, template options aside | `todo`, with the first unticked items |
+| `tasks` | every task in the description is ticked, template options aside; an unticked task that is nothing but the claim that CI is green or the tests pass (it starts with the claim and names no manual, local, device, staging or browser check) counts as done while every check on the head commit passes, because the checks prove it. The community kit's template carries one, and a loop opening a pull request cannot know the result yet; checks that were all skipped prove nothing, and `tasks-contradict` still flags the description | `todo`, with the first unticked items |
 | `threads` | (absent) | `todo` for unresolved review threads |
 | `review` | a reviewer approved | `todo` for requested changes, `wait` for a required review, `note` when none is recorded |
 

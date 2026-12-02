@@ -349,13 +349,36 @@ class ReadinessTests(unittest.TestCase):
         self.assertNotIn("trace", self.states(bot))                      # a bump or a release cites nothing
         unknown = self.ready(d=detail())                                    # a read that did not ask says nothing
         self.assertNotIn("trace", self.states(unknown))
-        body = "- [x] Docs updated\n- [ ] **CI is green**\n- [ ] Bug fix\n"
+        body = "- [x] Docs updated\n- [ ] **CI is green**\n- [ ] Manual check on a phone\n- [ ] Bug fix\n"
         tasks = self.ready(d=detail(tasks=pq.tasks_of(body), trace={"ok": True}))
         item = next(i for i in tasks["items"] if i["key"] == "tasks")
         self.assertEqual((item["state"], item["who"]), ("todo", "author"))
-        self.assertIn("CI is green", item["text"])
+        self.assertIn("1 unticked task(s)", item["text"])                 # the CI claim is proven by the green checks
+        self.assertIn("Manual check", item["text"])
+        self.assertNotIn("CI is green", item["text"])
+        red = self.ready(d=detail(tasks=pq.tasks_of(body), trace={"ok": True}, contexts=[run("verify", "FAILURE", "2026-11-14T01:00:00Z")]))
+        self.assertIn("2 unticked task(s)", next(i for i in red["items"] if i["key"] == "tasks")["text"])  # red: still open
         ticked = self.ready(d=detail(tasks=pq.tasks_of("- [x] Docs updated\n- [ ] Bug fix\n"), trace={"ok": True}))
         self.assertEqual(self.states(ticked)["tasks"], "done")              # an unticked template option is not work
+        only_ci = self.ready(d=detail(tasks=pq.tasks_of("- [x] Docs updated\n- [ ] **CI is green**: tests, lint\n"), trace={"ok": True}))
+        self.assertEqual((only_ci["verdict"], self.states(only_ci)["tasks"]), ("ready", "done"))
+        self.assertIn("1 unticked CI claim(s) the passing checks prove", next(i for i in only_ci["items"] if i["key"] == "tasks")["text"])
+        cached = {"total": 2, "done": 1, "open": 1, "options": 0, "items": ["CI is green (checks running)."], "ci_open": True}
+        self.assertEqual(self.states(self.ready(d=detail(tasks=cached, trace={"ok": True})))["tasks"], "done")  # read before ci_items
+        # only a task that is nothing but the claim: a manual or local check stays the author's however green CI is
+        for text in ("Manual tests pass on a phone", "Smoke checks pass on staging", "Tests pass locally on my mac",
+                     "Run the app: checks pass in a browser"):
+            t = pq.tasks_of(f"- [ ] {text}\n")
+            self.assertEqual(t["ci_items"], 0, text)
+            self.assertEqual(self.states(self.ready(d=detail(tasks=t, trace={"ok": True})))["tasks"], "todo", text)
+        self.assertEqual(pq.tasks_of("- [ ] Tests pass: not run; no code changed\n- [ ] CI is green (checks running).\n")["ci_items"], 2)
+        skipped = detail(tasks=pq.tasks_of("- [ ] **CI is green**\n"), trace={"ok": True},
+                         contexts=[run("verify", "SKIPPED", "2026-11-14T01:00:00Z")])
+        self.assertEqual(self.states(self.ready(d=skipped))["tasks"], "todo")       # skipped checks prove nothing
+        many = {"total": 6, "done": 0, "open": 6, "options": 0, "ci_items": 5, "ci_open": True,
+                "items": ["CI is green", "Tests pass", "Checks pass", "CI passes", "All checks pass"]}
+        text = next(i for i in self.ready(d=detail(tasks=many, trace={"ok": True}))["items"] if i["key"] == "tasks")["text"]
+        self.assertIn("1 unticked task(s) in the description: the open ones are past the first five", text)
         threads = self.ready(d=detail(unresolved_threads=2, trace={"ok": True}))
         self.assertEqual(self.states(threads)["threads"], "todo")
         self.assertEqual(self.states(self.ready(d=detail(review="CHANGES_REQUESTED")))["review"], "todo")
