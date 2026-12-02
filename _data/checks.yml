@@ -136,6 +136,14 @@ checks:
     paths:
       - features/**
       - verify/**
+  - id: fragments
+    title: Pending fragments compile into a valid index (what jev-number.yml verifies on main)
+    run: python3 -m tools.jev number verify
+    paths:
+      - features/features.d/**
+      - changelog.d/**
+      - _data/roadmap.d/**
+      - docs/amendments/proposed/**
   - id: diagrams
     title: Every diagram validates at showcase quality
     run: tools/render-diagrams.sh --check

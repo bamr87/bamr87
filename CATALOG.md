@@ -54,6 +54,7 @@ Versioned file sets copied into repos by [`tools/fanout.sh`](tools/fanout.sh) an
 | [`feedback/`](templates/feedback/) | 0.2.0 | 2026-09-07 | tools/fanout.sh --kit feedback --target <name> [--apply] | `README.md`, `adapters/FeedbackButton.tsx`, `adapters/django.html`, `adapters/jekyll.html`, `adapters/nextjs.tsx`, `capture.js`, `feedback_types.yml`, `fleet-feedback.js`, `package.json`, `page_feedb… |
 | [`fleet-engines/`](templates/fleet-engines/) | 0.1.0 | 2026-09-08 | consumed BY DEPENDENCY — npm install @bamr87/fleet-engines (publish-kits.yml publishes on… | `.gitignore`, `README.md`, `package.json`, `src/fleet/audit.test.ts`, `src/fleet/audit.ts`, `src/fleet/facts.test.ts`, `src/fleet/facts.ts`, `src/fleet/fixtures/README.md`, `src/fleet/fixtures/cv--ma… |
 | [`governance/`](templates/governance/) | 0.1.1 | 2026-10-26 | tools/fanout.sh --kit governance (branch docs/feature-catalog); validated by tools/govern… | `README.md`, `constitution.template.md`, `docs/amendments/0000-template.md`, `docs/amendments/0001-ratify-constitution.template.md`, `docs/amendments/README.template.md` |
+| [`instance/`](templates/instance/) | 0.1.0 | 2026-11-28 | tools/dash init --owner <owner> (tools/instance_kit.py); moved forward by tools/dash upgr… | `README.instance.md`, `README.md`, `gitignore`, `instance-check.yml`, `profile.README.md` |
 | [`issue-autopilot/`](templates/issue-autopilot/) | 0.1.0 | 2026-09-10 | .github/workflows/fanout.yml (kit standardize, artifact `issue-autopilot`, OPT-IN) via to… | `README.md`, `SKILL.template.md`, `dispatch.py`, `issue-resolver.template.md`, `issue-triager.template.md`, `issue-verifier.template.md`, `test_triage_engine.py`, `test_verify_close.py`, `triage.py`,… |
 | [`pr-review/`](templates/pr-review/) | 0.4.0 | 2026-11-23 | tools/fanout.sh --kit pr-review (fanout.yml, kit pr-review) | `README.md`, `pr-review.yml` |
 | [`projects/`](templates/projects/) | unversioned | — | — | `auto-add.yml`, `framework.yml` |
@@ -93,7 +94,7 @@ Where each spec row was lifted from — go here for a proven implementation, not
 
 ## 4. Registries and data
 
-[`_data/projects.yml`](_data/projects.yml) is THE project registry (45 projects: 21 active, 2 archived, 16 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
+[`_data/projects.yml`](_data/projects.yml) is THE project registry (45 projects: 22 active, 1 archived, 16 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
 
 | File | Purpose | Rules |
 | --- | --- | --- |
@@ -121,6 +122,7 @@ Where each spec row was lifted from — go here for a proven implementation, not
 | [`health_thresholds.yml`](_data/health_thresholds.yml) | Thresholds for the monitor board's attention signals | — |
 | [`issue_pipeline.yml`](_data/issue_pipeline.yml) | Committed three-tier issue-pipeline state (stages, queues, caps, taxonomy, every open issue under `backlog:` and every pipeline PR) for /issue-pipeline/ and the Work boa… | generated |
 | [`jev_resolutions.yml`](_data/jev_resolutions.yml) | JEV's conflict-resolution ledger (`jev-resolutions/v1`) — one append-only row per triage/resolution attempt (repo, PR, tier, model, outcome, cost and whether that cost w… | generated |
+| [`literal_owners.yml`](_data/literal_owners.yml) | The literal owners the framework's code still carries (`literal-owners/v1`, ADR 0011 decision 2): the directories held, the generator counted only, the `allow:` rules fo… | required |
 | [`mcp_servers.yml`](_data/mcp_servers.yml) | Hub MCP server lifecycle registry (`mcp-servers/v1`) — id, owner, transport, entrypoint, health, secret *names*, status, and `server_json` (the MCP Registry manifest, §… | — |
 | [`pm_review.yml`](_data/pm_review.yml) | The routine PM review's public snapshot (`pm-review/v1`): Fleet project coverage, findings per lane, the planned project ops and roadmap edits, the release train and a 3… | generated |
 | [`portfolio.yml`](_data/portfolio.yml) | HOW the profile README groups the portfolio — group headings, repo → group map, display-only extras (hand-edited; read by `.github/scripts/dash-gen` `readme`) | required |
@@ -192,8 +194,10 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`install-prose-hook.sh`](tools/install-prose-hook.sh) | Installs a **global** git `pre-commit` hook (`~/.git-hooks`, `core.hooksPath`) that runs `unwrap-prose.py` over the staged markdown and restages it, so a commit is born… |
 | [`install-weekly.sh`](tools/install-weekly.sh) | Installs the weekly routine's LaunchAgent (`com.bamr87.weekly`: Friday, Saturday and Sunday slots from `weekly.schedule`, each running `tools/dash weekly auto --schedule… |
 | [`install-workspace-sync.sh`](tools/install-workspace-sync.sh) | Installs the `com.bamr87.workspace-sync` LaunchAgent (macOS) that runs `update-submodules.sh --no-commit --no-push` daily and at login, keeping the local clone on `main`… |
+| [`instance_kit.py`](tools/instance_kit.py) | instance_kit — create a fleet instance for an owner, and move it forward with the framework (ADR 0011 decisions 6 and 4). |
 | [`issue-evidence.sh`](tools/issue-evidence.sh) | Builds one issue's **evidence bundle** in an isolated virtual environment — fresh clone, own toolchain (`venv`/`node_modules`/`vendor/bundle`), the project's own lint/te… |
 | [`link_check.py`](tools/link_check.py) | **The fleet link check** (`tools/dash links`, weekly `link-check.yml`): finds every link the fleet publishes — each owned repo's tracked Markdown/HTML (fenced and inline… |
+| [`literal_owners.py`](tools/literal_owners.py) | **The literal owners the framework still carries** (ADR 0011 decision 2), report only: `report` counts every owner written out in full under `templates/`, `tools/`, `.gi… |
 | [`macos-register-nerd-fonts.swift`](tools/macos-register-nerd-fonts.swift) | One-shot CoreText helper for `setup-terminal.sh` — registers the MesloLGS Nerd Font `.ttf`s with the user's font registry so Terminal.app can see them without a logout/l… |
 | [`mcp_servers_lint.py`](tools/mcp_servers_lint.py) | Warn-then-fail lint for MCP client configs, the hub MCP |
 | [`pg-major-upgrade.sh`](tools/pg-major-upgrade.sh) | Upgrade a compose service's Postgres across a MAJOR without losing data (`dash dev db-upgrade`; `--check` is the `dash up` and `dash dev up` preflight): backs up the raw… |
@@ -209,7 +213,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`schema_lint.py`](tools/schema_lint.py) | Vendored Pyramid Schema linter (`check` + `init`) — provenance in [templates/schema/VERSION](../templates/schema/VERSION) |
 | [`scorecard_snapshot.py`](tools/scorecard_snapshot.py) | **The security-posture snapshot** (#513): `targets` lists the registry repos the weekly read-only `scorecard-sweep.yml` scans with the OpenSSF Scorecard CLI; `ingest DIR… |
 | [`seed-schema.sh`](tools/seed-schema.sh) | Seeds the schema kit into one repo (dry-run default) — see [docs/SCHEMA-FRAMEWORK.md](../docs/SCHEMA-FRAMEWORK.md) |
-| [`setup-terminal.sh`](tools/setup-terminal.sh) | macOS-only: bootstraps the [bashOS `chui/`](https://github.com/bamr87/bashos/tree/main/chui) terminal (Oh My Zsh, Powerlevel10k, MesloLGS Nerd Font), registers the font… |
+| [`setup-terminal.sh`](tools/setup-terminal.sh) | macOS-only: bootstraps the [bashOS `chui/`](https://github.com/bash-365/bashos/tree/main/chui) terminal (Oh My Zsh, Powerlevel10k, MesloLGS Nerd Font), registers the fon… |
 | [`setup.sh`](tools/setup.sh) | **Primary entrypoint** — cross-platform dev environment setup; on macOS its last step is `setup-terminal.sh` (`--skip-terminal` to opt out) |
 | [`sprint_record.py`](tools/sprint_record.py) | **The live expedite-sprint record** (constitution § 27.7): `lint` holds every `_data/sprints/<slug>.yml` (`sprint/v1`) to the standard — at most one active sprint, the t… |
 | [`stargazer.py`](tools/stargazer.py) | **The open-source radar** (`tools/dash stars`, daily `stargazer.yml`): reads the account's public GitHub stars and star lists, every fleet repo's topics, the repos risin… |
@@ -245,9 +249,12 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_fleetcore_clouds.py`](tools/test_fleetcore_clouds.py) | Tests for tools/fleetcore/clouds.py — where each fleet repo's deliverable runs, read from the repos' own workflows and infrastructure files (ADR 0018). |
 | [`test_fleetcore_graph.py`](tools/test_fleetcore_graph.py) | Tests for tools/fleetcore/graph.py — the fleet graph: the model, the builders over a fixture checkout, the surface parsers, the checks, and the hub's own graph (no dangl… |
 | [`test_fleetcore_host.py`](tools/test_fleetcore_host.py) | Fixture tests for tools/fleetcore/host.py — live Docker inventory matched onto registry rows. |
+| [`test_fleetcore_identity.py`](tools/test_fleetcore_identity.py) | Tests for tools/fleetcore/identity.py — who an instance is, read once from its settings (ADR 0011 decision 2), and the modules that ask it. |
+| [`test_fleetcore_instance.py`](tools/test_fleetcore_instance.py) | Tests for tools/fleetcore/instance.py — the two roots of ADR 0011 decision 1: the framework this checkout is, and the instance whose data a surface shows. |
 | [`test_fleetcore_learn.py`](tools/test_fleetcore_learn.py) | Tests for tools/fleetcore/learn.py — outcome learning in shadow: how an output is sorted into an outcome, the estimate and its decay, the Thompson plan, the replay skill… |
 | [`test_fleetcore_mcp.py`](tools/test_fleetcore_mcp.py) | Fixture tests for tools/fleetcore/mcp_server.py — the fleet console as an MCP server, the agent's write path into the console's job API. |
 | [`test_fleetcore_nodes.py`](tools/test_fleetcore_nodes.py) | Fixture tests for tools/fleetcore/nodes.py — where each hub workload runs (ADR 0003, docs/PLATFORM.md). |
+| [`test_fleetcore_prdecide.py`](tools/test_fleetcore_prdecide.py) | Tests for tools/fleetcore/prdecide.py and what tools/fleetcore/prqueue.py builds on it: a question for the maintainer as one marked comment (written, read back, answered… |
 | [`test_fleetcore_prqueue.py`](tools/test_fleetcore_prqueue.py) | Tests for tools/fleetcore/prqueue.py — the PR queue's model: collapsing superseded check runs, the review gate as tools/weekly/closeout.py encodes it, who moves each pul… |
 | [`test_fleetcore_workflows.py`](tools/test_fleetcore_workflows.py) | Fixture tests for the fleet workflow model (tools/fleetcore/workflows.py, fleet-workflows/v1) and the sync that fills it (.github/scripts/dash-gen/ workflow_sync.py, `to… |
 | [`test_fleetcore_yamlio.py`](tools/test_fleetcore_yamlio.py) | Tests for tools/fleetcore/yamlio.py — the one YAML reader the surfaces share: the same objects `yaml.safe_load` builds, one parse per version of a file, a private copy p… |
@@ -256,6 +263,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_governance_lint.py`](tools/test_governance_lint.py) | Tests for tools/governance_lint.py (stdlib + PyYAML). |
 | [`test_governance_trace_lint.py`](tools/test_governance_trace_lint.py) | Fixture tests for governance_trace_lint.py.""" import sys from pathlib import Path |
 | [`test_guides_visual_lint.py`](tools/test_guides_visual_lint.py) | Fixture tests for tools/guides_visual_lint.py (constitution § 24).""" from __future__ import annotations |
+| [`test_instance_kit.py`](tools/test_instance_kit.py) | The framework's side of instance alignment (ADR 0011): what `tools/dash init` generates must pass `fleetcore.instance check`, `upgrade` must move an instance's untouched… |
 | [`test_jev_adapter_fanout_agent_fill.py`](tools/test_jev_adapter_fanout_agent_fill.py) | Fixture tests for tools/jev/adapters/fanout_agent_fill.py — the fan-out agent fill's adapter on the loop engine (bamr87/bamr87#488, ADR 0002 P3, step 3). |
 | [`test_jev_adapter_fleet_pulse_doctor.py`](tools/test_jev_adapter_fleet_pulse_doctor.py) | Fixture tests for tools/jev/adapters/fleet_pulse_doctor.py — the fleet doctor's adapter on the loop engine (bamr87/bamr87#488, ADR 0002 P3). |
 | [`test_jev_adapter_repo_evolution_evolve.py`](tools/test_jev_adapter_repo_evolution_evolve.py) | Fixture tests for tools/jev/adapters/repo_evolution_evolve.py — the evolution agent's adapter on the loop engine (bamr87/bamr87#488, ADR 0002 P3, step 2). |
@@ -265,6 +273,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_jev_context.py`](tools/test_jev_context.py) | Tests for tools/jev/context.py — the loop runner's context pack, engine half (#486): the history section from earlier runs' attempts.jsonl, gather over `tools/dash-gen c… |
 | [`test_jev_generated.py`](tools/test_jev_generated.py) | Fixture tests for tools/jev/generated.py — the main-only generated-file guard — and the `jev.ci_tiers` switch that keeps CI at tier 0. |
 | [`test_jev_headless.py`](tools/test_jev_headless.py) | Fixture tests for tools/jev/headless.py — the headless Claude Code layer a local loop attempt runs through. |
+| [`test_jev_judge.py`](tools/test_jev_judge.py) | Fixture tests for tools/jev/judge.py — the merge-intent judge, a role of the node's pinned local model (constitution § 30.3). |
 | [`test_jev_ledger.py`](tools/test_jev_ledger.py) | Fixture tests for tools/jev/ledger.py — the conflict-resolution ledger and the monthly cap. |
 | [`test_jev_library.py`](tools/test_jev_library.py) | Fixture tests for tools/jev/library.py — the harness experience library (JEV capability three, docs/HARNESS-REFINEMENT.md) — and the context pack's `library` provider th… |
 | [`test_jev_loop.py`](tools/test_jev_loop.py) | End-to-end tests for tools/jev/loop.py — the local loop engine (#486, ADR 0002 P1): `list`, `doctor` (and `--live`, the canary), `plan`, `run` (the rehearsal and live at… |
@@ -277,6 +286,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_jev_surface.py`](tools/test_jev_surface.py) | Fixture tests for tools/jev/surface.py — the harness surface (JEV capability three, docs/HARNESS-REFINEMENT.md). |
 | [`test_jev_workspace.py`](tools/test_jev_workspace.py) | Fixture tests for tools/jev/workspace.py — the local loop engine's throwaway workspaces (#486, ADR 0002 P1). |
 | [`test_link_check.py`](tools/test_link_check.py) | Offline tests for tools/link_check.py — what counts as a link |
+| [`test_literal_owners.py`](tools/test_literal_owners.py) | Tests for tools/literal_owners.py — the literal owners the framework's code carries, counted against a baseline that only shrinks (ADR 0011 decision 2). |
 | [`test_loop_switches.py`](tools/test_loop_switches.py) | Validate `_data/fleet.yml` `switches:` (constitution § 17, HUB-057 / FR54). |
 | [`test_mcp_servers_lint.py`](tools/test_mcp_servers_lint.py) | Fixture tests for tools/mcp_servers_lint.py (constitution § 25, and § 16.4's server.json).""" from __future__ import annotations |
 | [`test_pin_policy.py`](tools/test_pin_policy.py) | Fixture tests for the UPS-QA-40 pin policy in tools/conformance.py. |
@@ -335,6 +345,7 @@ The control-plane automation; standards and the full table in [`.github/workflow
 | [`fleet-snapshots.yml`](.github/workflows/fleet-snapshots.yml) | 📸 Fleet snapshots | Mon 04:17, dispatch (`tolerance`, `dry_run`, default false) | **The fleet snapshots** (#775): the only writer of `_data/conformance.yml` (`dash spec fleet --write`) and `_data/features_index.yml` (`dash features fleet --write`). |
 | [`fleet-verify.yml`](.github/workflows/fleet-verify.yml) | fleet-verify (reusable) | `workflow_call` | Agent verification: feature index, Playwright scenarios, optional Claude pass through the Playwright MCP. |
 | [`infra.yml`](.github/workflows/infra.yml) | infra | PR, push `main` (`infra/**`) | The IaC layer's gate (ADR 0003): `tofu fmt -check`, then `init -backend=false` + `validate` for every OpenTofu root module under `infra/`. |
+| [`instance-check.yml`](.github/workflows/instance-check.yml) | instance-check (reusable) | `workflow_call` | How a fleet instance has drifted from the framework it pins (`fleetcore.instance check`, offline): unknown settings, malformed or diverged registry rows, no owner, an ol… |
 | [`issue-pipeline.yml`](.github/workflows/issue-pipeline.yml) | 🧭 Issue Pipeline | daily 07:37, dispatch | **The issue loop.** `scan` derives each open fleet issue's stage from its labels and writes one work order per tier. |
 | [`jev-conflicts.yml`](.github/workflows/jev-conflicts.yml) | 🧩 JEV — conflict triage | every 6 h at :23, push `main`, `repository_dispatch` `jev-c… | **JEV conflict triage** (HUB-035): lists open fleet PRs GitHub reports as CONFLICTING, reproduces each with a trial merge, classifies it into tiers 0–3 and resolves at t… |
 | [`jev-number.yml`](.github/workflows/jev-number.yml) | 🔢 JEV — assign numbers at merge | push `main`, `issues` closed (ratify only), dispatch (dry r… | **JEV numbering at merge** (HUB-035, amendment 0002): `python3 -m tools.jev number apply` under `concurrency: jev-number` assigns HUB/FR/NFR/amendment numbers to fragmen… |
@@ -525,21 +536,23 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`HARNESS.md`](docs/HARNESS.md) | The six-layer harness architecture (Agent = Model + Harness) mapped onto this control plane: the layers, the ratchet rule, the health scorecard and the trip wires. |
 | [`ISSUE-PIPELINE.md`](docs/ISSUE-PIPELINE.md) | The three-tier loop that turns an open issue into a merge-ready PR: label state machine, evidence bundles, caps, autonomy gates and the two human brakes. |
 | [`JEV.md`](docs/JEV.md) | The fleet's harness-level AI agent logic engine: conflict-free numbering (ids assigned at merge, never in a pull request), tiered pull-request conflict triage and resolu… |
+| [`KILO.md`](docs/KILO.md) | How Kilo Code is configured for the hub (`kilo.jsonc`): an Opus orchestrator at low effort plans and routes every subtask down JEV's tier ladder, the node's pinned local… |
 | [`LEARNING.md`](docs/LEARNING.md) | What happened to each loop's output, one estimate per loop and per repo of how likely the next output is to land, and where the next slots would pay. |
 | [`LINK-CHECK.md`](docs/LINK-CHECK.md) | Every link the fleet publishes — in the owned repos' Markdown and HTML, in the data the profile README is generated from, and on every live site — checked once, and each… |
 | [`MACHINE-API.md`](docs/MACHINE-API.md) | The agent-facing JSON the site publishes (`/api/v1/*.json`, `llms.txt`) and how to start from it. |
 | [`MCP-SERVERS.md`](docs/MCP-SERVERS.md) | Status: **proposed** (constitution § 25, amendment `mcp-lifecycle`; epic [#683](https://github.com/bamr87/bamr87/issues/683), backlog [#684](https://github.com/bamr87/ba… |
 | [`OBSERVABILITY.md`](docs/OBSERVABILITY.md) | The local log, metrics and trace planes joined on one `trace.id`: retention, redaction, the console's Observe portal and the code index. |
-| [`ONPREM-COMPUTE.md`](docs/ONPREM-COMPUTE.md) | A plan to enrol Amr's new on-premise machine as a fleet node that serves local LLMs, hosts Claude Code sessions, takes over the local housekeeping a GitHub-hosted runner… |
-| [`PLATFORM.md`](docs/PLATFORM.md) | How the fleet's development platform spreads its workloads across the Mac and forge, which layer owns what, and how the same definitions scale out to any cloud or on-pre… |
+| [`ONPREM-COMPUTE.md`](docs/ONPREM-COMPUTE.md) | A plan for the X870E, Amr's on-premise machine and the fleet's workload node (`x870e`), to serve local LLMs, host Claude Code sessions, take over the local housekeeping… |
+| [`PLATFORM.md`](docs/PLATFORM.md) | How the fleet's development platform spreads its workloads across the Mac and the X870E workload node, which layer owns what, and how the same definitions scale out to a… |
 | [`PM.md`](docs/PM.md) | A daily, read-only review that keeps three records in line with what GitHub actually holds: the Fleet project, the roadmap and each repo's release train. |
 | [`PORTFOLIO.md`](docs/PORTFOLIO.md) | The portfolio standard: repository descriptions, the topic taxonomy, the homepage rule, the README skeleton and the profile index. |
-| [`PR-QUEUE.md`](docs/PR-QUEUE.md) | Every open pull request of the hub and the registry repos in one queue: its checks with superseded runs set aside, the review gate and its reason, the merge method its r… |
+| [`PR-QUEUE.md`](docs/PR-QUEUE.md) | Every open pull request of the hub and the registry repos in one queue, read as decisions: what is asked of the maintainer, what is ready for his merge, and what an agen… |
 | [`PROJECTS-FRAMEWORK.md`](docs/PROJECTS-FRAMEWORK.md) | Status: **ratified** (amendment 0003, 2026-10-30; § 10 by 0005, § 11 by 0006) — [amendment 0003](amendments/0003-github-projects-work-tracking.md), features `github-proj… |
 | [`RELEASES.md`](docs/RELEASES.md) | Release and versioning methodology across the fleet. |
 | [`SCHEMA-FRAMEWORK.md`](docs/SCHEMA-FRAMEWORK.md) | The Pyramid Schema — `SCHEMA.md` structural contracts across the fleet, and how to follow, propagate and verify them. |
 | [`SCOUT.md`](docs/SCOUT.md) | The daily repo-scout loop — a sample of repos a day, an agent that proposes, a filer that opens issues for the issue pipeline. |
 | [`SECURITY-POSTURE.md`](docs/SECURITY-POSTURE.md) | A weekly, read-only OpenSSF Scorecard sweep of every public registry repo, recorded as the `security:` block of the conformance snapshot and shown as the dash's `scoreca… |
+| [`SETTINGS.md`](docs/SETTINGS.md) | The plan behind [ADR 0021](adr/0021-one-settings-framework.md): every setting is declared once as a typed model, and the CLI, the API, the console's forms, the command p… |
 | [`SHOWCASE.md`](docs/SHOWCASE.md) | The Quest Log campaign: each repo the daily deep dive processes is also showcased on LinkedIn (an article and a post on Amr's profile, a post on the BASH Consulting page… |
 | [`SMOKE.md`](docs/SMOKE.md) | The live smoke test: record every running container's probes, then re-run them and fail on any regression. |
 | [`SPEC-DRIVEN.md`](docs/SPEC-DRIVEN.md) | How a fleet repo turns a backlog item into a merged change with a machine-checked spec record, using machinery the hub owns. |

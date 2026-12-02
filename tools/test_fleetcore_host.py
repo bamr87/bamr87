@@ -27,6 +27,7 @@ import os
 import stat
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -100,6 +101,52 @@ def test_list_containers_parses_and_skips_garbage():
     assert web.project == "cv-builder-pro" and web.fleet_project == "cv-builder-pro" and web.running
     assert web.host == "forge" and web.ports.startswith("0.0.0.0:3000")
     assert not db.running and db.fleet_project == "" and db.project == ""
+
+
+def podman_line(name, state="running", started=1000, exited=0, code=0, labels=None, ports=None):
+    """A row as Podman 6 prints `ps -a --format '{{json .}}'`: Names a list, Labels an object,
+    Ports a list of objects, Status empty."""
+    return json.dumps({"Names": [name], "State": state, "Status": "", "Labels": labels or {},
+                       "Ports": ports or [], "StartedAt": started, "ExitedAt": exited, "ExitCode": code})
+
+
+def test_podman_rows_read_like_dockers():
+    now = time.time()
+    out = "\n".join([
+        podman_line("fleet-console-1", started=now - 180,
+                    labels={"com.docker.compose.project": "fleet", "com.bamr87.fleet.project": "bamr87"},
+                    ports=[{"host_ip": "127.0.0.1", "container_port": 4001, "host_port": 4001, "range": 1,
+                            "protocol": "tcp"}]),
+        podman_line("fleet-devenv-1", started=now - 7200,
+                    ports=[{"host_ip": "127.0.0.1", "container_port": 4040, "host_port": 4040, "range": 10,
+                            "protocol": "tcp"}]),
+        podman_line("old", state="exited", exited=now - 3 * 86400, code=137),
+    ])
+    with Env(PATH=fake_docker(f"cat <<'EOF'\n{out}\nEOF\n")):
+        boxes, err = h.list_containers("local")
+    assert err is None and [b.name for b in boxes] == ["fleet-console-1", "fleet-devenv-1", "old"], boxes
+    console, devenv, old = boxes
+    assert console.project == "fleet" and console.fleet_project == "bamr87" and console.running
+    assert console.status == "Up 3 minutes" and console.ports == "127.0.0.1:4001->4001/tcp", console
+    assert devenv.status == "Up 2 hours" and devenv.ports == "127.0.0.1:4040-4049->4040-4049/tcp", devenv
+    assert old.status == "Exited (137) 3 days ago" and not old.running
+
+
+def test_docker_status_text_is_kept_as_docker_wrote_it():
+    assert h._status({"Status": "Up 2 hours (healthy)", "State": "running"}) == "Up 2 hours (healthy)"
+    assert h._status({"Status": "", "State": "created"}) == "Created"
+    assert h._ports("0.0.0.0:3000->3000/tcp") == "0.0.0.0:3000->3000/tcp" and h._ports(None) == ""
+
+
+def test_engine_info_reads_docker_and_podman():
+    docker = json.dumps({"NCPU": 8, "MemTotal": 16 * 2**30, "ContainersRunning": 3, "ServerVersion": "27.3.1"})
+    podman = json.dumps({"host": {"cpus": 8, "memTotal": 16 * 2**30}, "version": {"Version": "6.0.2"},
+                         "store": {"containerStore": {"number": 9, "running": 7}}})
+    for answer, want in ((docker, (3, "27.3.1")), (podman, (7, "6.0.2"))):
+        with Env(PATH=fake_docker(f"cat <<'EOF'\n{answer}\nEOF\n")):
+            info, err = h.engine_info("local")
+        assert err is None and info["cpus"] == 8 and info["mem_total"] == 16 * 2**30, (info, err)
+        assert (info["containers_running"], info["server_version"]) == want, info
 
 
 def test_unreachable_failing_and_slow_hosts_are_errors_not_exceptions():

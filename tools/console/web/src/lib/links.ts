@@ -48,7 +48,15 @@ export const to = {
     return `/apps/${enc(id)}${s ? `?${s}` : ''}`;
   },
   inbox: (kind?: string) => `/inbox${kind ? `?kind=${enc(kind)}` : ''}`,
-  prs: () => '/prs',
+  /** The PR queue; with a filter it opens the table on those rows (`group` is a decision group's id). */
+  prs: (f: { view?: 'all' | 'plans'; group?: string; kind?: string; who?: string } = {}) => {
+    const qs = new URLSearchParams();
+    const filtered = Boolean(f.group || f.kind || f.who);
+    if (f.view || filtered) qs.set('view', f.view ?? 'all');
+    for (const k of ['group', 'kind', 'who'] as const) if (f[k]) qs.set(k, f[k]!);
+    const q = qs.toString();
+    return `/prs${q ? `?${q}` : ''}`;
+  },
   containers: () => '/containers',
   nodes: () => '/nodes',
   ghProjects: (f: { project?: string; view?: 'table' | 'board' } = {}) => {

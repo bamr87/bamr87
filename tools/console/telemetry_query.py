@@ -26,7 +26,7 @@ The limits (each one held by test_telemetry_query.py):
     addresses. redact() reads at most MAX_FIELD_CHARS + 4 KiB of a string, so
     its cost does not grow with the length of a log line.
 
-Endpoints are claude_telemetry's (PROMETHEUS_URL, ELASTICSEARCH_URL) and
+Endpoints are claude_telemetry's (PROMETHEUS_URL, ES_URL) and
 core.py's Phoenix (PHOENIX_COLLECTOR_ENDPOINT). PHOENIX_API_KEY is sent as a
 bearer token when it is set and is never returned or echoed in an error. Cost
 values are Claude Code's own list-price figures: "API-equivalent (estimate)".

@@ -8,7 +8,7 @@ label: deep-dive
 cycle: 1
 cycle_start: '2026-10-30'
 cycle_days: 42
-refreshed_at: '2026-11-27T12:26:50Z'
+refreshed_at: '2026-12-01T12:35:17Z'
 repos:
 - day: 1
   repo: it-journey
@@ -57,6 +57,7 @@ repos:
   - https://github.com/bamr87/bamr87/issues/513
   - https://github.com/bamr87/bamr87/issues/512
   - https://github.com/bamr87/bamr87/issues/511
+  - https://github.com/bamr87/bamr87/issues/1002
   prs:
   - https://github.com/bamr87/bamr87/pull/431
   - https://github.com/bamr87/bamr87/pull/510
@@ -64,7 +65,8 @@ repos:
   - https://github.com/bamr87/bamr87/pull/508
   - https://github.com/bamr87/bamr87/pull/579
   - https://github.com/bamr87/bamr87/pull/975
-  open_issues: 9
+  - https://github.com/bamr87/bamr87/pull/995
+  open_issues: 10
   open_prs: 0
   findings: 'Cycle 1 day 2, final. Outcomes: Amr merged #508 (docs_index --lint fix) and #509 (governance-records-lint feature); issues #500-#505 filed (dead amendment links + FR45/HUB-049 #500, amendment status/§ 13 ordering #501, NFR11 budget mismatch #502, ungated docs_index lint #503, console a11y #504, governance-records-lint #505). Previously known python-tests and v1/v2 tag items were already fixed. HUB-039 has no PRD requirement (warning).'
   score: 78.0
@@ -597,68 +599,132 @@ repos:
 - day: 29
   repo: kvlite
   scheduled: '2026-11-27'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-11-27'
   cycle: 1
-  issues: []
-  prs: []
-  open_issues: 0
-  open_prs: 0
-  findings: ''
-  score: null
-  next_focus: ''
+  issues:
+  - https://github.com/bamr87/kvlite/issues/14
+  - https://github.com/bamr87/kvlite/issues/15
+  - https://github.com/bamr87/kvlite/issues/16
+  - https://github.com/bamr87/kvlite/issues/17
+  - https://github.com/bamr87/kvlite/issues/18
+  - https://github.com/bamr87/kvlite/issues/19
+  - https://github.com/bamr87/kvlite/issues/20
+  - https://github.com/bamr87/kvlite/issues/21
+  - https://github.com/bamr87/kvlite/issues/22
+  prs:
+  - https://github.com/bamr87/kvlite/pull/23
+  open_issues: 9
+  open_prs: 1
+  findings: 'Cycle 1 day 29. Phase-1 MemStore + interactive put/get/del CLI is small and clean: cargo test 11/11 passes locally (fmt/clippy not installed on the box; CI build job green on #13), no unsafe, no non-test unwraps, BrokenPipe and invalid UTF-8 handled. Architecture: MemStore deletes physically and keys on String, so once SSTables land deleted keys resurrect; needs tombstones, byte keys and size accounting before KVL-002/003 (#14). CLI bug: put silently trims leading/trailing value whitespace and cannot store an empty value, contrary to README (#15). Needs Amr: main unprotected, no rulesets, private vulnerability reporting off while SECURITY.md points to it (#16). Governance: amendment 0002 merged in #12 but still proposed, KVL-008 planned (fixed in PR #23), constitution §7 gates omit fmt/clippy (needs amendment 0003), release-please declared but not wired (#17). ADR needed before KVL-002 for WAL record format, checksum, fsync contract and torn-tail recovery (#18). Cargo.toml hygiene:
+    no MSRV, no [lints] unsafe_code=forbid, no metadata, no CI cache (#19). Planned KVL-009/FR7 model-based + WAL fault-injection tests (#20), KVL-010/FR8 range scans (#21), KVL-011/FR9 benchmarks + amplification metrics (#22) in PR #23. Draft evolve #13 already fixes the stale docs/README.md index and @main/@stable pins, so not refiled.'
+  score: 74.0
+  next_focus: 'Land #23 and draft #13; Amr decides the WAL durability ADR (#18) and settings (#16); Claude Code takes #14 (tombstones/bytes) then #15 and #19 before KVL-002; amendment 0003 for constitution §7; wire release-please with release-type rust (#17); then KVL-002 WAL with #20 tests.'
 - day: 30
   repo: netprobe
   scheduled: '2026-11-28'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-11-28'
   cycle: 1
-  issues: []
-  prs: []
-  open_issues: 0
+  issues:
+  - https://github.com/bamr87/netprobe/issues/20
+  - https://github.com/bamr87/netprobe/issues/21
+  - https://github.com/bamr87/netprobe/issues/22
+  - https://github.com/bamr87/netprobe/issues/23
+  - https://github.com/bamr87/bamr87/issues/1002
+  prs:
+  - https://github.com/bamr87/netprobe/pull/24
+  open_issues: 4
   open_prs: 0
-  findings: ''
-  score: null
-  next_focus: ''
+  findings: 'go vet/test pass (97.6% cov); governance_lint ok. Bug: invalid/out-of-range port, port 0, whitespace host report closed (exit 1) not usage (exit 2), contradicting README. Security: private vuln reporting disabled though SECURITY.md relies on it; main unprotected (needs Amr). PRD/catalog lack FR/NETP for HTTP probe, ping, --timeout despite missions (PR #24). PRD FR1 ''subcommand'' wording drifts from positional CLI. Hub: UPS-QA-10 misses Go *_test.go (false MUST fail). Open: DOC-03 stale index covered by evolve PR #19; #4 pin refs.'
+  score: 72.0
+  next_focus: 'Ship issue #20 fix; implement NETP-002 port scan; enable PVR/branch protection (Amr); fix hub UPS-QA-10 for Go'
 - day: 31
   repo: fleet-observe
   scheduled: '2026-11-29'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-11-29'
   cycle: 1
-  issues: []
-  prs: []
-  open_issues: 0
-  open_prs: 0
-  findings: ''
-  score: null
-  next_focus: ''
+  issues:
+  - https://github.com/bamr87/fleet-observe/issues/15
+  - https://github.com/bamr87/fleet-observe/issues/16
+  - https://github.com/bamr87/fleet-observe/issues/17
+  - https://github.com/bamr87/fleet-observe/issues/18
+  - https://github.com/bamr87/fleet-observe/issues/19
+  - https://github.com/bamr87/fleet-observe/issues/20
+  - https://github.com/bamr87/fleet-observe/issues/21
+  - https://github.com/bamr87/fleet-observe/issues/22
+  - https://github.com/bamr87/fleet-observe/issues/23
+  prs:
+  - https://github.com/bamr87/fleet-observe/pull/24
+  - https://github.com/bamr87/fleet-observe/pull/25
+  - https://github.com/bamr87/fleet-observe/pull/26
+  open_issues: 9
+  open_prs: 3
+  findings: 'Cycle 1 day 31. Phase-1 compose stack (OTel Collector 0.111.0, Prometheus v2.54.1, Grafana 11.2.0) is well built: loopback-only ports, required Grafana password, health checks, persistent volumes; validate.sh/smoke.sh/check_compose.py are careful and CI (build+smoke) was green on main 2026-11-18. Local box: shellcheck clean, otelcol validate + promtool check pass with the pinned versions, governance_lint ok; docker not available so smoke/check_compose not run locally (check_compose.py tracebacks without docker, #20). UPS conformance 41/48, MUST failing 4 (docs index -> PR #25 closes #13; ai-lane@main pin already #12), SHOULD pre-commit already #14, WARN release-please not wired + sdlc kinds infra invalid (#20). Security: all three images ~2 years stale, Grafana missing 10 patch/security releases, nothing bumps them since dependabot is actions-only by kit (#15, needs Amr decision on a docker-compose deviation); PVR off and main unprotected (#16, needs Amr). Architecture: FR2
+    unserved - the only scrape job hits the exporter :8889, not collector self-telemetry :8888, and the pipeline has no memory_limiter/batch (#17). Traces dropped by debug exporter, no logs pipeline, no Grafana provisioning or dashboards (UX design #19). Governance: amendment 0002 merged in #11 but still proposed, FOBS-008 planned, FOBS-003 title truncated (PR #24); constitution s7 gate stale and fails as written (#18, needs amendment 0003). Feature requests FR7 Tempo (#23), FR8 logs (#21), FR9 fleet activity ingest (#22) planned in PR #26.'
+  score: 66.0
+  next_focus: 'Land #24/#25/#26 (rebase #26 after #24); Amr decides #15 image-update path and #16 settings; Claude Code: Grafana security bump then #17 (FR2 + processors), then FR3 provisioning per #19, #12 pin, #20 hygiene; amendment 0003 for s7 (#18); then Phase 4 Tempo (#23).'
 - day: 32
   repo: zer0-id
   scheduled: '2026-11-30'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-11-30'
   cycle: 1
-  issues: []
-  prs: []
-  open_issues: 0
-  open_prs: 0
-  findings: ''
-  score: null
-  next_focus: ''
+  issues:
+  - https://github.com/bamr87/zer0-id/issues/13
+  - https://github.com/bamr87/zer0-id/issues/14
+  - https://github.com/bamr87/zer0-id/issues/15
+  - https://github.com/bamr87/zer0-id/issues/16
+  - https://github.com/bamr87/zer0-id/issues/17
+  - https://github.com/bamr87/zer0-id/issues/18
+  - https://github.com/bamr87/zer0-id/issues/19
+  - https://github.com/bamr87/zer0-id/issues/20
+  - https://github.com/bamr87/zer0-id/issues/21
+  - https://github.com/bamr87/zer0-id/issues/12
+  - https://github.com/bamr87/zer0-id/issues/11
+  - https://github.com/bamr87/zer0-id/issues/10
+  - https://github.com/bamr87/zer0-id/issues/8
+  - https://github.com/bamr87/zer0-id/issues/7
+  prs:
+  - https://github.com/bamr87/zer0-id/pull/22
+  - https://github.com/bamr87/zer0-id/pull/23
+  open_issues: 14
+  open_prs: 1
+  findings: 'Foundation-stage Go OIDC provider (39-line main.go, 1 test). Open already: discovery advertises 404 endpoints (#7), listen/timeouts (#8/PR9), tests/docs/release (#10-12). New: gofmt drift + CI lacks gofmt/race/govulncheck (#13); security settings (needs Amr): PVR off, main unprotected, no code scanning (#14); governance drift 0002 proposed/ZID-008 planned (#15, PR22); build-vs-adopt ADR for OIDC/JWT/WebAuthn (#16); README run/config gaps (#17). Features #18 key rotation FR7, #19 storage FR8, #20 audit log FR9, #21 passkey UI FR10 (PR23). Local go vet/test pass; CI on main green.'
+  score: 62.0
+  next_focus: 'Re-check #7/#8 fixes and ADR #16 decision; once FR2-FR4 land, review PKCE/redirect-URI/JWT validation and token handling for security.'
 - day: 33
   repo: sec-lab
   scheduled: '2026-12-01'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-12-01'
   cycle: 1
-  issues: []
-  prs: []
+  issues:
+  - https://github.com/bamr87/sec-lab/issues/15
+  - https://github.com/bamr87/sec-lab/issues/16
+  - https://github.com/bamr87/sec-lab/issues/17
+  - https://github.com/bamr87/sec-lab/issues/18
+  - https://github.com/bamr87/sec-lab/issues/19
+  - https://github.com/bamr87/sec-lab/issues/20
+  - https://github.com/bamr87/sec-lab/issues/21
+  - https://github.com/bamr87/sec-lab/issues/22
+  - https://github.com/bamr87/sec-lab/issues/23
+  - https://github.com/bamr87/sec-lab/issues/24
+  - https://github.com/bamr87/sec-lab/issues/25
+  - https://github.com/bamr87/sec-lab/issues/26
+  - https://github.com/bamr87/sec-lab/issues/27
+  - https://github.com/bamr87/sec-lab/issues/13
+  - https://github.com/bamr87/sec-lab/issues/12
+  - https://github.com/bamr87/sec-lab/issues/11
+  prs:
+  - https://github.com/bamr87/sec-lab/pull/28
+  - https://github.com/bamr87/sec-lab/pull/29
   open_issues: 0
   open_prs: 0
-  findings: ''
-  score: null
-  next_focus: ''
+  findings: 'Foundation-stage Python lab (63-line stdlib app, 6 tests pass locally; CI on main green). Already open: #11/PR14 argparse CLI for SECL-002 (green, awaiting merge), #12 page_feedback form, #13 version single-source. New: security settings (needs Amr): PVR off though SECURITY.md points to it, main unprotected/no rulesets, no code scanning for an intentionally vulnerable repo (#15); handler 404s on query strings, 501 on HEAD/POST, Python version banner (#16); check_bind string-matching trusts ''localhost'' by name (#17); no ruff/coverage gate, format drift (#18); release-please promised but absent (#19); README/SECURITY scope/threat model gaps (#20); build-vs-adopt ADR before FR3 (#21); governance drift 0002 proposed/SECL-008 planned (#22, PR28). Features #23 registry+hashed flags FR7, #24 vuln/fixed+exploit tests FR8, #25 container FR9, #26 Semgrep hardening pack FR10, #27 accessible UI FR11 (PR29).'
+  score: 60.0
+  next_focus: 'Land PR14 then #16/#17 (rebase on #14) and #18 lint gate; Amr decides #15 settings incl. CodeQL scoping; accept ADR #21 before FR3 challenges; then #19 release-please with #13; re-check that challenge code stays under src/seclab/challenges/ and exploit tests run without secrets.'
 - day: 34
   repo: edgar-pipeline
   scheduled: '2026-12-02'

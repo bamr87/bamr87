@@ -98,7 +98,7 @@ Applications and experiments built on LLMs.
 Frameworks that put AI agents to work on repositories.
 
 - **[ai-seed](https://github.com/bamr87/ai-seed)**: Self-evolving project template: plant a kernel in any repo and let Claude Code Actions germinate and grow it. · `💤 unmaintained`
-- **[bashos](https://github.com/bamr87/bashos)**: Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto the OpenCode engine.
+- **[bashos](https://github.com/bash-365/bashos)**: Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto the OpenCode engine.
 - **[githubai](https://github.com/bamr87/githubai)**: Claude Code SDLC framework: reusable GitHub Actions that triage issues, implement work, review PRs and cut releases.
 - **[gitorio](https://github.com/bamr87/gitorio)**: Factorio-style factory builder for GitHub automation: blueprints compile to Actions workflows running Claude Code. · [live site](https://bamr87.github.io/gitorio/)
 - **[schema-lang](https://github.com/bamr87/schema-lang)**: A Rust DSL and compiler for gitorio/SCHEMA blueprints: parse, type-check and emit SCHEMA.md contracts. · `🧪 experimental`
@@ -114,6 +114,7 @@ ERP, finance data and CV tooling.
 
 VS Code extensions and terminal tooling.
 
+- **[csv-vscoode](https://github.com/bash-365/csv-vscoode)**: CSV Grid Editor: a VS Code extension that edits CSV and TSV files in a spreadsheet grid, with Excel-style filters, SQL queries and re-runnable pipelines. · [live site](https://apps.bash-365.com/csv-vscode/)
 - **[kvlite](https://github.com/bamr87/kvlite)**: A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster. · `🧪 experimental`
 - **[netprobe](https://github.com/bamr87/netprobe)**: A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP probes. · `🧪 experimental`
 - **[sec-lab](https://github.com/bamr87/sec-lab)**: A deliberately vulnerable practice app with SAST/DAST pipelines and CTF-style challenges. Local use only. · `🧪 experimental`
@@ -134,7 +135,6 @@ Games, game frameworks and retro emulation.
 Upstreams vendored into the fleet hub, and repos that moved to other owners.
 
 - **[archify](https://github.com/tt-a1i/archify)**: Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams — the hub vendors it to illustrate the harness and its loops (diagrams/, /harness/). · [live site](https://tt-a1i.github.io/archify/) · `🛠️ maintenance mode`
-- **[csv-vscoode](https://github.com/bash-365/csv-vscoode)**: CSV Grid Viewer — VS Code extension to view .csv files in a grid and sum selected cells. · `💤 unmaintained`
 - **[skills](https://github.com/microsoft/skills)**: Microsoft Agent Skills — reusable markdown skills, MCP servers, and custom agents to ground coding agents. · `🛠️ maintenance mode`
 
 ### 🍴 Forks

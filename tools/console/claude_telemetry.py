@@ -4,7 +4,7 @@ Claude Code exports OTLP (even on a Max subscription) to the fleet collector
 (tools/observability/otel-collector/config.yaml):
   * metrics -> Prometheus (PROMETHEUS_URL) as claude_code_*_total counters
   * events  -> Logstash enrich -> Elasticsearch data stream logs-fleet.claude-*
-    (ELASTICSEARCH_URL), event.action = api_request | tool_result | user_prompt | ...
+    (ES_URL), event.action = api_request | tool_result | user_prompt | ...
 
 This module only reads. Cost is Claude Code's own API-list-price figure and is
 labelled "API-equivalent (estimate)": on a subscription it is not a bill. The
@@ -18,8 +18,22 @@ from __future__ import annotations
 import json, os, re, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
-PROM = os.environ.get("PROMETHEUS_URL", "http://host.docker.internal:9090").rstrip("/")
-ES = os.environ.get("ELASTICSEARCH_URL", "http://host.docker.internal:9200").rstrip("/")
+# The variables compose sets on the console and devenv, by the names the rest of the hub reads them under
+# (fleet_observe.PROBE_ENV). This module used to ask for ELASTICSEARCH_URL, which nothing sets, so inside the
+# console the log store was always the host-gateway fallback below. Docker Desktop routes that to the
+# published port; rootless Podman does not, and every events read timed out there (2026-11-30). The old name
+# still wins where someone sets it.
+ES_ENV = ("ELASTICSEARCH_URL", "ES_URL")
+PROM_ENV = ("PROMETHEUS_URL",)
+
+
+def endpoint(env, names: tuple[str, ...], default: str) -> str:
+    """The first of `names` that is set to something, else `default`; no trailing slash."""
+    return next((env[name] for name in names if env.get(name)), default).rstrip("/")
+
+
+PROM = endpoint(os.environ, PROM_ENV, "http://host.docker.internal:9090")
+ES = endpoint(os.environ, ES_ENV, "http://host.docker.internal:9200")
 ES_INDEX = "logs-fleet.claude-*"
 COST_LABEL = "API-equivalent (estimate)"
 WINDOWS = ("1h", "24h", "7d")

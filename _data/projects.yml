@@ -420,21 +420,19 @@
 
 - name: csv-vscoode
   slug: csv-vscoode
-  # Checkout retired 2026-10-20: an archived repo is shown on the dash, not
-  # carried in every clone (docs/CONSOLIDATION.md). Archive it on GitHub too.
+  # Not checked out since 2026-10-20 (docs/CONSOLIDATION.md). The repo stayed
+  # live and moved to the bash-365 org; re-adding the submodule is a separate PR.
   submodule_path: null
   branch: main
   repo_url: https://github.com/bash-365/csv-vscoode
-  description: CSV Grid Viewer — VS Code extension to view .csv files in a grid and sum selected cells.
+  description: "CSV Grid Editor: a VS Code extension that edits CSV and TSV files in a spreadsheet grid, with Excel-style filters, SQL queries and re-runnable pipelines."
   stack: [typescript, vscode]
   category: dev-tools
-  # Six commits total, one feature, last substantive work 2026-04, and the repo
-  # name is a typo. Complete and unmaintained rather than in progress.
-  status: archived
+  status: active
   featured: false
-  maintained: false
-  live_url: null
-  docs_url: null
+  maintained: true
+  live_url: https://apps.bash-365.com/csv-vscode/
+  docs_url: https://apps.bash-365.com/csv-vscode/guides/getting-started/
   schema:
     status: none
   license: MIT
@@ -600,7 +598,7 @@
   slug: bashos
   submodule_path: projects/bashos
   branch: main
-  repo_url: https://github.com/bamr87/bashos
+  repo_url: https://github.com/bash-365/bashos
   description: "Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto the OpenCode engine."
   stack: [python, langgraph, opencode, ai, cli]
   category: dev-tools

@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 # chui lives in bashOS (chui/) since bamr87/chui was merged there (2026-10).
 BASHOS_ROOT="${BASHOS_ROOT:-$HOME/github/bashos}"
-BASHOS_REPO="${BASHOS_REPO:-https://github.com/bamr87/bashos.git}"
+BASHOS_REPO="${BASHOS_REPO:-https://github.com/bash-365/bashos.git}"
 CHUI_ROOT="${BASHOS_ROOT}/chui"
 LOCAL_ZSH="${HOME}/.config/chui/local.zsh"
 ZPROFILE="${HOME}/.zprofile"

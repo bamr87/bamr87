@@ -158,3 +158,5 @@ Thumbs.db
 
 # Host-side process snapshot for the console /live page (tools/console/live_collector.py).
 .dash-live/
+# Staged fleet instances (ADR 0011): an owner's control plane, prepared here before its repo exists.
+.fleet/instances/
