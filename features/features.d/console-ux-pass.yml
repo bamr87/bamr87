@@ -1,0 +1,20 @@
+id: HUB-NEW
+slug: console-ux-pass
+title: "The console says what its signals, health verdict, switch map and green drafts are really waiting on, and names every page and control plainly"
+description: "Found by walking the console through a paired page on 2026-12-02 and by the UX harness's first audit. The Overview's Signals tile judges only the signals an operation regenerates, names the stale ones and lists hand-kept inputs (engagements) apart, where it had read '132d oldest input: engagements' while five daily signals had stopped; the freshness timeline marks a hand-kept input 'kept by hand'. The Health section says when its scorecard and trip wires were judged and offers the recompute. Switches warns while _data/fleet.yml has uncommitted changes that 'no drift' holds for this checkout only, and lists the last three days' flips. The PR queue's author card shows what each pull request still owes and plans 'mark ready' only for green drafts held by checklist items. Config's heading names the block in words with its fleet.yml key as a badge; Costs' two Chart/Table controls each name what they switch; the PR queue's cards are h2 under the page's h1; stat tiles and the Jobs table no longer nest blocks in a paragraph (five pages' console errors); the GitHub account avatar has alt text. Page modules export only components where they were edited, so an edit hot-swaps instead of ending a paired session. Proven by the page's Vitest suite (signals, switchPlan, prQueueView), the UX harness's audit before and after, and the evidence bundle."
+implemented: true
+status: shipped
+surface: ui
+link: /overview
+docs: tools/console/web/README.md
+tags: [console, ux, overview, switches, pr-queue, accessibility]
+date: 2026-12-01
+tests:
+  - tools/console/web/src/pages/signals.test.ts
+  - tools/console/web/src/pages/switchPlan.test.ts
+  - tools/console/web/src/pages/prQueueView.test.ts
+scenarios:
+  - verify/scenarios/console-ux-pass.yml
+evidence:
+  - test/evidence/console-ux-pass
+prd: ["FR139"]

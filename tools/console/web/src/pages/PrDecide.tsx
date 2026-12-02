@@ -75,7 +75,7 @@ function GroupCard({ g, ctx, onTable }: { g: PrGroup; ctx: PrCtx; onTable: (grou
       <Stack gap="sm">
         <Group justify="space-between" align="flex-start" wrap="wrap" gap="xs">
           <Group gap="xs" wrap="wrap">
-            <Title order={3} fz={15}>{g.title}</Title>
+            <Title order={2} fz={15}>{g.title}</Title>
             <Badge variant="light" color="gray" data-group-count>{g.count}</Badge>
             <WhoBadge who={g.who} />
             {g.parts.length > 1 && g.id === 'fix-checks' ? <Text size="xs" c="dimmed">{`${g.parts.length} causes`}</Text> : null}
@@ -127,7 +127,7 @@ export function PrDecide({ ctx, onTable }: { ctx: PrCtx; onTable: (group: string
       {doc.hygiene.length ? (
         <Paper withBorder p="md" data-group="hygiene">
           <Stack gap="sm">
-            <Group gap="xs"><Title order={3} fz={15}>What the pull requests say about themselves</Title><WhoBadge who="agent" /></Group>
+            <Group gap="xs"><Title order={2} fz={15}>What the pull requests say about themselves</Title><WhoBadge who="agent" /></Group>
             <Text size="sm" c="dimmed" maw={900}>A label or a comment that disagrees with the queue's reading. Each is work an agent can close; none of it changes who merges.</Text>
             {doc.hygiene.map((h) => <HygieneLine key={h.id} h={h} ctx={ctx} />)}
           </Stack>
