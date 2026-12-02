@@ -53,7 +53,11 @@ async function playwright() {
 
 /** The contract as an object: JSON as is, YAML through python3 + PyYAML (the hub's own toolchain). {} when it cannot be read. */
 export function loadContract(path) {
-  if (!path || !existsSync(path)) return {};
+  if (!path) return {};
+  if (!existsSync(path)) {
+    process.stderr.write(`ux audit: no contract at ${path}; judging with the default limits and no norms\n`);
+    return {};
+  }
   if (path.endsWith('.json')) return JSON.parse(readFileSync(path, 'utf8'));
   const py = spawnSync(process.env.PYTHON || 'python3', ['-c', 'import json,sys,yaml; json.dump(yaml.safe_load(open(sys.argv[1])), sys.stdout)', path], { encoding: 'utf8' });
   if (py.status !== 0) {
@@ -97,6 +101,19 @@ async function navFromLinks(page, base) {
       .filter((a) => (seen.has(a.to) ? false : seen.add(a.to)));
   }, new URL(base).origin);
   return items.length ? [{ label: 'Site', items }] : [];
+}
+
+/**
+ * Whether a base is a plain-http server on this machine, judged on the parsed host: a prefix test took
+ * `http://127.0.0.1.evil.test` and `http://localhost@evil.test` for local (the AI review of #1069).
+ */
+export function isLoopback(base) {
+  try {
+    const u = new URL(base);
+    return u.protocol === 'http:' && !u.username && !u.password && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname);
+  } catch {
+    return false;
+  }
 }
 
 /** A request of the app under audit, not of the dev server's own machinery (/@vite, /src, /node_modules). */
@@ -169,7 +186,7 @@ async function main() {
     try {
       nav = await navFromApp(page);
     } catch {
-      const local = /^http:\/\/(127\.0\.0\.1|localhost)/.test(base) && existsSync(join(CONSOLE_SRC, 'nav.ts'));
+      const local = isLoopback(base) && existsSync(join(CONSOLE_SRC, 'nav.ts'));
       nav = local ? navFromSource(readFileSync(join(CONSOLE_SRC, 'nav.ts'), 'utf8')) : [];
       navFrom = local ? 'source' : 'links';
       if (!nav.length) {

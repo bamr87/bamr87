@@ -23,7 +23,7 @@
 # `applies` uses FRONTEND.md's vocabulary (site, app, ext); `requires` narrows a norm to a platform
 # that can be checked for it (react-vite: a Vite dev server with React Fast Refresh). The checks are
 # framework-agnostic DOM reads, so the same norms guard a Jekyll site, a Django template and a React app.
-# tools/console/ux/rules.test.mjs fails when a check id here is not a rule the audit has.
+# tools/console/ux/ux.test.mjs fails when a check id here is not a rule the audit has.
 # =============================================================================
 schema: frontend-ux-contract/v1
 spec: specs/FRONTEND.md

@@ -20,6 +20,7 @@ import shlex
 import shutil
 import subprocess
 from pathlib import Path
+from urllib.parse import urlsplit
 from types import SimpleNamespace
 from typing import Any, Literal
 
@@ -105,13 +106,39 @@ def _run(argv: list[str], timeout: int) -> subprocess.CompletedProcess:
         raise ToolError(f"could not start the UX harness: {e}") from e
 
 
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def base_allowed(base: str) -> str | None:
+    """Why `base` may not be audited, or None when it may: plain http only to this machine, https to a host.
+
+    Judged on the parsed URL, never its first characters: a prefix test passed `http://127.0.0.1.evil.test`,
+    `http://localhost.evil.test` and `http://localhost@evil.test` (whose host is evil.test) — the AI review of
+    #1069. A user part is refused outright: it is how a URL that reads as local points elsewhere.
+    """
+    try:
+        parts = urlsplit(base)
+        _ = parts.port  # raises on a port that is not a number in range
+    except ValueError:
+        return f"not a URL with a valid port: {base!r}"
+    host = (parts.hostname or "").lower()
+    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
+        return f"a URL with a user part is refused (its host is {host or 'unclear'}): {base!r}"
+    if parts.scheme == "http" and host in LOOPBACK_HOSTS:
+        return None
+    if parts.scheme == "https" and host:
+        return None
+    return f"base must be a loopback dev server or console (http://127.0.0.1, localhost or ::1), or an https site: {base!r}"
+
+
 def audit(routes: str = "", base: str = "", viewport: str = "desktop", severity: str = "", limit: int = 40,
           env: dict[str, str] | None = None, run: Any = _run) -> dict:
     """Run ../ux/audit.mjs and return its compact report (the tool's body, apart from the MCP decorator)."""
     env = os.environ if env is None else env
     base = (base or env.get("FLEET_UX_BASE") or DEFAULT_BASE).rstrip("/")
-    if not base.startswith(("http://127.0.0.1", "http://localhost", "https://")):
-        raise ToolError(f"base must be a loopback dev server or console, or an https site: {base!r}")
+    refused = base_allowed(base)
+    if refused:
+        raise ToolError(refused)
     only = ",".join(r.strip() for r in routes.split(",") if r.strip().startswith("/"))
     argv = [*node_argv(env), str(UX_DIR / "audit.mjs"), "--json", "--base", base, "--viewport", viewport,
             "--contract", contract_json(env)]
@@ -129,9 +156,11 @@ def audit(routes: str = "", base: str = "", viewport: str = "desktop", severity:
 
 def hmr(filter: str = "", env: dict[str, str] | None = None, run: Any = _run) -> dict:
     """Run ../ux/hmr.mjs over the page's source and return the modules an edit would reload the tab for."""
-    script = (f"import {{ hmrReport }} from {json.dumps((UX_DIR / 'hmr.mjs').as_uri())};"
-              f"console.log(JSON.stringify(hmrReport({json.dumps(str(WEB_SRC))})));")
-    done = run([*node_argv(env), "--input-type=module", "-e", script], HMR_TIMEOUT_S)
+    # The paths go in as arguments, never into the script's text.
+    script = ("const [mod, src] = process.argv.slice(1);"
+              "const { hmrReport } = await import(mod);"
+              "console.log(JSON.stringify(hmrReport(src)));")
+    done = run([*node_argv(env), "--input-type=module", "-e", script, (UX_DIR / "hmr.mjs").as_uri(), str(WEB_SRC)], HMR_TIMEOUT_S)
     if done.returncode != 0:
         raise ToolError(f"the hot-swap lint did not run: {(done.stderr or '').strip()[-400:]}")
     modules = [m for m in json.loads(done.stdout.strip().splitlines()[-1]) if filter in m["file"]]

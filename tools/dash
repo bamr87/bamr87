@@ -635,7 +635,8 @@ cmd_ux() {
     setup)   ux_setup ;;
     serve)   ux_serve "$@" ;;
     audit)   ux_contract && FLEET_UX_HOME="$UX_HOME_DIR" node "$TOOLS/console/ux/audit.mjs" --contract "$UX_HOME_DIR/contract.json" "$@" ;;
-    hmr)     node --input-type=module -e "import { hmrReport } from '$TOOLS/console/ux/hmr.mjs'; const r = hmrReport('$TOOLS/console/web/src'); for (const m of r) console.log(m.file.padEnd(36), m.exports.join(', ')); console.log(r.length + ' module(s) reload the tab on edit');" ;;
+    hmr)     node --input-type=module -e 'const [mod, src] = process.argv.slice(1); const { pathToFileURL } = await import("node:url"); const { hmrReport } = await import(pathToFileURL(mod).href); const r = hmrReport(src); for (const m of r) console.log(m.file.padEnd(36), m.exports.join(", ")); console.log(r.length + " module(s) reload the tab on edit");' \
+               "$TOOLS/console/ux/hmr.mjs" "$TOOLS/console/web/src" ;;
     history) FLEET_UX_HOME="$UX_HOME_DIR" node "$TOOLS/console/ux/history.mjs" "$@" ;;
     dev)     ux_dev "$@" ;;
     eval)    node "$TOOLS/console/ux/evals.mjs" ;;
@@ -656,7 +657,12 @@ ux_setup() {
 }
 ux_serve() {
   local port=5173
-  while [[ $# -gt 0 ]]; do case "$1" in --port) port="$2"; shift 2 ;; *) shift ;; esac; done
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --port) [[ "${2:-}" =~ ^[0-9]+$ ]] || { echo "dash ux: --port needs a number" >&2; return 2; }; port="$2"; shift 2 ;;
+      *) shift ;;
+    esac
+  done
   local web="$TOOLS/console/web"
   # shellcheck source=tools/console/web-deps.sh
   source "$TOOLS/console/web-deps.sh"
@@ -672,7 +678,12 @@ ux_serve() {
 }
 ux_dev() {
   local port=5173
-  while [[ $# -gt 0 ]]; do case "$1" in --port) port="$2"; shift 2 ;; *) shift ;; esac; done
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --port) [[ "${2:-}" =~ ^[0-9]+$ ]] || { echo "dash ux: --port needs a number" >&2; return 2; }; port="$2"; shift 2 ;;
+      *) shift ;;
+    esac
+  done
   if curl -fsS -o /dev/null "http://127.0.0.1:${port}/"; then echo "dev server: up on :${port}"; else echo "dev server: not answering on :${port} (tools/dash ux serve)"; fi
   [[ -f "$UX_HOME_DIR/dev/${port}.log" ]] && grep -E 'hmr update|page reload|Could not Fast Refresh' "$UX_HOME_DIR/dev/${port}.log" | tail -12
   return 0

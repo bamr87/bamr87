@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_CONTRACT, dropRequest, navFromSource, noise, ours, previousRun } from './audit.mjs';
+import { DEFAULT_CONTRACT, dropRequest, isLoopback, loadContract, navFromSource, noise, ours, previousRun } from './audit.mjs';
 import { CASES, facts, score } from './evals.mjs';
 import { line, parseHistory, withChanges } from './history.mjs';
 import { isComponentName, nonComponentExports } from './hmr.mjs';
@@ -112,6 +112,18 @@ test('the walker keeps the page\'s own requests and errors, and drops the enviro
   assert.equal(dropRequest(`${base}/api/state`, 'net::ERR_CONNECTION_RESET', base), false);
   assert.equal(noise('Failed to load resource', 'http://127.0.0.1:4100/', base), true);
   assert.equal(noise('In HTML, div cannot be a descendant of p', `${base}/src/pages/Jobs.tsx`, base), false);
+});
+
+test('only a plain-http server on this machine counts as local, judged on the parsed host', () => {
+  for (const b of ['http://127.0.0.1:5173', 'http://localhost:4001', 'http://[::1]:5173']) assert.equal(isLoopback(b), true, b);
+  for (const b of ['http://127.0.0.1.evil.test', 'http://localhost@evil.test', 'http://127.0.0.1:5173@evil.test', 'https://127.0.0.1:5173', 'not a url']) {
+    assert.equal(isLoopback(b), false, b);
+  }
+});
+
+test('a contract path that does not exist is judged with the defaults, not an error', () => {
+  assert.deepEqual(loadContract('/nonexistent/FRONTEND.contract.yml'), {});
+  assert.deepEqual(loadContract(''), {});
 });
 
 test('the nav read from the console\'s source has every section and resolves the link helpers', () => {

@@ -117,11 +117,32 @@ class Tools(unittest.TestCase):
         with self.assertRaisesRegex(ToolError, "dash ux serve"):
             ux_tools.audit(env=self.env, run=lambda a, t: completed(code=2, stderr="page.goto: net::ERR_CONNECTION_REFUSED ECONNREFUSED"))
 
+    def test_a_base_is_judged_by_its_host_not_its_first_characters(self):
+        # The AI review of #1069: a prefix test let a remote host that only reads as local through.
+        for base in ("http://127.0.0.1.evil.test", "http://localhost.evil.test:8080", "http://localhost@evil.test/",
+                     "http://127.0.0.1:5173@evil.test", "https://user@site.test", "http://127.0.0.1:port",
+                     "http://example.com", "ftp://127.0.0.1", "https://"):
+            self.assertIsNotNone(ux_tools.base_allowed(base), base)
+            with self.assertRaises(ToolError, msg=base):
+                ux_tools.audit(base=base, env=self.env, run=lambda a, t: self.fail(f"the walker ran for {a}"))
+        for base in ("http://127.0.0.1:5173", "http://localhost:4001", "http://[::1]:5173", "https://bamr87.github.io/bamr87"):
+            self.assertIsNone(ux_tools.base_allowed(base), base)
+
     def test_hmr_lists_the_modules_and_filters_them(self):
         modules = [{"file": "pages/Apps.tsx", "exports": ["inside"]}, {"file": "jobs/JobLog.tsx", "exports": ["useJobTail"]}]
-        out = ux_tools.hmr(filter="pages/", env=self.env, run=lambda a, t: completed(json.dumps(modules)))
+        seen = {}
+
+        def run(argv, timeout):
+            seen["argv"] = argv
+            return completed(json.dumps(modules))
+
+        out = ux_tools.hmr(filter="pages/", env=self.env, run=run)
         self.assertEqual(out["count"], 1)
         self.assertEqual(out["modules"][0]["file"], "pages/Apps.tsx")
+        # The paths are arguments after the script, never part of its text.
+        script = seen["argv"][seen["argv"].index("-e") + 1]
+        self.assertNotIn("web/src", script)
+        self.assertTrue(seen["argv"][-2].endswith("ux/hmr.mjs") and seen["argv"][-1].endswith("web/src"))
 
     def test_history_reads_the_runs_and_says_what_changed(self):
         home = ux_tools.ux_home(self.env)
@@ -166,6 +187,8 @@ class Wiring(unittest.TestCase):
     def test_dash_routes_ux_and_lists_it(self):
         dash = (ROOT / "tools" / "dash").read_text(encoding="utf-8")
         self.assertIn('    ux)      cmd_ux "$@" ;;', dash)
+        self.assertIn('echo "dash ux: --port needs a number" >&2; return 2;', dash)
+        self.assertNotIn("from '$TOOLS", dash, "a path is spliced into the hmr script")
         for sub in ("setup)", "serve)", "audit)", "hmr)", "history)", "dev)", "eval)"):
             self.assertIn(f"    {sub}", dash.split("cmd_ux() {", 1)[1].split("\n}\n", 1)[0], sub)
         self.assertIn("dash ux [setup|serve|audit|hmr|history|dev|eval]", dash)
