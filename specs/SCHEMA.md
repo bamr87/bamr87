@@ -28,6 +28,7 @@ coverage: listed
 | `OPERATIONS.md` | file | UPS-OPS: config, logging, error reporting, security, secrets, data | required |
 | `WORK.md` | file | UPS-WORK: SDLC profile, backlog of record, Definition of Done, ADRs, changelog, pinned shared workflows, freshness | required |
 | `WORK.contract.yml` | file | Machine-checkable contract for the UPS-WORK rows (paths, keys, regexes per id) that `tools/conformance.py` is keyed to; hand-written, not generated | required |
+| `FRONTEND.contract.yml` | file | Machine-checkable contract for the runtime UX rows of UPS-FE (draft, `rollout: warn`): the norms (adopted UPS-FE rows and proposed UX-* ones), the runtime checks that evaluate each, the limits they use and the user stories they protect; read by the UX harness (tools/console/ux); hand-written, not generated | required |
 | `QUALITY.contract.yml` | file | Machine-checkable contract for the UPS-QA site-quality rows (60..63; draft, `rollout: warn`): paths, schema, ref rule and result per id; hand-written, not generated | required |
 | `DOCS.md` | file | UPS-DOC: one home per fact, document shape (H1 + summary), the generated docs index, generated reference, budgets, the fleet docs review | required |
 | `STACKS.md` | file | Stack-family profiles and the applicability matrix | required |

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SwitchPlan, SwitchRow, SwitchesDoc } from '../api/switchTypes';
 import {
-  applyBlocked, flipTitle, isOn, itemChange, loopFlip, reasonOk, repoBlocked, repoFlip, rowBlocked, semanticsLabel, shown,
+  applyBlocked, flipTitle, isOn, itemChange, loopFlip, reasonOk, recentFlips, repoBlocked, repoFlip, rowBlocked, semanticsLabel, shown,
 } from './switchPlan';
 
 function row(more: Partial<SwitchRow> = {}): SwitchRow {
@@ -116,5 +116,23 @@ describe('Apply', () => {
 
   it('records the map alone when writes are off and no variable needs writing', () => {
     expect(applyBlocked(plan({ writes: off.writes, counts: { do: 1, skip: 0, variables: 0, records: 1 } }), 'pause for the audit')).toBeNull();
+  });
+});
+
+describe('the flips an uncommitted map may hold', () => {
+  const at = (key: string, set_at: string | null, reason: string | null = null) =>
+    row({ key, map: { ...row().map, set_at, reason } });
+  const doc = { repos: [{ loops: [at('hub/fleet-pm', '2026-12-01', 'test'), at('hub/stargazer', '2026-12-01', 'test'), at('it-journey/agent-audit', '2026-11-23'), at('hub/api-keys', null)] }] } as unknown as Pick<SwitchesDoc, 'repos'>;
+
+  it('lists the loops set within the window, newest first, and leaves out older and undated records', () => {
+    expect(recentFlips(doc, '2026-12-02', 3).map((r) => r.key)).toEqual(['hub/fleet-pm', 'hub/stargazer']);
+    expect(recentFlips(doc, '2026-12-02', 10).map((r) => r.key)).toEqual(['hub/fleet-pm', 'hub/stargazer', 'it-journey/agent-audit']);
+  });
+
+  it('counts the window from the start of today, and reads a full timestamp by its day', () => {
+    expect(recentFlips(doc, '2026-12-04', 3).map((r) => r.key)).toEqual(['hub/fleet-pm', 'hub/stargazer']);
+    expect(recentFlips(doc, '2026-12-05', 3)).toEqual([]);
+    const stamped = { repos: [{ loops: [at('hub/x', '2026-12-01T22:10:00Z')] }] } as unknown as Pick<SwitchesDoc, 'repos'>;
+    expect(recentFlips(stamped, '2026-12-02', 1).map((r) => r.key)).toEqual(['hub/x']);
   });
 });
