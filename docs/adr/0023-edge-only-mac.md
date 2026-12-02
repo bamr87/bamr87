@@ -1,6 +1,7 @@
 # ADR 0023 — The edge-only Mac: the Mac runs no containers, x870e holds every store, and one outbound link carries everything between them
 
-- **Status**: proposed
+- **Status**: accepted
+- **Accepted in**: https://github.com/bamr87/bamr87/pull/1075 (merged 2026-12-02 by @bamr87)
 - **Date**: 2026-12-01
 - **Deciders**: proposed by an agent at the maintainer's request (2026-12-01: "relieve all of the fleet containers and have only the console running locally (non-dockered) but connected to x870e's containers", then "improve/refactor/redesign the architecture for this integration … how do we send local mac monitoring history to the xe server? goal is to be lightweight on the mac"), and answered its open choices the same day: the edge agent is the OpenTelemetry Collector, no off-box copy for now, run the backfill and move local models to x870e now; the maintainer accepts or rejects it by merging the PR that adds it
 - **Related**: [ADR 0003](0003-fleet-platform-nodes-iac-and-scale-out.md) (nodes, placement, the link), [docs/PLATFORM.md](../PLATFORM.md), [docs/OBSERVABILITY.md](../OBSERVABILITY.md), [docs/CONTAINERS.md](../CONTAINERS.md), ADR 0020 (#1008, the platform on Google Cloud), ADR 0022 (#1028, local models on x870e), epic #594
