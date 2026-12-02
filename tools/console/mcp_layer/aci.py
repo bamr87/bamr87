@@ -252,6 +252,24 @@ PARAMS: dict[str, dict[str, str]] = {
         "plan_id": "The plan id pr_queue_plan returned: 16 lowercase hex characters.",
         "actor": _ACTOR,
         "wait_s": "Seconds to wait for the job to finish, 0–120 (clamped). Default 60."},
+    "ux_audit": {
+        "routes": "Comma-separated in-app paths to audit instead of every nav page, e.g. `/costs,/config`. Empty walks the whole nav (2–3 minutes).",
+        "base": "The page to audit: a `tools/dash ux serve` dev server (default http://127.0.0.1:5173, or FLEET_UX_BASE) or a console's URL on loopback.",
+        "viewport": "desktop = 1335×954; mobile = 390×844, where sideways scrolling and crowded headers show.",
+        "severity": "Keep findings at this severity or worse: crit, warn or info. Empty keeps every finding.",
+        "limit": "At most this many findings, worst first (1–100, default 40); `more` counts the rest.",
+    },
+    "ux_history": {
+        "base": "Keep the runs against this page, e.g. `http://127.0.0.1:5173`. Empty keeps every run.",
+        "limit": "The newest this many runs (1–50, default 10).",
+    },
+    "ux_dev": {
+        "port": "The dev server's port, as `tools/dash ux serve` printed it (default 5173).",
+        "events": "The newest this many hot-swap, reload and warning events (1–50, default 12).",
+    },
+    "ux_hmr": {
+        "filter": "Keep the modules whose path under web/src contains this, e.g. `pages/` or `Overview`. Empty lists every one.",
+    },
     "switches_list": {
         "repo": f"Keep one repository's loops: {_REPO}.",
         "drift_only": "Keep only the loops whose map and repository variable disagree.",
@@ -443,6 +461,7 @@ NARROWING = ("limit", "offset", "summary", "max_chars", "tail_chars", "section",
              "workflow", "node", "loop", "owner", "project", "category", "key", "name")
 # A tool with no such parameter: what to read instead.
 NARROW: dict[str, str] = {
+    "ux_dev": "its answer is small: ask for fewer `events`",
     "live_snapshot": "read one part instead: sessions, jobs_list, spend_vs_budget, harness_health or observability",
     "console_overview": "read one part instead: harness_health, spend_vs_budget or fleet_status with a small limit",
     "fleet_overview": "read fleet_apps with a query and a small limit, or fleet_inbox with a repo",
