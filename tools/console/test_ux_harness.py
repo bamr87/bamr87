@@ -35,7 +35,7 @@ class NodeSuite(unittest.TestCase):
             if IN_CI:
                 self.fail("node is not on PATH in CI: the UX harness's suite cannot run")
             self.skipTest("no node on this PATH")
-        done = subprocess.run([node, "--test", str(HERE / "ux")], capture_output=True, text=True, timeout=300, check=False)
+        done = subprocess.run([node, "--test", str(HERE / "ux" / "ux.test.mjs")], capture_output=True, text=True, timeout=300, check=False)
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
 
 

@@ -27,4 +27,4 @@ What changed for a person: the console now says what its signals, its health ver
 
 ## The harness's own evaluation
 
-`tools/dash ux eval` on this branch scores 31 of 31 labelled rows right, with precision and recall at 100% for every check. The rows come from that day: each fix's before and after, every false positive the first run reported, and the lint's own miss. That miss was `KIND_TEXT`, an ALL_CAPS export the first lint called safe, caught when the dev server's log reported a reload. `node --test tools/console/ux/` passes 15 of 15, and `tools/console/test_ux_harness.py` passes its MCP and wiring tests.
+`tools/dash ux eval` on this branch scores 31 of 31 labelled rows right, with precision and recall at 100% for every check. The rows come from that day: each fix's before and after, every false positive the first run reported, and the lint's own miss. That miss was `KIND_TEXT`, an ALL_CAPS export the first lint called safe, caught when the dev server's log reported a reload. `node --test tools/console/ux/ux.test.mjs` passes 15 of 15, and `tools/console/test_ux_harness.py` passes its MCP and wiring tests.

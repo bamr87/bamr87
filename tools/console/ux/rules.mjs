@@ -215,6 +215,9 @@ export function tally(findings) {
   return t;
 }
 
+/** Text as one Markdown table cell: a backslash first (CodeQL js/incomplete-sanitization), then a pipe, and no line break. */
+export const cell = (text) => String(text ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+
 /** The report as Markdown: the header counts, the norms and stories, then one line per finding, the worst first. */
 export function markdown(report) {
   const t = report.counts;
@@ -228,9 +231,9 @@ export function markdown(report) {
   if (ev) {
     lines.push('', '| norm | status | verdict | findings |', '| --- | --- | --- | --- |',
       ...ev.norms.map((n) => `| ${n.id} | ${n.status} | ${n.verdict} | ${n.findings} |`),
-      '', '| story | verdict |', '| --- | --- |', ...ev.stories.map((s) => `| ${s.id}: ${s.want} | ${s.verdict} |`));
+      '', '| story | verdict |', '| --- | --- |', ...ev.stories.map((s) => `| ${s.id}: ${cell(s.want)} | ${s.verdict} |`));
   }
   lines.push('', '| sev | category | page | finding |', '| --- | --- | --- | --- |',
-    ...report.findings.map((f) => `| ${f.severity} | ${f.category} | \`${f.page}\` | ${f.title.replace(/\|/g, '\\|')} |`));
+    ...report.findings.map((f) => `| ${f.severity} | ${f.category} | \`${cell(f.page).replace(/`/g, "'")}\` | ${cell(f.title)} |`));
   return `${lines.join('\n')}\n`;
 }

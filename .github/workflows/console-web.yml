@@ -82,5 +82,5 @@ jobs:
         working-directory: .
         run: |
           python3 -m pip install --quiet pyyaml
-          node --test tools/console/ux/
+          node --test tools/console/ux/ux.test.mjs
           node tools/console/ux/evals.mjs

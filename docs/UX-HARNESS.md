@@ -63,7 +63,7 @@ Every audit scores each norm (`pass`; `warn` while it carries `rollout: warn`; `
 
 ## Evaluated and observed
 
-- **The harness's own accuracy.** `tools/dash ux eval` scores the rules against labelled pages (`tools/console/ux/evals/cases.json`: the before and after of each fix, every false positive the first run reported, the noise filters, the hot-swap lint): precision and recall per check, held at 100% by `node --test tools/console/ux/`, which `console-web.yml` runs on every pull request that touches the page or the harness.
+- **The harness's own accuracy.** `tools/dash ux eval` scores the rules against labelled pages (`tools/console/ux/evals/cases.json`: the before and after of each fix, every false positive the first run reported, the noise filters, the hot-swap lint): precision and recall per check, held at 100% by `node --test tools/console/ux/ux.test.mjs`, which `console-web.yml` runs on every pull request that touches the page or the harness.
 - **The UI over time.** Every audit appends its counts, its norm and story verdicts and its findings' signatures to `$HOME/.cache/fleet-ux/history.jsonl`; `tools/dash ux history` and `ux_history` say what is new and what got fixed since the last run of the same audit.
 - **The live loop.** The dev server's log records whether each edit hot-swapped or reloaded the tab (a reload ends the pairing); `tools/dash ux dev` and `ux_dev` read it back, so an agent knows its change reached the person's screen.
 

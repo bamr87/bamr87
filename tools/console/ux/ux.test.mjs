@@ -1,4 +1,4 @@
-// The UX harness's tests: `node --test tools/console/ux/` (Node's own runner, no dependency). The rules on
+// The UX harness's tests: `node --test tools/console/ux/ux.test.mjs` (Node's own runner, no dependency). The rules on
 // plain objects, the contract held to the rules and to specs/FRONTEND.md, the walker's pure helpers, the
 // history, and the labelled evals at a perfect score. ../test_ux_harness.py runs this file in python-tests.
 import { strict as assert } from 'node:assert';
@@ -12,7 +12,7 @@ import { CASES, facts, score } from './evals.mjs';
 import { line, parseHistory, withChanges } from './history.mjs';
 import { isComponentName, nonComponentExports } from './hmr.mjs';
 import {
-  CHECKS, evaluate, markdown, options, pageFindings, rank, sameChoiceLabels, signature, siteFindings, sourceFindings, tagNorms, tally, trend,
+  CHECKS, cell, evaluate, markdown, options, pageFindings, rank, sameChoiceLabels, signature, siteFindings, sourceFindings, tagNorms, tally, trend,
 } from './rules.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -98,6 +98,8 @@ test('rank puts the worst first; tally and the report header count every categor
   const md = markdown({ base: 'b', pages: [], viewport: { width: 1, height: 1 }, counts: t, findings: fs, generated: 'now', evaluation: null, trend: null });
   assert.match(md, /\| crit \| navigation \| `\/` \| B \\\| b \|/);
   assert.equal(signature(fs[0]), 'a@/');
+  // A backslash is escaped before the pipe, so a title cannot break out of its cell (CodeQL js/incomplete-sanitization).
+  assert.equal(cell('a\\|b\nc'), 'a\\\\\\|b c');
   assert.deepEqual(ids(sourceFindings([{ file: 'pages/X.tsx', exports: ['helper'] }])), ['hmr-reload']);
 });
 
