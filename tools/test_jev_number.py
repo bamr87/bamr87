@@ -141,6 +141,27 @@ def test_a_feature_fragment_is_numbered_compiled_and_consumed():
     assert (d / "features/features.yml").read_text().startswith("# the catalog")
 
 
+def _fragment(surface: str) -> str:
+    return yaml.safe_dump({"id": "HUB-NEW", "slug": "thing", "title": "A thing", "description": "does a thing",
+                           "implemented": True, "surface": surface})
+
+
+def test_verify_refuses_what_main_would_refuse_and_changes_nothing():
+    d = mk({"features/features.d/thing.yml": _fragment("console")})
+    problems = n.verify(d)
+    assert any("surface must be one of" in p for p in problems), problems
+    assert (d / "features/features.d/thing.yml").exists()           # the checkout is untouched
+    assert [e["id"] for e in features_of(d)] == ["HUB-001"]
+
+
+def test_verify_passes_a_fragment_that_compiles_clean():
+    assert n.verify(mk({"features/features.d/thing.yml": _fragment("ui")})) == []
+
+
+def test_verify_with_nothing_pending_is_clean():
+    assert n.verify(mk()) == []
+
+
 def test_a_scenario_takes_its_features_number():
     """A scenario lands with its feature and cites it by slug. Nothing else
     rewrites that line, so `HUB-NEW:<slug>` used to stay in verify/scenarios/

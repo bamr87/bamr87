@@ -68,7 +68,7 @@ members:
   "wtd": agents
   "vs-sonic-pi": devtools
   "zpl-viewer": devtools
-  "csv-vscoode": related
+  "csv-vscoode": devtools
   "bashcrawl": games
   "bamr87.github.io": sites
   "lifehacker.dev": sites

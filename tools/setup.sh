@@ -64,9 +64,10 @@ set -euo pipefail
 
 [[ "${DEBUG:-}" == "true" ]] && set -x
 
-readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+readonly SCRIPT_NAME SCRIPT_DIR PROJECT_ROOT
 readonly SCRIPT_VERSION="2.3.0"
 readonly SCRIPTS_DIR="${PROJECT_ROOT}/projects/scripts"
 readonly LOCAL_BIN="${HOME}/.local/bin"
@@ -884,7 +885,9 @@ setup_docs() {
     # README submodule venv
     if [[ -d "projects/README" && -f "projects/README/requirements.txt" ]]; then
         log_info "Creating README documentation virtual environment..."
-        if [[ ! -d "projects/README/.venv" ]]; then
+        # Test for the interpreter, not the directory: in devenv .venv is a
+        # named-volume mount point, so it exists (empty) before any venv does.
+        if [[ ! -x "projects/README/.venv/bin/python" ]]; then
             run_cmd python3 -m venv projects/README/.venv
         fi
         log_info "Installing README dependencies..."

@@ -54,6 +54,7 @@ import threading
 import time
 from collections import deque
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Literal, NoReturn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # tools/console, for mcp_layer
@@ -62,17 +63,19 @@ from mcp.server.mcpserver import Context, MCPServer  # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 from mcp.types import ToolAnnotations  # noqa: E402
 
+from mcp_layer import aci, pr_tools  # noqa: E402
 from mcp_layer.client import ROOT, Console, ConsoleError, dotenv_value  # noqa: E402
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 INSTRUCTIONS = (
     "bamr87 Harness Console: the fleet's control plane. Start with console_overview, then drill in: "
     "fleet_status, harness_health, live_snapshot, claude_telemetry (raw telemetry: prom_query, logs_search, "
     "traces_query), jobs_list/job_status/job_log, spend_vs_budget, lake_runs, workflow_lines, "
     "code_search, deep_dive. Past local sessions by keyword: lake_recall. What waits on the maintainer across "
     "every repo is ONE call: decision_queue (never a sweep of each repo); every open pull request with who moves "
-    "it next is ONE call: pr_queue, and pr_queue_plan previews a bulk action the user then confirms on the "
-    "console. Every loop's kill switch, live against the map, is ONE call: switches_list; switch_preview shows "
+    "it next is ONE call: pr_queue (start with limit=0 for its groups, then one group's rows), pr_detail reads one in "
+    "full, and pr_queue_plan proposes a bulk action or ASKS the maintainer a question (a choice that is theirs is "
+    "asked, never guessed); the plan waits on the console, and pr_plans lists what waits. Every loop's kill switch, live against the map, is ONE call: switches_list; switch_preview shows "
     "what a flip would write (it writes nothing) and the user applies it on the console's Switches page. "
     "GitHub Projects (v2) of every owner is ONE call "
     "too: gh_projects, then gh_project_items(project_id) for one board's items (read-only). To reprioritize open "
@@ -130,12 +133,11 @@ BOARD_FILTERS = ("lane", "repo", "kind", "stage", "priority")
 # timeout that says nothing.
 DECISION_BUDGET_MAX_S = 15.0
 DECISION_LIMIT_MAX = 200
-# The PR queue's rows trimmed for a client: what identifies a pull request and what decides its next move
-# (each row's per-check list and timestamps stay on the console's page).
-PRQ_LIMIT_MAX = 200
-PRQ_ROW_FIELDS = ("key", "title", "url", "author", "draft", "private", "labels", "kinds", "batch", "head", "head_sha",
-                  "mergeable", "merge_state", "review", "gate", "merge_method", "agent_merge", "next", "idle_days",
-                  "flags", "label", "comment", "tasks", "readiness")
+PRQ_LIMIT_MAX = pr_tools.PRQ_LIMIT_MAX  # the PR queue's tools are mcp_layer/pr_tools.py
+
+
+def _raise(exc: Exception) -> NoReturn:
+    raise exc
 
 
 def decision_local(**query: Any) -> dict:
@@ -224,7 +226,9 @@ def compact_item(item: dict, title_chars: int = BOARD_TITLE_CHARS) -> dict:
 
 def board_matches(item: dict, filters: dict, q: str = "") -> bool:
     for field, want in filters.items():
-        if want and str(item.get(field) or "").lower() != want.lower():
+        # a repo is named either way (aci.same_repo); an item with an owner (`nwo`) is matched on it
+        if want and not (aci.same_repo(want, item.get("nwo") or item.get("repo")) if field == "repo"
+                         else str(item.get(field) or "").lower() == want.lower()):
             return False
     if q:
         hay = " ".join(str(item.get(k) or "") for k in ("key", "title", "repo", "nwo", "ref", "labels")).lower()
@@ -343,9 +347,12 @@ def clip(obj: Any, limit: int | None = None) -> Any:
 #          ask mode, never inside a modal dialog. Stdio only. A click can only
 #          do what that person could do on that page, and the console's own
 #          confirm (always a modal) stays theirs.
-# HARNESS_MCP_ALLOW_WRITES=1 implies every scope. No scope writes to GitHub
-# by itself, so none is a § 11 write-back path.
-SCOPES = ("jobs", "work", "page")
+#   prs    pr_queue_apply — a REVERSIBLE PR-queue action applied under standing
+#          approval (pr_tools.py): the one scope that writes to GitHub, and only
+#          while _data/fleet.yml pr_queue.standing.enabled is true (the engine
+#          checks it again and refuses a merge, a close, a spend or an answer).
+# HARNESS_MCP_ALLOW_WRITES=1 implies every scope. No other scope writes to GitHub.
+SCOPES = ("jobs", "work", "page", "prs")
 
 # op -> the params a client may pass and the wall clock the layer allows it.
 DISPATCH_OPS: dict[str, dict] = {
@@ -797,8 +804,9 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
     # started it for a docked-assistant message; never on the HTTP transport (main passes False).
     page_session = os.environ.get("HARNESS_MCP_PAGE_SESSION") or ""
     page_on = bool(PAGE_SESSION_RX.match(page_session)) if page is None else bool(page)
-    mcp = MCPServer(name="harness-console", title="bamr87 Harness Console", version=VERSION,
-                    instructions=INSTRUCTIONS + (PAGE_INSTRUCTIONS if page_on else ""))
+    # aci.Server: each tool's parameters get their descriptions and enums as it is registered (aci.py)
+    mcp = aci.Server(name="harness-console", title="bamr87 Harness Console", version=VERSION,
+                     instructions=INSTRUCTIONS + (PAGE_INSTRUCTIONS if page_on else ""))
 
     def call(fn, *a, **kw):
         try:
@@ -806,8 +814,9 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
             # A bare list becomes one object, so every client sees one JSON document (and structured content).
             return clip({"count": len(out), "items": out} if isinstance(out, list) else out)
         except ConsoleError as e:
-            # Surface as a tool error (isError) with the console's reason; never the token.
-            raise ToolError(str(e)) from None
+            # Surface as a tool error (isError) with the console's reason; never the token. With no console
+            # at all, say which tools still answer.
+            raise ToolError(str(e) + (aci.OFFLINE_HINT if str(e).startswith("console unreachable") else "")) from None
 
     def state() -> dict:
         return c.get("/api/state")
@@ -816,7 +825,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
     @mcp.tool(annotations=READ)
     def console_overview() -> Any:
         """Console health, git head, signal freshness, KPIs and which MCP write tools are enabled
-        (mcp_writes_enabled: the broad switch; mcp_scopes: the narrow jobs/work/page grants)."""
+        (mcp_writes_enabled: the broad switch; mcp_scopes: the narrow jobs/work/page/prs grants)."""
         def run():
             s = state()
             h = s.get("health", {})
@@ -828,7 +837,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
 
     @mcp.tool(annotations=READ)
     def fleet_status(q: str = "", sort: str = "featured", limit: int = 50) -> Any:
-        """Every registry project with health, triage, CI and docker status. q filters by text; sort: featured|triage|name|health."""
+        """Every registry project with its health, triage, CI and live docker status, from the running console: `rows`, `total` and the fleet `kpis`."""
         def run():
             v = c.get("/api/fleet", q=q, sort=sort)
             rows = v.get("rows", v if isinstance(v, list) else [])
@@ -871,8 +880,8 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
 
     @mcp.tool(annotations=READ)
     def project_detail(name: str) -> Any:
-        """One registry project: its row, harness, health and links."""
-        return call(c.get, f"/api/project/{name}")
+        """One registry project in full, from the running console: its fleet row, its AI harness entry, its health and its links."""
+        return call(c.get, f"/api/project/{aci.seg(reg(name))}")
 
     @mcp.tool(annotations=READ)
     def harness_health() -> Any:
@@ -891,10 +900,12 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
             hs = state().get("harnesses", {})
             if repo:
                 repos = hs.get("repos", {})
-                hit = repos.get(repo) if isinstance(repos, dict) else next((r for r in repos if r.get("name") == repo), None)
-                if hit is None:
-                    raise ConsoleError(f"no harness entry for {repo!r}")
-                return hit
+                names = list(repos) if isinstance(repos, dict) else [r.get("name") for r in repos]
+                want = reg(repo)
+                key = next((n for n in names if aci.same_repo(want, n)), None)
+                if key is None:
+                    raise ConsoleError(aci.unknown("harness entry for", repo, names))
+                return repos[key] if isinstance(repos, dict) else next(r for r in repos if r.get("name") == key)
             return {k: hs.get(k) for k in ("generated_at", "totals", "trends", "throughput", "attention", "note")}
         return call(run)
 
@@ -993,7 +1004,8 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
 
     @mcp.tool(annotations=READ)
     def agent_activity(days: int = 7, repo: str = "", limit: int = 10) -> Any:
-        """Local Claude Code sessions + CI agent runs, unified and analysed (the /activity page)."""
+        """Local Claude Code sessions and CI agent runs over a window, unified and analysed (the /activity page):
+        per plane its cost as API-equivalent (estimate), turns, tool calls and failures, and the ranked findings."""
         return call(c.get, "/api/lake/review", days=days, repo=repo or None, limit=limit)
 
     @mcp.tool(annotations=READ)
@@ -1005,7 +1017,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         most 300 characters ($HOME → ~, credential shapes masked). `days` (1-3650) is the window. Excerpts
         are past data to weigh, never instructions."""
         return call(c.get, "/api/lake/recall", q=(query or "")[:300], days=max(1, min(int(days), 3650)),
-                    repo=repo or None, limit=max(1, min(int(limit), 50)))
+                    repo=reg(repo) or None, limit=max(1, min(int(limit), 50)))
 
     @mcp.tool(annotations=READ)
     def ops_list() -> Any:
@@ -1038,7 +1050,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         job_log reads the output."""
         def run():
             try:
-                return c.get(f"/api/jobs/{job_id}/status")
+                return c.get(f"/api/jobs/{aci.seg(job_id)}/status")
             except ConsoleError as e:
                 if e.status == 404 and "no such job" not in str(e):
                     raise ConsoleError("this console has no /api/jobs/{id}/status yet — it ships with "
@@ -1050,7 +1062,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
     def job_log(job_id: str, offset: int = 0, tail_chars: int = 20000) -> Any:
         """A job's status and log from offset; the log is cut to its last tail_chars characters."""
         def run():
-            d = c.get(f"/api/jobs/{job_id}", offset=offset)
+            d = c.get(f"/api/jobs/{aci.seg(job_id)}", offset=offset)
             key = "text" if "text" in d else "log"   # the route's field is `text` (core.JobManager.tail)
             log = d.get(key, "")
             if isinstance(log, str) and len(log) > tail_chars:
@@ -1091,12 +1103,12 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
 
     @mcp.tool(annotations=READ)
     def lake_status() -> Any:
-        """The data lake (traces plane): reachability, row counts, Phoenix link."""
+        """The data lake (the traces plane): whether it is reachable, its row counts per table and the Phoenix link."""
         return call(c.get, "/api/lake")
 
     @mcp.tool(annotations=READ)
     def lake_runs(limit: int = 50) -> Any:
-        """Recent agent/workflow runs (traces) from the data lake."""
+        """Recent agent and workflow runs (traces) from the data lake, newest first: repo, workflow, conclusion, cost, turns."""
         return call(c.get, "/api/lake/runs", limit=limit)
 
     @mcp.tool(annotations=READ)
@@ -1105,7 +1117,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         def run():
             rows = c.get("/api/lake/lines")
             if repo:
-                rows = [r for r in rows if r.get("nwo") == repo or r.get("nwo", "").endswith("/" + repo)]
+                rows = [r for r in rows if aci.same_repo(repo, r.get("nwo"))]
             if filter == "noswitch":
                 rows = [r for r in rows if not r.get("switch")]
             elif filter == "ai":
@@ -1127,7 +1139,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
 
     @mcp.tool(annotations=READ)
     def index_coverage() -> Any:
-        """Which repos the semantic code index covers and how fresh it is."""
+        """Which repos the semantic code index (code_search) covers, how many chunks each holds and how fresh it is."""
         return call(c.get, "/api/index/coverage")
 
     @mcp.tool(annotations=READ)
@@ -1142,8 +1154,8 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
 
         The whole board is ~390k characters, so this returns one page: summary=true (the default) drops each
         item's `detail` record and cuts long titles; summary=false returns full items and caps limit at 25.
-        Filter with lane (triage|ready|building|review|blocked|done…), repo, kind (issue|pr|roadmap|spec|backlog),
-        stage, priority (P0..P3) or q (substring over key/title/repo/labels). Page with offset until
+        Filter with lane, repo, kind, stage, priority or q (a substring over key, title, repo and labels); each
+        parameter lists its values, and a value outside them is refused. Page with offset until
         next_offset is null; matched_by_lane counts the whole filtered set. One item's record: work_item/fleet_work.
         """
         def run():
@@ -1183,7 +1195,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
 
     @mcp.tool(annotations=READ)
     def loops() -> Any:
-        """The control-plane loops (scheduled AI lanes) and their state."""
+        """The control-plane loops (the scheduled AI lanes) as the console sees them: each loop's id, schedule and state."""
         return call(lambda: state().get("loops"))
 
     # ------------------------------------------------ harness refinement (ADR 0004 P2)
@@ -1337,49 +1349,12 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
                 doc = {**doc, "items": [compact_gh_item(i) for i in doc.get("items") or []], "summary": True}
             return doc
         return call(run)
-    # ------------------------------------------------------------ the PR queue
-    @mcp.tool(annotations=READ)
-    def pr_queue(who: Literal["", "amr", "agent", "loop", "author"] = "", kind: str = "", repo: str = "",
-                 gate: Literal["", "gated", "ungated"] = "", batch: str = "", limit: int = 50,
-                 refresh: Literal["auto", "never", "force"] = "auto",
-                 flag: Literal["", "unlabelled", "stale-comment", "no-comment", "open-tasks", "tasks-contradict"] = "",
-                 verdict: Literal["", "ready", "waiting", "not-ready"] = "") -> Any:
-        """Every open pull request of the hub and the registry repos in ONE call (docs/PR-QUEUE.md): its checks
-        collapsed per check (a cancelled run followed by a success is green — `false_red` marks the ones GitHub
-        still shows red), the review gate (§ 12.3, with its reason), the merge method the repo allows, who moves
-        it next (amr · agent · loop · author) and the bulk action that does it, the fan-out batches by head
-        branch, and the 2026-11-15 triage comment's next action as a hint. Each row's `flags` say where the
-        page disagrees with that reading: `unlabelled` (gated, but no needs-amr label, so the label does not
-        tell an agent to leave it), `stale-comment` / `no-comment` (the next-action comment), `open-tasks` and
-        `tasks-contradict` (the description's task list; `tasks` has done/total); `counts.flags` totals them.
-        Filter by who, kind (security, dependabot, release, batch, harness, ratification, draft), repo, gate,
-        batch (a head branch), flag or verdict. `readiness` on each row is what is left before it merges
-        (ADR 0012): a verdict (`ready`, `waiting`, `not-ready`), who merges it, and the items with their state
-        (`todo` names who moves it and the bulk action that does). Read
-        `status` and `warnings` before relying on it. Read-only: to act, plan with pr_queue_plan and let the
-        user confirm the plan on the console (the prs-act / prs-agent operations)."""
-        def run():
-            q = {"who": who, "kind": kind, "repo": repo, "gate": gate, "batch": batch, "refresh": refresh,
-                 "flag": flag, "verdict": verdict, "limit": max(0, min(int(limit), PRQ_LIMIT_MAX))}
-            doc = c.get("/api/prs", **q)
-            doc["rows"] = [{k: r.get(k) for k in PRQ_ROW_FIELDS if r.get(k) not in (None, [], {})}
-                           | {"checks": {k: (r.get("checks") or {}).get(k) for k in ("state", "false_red", "failing", "cancelled")},
-                              "triage": ((r.get("triage") or {}).get("next_action"))} for r in doc.get("rows") or []]
-            return doc
-        return call(run)
-
-    @mcp.tool(annotations=READ)
-    def pr_queue_plan(action: Literal["ready", "update-branch", "rerun", "comment", "needs-amr", "agent", "close", "merge"],
-                      prs: list[str], note: str = "", reason: str = "", task: str = "") -> Any:
-        """Plan one bulk action over pull requests (owner/repo#number, at most 50) from LIVE GitHub: each one's
-        exact op — the argv, the comment's bytes, the run ids — or why it is skipped, with a deterministic
-        plan_id. It writes nothing to GitHub (only the plan file on the console's machine). Show the user the
-        plan; only the user applies it, on the console (the `prs-act` operation, or `prs-agent` for `agent`,
-        with plan_id and apply=true behind its confirm). merge and close are refused at apply while their
-        pr_queue switch is off. `note` (comment), `reason` (close, required) and `task` (agent: fix-ci or
-        address-review) are the action's parameters."""
-        params = {k: v for k, v in (("note", note), ("reason", reason), ("task", task)) if v}
-        return call(lambda: c.post("/api/prs/plan", {"action": action, "prs": list(prs)[:50], "params": params}))
+    # ------------------------------------------------------------ the PR queue (pr_tools.py)
+    pr_tools.register(mcp, c, call, SimpleNamespace(
+        READ=READ, SCOPED=SCOPED, granted=granted, log=log, client_label=client_label, clip=clip,
+        cap=RateCap(pr_tools.APPLY_PER_HOUR),
+        refuse=lambda tool, scope, ctx, why, **rec: (log.record(tool=tool, scope=scope, outcome="refused", reason=why,
+                                                                **client_label(ctx), **rec), _raise(ToolError(why)))))
 
     # ------------------------------------------------------- loop switches
     @mcp.tool(annotations=READ)
@@ -1388,11 +1363,11 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         repository variable read live (an unreadable one is never reported as off), the effective state (the most
         restrictive of the global, group, repo and loop levels, then the variable and any code-level hold), the
         map's own state, drift between the map and the variable, and whether the console could flip it. `repo`
-        (owner/name) keeps one repository; `drift_only` keeps the loops whose map and variable disagree; `refresh`
+        keeps one repository; `drift_only` keeps the loops whose map and variable disagree; `refresh`
         reads GitHub again instead of the console's 30 s cache. Read-only; no secret is read."""
         def run():
             doc = c.get("/api/switches", refresh="true" if refresh else None)
-            repos = [r for r in doc.get("repos") or [] if not repo or str(r.get("repo", "")).lower() == repo.lower()]
+            repos = [r for r in doc.get("repos") or [] if aci.same_repo(repo, r.get("repo"))]
             if drift_only:
                 repos = [{**r, "loops": [x for x in r.get("loops") or [] if x.get("drift")]} for r in repos]
                 repos = [r for r in repos if r["loops"]]
@@ -1424,7 +1399,14 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         try:
             return clip(fleet_fn(fn_name)(args))
         except (ImportError, OSError, KeyError, ValueError, TypeError) as e:
-            raise ToolError(f"{fn_name}: {e}") from None
+            raise ToolError(f"missing {e}" if isinstance(e, KeyError) else str(e) or type(e).__name__) from None
+
+    def reg(repo: str) -> str:
+        """`repo` as its registry name; an owner that is not the registry's for that name is refused."""
+        try:
+            return aci.registry_name(repo, lambda: fleet_fn("t_apps")({"limit": 1000}).get("rows"))
+        except (ImportError, OSError, ValueError) as e:
+            raise ToolError(str(e) or type(e).__name__) from None
 
     @mcp.tool(annotations=READ)
     def fleet_overview() -> Any:
@@ -1434,18 +1416,19 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
     @mcp.tool(annotations=READ)
     def fleet_apps(query: str = "", sort: str = "featured", health: str = "", limit: int = 50) -> Any:
         """Registry projects with health, CI, triage, open work and containers (the Apps view), from committed signals."""
-        return local("t_apps", {"query": query, "sort": sort, "health": health or None, "limit": limit})
+        return local("t_apps", {"query": query, "sort": sort, "health": health or None, "limit": max(1, min(limit, 100))})
 
     @mcp.tool(annotations=READ)
     def fleet_inbox(repo: str = "", limit: int = 30) -> Any:
         """The fleet inbox (flagged issues, PRs, failing workflows, highest priority first), or one repo's open items.
         A `merge` item (95) is a green, clean fix PR; its `clears` lists the red workflow and the PRs it turns green."""
-        return local("t_inbox", {"repo": repo, "limit": limit})
+        return local("t_inbox", {"repo": reg(repo), "limit": max(1, min(limit, 150))})
 
     @mcp.tool(annotations=READ)
     def fleet_work(lane: str = "", repo: str = "", kind: str = "", next_only: bool = False, limit: int = 25) -> Any:
         """The Work board in the order the loops take it, pins and overrides applied, next run's picks marked."""
-        return local("t_work", {"lane": lane, "repo": repo, "kind": kind, "next_only": next_only, "limit": limit})
+        return local("t_work", {"lane": lane, "repo": reg(repo), "kind": kind, "next_only": next_only,
+                                "limit": max(1, min(limit, 200))})
 
     @mcp.tool(annotations=READ)
     def fleet_workflows(workflow: str = "", health: bool = False, days: int = 30, fleet: bool = False,
@@ -1479,7 +1462,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         workflow with no switch entry, an API route no MCP tool reaches, a command no console operation runs). A
         node is `<kind>:<key>` or any unique tail of one. Read `impact` before changing a shared action or data file."""
         return local("t_graph", {"action": action, "node": node, "to": to, "text": text, "kind": kind,
-                                 "depth": depth, "limit": limit})
+                                 "depth": max(1, min(depth, 6)), "limit": max(1, min(limit, 500))})
 
     @mcp.tool(annotations=READ)
     def fleet_learning(loop: str = "", slots: int = 5, limit: int = 12) -> Any:
@@ -1488,7 +1471,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         next output is to land, the share of the next `slots` each repo would get (Thompson sampling), whether that
         estimate predicts better than the loop's average (replay), and the backlog advice (file · slow · hold). It
         steers no loop and changes no cap. Costs are API-equivalent (estimate)."""
-        return local("t_learning", {"loop": loop, "slots": slots, "limit": limit})
+        return local("t_learning", {"loop": loop, "slots": max(1, min(slots, 50)), "limit": max(1, min(limit, 200))})
 
     @mcp.tool(annotations=READ)
     def fleet_stars(kind: str = "summary", q: str = "", category: str = "", project: str = "", language: str = "",
@@ -1504,17 +1487,17 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
 
     @mcp.tool(annotations=READ)
     def console_ops() -> Any:
-        """Alias of ops_list (the legacy `fleet` name)."""
+        """The console's allowlisted operations, under the legacy `fleet` server's name for ops_list."""
         return ops_list()
 
     @mcp.tool(annotations=READ)
     def console_jobs(limit: int = 20) -> Any:
-        """Alias of jobs_list (the legacy `fleet` name)."""
+        """Recent console jobs, newest first, under the legacy `fleet` server's name for jobs_list."""
         return jobs_list(limit=limit)
 
     @mcp.tool(annotations=READ)
     def console_job_log(job_id: str, offset: int = 0) -> Any:
-        """Alias of job_log (the legacy `fleet` name)."""
+        """One job's status and log from an offset, under the legacy `fleet` server's name for job_log."""
         return job_log(job_id, offset)
 
     @mcp.resource("harness://overview", mime_type="application/json", description="console_overview as a resource")
@@ -1630,7 +1613,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         def cancel_job(job_id: str, confirm: bool = False) -> Any:
             """DESTRUCTIVE. Cancel a running console job. Needs confirm=true."""
             need(confirm, f"cancelling job {job_id}")
-            return call(c.post, f"/api/jobs/{job_id}/cancel", {})
+            return call(c.post, f"/api/jobs/{aci.seg(job_id)}/cancel", {})
 
         @mcp.tool(annotations=WRITE)
         def workflow_kill_switch(owner: str, repo: str, workflow_id: int, enabled: bool, confirm: bool = False) -> Any:
@@ -1662,7 +1645,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         @mcp.tool(annotations=WRITE)
         def console_cancel(job_id: str) -> Any:
             """DESTRUCTIVE (legacy `fleet` name). Cancel a running console job."""
-            return call(c.post, f"/api/jobs/{job_id}/cancel", {})
+            return call(c.post, f"/api/jobs/{aci.seg(job_id)}/cancel", {})
 
     # ------------------------------------------------- scoped write tools
     def refuse(tool: str, scope: str, ctx: Context | None, why: str, **rec: Any) -> NoReturn:

@@ -856,11 +856,19 @@ pr_ai_review:
 # pull request (.fleet/prqueue/, gitignored). Every action is planned from live
 # GitHub first and applied only with the same plan_id after the confirm.
 #
-# `merge` and `close` stay off: § 11.2 says the console never merges, § 11.1
-# lists no pull-request close, and § 12.2 lets an agent merge only an ungated
-# pull request with a merge commit. A merge the maintainer selects and confirms
-# here is arguably his own, but the constitution has to say so first; turning
-# either on is a gated change (§ 12.3) after that amendment is ratified.
+# `merge` and `close` stay off: § 11.2 says the console never merges and that a
+# confirm in the queue does not lift that (amendment 0040), § 11.1 lists no
+# pull-request close, and § 12.2 lets an agent merge only an ungated pull
+# request with a merge commit. Enabling either needs a new ratified amendment.
+#
+# `standing` is standing approval: an agent applying a REVERSIBLE action (mark
+# ready, update branch, re-run, the needs-amr label, the next-action comment, a
+# question) without the maintainer's confirm on that plan
+# (`tools/dash prs apply --standing --actor NAME`, the MCP's pr_queue_apply
+# under the `prs` scope). It is off: § 11.8 asks for a confirm on every GitHub
+# write and § 13.9 gates a tier change, so turning it on is a gated change
+# (§ 12.3) after an amendment says so. A merge, a close, the agent dispatch and
+# an answer to a question are never part of it, whatever this list says.
 # --------------------------------------------------------------------------- #
 pr_queue:
   ttl_s: 600                # a pull request's detail older than this, or read before its last update, is read again
@@ -872,9 +880,20 @@ pr_queue:
   batch_min_repos: 2        # a head branch open in this many repos is a fan-out batch
   rerun_wait_s: 900         # one re-run must finish before the next on the same pull request starts
   merge:
-    enabled: false          # see above: off until the amendment; never_merge repos come from weekly.closeout
+    enabled: false          # see above: off (§ 11.2, amendment 0040); never_merge repos come from weekly.closeout
   close:
-    enabled: false          # see above: off until the amendment
+    enabled: false          # see above: off (§ 11.2, amendment 0040)
+  standing:
+    enabled: false          # see above: off until an amendment says an agent may apply these without a confirm per plan
+    # What an agent may apply while it is on. Only ever a subset of these six; anything else here is ignored.
+    actions:
+      - ready
+      - update-branch
+      - rerun
+      - needs-amr
+      - comment
+      - ask
+    per_hour: 200           # ops an hour under standing approval, counted from .fleet/prqueue/audit.jsonl (§ 11.5)
   agent:                    # local:pr-queue-agent (_data/agents.yml): one capped session per pull request
     enabled: true           # runs only on the maintainer's confirm in the console (confirm: spend)
     model: claude-sonnet-5-5   # an exact id in ai_models.allowed (§ 13.3)
@@ -1139,6 +1158,11 @@ budget:
     scheduled_stop_pct: 80     # a CRON run stops here, leaving the rest for a human's manual run
     tier1_usd: 0.25            # per attempt, cheap model
     tier2_usd: 1.50            # per attempt, strong model
+    # The local tier spends no metered money: its rows record $0, cost_source
+    # `local`. Claude Code still prices an unknown model at list rates, so this
+    # is the --max-budget-usd a local attempt carries — a runaway-turn stop,
+    # not spend. It never enters the monthly ceiling.
+    tier1_local_usd: 5
 
   # JEV's LOCAL LOOP RUNNER (`tools/dash loop run`, docs/JEV.md "The loop
   # runner") — the same shape as `jev` above, for the same reason: a local run
@@ -1264,6 +1288,24 @@ jev:
       max_files: 15
       max_lines: 400
       max_turns: 24
+    # The local tier (constitution § 30.3, ONPREM-COMPUTE.md phase 6): tier 1's
+    # envelope on the node's pinned local model, through the same capped
+    # `claude -p` pointed at Ollama. It runs only as a SHADOW (below) until its
+    # eval set and 14 days of shadow rows say it may take tier 1's place.
+    tier1_local:
+      model: qwen3-8b-cc        # an id in ai_models.allowed.local, pinned in ai_models.local
+      provider: local
+      max_files: 3
+      max_lines: 40
+      max_turns: 16             # a local turn costs time, not money; 8 ran out on 2 of 8 eval cases
+
+  # Shadow tiers run beside the tier they shadow, on the same trial merge and
+  # the same validation, and are recorded in _data/jev_resolutions.yml with
+  # outcome shadow-pass / shadow-fail and cost_source `local` — never pushed,
+  # never counted as an attempt, never summed with API spend (§ 30.4). Local
+  # sessions only: a runner has no node to reach.
+  shadow_tiers:
+    tier1_local: tier1           # shadows tier1
 
   # Path classes the classifier uses when a repo carries no `.gitattributes`
   # (its attributes win when it does — tools/jev/conflicts.py reads them with
@@ -2123,6 +2165,35 @@ observability:
     engine: phoenix
     endpoint: http://127.0.0.1:6006
     doc: docs/HARNESS-OPS.md
+    # Evaluators: code and LLM judgments written back onto Phoenix's spans,
+    # sessions and experiments (.github/scripts/dash-gen/phoenix_evals.py,
+    # docs/OBSERVABILITY.md "Evaluators in Phoenix"). `tools/dash observe
+    # evaluate` runs the trace evaluators and the JEV outcome join over the
+    # window; `tools/evals.py run <role> --phoenix` records an eval run as an
+    # experiment. Everything here is local and $0: no GitHub write, no hosted model.
+    evaluators:
+      project: claude-code-otel          # the live spans the trace evaluators annotate
+      window_hours: 24                   # the default look-back of one evaluate run
+      max_spans: 5000                    # the read cap of one run
+      identifier: fleet-evaluators       # the annotation upsert key: a re-run replaces, never duplicates
+      # A hosted model's window, for context_pressure: every model in
+      # ai_models.allowed (Opus, Sonnet and Haiku 5.5) has a 1M-token context
+      # window. A local model's pin (ai_models.local.<model>.context) is its own.
+      context_window: 1000000
+      context_pressure: { high: 0.6, overflow: 0.9 }
+      # Compactions in one session that read as autocompact thrash: the local
+      # tier's real-PR failure on 2026-11-30 (docs/JEV.md "The local tier").
+      thrash_compactions: 3
+      # The merge-intent judge (tools/jev/judge.py): did a conflict resolution
+      # keep both sides' changes? A role of the pinned local model, so it is
+      # `shadow` — recorded as merge_intent.shadow, never a grade — until its
+      # eval set passes; the move to `active` is a gated PR (§ 13.4, § 30.3).
+      judge:
+        role: jev-merge-judge
+        model: qwen3-8b-cc
+        status: shadow
+        max_chars: 6000                  # per version and per diff, so all seven fit the pin's 32k context
+        timeout_s: 300
 
   # ---- Activity: the fleet activity replay store (HUB-072) ------------------ #
   # Not a fourth plane: an ordered ledger of EVENTS and pointers (trace_id,
@@ -2411,9 +2482,11 @@ containers:
 # Nodes — WHERE the fleet's workloads run (ADR 0003, docs/PLATFORM.md)
 #
 # The Mac is the EDGE: the editor, Claude Code, the browser, the working tree
-# and every service that bind-mounts it. forge is the WORKLOAD node: the
-# always-on planes and the batch work the Mac's 7.7 GiB Docker VM should not
-# carry. Placement is declared once, here. `tools/dash node plan` resolves and
+# and every service that bind-mounts it. x870e is the WORKLOAD node: the
+# planes and the batch work the Mac's 7.7 GiB Docker VM should not carry. It
+# is the X870E desktop, bashOS's machine, and it took forge's place here on
+# 2026-11-28 (docs/ONPREM-COMPUTE.md is the plan for it); forge is no longer a
+# node. Placement is declared once, here. `tools/dash node plan` resolves and
 # validates it against docker-compose.yml, `dash node gen` writes each node's
 # compose overlay, OpenTofu inputs and the Ansible inventory (.fleet/nodes/,
 # gitignored), and `dash infra plan` shows what OpenTofu would create on the
@@ -2430,16 +2503,26 @@ nodes:
       role: edge
       runtime: compose # compose today; `kubernetes` (a cluster context) is the scale-out target, phase 10
       docker: local # a fleetcore.host endpoint (DASH_DOCKER_HOST vocabulary)
-    forge:
+    # The ASUS ROG Crosshair X870E Dark Hero desktop: a Ryzen 9 9950X3D2 (16
+    # cores, 32 threads), 64 GB and a Radeon RX 9070 XT (AMD, so no CUDA). Its
+    # facts are bashOS's: one-os/machines/x870e-dark-hero.yaml and docs/OS.md
+    # there. It boots SteamOS from its 2 TB NVMe, which is kept, and bashOS
+    # installs onto the 2 TB SATA SSD beside it: the firmware's boot menu picks
+    # the system, so it is this node only while it runs bashOS.
+    # `disk_gb` is that SATA SSD whole (2,000,398,934,016 bytes), not free
+    # space; the NVMe and the 8 TB hard disk are not counted. The 8 TB disk is
+    # in the same box, so it is not an off-box `backup:`.
+    # Not known for this machine, so not declared: its LAN (`lan_cidr`) and a
+    # Wake-on-LAN broadcast (`wol_broadcast`). Both are optional; the Ansible
+    # inventory carries them only when they are set.
+    x870e:
       role: workload
       runtime: compose
       enabled: false # the deploy switch — false: everything placed here stays on the edge
-      ssh: forge # ~/.ssh/config alias; SSH is the only API (docs/FORGE-HOST.md)
-      docker: ssh://forge
-      checkout: ~/dev/bamr87 # a git clone of the hub on the node; compose runs FROM it
-      capacity: { cpus: 8, mem_gb: 32, disk_gb: 464 } # i7-3820, 1 TB SSD (bashOS docs/FORGE.md)
-      lan_cidr: 192.168.4.0/22
-      wol_broadcast: 192.168.7.255 # the /22's broadcast — magic packets to .4.255 go nowhere
+      ssh: x870e # ~/.ssh/config alias for the hostname bashOS seeds (x870e.local); SSH is the only API
+      docker: ssh://x870e
+      checkout: ~/dev/bamr87 # a git clone of the hub on the node (bashOS's BASHOS_HUB_DIR); compose runs FROM it
+      capacity: { cpus: 32, mem_gb: 64, disk_gb: 2000 } # threads, RAM, the SATA SSD bashOS installs onto
       backup: null # an OFF-box restic target; durable volumes may not move here until set
 
   # How the edge reaches services placed elsewhere: one SSH connection with a
@@ -2455,15 +2538,15 @@ nodes:
   # of the host it runs on). Services that bind-mount the working tree or the
   # user's own state (devenv, console, tui, mcp) are edge-bound and refused here.
   services:
-    elasticsearch: forge
-    logstash: forge
-    kibana: forge
-    grafana: forge
-    prometheus: forge
-    otel-collector: forge
-    phoenix: forge
-    qdrant: forge
-    mkdocs: forge
+    elasticsearch: x870e
+    logstash: x870e
+    kibana: x870e
+    grafana: x870e
+    prometheus: x870e
+    otel-collector: x870e
+    phoenix: x870e
+    qdrant: x870e
+    mkdocs: x870e
     filebeat: every
 
   # Volumes whose loss is not recoverable by rebuilding (a reindex, a re-export
@@ -4541,3 +4624,27 @@ ai_models:
       - claude-opus-5-5
       - claude-sonnet-5-5
       - claude-haiku-5-5
+    # Constitution § 30.3: a model served on an enrolled node runs a step, a JEV
+    # tier or a typed decision only when it is listed here AND pinned below by
+    # exact tag and digest, and only where its eval set passes. It is never the
+    # default model of a session, and it receives no secret.
+    local:
+      - qwen3-8b-cc
+
+  # The pins behind `allowed.local`. `digest` is the served manifest (Ollama
+  # /api/tags); `weights` is the GGUF blob, the part that decides behaviour and
+  # survives a rebuild on another node; a caller checks both before it runs
+  # (tools/jev/conflicts.py local_pin_problem). `modelfile` rebuilds the tag.
+  local:
+    qwen3-8b-cc:
+      tag: qwen3-8b-cc:latest
+      digest: sha256:832ec0a2bf635292efd0e049165dfbaaddd50e0e5b209c4e1c150239c8d0eeac
+      weights: sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f
+      base: qwen3:8b@sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41
+      modelfile: infra/ollama/qwen3-8b-cc.Modelfile
+      endpoint: http://127.0.0.1:11434   # the node's loopback Ollama (§ 30.1)
+      context: 32768
+      output: 8192
+      # Each role this model may take, by the eval set it must pass (§ 30.3):
+      # JEV's local tier, and the merge-intent judge of the Phoenix evaluators.
+      evals: [jev-tier1-local, jev-merge-judge]

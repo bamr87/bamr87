@@ -13,6 +13,7 @@ python3 -m tools.jev number next                        # the next free id in ev
 python3 -m tools.jev number plan                        # what the pending fragments would be assigned
 python3 -m tools.jev number apply                       # assign, compile, consume the fragments
 python3 -m tools.jev number lint --base origin/main     # reject a hand-picked next number
+python3 -m tools.jev number verify                      # the pending fragments compile into a valid index (drift check t)
 
 python3 -m tools.jev ratify plan                        # records a maintainer's merge decided that still say otherwise (GETs only)
 python3 -m tools.jev ratify plan --json --out plan.json # … as the JSON the ratify job applies and checks
@@ -135,13 +136,16 @@ Tiers are decided by `classify.py` from the trial merge alone — conflicted fil
 | Tier | Cost | What it handles | How |
 | --- | --- | --- | --- |
 | 0 | $0, no model | Every conflicted file is generated, a fragment, union-safe, a pure append to an `append_paths` list (`_data/roadmap.yml`), or an id collision | regenerate · main's copy (main-only, or compiled from fragments) · union · append (main's entries, then the branch's; refused when an entry was edited, the YAML breaks or both sides claim one id) — numbering stays on main |
-| 1 | ≤ $0.25/attempt, Haiku 4.5 | ≤ 3 files, ≤ 40 conflicted lines, nothing under `.github/workflows/`, no auth/secret, migration or lockfile | a capped headless `claude -p` |
+| 1 | ≤ $0.25/attempt, Haiku 5.5 | ≤ 3 files, ≤ 40 conflicted lines, nothing under `.github/workflows/`, no auth/secret, migration or lockfile | a capped headless `claude -p` |
+| 1 (shadow) | $0, the node's pinned local model | tier 1's envelope, run just before tier 1 (`jev.shadow_tiers`) | the same `claude -p` against Ollama in a credential-free environment, after a pin check; validated and recorded as `shadow-pass`/`shadow-fail`, `cost_source: local`, then reset — never pushed, never an attempt ([JEV.md](../../docs/JEV.md#the-local-tier)) |
 | 2 | ≤ $1.50/attempt, Sonnet | ≤ 15 files **or** ≤ 400 conflicted lines, or tier 1 failed | the same, with a stronger model |
 | 3 | $0 | Anything larger; binary or lockfile; a workflow/secret semantic conflict; a squash-only repo; two failed attempts; the monthly cap | label `jev:needs-human` + the triage report as a comment |
 
 In an active [expedite sprint](../../docs/EXPEDITE-SPRINTS.md#the-sprint-ceiling-and-circuit-breaker)'s repositories ([`sprints.py`](sprints.py), `_data/fleet.yml` `budget.sprints`) the ladder is the same with two additions: tiers 1 and 2 run only while the sprint's ceiling can absorb the tier's full cap on top of what the sprint has spent, and past it the conflict goes to `jev:needs-human` as at the monthly cap; and on a `--scheduled` run the sprint's switch (`vars.EXPEDITE_SPRINT_ENABLED` = `'false'`) leaves the sprint's pull requests alone, tier 0 included.
 
 Every tier resolves the same way: **merge the base into the head** with a merge commit, then validate by running whichever of the repository's own checks it carries (`check-drift.sh`, `schema_lint.py`, `governance_lint.py`, `docs_index.py --check`, `run-all-tests.sh`) plus a clean `git diff --check` and a sweep for leftover conflict markers. A failed validation is discarded — `git merge --abort` — and the next tier starts from the same clean trial merge. Nothing half-resolved is ever pushed.
+
+Validation proves a resolution is sound, not that it kept both sides: a resolution that silently drops one side's line passes it. [`judge.py`](judge.py) is the merge-intent judge that asks that question, on the node's pinned local model (§ 30.3, in shadow until `evals/jev-merge-judge` passes). Today it judges eval runs (`tools/evals.py run jev-tier1-local --judge`); its verdicts are recorded in Phoenix ([OBSERVABILITY.md](../../docs/OBSERVABILITY.md#evaluators-in-phoenix)). Every model attempt's ledger row also records its Claude `session`, which `tools/dash observe evaluate` joins to the attempt's trace in Phoenix.
 
 ## What JEV will not do
 
@@ -168,6 +172,7 @@ python3 tools/test_jev_adapter_fleet_pulse_doctor.py   # the doctor's adapter (P
 python3 tools/test_jev_adapter_repo_evolution_evolve.py   # the evolution agent's adapter (P3): the planner offline, the patch + report document, publish-flagged, the filer
 python3 tools/test_jev_conflicts.py   # eligibility, validation, the no-merge/no-admin guard
 python3 tools/test_jev_ledger.py      # the ledger and the monthly cap
+python3 tools/test_jev_judge.py       # the merge-intent judge: evidence, the certain-keep rule, the derived label, the pinned credential-free request
 python3 tools/test_jev_sprints.py     # the expedite sprint's ceiling: load refusals, WIP 1, the gate, the switch, spend from every ledger
 python3 tools/test_jev_generated.py   # the main-only guard and the tier-0 main-only resolution
 python3 tools/test_jev_spec.py        # step specs: byte identity, parity, the #89 lint, loader refusals
