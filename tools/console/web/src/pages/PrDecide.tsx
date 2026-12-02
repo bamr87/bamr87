@@ -9,7 +9,7 @@ import { Badge, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import type { PrGroup, PrGroupPart, PrHygiene } from '../api/types';
 import { Empty } from '../components/ui';
 import { OfferButton, QuestionCard, RowLine, ViewLink, WhoBadge, type PrCtx } from './PrParts';
-import { groupOffer, hygieneOffer, offerFor, openQuestions, rowsOf } from './prQueueView';
+import { groupOffer, hygieneOffer, offerFor, openQuestions, owedByAuthor, readyCandidates, rowsOf } from './prQueueView';
 import classes from './PrQueue.module.css';
 
 const SHOWN = 6;
@@ -25,6 +25,24 @@ function Rows({ keys, ctx }: { keys: string[]; ctx: PrCtx }) {
       {rows.length > SHOWN ? (
         <ViewLink onClick={() => setAll((v) => !v)}>{all ? 'Show fewer' : `Show all ${rows.length}`}</ViewLink>
       ) : null}
+    </Stack>
+  );
+}
+
+/** The author's group: each pull request with what its author still owes, so a green draft held only by an
+ * unticked task is seen from here and not only in its drawer. */
+function AuthorRows({ keys, ctx }: { keys: string[]; ctx: PrCtx }) {
+  return (
+    <Stack gap={6}>
+      {rowsOf(keys, ctx.rows).map((r) => {
+        const owed = owedByAuthor(r);
+        return (
+          <Stack key={r.key} gap={0} data-owed={r.key}>
+            <RowLine r={r} ctx={ctx} />
+            {owed.length ? <Text size="xs" c="dimmed" pl="sm" lineClamp={2}>{`owes: ${owed.join(' · ')}`}</Text> : null}
+          </Stack>
+        );
+      })}
     </Stack>
   );
 }
@@ -47,7 +65,10 @@ function Part({ g, part, ctx }: { g: PrGroup; part: PrGroupPart; ctx: PrCtx }) {
 }
 
 function GroupCard({ g, ctx, onTable }: { g: PrGroup; ctx: PrCtx; onTable: (group: string) => void }) {
-  const offer = g.id === 'fix-checks' ? null : groupOffer(g, ctx.doc, ctx.rows);
+  // The author's group has no action of its own; its green drafts can be planned ready, which the maintainer confirms.
+  const offer = g.id === 'fix-checks' ? null
+    : g.id === 'author' ? offerFor('ready', readyCandidates(rowsOf(g.keys, ctx.rows)).map((r) => r.key), ctx.doc, ctx.rows)
+      : groupOffer(g, ctx.doc, ctx.rows);
   const questions = g.id === 'questions' ? openQuestions(rowsOf(g.keys, ctx.rows)) : [];
   return (
     <Paper withBorder p="md" data-group={g.id}>
@@ -69,6 +90,8 @@ function GroupCard({ g, ctx, onTable }: { g: PrGroup; ctx: PrCtx; onTable: (grou
           <Stack gap="xs">{questions.map(({ row, decision }) => <QuestionCard key={`${row.key}:${decision.id}`} row={row} d={decision} ctx={ctx} />)}</Stack>
         ) : g.parts.length ? (
           <Stack gap="md" className={classes.parts}>{g.parts.map((p) => <Part key={p.id} g={g} part={p} ctx={ctx} />)}</Stack>
+        ) : g.id === 'author' ? (
+          <AuthorRows keys={g.keys} ctx={ctx} />
         ) : (
           <Rows keys={g.keys} ctx={ctx} />
         )}

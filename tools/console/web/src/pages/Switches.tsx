@@ -12,14 +12,14 @@ import { IconRefresh } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { hasConsole } from '../api/backend';
 import { post } from '../api/client';
-import { useSwitches } from '../api/hooks';
+import { useStateDoc, useSwitches } from '../api/hooks';
 import type { SwitchPlan, SwitchRepo, SwitchRow, SwitchesDoc } from '../api/switchTypes';
 import { Banner, Empty, External, Load, LocalOnly, Mono, PageHeader, Section, Status, type Tone } from '../components/ui';
 import { useRunner } from '../jobs/JobRunner';
 import { gh } from '../lib/links';
 import u from '../styles/utils.module.css';
 import {
-  REASON_MAX, applyBlocked, flipTitle, isOn, itemChange, loopFlip, reasonOk, repoBlocked, repoFlip, rowBlocked, semanticsLabel, shown,
+  MAP_FILE, REASON_MAX, applyBlocked, recentFlips, flipTitle, isOn, itemChange, loopFlip, reasonOk, repoBlocked, repoFlip, rowBlocked, semanticsLabel, shown,
   type FlipRequest,
 } from './switchPlan';
 
@@ -170,6 +170,38 @@ function FlipModal({ req, onClose }: { req: FlipRequest; onClose: () => void }) 
   );
 }
 
+/**
+ * The map is the source of truth only once it is committed: an apply edits _data/fleet.yml in the
+ * console's working tree and never commits. While that file has uncommitted changes, "no drift"
+ * holds for this checkout alone, so the page says so and names the flips of the last three days, which
+ * may be the ones recorded only here. (2026-12-02: two flips with the reason "test" had sat a day
+ * uncommitted while the page read "no drift".)
+ */
+function Uncommitted({ doc }: { doc: SwitchesDoc }) {
+  const state = useStateDoc();
+  const git = state.data?.git;
+  if (!git?.dirty?.includes(MAP_FILE)) return null;
+  const today = (doc.generated_at || new Date().toISOString()).slice(0, 10);
+  const flips = recentFlips(doc, today, 3);
+  return (
+    <Banner tone="warn" title={`${MAP_FILE} has uncommitted changes in this checkout`}>
+      <Stack gap={6} data-testid="switches-uncommitted">
+        <Text size="sm">
+          The map on {git.branch ? <Mono>{git.branch}</Mono> : 'this checkout'} differs from its last commit, so a flip applied since then is recorded only in this working tree: &ldquo;no drift&rdquo; holds here, and a reset or another checkout would bring the drift back. Commit the change in a pull request, or flip the loop back.
+        </Text>
+        {flips.length ? (
+          <Stack gap={2}>
+            <Text size="xs" c="dimmed">Set in the last 3 days, newest first:</Text>
+            {flips.map((r) => (
+              <Text key={r.key} size="xs"><Mono>{r.key}</Mono> set {r.map.state} · {r.map.set_at}{r.map.set_by ? ` · ${r.map.set_by}` : ''}{r.map.reason ? `: “${r.map.reason.length > 90 ? `${r.map.reason.slice(0, 90)}…` : r.map.reason}”` : ''}</Text>
+            ))}
+          </Stack>
+        ) : null}
+      </Stack>
+    </Banner>
+  );
+}
+
 function Board({ doc, onReread, rereading }: { doc: SwitchesDoc; onReread: () => void; rereading: boolean }) {
   const [req, setReq] = useState<FlipRequest | null>(null);
   const levels = [['global', doc.global?.state], ...Object.entries(doc.groups).map(([k, g]) => [k, g?.state])] as [string, string | undefined][];
@@ -189,6 +221,7 @@ function Board({ doc, onReread, rereading }: { doc: SwitchesDoc; onReread: () =>
       {!doc.writes.enabled ? (
         <Banner tone="warn" title="GitHub writes are off in this console">{doc.writes.why}. The page reads and previews; every Apply that sets a variable is refused.</Banner>
       ) : null}
+      <Uncommitted doc={doc} />
       <Group gap={4} wrap="wrap">
         <Text size="xs" c="dimmed">Levels:</Text>
         {levels.map(([k, s]) => <Badge key={k} size="xs" variant="light" color={s === 'off' ? 'red' : 'teal'} tt="none">{k} {s ?? 'on'}</Badge>)}
