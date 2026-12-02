@@ -2,15 +2,15 @@
   "schema": "deep-dive/v1",
   "owner": "bamr87",
   "label": "deep-dive",
-  "refreshed_at": "2026-12-01T12:35:17Z",
+  "refreshed_at": "2026-12-02T12:35:12Z",
   "summary": {
-    "as_of": "2026-12-01",
+    "as_of": "2026-12-02",
     "cycle": 1,
     "cycle_start": "2026-10-30",
     "cycle_end": "2026-12-10",
     "cycle_days": 42,
     "total": 38,
-    "day": 33,
+    "day": 34,
     "processed": 22,
     "counts": {
       "pending": 16,
@@ -20,14 +20,6 @@
     },
     "progress": 0.5789,
     "today": {
-      "date": "2026-12-01",
-      "cycle": 1,
-      "day": 33,
-      "cycle_days": 42,
-      "kind": "scheduled",
-      "repo": "sec-lab"
-    },
-    "next": {
       "date": "2026-12-02",
       "cycle": 1,
       "day": 34,
@@ -35,11 +27,19 @@
       "kind": "scheduled",
       "repo": "edgar-pipeline"
     },
+    "next": {
+      "date": "2026-12-03",
+      "cycle": 1,
+      "day": 35,
+      "cycle_days": 42,
+      "kind": "scheduled",
+      "repo": "zer0-kernel"
+    },
     "last": "sec-lab",
     "last_date": "2026-12-01",
     "avg_score": 58.1,
-    "open_issues": 95,
-    "open_prs": 9
+    "open_issues": 108,
+    "open_prs": 11
   },
   "repos": [
     {
@@ -856,8 +856,8 @@
         "https://github.com/bamr87/sec-lab/pull/28",
         "https://github.com/bamr87/sec-lab/pull/29"
       ],
-      "open_issues": 0,
-      "open_prs": 0,
+      "open_issues": 13,
+      "open_prs": 2,
       "findings": "Foundation-stage Python lab (63-line stdlib app, 6 tests pass locally; CI on main green). Already open: #11/PR14 argparse CLI for SECL-002 (green, awaiting merge), #12 page_feedback form, #13 version single-source. New: security settings (needs Amr): PVR off though SECURITY.md points to it, main unprotected/no rulesets, no code scanning for an intentionally vulnerable repo (#15); handler 404s on query strings, 501 on HEAD/POST, Python version banner (#16); check_bind string-matching trusts 'localhost' by name (#17); no ruff/coverage gate, format drift (#18); release-please promised but absent (#19); README/SECURITY scope/threat model gaps (#20); build-vs-adopt ADR before FR3 (#21); governance drift 0002 proposed/SECL-008 planned (#22, PR28). Features #23 registry+hashed flags FR7, #24 vuln/fixed+exploit tests FR8, #25 container FR9, #26 Semgrep hardening pack FR10, #27 accessible UI FR11 (PR29).",
       "score": 60.0,
       "next_focus": "Land PR14 then #16/#17 (rebase on #14) and #18 lint gate; Amr decides #15 settings incl. CodeQL scoping; accept ADR #21 before FR3 challenges; then #19 release-please with #13; re-check that challenge code stays under src/seclab/challenges/ and exploit tests run without secrets."
