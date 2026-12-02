@@ -19,7 +19,7 @@
 3. ADR 0003 keeps Postgres and Redis on the Mac until phase 9. The Mac's Postgres held five empty databases of about 7.5 MB each, the same five x870e holds, so nothing argues for keeping them on the Mac except the backup prerequisite, which still stands.
 4. The hand-built link forwards the podman API socket. That socket is the `deck` account's whole container engine: whoever can write to it can start a container that mounts `deck`'s home. The forwarding-only key PLATFORM.md designs cannot narrow it, because `permitopen` limits TCP forwards only; a key allowed to forward at all may open any Unix socket its user can.
 5. Telemetry now crosses the link raw: Claude Code exports to `127.0.0.1:4318`, which is x870e's collector. When x870e sleeps, reboots or is off the LAN, the exporter retries briefly and drops. PLATFORM.md promised buffering in phase 4.
-6. The Mac's monitoring history is stranded in stopped volumes: `es-data` 1.29 GB, `phoenix-data` 593 MB (one SQLite file), `qdrant-data` 458 MB, `logstash-data` 67 MB (a persisted queue, up to 1 GB, that may hold events never indexed), `prometheus-data` 55 MB (14 blocks and a WAL), `grafana-data` 51 MB. Of it, `fleet.actions` is GitHub-sourced and x870e already holds 1.05 M of those documents from its own lake. `fleet.claude`, the `claude_code_*` series and Phoenix's traces exist only on the Mac.
+6. The Mac's monitoring history is stranded in stopped volumes: `es-data` 1.29 GB, `phoenix-data` 593 MB (one SQLite file), `qdrant-data` 458 MB, `logstash-data` 67 MB (a persisted queue, up to 1 GB, that may hold events never indexed), `prometheus-data` 55 MB (14 blocks and a WAL), `grafana-data` 51 MB. None of it is on x870e. Even `fleet.actions`, which x870e also ships from its own lake, does not overlap: the Mac's 6.6 M documents run from 2026-09-20 to 10-30 and x870e's 1.05 M from 11-23 to 11-29.
 
 **Forces.** The Mac stays light: that is why this exists. Placement has one source, `_data/fleet.yml` `nodes:`, never a hand-kept port list. The link grants the least it can. Nothing is lost while x870e is off. Every change to a machine is a deploy step (§ 10.5), and nothing new listens on the LAN.
 
@@ -47,12 +47,12 @@
 
 | Store | Method on x870e, against the archived copy | What moves |
 | --- | --- | --- |
-| Elasticsearch | A temporary ES 9.5.3 on the archived data; scroll, then bulk `create` with the original `_id` into the live data streams, each document labelled `labels.origin_node: mac` | `fleet.claude` and `fleet.container`; `fleet.actions` is skipped because x870e already has it |
-| Logstash queue | A temporary Logstash on the archived data dir drains the persisted queue through the live pipeline | any events the Mac never indexed |
-| Prometheus | A temporary Prometheus on the archived TSDB; the admin snapshot API, head included, writes blocks; the blocks are copied into the live TSDB, which merges overlapping blocks, and Prometheus restarts | every `claude_code_*` series from the oldest block |
-| Phoenix | Not merged: there is no import of one Phoenix database into another, and replaying 566 MB of spans through the client re-runs every transform and depends on the version. The archived `phoenix.db` is served on demand as `phoenix-archive` on its own loopback port | browsable, not merged |
+| Elasticsearch | A temporary ES 9.5.3 on the archived data, with ILM held; scroll, then bulk `create` with the original `_id` and no ingest pipeline into the live data streams, each document labelled `labels.origin_node: mac` | `fleet.claude`, `fleet.app`, `fleet.container` and `fleet.actions` (its time range does not overlap x870e's); the live streams' ILM then ages them out with their write index |
+| Logstash queue | A temporary Logstash on the archived data dir, on x870e's `fleet` network, runs the `enrich` pipeline alone, adds the same label and drains the persisted queue into the live Elasticsearch | any events the Mac never indexed |
+| Prometheus | `promtool tsdb dump-openmetrics` of the archived TSDB, head included; every series gains `origin_node="mac"`, because the Mac's `up`, `scrape_*` and `job` labels are the same as x870e's and copied blocks would merge them into one series; staleness markers are dropped, because the dump prints them as NaN and an imported NaN is an ordinary value that turns `increase()` and `sum()` into NaN; `promtool tsdb create-blocks-from openmetrics` rebuilds the blocks one UTC day per input file (it loads its whole input and re-parses it once per block window), and they are moved into the live TSDB, where Prometheus loads them on its next reload | every series, `claude_code_*` included, from the oldest block |
+| Phoenix | Not merged: there is no import of one Phoenix database into another, and replaying 566 MB of spans through the client re-runs every transform and depends on the version. A copy of the archived `phoenix.db` is served on demand as `phoenix-archive` on x870e's loopback (`127.0.0.1:16006`; a newer image migrates the copy, never the archive) | browsable, not merged |
 | Qdrant | A temporary Qdrant on the archived data; each collection x870e lacks is snapshotted and recovered into the live Qdrant; a collection both have keeps x870e's, since it is a rebuildable index | the collections x870e lacks |
-| Grafana | Dashboards come from the repo's provisioning; any that are not provisioned are exported from the archived `grafana.db` and imported by API | hand-made dashboards, if any |
+| Grafana and Kibana | Dashboards, searches and data views come from the repo's provisioning; any that are not provisioned are exported from the archive and imported by API | hand-made objects, if any |
 
 ### The shape
 
@@ -98,12 +98,12 @@
 
 Each phase is its own pull request, or deploy step, after this ADR is accepted.
 
-- **P0 — done by hand on 2026-12-01.** The Mac's containers were stopped, the link and the console run as hand-written LaunchAgents (`~/.dash-run/bin/`), and the console's state was copied out. P1 replaces them.
+- **P0 — done by hand on 2026-12-01.** The Mac's containers were stopped, the link and the console run as hand-written LaunchAgents (`~/.dash-run/bin/`), and the console's state was copied out. P1 replaces them. The same day, at the maintainer's word, two later phases were done by hand as well: P2's backfill and P5's move of local models.
 - **P1 — the link and the edge, as code.** `runtime: native`, `services.default`, `dash node link`, `dash node run`, `dash up` on a native edge, and `dash node status` with checkout drift, together with the two deploy steps: installing the link key's line on x870e and starting the engine proxy there. The hand-written agents are removed.
-- **P2 — the backfill.** `dash node migrate export|import|verify`, run once for the monitoring volumes; the maintainer's yes, after an off-box copy exists, then deletes those volumes on the Mac.
+- **P2 — the backfill.** `dash node migrate export|import|verify`, run once for the monitoring volumes; the maintainer's yes, after an off-box copy exists, then deletes those volumes on the Mac. Run by hand on 2026-12-01, so the command is written from that run: the archive is `x870e:/var/mnt/llm/archive/mac-2026-12-01/` (1.9 GB, with a README giving each result and its undo); every count matched (Elasticsearch 7,314,859 documents plus 17 drained from the queue, Prometheus 21,392,632 samples, Qdrant 17,341 points); Phoenix is served on demand; the Mac's volumes are kept.
 - **P3 — the edge agent.** The native collector and its LaunchAgent, x870e's routes for `fleet.app` and host metrics, and the footprint measured against the budget.
 - **P4 — backups and the restore drill.** After them, the Mac's durable volumes are retired.
-- **P5 — dev stacks and local models on x870e.** `dash dev --node`, per-stack forwards, `OLLAMA_URL` to x870e, and the Mac's Ollama stopped.
+- **P5 — dev stacks and local models on x870e.** `dash dev --node`, per-stack forwards, `OLLAMA_URL` to x870e, and the Mac's Ollama stopped. The local-model half was done by hand on 2026-12-01: the Mac's Homebrew Ollama is stopped and no longer starts at login, the link forwards 11434 to x870e's Ollama, and the one model the Mac held (`nomic-embed-text`) is on x870e with the same digest.
 
 ## Supersedes / Superseded by
 
