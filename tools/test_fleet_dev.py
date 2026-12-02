@@ -41,6 +41,8 @@ import fleet_smoke as fs  # noqa: E402
 with open(os.path.join(ROOT, "_data", "ports.yml"), encoding="utf-8") as fh:
     PORTS = yaml.safe_load(fh)
 PROJECTS = PORTS["projects"]
+with open(os.path.join(ROOT, "_data", "fleet.yml"), encoding="utf-8") as fh:
+    GROUPS = ((yaml.safe_load(fh) or {}).get("containers") or {}).get("groups") or {}
 
 
 def compose_projects():
@@ -141,6 +143,53 @@ class Launcher(unittest.TestCase):
         proc, calls = self.run_dev("config", "zer0-cms", "--profile")
         self.assertNotEqual(proc.returncode, 0)
         self.assertFalse(calls, "compose ran although --profile had no name")
+
+    # --group: a collection from _data/fleet.yml containers.groups (the Mac edge
+    # launches repos one at a time or as a group, ADR 0023).
+    def test_a_group_runs_each_of_its_projects_once(self):
+        web = GROUPS.get("web") or []
+        if "zer0-cms" not in web or not os.path.isfile(os.path.join(ROOT, PROJECTS["gitorio"]["compose"])):
+            self.skipTest("the web group or projects/gitorio is not here")
+        for form in (("--group", "web"), ("--group=web",), ("gitorio", "--group", "web")):
+            with self.subTest(form=form):
+                if os.path.exists(self.log):
+                    os.remove(self.log)
+                proc, calls = self.run_dev("ps", *form)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                started = [argv[argv.index("-p") + 1] for argv in calls]
+                self.assertEqual(sorted(started), sorted(web), calls)
+                self.assertEqual(len(started), len(set(started)), "a project named twice ran twice")
+
+    def test_an_unknown_or_unnamed_group_is_refused_before_compose(self):
+        for form, why in ((("--group", "no-such-group"), "no such group"),
+                          (("--group",), "--group needs a name")):
+            with self.subTest(form=form):
+                proc, calls = self.run_dev("up", *form)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn(why, proc.stderr)
+                self.assertFalse(calls, "compose ran for a group that does not resolve")
+
+    def test_a_group_only_goes_with_up_down_and_ps(self):
+        proc, calls = self.run_dev("logs", "--group", next(iter(GROUPS), "web"))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertFalse(calls)
+
+    def test_groups_lists_every_collection(self):
+        proc, _ = self.run_dev("groups")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        listed = {line.split()[0] for line in proc.stdout.splitlines() if line[:1].isalnum()}
+        self.assertTrue(set(GROUPS) <= listed, (GROUPS, proc.stdout))
+
+
+class Groups(unittest.TestCase):
+    """containers.groups names projects `dash dev up --group` can start."""
+
+    def test_every_group_member_is_a_compose_hosted_project(self):
+        compose = {n for n, s in PROJECTS.items() if (s or {}).get("host") == "compose"}
+        for group, members in GROUPS.items():
+            for member in members or []:
+                self.assertIn(member, compose, f"containers.groups.{group}: {member} has no compose stack "
+                                               "in _data/ports.yml, so `dash dev up --group` cannot start it")
 
 
 def fact(name, state="running", health=None):

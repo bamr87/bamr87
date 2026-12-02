@@ -9,11 +9,13 @@
 # Version:       1.0.0
 # Usage:
 #   tools/fleet-dev.sh up [project...|--all]     start (default: hub)
+#   tools/fleet-dev.sh up --group G [project...] a collection from _data/fleet.yml containers.groups
 #   tools/fleet-dev.sh up <project> --debug      ...with the repo's debugpy layer
 #   tools/fleet-dev.sh up <project> --profile P  ...plus a compose profile (zer0-cms: imagegen)
-#   tools/fleet-dev.sh down [project...|--all]   stop
+#   tools/fleet-dev.sh down [project...|--group G|--all]   stop
 #   tools/fleet-dev.sh build <project> [svc...]  build images
-#   tools/fleet-dev.sh ps [project...]           what is running, with URLs
+#   tools/fleet-dev.sh ps [project...|--group G] what is running, with URLs
+#   tools/fleet-dev.sh groups                    the collections and their projects
 #   tools/fleet-dev.sh logs <project> [svc]      follow logs (--once: the last 200 lines, then exit)
 #   tools/fleet-dev.sh exec <project> <svc> ...  run a command in a service
 #   tools/fleet-dev.sh config <project>          resolved compose for one project
@@ -103,6 +105,20 @@ elif what == "profiles":
     # The compose profiles `up` activates for this project (see compose_args).
     for prof in (projects.get(sys.argv[2]) or {}).get("profiles") or []:
         print(prof)
+elif what in ("group", "groups"):
+    # Collections are _data/fleet.yml `containers.groups`, the same list
+    # `tools/dash up --group` reads, so a group is defined once for both.
+    fleet = yaml.safe_load(open(os.path.join(root, "_data/fleet.yml"))) or {}
+    groups = (fleet.get("containers") or {}).get("groups") or {}
+    if what == "groups":
+        for name, members in groups.items():
+            print(f"{name}\t{' '.join(members or [])}")
+    elif sys.argv[2] in groups:
+        for member in groups[sys.argv[2]] or []:
+            print(member)
+    else:
+        print(f"fleet-dev: no such group '{sys.argv[2]}' (have: {', '.join(sorted(groups)) or 'none'})", file=sys.stderr)
+        sys.exit(1)
 elif what == "list":
     for name, spec in projects.items():
         spec = spec or {}
@@ -360,7 +376,25 @@ cmd_list() {
   c_dim "  ! = submodule not checked out    host=devenv → docker compose exec devenv"
 }
 
-usage() { sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+# The collections `--group` takes. A member that is not a checked-out,
+# compose-hosted project is marked, because `up --group` would fail on it.
+cmd_groups() {
+  local compose; compose="$(reg_query compose-projects)"
+  printf '%-12s %s\n' GROUP PROJECTS
+  while IFS=$'\t' read -r name members; do
+    local shown=() m path
+    for m in $members; do
+      path="$(reg_query compose-path "$m")"
+      if ! grep -qx "$m" <<<"$compose"; then shown+=("$m(not compose-hosted)")
+      elif [[ ! -f "$ROOT/$path" ]]; then shown+=("$m!")
+      else shown+=("$m"); fi
+    done
+    printf '%-12s %s\n' "$name" "${shown[*]-}"
+  done < <(reg_query groups)
+  c_dim "  ! = submodule not checked out    groups live in _data/fleet.yml containers.groups"
+}
+
+usage() { sed -n '2,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 main() {
   local cmd="${1:-help}"; shift || true
@@ -368,18 +402,37 @@ main() {
   EXTRA=()
   PROFILES=()
   DEBUG=0
-  local args=()
-  local seen=0 want_profile=0
+  local args=() groups=()
+  local seen=0 want_profile=0 want_group=0
   for a in "$@"; do
     if [[ $seen -eq 1 ]]; then EXTRA+=("$a")
     elif [[ $want_profile -eq 1 ]]; then PROFILES+=("$a"); want_profile=0
+    elif [[ $want_group -eq 1 ]]; then groups+=("$a"); want_group=0
     elif [[ "$a" == "--" ]]; then seen=1
     elif [[ "$a" == "--debug" ]]; then DEBUG=1
     elif [[ "$a" == "--profile" ]]; then want_profile=1
     elif [[ "$a" == --profile=* ]]; then PROFILES+=("${a#--profile=}")
+    elif [[ "$a" == "--group" ]]; then want_group=1
+    elif [[ "$a" == --group=* ]]; then groups+=("${a#--group=}")
     else args+=("$a"); fi
   done
   [[ $want_profile -eq 0 ]] || die "--profile needs a name"
+  [[ $want_group -eq 0 ]] || die "--group needs a name (try: tools/dash dev groups)"
+
+  # A collection is its projects, named on the command line in its place.
+  # Resolved here, in the main shell: `targets` runs in a subshell, where an
+  # unknown group could not stop the command, and an empty list means the hub.
+  if [[ ${#groups[@]} -gt 0 ]]; then
+    case "$cmd" in up|down|ps) ;; *) die "--group works with up, down and ps (not $cmd)" ;; esac
+    local g m members
+    for g in "${groups[@]}"; do
+      members="$(reg_query group "$g")" || exit 1   # reg_query named the groups there are
+      [[ -n "$members" ]] || die "group '$g' has no projects"
+      while IFS= read -r m; do
+        [[ " ${args[*]-} " == *" $m "* ]] || args+=("$m")
+      done <<<"$members"
+    done
+  fi
   set -- ${args[@]+"${args[@]}"}
 
   case "$cmd" in
@@ -394,6 +447,7 @@ main() {
     smoke)  cmd_smoke "$@" ;;
     db-upgrade) cmd_db_upgrade "$@" ;;
     list)   cmd_list ;;
+    groups) cmd_groups ;;
     help|-h|--help) usage ;;
     *) die "unknown command '$cmd' (try: help)" ;;
   esac

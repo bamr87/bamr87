@@ -142,9 +142,36 @@ def _command(host: str) -> list[str]:
     return [*base, "ps", "-a", "--format", "{{json .}}"]
 
 
+# What `docker desktop status` says while Resource Saver has shut the VM down
+# (`stopped`) or the engine is paused by hand. Either way nothing is running.
+ASLEEP = ("stopped", "paused")
+
+
+def desktop_asleep(host: str, timeout: int = 8) -> str | None:
+    """Docker Desktop's state when its engine is asleep, else None. On the Mac
+    edge (ADR 0023) Docker runs only while a dev stack does, and Resource Saver
+    shuts the VM down once the last container stops; any `docker ps` or `docker
+    info` starts it again (2 GB), so a console page left open would keep it up
+    all day. `docker desktop status` asks the app, not the engine, so it never
+    wakes it. Only the local endpoint can be Docker Desktop; anything else, or
+    a `docker` without the desktop plugin (Linux, devenv), answers None."""
+    if host != LOCAL:
+        return None
+    try:
+        r = subprocess.run(["docker", "desktop", "status", "--format", "json"], capture_output=True,
+                           text=True, timeout=timeout, stdin=subprocess.DEVNULL, start_new_session=True)
+        state = str(json.loads(r.stdout).get("Status") or "").lower() if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError, AttributeError):
+        return None
+    return state if state in ASLEEP else None
+
+
 def list_containers(host: str, timeout: int = 8) -> tuple[list[Container], str | None]:
-    """Return (containers, error). error is set when docker is unreachable."""
+    """Return (containers, error). error is set when docker is unreachable.
+    An asleep Docker Desktop has nothing running and is not woken to say so."""
     if not host:
+        return [], None
+    if desktop_asleep(host, timeout):
         return [], None
     try:
         # start_new_session: no controlling terminal, so an ssh:// host that
@@ -188,8 +215,9 @@ def engine_info(host: str, timeout: int = 8) -> tuple[dict | None, str | None]:
     """(capacity, error) of one Docker engine from `docker info`: its CPUs,
     memory and running containers. On the Mac this is the Docker VM, the edge's
     real ceiling (docs/PLATFORM.md); the Nodes page and `dash node status` show
-    it. Read-only, fixed argv, time-limited, like list_containers."""
-    if not host:
+    it. Read-only, fixed argv, time-limited, like list_containers. An asleep
+    Docker Desktop has no VM to measure and is not woken for it."""
+    if not host or desktop_asleep(host, timeout):
         return None, None
     base = ["docker"] if host == LOCAL else ["docker", "-H", host]
     try:

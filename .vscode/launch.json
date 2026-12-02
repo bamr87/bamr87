@@ -91,6 +91,14 @@
       "presentation": { "group": "0-fleet", "order": 5 }
     },
     {
+      "name": "🌍 Fleet: dev up a group (pick a collection)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash dev up --group ${input:fleetGroup}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 5 }
+    },
+    {
       "name": "📋 Fleet: ps (fleet-wide, who is on the network)",
       "type": "node-terminal",
       "request": "launch",
@@ -1837,6 +1845,14 @@
       "description": "Projects to dev up, space-separated",
       "type": "promptString",
       "default": "it-journey zer0-cms"
+    },
+    {
+      // The collections in _data/fleet.yml containers.groups (`tools/dash dev groups`).
+      "id": "fleetGroup",
+      "description": "Collection to dev up (tools/dash dev groups)",
+      "type": "pickString",
+      "options": ["jekyll", "web", "ai", "django"],
+      "default": "web"
     },
     {
       "id": "downScope",
