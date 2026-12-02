@@ -195,6 +195,8 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-143](features/features.yml) | Local model tier: Kilo Code routes work to the node's pinned model under an Opus orchestrator, and JEV shadows tier 1 on it | partial | [`kilo.jsonc`](kilo.jsonc) · [`docs/KILO.md`](docs/KILO.md) | FR131 |
 | [HUB-144](features/features.yml) | PR queue as decisions: groups, one pull request in full, questions answered in the console, and the same tools for agents | partial | [`tools/console/web/src/pages/PrQueue.tsx`](tools/console/web/src/pages/PrQueue.tsx) · [`docs/PR-QUEUE.md`](docs/PR-QUEUE.md) | FR134, FR135, FR156, FR157, FR158, NFR34 |
 | [HUB-145](features/features.yml) | Evaluators in Phoenix: span, session and JEV-outcome annotations, eval runs as experiments, and a local-model merge-intent judge | partial | [`.github/scripts/dash-gen/phoenix_evals.py`](.github/scripts/dash-gen/phoenix_evals.py) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR131 |
+| [HUB-146](features/features.yml) | The console says what its signals, health verdict, switch map and green drafts are really waiting on, and names every page and control plainly | shipped | route `/overview` · [`tools/console/web/README.md`](tools/console/web/README.md) | FR139 |
+| [HUB-147](features/features.yml) | The UX harness: every page judged against the fleet's UX contract, its history, its own evals, and a live session an agent and a person share | shipped | [`tools/console/ux/README.md`](tools/console/ux/README.md) · [`docs/UX-HARNESS.md`](docs/UX-HARNESS.md) | FR139 |
 
 **Requirement → feature trace**
 
@@ -369,7 +371,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR136 | HUB-118 |
 | FR137 | HUB-121, HUB-132 |
 | FR138 | HUB-122 |
-| FR139 | HUB-125, HUB-128 |
+| FR139 | HUB-125, HUB-128, HUB-146, HUB-147 |
 | FR140 | HUB-126 |
 | FR141 | HUB-127 |
 | FR142 | HUB-129 |

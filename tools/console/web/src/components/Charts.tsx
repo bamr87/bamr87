@@ -48,7 +48,9 @@ export function ColumnChart({
     <div>
       <Group justify="space-between" mb={6} gap="xs" wrap="wrap">
         <div>{title}</div>
-        <SegmentedControl size="xs" value={view} onChange={(v) => setView(v as 'chart' | 'table')} data={[{ label: 'Chart', value: 'chart' }, { label: 'Table', value: 'table' }]} />
+        {/* Two of these on one page read as one control unless each names what it switches (the UX audit's same-choice-label). */}
+        <SegmentedControl size="xs" value={view} onChange={(v) => setView(v as 'chart' | 'table')} data={[{ label: 'Chart', value: 'chart' }, { label: 'Table', value: 'table' }]}
+          aria-label={`Show ${series.map((s) => s.label).join(' and ')} by ${label} as a chart or a table`} />
       </Group>
       {view === 'table' ? (
         <Table verticalSpacing={3}>

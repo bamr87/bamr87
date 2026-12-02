@@ -1,0 +1,161 @@
+{
+  "schema": "ux-audit-evals/v1",
+  "about": "Labelled pages for the UX audit's own evaluation (../evals.mjs): each case is the facts collect.mjs read off a real console page on 2026-12-02, or a minimal stand-in for one, with the checks that must fire (`expect`) and those that must not (`forbid`). Before/after pairs are the fixes made that day; the forbid-only cases are the false positives the first version reported. Precision and recall per check are scored over the whole set.",
+  "cases": [
+    {
+      "id": "config-key-in-heading",
+      "note": "the Config page before the fix: its heading opened with the fleet.yml key",
+      "item": { "label": "Config", "section": "Settings" },
+      "facts": { "route": "/config", "h1": ["harnesses: Harnesses — the fleet deployment contract"], "crumbs": ["Config", "harnesses:"] },
+      "expect": ["code-in-heading"],
+      "forbid": ["title-mismatch"]
+    },
+    {
+      "id": "config-fixed",
+      "note": "after: the heading names the block in words, the breadcrumb names the nav page",
+      "item": { "label": "Config", "section": "Settings" },
+      "facts": { "route": "/config", "h1": ["Harnesses — the fleet deployment contract"], "crumbs": ["Config", "Harnesses"] },
+      "expect": [],
+      "forbid": ["code-in-heading", "title-mismatch", "no-h1"]
+    },
+    {
+      "id": "nav-name-differs",
+      "note": "a page whose heading answers to another name than its nav item, with no breadcrumb to tie them",
+      "item": { "label": "Inventory", "section": "Harnesses" },
+      "facts": { "route": "/harnesses", "h1": ["Fleet AI workflows"] },
+      "expect": ["title-mismatch"],
+      "forbid": []
+    },
+    {
+      "id": "profile-copy-heading",
+      "note": "a false positive of the first run: the public profile headlines with copy on purpose",
+      "item": { "label": "Contact", "section": "Profile" },
+      "facts": { "route": "/contact", "h1": ["Let's Collaborate"] },
+      "expect": [],
+      "forbid": ["title-mismatch"]
+    },
+    {
+      "id": "costs-two-unnamed-toggles",
+      "note": "Costs before the fix: two Chart/Table controls with no name of their own",
+      "item": { "label": "Costs", "section": "Spend" },
+      "facts": { "route": "/costs", "h1": ["Costs"], "controls": { "total": 40, "radios": [
+        { "group": "a", "name": "Chart", "groupLabel": "" }, { "group": "a", "name": "Table", "groupLabel": "" },
+        { "group": "b", "name": "Chart", "groupLabel": "" }, { "group": "b", "name": "Table", "groupLabel": "" }] } },
+      "expect": ["same-choice-label"],
+      "forbid": []
+    },
+    {
+      "id": "costs-named-toggles",
+      "note": "after: each control says which chart it switches",
+      "item": { "label": "Costs", "section": "Spend" },
+      "facts": { "route": "/costs", "h1": ["Costs"], "controls": { "total": 40, "radios": [
+        { "group": "a", "name": "Chart", "groupLabel": "Show cost by day as a chart or a table" }, { "group": "a", "name": "Table", "groupLabel": "Show cost by day as a chart or a table" },
+        { "group": "b", "name": "Chart", "groupLabel": "Show minutes by day as a chart or a table" }, { "group": "b", "name": "Table", "groupLabel": "Show minutes by day as a chart or a table" }] } },
+      "expect": [],
+      "forbid": ["same-choice-label"]
+    },
+    {
+      "id": "prs-heading-skip",
+      "note": "the PR queue before the fix: its cards were h3 under the page's h1",
+      "item": { "label": "PR queue", "section": "Fleet" },
+      "facts": { "route": "/prs", "h1": ["PR queue"], "headings": [{ "level": 1, "text": "PR queue" }, { "level": 3, "text": "Ready for your decision" }] },
+      "expect": ["heading-skip"],
+      "forbid": []
+    },
+    {
+      "id": "prs-heading-fixed",
+      "item": { "label": "PR queue", "section": "Fleet" },
+      "facts": { "route": "/prs", "h1": ["PR queue"], "headings": [{ "level": 1, "text": "PR queue" }, { "level": 2, "text": "Ready for your decision" }, { "level": 3, "text": "Releases" }] },
+      "expect": [],
+      "forbid": ["heading-skip"]
+    },
+    {
+      "id": "jobs-invalid-nesting",
+      "note": "the Jobs table logged React's invalid-nesting error (a badge inside a <p>)",
+      "item": { "label": "Jobs", "section": "Operate" },
+      "facts": { "route": "/jobs", "h1": ["Jobs"] },
+      "run": { "consoleErrors": ["In HTML, %s cannot be a descendant of <%s>. This will cause a hydration error.%s <div> p"] },
+      "expect": ["console-errors"],
+      "forbid": []
+    },
+    {
+      "id": "features-long",
+      "note": "the Features page: 10.4 screens tall",
+      "item": { "label": "Features", "section": "Fleet" },
+      "facts": { "route": "/features", "h1": ["Features"], "scroll": { "height": 9922, "viewport": 954, "width": 1335, "viewportWidth": 1335 } },
+      "expect": ["long-page"],
+      "forbid": []
+    },
+    {
+      "id": "costs-dense",
+      "note": "the Costs page renders 974 controls",
+      "item": { "label": "Costs", "section": "Spend" },
+      "facts": { "route": "/costs", "h1": ["Costs"], "controls": { "total": 974, "radios": [] } },
+      "expect": ["dense"],
+      "forbid": ["long-page"]
+    },
+    {
+      "id": "phone-sideways",
+      "item": { "label": "Overview", "section": "Overview" },
+      "facts": { "route": "/overview", "h1": ["Overview"], "scroll": { "height": 3000, "viewport": 844, "width": 512, "viewportWidth": 390 } },
+      "expect": ["overflow-x"],
+      "forbid": []
+    },
+    {
+      "id": "stuck-skeletons",
+      "item": { "label": "PR queue", "section": "Fleet" },
+      "facts": { "route": "/prs", "h1": ["PR queue"], "skeletons": 4 },
+      "expect": ["stuck-loading"],
+      "forbid": []
+    },
+    {
+      "id": "crashed-page",
+      "item": { "label": "Loops", "section": "Harnesses" },
+      "facts": { "route": "/loops", "h1": [], "boundary": true },
+      "expect": ["page-crashed", "no-h1"],
+      "forbid": []
+    },
+    {
+      "id": "api-down",
+      "item": { "label": "Inbox", "section": "Fleet" },
+      "facts": { "route": "/inbox", "h1": ["Inbox"] },
+      "run": { "failed": [{ "url": "/api/state", "status": 502 }, { "url": "/api/jobs", "status": 404 }] },
+      "expect": ["api-failed"],
+      "forbid": []
+    },
+    {
+      "id": "two-mains",
+      "item": { "label": "Apps", "section": "Fleet" },
+      "facts": { "route": "/apps", "h1": ["Apps"], "mains": 2 },
+      "expect": ["main-landmark"],
+      "forbid": []
+    },
+    {
+      "id": "quiet-page",
+      "note": "a page with nothing wrong must report nothing",
+      "item": { "label": "Switches", "section": "Harnesses" },
+      "facts": { "route": "/switches", "h1": ["Switches"], "mains": 1, "headings": [{ "level": 1, "text": "Switches" }, { "level": 2, "text": "bamr87/bamr87" }] },
+      "run": { "ms": 1800 },
+      "expect": [],
+      "forbid": ["*"]
+    }
+  ],
+  "noise": [
+    { "id": "aborted-stream", "note": "first run's 4 critical findings: requests the walker itself cancelled", "kind": "request", "url": "http://127.0.0.1:5173/api/live/stream?interval=5", "error": "net::ERR_ABORTED", "drop": true },
+    { "id": "dev-asset", "kind": "request", "url": "http://127.0.0.1:5173/@vite/client", "error": "net::ERR_FAILED", "drop": true },
+    { "id": "api-really-down", "kind": "request", "url": "http://127.0.0.1:5173/api/state", "error": "net::ERR_CONNECTION_RESET", "drop": false },
+    { "id": "sandboxed-frame", "kind": "console", "text": "Access to script at 'http://127.0.0.1:5173/@vite/client' from origin 'null' has been blocked by CORS policy", "location": "", "drop": true },
+    { "id": "sandboxed-frame-load", "note": "the Health page's diagram frame on a dev server: Vite's client, blocked from an opaque origin (seen 2026-12-02)", "kind": "console", "text": "Failed to load resource: net::ERR_FAILED", "location": "http://127.0.0.1:5173/@react-refresh", "drop": true },
+    { "id": "page-load-failed", "note": "the same words from the page itself are its own", "kind": "console", "text": "Failed to load resource: net::ERR_FAILED", "location": "http://127.0.0.1:5173/api/state", "drop": false },
+    { "id": "app-probe", "kind": "console", "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED", "location": "http://127.0.0.1:4100/", "drop": true },
+    { "id": "kibana-csp", "kind": "console", "text": "Executing inline script violates the following Content Security Policy directive", "location": "http://127.0.0.1:5601/app/discover", "drop": true },
+    { "id": "page-own-error", "kind": "console", "text": "In HTML, %s cannot be a descendant of <%s>.", "location": "http://127.0.0.1:5173/src/pages/Jobs.tsx", "drop": false }
+  ],
+  "hmr": [
+    { "id": "helper-function", "source": "export function leverFor() {}\nexport function Overview() {}", "reloads": ["leverFor"] },
+    { "id": "all-caps-constant", "note": "the lint's own miss, caught by the dev server's log", "source": "export const KIND_TEXT = {};\nexport function RepoApp() {}", "reloads": ["KIND_TEXT"] },
+    { "id": "hook", "source": "export function useRunner() {}\nexport function JobRunner() {}", "reloads": ["useRunner"] },
+    { "id": "components-and-types", "source": "export type Row = {};\nexport interface Props {}\nexport function StatTile() {}\nexport const PageHeader = () => null;", "reloads": [] },
+    { "id": "re-export", "source": "export { jobQuestion, type Brief } from './briefs';\nexport function AskAgent() {}", "reloads": ["jobQuestion"] }
+  ]
+}
