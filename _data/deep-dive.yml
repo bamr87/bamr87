@@ -697,16 +697,34 @@ repos:
 - day: 33
   repo: sec-lab
   scheduled: '2026-12-01'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-12-01'
   cycle: 1
-  issues: []
-  prs: []
+  issues:
+  - https://github.com/bamr87/sec-lab/issues/15
+  - https://github.com/bamr87/sec-lab/issues/16
+  - https://github.com/bamr87/sec-lab/issues/17
+  - https://github.com/bamr87/sec-lab/issues/18
+  - https://github.com/bamr87/sec-lab/issues/19
+  - https://github.com/bamr87/sec-lab/issues/20
+  - https://github.com/bamr87/sec-lab/issues/21
+  - https://github.com/bamr87/sec-lab/issues/22
+  - https://github.com/bamr87/sec-lab/issues/23
+  - https://github.com/bamr87/sec-lab/issues/24
+  - https://github.com/bamr87/sec-lab/issues/25
+  - https://github.com/bamr87/sec-lab/issues/26
+  - https://github.com/bamr87/sec-lab/issues/27
+  - https://github.com/bamr87/sec-lab/issues/13
+  - https://github.com/bamr87/sec-lab/issues/12
+  - https://github.com/bamr87/sec-lab/issues/11
+  prs:
+  - https://github.com/bamr87/sec-lab/pull/28
+  - https://github.com/bamr87/sec-lab/pull/29
   open_issues: 0
   open_prs: 0
-  findings: ''
-  score: null
-  next_focus: ''
+  findings: 'Foundation-stage Python lab (63-line stdlib app, 6 tests pass locally; CI on main green). Already open: #11/PR14 argparse CLI for SECL-002 (green, awaiting merge), #12 page_feedback form, #13 version single-source. New: security settings (needs Amr): PVR off though SECURITY.md points to it, main unprotected/no rulesets, no code scanning for an intentionally vulnerable repo (#15); handler 404s on query strings, 501 on HEAD/POST, Python version banner (#16); check_bind string-matching trusts ''localhost'' by name (#17); no ruff/coverage gate, format drift (#18); release-please promised but absent (#19); README/SECURITY scope/threat model gaps (#20); build-vs-adopt ADR before FR3 (#21); governance drift 0002 proposed/SECL-008 planned (#22, PR28). Features #23 registry+hashed flags FR7, #24 vuln/fixed+exploit tests FR8, #25 container FR9, #26 Semgrep hardening pack FR10, #27 accessible UI FR11 (PR29).'
+  score: 60.0
+  next_focus: 'Land PR14 then #16/#17 (rebase on #14) and #18 lint gate; Amr decides #15 settings incl. CodeQL scoping; accept ADR #21 before FR3 challenges; then #19 release-please with #13; re-check that challenge code stays under src/seclab/challenges/ and exploit tests run without secrets.'
 - day: 34
   repo: edgar-pipeline
   scheduled: '2026-12-02'

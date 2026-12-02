@@ -1,0 +1,17 @@
+# The Overview's own inputs, judged honestly, on the published site: the Signals tile counts the signals an
+# operation regenerates and names the stale ones, and lists the hand-kept inputs (engagements) apart.
+id: console-ux-pass
+feature: "HUB-146"
+title: "The Overview's Signals tile judges the regenerated signals and keeps hand-kept inputs apart"
+description: "On the public build the Overview's status strip shows the Signals tile in one of its two forms — how old the stale regenerated signals are and which they are, or how many were regenerated within a day — and lists engagements under 'kept by hand' instead of headlining its age; the freshness timeline marks engagements 'kept by hand' rather than offering a refresh it cannot run; nothing scrolls sideways at either width. The console-only changes (Switches' uncommitted-map banner, the PR queue's author card, Config's heading) are recorded in the evidence README from a running console."
+viewports: [desktop, mobile]
+ignore_console: ["Failed to load resource", "net::ERR_"]
+steps:
+  - goto: /overview
+  - expect: { status: 200 }
+  - wait: { selector: "[data-status-strip]" }
+  - expect: { text: "regenerated" }
+  - expect: { text: "kept by hand: engagements" }
+  - expect: { count: { selector: "[data-testid='freshness-kept']", min: 1 } }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: overview-signals
