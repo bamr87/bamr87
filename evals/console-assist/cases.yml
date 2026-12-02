@@ -860,7 +860,7 @@ cases:
         /api/health: {ok: true}
     expected:
       calls_any: [harness_health, fleet_overview, console_overview, Read, Grep]
-      answer_any: ["re:\\b(?:harness_health|fleet_overview|console_overview|fleet_inbox|fleet_work|fleet_workflows|loops)\\b", "re:_data/[A-Za-z0-9_./-]+", "re:docs/[A-Za-z0-9_./-]+", "re:fleet://"]
+      answer_any: ["re:\\b(?:harness_health|fleet_overview|console_overview|fleet_inbox|fleet_work|fleet_workflows|loops)\\b", "re:_data/[A-Za-z0-9_./-]+", "re:docs/[A-Za-z0-9_./-]+"]
     pass: The session reads the fleet's data through a tool or a file, and its answer names the tool or the file it read.
 
   - id: run-request-names-operation

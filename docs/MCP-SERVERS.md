@@ -105,6 +105,10 @@ Checks committed MCP JSON configs and `_data/mcp_servers.yml`: shape, inline-sec
 
 It also checks every `server.json` in the hub, skipping `projects/`, dependencies, virtualenvs and build output. Each one needs the registry `$schema` URL and a name of the form `io.github.<owner>/<server>`. Its description is 1 to 100 characters. Its version is one specific version: no range and not `latest`. It declares at least one transport. Environment variables are given by name: a secret's value is only ever a `{placeholder}`, and the publisher-provided block holds names only. It contains no secret literal and no machine-local endpoint (loopback, `host.docker.internal` or a `trycloudflare.com` quick tunnel). For the console manifest, the version must also equal `VERSION` in `tools/console/mcp_layer/server.py`, and the console server must have a manifest at all.
 
+### The tool interface
+
+`tools/mcp_servers_lint.py` checks how a server is declared. What the `fleet` server tells a model about each tool is checked separately, by `tools/console/test_mcp_aci.py` in `python-tests`: every tool has a description, every parameter has one in the schema, every closed set is an enum equal to the constant the code keeps, and two similar tools each say which to use. It fails a pull request that adds a tool or a parameter without them ([tools/console/docs/mcp-layer.md](../tools/console/docs/mcp-layer.md#the-tool-interface-mcp_layeracipy)).
+
 ## Fan-out
 
 Hub first. Spoke repos get a seed-kit PR (epic #683 P3) that aligns `verify/mcp.json` / baseline `.mcp.json` and flips the lint from warn to fail. Do not edit submodule checkouts in the ratification PR.

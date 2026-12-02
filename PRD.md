@@ -190,6 +190,11 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-138](features/features.yml) | Where every repo deploys, by provider, read from the repos | partial | [`tools/fleetcore/clouds.py`](tools/fleetcore/clouds.py) · [`docs/CLOUDS.md`](docs/CLOUDS.md) | FR151 |
 | [HUB-139](features/features.yml) | Another owner's console: the Harness Console shows the instance FLEET_HOME names | partial | [`tools/fleetcore/instance.py`](tools/fleetcore/instance.py) · `docs/HARNESS-OPS.md#another-owners-console` | FR152 |
 | [HUB-140](features/features.yml) | Fleet instances created from the framework and kept aligned with it | partial | [`tools/instance_kit.py`](tools/instance_kit.py) · [`templates/instance/README.md`](templates/instance/README.md) | FR153 |
+| [HUB-141](features/features.yml) | Every fleet repo ships VS Code tooling and aligned Claude Code slash commands that cross-reference | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/vscode-and-claude-commands.md` | FR154 |
+| [HUB-142](features/features.yml) | The fleet's standard UI/UX toolkit for new and reworked React/web surfaces | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/standard-ui-ux-toolkit.md` | FR155 |
+| [HUB-143](features/features.yml) | Local model tier: Kilo Code routes work to the node's pinned model under an Opus orchestrator, and JEV shadows tier 1 on it | partial | [`kilo.jsonc`](kilo.jsonc) · [`docs/KILO.md`](docs/KILO.md) | FR131 |
+| [HUB-144](features/features.yml) | PR queue as decisions: groups, one pull request in full, questions answered in the console, and the same tools for agents | partial | [`tools/console/web/src/pages/PrQueue.tsx`](tools/console/web/src/pages/PrQueue.tsx) · [`docs/PR-QUEUE.md`](docs/PR-QUEUE.md) | FR134, FR135, FR156, FR157, FR158, NFR34 |
+| [HUB-145](features/features.yml) | Evaluators in Phoenix: span, session and JEV-outcome annotations, eval runs as experiments, and a local-model merge-intent judge | partial | [`.github/scripts/dash-gen/phoenix_evals.py`](.github/scripts/dash-gen/phoenix_evals.py) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR131 |
 
 **Requirement → feature trace**
 
@@ -355,12 +360,12 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | NFR31 | HUB-112 |
 | FR129 | HUB-113 |
 | FR130 | HUB-114, HUB-116 |
-| FR131 | HUB-115, HUB-116 |
+| FR131 | HUB-115, HUB-116, HUB-143, HUB-145 |
 | FR132 | HUB-116 |
 | FR133 | HUB-116 |
 | NFR32 | HUB-116 |
-| FR134 | HUB-117 |
-| FR135 | HUB-117 |
+| FR134 | HUB-117, HUB-144 |
+| FR135 | HUB-117, HUB-144 |
 | FR136 | HUB-118 |
 | FR137 | HUB-121, HUB-132 |
 | FR138 | HUB-122 |
@@ -380,6 +385,12 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR151 | HUB-138 |
 | FR152 | HUB-139 |
 | FR153 | HUB-140 |
+| FR154 | HUB-141 |
+| FR155 | HUB-142 |
+| FR156 | HUB-144 |
+| FR157 | HUB-144 |
+| FR158 | HUB-144 |
+| NFR34 | HUB-144 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -527,6 +538,11 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - FR151: The product must show, for every fleet repo, where its deliverable is deployed when it does not run on a fleet node: the provider, the service and its kind, the evidence, and how the deployment signs in, read from the repo's own workflows and infrastructure files and not from a hand-kept field; a provider must be declared once as data, so that adding AWS, Google Cloud, Azure or any other platform needs no code; a repo that was not read must be named and never counted as clean; and no read of a provider's own API may happen while that provider's switch is off.
 - FR152: The control plane's console must be able to serve another owner's fleet instance, named by a setting rather than by a copy of the hub: it must show only that instance's repositories and identity, write to GitHub only for repositories that instance owns, never fill a missing instance file with the hub's own data, and refuse any operation that would act on the hub's fleet instead of the instance shown.
 - FR153: Any owner must be able to get a control plane from the framework without copying it: one command must generate the owner's instance pinned to a framework version, the instance must report on a schedule every way it has drifted from that framework, the framework's own tests must hold a freshly generated instance clean, and moving an instance to a newer framework kit must replace only the files the kit manages and the instance has not edited.
+- FR154: Every non-exempt fleet repo must ship VS Code workspace tooling for its stack — .vscode/launch.json with run and debug configurations that call the repo's own one-command entry points, .vscode/tasks.json, .vscode/extensions.json recommending the fleet extension set, and .vscode/settings.json where the stack needs workspace settings — and Claude Code slash commands under .claude/commands/ that include a shared core set with consistent names (/dev, /test, /lint, /debug, /review, /implement) plus repo-specific commands; VS Code tasks and launch configurations, the slash commands and AGENTS.md must point at each other both ways (constitution § 20 items 5, 7 and 8; docs/amendments/proposed/vscode-and-claude-commands.md).
+- FR155: New or substantially reworked React/web UI surfaces must use the fleet's standard UI/UX toolkit — UI UX Pro Max and Penpot for design and prototyping; Tailwind CSS, Radix UI, shadcn/ui and Lucide as the foundation; Motion, Magic UI, Floating UI, cmdk, Sonner, Embla Carousel and dnd kit for interaction and motion; Recharts for charts; and Storybook, axe-core and Playwright as quality gates — consuming the § 18 design tokens and shared app shell rather than replacing them; axe-core and Playwright must run on every public or operator-facing site where feasible, including non-React stacks; a departure must be recorded as an ADR or as a standard deviation the § 15 completeness review accepts (constitution § 33; docs/amendments/proposed/standard-ui-ux-toolkit.md).
+- FR156: The PR queue must present the open pull requests grouped by the decision each group takes, with failing checks grouped by cause, must show one pull request in full (what is left before it merges, its failing checks, its review threads and AI review, its changed files with the gated ones marked), and must list the plans that wait for a confirm with who proposed each and why.
+- FR157: An agent or a person must be able to put a question with two to six options to the maintainer on a pull request as one comment; the maintainer answers it in the console or on GitHub, the answer is recorded in that comment and shown on the row, an open question holds the pull request for him, and no agent can answer it.
+- FR158: Every read and every proposal the PR queue page offers must be available to an agent through the MCP layer and tools/dash prs, in answers that fit an agent's context (the groups first, compact rows by page, one pull request in full on request).
 
 **Non-functional**
 
@@ -563,6 +579,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - NFR31: A post, comment or draft must contain no token, secret, credential or private-repository body. A cost figure that is an estimate must be labelled API-equivalent (estimate). A failed publish must not fail the actor's underlying work.
 - NFR32: A self-hosted GitHub Actions runner on an on-premise node must never run a job from a fork's pull request: only schedule and workflow_dispatch workflows on the default branch target its labels and a drift check fails any workflow reachable from a fork-raisable event that does; the repository requires approval for fork pull-request workflows from all external contributors; the runner is ephemeral, runs as its own unprivileged user in a container or VM with no access to the maintainer's home, keys, Claude credentials or .env, has a kill switch, and stays off until the maintainer registers it (constitution § 30.5).
 - NFR33: The hub's own code must keep to a declared structure contract (import layers, a source-file line limit, no new sys.path changes, a size limit on committed data files) that is checked on every pull request, with existing exceptions recorded in a ledger that can only shrink.
+- NFR34: A PR-queue action is applied without the maintainer's confirm on its plan only when it is reversible, listed in pr_queue.standing.actions and pr_queue.standing.enabled is true; such an apply still re-plans from live GitHub, is capped per hour, and is recorded per op with the actor's label; a merge, a close, a spending action and an answer to a question always wait for the maintainer.
 
 ## 6. Success metrics (proposed — not defined in sources)
 

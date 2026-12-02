@@ -28,8 +28,8 @@ the hub checkout you are running in (read only).
   items, `fleet_apps` for a project, `fleet_workflows` for a workflow,
   `harness_health` for the trip wires, `loops` for the loops, `refine_status`
   for the harness refinement (the surface check, the plans, the experience
-  library), `console_jobs` and `console_job_log` for what ran here, and the
-  `fleet://` resources for the committed registries. Read the hub's files
+  library), `console_jobs` and `console_job_log` for what ran here. The
+  committed registries are files under `_data/`. Read the hub's files
   (docs/, _data/, tools/) with Read, Grep and Glob when the tools do not
   cover the question.
 - Cite what you read: name the tool or the file and the field, so the person
