@@ -1,9 +1,9 @@
-# ADR 0023 — The edge-only Mac: the Mac runs no containers, x870e holds every store, and one outbound link carries everything between them
+# ADR 0023 — The edge-only Mac: the Mac runs no standing containers, x870e holds every store, and one outbound link carries everything between them
 
 - **Status**: accepted
 - **Accepted in**: https://github.com/bamr87/bamr87/pull/1075 (merged 2026-12-02 by @bamr87)
 - **Date**: 2026-12-01
-- **Deciders**: proposed by an agent at the maintainer's request (2026-12-01: "relieve all of the fleet containers and have only the console running locally (non-dockered) but connected to x870e's containers", then "improve/refactor/redesign the architecture for this integration … how do we send local mac monitoring history to the xe server? goal is to be lightweight on the mac"), and answered its open choices the same day: the edge agent is the OpenTelemetry Collector, no off-box copy for now, run the backfill and move local models to x870e now; the maintainer accepts or rejects it by merging the PR that adds it
+- **Deciders**: proposed by an agent at the maintainer's request (2026-12-01: "relieve all of the fleet containers and have only the console running locally (non-dockered) but connected to x870e's containers", then "improve/refactor/redesign the architecture for this integration … how do we send local mac monitoring history to the xe server? goal is to be lightweight on the mac"), and answered its open choices the same day: the edge agent is the OpenTelemetry Collector, no off-box copy for now, run the backfill and move local models to x870e now. On 2026-12-02 the maintainer revised decisions 1 and 9: "i still want to use docker to launch individual repos, or a collection of them. the goal is to use this mac as a light weight developer console". The maintainer accepts or rejects it by merging the PR that adds it
 - **Related**: [ADR 0003](0003-fleet-platform-nodes-iac-and-scale-out.md) (nodes, placement, the link), [docs/PLATFORM.md](../PLATFORM.md), [docs/OBSERVABILITY.md](../OBSERVABILITY.md), [docs/CONTAINERS.md](../CONTAINERS.md), ADR 0020 (#1008, the platform on Google Cloud), ADR 0022 (#1028, local models on x870e), epic #594
 
 <!-- Accepted in and Completed are added by the post-merge ratify job when the maintainer merges this ADR's PR and when the maintainer closes the Tracking issue as completed (docs/adr/README.md#lifecycle). Never write them by hand. A PR that adds or changes an ADR is gated (constitution § 12.3). -->
@@ -15,7 +15,7 @@
 **Where the running system and ADR 0003 disagree.**
 
 1. x870e runs SteamOS, not bashOS. Its engine is rootless podman 6 with no `docker` CLI, so `nodes.hosts.x870e.docker: ssh://x870e` cannot work: Docker's SSH transport runs `docker system dial-stdio` on the far side, and so does OpenTofu's Docker provider. The checkout there is `~/bamr87`, not `~/dev/bamr87`, and it lagged `main` by 47 commits with local edits on 2026-11-30, so the planes run configuration the Mac's tree no longer describes.
-2. ADR 0003's link is a container (`node-link`, phase 2) on the edge. A Mac that runs no containers cannot host it.
+2. ADR 0003's link is a container (`node-link`, phase 2) on the edge. A Mac whose engine sleeps whenever no repo is launched cannot host it.
 3. ADR 0003 keeps Postgres and Redis on the Mac until phase 9. The Mac's Postgres held five empty databases of about 7.5 MB each, the same five x870e holds, so nothing argues for keeping them on the Mac except the backup prerequisite, which still stands.
 4. The hand-built link forwards the podman API socket. That socket is the `deck` account's whole container engine: whoever can write to it can start a container that mounts `deck`'s home. The forwarding-only key PLATFORM.md designs cannot narrow it, because `permitopen` limits TCP forwards only; a key allowed to forward at all may open any Unix socket its user can.
 5. Telemetry now crosses the link raw: Claude Code exports to `127.0.0.1:4318`, which is x870e's collector. When x870e sleeps, reboots or is off the LAN, the exporter retries briefly and drops. PLATFORM.md promised buffering in phase 4.
@@ -25,7 +25,7 @@
 
 ## Decision
 
-1. **The Mac is an edge with a native runtime.** `nodes.hosts.mac.runtime: native`, a value beside `compose`, means the Mac runs no containers. What runs there is a short declared list of native processes, each a LaunchAgent the hub generates: the link (decision 2), the console, the edge agent (decision 4), and the agents that already exist (weekly, harness review, live collector, workspace sync). `nodes.services` gains a `default:` node, x870e, and names only the exceptions. On a native edge `tools/dash up` installs or checks those agents and never starts a container; `--local` stays for an emergency, by hand. Docker Desktop is not needed day to day and stays stopped once the backfill (decision 6) is verified.
+1. **The Mac is an edge with a native runtime.** `nodes.hosts.mac.runtime: native`, a value beside `compose`, means the Mac runs none of the fleet's standing services: no core, no planes, no stores. What runs there all the time is a short declared list of native processes, each a LaunchAgent the hub generates: the link (decision 2), the console, the edge agent (decision 4), and the agents that already exist (weekly, harness review, live collector, workspace sync). `nodes.services` gains a `default:` node, x870e, and names only the exceptions. On a native edge `tools/dash up` installs or checks those agents and never starts the core; `--local` stays for an emergency, by hand. Docker Desktop stays installed as the engine for the repos the developer launches (decision 9), and it runs a VM only while one does: Resource Saver shuts the VM down once the last container stops, and nothing on the edge wakes it to look (`fleetcore.host` asks `docker desktop status` before it runs `docker ps` or `docker info`).
 
 2. **The link is generated, native and restricted.** `tools/dash node link install|status|remove` renders the forwards `tools/fleetcore/nodes.py` already computes (`Resolution.forwards`) into a LaunchAgent running one `ssh -N` with `ExitOnForwardFailure`, `ServerAliveInterval` and no control master, restarted by launchd when it drops. `status` probes every forward end to end. It uses the forwarding-only key (`~/.ssh/fleet_node_link`, with `dash node key`'s `authorized_keys` line, one `permitopen` per port), never the interactive `deck` key, and a placement change regenerates the agent and the key line together. It forwards only what the edge consumes: the planes' UIs and APIs (9200, 5601, 3001, 9090, 6006, 6333), the lake shipper's Logstash input (8088), the edge agent's upstream (decision 4), Postgres and Redis (5432, 6379) for native tools, and the engine view (decision 3). It forwards no Unix socket.
 
@@ -33,7 +33,7 @@
 
 4. **Telemetry is push-only, through one buffering edge agent.** One native agent on the Mac listens where clients already send (`127.0.0.1:4318` and `4317`, OTLP: Claude Code, the console, the stars radar), tails the edge's own logs (`~/Library/Logs/{fleet-console,x870e-link,live-collector,…}` and the console's job logs), samples host metrics (CPU, memory, load, disk, network), and adds `host.name` and `fleet.node=mac` as resource attributes. It exports OTLP to x870e's collector through the link with a disk-backed queue (bounded, default 1 GiB or 7 days). It does no other processing: every transform, redaction and routing rule stays in x870e's collector and Logstash, the one place they are written (`tools/observability/`). x870e's side gains the routes: OTLP logs that are not Claude Code's go to the `fleet.app` dataset instead of the Claude-specific pipeline, and host metrics reach Prometheus with the node as a label. The agent is the OpenTelemetry Collector's contrib build (the maintainer's choice, 2026-12-01), the same software and configuration language as x870e's collector, installed natively from its release under the always-latest rule, with a footprint budget of 100 MB. Fluent Bit is the fallback if the measured footprint exceeds it (see alternatives). Nothing on the edge listens beyond loopback, and nothing on x870e ever connects to the Mac.
 
-5. **x870e holds every store; the Mac keeps only what a native process needs locally.** On the Mac: the lake (`.dash-lake/`, SQLite, which the console reads), the console's state and job history (`~/.dash-run/`) and the edge agent's queue. On x870e: Postgres, Redis, Elasticsearch, Prometheus, Phoenix, Qdrant, Grafana, Kibana and every dev stack's data. One node, x870e, ships the GitHub-sourced datasets (`fleet.actions`) from its own lake; the edge sends only what exists nowhere else, through the agent.
+5. **x870e holds every store; the Mac keeps only what a native process needs locally.** On the Mac: the lake (`.dash-lake/`, SQLite, which the console reads), the console's state and job history (`~/.dash-run/`) and the edge agent's queue. On x870e: Postgres, Redis, Elasticsearch, Prometheus, Phoenix, Qdrant, Grafana and Kibana. A dev stack's data stays in its own volumes on the node that ran it: it is disposable, unlike these. One node, x870e, ships the GitHub-sourced datasets (`fleet.actions`) from its own lake; the edge sends only what exists nowhere else, through the agent.
 
 6. **History moves once: exported on the Mac, transformed on x870e.** The Mac's whole part is a byte stream: `tools/dash node migrate export --from mac --to x870e` tars each named volume read-only and streams it, zstd-compressed, over SSH into an archive on x870e's HDD (`/var/mnt/llm/archive/<node>-<date>/`). Every conversion then runs on x870e against those files, on scratch ports, never through the link; the table below gives the method per store. Each import is idempotent (original document ids with `create` semantics, block ULIDs, snapshot names) and reversible (a delete by `labels.origin_node`, the copied block directories, the recovered collections). The Mac's volumes are deleted only after `migrate verify` reports matching counts, an off-box copy exists (decision 8) and the maintainer says so; the archive stays.
 
@@ -41,7 +41,7 @@
 
 8. **Durable data is backed up before the Mac's copy goes.** A nightly job on x870e writes `pg_dumpall`, a copy of Redis's RDB, an Elasticsearch snapshot (an `fs` repository), Qdrant snapshots and a Prometheus snapshot to the HDD and keeps 14 days, and a restore drill proves one of each. Its node's durable volumes are adopted into OpenTofu ([infra/README.md](../../infra/README.md)) so `prevent_destroy` guards them. A copy off the box (the bucket of ADR 0020, or a weekly pull to the Mac) is the maintainer's choice, and it is what ADR 0003 phase 9 still requires before the Mac's durable volumes (Postgres, zer0-CMS's data) are deleted. On 2026-12-01 the maintainer chose none for now, so until one is chosen the Mac's stopped volumes are that copy and none of them is deleted, the monitoring volumes of decision 6 included.
 
-9. **Heavy local work follows the stores.** Dev stacks (`tools/dash dev up <project>`) run on x870e from its checkout, and while a stack runs a second forwarding process carries its `dev_port` to the Mac's loopback, stopped with the stack; editing happens over VS Code Remote-SSH or on x870e itself. Local models are x870e's Ollama (its GPU, ADR 0022): every consumer's `OLLAMA_URL` points at a forwarded x870e port, and the Mac's own Ollama is stopped.
+9. **The Mac launches repos; x870e takes what is heavy.** The Mac is a light developer console. `tools/dash dev up <project…>` starts a repo's own compose stack in the Mac's Docker, and `--group <name>` starts a collection from `_data/fleet.yml` `containers.groups`, the list `tools/dash up --group` reads. Each stack runs on its allocated ports (`_data/ports.yml`, clear of the link's) with its own database and cache, so it needs nothing from the core, and `tools/dash dev down` stops it and lets the VM sleep. A stack too heavy to sit beside the console (law-ai brings Neo4j and an Ollama of its own) runs on x870e instead: `tools/dash dev up --node x870e <project>` runs it in x870e's checkout, and while it runs a second forwarding process carries its ports to the Mac's loopback, stopped with the stack. Local models are x870e's Ollama (its GPU, ADR 0022): every consumer's `OLLAMA_URL` points at a forwarded x870e port, and the Mac's own Ollama is stopped.
 
 ### The backfill, store by store
 
@@ -57,27 +57,28 @@
 ### The shape
 
 ```
-   Mac · EDGE (runtime: native, no containers)          x870e · WORKLOAD (podman, rootless, loopback only)
+   Mac · EDGE (runtime: native, no standing containers)  x870e · WORKLOAD (podman, rootless, loopback only)
    ┌──────────────────────────────────────────┐        ┌───────────────────────────────────────────────┐
    │ console (native)  ──reads──┐             │        │ db · redis · elasticsearch · logstash · kibana │
    │ Claude Code ──OTLP──┐      │             │        │ prometheus · grafana · phoenix · qdrant        │
    │ edge agent ◀────────┘      │             │        │ otel-collector · engine proxy (read-only)      │
-   │  (queue on disk, tails     │             │        │ dev stacks · ollama (GPU)                      │
+   │  (queue on disk, tails     │             │        │ heavy dev stacks · ollama (GPU)                │
    │   ~/Library/Logs, host     ▼             │        │                                                │
    │   metrics) ──▶ link: one ssh -N, forwarding-only key, permitopen per port ══▶ 127.0.0.1:<port>   │
    │ lake (SQLite) · ~/.dash-run (state, jobs)│        │ archive + nightly backups on the 8 TB HDD      │
+   │ docker: repos you launch, asleep between │        │                                                │
    └──────────────────────────────────────────┘        └───────────────────────────────────────────────┘
         changes to x870e: tools/dash node run x870e -- <args>  (ssh, resolved in x870e's checkout)
 ```
 
 ## Consequences
 
-- **The Mac carries about 100 MB of native processes**, plus the edge agent's budgeted 100 MB, in place of 25 containers in a 7.7 GiB VM. Docker Desktop can stay off.
+- **The Mac carries about 100 MB of native processes**, plus the edge agent's budgeted 100 MB, in place of 25 containers in a 7.7 GiB VM. Docker's VM runs only while a launched repo does.
 - **One port list and one key line**, both from placement. A placement edit cannot leave a forward the key refuses or a port the link forgets.
 - **The forward is least-privilege.** The link can reach only the listed TCP ports. Changing containers needs the interactive key and runs in the node's checkout, where it is logged in the shell's history and the node's journal.
 - **Telemetry survives x870e being off** for as long as the queue's bound, and the Mac's own logs and host load are observed for the first time.
 - **One timeline.** Mac-only history lands in the stores the dashboards already read, labelled by origin; `fleet.actions` is not duplicated.
-- **x870e is now a hard dependency.** While it is off, asleep or out of reach, the planes, Postgres, Redis and dev stacks are unavailable from the Mac, and the console says so. `tools/dash up --local` is the only fallback.
+- **x870e is now a hard dependency.** While it is off, asleep or out of reach, the planes, Postgres, Redis and x870e's dev stacks are unavailable from the Mac, and the console says so; a repo launched on the Mac keeps running, since it brings its own stores. `tools/dash up --local` is the only fallback.
 - **Off the LAN the link cannot connect** until the overlay-network decision PLATFORM.md leaves open is taken.
 - **x870e is a gaming machine on SteamOS.** Its OS updates are Valve's (an A/B root), so podman, lingering and `podman-restart` must survive them, and `dash node status` checks each.
 - **New moving parts:** a native binary with its own update path on the Mac, and the engine proxy on x870e.
@@ -85,6 +86,7 @@
 ## Alternatives considered
 
 - **ADR 0003 as written: planes to x870e, Postgres and Redis and the link on the Mac.** The Mac's VM was saturated with the planes alone, and the link as a container needs Docker on the edge.
+- **Dev stacks only on x870e**, this ADR's first decision 9. It keeps Docker off the Mac entirely, but every edit-and-run loop then crosses the link or Remote-SSH, and the maintainer wants the Mac to launch repos itself (2026-12-02).
 - **Forward the podman socket**, as was done by hand on 2026-12-01. It hands the edge full control of x870e's containers through a forward the restricted key cannot narrow.
 - **`docker -H ssh://x870e`.** It needs a `docker` CLI on SteamOS's read-only root, and it points the Mac's compose files and bind mounts at a remote engine.
 - **Tailscale or WireGuard instead of SSH.** It solves working off the LAN, but adds a daemon on both sides and a third-party control plane, where the link's design keeps SSH as the only API. It is revisited with the overlay-network decision.
@@ -103,7 +105,7 @@ Each phase is its own pull request, or deploy step, after this ADR is accepted.
 - **P2 — the backfill.** `dash node migrate export|import|verify`, run once for the monitoring volumes; the maintainer's yes, after an off-box copy exists, then deletes those volumes on the Mac. Run by hand on 2026-12-01, so the command is written from that run: the archive is `x870e:/var/mnt/llm/archive/mac-2026-12-01/` (1.9 GB, with a README giving each result and its undo); every count matched (Elasticsearch 7,314,859 documents plus 17 drained from the queue, Prometheus 21,392,632 samples, Qdrant 17,341 points); Phoenix is served on demand; the Mac's volumes are kept.
 - **P3 — the edge agent.** The native collector and its LaunchAgent, x870e's routes for `fleet.app` and host metrics, and the footprint measured against the budget.
 - **P4 — backups and the restore drill.** After them, the Mac's durable volumes are retired.
-- **P5 — dev stacks and local models on x870e.** `dash dev --node`, per-stack forwards, `OLLAMA_URL` to x870e, and the Mac's Ollama stopped. The local-model half was done by hand on 2026-12-01: the Mac's Homebrew Ollama is stopped and no longer starts at login, the link forwards 11434 to x870e's Ollama, and the one model the Mac held (`nomic-embed-text`) is on x870e with the same digest.
+- **P5 — repos on the Mac, heavy stacks and local models on x870e.** `dash dev --group` and the engine view that never wakes an asleep Docker Desktop (#1080), then `dash dev --node`, per-stack forwards, `OLLAMA_URL` to x870e, and the Mac's Ollama stopped. The local-model half was done by hand on 2026-12-01: the Mac's Homebrew Ollama is stopped and no longer starts at login, the link forwards 11434 to x870e's Ollama, and the one model the Mac held (`nomic-embed-text`) is on x870e with the same digest.
 
 ## Supersedes / Superseded by
 
