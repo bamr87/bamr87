@@ -815,8 +815,10 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
             return clip({"count": len(out), "items": out} if isinstance(out, list) else out)
         except ConsoleError as e:
             # Surface as a tool error (isError) with the console's reason; never the token. With no console
-            # at all, say which tools still answer.
-            raise ToolError(str(e) + (aci.OFFLINE_HINT if str(e).startswith("console unreachable") else "")) from None
+            # at all, say which tools still answer; a route the console does not have comes with why: it is
+            # serving code older than its checkout (code_state.py).
+            hint = aci.OFFLINE_HINT if str(e).startswith("console unreachable") else c.missing_route_hint(e)
+            raise ToolError(str(e) + hint) from None
 
     def state() -> dict:
         return c.get("/api/state")
