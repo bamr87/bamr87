@@ -11,14 +11,14 @@
     "cycle_days": 42,
     "total": 38,
     "day": 34,
-    "processed": 22,
+    "processed": 23,
     "counts": {
-      "pending": 16,
+      "pending": 15,
       "in_progress": 0,
-      "done": 22,
+      "done": 23,
       "skipped": 0
     },
-    "progress": 0.5789,
+    "progress": 0.6053,
     "today": {
       "date": "2026-12-02",
       "cycle": 1,
@@ -35,9 +35,9 @@
       "kind": "scheduled",
       "repo": "zer0-kernel"
     },
-    "last": "sec-lab",
-    "last_date": "2026-12-01",
-    "avg_score": 58.1,
+    "last": "edgar-pipeline",
+    "last_date": "2026-12-02",
+    "avg_score": 58.4,
     "open_issues": 108,
     "open_prs": 11
   },
@@ -866,16 +866,30 @@
       "day": 34,
       "repo": "edgar-pipeline",
       "scheduled": "2026-12-02",
-      "status": "pending",
-      "last_processed": null,
+      "status": "done",
+      "last_processed": "2026-12-02",
       "cycle": 1,
-      "issues": [],
-      "prs": [],
+      "issues": [
+        "https://github.com/bamr87/edgar-pipeline/issues/13",
+        "https://github.com/bamr87/edgar-pipeline/issues/14",
+        "https://github.com/bamr87/edgar-pipeline/issues/15",
+        "https://github.com/bamr87/edgar-pipeline/issues/16",
+        "https://github.com/bamr87/edgar-pipeline/issues/17",
+        "https://github.com/bamr87/edgar-pipeline/issues/18",
+        "https://github.com/bamr87/edgar-pipeline/issues/19",
+        "https://github.com/bamr87/edgar-pipeline/issues/20",
+        "https://github.com/bamr87/edgar-pipeline/issues/21",
+        "https://github.com/bamr87/edgar-pipeline/issues/22"
+      ],
+      "prs": [
+        "https://github.com/bamr87/edgar-pipeline/pull/23",
+        "https://github.com/bamr87/edgar-pipeline/pull/24"
+      ],
       "open_issues": 0,
       "open_prs": 0,
-      "findings": "",
-      "score": null,
-      "next_focus": ""
+      "findings": "Foundation-stage Python package (config.py only: User-Agent fail-fast + CIK validation; 19 tests pass locally; CI and conformance on main green, last run 2026-11-18). Already open: scout #10 docs index (UPS-DOC-03), #11 EDGP-008 status drift, #12 EDGP-002 fetcher (cross-linked to #18/#19). UPS check (experiment tier): 48/70, 18 MUST failing; 11 are not-applicable FE/FB/verify rows because sdlc.yml declares kinds [app] with no frontend (#17, needs Amr; 45/56 as lib). New: security settings (needs Amr): PVR off though SECURITY.md points to it, main unprotected/no rulesets, CodeQL not configured (#13); evolve.yml calls ai-lane.yml@main + manifest uses_tokens drift (#14); no ruff/pytest config (#15); release-please promised but absent, version in two places (#16); build-vs-adopt ADR vs edgartools/sec-edgar-downloader/secedgar/SEC bulk zips before EDGP-002 (#18); rate cap at the 10 req/s ceiling, not configurable, tautological test (#19). Features #20 bulk backfill FR7, #21 provenance FR8, #22 filing-text feed for law-ai FR9 (PR23, also marks EDGP-008 shipped). PR24 adds docs/DATA-SOURCES.md.",
+      "score": 64.0,
+      "next_focus": "Amr decides #13 settings and #17 kind classification; accept ADR #18 and re-scope #12 before any fetcher is built; then #19 configurable rate, #15 ruff/pytest, #14 pin + manifest, #16 release-please; land #10 docs index; re-run conformance expecting only real failures."
     },
     {
       "day": 35,
