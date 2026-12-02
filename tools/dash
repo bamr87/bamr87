@@ -19,16 +19,31 @@ SCRIPTS="${ROOT}/projects/scripts"   # the scripts submodule lives under project
 # the fleet's packages, while /usr/bin/python3 still has them. PEP 668 then
 # refuses to let you simply install into the new one. Probing beats assuming;
 # this is the same resolve_py that tools/fleet-dev.sh uses, for the same reason.
+# Candidates, first that imports yaml wins: $PYTHON, python3, /usr/bin/python3
+# (FLEET_SYSTEM_PYTHON overrides that path), python, then the hub's own venvs
+# .venv-dashgen and .venv-console. When none does, a Python-backed command
+# prints the fix and exits 2 instead of a ModuleNotFoundError traceback; the
+# commands that run no Python (help, …) keep working.
 resolve_py() {
   local cand
-  for cand in "${PYTHON:-}" python3 /usr/bin/python3 python; do
+  for cand in "${PYTHON:-}" python3 "${FLEET_SYSTEM_PYTHON:-/usr/bin/python3}" python \
+      "$ROOT/.venv-dashgen/bin/python" "$ROOT/.venv-console/bin/python"; do
     [[ -n "$cand" ]] || continue
     command -v "$cand" >/dev/null 2>&1 || continue
     "$cand" -c 'import yaml' >/dev/null 2>&1 && { echo "$cand"; return 0; }
   done
   return 1
 }
-PY="$(resolve_py || echo "${PYTHON:-python3}")"
+# Stands in for the interpreter when no candidate imports PyYAML: every
+# `"$PY" …` call lands here, so the failure is one line and a fix, not a trace.
+py_missing() {
+  printf '\033[31mdash: no python with PyYAML found.\033[0m\n' >&2
+  printf '  fix: python3 -m pip install -r .github/scripts/dash-gen/requirements.txt    (or set PYTHON=, or run inside devenv)\n' >&2
+  exit 2
+}
+# `exec` and child scripts need a real interpreter, not the stand-in function.
+need_py() { [[ "$PY" != py_missing ]] || py_missing; }
+PY="$(resolve_py)" || PY=py_missing
 
 c_bold=$'\033[1m'; c_dim=$'\033[2m'; c_off=$'\033[0m'
 
@@ -178,6 +193,7 @@ cmd_docker() {
   # harmonizer itself.
   if [[ "${1:-}" == "view" ]]; then
     shift
+    need_py
     exec "$PY" "${TOOLS}/docker_view.py" "$@"
   fi
   "$PY" "${TOOLS}/docker_harmonize.py" "$@"
@@ -196,6 +212,7 @@ cmd_serve() {
   cd "$ROOT"
   local port="${DASH_SERVE_PORT:-${SITE_PORT:-4000}}" host="${DASH_SERVE_HOST:-127.0.0.1}"
   local out="$ROOT/tools/console/web/dist-pages"
+  need_py
   CONSOLE_BASE=/ SITE_URL="http://127.0.0.1:${port}" OUT="$out" PYTHON="${PY}" "${TOOLS}/console/build-pages.sh"
   # While the core is up, the workspace container publishes this port
   # (_data/ports.yml: `dash`, served_by: devenv), so the host cannot bind it:
@@ -407,6 +424,7 @@ cmd_conflicts() {
   # _data/jev_resolutions.yml belongs to CI's publish step. The engine validates
   # with the repo's own gates, which run python3, so that must import PyYAML.
   local bin=""
+  need_py
   [[ "${PY}" == */* ]] && bin="$(dirname "${PY}"):"
   (cd "${ROOT}" && PATH="${bin}${PATH}" PYTHON="${PY}" \
     JEV_LEDGER="${JEV_LEDGER:-${ROOT}/.fleet/runs/jev_resolutions.yml}" "${PY}" -m tools.jev conflicts "$@")

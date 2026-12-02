@@ -6,12 +6,14 @@
 #                project selects a service, compose profiles reach compose as
 #                global flags, the hub is found under the compose project that
 #                is running, and `check` holds what is deployed.
+#                Also the PyYAML interpreter probe tools/dash shares
+#                with fleet-dev.sh (issue #1072).
 #                Bare interpreter + PyYAML; no network, no Docker (a stub
 #                `docker` records what the launcher would have run).
 # Author:        bamr87
 # Created:       2026-11-17
-# Last Modified: 2026-11-17
-# Version:       1.0.0
+# Last Modified: 2026-12-02
+# Version:       1.1.0
 # Usage:         python3 tools/test_fleet_dev.py
 #                run by tools/run-all-tests.sh
 # ============================================================================
@@ -24,6 +26,7 @@
 import contextlib
 import io
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -253,6 +256,116 @@ class SmokeCheck(unittest.TestCase):
         rc, out = self.check({"someone-elses": {"web": fact("web-1")}})
         self.assertEqual(rc, 0, out)
         self.assertIn("nothing from the registry is running", out)
+
+
+class InterpreterProbe(unittest.TestCase):
+    """tools/dash and tools/fleet-dev.sh find a Python that imports PyYAML.
+
+    Issue #1072: with no PyYAML on $PYTHON, python3, /usr/bin/python3 or
+    python, `dash graph check` died in a ModuleNotFoundError traceback while
+    the hub's own .venv-dashgen had it. Each script is copied into a scratch
+    root; PATH holds only stub interpreters and the few tools the scripts need,
+    and FLEET_SYSTEM_PYTHON points the /usr/bin/python3 probe at a stub too.
+    """
+
+    TOOLS_NEEDED = ("bash", "dirname", "cat", "sed")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = os.path.join(self.tmp.name, "root")
+        self.bin = os.path.join(self.tmp.name, "bin")
+        self.log = os.path.join(self.tmp.name, "calls.log")
+        os.makedirs(os.path.join(self.root, "tools"))
+        os.makedirs(self.bin)
+        for script in ("dash", "fleet-dev.sh"):
+            with open(os.path.join(HERE, script), encoding="utf-8") as src:
+                self._write(os.path.join(self.root, "tools", script), src.read())
+        for tool in self.TOOLS_NEEDED:
+            os.symlink(shutil.which(tool), os.path.join(self.bin, tool))
+        # Every interpreter the scripts probe before the venvs lacks PyYAML.
+        for name in ("python3", "python", "sys-python3"):
+            self._stub(os.path.join(self.bin, name), has_yaml=False)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _write(self, path, text):
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
+
+    def _stub(self, path, has_yaml):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        self._write(path, "#!/bin/bash\n"
+                    f'echo "$0 $*" >> "{self.log}"\n'
+                    f"exit {0 if has_yaml else 1}\n")
+
+    def _venv(self, name):
+        path = os.path.join(self.root, name, "bin", "python")
+        self._stub(path, has_yaml=True)
+        return path
+
+    def _run(self, script, *args, trace=False):
+        env = {"PATH": self.bin, "HOME": self.tmp.name,
+               "FLEET_SYSTEM_PYTHON": os.path.join(self.bin, "sys-python3")}
+        cmd = [os.path.join(self.bin, "bash")] + (["-x"] if trace else [])
+        cmd += [os.path.join(self.root, "tools", script), *args]
+        return subprocess.run(cmd, env=env, capture_output=True, text=True,
+                              timeout=60, check=False)
+
+    def _calls(self):
+        if not os.path.exists(self.log):
+            return []
+        with open(self.log, encoding="utf-8") as fh:
+            return fh.read().splitlines()
+
+    def test_dash_uses_the_dashgen_venv(self):
+        venv = self._venv(".venv-dashgen")
+        res = self._run("dash", "graph", "check")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn(f"{venv} -m fleetcore.graph check", self._calls())
+
+    def test_dash_falls_back_to_the_console_venv(self):
+        venv = self._venv(".venv-console")
+        res = self._run("dash", "graph", "check")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn(f"{venv} -m fleetcore.graph check", self._calls())
+
+    def test_an_interpreter_that_resolves_today_still_wins(self):
+        self._stub(os.path.join(self.bin, "python3"), has_yaml=True)
+        venv = self._venv(".venv-dashgen")
+        res = self._run("dash", "graph", "check")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("python3 -m fleetcore.graph check",
+                      [c.split("/")[-1] for c in self._calls()])
+        self.assertFalse(any(c.startswith(venv) for c in self._calls()))
+
+    def test_dash_without_pyyaml_says_so_without_a_traceback(self):
+        res = self._run("dash", "graph", "check")
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("no python with PyYAML found", res.stderr)
+        self.assertIn("fix:", res.stderr)
+        self.assertNotIn("Traceback", res.stdout + res.stderr)
+
+    def test_dash_help_needs_no_python(self):
+        res = self._run("dash", "help")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("dash status", res.stdout)
+
+    def test_fleet_dev_probes_the_same_venvs(self):
+        venv = self._venv(".venv-dashgen")
+        res = self._run("fleet-dev.sh", "help", trace=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn(f"PY={venv}", res.stderr)
+        probed = [c.split(" ")[0] for c in self._calls()]
+        self.assertEqual([os.path.basename(p) for p in probed[:3]],
+                         ["python3", "sys-python3", "python"])
+
+    def test_fleet_dev_without_pyyaml_says_so(self):
+        res = self._run("fleet-dev.sh", "help")
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("no python with PyYAML found", res.stderr)
+        self.assertNotIn("Traceback", res.stdout + res.stderr)
 
 
 if __name__ == "__main__":
