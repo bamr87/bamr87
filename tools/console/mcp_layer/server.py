@@ -63,7 +63,7 @@ from mcp.server.mcpserver import Context, MCPServer  # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 from mcp.types import ToolAnnotations  # noqa: E402
 
-from mcp_layer import aci, pr_tools  # noqa: E402
+from mcp_layer import aci, pr_tools, ux_tools  # noqa: E402
 from mcp_layer.client import ROOT, Console, ConsoleError, dotenv_value  # noqa: E402
 
 VERSION = "0.4.0"
@@ -1355,6 +1355,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         cap=RateCap(pr_tools.APPLY_PER_HOUR),
         refuse=lambda tool, scope, ctx, why, **rec: (log.record(tool=tool, scope=scope, outcome="refused", reason=why,
                                                                 **client_label(ctx), **rec), _raise(ToolError(why)))))
+    ux_tools.register(mcp, call, SimpleNamespace(READ=READ))  # the UX harness (../ux/README.md)
 
     # ------------------------------------------------------- loop switches
     @mcp.tool(annotations=READ)
