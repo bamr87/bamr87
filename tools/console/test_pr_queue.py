@@ -66,6 +66,7 @@ class FakeGH:
                       "created_at": "2026-11-14T00:00:00Z"}]
         self.comments: dict[tuple, list] = {}
         self.labels = {"o/app": {"needs-amr"}, "o/squashy": set()}
+        self.behind: dict[str, int | None] = {}   # repo -> what the compare API says; absent is 0
         self.calls: list[list[str]] = []
         self.writes: list[list[str]] = []
 
@@ -81,6 +82,9 @@ class FakeGH:
             return ok(json.dumps(self.facts[a[2][6:]]))
         if a[:2] == ["gh", "api"] and "/actions/runs?" in a[2]:
             return ok(json.dumps(self.runs))
+        if a[:2] == ["gh", "api"] and "/compare/" in a[2] and "-X" not in a:
+            n = self.behind.get(a[2][6:].split("/compare/")[0], 0)
+            return fail("HTTP 404: No common ancestor") if n is None else ok(json.dumps({"behind_by": n}))
         if a[:2] == ["gh", "api"] and a[2].endswith("/comments") and "-X" not in a:
             repo, n = a[2][6:].split("/issues/")[0], int(a[2].split("/issues/")[1].split("/")[0])
             return ok("\n".join(json.dumps(c) for c in self.comments.get((repo, n), [])))
@@ -194,6 +198,42 @@ class PlanTests(Base):
         self.gh.prs[("o/app", 7)] = live(7, author={"login": "dependabot", "is_bot": True}, title="Bump x from 1.0.0 to 1.0.1")
         item = self.plan("merge", ["o/app#7"])["items"][0]
         self.assertEqual(item["op"]["argv"][-2:], ["--add-label", "dep:merge-approved"])
+
+    def test_update_branch_reads_how_far_behind_not_the_merge_state(self):
+        """2026-12-01: law-ai#275 and gitorio#195 were 2 and 5 commits behind main, failing, and read UNSTABLE,
+        so the queue refused them as "not BEHIND"; GitHub's update-branch call then took both."""
+        red = [{"name": "ci", "status": "COMPLETED", "conclusion": "FAILURE", "completedAt": "2026-11-14T01:00:00Z"}]
+        self.gh.prs[("o/app", 9)] = live(9, mergeStateStatus="UNSTABLE", statusCheckRollup=red)
+        self.gh.behind["o/app"] = 2
+        item = self.plan("update-branch", ["o/app#9"])["items"][0]
+        self.assertTrue(item["do"], item.get("skip"))
+        self.assertEqual(item["op"]["argv"], ["gh", "api", "-X", "PUT", "repos/o/app/pulls/9/update-branch",
+                                              "-f", f"expected_head_sha={SHA}"])
+        self.assertEqual(item["against"], {"behind": True})
+        self.assertIn("2 commit(s) of main it lacks", item["preview"])
+        self.assertEqual(self.gh.writes, [], "planning writes nothing")
+
+    def test_update_branch_skips_what_is_up_to_date_unreadable_or_conflicting(self):
+        doc = self.plan("update-branch", ["o/app#7"])
+        self.assertEqual(doc["items"][0]["skip"], "up to date with main")
+        self.gh.behind["o/app"] = None
+        self.assertIn("could not be read", self.plan("update-branch", ["o/app#7"])["items"][0]["skip"])
+        self.gh.prs[("o/app", 7)] = live(7, mergeStateStatus="BEHIND")   # GitHub's own word still counts
+        self.assertTrue(self.plan("update-branch", ["o/app#7"])["items"][0]["do"])
+        self.gh.prs[("o/app", 7)] = live(7, mergeable="CONFLICTING", mergeStateStatus="DIRTY")
+        self.gh.behind["o/app"] = 3
+        self.assertIn("JEV resolves it", self.plan("update-branch", ["o/app#7"])["items"][0]["skip"])
+        self.gh.prs[("o/app", 7)] = live(7, mergeStateStatus="BEHIND", baseRefName="")   # BEHIND, but no base read
+        self.assertEqual(self.plan("update-branch", ["o/app#7"])["items"][0]["skip"], "its base branch could not be read")
+
+    def test_a_base_that_moves_again_keeps_the_update_plan(self):
+        self.gh.prs[("o/app", 9)] = live(9, mergeStateStatus="UNSTABLE")
+        self.gh.behind["o/app"] = 2
+        first = self.plan("update-branch", ["o/app#9"])["plan_id"]
+        self.gh.behind["o/app"] = 7
+        self.assertEqual(self.plan("update-branch", ["o/app#9"])["plan_id"], first, "more base commits: same op, same plan")
+        self.gh.behind["o/app"] = 0
+        self.assertNotEqual(self.plan("update-branch", ["o/app#9"])["plan_id"], first, "updated since: a new plan")
 
     def test_rerun_plans_the_latest_red_run_per_workflow(self):
         item = self.plan("rerun", ["o/app#7"], {"wait": False})["items"][0]

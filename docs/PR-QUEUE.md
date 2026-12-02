@@ -153,7 +153,7 @@ Every action is a plan first. `POST /api/prs/plan` (or `tools/dash prs plan`) re
 | Action | Writes | Skips | Governed by |
 | --- | --- | --- | --- |
 | Mark ready | `gh pr ready` | not a draft | § 11.1 (draft state) |
-| Update branch | `PUT …/update-branch` with `expected_head_sha`: GitHub merges the base in with a merge commit | conflicting (JEV's), not `BEHIND` | § 12.7 (a base merge, never a rebase or force-push) |
+| Update branch | `PUT …/update-branch` with `expected_head_sha`: GitHub merges the base in with a merge commit | conflicting (JEV's); up to date with its base, by the compare API's `behind_by` (GitHub says `BEHIND` only where branch protection requires an up-to-date branch, and `viewerCanUpdateBranch` stays false on a Dependabot branch, so a failing pull request that only lacks its base's fix reads `UNSTABLE`); the plan holds only that it is behind, so a base that gains commits does not refuse it | § 12.7 (a base merge, never a rebase or force-push) |
 | Re-run checks | `gh run rerun` for the latest cancelled or failed run of each workflow on the head, `--failed` for a failure; within a pull request one at a time, each waited for up to `rerun_wait_s`, because re-runs in one cancel-in-progress group cancel each other | nothing red; a run held for approval is named, not re-run | the console's GitHub page (re-run) · § 11.8 |
 | Next-action comment | one comment under `<!-- fleet:pr-triage -->`, edited in place when it exists, with the § 19.4 signature; an optional note | the comment already says it; comments unreadable | § 11.8 · § 19.2 |
 | Add `needs-amr` | the label | already labelled; the repo has no such label (creating one is a repo change the queue does not make) | § 11.1 · § 12.4 |

@@ -956,7 +956,11 @@ def applies(action: str, r: dict, cfg: dict) -> tuple[bool, str]:
             return False, "conflicts with its base: JEV resolves it (tools/dash conflicts resolve)"
         if r.get("merge_state") == "BEHIND":
             return True, "behind its base"
-        return False, f"merge state {r.get('merge_state') or 'unknown'}, not BEHIND"
+        # GitHub says BEHIND only where protection requires an up-to-date branch. A failing pull request
+        # may only lack its base's fix, so it is a candidate; the plan reads how far behind it is.
+        if checks.get("state") == "failing":
+            return True, "failing checks: a base merge brings the base's fixes (the plan reads how far behind it is)"
+        return False, f"merge state {r.get('merge_state') or 'unknown'}: not behind as far as the last read says"
     if action == "rerun":
         if checks.get("cancelled") or checks.get("failing"):
             return True, f"{len(checks.get('cancelled') or [])} cancelled, {len(checks.get('failing') or [])} failing"
