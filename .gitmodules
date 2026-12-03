@@ -127,10 +127,6 @@
 	path = projects/sec-lab
 	url = https://github.com/bamr87/sec-lab.git
 	branch = main
-[submodule "projects/zer0-kernel"]
-	path = projects/zer0-kernel
-	url = https://github.com/bamr87/zer0-kernel.git
-	branch = main
 [submodule "projects/sensor-mesh"]
 	path = projects/sensor-mesh
 	url = https://github.com/bamr87/sensor-mesh.git
