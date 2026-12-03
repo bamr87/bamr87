@@ -11,14 +11,14 @@
     "cycle_days": 42,
     "total": 38,
     "day": 35,
-    "processed": 22,
+    "processed": 23,
     "counts": {
-      "pending": 15,
+      "pending": 14,
       "in_progress": 0,
-      "done": 22,
+      "done": 23,
       "skipped": 1
     },
-    "progress": 0.5789,
+    "progress": 0.6053,
     "today": {
       "date": "2026-12-03",
       "cycle": 1,
@@ -35,9 +35,9 @@
       "kind": "scheduled",
       "repo": "sensor-mesh"
     },
-    "last": "sec-lab",
-    "last_date": "2026-12-01",
-    "avg_score": 58.1,
+    "last": "bamr87.github.io",
+    "last_date": "2026-12-03",
+    "avg_score": 58.6,
     "open_issues": 118,
     "open_prs": 14
   },
@@ -116,22 +116,33 @@
       "day": 3,
       "repo": "bamr87.github.io",
       "scheduled": "2026-11-01",
-      "status": "pending",
-      "last_processed": null,
+      "status": "done",
+      "last_processed": "2026-12-03",
       "cycle": 1,
       "issues": [
         "https://github.com/bamr87/bamr87.github.io/issues/49",
         "https://github.com/bamr87/bamr87.github.io/issues/48",
-        "https://github.com/bamr87/bamr87.github.io/issues/47"
+        "https://github.com/bamr87/bamr87.github.io/issues/47",
+        "https://github.com/bamr87/bamr87.github.io/issues/82",
+        "https://github.com/bamr87/bamr87.github.io/issues/83",
+        "https://github.com/bamr87/bamr87.github.io/issues/84",
+        "https://github.com/bamr87/bamr87.github.io/issues/85",
+        "https://github.com/bamr87/bamr87.github.io/issues/86",
+        "https://github.com/bamr87/bamr87.github.io/issues/87",
+        "https://github.com/bamr87/bamr87.github.io/issues/88",
+        "https://github.com/bamr87/bamr87.github.io/issues/89",
+        "https://github.com/bamr87/bamr87.github.io/issues/91"
       ],
       "prs": [
-        "https://github.com/bamr87/bamr87.github.io/pull/54"
+        "https://github.com/bamr87/bamr87.github.io/pull/54",
+        "https://github.com/bamr87/bamr87.github.io/pull/90",
+        "https://github.com/bamr87/bamr87.github.io/pull/92"
       ],
       "open_issues": 2,
       "open_prs": 0,
-      "findings": "",
-      "score": null,
-      "next_focus": ""
+      "findings": "Catch-up for day 3 (scheduled 2026-11-01; the 11-01 pass filed #47-#49 but never recorded). UPS conformance 54/64 (4 MUST failing, all already tracked in #48/#74/#81). P1: the nightly features-index generator fails open; a rate-limited run (no FEATURES_GITHUB_TOKEN secret, so unauthenticated) committed an empty /about/features/ (be36b5e) that the next deploy will publish (#82). Settings for Amr: PVR off though SECURITY.md points to it, main unprotected (#83). GA loads before cookie consent (#84, owner's call). Daily timestamp-only [skip ci] commits to main (#85). PRD: 8/10 features prd TBD (#86). UI: live site fast and axe-clean on 12 pages; /search/ and /pages/ start under the navbar with no h1 (#91); no custom 404 (FR #87). FRs #87-#89; PRs #90 (FR3-FR5 planned) and #92 (descriptions, byline).",
+      "score": 68.0,
+      "next_focus": "Amr: #83 settings and the #84 consent call. Fix #82 before merging anything to main (restores /about/features/). Then #85 (PR-based regen), #91, #86; old site-audit backlog #21/#22/#27-#30 is still open from October."
     },
     {
       "day": 4,
