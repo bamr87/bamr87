@@ -754,16 +754,16 @@ repos:
 - day: 35
   repo: zer0-kernel
   scheduled: '2026-12-03'
-  status: pending
+  status: skipped
   last_processed: null
   cycle: 1
   issues: []
   prs: []
   open_issues: 0
   open_prs: 0
-  findings: ''
+  findings: 'Skipped: bamr87/zer0-kernel was archived on 2026-12-03 (~00:19 MST); its description says it moved into bamr87/amrchy under zer0-kernel/ with full history, but that move is still an open PR (amrchy#42, not merged), so the code currently lives only in the archived repo. Archived repos are read-only (no issues/PRs possible) and are excluded from the rotation.'
   score: null
-  next_focus: ''
+  next_focus: Drop zer0-kernel from the rotation (archived). Once amrchy#42 is merged, cover the kernel as part of a bamr87/amrchy deep dive (kernel CI under the monorepo, PRD/feature catalog carried over).
 - day: 36
   repo: sensor-mesh
   scheduled: '2026-12-04'
