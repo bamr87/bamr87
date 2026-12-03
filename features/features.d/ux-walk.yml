@@ -1,0 +1,14 @@
+id: HUB-NEW
+slug: ux-walk
+title: "The UX walk: every console page and every repo's app used like a person browsing, headless or headed on the desktop"
+description: "tools/dash ux walk (tools/console/ux/walk.mjs) opens every page the console's nav declares and, with --apps, every repo the app portal lists at /apps/<id>, and uses each one: selects every tab, opens and closes every disclosure, types into a filter, re-reading the page after each action because a re-render replaces what it marked. It never touches a plain button, a dialog, the nav or the header, or a control whose name says it acts, so it changes nothing. Per page it reports whether the page loaded, threw, showed an error or failed one of its own requests, and whether each control responded; report.json, summary.md and a walk-history.jsonl line per run. Headless for a gate, --headed on the desktop at a pace a person can follow with a badge naming the page and control. The control policy is one function, the seam a local-model explorer replaces (roadmap local-llm-ui-explorer). Proven by tools/console/ux/ux.test.mjs and its first runs on 2026-12-03: 88 pages, every one loaded clean."
+implemented: true
+status: shipped
+surface: cli
+link: tools/console/ux/walk.mjs
+docs: docs/UX-HARNESS.md
+tags: [ux, harness, verification, playwright]
+date: 2026-12-03
+tests:
+  - tools/console/ux/ux.test.mjs
+prd: [FR139]
