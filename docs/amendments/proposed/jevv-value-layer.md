@@ -65,7 +65,7 @@ All provisional; JEV assigns the numbers when the pull request lands (amendment 
 - The hub gains one vendored directory and a parity check. It does not gain a runtime dependency on a spoke, a submodule sync, a new lockfile or a network step.
 - fredgar-ai gains a Django-free subproject by its own amendment; that repo's missions and its trading exclusion are untouched.
 - The follow-up work is Claude Code's, after ratification (§ 26): the library, the vendoring, the adapters, the policy files, the console surfaces and the shadow advice, as an epic with held sub-issues. This pull request adds none of it.
-- `docs/amendments/README.md` gets its row, `docs/constitution.md` gets § 35, and the features and PRD get their fragments compiled, all through the merge-time numbering. A roadmap entry `FF-NEW:jevv` is deliberately not in this pull request: `_data/roadmap.d/` is not on the direction-setting path list in `_data/agent_roles.yml`, so it is added by Claude Code with the epic.
+- `docs/amendments/README.md` gets its row, `docs/constitution.md` gets § 35, and the features and PRD get their fragments compiled, all through the merge-time numbering. A roadmap entry for jevv is deliberately not in this pull request: `_data/roadmap.d/` is not on the direction-setting path list in `_data/agent_roles.yml`, so it is added by Claude Code with the epic.
 
 ## Needs Amr's ratification beyond the merge
 
