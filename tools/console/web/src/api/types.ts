@@ -269,7 +269,8 @@ export interface StateDoc {
   };
   subscription?: SubscriptionModel;
   loops: Loop[];
-  git: { available?: boolean; branch?: string; head?: string; dirty_count?: number };
+  /** `dirty`: the working tree's changed paths (`git status --porcelain`), when the console read them. */
+  git: { available?: boolean; branch?: string; head?: string; dirty?: string[]; dirty_count?: number };
 }
 
 export interface Capabilities {

@@ -84,3 +84,20 @@ export function itemChange(item: SwitchPlan['items'][number]): string {
   const variable = item.write_variable ? `${item.variable} ${shown(item.current)} → ${shown(item.new)}` : `${item.variable} stays ${shown(item.current)}`;
   return `${variable}; map ${item.map_before.state} → ${item.map_after?.state ?? item.map_before.state}`;
 }
+
+/** The map path the Switches page's applies edit, as git reports it in the state document's `git.dirty`. */
+export const MAP_FILE = '_data/fleet.yml';
+
+/**
+ * Loops whose map record says it was set in the last `days` days, newest first: when the map file
+ * has uncommitted changes, these are the flips that may live only in this working tree. A record's
+ * date is a day (YYYY-MM-DD); `today` is passed in so the rule is tested without a clock.
+ */
+export function recentFlips(doc: Pick<SwitchesDoc, 'repos'>, today: string, days = 7): SwitchRow[] {
+  const since = Date.parse(`${today}T00:00:00Z`) - days * 86_400_000;
+  const rows = doc.repos.flatMap((r) => r.loops).filter((l) => {
+    const at = l.map.set_at ? Date.parse(`${l.map.set_at.slice(0, 10)}T00:00:00Z`) : NaN;
+    return Number.isFinite(at) && at >= since;
+  });
+  return rows.sort((a, b) => String(b.map.set_at).localeCompare(String(a.map.set_at)) || a.key.localeCompare(b.key));
+}

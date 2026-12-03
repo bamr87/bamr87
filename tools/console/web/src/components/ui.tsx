@@ -50,7 +50,8 @@ export function LevelDot({ level, label }: { level?: Level | null; label?: React
   );
 }
 
-export const severityTone = (ratio: number): Tone => (ratio >= 1 ? 'crit' : ratio >= 0.7 ? 'warn' : 'info');
+// Not exported: a module that exports only components is hot-swapped on edit (tools/console/ux/hmr.mjs).
+const severityTone = (ratio: number): Tone => (ratio >= 1 ? 'crit' : ratio >= 0.7 ? 'warn' : 'info');
 
 /** A value against its cap. */
 export function Meter({ value, cap, tone }: { value: number; cap: number; tone?: Tone }) {
@@ -71,13 +72,14 @@ export function StatTile({
   label, value, sub, meter, href, tone,
 }: { label: ReactNode; value: ReactNode; sub?: ReactNode; meter?: ReactNode; href?: string; tone?: Tone }) {
   const body = (
+    // label, value and sub are any node a page passes (a badge, a group): a div, never a <p>, may hold them.
     <Stack gap={4}>
-      <Text size="sm" c="dimmed">{label}</Text>
+      <Text component="div" size="sm" c="dimmed">{label}</Text>
       <Group gap={8} align="baseline">
-        <Text fz={26} fw={600} lh={1.1} c={tone === 'crit' ? 'var(--critical)' : undefined}>{value}</Text>
+        <Text component="div" fz={26} fw={600} lh={1.1} c={tone === 'crit' ? 'var(--critical)' : undefined}>{value}</Text>
       </Group>
       {meter}
-      {sub ? <Text size="xs" c="dimmed">{sub}</Text> : null}
+      {sub ? <Text component="div" size="xs" c="dimmed">{sub}</Text> : null}
     </Stack>
   );
   return href ? (

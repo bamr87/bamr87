@@ -63,7 +63,7 @@ from mcp.server.mcpserver import Context, MCPServer  # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 from mcp.types import ToolAnnotations  # noqa: E402
 
-from mcp_layer import aci, pr_tools  # noqa: E402
+from mcp_layer import aci, pr_tools, ux_tools  # noqa: E402
 from mcp_layer.client import ROOT, Console, ConsoleError, dotenv_value  # noqa: E402
 
 VERSION = "0.4.0"
@@ -815,8 +815,10 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
             return clip({"count": len(out), "items": out} if isinstance(out, list) else out)
         except ConsoleError as e:
             # Surface as a tool error (isError) with the console's reason; never the token. With no console
-            # at all, say which tools still answer.
-            raise ToolError(str(e) + (aci.OFFLINE_HINT if str(e).startswith("console unreachable") else "")) from None
+            # at all, say which tools still answer; a route the console does not have comes with why: it is
+            # serving code older than its checkout (code_state.py).
+            hint = aci.OFFLINE_HINT if str(e).startswith("console unreachable") else c.missing_route_hint(e)
+            raise ToolError(str(e) + hint) from None
 
     def state() -> dict:
         return c.get("/api/state")
@@ -1355,6 +1357,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         cap=RateCap(pr_tools.APPLY_PER_HOUR),
         refuse=lambda tool, scope, ctx, why, **rec: (log.record(tool=tool, scope=scope, outcome="refused", reason=why,
                                                                 **client_label(ctx), **rec), _raise(ToolError(why)))))
+    ux_tools.register(mcp, call, SimpleNamespace(READ=READ))  # the UX harness (../ux/README.md)
 
     # ------------------------------------------------------- loop switches
     @mcp.tool(annotations=READ)

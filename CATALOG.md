@@ -399,6 +399,7 @@ Indexed by [`.claude/README.md`](.claude/README.md). Skills and commands are Cla
 | [`triage-attention`](.claude/skills/triage-attention/SKILL.md) | Read the Monitor board health data, explain why each repo needs attention, and propose the next concrete action per repo. |
 | [`update-registry`](.claude/skills/update-registry/SKILL.md) | Reconcile _data/projects.yml (the project registry) with .gitmodules and GitHub repo metadata. |
 | [`uplift`](.claude/skills/uplift/SKILL.md) | Find what one fleet repo improved that the others still lack, judge whether each change is general, and preview the hub issues that carry it to the rest of the fleet. |
+| [`ux-evolve`](.claude/skills/ux-evolve/SKILL.md) | Evolve a web UI's navigation, organization and UI/UX with a person watching, live: audit every page against the fleet's UX contract (specs/FRONTEND.contract.yml — norms… |
 | [`verify-feature`](.claude/skills/verify-feature/SKILL.md) | Verify a feature, change, or fix the way a USER experiences it — in the hub or in any fleet repo: read the feature index for context, run the app per verify/verify.yml,… |
 
 ### Commands

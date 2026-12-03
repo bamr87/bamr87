@@ -188,7 +188,7 @@ export function Jobs() {
                   columns={[
                     // the reasons a live job may be slow sit under its state, where the eye already is
                     { key: 'status', header: 'status', sort: (j) => j.state ?? j.status, render: (j) => <Stack gap={4} align="flex-start"><JobStatus status={j.status} state={j.state} /><JobDiagnostics items={j.diagnostics} compact /></Stack> },
-                    { key: 'op', header: 'operation', sort: (j) => j.title, render: (j) => <div><Text size="sm" fw={600}>{j.title}{j.remote_write ? <Badge ml={6} size="xs" color="yellow" variant="light">remote</Badge> : null}</Text><Code fz={11} className={u.anywhere}>{shortArgv(j)}</Code></div> },
+                    { key: 'op', header: 'operation', sort: (j) => j.title, render: (j) => <div><Text component="div" size="sm" fw={600}>{j.title}{j.remote_write ? <Badge ml={6} size="xs" color="yellow" variant="light">remote</Badge> : null}</Text><Code fz={11} className={u.anywhere}>{shortArgv(j)}</Code></div> },
                     { key: 'group', header: 'group', sort: (j) => j.group ?? '', render: (j) => (j.group ? <Badge size="xs" variant="outline">{j.group}</Badge> : null) },
                     { key: 'started', header: 'started', sort: stamp, render: (j) => <Text size="xs" c="dimmed">{when(j.started ?? j.created)}</Text> },
                     { key: 'age', header: 'age', num: true, sort: (j) => ageOf(j) ?? 0, render: (j) => <Text span size="xs" title="since it was sent">{seconds(ageOf(j))}</Text> },

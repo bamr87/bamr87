@@ -126,7 +126,7 @@ Every row carries `readiness` ([ADR 0012](adr/0012-merge-readiness.md)): what is
 | `hold`, `method` | (absent) | `held` for a hold label or a repo that allows no merge commit |
 | `loop` | (absent) | `held` for a pull request from a loop whose own document promises a person reviews it, by head prefix or label (`REVIEWED_LOOPS`: the evolution loop's `ai-evolution/` drafts, docs/EVOLUTION.md). It pushes with `FLEET_TOKEN`, so it looks like the maintainer's own |
 | `trace` | the description names what governs it (§ 28.4, by `tools/governance_trace_lint.py`'s rule), or is trace-exempt | `note`, because § 28.4 is warn-only until adoption; left out for Dependabot, release and bot pull requests |
-| `tasks` | every task in the description is ticked, template options aside | `todo`, with the first unticked items |
+| `tasks` | every task in the description is ticked, template options aside; an unticked task that is nothing but the claim that CI is green or the tests pass (it starts with the claim and names no manual, local, device, staging or browser check) counts as done while every check on the head commit passes, because the checks prove it. The community kit's template carries one, and a loop opening a pull request cannot know the result yet; checks that were all skipped prove nothing, and `tasks-contradict` still flags the description | `todo`, with the first unticked items |
 | `threads` | (absent) | `todo` for unresolved review threads |
 | `review` | a reviewer approved | `todo` for requested changes, `wait` for a required review, `note` when none is recorded |
 
@@ -153,7 +153,7 @@ Every action is a plan first. `POST /api/prs/plan` (or `tools/dash prs plan`) re
 | Action | Writes | Skips | Governed by |
 | --- | --- | --- | --- |
 | Mark ready | `gh pr ready` | not a draft | § 11.1 (draft state) |
-| Update branch | `PUT …/update-branch` with `expected_head_sha`: GitHub merges the base in with a merge commit | conflicting (JEV's), not `BEHIND` | § 12.7 (a base merge, never a rebase or force-push) |
+| Update branch | `PUT …/update-branch` with `expected_head_sha`: GitHub merges the base in with a merge commit | conflicting (JEV's); up to date with its base, by the compare API's `behind_by` (GitHub says `BEHIND` only where branch protection requires an up-to-date branch, and `viewerCanUpdateBranch` stays false on a Dependabot branch, so a failing pull request that only lacks its base's fix reads `UNSTABLE`); the plan holds only that it is behind, so a base that gains commits does not refuse it | § 12.7 (a base merge, never a rebase or force-push) |
 | Re-run checks | `gh run rerun` for the latest cancelled or failed run of each workflow on the head, `--failed` for a failure; within a pull request one at a time, each waited for up to `rerun_wait_s`, because re-runs in one cancel-in-progress group cancel each other | nothing red; a run held for approval is named, not re-run | the console's GitHub page (re-run) · § 11.8 |
 | Next-action comment | one comment under `<!-- fleet:pr-triage -->`, edited in place when it exists, with the § 19.4 signature; an optional note | the comment already says it; comments unreadable | § 11.8 · § 19.2 |
 | Add `needs-amr` | the label | already labelled; the repo has no such label (creating one is a repo change the queue does not make) | § 11.1 · § 12.4 |
