@@ -361,6 +361,31 @@ class InterpreterProbe(unittest.TestCase):
         self.assertEqual([os.path.basename(p) for p in probed[:3]],
                          ["python3", "sys-python3", "python"])
 
+    def test_dash_status_works_without_pyyaml(self):
+        res = self._run("dash", "status")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("== Drift ==", res.stdout)
+        self.assertIn("no python with PyYAML found", res.stdout)
+        self.assertNotIn("Traceback", res.stdout + res.stderr)
+
+    def test_dash_and_fleet_dev_probe_the_same_candidates_in_order(self):
+        # Both venvs present but bare, so every candidate is probed and fails.
+        for name in (".venv-dashgen", ".venv-console"):
+            self._stub(os.path.join(self.root, name, "bin", "python"),
+                       has_yaml=False)
+        orders = {}
+        for script, args in (("dash", ("graph", "check")),
+                             ("fleet-dev.sh", ("help",))):
+            if os.path.exists(self.log):
+                os.remove(self.log)
+            self.assertEqual(self._run(script, *args).returncode, 2)
+            orders[script] = [c.split(" ")[0] for c in self._calls()]
+        self.assertEqual(orders["dash"], orders["fleet-dev.sh"])
+        self.assertEqual(
+            [os.path.relpath(p, self.tmp.name) for p in orders["dash"]],
+            ["bin/python3", "bin/sys-python3", "bin/python",
+             "root/.venv-dashgen/bin/python", "root/.venv-console/bin/python"])
+
     def test_fleet_dev_without_pyyaml_says_so(self):
         res = self._run("fleet-dev.sh", "help")
         self.assertEqual(res.returncode, 2)

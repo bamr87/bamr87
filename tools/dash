@@ -141,7 +141,10 @@ cmd_status() {
   git -C "$ROOT" submodule status || true
   echo
   echo "${c_bold}== Registry ==${c_off}"
-  if command -v "$PY" >/dev/null; then
+  # `status` must work without PyYAML (issue #1072): say so and go on to drift.
+  if [[ "$PY" == py_missing ]]; then
+    echo "  skipped: no python with PyYAML found (fix: python3 -m pip install -r .github/scripts/dash-gen/requirements.txt, or set PYTHON=)"
+  elif command -v "$PY" >/dev/null; then
     "$PY" - "$ROOT/_data/projects.yml" <<'PY'
 import sys, yaml
 with open(sys.argv[1]) as fh:
