@@ -64,7 +64,7 @@ The seeded `.dockerignore` is deliberately conservative: `.git`, `.env*` (keepin
 ## Deliberate pins and per-repo ceilings
 
 - **A pin comment wins.** A comment on or directly above an `image:`/`FROM` line
-containing *pinned*, *bump deliberately*, *do not bump* or *fleet-pin* freezes that image's family **for that file** — so law-ai's Postgres 16 pin also covers the `langgraph-db-init` sidecar that talks to the same server, while the hub's Wiki.js pin does not hold back the unrelated `fleet-db` in `compose/shared.yml`.
+containing *pinned*, *bump deliberately*, *do not bump* or *fleet-pin* freezes that image's family **for that file** — so law-ai's Postgres 16 pin also covers the `langgraph-db-init` sidecar that talks to the same server, while the hub's Wiki.js pin did not hold back the unrelated `fleet-db` that `compose/shared.yml` ran until 2026-12-03.
 - **A ceiling with a reason** lives in `image_overrides:` in the registry. law-ai
 is held at Python 3.13 because `crewai>=1.14` publishes no release for 3.14 (every candidate says `Requires-Python <3.14`). Delete the line when the ecosystem catches up. The tool still never lowers a version.
 
@@ -83,7 +83,7 @@ After that barodybroject's remaining failure is its own frontend — the latest 
 The new server refuses data written by an older major, and Postgres 18 also moved its data directory. Dev data is disposable (`docker compose down -v`) — but you should not have to guess:
 
 - `tools/dash dev up` runs a **preflight** and, for a volume behind its image, names the exact command instead of letting the database crash-loop.
-- `tools/dash up` runs the same preflight on the hub core's `db` and **refuses** to start rather than warn: a recreate onto an old volume replaces a working server with one that restarts in a loop, and every project loses its database with it. The fix it names is `tools/pg-major-upgrade.sh --service db --yes -- --project-directory .` — not `dash dev db-upgrade hub`, whose `hub` is the separate `fleet-hub` stack and a different volume.
+- `tools/dash up` runs the same preflight on the hub core's `db` and **refuses** to start rather than warn: a recreate onto an old volume replaces a working server with one that restarts in a loop, and every project loses its database with it. The fix it names is `tools/pg-major-upgrade.sh --service db --yes -- --project-directory .`, which `tools/dash dev db-upgrade hub --service db --yes` is the same as since the two launchers merged (until 2026-12-03 that `hub` was a separate `fleet-hub` stack with a different volume).
 - `tools/dash dev db-upgrade <project> [--service S] [--yes]` stops the service,
 copies the **raw volume** to `<volume>-pre<major>`, takes a `pg_dumpall` from a throwaway server of the *old* major into `~/.fleet-backups/`, **verifies the dump is complete before removing anything**, recreates the volume on the new layout, and restores. Dry run without `--yes`; a second run is a no-op. Tested end to end: 15.19 → 18.6 with data intact.
 - TimescaleDB (aieo) is refused: its dump needs the extension in the *old* server, and guessing that image is how data gets lost. Do it by hand.
@@ -91,8 +91,7 @@ copies the **raw volume** to `<volume>-pre<major>`, takes a `pg_dumpall` from a 
 ## Two hazards the design deliberately handles
 
 - **The hub's own `db` is on Postgres 18, and its volume must be too.** The pin at 15 was dropped without migrating the volume, so the first recreate on the 18 image left the core database restarting in a loop; the `dash up` preflight above now stops that before it happens. Because 18 also moved its data directory, an old cluster in the same volume is never opened — it is refused, or it sits unreachable beside an empty new one.
-- **The shared tier publishes 5439/6389, not 5432/6379**, because the hub's own
-`db`/`redis` already hold those in the same compose project. Containers reach it as `fleet-db:5432` either way — the host port only matters to tools on the host.
+- **The shared tier is the core's own `db` and `redis`.** Projects reach them on `fleet-net` as `fleet-db:5432` and `fleet-redis:6379`; tools on the host use 5432 and 6379. Until 2026-12-03 it was a second server on 5439/6389, behind a `shared-db` profile of the separate `fleet-hub` stack.
 
 ## The consolidated view
 

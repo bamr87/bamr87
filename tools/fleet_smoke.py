@@ -65,13 +65,13 @@ HTTP_BANDS = {"jekyll", "frontend", "api", "docs", "hub"}
 HTTP_TIMEOUT = 20
 TCP_TIMEOUT = 4
 
-# `bamr87` is a pseudo-project: the hub's services run under one of two compose
-# projects. `fleet-hub` is what `dash dev up hub` starts; the pinned core
-# (`tools/dash up`, the `name:` in docker-compose.yml) is what docs/CONTAINERS.md
-# documents and what normally runs. Looking under `fleet-hub` alone recorded a
-# healthy console as absent whenever the core was the one running.
+# `bamr87` is a pseudo-project: the hub's services run as the pinned core (the
+# `name:` in docker-compose.yml), which `tools/dash up` and `dash dev up hub`
+# both start. Until 2026-12-03 `dash dev up hub` started a second copy as
+# `fleet-hub`, and looking under that name alone recorded a healthy console as
+# absent whenever the core was the one running.
 HUB_PROJECT = "bamr87"
-HUB_LABELS = ("fleet-hub", os.environ.get("COMPOSE_PROJECT_NAME") or "fleet")
+HUB_LABELS = (os.environ.get("COMPOSE_PROJECT_NAME") or "fleet",)
 HUB_COMPOSE = "docker-compose.yml"
 
 
@@ -802,7 +802,7 @@ def main():
                            help="hold every recorded service, including projects that are not up")
     p = sub.add_parser("wait", help="wait until a started project's allocated services answer")
     p.add_argument("--project", required=True, help="a _data/ports.yml project, or hub")
-    p.add_argument("--label", help="its compose project name, when that differs (hub: fleet-hub)")
+    p.add_argument("--label", help="its compose project name, when that differs (hub: fleet)")
     p.add_argument("--timeout", type=int, default=300, help="seconds before a silent service fails")
     p.add_argument("--services", help="comma-separated: only these (what this start selected)")
     args = ap.parse_args()

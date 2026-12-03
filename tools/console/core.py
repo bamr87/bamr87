@@ -632,8 +632,8 @@ def _name(params: dict, key: str = "target") -> str:
 
 def stack_projects() -> list[str]:
     """Projects with a compose stack of their own: the ones `tools/dash dev up`
-    can start. Never the hub: `dash dev up hub` starts a second `fleet-hub`
-    project that collides with the running core on its own ports."""
+    can start. Never the hub: the core is `tools/dash up`'s to start and stop,
+    and a page button must not take down the console it is served from."""
     ports = load_yaml(DATA / "ports.yml")
     projects = (ports or {}).get("projects") if isinstance(ports, dict) else None
     return sorted(k for k, v in (projects or {}).items() if isinstance(v, dict) and v.get("host") == "compose")

@@ -160,9 +160,6 @@
   status: active
   featured: true
   maintained: true
-  dev_port:
-    4010 # jekyll range; `dash-gen compose` remaps this project's
-    # published HOST ports from here (_data/fleet.yml containers.ports)
   live_url: https://it-journey.dev
   ux:
     enabled: true
@@ -232,9 +229,6 @@
   status: active
   featured: false
   maintained: true
-  dev_port:
-    5174 # node range; `dash-gen compose` remaps this project's
-    # published HOST ports from here (_data/fleet.yml containers.ports)
   live_url: https://bamr87.github.io/gitorio/
   docs_url: null
   schema:
@@ -259,13 +253,11 @@
   status: experiment
   featured: false
   maintained: true
-  dev_port:
-    8010 # python range; `dash-gen compose` remaps this project's
-    # published HOST ports from here (_data/fleet.yml containers.ports)
   database:
     true # gets a database + role on the hub's shared Postgres
-    # (`db` on the fleet network). Its own Postgres still runs
-    # until `shared_services: [postgres]` is set here too.
+    # (the core's `db`, which projects reach as `fleet-db` on
+    # fleet-net). Its own Postgres still runs until the project
+    # points its connection there (roadmap fleet-shared-backing-services).
   live_url: https://bamr87.github.io/law-ai/
   docs_url: null
   schema:
@@ -315,13 +307,11 @@
   status: active
   featured: false
   maintained: true
-  dev_port:
-    8024 # python range; `dash-gen compose` remaps this project's
-    # published HOST ports from here (_data/fleet.yml containers.ports)
   database:
     true # gets a database + role on the hub's shared Postgres
-    # (`db` on the fleet network). Its own Postgres still runs
-    # until `shared_services: [postgres]` is set here too.
+    # (the core's `db`, which projects reach as `fleet-db` on
+    # fleet-net). Its own Postgres still runs until the project
+    # points its connection there (roadmap fleet-shared-backing-services).
   live_url: https://bamr87.github.io/fredgar-ai/
   docs_url: null
   release:
@@ -542,13 +532,11 @@
   status: experiment
   featured: true
   maintained: true
-  dev_port:
-    8032 # python range; `dash-gen compose` remaps this project's
-    # published HOST ports from here (_data/fleet.yml containers.ports)
   database:
     true # gets a database + role on the hub's shared Postgres
-    # (`db` on the fleet network). Its own Postgres still runs
-    # until `shared_services: [postgres]` is set here too.
+    # (the core's `db`, which projects reach as `fleet-db` on
+    # fleet-net). Its own Postgres still runs until the project
+    # points its connection there (roadmap fleet-shared-backing-services).
   live_url: null
   docs_url: null
   schema:
@@ -578,9 +566,6 @@
   status: active
   featured: true
   maintained: true
-  dev_port:
-    3010 # web range; `dash-gen compose` remaps this project's
-    # published HOST ports from here (_data/fleet.yml containers.ports)
   live_url: null
   docs_url: null
   schema:
@@ -608,9 +593,6 @@
   status: active
   featured: false
   maintained: true
-  dev_port:
-    8028 # python range; `dash-gen compose` remaps this project's
-    # published HOST ports from here (_data/fleet.yml containers.ports)
   live_url: null
   docs_url: null
   schema:

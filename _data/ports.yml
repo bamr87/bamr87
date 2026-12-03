@@ -80,22 +80,24 @@ shared:
       violation of that design. Consolidating is strictly a fix.
   postgres:
     host: fleet-db
-    # 5439, not 5432: the hub's own `db` (Wiki.js) publishes 5432 from the same
-    # compose project. Containers reach this one as `fleet-db:5432` regardless —
-    # the host port only matters to tools on the host.
-    ports: { sql: 5439 }
-    image: postgres:17-alpine
+    # The core's own `db` (docker-compose.yml), attached to fleet-net under this
+    # name by tools/fleet-dev.sh; the host port is the core's. Until 2026-12-03
+    # a second server, `fleet-db` behind `--profile shared-db` of the separate
+    # `fleet-hub` stack, played this part on 5439 while the core's `db` already
+    # held the projects' databases (tools/fleet/db-init/).
+    ports: { sql: 5432 }
+    image: postgres:18-alpine
     default: false
     rationale: >-
-      Available behind `--profile shared-db`, NOT default. Sharing a server is
-      correct for plain-Postgres consumers (one server, one database per app)
-      but it is a behaviour change to a working stack, and two consumers cannot
-      join at all: law-ai pins its major
-      version with a dump/restore note. Those keep their own, on a
-      deconflicted `database:` band port.
+      NOT default. Sharing a server is correct for plain-Postgres consumers
+      (one server, one database per app) but it is a behaviour change to a
+      working stack, and two consumers cannot join at all: law-ai pins its major
+      version with a dump/restore note. Each project keeps its own until its
+      connection string points at `fleet-db` (roadmap
+      fleet-shared-backing-services).
   redis:
     host: fleet-redis
-    ports: { redis: 6389 }   # not 6379 — same reason as fleet-db
+    ports: { redis: 6379 }   # the core's `redis`, attached like fleet-db
     default: false
     rationale: >-
       Same deal as postgres — safe in principle (a logical DB index per app),
@@ -105,7 +107,7 @@ shared:
 # Projects.
 #
 #   host:     how the hub reaches it — `compose` (the project's own
-#             docker-compose.yml, included by compose/fleet.yml) or `devenv`
+#             docker-compose.yml, its own compose project) or `devenv`
 #             (no compose of its own; run via `docker compose exec devenv`).
 #   start:    devenv only — the command that serves it, exactly its
 #             .vscode/launch.json entry's (the app portal shows it to copy).

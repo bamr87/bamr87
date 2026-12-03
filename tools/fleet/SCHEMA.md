@@ -9,8 +9,8 @@ coverage: listed
 
 ## Conventions
 
-- **Nothing here is hand-authored.** Everything is rendered from `_data/projects.yml` + `_data/fleet.yml` `containers:` by `dash gen compose`. Edit the registry, regenerate, commit both.
-- Committed on purpose, unlike the per-project overrides in `.fleet/compose/`: this is mounted into the Postgres container at startup, so it has to exist in a fresh clone before anything has been generated.
+- **Nothing here is hand-authored.** Everything is rendered from `database: true` in `_data/projects.yml` by `dash gen compose`. Edit the registry, regenerate, commit both.
+- Committed on purpose: this is mounted into the core's Postgres container at startup, so it has to exist in a fresh clone before anything has been generated. It is rendered from the registry alone, never from what is checked out, so CI renders the same file.
 
 ## Structure
 

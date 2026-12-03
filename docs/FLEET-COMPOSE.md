@@ -3,22 +3,25 @@
 > Launching and debugging any submodule from the hub with its real services, on a port nobody else claims, without a commit in the submodule.
 
 > One command brings up any project (or all of them) with its real database,
-> cache and queue, on a port nobody else claims, joined to one shared network —
-> without a commit in the submodule's own repo.
+> cache and queue, on a port nobody else claims, reaching the hub's shared
+> services over one narrow network — without a commit in the submodule's own repo.
 
 ```bash
 tools/dash dev list                     # every project and how it is hosted
-tools/dash dev up hub                   # devenv + console + phoenix + shared layer
+tools/dash up                           # the hub's core (devenv, console, db, redis) — `dash dev up hub` is the same
 tools/dash dev up law-ai                # one project, its whole stack
 tools/dash dev up law-ai --debug        # ...with the repo's own debugpy layer
 tools/dash dev up zer0-cms --profile imagegen   # ...plus a compose profile the project keeps opt-in
 tools/dash dev up law-ai --wait 600     # ...waiting up to 600s for it to answer (default 300)
 tools/dash dev up law-ai --no-wait      # ...returning once the containers exist
-tools/dash dev up --all                 # every checked-out project at once
+tools/dash dev up --all                 # the core and every checked-out project (capped; --force past it)
+tools/dash dev up --group ai            # the core and a group from _data/fleet.yml
 tools/dash dev ps --all                 # what is running, with URLs
 tools/dash dev ports                    # the allocation table
-tools/dash dev down --all
+tools/dash dev down --all               # every project, then the core
 ```
+
+`tools/dash up` and `tools/dash dev` are one launcher, `tools/fleet-dev.sh` ([CONTAINERS.md](CONTAINERS.md#one-launcher-2026-12-03)): `dash up <p>` is `dash dev up hub <p>`.
 
 In VS Code: the **0-fleet** launch group wraps all of the above, and **7-projects** has real `debugpy` attach configurations ([.vscode/README.md](../.vscode/README.md)).
 
@@ -58,7 +61,7 @@ postgres   x2  law-ai, aieo
 db         x2  djangoerp, fredgar-ai
 ```
 
-Merging would silently fuse law-ai's frontend with ai-seed's. So each submodule runs as **its own compose project** (`-p <name>`), and they interconnect over the external network `fleet-net`. That is the standard multi-repo pattern: per-project namespacing, `down` on one leaves the rest alone, containers auto-named `<project>-<service>-1`, and it scales past 40 repos. `tools/fleet-dev.sh` is the single command that drives them all — that is the "one structure", not one file.
+Merging would silently fuse law-ai's frontend with ai-seed's. So each submodule runs as **its own compose project** (`-p <name>`), and they reach the hub's shared services over the external network `fleet-net`, which carries only those services and the project services that use one ([CONTAINERS.md](CONTAINERS.md#two-networks-each-with-one-job) says why it must stay narrow). That is the standard multi-repo pattern: per-project namespacing, `down` on one leaves the rest alone, containers auto-named `<project>-<service>-1`, and it scales past 40 repos. `tools/fleet-dev.sh` is the single command that drives them all — that is the "one structure", not one file.
 
 ## How the hub overrides a repo it cannot commit to
 
@@ -91,10 +94,10 @@ The submodule's file is never modified and still runs standalone.
 ```bash
 tools/fleet-compose.py show            # the table
 tools/fleet-compose.py check --audit   # gate + what is still hardcoded upstream
-tools/fleet-compose.py sync            # regenerate compose/fleet.env + overrides + compose/fleet.yml
+tools/fleet-compose.py sync            # regenerate compose/fleet.env + overrides
 ```
 
-`sync` writes `compose/fleet.env` (committed), `compose/overrides/*.yml`, `compose/overrides/hub.yml` (devenv's fleet-mode port map) and `compose/fleet.yml`. **Drift check (m)** fails the build if the allocation has a collision, is out of band, puts a devenv-hosted project off the workspace bands or anything else on them, has two bands that overlap, or the generated files have drifted from it.
+`sync` writes `compose/fleet.env` (committed; `fleet-dev.sh` passes it to each project as `--env-file`) and `compose/overrides/*.yml`. Until 2026-12-03 it also wrote `compose/fleet.yml` and `compose/overrides/hub.yml` for a second copy of the hub, `fleet-hub`; the hub is now the core itself. **Drift check (m)** fails the build if the allocation has a collision, is out of band, puts a devenv-hosted project off the workspace bands or anything else on them, has two bands that overlap, or the generated files have drifted from it.
 
 Variables are namespaced (`DJANGOERP_DB_PORT`, not `POSTGRES_PORT`) because the submodules' own names collide: djangoerp and barodybroject both read `POSTGRES_PORT`; zer0-cms and zer0-image-generator both read `PORT`.
 
@@ -106,9 +109,9 @@ A project's `profiles:` in the registry are the compose profiles `dash dev` acti
 
 | Service | Shared by default | Why |
 | --- | --- | --- |
-| **Phoenix** (`fleet-phoenix`) | **Yes** | A trace sink with no schema coupling, and the hub already designates one Phoenix as the local stack's trace store that `dash lake export` feeds. law-ai and bashos each ran a third copy on the same 6006/4317. Their own is profiled out and the shared one carries the network alias `phoenix`, so their `PHOENIX_COLLECTOR_ENDPOINT=http://phoenix:6006` keeps working untouched. The shared one is whichever hub is running: `fleet-hub` attaches its own, and when the core from `tools/dash up` is the one running (the usual case), `dash dev up <project>` attaches the core's Phoenix to `fleet-net` under the same two aliases. Until 2026-11-17 it did not, and a project started beside the core resolved no `phoenix` host and ran without traces. Recreating the core's Phoenix drops the attachment; the next `dash dev up` restores it. |
-| **Postgres** (`fleet-db`) | No — `--profile shared-db` | One server, one database per app is correct for plain-Postgres consumers, but it changes the behaviour of a working stack, and two consumers cannot join at all: aieo runs `timescale/timescaledb`, and law-ai pins its major version with a documented dump/restore step. Those keep their own, on a deconflicted port. |
-| **Redis** (`fleet-redis`) | No — `--profile shared-db` | Safe in principle (a logical DB index per app); default-off until each consumer is moved deliberately. |
+| **Phoenix** (`fleet-phoenix`) | **Yes** | A trace sink with no schema coupling, and the hub already designates one Phoenix as the local stack's trace store that `dash lake export` feeds. law-ai and bashos each ran a third copy on the same 6006/4317. Their own is profiled out and the shared one carries the network alias `phoenix`, so their `PHOENIX_COLLECTOR_ENDPOINT=http://phoenix:6006` keeps working untouched. It is the core's: every `up` attaches it to `fleet-net` under `phoenix` and `fleet-phoenix`. Until 2026-11-17 nothing attached it, and a project started beside the core resolved no `phoenix` host and ran without traces. Recreating the core's Phoenix drops the attachment; the next `up` restores it. |
+| **Postgres** (`fleet-db`) | No — a project opts in by pointing its connection at `fleet-db` | The core's own `db`, attached to `fleet-net` as `fleet-db` (never as `db`, which keeps meaning a project's own) and holding a database per `database: true` project. One server, one database per app is correct for plain-Postgres consumers, but it changes the behaviour of a working stack, and two consumers cannot join at all: aieo runs `timescale/timescaledb`, and law-ai pins its major version with a documented dump/restore step. Those keep their own, on a deconflicted port. Until 2026-12-03 this was a second server behind a `shared-db` profile of `fleet-hub`, on 5439. |
+| **Redis** (`fleet-redis`) | No — opt in by pointing at `fleet-redis` | The core's own `redis`, attached like `fleet-db`. Safe in principle (a logical DB index per app); default-off until each consumer is moved deliberately. |
 
 Profiling a service out forces two edits the generator makes automatically: any `depends_on` pointing at it must drop that edge (Compose rejects the whole project otherwise), and a missing `env_file` must become `required: false`.
 
