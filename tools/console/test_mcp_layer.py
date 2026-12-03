@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests for the Harness Console MCP layer (mcp_layer/) — mocked HTTP, no console, no network.
 
-    python3 tools/console/test_mcp_layer.py      (needs the `mcp` package; skips cleanly without it)
+    python3 tools/console/test_mcp_layer.py      (needs the `mcp` package: without it, a skip here and a failure in CI)
 """
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ try:
     from mcp_layer import server as srv
     from mcp_layer.client import Console, ConsoleError, dotenv_value
 except ModuleNotFoundError as e:  # pragma: no cover
-    print(f"skip: {e} (pip install mcp)")
-    sys.exit(0)
+    print(f"skip: {e} (pip install -r tools/console/requirements-mcp.txt)")
+    sys.exit(1 if os.environ.get("CI") else 0)    # a skip in CI is a suite that never ran: fail there
 
 STATE = {
     "generated_at": "t0", "git": {"head": "abc"}, "sources": {},
@@ -298,8 +298,12 @@ class ReadTools(unittest.TestCase):
         self.assertEqual(payload(*call(s, "work_board", {"offset": 1000}))["returned"], 0)
         # q is a substring over the identity fields
         self.assertEqual(payload(*call(s, "work_board", {"q": "r3#7"}))["matched"], 1)
-        # an unknown filter value matches nothing rather than everything
-        self.assertEqual(payload(*call(s, "work_board", {"lane": "nosuch"}))["matched"], 0)
+        # a filter value that matches no item matches nothing rather than everything
+        self.assertEqual(payload(*call(s, "work_board", {"stage": "nosuch"}))["matched"], 0)
+        # a lane outside the board's set is refused with the lanes listed (test_mcp_aci.py), never read as empty
+        res, text = call(s, "work_board", {"lane": "nosuch"})
+        self.assertTrue(res.is_error if hasattr(res, "is_error") else res.isError)
+        self.assertIn("'doing'", text)
 
     def test_compact_item_cuts_a_long_title_and_drops_empties(self):
         row = srv.compact_item({"key": "k", "title": "t" * 400, "rank": None, "labels": [], "lane": "ready"})
@@ -698,6 +702,22 @@ class PrQueueTools(unittest.TestCase):
         res, text = call(srv.build_server(fc), "pr_plans", {"state": "applied"})
         self.assertFalse(res.is_error, text)
         self.assertEqual(fc.calls, [("GET", "/api/prs/plans", {"state": "applied"}, None)])
+
+    def test_a_route_the_console_lacks_comes_with_why(self):
+        """2026-11-30: a console started before a pull answered 404 for /api/prs/plans, a route its own
+        checkout defined, and the tool error alone read as "this feature does not exist"."""
+        missing = ConsoleError("console GET /api/prs/plans -> 404: no such API route", 404)
+        stale = {"ok": True, "code": {"stale": True, "hint": "12 loaded module(s) changed on disk since this console "
+                                                             "started: it is serving the older code; restart the console"}}
+        res, text = call(srv.build_server(FakeConsole({"/api/prs/plans": missing, "/api/health": stale})), "pr_plans")
+        self.assertTrue(res.is_error)
+        self.assertIn("404: no such API route — 12 loaded module(s) changed on disk", text)
+        res, text = call(srv.build_server(FakeConsole({"/api/prs/plans": missing})), "pr_plans")  # a console too old to say
+        self.assertIn("runs other (probably older) code than this MCP server", text)
+        res, text = call(srv.build_server(FakeConsole({"/api/prs/plans": ConsoleError("console GET /api/prs/plans -> 500: boom", 500),
+                                                       "/api/health": stale})), "pr_plans")
+        self.assertTrue(res.is_error)
+        self.assertNotIn("restart", text, "only a missing route is explained this way")
 
     def test_plan_is_one_post_and_never_an_apply(self):
         fc = FakeConsole({("POST", "/api/prs/plan"): lambda body: {"plan_id": "0" * 16, "echo": body}})

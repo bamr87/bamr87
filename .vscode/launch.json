@@ -479,6 +479,30 @@
       "preLaunchTask": "Verify: install Playwright",
       "presentation": { "group": "2-site", "order": 6 }
     },
+    {
+      "name": "🎨 UX: audit every console page against the UX contract (headless, :5173)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ux audit",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "2-site", "order": 7 }
+    },
+    {
+      "name": "🎨 UX: the harness's own evals (precision and recall per check)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ux eval",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "2-site", "order": 8 }
+    },
+    {
+      "name": "🎨 UX: serve the console page live for a paired session (:5173 → console :4001)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ux serve",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "1-console", "order": 16 }
+    },
 
     // --------------------------------------------------------------- OBSERVE
     // The local stack's data: the lake (.dash-lake/fleet.sqlite), Phoenix
@@ -1957,7 +1981,7 @@
       "id": "verifyScenario",
       "description": "Scenario id (verify/scenarios/)",
       "type": "pickString",
-      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches"],
+      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches", "console-ux-pass"],
       "default": "home"
     },
     {

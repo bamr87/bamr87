@@ -124,3 +124,28 @@ export function answerText(d: PrDecision): string {
   const how = d.decided.via === 'checkbox' ? 'ticked on GitHub' : [d.decided.by, d.decided.at].filter(Boolean).join(', ');
   return `${d.decided.choice}${option ? `. ${option.text}` : ''}${how ? ` (${how})` : ''}`;
 }
+
+/** Drafts whose checks pass and that merge cleanly: the draft flag, and what the author still owes, is all that holds them. */
+export function greenDrafts(rows: PrRow[]): PrRow[] {
+  return rows.filter((r) => r.draft && r.checks.state === 'green');
+}
+
+/**
+ * What the author still owes on a pull request besides the draft flag: an unticked task, a title that says it is
+ * unfinished. The readiness items name the first; the row's next step names the second. On 2026-12-02 the Fleet
+ * Pulse fix (#1057) sat green in this group for a day with one unticked task nobody saw from the Decide view.
+ */
+export function owedByAuthor(r: PrRow): string[] {
+  const items = r.readiness.items.filter((i) => i.state === 'todo' && i.key !== 'state' && i.who === 'author').map((i) => i.text);
+  return items.length ? items : r.next.who === 'author' && r.next.why ? [r.next.why] : [];
+}
+
+/**
+ * The green drafts a "mark ready" plan may offer: those held by checklist items the author can tick, not those
+ * whose title says the work is unfinished ("[WIP]", "(draft, step 1 of 2)"), which the queue reads from the title
+ * and reports as the row's next step instead of a readiness item. The plan is still only a plan: the maintainer
+ * confirms it, and reads what each one owes beside it.
+ */
+export function readyCandidates(rows: PrRow[]): PrRow[] {
+  return greenDrafts(rows).filter((r) => r.readiness.items.some((i) => i.state === 'todo' && i.key !== 'state') || r.next.who !== 'author');
+}
