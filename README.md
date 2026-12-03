@@ -66,7 +66,6 @@ The zer0-mistakes theme and the plugins, CMS and demo sites built around it.
 
 - **[zer0-CMS](https://github.com/bamr87/zer0-CMS)**: The zer0 stack in one repository: an agent-native headless CMS (Django/Wagtail content plane, Rails experience plane, VS Code extension) plus the image generator, books app, barodybroject and the zer0 sites, each imported with its history; the theme is developed in bamr87/zer0-mistakes again (ADR 0005). · `🍴 fork`
 - **[zer0-id](https://github.com/bamr87/zer0-id)**: A small OpenID Connect identity provider in Go with passkey (WebAuthn) login. · `🧪 experimental`
-- **[zer0-kernel](https://github.com/bamr87/zer0-kernel)**: A hobby operating-system kernel in C, booted with Multiboot2 on QEMU. · `🧪 experimental`
 - **[zer0-mistakes](https://github.com/bamr87/zer0-mistakes)**: AI-native, Docker-first Jekyll theme for GitHub Pages sites, built on Bootstrap 5 and published as a Ruby gem, with zer0 studio — the Rails workbench that designs, customizes and updates it. · [live site](https://zer0-mistakes.com)
 
 ### 🌐 Websites
@@ -157,7 +156,7 @@ Personal forks of other projects.
 
 ### 🛠️ Developer Tools & Experiments
 
-- **[amrchy](https://github.com/bamr87/amrchy)**: Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup. · `🛠️ maintenance mode`
+- **[amrchy](https://github.com/bamr87/amrchy)**: Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup; also home to zer0-kernel, a hobby x86_64 kernel in freestanding C. · `🛠️ maintenance mode`
 - **[godotgo](https://github.com/bamr87/godotgo)**: Godot 4 game workspace: one reusable framework, five sample games and tooling that treats every project the same. · `🧪 experimental`
 
 <!-- AUTO:projects END -->

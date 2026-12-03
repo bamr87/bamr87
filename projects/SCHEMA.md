@@ -57,7 +57,6 @@ coverage: listed
 | `year-of-ai.github.io/` | dir | Year of AI — the organization's root site and content hub, rendering the shared zer0-mistakes theme… | terminal |
 | `zer0-cms/` | dir | The zer0 stack in one repository: an agent-native headless CMS (Django/Wagtail content plane, Rails… | terminal |
 | `zer0-id/` | dir | A small OpenID Connect identity provider in Go with passkey (WebAuthn) login. | terminal |
-| `zer0-kernel/` | dir | A hobby operating-system kernel in C, booted with Multiboot2 on QEMU. | terminal |
 | `zer0-mistakes/` | dir | AI-native, Docker-first Jekyll theme for GitHub Pages sites, built on Bootstrap 5 and published as… | terminal |
 
 ## Placement
