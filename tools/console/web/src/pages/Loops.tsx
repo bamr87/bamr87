@@ -37,17 +37,23 @@ export function Loops() {
           <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }} spacing="md">
             {s.loops.map((l) => {
               const f = freshness(l);
+              // The card is a link, so the loop's Agents record is a second link beside it, never inside it.
               return (
-                <Paper key={l.id} p="md" component={Link} to={to.loop(l.id)} className={u.tileLink}>
-                  <Stack gap={6}>
-                    <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
-                      <Text fw={600}>{l.title}</Text>
-                      <Status tone={f.tone}>{f.text}</Status>
-                    </Group>
-                    <Text size="sm" c="dimmed"><Mono>{l.workflow}.yml</Mono> · {l.cron_human}</Text>
-                    <Text size="xs" c="dimmed">{l.local_ops.length} local operation(s) · {l.outputs.length} committed output(s)</Text>
-                  </Stack>
-                </Paper>
+                <Stack key={l.id} gap={4}>
+                  <Paper p="md" component={Link} to={to.loop(l.id)} className={u.tileLink}>
+                    <Stack gap={6}>
+                      <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
+                        <Text fw={600}>{l.title}</Text>
+                        <Status tone={f.tone}>{f.text}</Status>
+                      </Group>
+                      <Text size="sm" c="dimmed"><Mono>{l.workflow}.yml</Mono> · {l.cron_human}</Text>
+                      <Text size="xs" c="dimmed">{l.local_ops.length} local operation(s) · {l.outputs.length} committed output(s)</Text>
+                    </Stack>
+                  </Paper>
+                  <Anchor component={Link} to={to.agent(l.workflow)} size="xs" pl="xs" data-testid="loop-agents-link">
+                    Agents record: switches, agents, caps, every setting
+                  </Anchor>
+                </Stack>
               );
             })}
           </SimpleGrid>
@@ -84,6 +90,7 @@ function LoopBody({ l, s }: { l: Loop; s: StateDoc }) {
         actions={
           <>
             <Anchor component={Link} to={to.workflow(l.workflow)} size="sm">{l.workflow}.yml</Anchor>
+            <Anchor component={Link} to={to.agent(l.workflow)} size="sm" data-testid="loop-agents-link">Agents record</Anchor>
             <External href={gh.hubFile(l.doc)} size="sm">{l.doc}</External>
             <External href={gh.hubWorkflowRuns(l.workflow)} size="sm">runs on GitHub</External>
             <RunButton op="dispatch" params={{ workflow: l.workflow, fields: DISPATCH_INPUTS[l.workflow] ?? {} }} variant="filled">

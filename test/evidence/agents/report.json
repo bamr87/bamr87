@@ -1,0 +1,612 @@
+{
+  "id": "agents",
+  "title": "Every loop the hub runs has one record on the Agents page, on the published site too",
+  "features": [
+    "HUB-NEW:orchestration-index"
+  ],
+  "path": "verify/scenarios/agents.yml",
+  "started": "2026-12-03T07:31:34.970Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/agents",
+          "ok": true,
+          "ms": 625
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid=agents-table]"
+          },
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Agents"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-testid^=agents-row-]",
+              "min": 30
+            }
+          },
+          "ok": true,
+          "value": 36,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-testid=agents-row-repo-scout]",
+              "min": 1
+            }
+          },
+          "ok": true,
+          "value": 1,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-testid=agents-findings]",
+              "min": 1
+            }
+          },
+          "ok": true,
+          "value": 1,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "agents-index",
+          "ok": true,
+          "file": "test/evidence/agents/desktop-agents-index.png",
+          "ms": 29
+        },
+        {
+          "step": "goto",
+          "arg": "/agents/repo-scout",
+          "ok": true,
+          "ms": 551
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid=agent-page]"
+          },
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "repo-scout"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "agent-overview",
+          "ok": true,
+          "file": "test/evidence/agents/desktop-agent-overview.png",
+          "ms": 23
+        },
+        {
+          "step": "goto",
+          "arg": "/agents/repo-scout?tab=settings",
+          "ok": true,
+          "ms": 544
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid=agent-settings-table]"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "schedule.repo_scout"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "scout.max_turns"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "agent-settings",
+          "ok": true,
+          "file": "test/evidence/agents/desktop-agent-settings.png",
+          "ms": 38
+        },
+        {
+          "step": "goto",
+          "arg": "/learning",
+          "ok": true,
+          "ms": 536
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid=learning-page]"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "learning-public",
+          "ok": true,
+          "file": "test/evidence/agents/desktop-learning-public.png",
+          "ms": 16
+        },
+        {
+          "step": "goto",
+          "arg": "/graph",
+          "ok": true,
+          "ms": 538
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid=graph-page]"
+          },
+          "ok": true,
+          "ms": 13
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "graph-public",
+          "ok": true,
+          "file": "test/evidence/agents/desktop-graph-public.png",
+          "ms": 18
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/agents/desktop-agents-index.png",
+        "test/evidence/agents/desktop-agent-overview.png",
+        "test/evidence/agents/desktop-agent-settings.png",
+        "test/evidence/agents/desktop-learning-public.png",
+        "test/evidence/agents/desktop-graph-public.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4021/graph/"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/agents",
+          "ok": true,
+          "ms": 650
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid=agents-table]"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Agents"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-testid^=agents-row-]",
+              "min": 30
+            }
+          },
+          "ok": true,
+          "value": 36,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-testid=agents-row-repo-scout]",
+              "min": 1
+            }
+          },
+          "ok": true,
+          "value": 1,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-testid=agents-findings]",
+              "min": 1
+            }
+          },
+          "ok": true,
+          "value": 1,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "agents-index",
+          "ok": true,
+          "file": "test/evidence/agents/mobile-agents-index.png",
+          "ms": 20
+        },
+        {
+          "step": "goto",
+          "arg": "/agents/repo-scout",
+          "ok": true,
+          "ms": 572
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid=agent-page]"
+          },
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "repo-scout"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "agent-overview",
+          "ok": true,
+          "file": "test/evidence/agents/mobile-agent-overview.png",
+          "ms": 16
+        },
+        {
+          "step": "goto",
+          "arg": "/agents/repo-scout?tab=settings",
+          "ok": true,
+          "ms": 551
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid=agent-settings-table]"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "schedule.repo_scout"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "scout.max_turns"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "agent-settings",
+          "ok": true,
+          "file": "test/evidence/agents/mobile-agent-settings.png",
+          "ms": 19
+        },
+        {
+          "step": "goto",
+          "arg": "/learning",
+          "ok": true,
+          "ms": 538
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid=learning-page]"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "learning-public",
+          "ok": true,
+          "file": "test/evidence/agents/mobile-learning-public.png",
+          "ms": 8
+        },
+        {
+          "step": "goto",
+          "arg": "/graph",
+          "ok": true,
+          "ms": 537
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid=graph-page]"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "graph-public",
+          "ok": true,
+          "file": "test/evidence/agents/mobile-graph-public.png",
+          "ms": 8
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/agents/mobile-agents-index.png",
+        "test/evidence/agents/mobile-agent-overview.png",
+        "test/evidence/agents/mobile-agent-settings.png",
+        "test/evidence/agents/mobile-learning-public.png",
+        "test/evidence/agents/mobile-graph-public.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4021/graph/"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-03T07:31:40.977Z",
+  "base": "http://127.0.0.1:4021"
+}
