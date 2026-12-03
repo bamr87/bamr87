@@ -267,10 +267,11 @@ class SmokeWait(unittest.TestCase):
             "worker": {"port": 8199, "band": "api"}}},
         "bamr87": {"host": "hub", "services": {
             "dash": {"port": 4000, "band": "hub", "served_by": "devenv"},
-            "console": {"port": 4001, "band": "hub"}}},
+            "console": {"port": 4001, "band": "hub"},
+            "mkdocs": {"port": 8001, "band": "docs"}}},
     }}
 
-    def wait(self, project, frames, answering=(), timeout=60, label=None):
+    def wait(self, project, frames, answering=(), timeout=60, label=None, services=None):
         """Run cmd_wait against a sequence of `docker ps` snapshots (the last one
         repeats) and a set of ports that answer, on a fake clock."""
         saved = {n: getattr(fs, n) for n in ("containers", "answers", "last_logs")}
@@ -282,7 +283,8 @@ class SmokeWait(unittest.TestCase):
         out = io.StringIO()
         try:
             with contextlib.redirect_stdout(out):
-                rc = fs.cmd_wait(self.REG, types.SimpleNamespace(project=project, label=label, timeout=timeout),
+                rc = fs.cmd_wait(self.REG, types.SimpleNamespace(project=project, label=label, timeout=timeout,
+                                                                 services=services),
                                  clock=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + s))
         finally:
             for name, fn in saved.items():
@@ -321,11 +323,69 @@ class SmokeWait(unittest.TestCase):
         rc, out = self.wait("it-journey", frames, answering={4010}, timeout=6)
         self.assertEqual(rc, 1, out)
 
+    def test_a_stopped_container_this_start_did_not_select_is_not_a_failure(self):
+        # mkdocs left exited by an earlier `--profile docs`; this `up` selected
+        # only the console (review, 2026-12-03: a plain `dash up` exited 1).
+        live = {"fleet": {"console": fact("fleet-console-1"), "mkdocs": fact("fleet-mkdocs-1", state="exited")}}
+        rc, out = self.wait("hub", [live], answering={4001}, label="fleet", services="console,devenv,db")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("mkdocs", out)
+
+    def test_a_container_still_starting_its_healthcheck_is_not_ready(self):
+        # A published port accepts TCP before the server behind it listens.
+        frames = [{"djangoerp": {"web": fact("djangoerp-web-1"), "db": fact("djangoerp-db-1", health="health: starting")}}]
+        rc, out = self.wait("djangoerp", frames, answering={8111, 5433}, timeout=10)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("✗ db: not answering", out)
+
+    def test_a_crash_loop_fails_after_the_grace_not_the_timeout(self):
+        frames = [{"it-journey": {"jekyll": fact("it-journey-jekyll-1", state="restarting")}}]
+        rc, out = self.wait("it-journey", frames, timeout=600)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("keeps restarting", out)
+        self.assertNotIn("after 600s", out)
+
     def test_the_hub_waits_on_its_own_services_not_devenvs(self):
         rc, out = self.wait("hub", [{"fleet-hub": {"console": fact("fleet-hub-console-1")}}],
                             answering={4001}, label="fleet-hub")
         self.assertEqual(rc, 0, out)
         self.assertNotIn("dash", out.replace("dash dev", ""))
+
+
+class ArgParsing(unittest.TestCase):
+    """What the review on 2026-12-03 found the parser swallowing. No checkout."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="fleet-args-")
+        self.log = os.path.join(self.tmp, "argv.log")
+        stub = os.path.join(self.tmp, "docker")
+        with open(stub, "w", encoding="utf-8") as fh:
+            fh.write('#!/bin/sh\nprintf "%s\\n" "$*" >> "$FLEET_DEV_TEST_LOG"\nexit 0\n')
+        os.chmod(stub, os.stat(stub).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+    def run_dev(self, *args, **env_extra):
+        env = dict(os.environ, PATH=self.tmp + os.pathsep + os.environ["PATH"],
+                   FLEET_DEV_TEST_LOG=self.log, PYTHON=sys.executable, **env_extra)
+        proc = subprocess.run(["bash", os.path.join(HERE, "fleet-dev.sh"), *args],
+                              capture_output=True, text=True, env=env, timeout=120)
+        calls = []
+        if os.path.exists(self.log):
+            with open(self.log, encoding="utf-8") as fh:
+                calls = [line.split() for line in fh.read().splitlines() if line.startswith("compose ")]
+        return proc, calls
+
+    def test_exec_passes_every_argument_to_the_container(self):
+        proc, calls = self.run_dev("exec", "hub", "db", "pytest", "--wait", "5", "--", "-k", "x")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(calls[-1][-8:], ["exec", "db", "pytest", "--wait", "5", "--", "-k", "x"])
+
+    def test_a_bad_fleet_up_wait_breaks_only_up(self):
+        proc, _ = self.run_dev("list", FLEET_UP_WAIT="5m")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        proc, calls = self.run_dev("up", "hub", FLEET_UP_WAIT="5m")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("whole seconds", proc.stderr)
+        self.assertFalse([c for c in calls if "up" in c], "compose ran despite the refusal")
 
 
 if __name__ == "__main__":

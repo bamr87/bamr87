@@ -148,7 +148,8 @@ ensure_network() {
   if ! docker network inspect "$NETWORK" >/dev/null 2>&1; then
     c_dim "  creating network $NETWORK"
   fi
-  "$PY" "$ROOT/tools/fleet_networks.py" ensure "$NETWORK" </dev/null | sed 's/^/  /' >&2
+  "$PY" "$ROOT/tools/fleet_networks.py" ensure "$NETWORK" </dev/null 2>&1 | sed 's/^/  /' >&2 \
+    || c_warn "  could not make sure $NETWORK exists; compose names it if a project needs it"
 }
 
 # A project's OWN networks (`<project>_default` and any it declares), created
@@ -162,11 +163,16 @@ prepare_networks() {
     || c_warn "  $p: could not check its networks; compose will create them"
 }
 
-# Hold until the project's allocated services answer (tools/fleet_smoke.py wait).
+# Hold until the project's allocated services answer (tools/fleet_smoke.py wait),
+# for at most $2 seconds. Only the services this start selected: a stopped
+# container of a service behind a profile nobody activated (mkdocs after an
+# earlier `--profile docs`) is not this start failing.
 wait_ready() {
-  local p="$1" label="$1"
+  local p="$1" timeout="$2" label="$1" svcs
   [[ "$p" == "hub" ]] && label="fleet-hub"
-  "$PY" "$ROOT/tools/fleet_smoke.py" wait --project "$p" --label "$label" --timeout "$WAIT" </dev/null
+  svcs="$(dc "$p" config --services </dev/null 2>/dev/null | tr '\n' ',')" || svcs=""
+  "$PY" "$ROOT/tools/fleet_smoke.py" wait --project "$p" --label "$label" --timeout "$timeout" \
+    ${svcs:+--services "$svcs"} </dev/null
 }
 
 # The shared trace store, on the network the projects are on. `fleet-hub`
@@ -315,21 +321,35 @@ pg_preflight() {
   done <<<"$out"
 }
 
+# The names a command acts on, read in full BEFORE anything runs: a command in
+# the loop that reads stdin (`docker compose exec` forwards it even with -T)
+# would otherwise swallow the rest of the list, silently.
+read_targets() {
+  local p
+  TARGETS=()
+  while IFS= read -r p; do TARGETS+=("$p"); done < <(targets "$@")
+}
+
 cmd_up() {
   ensure_env; ensure_network
-  local failed=0 started=()
-  while IFS= read -r p; do
+  local failed=0 started=() p
+  read_targets "$@"
+  for p in ${TARGETS[@]+"${TARGETS[@]}"}; do
     c_ok "→ up $p"
     [[ "$p" == "hub" ]] || ensure_shared
-    pg_preflight "$p"
+    pg_preflight "$p" </dev/null
     prepare_networks "$p"
-    if dc "$p" up -d ${EXTRA[@]+"${EXTRA[@]}"}; then print_urls "$p"; started+=("$p"); else c_err "  $p failed"; failed=1; fi
-  done < <(targets "$@")
-  # Wait after starting everything, so several projects come up in parallel
-  # and the total is the slowest one, not the sum.
+    if dc "$p" up -d ${EXTRA[@]+"${EXTRA[@]}"} </dev/null; then print_urls "$p"; started+=("$p"); else c_err "  $p failed"; failed=1; fi
+  done
+  # Wait after starting everything, against ONE deadline, so several projects
+  # come up in parallel and the total is the slowest one, not the sum.
   if [[ "$WAIT" != "0" ]]; then
+    local deadline left
+    deadline=$(( $(date +%s) + WAIT ))
     for p in ${started[@]+"${started[@]}"}; do
-      wait_ready "$p" || { c_err "  $p did not come up"; failed=1; }
+      left=$(( deadline - $(date +%s) ))
+      (( left > 0 )) || left=1
+      wait_ready "$p" "$left" || { c_err "  $p did not come up"; failed=1; }
     done
   fi
   return $failed
@@ -337,18 +357,22 @@ cmd_up() {
 
 cmd_down() {
   ensure_env
-  while IFS= read -r p; do
+  local p
+  read_targets "$@"
+  for p in ${TARGETS[@]+"${TARGETS[@]}"}; do
     c_ok "→ down $p"
-    dc "$p" down ${EXTRA[@]+"${EXTRA[@]}"} || c_warn "  $p: nothing to stop"
-  done < <(targets "$@")
+    dc "$p" down ${EXTRA[@]+"${EXTRA[@]}"} </dev/null || c_warn "  $p: nothing to stop"
+  done
 }
 
 cmd_ps() {
   ensure_env
-  while IFS= read -r p; do
+  local p
+  read_targets "$@"
+  for p in ${TARGETS[@]+"${TARGETS[@]}"}; do
     printf '\n\033[1m%s\033[0m\n' "$p"
-    dc "$p" ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}' 2>/dev/null || true
-  done < <(targets "$@")
+    dc "$p" ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}' </dev/null 2>/dev/null || true
+  done
 }
 
 cmd_build()  { ensure_env; local p="${1:?project}"; shift; dc "$p" build "$@"; }
@@ -396,28 +420,36 @@ usage() { sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 main() {
   local cmd="${1:-help}"; shift || true
+  # `exec` hands everything after the project and service to the container's
+  # command, flags and `--` included (`dash dev exec law-ai backend pytest --wait 5`).
+  if [[ "$cmd" == "exec" ]]; then cmd_exec "$@"; return; fi
   # Pass anything after `--` straight through to docker compose.
   EXTRA=()
   PROFILES=()
   DEBUG=0
   local args=()
-  local seen=0 want_profile=0 want_wait=0
+  local seen=0 want_profile=0 want_wait=0 wait_set=0
   for a in "$@"; do
     if [[ $seen -eq 1 ]]; then EXTRA+=("$a")
     elif [[ $want_profile -eq 1 ]]; then PROFILES+=("$a"); want_profile=0
-    elif [[ $want_wait -eq 1 ]]; then WAIT="$a"; want_wait=0
+    elif [[ $want_wait -eq 1 ]]; then WAIT="$a"; want_wait=0; wait_set=1
     elif [[ "$a" == "--" ]]; then seen=1
     elif [[ "$a" == "--debug" ]]; then DEBUG=1
     elif [[ "$a" == "--profile" ]]; then want_profile=1
     elif [[ "$a" == --profile=* ]]; then PROFILES+=("${a#--profile=}")
-    elif [[ "$a" == "--no-wait" ]]; then WAIT=0
-    elif [[ "$a" == "--wait" ]]; then want_wait=1
-    elif [[ "$a" == --wait=* ]]; then WAIT="${a#--wait=}"
+    elif [[ "$cmd" == "up" && "$a" == "--no-wait" ]]; then WAIT=0; wait_set=1
+    elif [[ "$cmd" == "up" && "$a" == "--wait" ]]; then want_wait=1
+    elif [[ "$cmd" == "up" && "$a" == --wait=* ]]; then WAIT="${a#--wait=}"; wait_set=1
     else args+=("$a"); fi
   done
   [[ $want_profile -eq 0 ]] || die "--profile needs a name"
-  [[ $want_wait -eq 0 ]] || die "--wait needs a number of seconds"
-  [[ "$WAIT" =~ ^[0-9]+$ ]] || die "--wait takes whole seconds, not '$WAIT'"
+  if [[ "$cmd" == "up" ]]; then
+    [[ $want_wait -eq 0 ]] || die "--wait needs a number of seconds"
+    [[ "$WAIT" =~ ^[0-9]+$ ]] || die "--wait (or FLEET_UP_WAIT) takes whole seconds, not '$WAIT'"
+    # A debug stack waits for its debugger before it serves (fredgar-ai runs
+    # `debugpy --wait-for-client`), and VS Code attaches only after this returns.
+    if [[ "$DEBUG" == "1" && $wait_set -eq 0 ]]; then WAIT=0; fi
+  fi
   set -- ${args[@]+"${args[@]}"}
 
   case "$cmd" in

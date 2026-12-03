@@ -196,20 +196,38 @@ def cmd_dns(_args):
     return 0
 
 
-def cmd_ensure(args):
-    dns = network_dns()
-    have = inspect_network(args.name)
-    if have is None:
-        cmd = ["docker", "network", "create"] + (["--dns", dns] if dns else []) + [args.name]
-        r, _, err = run(cmd)
-        if r != 0:
-            print(f"network {args.name}: could not create it: {err}", file=sys.stderr)
+def network_exists(name, runner=run):
+    """A plain inspect: the one question Docker and Podman answer the same way.
+    (inspect_network's template names a Podman-only field, which Docker rejects,
+    so on Docker it reads every network as missing.)"""
+    rc, _, _ = runner(["docker", "network", "inspect", name])
+    return rc == 0
+
+
+def ensure(name, runner=run, env=None, out=sys.stdout):
+    """An external network, created (with the DNS server this engine needs) if
+    missing. Returns 0, or 1 when it is still missing after trying."""
+    dns = network_dns(runner, env)
+    if not network_exists(name, runner):
+        cmd = ["docker", "network", "create"] + (["--dns", dns] if dns else []) + [name]
+        r, _, err = runner(cmd)
+        if r == 0:
+            print(f"network {name}: created" + (f" with DNS {dns}" if dns else ""), file=out)
+        elif not network_exists(name, runner):
+            print(f"network {name}: could not create it: {err}", file=out)
             return 1
-        print(f"network {args.name}: created" + (f" with DNS {dns}" if dns else ""))
-    elif dns and dns not in have["dns"]:
-        print(f"network {args.name}: has no upstream DNS, so names outside it will not resolve.")
-        print(f"  fix: stop what is attached, `docker network rm {args.name}`, and start again")
+        # else: another `up` created it in between, which is what was wanted.
+        return 0
+    if dns:
+        have = inspect_network(name, runner)
+        if have is not None and dns not in have["dns"]:
+            print(f"network {name}: has no upstream DNS, so names outside it will not resolve.", file=out)
+            print(f"  fix: stop what is attached, `docker network rm {name}`, and start again", file=out)
     return 0
+
+
+def cmd_ensure(args):
+    return ensure(args.name)
 
 
 def cmd_prepare(args):

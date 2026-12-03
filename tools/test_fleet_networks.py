@@ -17,6 +17,7 @@
 # the hand-made `fleet` and `fleet-net` (created with --dns 169.254.1.1) could.
 
 import io
+import json
 import os
 import sys
 import unittest
@@ -160,6 +161,73 @@ class Inspect(unittest.TestCase):
     def test_null_fields_read_as_empty(self):
         run = runner([(["docker", "network", "inspect"], (0, "null\tnull", "")), (["docker", "ps"], (0, "", ""))])
         self.assertEqual(fn.inspect_network("p_default", run), {"dns": [], "labels": {}, "attached": False})
+
+
+class EnsureExternalNetwork(unittest.TestCase):
+    """`ensure fleet-net`, which every `dash dev up` runs. On Docker the
+    template inspect_network uses names a Podman-only field and fails, so an
+    existing network read as missing, the create failed with "already exists",
+    and the launcher died before anything started (review, 2026-12-03)."""
+
+    def engine(self, kind, exists, create_ok=True, dns=()):
+        calls, state = [], {"exists": exists}
+
+        def run(args):
+            calls.append(args)
+            if args[:2] == ["docker", "info"]:
+                return (0, "true pasta", "") if kind == "podman" else (1, "", "template: no .Host")
+            if args[:3] == ["docker", "network", "inspect"]:
+                if not state["exists"]:
+                    return 1, "", "no such network"
+                if "--format" in args:
+                    if kind != "podman":
+                        return 1, "", 'template: map has no entry for key "NetworkDNSServers"'
+                    return 0, json.dumps(list(dns)) + "\t{}", ""
+                return 0, "[{}]", ""
+            if args[:3] == ["docker", "network", "create"]:
+                if create_ok:
+                    state["exists"] = True
+                    return 0, "", ""
+                return 1, "", "network with name fleet-net already exists"
+            if args[:2] == ["docker", "ps"]:
+                return 0, "", ""
+            return 1, "", "unexpected"
+        run.calls = calls
+        run.state = state
+        return run
+
+    def test_an_existing_network_on_docker_is_left_alone(self):
+        run = self.engine("docker", exists=True)
+        self.assertEqual(fn.ensure("fleet-net", runner=run, env={}, out=io.StringIO()), 0)
+        self.assertFalse([c for c in run.calls if c[:3] == ["docker", "network", "create"]], run.calls)
+
+    def test_a_missing_network_on_docker_is_created_without_dns(self):
+        run = self.engine("docker", exists=False)
+        self.assertEqual(fn.ensure("fleet-net", runner=run, env={}, out=io.StringIO()), 0)
+        create = [c for c in run.calls if c[:3] == ["docker", "network", "create"]]
+        self.assertEqual(create, [["docker", "network", "create", "fleet-net"]])
+
+    def test_losing_a_create_race_is_not_a_failure(self):
+        run = self.engine("docker", exists=False, create_ok=False)
+        orig = run
+        def racing(args):
+            r = orig(args)
+            if args[:3] == ["docker", "network", "create"]:
+                orig.state["exists"] = True  # another `up` made it meanwhile
+            return r
+        self.assertEqual(fn.ensure("fleet-net", runner=racing, env={}, out=io.StringIO()), 0)
+
+    def test_a_network_that_cannot_be_created_fails(self):
+        run = self.engine("docker", exists=False, create_ok=False)
+        self.assertEqual(fn.ensure("fleet-net", runner=run, env={}, out=io.StringIO()), 1)
+
+    def test_on_podman_a_network_without_dns_is_reported(self):
+        out = io.StringIO()
+        self.assertEqual(fn.ensure("fleet-net", runner=self.engine("podman", exists=True), env={}, out=out), 0)
+        self.assertIn("no upstream DNS", out.getvalue())
+        out = io.StringIO()
+        fn.ensure("fleet-net", runner=self.engine("podman", exists=True, dns=[DNS]), env={}, out=out)
+        self.assertEqual(out.getvalue(), "")
 
 
 if __name__ == "__main__":

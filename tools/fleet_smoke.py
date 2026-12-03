@@ -691,15 +691,26 @@ def cmd_show(reg, args):
 WAIT_POLL = 2
 WAIT_NOTE_EVERY = 30
 DEAD_STATES = {"exited", "dead"}
+# A container seen `restarting` this long is crash-looping, not starting.
+RESTART_GRACE = 30
+# Not ready yet, whatever the port says: a published port accepts TCP before
+# the server behind it listens, so a database or cache would pass too early.
+NOT_READY_HEALTH = {"unhealthy", "health: starting"}
 
 
-def waitable(reg, pname):
+def waitable(reg, pname, services=None):
     """{service: allocation} that a started project should answer on: every
-    allocation except the excluded ones and those a human starts in devenv."""
+    allocation except the excluded ones, those a human starts in devenv, and,
+    when `services` is given, those this start did not select (a service behind
+    a profile nobody activated may have a stopped container from an earlier run,
+    and that is not this start failing)."""
     spec = (reg.get("projects") or {}).get(pname) or {}
     skip = set(spec.get("exclude") or {})
-    return {s: a for s, a in (spec.get("services") or {}).items()
-            if s not in skip and (a or {}).get("port") and not (a or {}).get("served_by")}
+    out = {s: a for s, a in (spec.get("services") or {}).items()
+           if s not in skip and (a or {}).get("port") and not (a or {}).get("served_by")}
+    if services is not None:
+        out = {s: a for s, a in out.items() if s in services}
+    return out
 
 
 def answers(alloc):
@@ -716,15 +727,23 @@ def last_logs(container, lines=15):
     return text if rc == 0 else f"(could not read its logs: {err or out})"
 
 
-def cmd_wait(reg, args, clock=time.time, sleep=time.sleep):
+def _fail_with_logs(svc, facts, why):
+    print(f"    ✗ {svc}: container {facts['container']} {why}; its last lines:")
+    print("\n".join("        " + line for line in last_logs(facts["container"]).splitlines()))
+
+
+def cmd_wait(reg, args, clock=time.monotonic, sleep=time.sleep):
     pname = HUB_PROJECT if args.project == "hub" else args.project
-    pending = waitable(reg, pname)
+    services = None
+    if getattr(args, "services", None):
+        services = {s for s in args.services.split(",") if s}
+    pending = waitable(reg, pname, services)
     if not pending:
         return 0
     label = args.label or pname
     start = clock()
     deadline = start + args.timeout
-    failed, last_note = [], start
+    failed, last_note, restarting_since = [], start, {}
     print(f"  waiting for {args.project} to answer (up to {args.timeout}s; --no-wait skips)")
     while pending:
         try:
@@ -741,13 +760,20 @@ def cmd_wait(reg, args, clock=time.time, sleep=time.sleep):
                 print(f"    - {svc}: no container (not started by this up)")
                 del pending[svc]
             elif facts["state"] in DEAD_STATES:
-                print(f"    ✗ {svc}: container {facts['container']} {facts['status'] or facts['state']}; its last lines:")
-                print("\n".join("        " + line for line in last_logs(facts["container"]).splitlines()))
+                _fail_with_logs(svc, facts, facts["status"] or facts["state"])
                 failed.append(svc)
                 del pending[svc]
-            elif facts["state"] == "running" and facts.get("health") != "unhealthy" and answers(alloc):
+            elif facts["state"] == "restarting":
+                first = restarting_since.setdefault(svc, now)
+                if now - first >= RESTART_GRACE:
+                    _fail_with_logs(svc, facts, f"keeps restarting ({int(now - first)}s)")
+                    failed.append(svc)
+                    del pending[svc]
+            elif facts["state"] == "running" and facts.get("health") not in NOT_READY_HEALTH and answers(alloc):
                 print(f"    ✓ {svc}: answering on 127.0.0.1:{alloc['port']} after {int(now - start)}s")
                 del pending[svc]
+            else:
+                restarting_since.pop(svc, None)
         if not pending:
             break
         if now >= deadline:
@@ -778,6 +804,7 @@ def main():
     p.add_argument("--project", required=True, help="a _data/ports.yml project, or hub")
     p.add_argument("--label", help="its compose project name, when that differs (hub: fleet-hub)")
     p.add_argument("--timeout", type=int, default=300, help="seconds before a silent service fails")
+    p.add_argument("--services", help="comma-separated: only these (what this start selected)")
     args = ap.parse_args()
     if not args.cmd:
         ap.print_help()
