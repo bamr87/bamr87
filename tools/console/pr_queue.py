@@ -470,6 +470,17 @@ def _ratification(rec: dict, detail: dict, di_cfg: dict) -> list[str]:
                        di_cfg)[0]
 
 
+def behind_by(repo: str, base: str, sha: str, runner: Callable = run) -> int | None:
+    """How many commits of `base` the head commit `sha` lacks (the compare API's `behind_by`), or None when
+    it cannot be read. GitHub's merge state says BEHIND only where branch protection requires an up-to-date
+    branch, and `viewerCanUpdateBranch` stays false on a Dependabot branch, so neither says it; this does."""
+    if not base or not re.fullmatch(r"[0-9a-f]{7,40}", sha or ""):
+        return None
+    doc = _json(runner(["gh", "api", f"repos/{repo}/compare/{base}...{sha}", "--jq", "{behind_by}"], timeout=60))
+    n = doc.get("behind_by") if isinstance(doc, dict) else None
+    return n if isinstance(n, int) and n >= 0 else None
+
+
 def workflow_runs(repo: str, sha: str, runner: Callable = run) -> list[dict] | None:
     doc = _json(runner(["gh", "api", f"repos/{repo}/actions/runs?head_sha={sha}&per_page=100", "--jq",
                         "[.workflow_runs[] | {id, name, status, conclusion, event, created_at, run_attempt}]"], timeout=60))
@@ -630,11 +641,22 @@ def plan_one(action: str, repo: str, number: int, params: dict, cfg: dict, di_cf
     elif action == "update-branch":
         if live.get("mergeable") == "CONFLICTING":
             return _skip(item, f"conflicts with its base: JEV resolves it (tools/dash conflicts resolve --pr {repo}#{num})")
-        if live.get("mergeStateStatus") != "BEHIND":
-            return _skip(item, f"merge state {live.get('mergeStateStatus') or 'unknown'}, not BEHIND")
+        # Read how far behind it is: BEHIND alone misses every repo without an up-to-date rule, where a
+        # failing pull request that only lacks its base's fix reads UNSTABLE (bashos, gitorio, law-ai).
+        base = str(live.get("baseRefName") or "")
+        if not base:  # a read without its base cannot say what would be merged in, whatever the merge state
+            return _skip(item, "its base branch could not be read")
+        behind = behind_by(repo, base, sha, runner)
+        if behind is None and live.get("mergeStateStatus") != "BEHIND":
+            return _skip(item, f"how far it is behind {base or 'its base'} could not be read")
+        if behind == 0:
+            return _skip(item, f"up to date with {base}")
+        lacks = f" ({behind} commit(s) of {base} it lacks)" if behind else ""
+        # `against` holds only that it is behind, so a base that gains commits does not refuse the plan;
+        # one updated since the preview is refused (§ 11.4), and expected_head_sha guards the head.
         item.update(op={"argv": ["gh", "api", "-X", "PUT", f"repos/{repo}/pulls/{num}/update-branch",
-                                 "-f", f"expected_head_sha={sha}"]},
-                    preview=f"merge {live.get('baseRefName')} into {live.get('headRefName')} (a merge commit, never a force-push)")
+                                 "-f", f"expected_head_sha={sha}"]}, against={"behind": True},
+                    preview=f"merge {base}{lacks} into {live.get('headRefName')} (a merge commit, never a force-push)")
     elif action == "rerun":
         runs = workflow_runs(repo, sha, runner)
         if runs is None:

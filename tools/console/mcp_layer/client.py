@@ -80,7 +80,12 @@ class Console:
             raise ConsoleError(f"console {method} {path} -> {e.code}: {detail}", e.code) from None
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             raise ConsoleError(f"console unreachable at {self.url}: {getattr(e, 'reason', e)}") from None
-        return json.loads(raw) if raw.strip() else {}
+        try:
+            return json.loads(raw) if raw.strip() else {}
+        except ValueError:
+            # A proxy's error page, or a console that is not this one: say so instead of a bare crash.
+            raise ConsoleError(f"console {method} {path} answered with something that is not JSON "
+                               f"(it starts {raw.strip()[:80]!r}): is {self.url} the Harness Console?") from None
 
     def get(self, path: str, **query):
         return self.request("GET", path, query=query)
@@ -89,3 +94,20 @@ class Console:
         if timeout is None:
             return self.request("POST", path, body=body)
         return self.request("POST", path, body=body, timeout=timeout)
+
+    def missing_route_hint(self, err: ConsoleError) -> str:
+        """What to add to a "no such API route" error, or "": the console's own account of serving code
+        older than its checkout (`/api/health` `code`, tools/console/code_state.py), else that it runs other
+        code than this client expects. On 2026-11-30 a console started before a pull answered 404 for a
+        route its checkout defined, and the error alone read as "this feature does not exist"."""
+        if err.status != 404 or "no such API route" not in str(err):
+            return ""
+        try:
+            health = self.get("/api/health")
+        except ConsoleError:
+            return ""
+        code = (health.get("code") if isinstance(health, dict) else None) or {}
+        if code.get("stale") and code.get("hint"):
+            return f" — {code['hint']}"
+        return (" — this console does not serve that route, so it runs other (probably older) code than this "
+                "MCP server: restart the console from the checkout this server runs in")

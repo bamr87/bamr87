@@ -1826,6 +1826,8 @@ def test_http_refuses_a_rebound_host():
     # which the guard correctly refuses.
     client = TestClient(console_app.app, base_url="http://127.0.0.1:4001")
     assert client.get("/api/health").status_code == 200
+    code = client.get("/api/health").json()["code"]  # code_state.py: is this process serving what is on disk?
+    assert code["schema"] == "code-state/v1" and isinstance(code["stale"], bool) and code["started_at"]
     for host in ("evil.attacker.com", "rebind.example"):
         for call in (lambda: client.get("/api/state", headers={"Host": host}),
                      lambda: client.post("/api/jobs", json={"op": "status"}, headers={"Host": host})):
