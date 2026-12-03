@@ -30,6 +30,8 @@ import { useRunner } from '../jobs/JobRunner';
 import { JobDiagnostics, JobStatus } from '../jobs/JobStatus';
 import { LoopRunSummary } from '../jobs/LoopRunSummary';
 import { AssistAnswer } from '../jobs/AssistAnswer';
+import { AskAgent } from '../components/AskAgent';
+import { jobQuestion } from '../assist/briefs';
 import { duration, includesText, seconds, when } from '../lib/format';
 import { to } from '../lib/links';
 import u from '../styles/utils.module.css';
@@ -249,6 +251,7 @@ export function JobPage() {
           <>
             <Anchor component={Link} to={to.op(j.op)} size="sm">About {j.op}</Anchor>
             {j.status === 'running' ? <Button size="xs" color="red" variant="light" leftSection={<IconPlayerStop size={14} />} onClick={() => void cancel(j.id)}>Cancel</Button> : null}
+            {tail?.done && j.op !== 'assist' ? <AskAgent question={jobQuestion(j.id, j.op, j.status)} label="Explain this job" /> : null}
             {tail?.done ? (
               <Button size="xs" variant="default" leftSection={<IconRepeat size={14} />} onClick={async () => { const n = await runOp(j.op, j.params ?? {}); if (n) navigate(to.job(n.id)); }}>
                 Run again
