@@ -39,6 +39,7 @@ coverage: listed
 | `godotgo/` | dir | Godot 4 game workspace: one reusable framework, five sample games and tooling that treats every pro… | terminal |
 | `it-journey/` | dir | Gamified, open-source platform for learning IT and software development through hands-on quests, ze… | terminal |
 | `kvlite/` | dir | A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster. | terminal |
+| `label-studio/` | dir | Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2… | terminal |
 | `law-ai/` | dir | Open legal-intelligence platform for prospective law students (LSAT lab), law students and practici… | terminal |
 | `lifehacker.dev/` | dir | Tech knowledge, tools and comedy at lifehacker.dev: a Jekyll site on the zer0-mistakes theme, run b… | terminal |
 | `netprobe/` | dir | A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP prob… | terminal |
@@ -58,7 +59,6 @@ coverage: listed
 | `zer0-id/` | dir | A small OpenID Connect identity provider in Go with passkey (WebAuthn) login. | terminal |
 | `zer0-kernel/` | dir | A hobby operating-system kernel in C, booted with Multiboot2 on QEMU. | terminal |
 | `zer0-mistakes/` | dir | AI-native, Docker-first Jekyll theme for GitHub Pages sites, built on Bootstrap 5 and published as… | terminal |
-| `zpl-viewer/` | dir | Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2… | terminal |
 
 ## Placement
 
