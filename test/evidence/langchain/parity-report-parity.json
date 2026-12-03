@@ -1,0 +1,188 @@
+{
+  "base": "http://127.0.0.1:4018",
+  "started": "2026-12-02T06:38:34.705Z",
+  "features": [
+    {
+      "ids": "A5 A6 A39",
+      "name": "server line: up, version, graph, Studio link",
+      "ok": true,
+      "secs": 0,
+      "detail": {
+        "text": "✓ server up graph fleet through the console (/api/langgraph) · LangGraph server 0.21.0.dev3 asks you before running decision_queue Open in LangGraph Studio (nee"
+      }
+    },
+    {
+      "ids": "A7 A12",
+      "name": "thread list open from ?history=1",
+      "ok": true,
+      "secs": 0,
+      "detail": {
+        "threads": 12
+      }
+    },
+    {
+      "ids": "A11",
+      "name": "new thread",
+      "ok": true,
+      "secs": 0,
+      "detail": null
+    },
+    {
+      "ids": "A35 A36 A38 A40",
+      "name": "a gated tool call stops in the interrupt inbox",
+      "ok": true,
+      "secs": 2,
+      "detail": {
+        "args": 3
+      }
+    },
+    {
+      "ids": "A41",
+      "name": "approve resumes the run to an answer",
+      "ok": true,
+      "secs": 10,
+      "detail": {
+        "answer": "There are 108 items waiting on Amr, all labeled \"needs-amr\". Here are some examples:\n\nPR #36 in bamr87/.github: \"fix(pub"
+      }
+    },
+    {
+      "ids": "A29 A30",
+      "name": "tool call card and tool result card, expandable",
+      "ok": true,
+      "secs": 0,
+      "detail": {
+        "calls": 1,
+        "results": 1
+      }
+    },
+    {
+      "ids": "A44 A45 A46",
+      "name": "tool_result generative UI opens the artifact panel",
+      "ok": true,
+      "secs": 0,
+      "detail": {
+        "panel_chars": 20157
+      }
+    },
+    {
+      "ids": "A47",
+      "name": "the open artifact is sent as context and the model is told",
+      "ok": true,
+      "secs": 4,
+      "detail": {
+        "answer": "decision_queue",
+        "mentions_tool": true
+      }
+    },
+    {
+      "ids": "A46",
+      "name": "closing the artifact panel",
+      "ok": true,
+      "secs": 1,
+      "detail": null
+    },
+    {
+      "ids": "A17 A31",
+      "name": "hide tool calls hides the cards, never an interrupt",
+      "ok": true,
+      "secs": 1,
+      "detail": {
+        "shown_again": 1
+      }
+    },
+    {
+      "ids": "A33 A34",
+      "name": "regenerate makes a second version and the branch switcher",
+      "ok": true,
+      "secs": 2,
+      "detail": {
+        "branch": "2 / 2"
+      }
+    },
+    {
+      "ids": "A32 A34",
+      "name": "edit a sent message, then switch back to the original version",
+      "ok": false,
+      "secs": 33,
+      "error": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByTestId('langgraph-branch').first().getByTestId('langgraph-branch-prev')\n"
+    },
+    {
+      "ids": "A48 A49 A50",
+      "name": "a text file attached and read by the model",
+      "ok": true,
+      "secs": 2,
+      "detail": {
+        "answer": "PELICAN"
+      }
+    },
+    {
+      "ids": "A48",
+      "name": "an image is refused on a text-only model",
+      "ok": true,
+      "secs": 1,
+      "detail": {
+        "notified": true
+      }
+    },
+    {
+      "ids": "A15",
+      "name": "stop cancels a run and leaves no stray interrupt",
+      "ok": true,
+      "secs": 4,
+      "detail": null
+    },
+    {
+      "ids": "A22 A23",
+      "name": "code highlighting and math render",
+      "ok": true,
+      "secs": 9,
+      "detail": {
+        "highlighted": 1,
+        "math": 1,
+        "pre": 1
+      }
+    },
+    {
+      "ids": "A28",
+      "name": "stick to bottom, and the scroll-to-bottom button",
+      "ok": true,
+      "secs": 2,
+      "detail": {
+        "button_shown_when_scrolled_up": true
+      }
+    },
+    {
+      "ids": "A7 A8 A9",
+      "name": "the new thread is listed, and another thread opens",
+      "ok": true,
+      "secs": 4,
+      "detail": {
+        "threads_before": 12,
+        "threads_now": 13,
+        "switched": true
+      }
+    },
+    {
+      "ids": "A10 A51",
+      "name": "a thread survives a reload",
+      "ok": true,
+      "secs": 2,
+      "detail": {
+        "humans": 2,
+        "same_url": true
+      }
+    },
+    {
+      "ids": "layout",
+      "name": "phone width: nothing scrolls sideways",
+      "ok": true,
+      "secs": 4,
+      "detail": null
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "finished": "2026-12-02T06:39:57.255Z",
+  "passed": 19,
+  "failed": 1
+}

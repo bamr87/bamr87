@@ -116,6 +116,8 @@ def assist_job_fields(job: "Job") -> dict:
             if isinstance(doc.get("cost_usd"), (int, float)):
                 out["cost_usd"] = round(float(doc["cost_usd"]), 6)
             out["cost_source"] = doc.get("cost_source")
+    if out["cost_source"] == "local":   # the assist-local op: a local model's run is not an API estimate (§ 30.4)
+        out["cost_label"] = "$0 metered"
     return out
 
 

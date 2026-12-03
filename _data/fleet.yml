@@ -1721,6 +1721,39 @@ harness:
       switch: {config: assistant.enabled}
       run_record: ai-ledger
       local_entry: tools/dash ops run assist question=<text> --confirm
+    local:console-assist-local:
+      # The console's LangChain agent (ADR 0024, tools/console/assist_local.py): a LangGraph agent on
+      # the node's pinned local model with the fleet MCP layer's read tools, one run per message from
+      # the `assist-local` operation; $0 metered (§ 30.4). Off until its eval set passes (§ 30.3).
+      declare:
+        kind: local-job
+        where: tools/console/assist_local.py
+        trigger: "on demand: a question a person asks the console's assist-local operation (Operations page, tools/dash ops, MCP console_run)"
+        runs: ["tools/console/assist_local.py (one LangGraph run per message, on the console's own Python)"]
+      reads: [registry, fleet-triage, work-queue, harness-health, harness-registry, lake, telemetry]
+      model_from: langchain.local_model
+      budget: {per_run_usd: 0.0}
+      switch: {config: langchain.enabled}
+      run_record: ai-ledger
+      local_entry: tools/dash ops run assist-local question=<text>
+    local:langgraph-server:
+      # The same agent served over LangGraph's API (ADR 0024): docker-compose.yml `langgraph` (profile
+      # langchain) runs `langgraph dev` on assist_local.make_graph, for the console's LangChain page in
+      # its server mode and any LangGraph client of 127.0.0.1:8120. One run per message on a thread,
+      # capped in the graph by langchain.max_turns; $0 metered. Its per-model-call records go to the
+      # service's state volume (FLEET_LLM_RUN_LOG=/state/runs.jsonl), not the AI ledger, which lives on
+      # the host: `run_record: none` says so, and the inventory reports the gap until the ledger reads them.
+      declare:
+        kind: local-job
+        where: tools/console/assist_local.py
+        trigger: "on demand: a message on the console's LangChain page in its LangGraph-server mode, or any LangGraph client of 127.0.0.1:8120"
+        runs: ["langgraph dev (the `langgraph` compose service, profile langchain) serving assist_local.make_graph"]
+      reads: [registry, fleet-triage, work-queue, harness-health, harness-registry, lake, telemetry]
+      model_from: langchain.local_model
+      budget: {per_run_usd: 0.0}
+      switch: {config: langchain.enabled}
+      run_record: none
+      local_entry: tools/dash up --profile langchain
 
 # --------------------------------------------------------------------------- #
 # Harness refinement — JEV capability three: recursive harness refinement after
@@ -1788,6 +1821,36 @@ assistant:
   # "look" lets a session read one, "act" lets the person on that page choose Look, Ask first or Act.
   # Only addresses the registries declare are admitted (frontend entry_url, _data/ports.yml dev ports).
   fleet_pages: "act"
+
+# --------------------------------------------------------------------------- #
+# LangChain in the harness (ADR 0024; templates/langchain, tools/console/assist_local.py).
+#
+# The console's `assist-local` operation: a LangGraph agent on the node's pinned
+# local model (ai_models.local, served by the node's Ollama, digest checked before
+# use) with the fleet MCP layer's read tools, narrowed to `tools`. The assistant's
+# $0 sibling where there is no `claude` CLI, as in the console container. It reads
+# only: no write tool, no job, no network beyond the node. One AI-ledger row per
+# message, cost_source local (§ 30.4).
+#
+# OFF until its eval set passes on the pinned model (constitution § 30.3): turning
+# it on is a gated change (§ 12.3). `max_turns` counts model calls; `timeout_s` is
+# enforced by the runner (the job runner only marks a job stalled);
+# `tool_output_chars` cuts each tool result, because the model's 32k context is
+# what every result spends. Unknown keys are refused (assist_local.config).
+# --------------------------------------------------------------------------- #
+langchain:
+  enabled: false
+  local_model: qwen3-8b-cc             # a name in ai_models.allowed.local (§ 30.3)
+  max_turns: 6
+  max_tokens: 2048
+  timeout_s: 240
+  tool_output_chars: 6000
+  tools: [console_overview, fleet_status, project_detail, harness_health, decision_queue, pr_queue, pr_detail,
+          loops, switches_list, spend_vs_budget, agent_activity, fleet_inbox, fleet_nodes, lake_recall, code_search]
+  # Tools whose calls wait for a person's decision (approve, edit or reject) on the LangGraph server —
+  # LangChain's HumanInTheLoopMiddleware, answered in the LangChain page's interrupt inbox. A subset of
+  # `tools`; none by default (every tool is read-only). The console job never gates: it cannot answer.
+  approve_tools: []
 
 # --------------------------------------------------------------------------- #
 # Learning — what happened to each loop's output, and where its next slots would

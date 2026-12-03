@@ -55,6 +55,7 @@ from starlette.concurrency import run_in_threadpool
 
 import code_state
 import core
+import langgraph_proxy  # /api/langgraph/*: the LangChain page's door to the LangGraph server (ADR 0024)
 import decision_index
 import gh_projects as gp
 import github_link as ghl
@@ -766,6 +767,15 @@ def refine_library_add(req: LibraryEntry) -> dict:
         return core.refine_library_add(req.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/langchain", dependencies=[Depends(require_token)])
+def langchain() -> dict:
+    """The LangChain page (ADR 0024): the local agent's switch, settings, model pin, kit and recent runs."""
+    return core.assist_local.status_doc()
+
+
+app.include_router(langgraph_proxy.router, dependencies=[Depends(require_token)])
 
 
 @app.get("/api/assist", dependencies=[Depends(require_token)])
