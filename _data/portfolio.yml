@@ -67,7 +67,7 @@ members:
   "ai-seed": agents
   "wtd": agents
   "vs-sonic-pi": devtools
-  "zpl-viewer": devtools
+  "label-studio": devtools
   "csv-vscoode": devtools
   "bashcrawl": games
   "bamr87.github.io": sites
