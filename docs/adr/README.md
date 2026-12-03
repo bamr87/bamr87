@@ -44,3 +44,4 @@ Add an ADR in the same PR as the change it justifies.
 | 0018 | [Clouds are fleet targets: providers declared once, deployments read from the repos, and one neutral contract each for identity, infrastructure, workload, telemetry and cost](0018-clouds-as-fleet-targets.md) | accepted |
 | 0019 | [AI providers are switchable without regression: a class binds a kind of work to a model in one place, every other place that names a model is counted down to zero, and a switch needs its evals recorded on the target](0019-ai-providers-switchable-without-regression.md) | proposed |
 | 0021 | [One settings framework: every setting declared once as a typed model, and the console's Settings built from it](0021-one-settings-framework.md) | accepted |
+| 0023 | [The edge-only Mac: the Mac runs no containers, x870e holds every store, and one outbound link carries everything between them](0023-edge-only-mac.md) | accepted |

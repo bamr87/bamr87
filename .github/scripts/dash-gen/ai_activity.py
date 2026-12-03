@@ -80,16 +80,25 @@ LEDGER_DEFAULT = Path(
 
 # USD per MTok at Anthropic API list prices (source: claude-api skill model
 # table, cached 2026-06-24; claude-opus-5 added 2026-08-31; 5.5 tier rows added
-# 2026-10-17 from platform.claude.com/docs/en/about-claude/pricing). Cache writes:
-# 1.25x input (5m TTL) / 2x (1h TTL); cache reads: 0.1x input. Unknown models
-# are counted but priced at 0 and surfaced in `unpriced_models` — add a row
-# here rather than guessing.
+# 2026-10-17 from platform.claude.com/docs/en/about-claude/pricing; the whole
+# table checked against that page on 2026-11-30, when the 5.2 rows were added
+# and claude-sonnet-5 moved to $2/$10). Cache writes: 1.25x input (5m TTL) /
+# 2x (1h TTL). Cache reads: 0.1x input, except on the models in
+# CACHE_READ_MULT_BY_MODEL below. Unknown models are counted but priced at 0
+# and surfaced in `unpriced_models` — add a row here rather than guessing.
+#
+# claude-haiku-5-5 is priced by prompt length: a request whose prompt is over
+# 100,000 tokens pays 5x these rates. The ledger holds token totals, not each
+# request's prompt size, so the row is the base price and a long-prompt Haiku
+# request is under-estimated.
 #
 # This table is hand-maintained and therefore drifts: it lost `claude-opus-5`
 # for two months, so every local Opus 5 session was counted at $0 (bamr87#130).
 # `dash ai check` (ai_reconcile.py) now audits it against ccusage — run that
 # after touching anything below.
 PRICING: dict[str, dict[str, float]] = {
+    "claude-fable-5-2": {"in": 8.0, "out": 40.0},
+    "claude-mythos-5-2": {"in": 8.0, "out": 40.0},
     "claude-fable-5-1": {"in": 10.0, "out": 50.0},
     "claude-mythos-5-1": {"in": 10.0, "out": 50.0},
     "claude-fable-5":   {"in": 10.0, "out": 50.0},
@@ -101,20 +110,35 @@ PRICING: dict[str, dict[str, float]] = {
     "claude-opus-4-8":  {"in": 5.0,  "out": 25.0},
     "claude-opus-4-7":  {"in": 5.0,  "out": 25.0},
     "claude-opus-4-6":  {"in": 5.0,  "out": 25.0},
-    "claude-sonnet-5":  {"in": 3.0,  "out": 15.0},
+    "claude-sonnet-5":  {"in": 2.0,  "out": 10.0},
     "claude-sonnet-4-6": {"in": 3.0, "out": 15.0},
     "claude-haiku-4-5": {"in": 1.0,  "out": 5.0},
 }
 CACHE_5M_MULT, CACHE_1H_MULT, CACHE_READ_MULT = 1.25, 2.0, 0.1
+# A cache read is not 0.1x input on every model: 0.025x on the Fable and Mythos
+# 5.1 and 5.2 models, 0.05x on Opus 5.5 and Sonnet 5.5 (the pricing page's
+# footnotes). One flat 0.1x doubled the cache-read cost of every Opus 5.5
+# session, and cache reads are most of a Claude Code session's tokens: 367M of
+# the 377M this node recorded in one day (2026-11-30).
+CACHE_READ_MULT_BY_MODEL: dict[str, float] = {
+    "claude-fable-5-2": 0.025, "claude-mythos-5-2": 0.025,
+    "claude-fable-5-1": 0.025, "claude-mythos-5-1": 0.025,
+    "claude-opus-5-5": 0.05, "claude-sonnet-5-5": 0.05,
+}
+
+
+def cache_read_mult(model: str) -> float:
+    """What a cache read costs on `model`, as a multiple of its input price."""
+    return CACHE_READ_MULT_BY_MODEL.get(model, CACHE_READ_MULT)
 
 # Rates this table deliberately does NOT apply, because list price keeps
 # estimates comparable over time — but which ccusage (billing-accurate) does.
 # model -> last date the intro rate was in effect, inclusive. `dash ai check`
 # reads this to itemize the resulting cost delta as EXPLAINABLE rather than
-# drift. claude-sonnet-5's intro rate was $2/$10 against the $3/$15 list.
-INTRO_PRICING_UNTIL: dict[str, str] = {
-    "claude-sonnet-5": "2026-08-31",
-}
+# drift. Empty today: claude-sonnet-5 was here until 2026-08-31, at $2/$10
+# against a $3/$15 list price that was to follow, but the increase never
+# happened and $2/$10 is its list price, so its PRICING row holds it now.
+INTRO_PRICING_UNTIL: dict[str, str] = {}
 
 # Bare aliases occasionally recorded in place of a full id (resolved to the
 # alias's current target) and dated snapshots (suffix stripped). A STALE alias
@@ -125,7 +149,7 @@ MODEL_ALIASES = {
     "opus": "claude-opus-5-5",
     "sonnet": "claude-sonnet-5-5",
     "haiku": "claude-haiku-5-5",
-    "fable": "claude-fable-5-1",
+    "fable": "claude-fable-5-2",
 }
 DATE_SUFFIX = re.compile(r"-20\d{6}$")
 
@@ -501,7 +525,7 @@ def cost_usd(model: str, row: dict) -> float:
         + row["output"] * p["out"]
         + row["cache_5m"] * p["in"] * CACHE_5M_MULT
         + row["cache_1h"] * p["in"] * CACHE_1H_MULT
-        + row["cache_read"] * p["in"] * CACHE_READ_MULT
+        + row["cache_read"] * p["in"] * cache_read_mult(model)
     ) / 1_000_000
 
 
