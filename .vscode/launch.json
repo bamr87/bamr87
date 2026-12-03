@@ -1831,8 +1831,8 @@
       "default": "it-journey"
     },
     {
-      // Several at once; `--all` is avoided because it also starts the
-      // `fleet-hub` pseudo-project, which collides with the running core.
+      // Several at once; `--all` is avoided because it starts every
+      // checked-out project (capped by containers.max_projects).
       "id": "fleetProjects",
       "description": "Projects to dev up, space-separated",
       "type": "promptString",

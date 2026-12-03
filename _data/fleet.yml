@@ -2406,61 +2406,52 @@ content:
 # So each repo stays its own compose project, and they are made to compose by
 # three things instead:
 #
-#   1. ONE NETWORK. The hub creates `fleet`; every project attaches to it as
-#      external, which is what lets a submodule reach `db` and `redis` by
-#      service name across project boundaries.
+#   1. TWO NETWORKS, each with one job. The core runs on `fleet`. Projects
+#      reach the services they share through `fleet-net`, which is narrow on
+#      purpose: only the core's Phoenix, Postgres and Redis are attached to it,
+#      as `phoenix`, `fleet-db` and `fleet-redis`, and only the project services
+#      that need one join it. A service answers to its name on every network it
+#      joins, so one broad network had `redis` resolve to three containers and a
+#      project reach another's database.
 #   2. ONE OF EACH BACKING SERVICE. The hub runs the Postgres, the Redis and
-#      (opt-in) the Phoenix. A project asks for a database by declaring
+#      the Phoenix. A project asks for a database by declaring
 #      `database: true` in _data/projects.yml and gets one, plus a role.
-#   3. ONE PORT MAP. Every project's `dev_port` is declared in the registry and
-#      allocated out of the ranges below; `dash-gen compose` rewrites the HOST
-#      side of each published port from it, leaving container ports untouched.
+#   3. ONE PORT MAP: _data/ports.yml. tools/fleet-compose.py rewrites the HOST
+#      side of each published port from it into compose/overrides/, leaving
+#      container ports untouched. (`dev_port` in projects.yml was a second map
+#      until 2026-12-03, and it disagreed with this one.)
 #
-# The overrides that carry 1 and 3 are generated into the HUB's own tree
-# (.fleet/compose/), never into a submodule — a submodule is a separate repo
-# and the hub does not write to it outside a fan-out PR.
+# The overrides are generated into the HUB's own tree, never into a submodule —
+# a submodule is a separate repo and the hub does not write to it outside a
+# fan-out PR. tools/fleet-dev.sh is the one launcher (`dash up`, `dash dev`).
 #
 # Consumed by:
-#   - .github/scripts/dash-gen/fleet_compose.py  — generates the overrides + db init
-#   - tools/dash up|down|ps                      — the orchestrator
+#   - tools/fleet-dev.sh                         — groups, max_projects
+#   - .github/scripts/dash-gen/fleet_compose.py  — the per-project database script
+#   - tools/fleetcore/nodes.py                   — project, network
 #   - docker-compose.yml                         — the shared half
 # Full doc: docs/CONTAINERS.md
 # --------------------------------------------------------------------------- #
 containers:
-  network: fleet # `docker network ls` name; submodules attach as external
+  network: fleet # the core's network (`docker network ls` name)
   project: fleet # pinned compose project name for the hub's own services
-  overrides: .fleet/compose # where generated per-project overrides land (gitignored)
 
-  # Shared services the hub owns. A project that needs one of these should NOT
-  # run its own — that is the whole point, and it is what a 7.7 GiB Docker VM
-  # can actually afford. `host` is the name to reach it by ON the fleet network.
+  # Shared services the hub owns, and the name a project reaches each by on
+  # `fleet-net` (tools/fleet-dev.sh attaches them). A project that needs one of
+  # these should NOT run its own — that is the whole point, and it is what a
+  # 7.7 GiB Docker VM can actually afford.
   shared:
-    postgres: { host: db, port: 5432, image: postgres:18-alpine }
-    redis: { host: redis, port: 6379, image: redis:7-alpine }
+    postgres: { host: fleet-db, port: 5432, image: postgres:18-alpine }
+    redis: { host: fleet-redis, port: 6379, image: redis:8-alpine }
     phoenix: { host: phoenix, port: 6006, profile: traces }
 
-  # Host-port ranges, one per stack kind. A project's `dev_port` must fall in
-  # the range for its kind — `dash-gen compose` fails on a port that does not,
-  # and on any duplicate, because a collision here surfaces as a container that
-  # simply never binds rather than as an error anyone reads.
-  #
-  # Below 4010 is reserved for the hub itself: 4000 dash, 4001 console,
-  # 3000 wiki, 5050 pgadmin, 5432 db, 6379 redis, 6006/4317 phoenix,
-  # 8001 mkdocs, 9200/5601/3001 the log plane, 6333 the code index.
+  # The WORKSPACE block: host ports devenv publishes for projects with no compose
+  # file of their own, which run inside it by `compose exec` (what
+  # .vscode/launch.json drives). _data/ports.yml mirrors these as its
+  # workspace bands and keeps every compose allocation off them, or a workspace
+  # F5 and a `dash up` fight for the same port. A project graduates out of this
+  # block by gaining a compose file and a _data/ports.yml compose allocation.
   ports:
-    jekyll: [4010, 4039] # Jekyll/Ruby static sites
-    livereload: [35730, 35759] # their livereload sidecars, allocated in step
-    web: [3010, 3039] # Rails, Node SSR, anything that wants :3000
-    node: [5174, 5199] # Vite/node dev servers
-    python: [8010, 8049] # Django, FastAPI, MkDocs, agents
-    data: [9010, 9039] # per-project stores the fleet cannot share
-
-    # Projects with NO compose file of their own — nine of them, all Jekyll
-    # sites or single-command Vite apps — still run inside `devenv` by
-    # `compose exec`, which is what .vscode/launch.json drives. They need
-    # published ports on devenv, and those must not overlap the ranges above
-    # or a workspace F5 and a `dash up` fight for the same port. Give a project
-    # a compose file and a `dev_port` and it graduates out of this block.
     workspace: [4040, 4069] # Jekyll-in-devenv
     workspace_livereload: [35760, 35789]
     workspace_node: [5000, 5019] # Vite-in-devenv (cv-pro, rewind-arcade)

@@ -107,10 +107,10 @@ services:
       # fleet's port map, and it could only ever run the projects someone had
       # remembered to reserve a range for.
       #
-      # Each project now runs as its OWN compose project on the `fleet`
-      # network, taking its port from the registry (`dev_port` in
-      # _data/projects.yml) via a generated override. devenv is back to being
-      # what its name says: a workspace with the toolchain in it.
+      # Each project now runs as its OWN compose project, taking its ports
+      # from _data/ports.yml via a generated override (compose/overrides/)
+      # and reaching the shared services over `fleet-net`. devenv is back to
+      # being what its name says: a workspace with the toolchain in it.
       #
       # Loopback-bound explicitly: on Docker Desktop for Mac the default
       # 0.0.0.0 mapping also opens an IPv6 ([::]) docker-proxy listener that
@@ -120,10 +120,10 @@ services:
       # …and the WORKSPACE block, for the nine projects that have no compose
       # file of their own and can only run by `compose exec` here. Ranges come
       # from _data/fleet.yml `containers.ports.workspace*`, deliberately clear
-      # of the fleet map (4010-4039 jekyll, 5174-5199 node, 8010-8049 python)
-      # so an F5 in the workspace and a `dash up` cannot want the same port.
+      # of every _data/ports.yml band a compose project is allocated from, so
+      # an F5 in the workspace and a `dash up` cannot want the same port.
       # A project graduates out of this block by gaining a compose file and a
-      # `dev_port`; test_fleet_compose.py holds the two apart.
+      # compose allocation; drift check (m) holds the two apart.
       - "127.0.0.1:4040-4049:4040-4049"            # Jekyll-in-devenv
       - "127.0.0.1:35760-35769:35760-35769"        # …their livereload
       - "127.0.0.1:5000-5001:5000-5001"            # Vite-in-devenv
@@ -907,8 +907,8 @@ services:
     # /var/lib/postgresql, the cluster under 18/docker). `dash up` checks the
     # volume before it recreates this service and stops with the fix, because
     # a recreate onto an old volume replaces a working server with one that
-    # restarts in a loop. The fix is this project's, not `dash dev`'s — that
-    # one's `hub` is the separate fleet-hub stack and a different volume:
+    # restarts in a loop. `dash dev up hub` is the same launcher and refuses
+    # the same way. The fix:
     #   tools/pg-major-upgrade.sh --service db --yes -- --project-directory .
     labels:
       <<: *fleet-labels
