@@ -501,6 +501,7 @@ agents:
   reads:
     conformance: fleet-snapshots.yml (dash spec fleet --write, weekly)
     fleet-config: maintainer (reviewed PR)
+    fleet-triage: fleet-pulse.yml (dash-gen triage)
     github-live: GitHub
     registry: maintainer (reviewed PR); reconcile-registry.yml proposes the changes
     work-queue: maintainer (the console's work board, through a reviewed PR)
@@ -534,7 +535,9 @@ agents:
     false_signal_pct: 20
     silent_failure_pct: 5
   reads:
+    conformance: fleet-snapshots.yml (dash spec fleet --write, weekly)
     fleet-config: maintainer (reviewed PR)
+    fleet-triage: fleet-pulse.yml (dash-gen triage)
     github-live: GitHub
     registry: maintainer (reviewed PR); reconcile-registry.yml proposes the changes
   run_record: lake
@@ -4088,6 +4091,7 @@ agents:
     code-index: Kilo Code's indexer, when the editor opens the workspace (kilo.jsonc)
     conformance: fleet-snapshots.yml (dash spec fleet --write, weekly)
     fleet-config: maintainer (reviewed PR)
+    fleet-triage: fleet-pulse.yml (dash-gen triage)
     harness-library: maintainer (reviewed PR; tools/dash refine library, the reflector's draft PRs)
     lake: local:harness-review
     loop-runs: the JEV loop runner (tools/dash loop run, one directory per run)
@@ -4127,7 +4131,9 @@ agents:
     silent_failure_pct: 5
   reads:
     code-index: Kilo Code's indexer, when the editor opens the workspace (kilo.jsonc)
+    conformance: fleet-snapshots.yml (dash spec fleet --write, weekly)
     fleet-config: maintainer (reviewed PR)
+    fleet-triage: fleet-pulse.yml (dash-gen triage)
     harness-library: maintainer (reviewed PR; tools/dash refine library, the reflector's draft PRs)
     lake: local:harness-review
     loop-runs: the JEV loop runner (tools/dash loop run, one directory per run)
