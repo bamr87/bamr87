@@ -44,3 +44,4 @@ Add an ADR in the same PR as the change it justifies.
 | 0018 | [Clouds are fleet targets: providers declared once, deployments read from the repos, and one neutral contract each for identity, infrastructure, workload, telemetry and cost](0018-clouds-as-fleet-targets.md) | accepted |
 | 0021 | [One settings framework: every setting declared once as a typed model, and the console's Settings built from it](0021-one-settings-framework.md) | accepted |
 | 0022 | [A home-grown coding model on the x870e node: the fleet owns the yardstick, the harness, the data and the adapters, serves an open-weight base under them, and a class of work moves to it only on recorded parity](0022-home-grown-local-coding-model.md) | proposed |
+| 0023 | [The edge-only Mac: the Mac runs no containers, x870e holds every store, and one outbound link carries everything between them](0023-edge-only-mac.md) | accepted |

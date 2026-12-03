@@ -15,6 +15,10 @@ name: 🐍 Python Tests
 # The console requirements are installed (not just PyYAML) so the tests that
 # self-skip without fastapi / ruamel.yaml (the DNS-rebinding TestClient check,
 # the round-trip YAML edits) actually run here; they pull in dash-gen's too.
+# So are the MCP layer's (requirements-mcp.txt): without the `mcp` package
+# tools/console/test_mcp_layer.py printed "skip" and exited 0 on every run, so
+# its tests had never run here. Both MCP test files now fail in CI on a
+# missing package instead of skipping (bamr87/bamr87#1048).
 #
 # Kept as its own workflow, separate from drift-check.yml (the gate), so a
 # test edit and a gate edit never collide.
@@ -189,7 +193,7 @@ jobs:
       - name: Install test deps
         run: |
           python -m pip install --upgrade pip
-          pip install pyyaml coverage jsonschema -r tools/console/requirements.txt
+          pip install pyyaml coverage jsonschema -r tools/console/requirements.txt -r tools/console/requirements-mcp.txt
 
       # Always-latest means every run may resolve different versions. Record
       # them (not a lockfile: nothing reads this back) so a drift break is a diff.
