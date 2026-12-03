@@ -387,11 +387,14 @@
     entry_url: null
     shell: none
 
-- name: zpl-viewer
-  slug: zpl-viewer
-  submodule_path: projects/zpl-viewer
+- name: label-studio
+  slug: label-studio
+  # Transferred from bamr87/zpl-viewer to the bash-365 org and renamed on
+  # 2026-12-03; the extension is now bash-365.label-studio. The .gitmodules
+  # section keeps its old name so existing checkouts reuse their module dir.
+  submodule_path: projects/label-studio
   branch: main
-  repo_url: https://github.com/bamr87/zpl-viewer
+  repo_url: https://github.com/bash-365/label-studio
   description: "Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels."
   stack: [typescript, vscode]
   category: dev-tools
@@ -403,9 +406,9 @@
   release:
     engine: release-please
     type: node
-    registries: [npm, github]
+    registries: [github]
     status: pending
-    pr: https://github.com/bamr87/zpl-viewer/pull/2
+    pr: https://github.com/bash-365/label-studio/pull/2
   schema:
     status: none
   license: MIT
