@@ -11,6 +11,8 @@
 #   tools/fleet-dev.sh up [project...|--all]     start (default: hub)
 #   tools/fleet-dev.sh up <project> --debug      ...with the repo's debugpy layer
 #   tools/fleet-dev.sh up <project> --profile P  ...plus a compose profile (zer0-cms: imagegen)
+#   tools/fleet-dev.sh up <project> --wait S     ...wait up to S seconds for it to answer (default 300)
+#   tools/fleet-dev.sh up <project> --no-wait    ...return once the containers are created
 #   tools/fleet-dev.sh down [project...|--all]   stop
 #   tools/fleet-dev.sh build <project> [svc...]  build images
 #   tools/fleet-dev.sh ps [project...]           what is running, with URLs
@@ -72,6 +74,8 @@ NETWORK="fleet-net"
 DEBUG=0
 EXTRA=()
 PROFILES=()
+# Seconds `up` waits for a project's allocated services to answer; 0 = don't.
+WAIT="${FLEET_UP_WAIT:-300}"
 
 c_ok()   { printf '\033[32m%s\033[0m\n' "$*"; }
 c_warn() { printf '\033[33m%s\033[0m\n' "$*"; }
@@ -137,12 +141,32 @@ ensure_env() {
 }
 
 # `fleet-net` is external so it outlives any one compose project and a
-# submodule started from its own directory can join the hub's Phoenix.
+# submodule started from its own directory can join the hub's Phoenix. It is
+# created with an upstream DNS server where the engine needs one (rootless
+# Podman behind a loopback resolver; tools/fleet_networks.py says why).
 ensure_network() {
   if ! docker network inspect "$NETWORK" >/dev/null 2>&1; then
     c_dim "  creating network $NETWORK"
-    docker network create "$NETWORK" >/dev/null
   fi
+  "$PY" "$ROOT/tools/fleet_networks.py" ensure "$NETWORK" </dev/null | sed 's/^/  /' >&2
+}
+
+# A project's OWN networks (`<project>_default` and any it declares), created
+# before compose does so they get the same upstream DNS. Without it, a container
+# on rootless Podman resolves its sibling services and nothing else: it-journey's
+# Jekyll could not reach rubygems.org. A no-op on Docker.
+prepare_networks() {
+  local p="$1"
+  compose_args_or_die "$p"
+  "$PY" "$ROOT/tools/fleet_networks.py" prepare -- "${ARGS[@]}" </dev/null 2>&1 | sed 's/^/  /' \
+    || c_warn "  $p: could not check its networks; compose will create them"
+}
+
+# Hold until the project's allocated services answer (tools/fleet_smoke.py wait).
+wait_ready() {
+  local p="$1" label="$1"
+  [[ "$p" == "hub" ]] && label="fleet-hub"
+  "$PY" "$ROOT/tools/fleet_smoke.py" wait --project "$p" --label "$label" --timeout "$WAIT" </dev/null
 }
 
 # The shared trace store, on the network the projects are on. `fleet-hub`
@@ -293,13 +317,21 @@ pg_preflight() {
 
 cmd_up() {
   ensure_env; ensure_network
-  local failed=0
+  local failed=0 started=()
   while IFS= read -r p; do
     c_ok "→ up $p"
     [[ "$p" == "hub" ]] || ensure_shared
     pg_preflight "$p"
-    if dc "$p" up -d ${EXTRA[@]+"${EXTRA[@]}"}; then print_urls "$p"; else c_err "  $p failed"; failed=1; fi
+    prepare_networks "$p"
+    if dc "$p" up -d ${EXTRA[@]+"${EXTRA[@]}"}; then print_urls "$p"; started+=("$p"); else c_err "  $p failed"; failed=1; fi
   done < <(targets "$@")
+  # Wait after starting everything, so several projects come up in parallel
+  # and the total is the slowest one, not the sum.
+  if [[ "$WAIT" != "0" ]]; then
+    for p in ${started[@]+"${started[@]}"}; do
+      wait_ready "$p" || { c_err "  $p did not come up"; failed=1; }
+    done
+  fi
   return $failed
 }
 
@@ -369,17 +401,23 @@ main() {
   PROFILES=()
   DEBUG=0
   local args=()
-  local seen=0 want_profile=0
+  local seen=0 want_profile=0 want_wait=0
   for a in "$@"; do
     if [[ $seen -eq 1 ]]; then EXTRA+=("$a")
     elif [[ $want_profile -eq 1 ]]; then PROFILES+=("$a"); want_profile=0
+    elif [[ $want_wait -eq 1 ]]; then WAIT="$a"; want_wait=0
     elif [[ "$a" == "--" ]]; then seen=1
     elif [[ "$a" == "--debug" ]]; then DEBUG=1
     elif [[ "$a" == "--profile" ]]; then want_profile=1
     elif [[ "$a" == --profile=* ]]; then PROFILES+=("${a#--profile=}")
+    elif [[ "$a" == "--no-wait" ]]; then WAIT=0
+    elif [[ "$a" == "--wait" ]]; then want_wait=1
+    elif [[ "$a" == --wait=* ]]; then WAIT="${a#--wait=}"
     else args+=("$a"); fi
   done
   [[ $want_profile -eq 0 ]] || die "--profile needs a name"
+  [[ $want_wait -eq 0 ]] || die "--wait needs a number of seconds"
+  [[ "$WAIT" =~ ^[0-9]+$ ]] || die "--wait takes whole seconds, not '$WAIT'"
   set -- ${args[@]+"${args[@]}"}
 
   case "$cmd" in

@@ -255,5 +255,78 @@ class SmokeCheck(unittest.TestCase):
         self.assertIn("nothing from the registry is running", out)
 
 
+class SmokeWait(unittest.TestCase):
+    """`wait`, which `dash dev up` runs: on 2026-12-03 `up it-journey` exited 0
+    and printed its URL while Jekyll was failing `bundle install` inside."""
+
+    REG = {"projects": {
+        "it-journey": {"host": "compose", "services": {"jekyll": {"port": 4010, "band": "jekyll"}}},
+        "djangoerp": {"host": "compose", "exclude": ["worker"], "services": {
+            "web": {"port": 8111, "band": "api"},
+            "db": {"port": 5433, "band": "database"},
+            "worker": {"port": 8199, "band": "api"}}},
+        "bamr87": {"host": "hub", "services": {
+            "dash": {"port": 4000, "band": "hub", "served_by": "devenv"},
+            "console": {"port": 4001, "band": "hub"}}},
+    }}
+
+    def wait(self, project, frames, answering=(), timeout=60, label=None):
+        """Run cmd_wait against a sequence of `docker ps` snapshots (the last one
+        repeats) and a set of ports that answer, on a fake clock."""
+        saved = {n: getattr(fs, n) for n in ("containers", "answers", "last_logs")}
+        frames = list(frames)
+        now = [0.0]
+        fs.containers = lambda: frames.pop(0) if len(frames) > 1 else frames[0]
+        fs.answers = lambda alloc: alloc["port"] in answering
+        fs.last_logs = lambda container, lines=15: "Could not fetch specs from https://rubygems.org/"
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                rc = fs.cmd_wait(self.REG, types.SimpleNamespace(project=project, label=label, timeout=timeout),
+                                 clock=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + s))
+        finally:
+            for name, fn in saved.items():
+                setattr(fs, name, fn)
+        return rc, out.getvalue()
+
+    def test_a_service_that_answers_passes(self):
+        rc, out = self.wait("it-journey", [{"it-journey": {"jekyll": fact("it-journey-jekyll-1")}}], answering={4010})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("✓ jekyll: answering on 127.0.0.1:4010", out)
+
+    def test_a_container_that_exits_fails_fast_with_its_logs(self):
+        frames = [{"it-journey": {"jekyll": fact("it-journey-jekyll-1")}},
+                  {"it-journey": {"jekyll": fact("it-journey-jekyll-1", state="exited")}}]
+        rc, out = self.wait("it-journey", frames, timeout=600)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("✗ jekyll", out)
+        self.assertIn("rubygems.org", out)
+        self.assertNotIn("after 600s", out, "an exited container must not wait for the timeout")
+
+    def test_a_service_still_silent_at_the_timeout_fails_and_says_where_to_look(self):
+        rc, out = self.wait("it-journey", [{"it-journey": {"jekyll": fact("it-journey-jekyll-1")}}], timeout=10)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("not answering on 127.0.0.1:4010 after 10s", out)
+        self.assertIn("tools/dash dev logs it-journey jekyll", out)
+
+    def test_excluded_and_uncreated_services_are_not_waited_for(self):
+        live = {"djangoerp": {"web": fact("djangoerp-web-1")}}
+        rc, out = self.wait("djangoerp", [live], answering={8111})
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("worker", out)
+        self.assertIn("- db: no container", out)
+
+    def test_an_unhealthy_container_is_not_ready_even_if_its_port_answers(self):
+        frames = [{"it-journey": {"jekyll": fact("it-journey-jekyll-1", health="unhealthy")}}]
+        rc, out = self.wait("it-journey", frames, answering={4010}, timeout=6)
+        self.assertEqual(rc, 1, out)
+
+    def test_the_hub_waits_on_its_own_services_not_devenvs(self):
+        rc, out = self.wait("hub", [{"fleet-hub": {"console": fact("fleet-hub-console-1")}}],
+                            answering={4001}, label="fleet-hub")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("dash", out.replace("dash dev", ""))
+
+
 if __name__ == "__main__":
     unittest.main()
