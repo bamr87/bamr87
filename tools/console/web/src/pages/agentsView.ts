@@ -11,8 +11,8 @@ export const KINDS = ['scheduled', 'event', 'mention', 'dispatch', 'local'] as c
 
 /** The finding rules that say two copies of a cron disagree. */
 export const CRON_RULES = new Set(['cron-drift', 'switch-cron-drift', 'schedule-undeclared']);
-/** The finding rules that say a switch's records disagree: two recorded states, or a projected flip never recorded. */
-export const SWITCH_RULES = new Set(['switch-two-states', 'switch-unrecorded']);
+/** The finding rule that says a switch's records disagree: the recorded state against the value `variables:` projects. */
+export const SWITCH_RULES = new Set(['switch-two-states']);
 
 export interface LoopFilter {
   /** 'all' or one loop kind. */

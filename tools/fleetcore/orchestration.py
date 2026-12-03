@@ -321,11 +321,13 @@ def _loop(root: Path, fleet: dict, lid: str, entry: dict, hub_agents: list[dict]
                     f"switches.loops.{sw['key']} records {state}, but variables.{sw['name']} projects {value!r} "
                     f"({projected}) — two records of one switch", lid, f"variables.{sw['name']}"))
             elif state not in ("on", "off") and projected != str(sw["default"]).lower():
+                # A canonical variable is its own record: `tools/dash config sync` projects it fleet-wide and
+                # the switches tool refuses to record it in the map, so the projection is the state.
                 findings.append(_finding(
-                    "warn", "switch-unrecorded",
-                    f"switches.loops.{sw['key']} has not recorded a flip (state {state or 'missing'}), but variables."
-                    f"{sw['name']} projects {value!r}, which turns it {projected} against its default {sw['default']}",
-                    lid, f"variables.{sw['name']}"))
+                    "info", "switch-projected",
+                    f"variables.{sw['name']} projects {value!r} fleet-wide, which turns {sw['key']} {projected} against "
+                    f"its gate's default {sw['default']}; that value, not the switch record, is its state", lid,
+                    f"variables.{sw['name']}"))
     for block in entry["blocks"]:
         node = fleet.get(block)
         if isinstance(node, dict) and node.get("enabled") is False and any(s["default"] == "on" for s in switches):

@@ -56,12 +56,12 @@ It is read-only and free: committed files only, no network, no lake, no model, n
 | `cron-drift` | warn | `schedule:` says one cron, the workflow file runs another |
 | `switch-cron-drift` | warn | the switch record restates a different cron |
 | `switch-two-states` | warn | the switch record's recorded state and the value `variables:` projects disagree (two records of one switch) |
-| `switch-unrecorded` | warn | `variables:` projects a value that turns the switch away from its gate's default, and the switch record has not recorded that flip (`state: unverified`), though its `flip:` says to record it in the same pull request |
 | `schedule-undeclared` | warn | a scheduled loop whose cadence is declared only in its workflow |
+| `switch-projected` | info | the switch's variable is canonical (`variables:`, projected fleet-wide by `tools/dash config sync`), and its projected value turns the loop away from the gate's default: that value is the switch's state, and the switches tool does not record it in the map |
 | `block-off` | info | the loop's block holds it off while its switch defaults on |
 | `agent-gaps` | info | its agents miss § 29 contract rules (from `_data/agents.yml`) |
 
-On 2026-12-03 the hub's index had 36 loops (20 with agents, 29 agents, 32 switches), no error, and two warnings: `variables:` projects `"true"` for `hub/pr-ai-review` and `hub/pr-readiness`, which turns both on against their opt-in default, and neither switch record has recorded the flip (`state: unverified`).
+On 2026-12-03 the hub's index had 36 loops (20 with agents, 29 agents, 32 switches), no error, and no warning. Two notes say that `hub/pr-ai-review` and `hub/pr-readiness` are on because `variables:` projects `"true"` for both against their opt-in default; a first version of the rule called that a disagreement, until the switches tool showed that a canonical variable is its own record.
 
 ## The pages
 
@@ -77,7 +77,7 @@ The maintainer chose, on 2026-12-02: the control plane lives in the hub's consol
 | Phase | Delivers | Governed by | Status |
 | --- | --- | --- | --- |
 | **O1** | the index, the read model, the Agents, Learning and Graph pages, the Loops page read from the index | ADR 0009 (E5 #779), ADR 0010 | this change |
-| O2 | the truth pass: the two `switch-unrecorded` warnings and the contradictions the 2026-12-02 inventory found (a model and turn caps that exist only as workflow literals, a block no code reads, stale doc lines, an on-the-hour cron outside `schedule:`) | the existing rules (§ 17, `test_schedule.py`) | next |
+| O2 | the truth pass: the contradictions the 2026-12-02 inventory found (a model and turn caps that exist only as workflow literals, a block no code reads, stale doc lines, an on-the-hour cron outside `schedule:`) | the existing rules (§ 17, `test_schedule.py`) | next |
 | O3 | the settings of every block a loop names modelled on ADR 0021's framework (S1), so each has a type, a default and a description, and the private `DEFAULTS` copies go | ADR 0021; ADR 0025 decision 3–4 (proposed) | proposed |
 | O4 | one write path from the agent page: every setting marked editable, a switch flip and a cap change, each previewed, confirmed and audited (ADR 0021 S4), and the same as MCP tools | ADR 0021, § 11; ADR 0025 decision 4 (proposed) | proposed |
 | O5 | CI agent steps on step specs, so a model, a turn cap, a tool allowlist and a dollar cap are declared once and the workflow literals are generated and held equal | ADR 0002, epic #632 (P3); ADR 0025 decision 5 (proposed) | proposed |

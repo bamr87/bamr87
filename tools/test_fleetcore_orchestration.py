@@ -236,13 +236,14 @@ class Disagreements(unittest.TestCase):
         drift = [f for f in out["findings"] if f["rule"] == "switch-cron-drift"]
         self.assertEqual([f["loop"] for f in drift], ["nightly-build"])
 
-    def test_a_projected_flip_never_recorded(self) -> None:
-        with Root(fleet()) as root:  # opt_in, default off, unverified, but variables projects "true"
+    def test_a_canonical_variable_is_its_own_record(self) -> None:
+        with Root(fleet()) as root:  # opt_in, default off, unverified, and variables projects "true"
             out = orch._build(root)
-        unrec = [f for f in out["findings"] if f["rule"] == "switch-unrecorded"]
-        self.assertEqual([(f["loop"], f["path"]) for f in unrec], [("repo-scout", "variables.SCOUT_ON")])
-        with Root(fleet(variables={"SCOUT_ON": "false"})) as root:  # projects the default: nothing to record
-            self.assertNotIn("switch-unrecorded", rules(orch._build(root)))
+        proj = [f for f in out["findings"] if f["rule"] == "switch-projected"]
+        self.assertEqual([(f["severity"], f["loop"], f["path"]) for f in proj], [("info", "repo-scout", "variables.SCOUT_ON")])
+        self.assertEqual(rules(out, "warn"), [])
+        with Root(fleet(variables={"SCOUT_ON": "false"})) as root:  # projects the default: nothing to say
+            self.assertNotIn("switch-projected", rules(orch._build(root)))
 
     def test_two_recorded_states(self) -> None:
         doc = fleet()
@@ -250,7 +251,7 @@ class Disagreements(unittest.TestCase):
         with Root(doc) as root:  # recorded off, projected on
             out = orch._build(root)
         self.assertIn("switch-two-states", rules(out, "warn"))
-        self.assertNotIn("switch-unrecorded", rules(out))
+        self.assertNotIn("switch-projected", rules(out))
         doc["switches"]["loops"]["hub/repo-scout"]["state"] = "on"
         with Root(doc) as root:  # recorded on, projected on: one record
             out = orch._build(root)

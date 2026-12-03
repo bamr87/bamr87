@@ -2,7 +2,7 @@
 
 > **Feature:** `HUB-NEW:orchestration-index` (`features/features.d/orchestration-index.yml`, [docs/ORCHESTRATION.md](../../../docs/ORCHESTRATION.md)) · **Scenario:** [`verify/scenarios/agents.yml`](../../../verify/scenarios/agents.yml) · **Recorded:** 2026-12-03, on the on-prem node
 
-What a person can do after this change: open **Harnesses → Agents** and see every loop the hub runs as one record — its schedule beside the crons its workflow and its switch record carry, its kill switches, its agents and models, its dollar cap, its learning keys, and every setting with the file and key it lives at — and the two switches whose flip `variables:` projects but whose switch record never recorded it. On a running console they can also see each loop's outcomes and plan (Learning) and what it feeds and needs (Lineage, Graph).
+What a person can do after this change: open **Harnesses → Agents** and see every loop the hub runs as one record — its schedule beside the crons its workflow and its switch record carry, its kill switches, its agents and models, its dollar cap, its learning keys, and every setting with the file and key it lives at — and any place where two copies of a value disagree (none do on the hub today). On a running console they can also see each loop's outcomes and plan (Learning) and what it feeds and needs (Lineage, Graph).
 
 ## The public build (the runner)
 
@@ -10,7 +10,7 @@ What a person can do after this change: open **Harnesses → Agents** and see ev
 
 | Image | What to look at |
 | --- | --- |
-| `desktop-agents-index.png`, `mobile-agents-index.png` | the totals (36 loops, 20 with agents, 29 agents, 32 switches, 0 errors, 2 warnings, 19 notes; the two warnings were first worded as a disagreement with the switch's default and are now `switch-unrecorded`, see below) and the table: kind, schedule in words and as a cron, switches, agents and models, $/run cap, learning keys |
+| `desktop-agents-index.png`, `mobile-agents-index.png` | the totals (36 loops, 20 with agents, 29 agents, 32 switches, 0 errors, 0 warnings, 21 notes) and the table: kind, schedule in words and as a cron, switches, agents and models, $/run cap, learning keys |
 | `desktop-agent-overview.png`, `mobile-agent-overview.png` | `repo-scout`: the schedule contract, the workflow's cron and the switch record's restated cron, each marked *matches*; the switch with its gate, semantics, default, recorded state and the command that flips it |
 | `desktop-agent-settings.png`, `mobile-agent-settings.png` | `repo-scout`'s 23 settings with their paths and sources; *1 editable in the console today* (`schedule.repo_scout`, on the Config page) — the gap the later phases close |
 | `desktop-learning-public.png`, `desktop-graph-public.png` (and mobile) | the *Runs on a console* notice; no request is made |
@@ -30,7 +30,7 @@ A console was started from this branch on `127.0.0.1:4019` (`tools/console/run.s
 
 ## What the pass found and fixed
 
-- The first switch rule compared `variables:` with a switch's fallback default, which is not a record of its state: it now compares with the recorded state (`switch-two-states`) and, when nothing is recorded, reports a projected flip nobody recorded (`switch-unrecorded`). Both hub warnings are the second kind.
+- The first switch rule compared `variables:` with a switch's fallback default and reported two warnings (`hub/pr-ai-review`, `hub/pr-readiness`). Asked to record the two flips, `tools/dash switches plan` refused: both variables are canonical (`variables:`), projected fleet-wide by `tools/dash config sync`, so the projection is their state and the map does not record it. The rule now compares a recorded state only (`switch-two-states`), and a projected canonical value is a note (`switch-projected`). The hub has no warning; these images were recorded after the fix.
 - The index table's kind badge cut *scheduled* to *sc…* and the switch badges were clipped: the kind is now plain text and the switch badges wrap.
 - The Learning page carried a fixed *shadow* badge: it now shows the mode the document reports, so it cannot claim *shadow* once a loop advises or steers.
 - The four new pages pushed the main bundle past its 1,500 kB warning (1,503.7 kB); the Stars page is now loaded when opened, and the main bundle is 1,475.9 kB — below `main`'s 1,499.9 kB.

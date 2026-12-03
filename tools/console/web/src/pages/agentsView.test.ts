@@ -44,12 +44,12 @@ const REVIEW = loop('pr-review', {
   kind: 'event', ai: true,
   switches: [
     { key: 'hub/pr-review', group: null, gate: 'repo_variable', name: 'PR_REVIEW_ENABLED', semantics: 'opt_out', default: 'on', state: 'unverified', verified: false, cron: null, variable_value: null, flip: null },
-    { key: 'hub/pr-readiness', group: null, gate: 'repo_variable', name: 'PR_READINESS_ENABLED', semantics: 'opt_in', default: 'off', state: 'unverified', verified: false, cron: null, variable_value: 'true', flip: null },
+    { key: 'hub/pr-readiness', group: null, gate: 'repo_variable', name: 'PR_READINESS_ENABLED', semantics: 'opt_in', default: 'off', state: 'off', verified: false, cron: null, variable_value: 'true', flip: null },
   ],
   findings: [
-    finding('warn', 'switch-unrecorded', 'pr-review', {
+    finding('warn', 'switch-two-states', 'pr-review', {
       path: 'variables.PR_READINESS_ENABLED',
-      message: "switches.loops.hub/pr-readiness has not recorded a flip (state unverified), but variables.PR_READINESS_ENABLED projects 'true', which turns it on against its default off",
+      message: "switches.loops.hub/pr-readiness records off, but variables.PR_READINESS_ENABLED projects 'true' (on) — two records of one switch",
     }),
     finding('info', 'agent-gaps', 'pr-review'),
   ],
@@ -136,7 +136,7 @@ describe('findings', () => {
     const all = allFindings(doc);
     expect(all.map((f) => [f.severity, f.rule, f.loop])).toEqual([
       ['error', 'switch-unclaimed', null],
-      ['warn', 'switch-unrecorded', 'pr-review'],
+      ['warn', 'switch-two-states', 'pr-review'],
       ['warn', 'cron-drift', 'x'],
       ['info', 'agent-gaps', 'pr-review'],
     ]);
@@ -144,7 +144,7 @@ describe('findings', () => {
 
   it('keeps the notes apart from the errors and warnings', () => {
     const { loud, info } = splitFindings(allFindings({ findings: [], loops: LOOPS }));
-    expect(loud.map((f) => f.rule)).toEqual(['cron-drift', 'switch-unrecorded']);
+    expect(loud.map((f) => f.rule)).toEqual(['cron-drift', 'switch-two-states']);
     expect(info.map((f) => f.loop)).toEqual(['pr-review', 'repo-scout']);
   });
 
@@ -160,16 +160,16 @@ describe('findings', () => {
     expect(twoStateKeys(SCOUT).size).toBe(0);
   });
 
-  it('flags two recorded states the same way as a flip never recorded', () => {
-    const recorded = loop('pr-ai-review', {
-      switches: [{ ...REVIEW.switches[1], key: 'hub/pr-ai-review', name: 'PR_AI_REVIEW_ENABLED', state: 'off' }],
-      findings: [finding('warn', 'switch-two-states', 'pr-ai-review', {
+  it('does not flag a canonical variable whose projection is its state (a note)', () => {
+    const projected = loop('pr-ai-review', {
+      switches: [{ ...REVIEW.switches[1], key: 'hub/pr-ai-review', name: 'PR_AI_REVIEW_ENABLED', state: 'unverified' }],
+      findings: [finding('info', 'switch-projected', 'pr-ai-review', {
         path: 'variables.PR_AI_REVIEW_ENABLED',
-        message: "switches.loops.hub/pr-ai-review records off, but variables.PR_AI_REVIEW_ENABLED projects 'true' (on) — two records of one switch",
+        message: "variables.PR_AI_REVIEW_ENABLED projects 'true' fleet-wide, which turns hub/pr-ai-review on against its gate's default off; that value, not the switch record, is its state",
       })],
     });
-    expect(loopFlags(recorded).twoStates).toHaveLength(1);
-    expect([...twoStateKeys(recorded)]).toEqual(['hub/pr-ai-review']);
+    expect(loopFlags(projected).twoStates).toHaveLength(0);
+    expect(twoStateKeys(projected).size).toBe(0);
   });
 });
 
