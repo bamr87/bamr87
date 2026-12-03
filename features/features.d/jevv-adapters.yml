@@ -1,0 +1,11 @@
+id: HUB-NEW
+slug: jevv-adapters
+title: "jevv adapters: hub data mapped to the jevv-items/v1 contract with freshness checks"
+description: "Read-only adapters map a Fleet project export, fleet_triage, engagements, ai_usage, actions_usage, jev_resolutions and work_queue to the library's jevv-items/v1 files; each source declares its writer and a freshness SLO, and a missing source is reported and never filled with zero. Planned; proposed by amendment jevv-value-layer."
+implemented: false
+status: planned
+surface: infra
+docs: docs/amendments/proposed/jevv-value-layer.md
+tags: [ jevv, jev, adapters ]
+date: 2026-12-03
+prd: ["FR-NEW:jevv-advisory-only"]
