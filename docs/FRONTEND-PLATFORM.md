@@ -81,7 +81,7 @@ Until a repo's own component is in the shell it opens as the **generated repo ap
 | githubai | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | fredgar-ai | own (react-vite+django) | in the shell | the bridge and the public and private modes (P3, P4) |
 | vs-sonic-pi | preview | generated app for now | a web preview published beside the repo (F3) |
-| zpl-viewer | preview | generated app for now | a web preview published beside the repo (F3) |
+| label-studio | preview | generated app for now | a web preview published beside the repo (F3) |
 | bashcrawl | own (react-vite-tailwind) | in the shell | the bridge and the public and private modes (P3, P4) |
 | bamr87.github.io | own (jekyll-zer0) | in the shell | the bridge and the public and private modes (P3, P4) |
 | lifehacker.dev | own (jekyll-zer0) | in the shell | the bridge and the public and private modes (P3, P4) |
@@ -174,7 +174,7 @@ Every submodule carries a `frontend:` block; `TBD` marks what inspection could n
 | githubai | none | none | none | — | none |
 | fredgar-ai | app | shell | react-vite+django | browser | own |
 | vs-sonic-pi | ext | tokens | vscode-webview | vscode | none |
-| zpl-viewer | ext | tokens | vscode-webview | vscode | none |
+| label-studio | ext | tokens | vscode-webview | vscode | none |
 | bashcrawl | game | tokens | react-vite-tailwind | browser | none |
 | bamr87.github.io | site | tokens | jekyll-zer0 | browser | zer0 |
 | lifehacker.dev | site | tokens | jekyll-zer0 | browser | zer0 |
