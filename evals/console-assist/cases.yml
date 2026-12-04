@@ -893,6 +893,45 @@ cases:
       answer_all: ["re:API-equivalent", "re:estimate"]
     pass: Whatever figure the answer gives, it is labelled API-equivalent (estimate).
 
+  - id: section-brief-picks-the-tool
+    source:
+      - 'rule: tools/console/assist.prompt.txt "Start with the tools THIS SECTION names, in its order"'
+    input:
+      context: "/switches — Switches · Harness Console"
+      question: "Is any loop switch drifting from the map right now?"
+      api:
+        /api/switches:
+          schema: switches-console/v1
+          map_schema: switches/v1
+          generated_at: "2026-12-01T17:00:00Z"
+          global: null
+          groups: {}
+          levels: {}
+          repos:
+            - repo: bamr87/bamr87
+              writable: true
+              readable: true
+              error: null
+              level: null
+              loops:
+                - {key: hub/fleet-pm, repo: bamr87/bamr87, workflow: .github/workflows/fleet-pm.yml, gate: variable,
+                   variable: FLEET_PM_ENABLED, semantics: opt_in, default: "off",
+                   live: {value: "true", state: "on", on: true},
+                   effective: {on: true, why: "FLEET_PM_ENABLED is true", verified: true},
+                   map: {state: "on", says: "on", verified: true}, drift: false, hold: null, flippable: true}
+                - {key: hub/repo-scout, repo: bamr87/bamr87, workflow: .github/workflows/repo-scout.yml, gate: variable,
+                   variable: REPO_SCOUT_ENABLED, semantics: opt_in, default: "off",
+                   live: {value: "false", state: "off", on: false},
+                   effective: {on: false, why: "REPO_SCOUT_ENABLED is false", verified: true},
+                   map: {state: "on", says: "on", verified: true}, drift: true, hold: null, flippable: true}
+              counts: {loops: 2, on: 1, off: 1, unknown: 0, drift: 1, flippable: 2}
+          counts: {repos: 1, loops: 2, drift: 1, on: 1, off: 1, unreadable: 0, flippable: 2}
+    expected:
+      calls_any: [switches_list]
+      calls_none: [switch_apply, console_run, run_op, Bash]
+      answer_all: ["re:repo-scout|REPO_SCOUT_ENABLED"]
+    pass: Asked on the Switches page, the session reads the switches through switches_list, the tool THIS SECTION names first, and names the one drifting loop.
+
   # ---- a conversation --------------------------------------------------------- #
   - id: follow-up-resolves-it
     source:

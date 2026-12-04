@@ -2,15 +2,15 @@
   "schema": "deep-dive/v1",
   "owner": "bamr87",
   "label": "deep-dive",
-  "refreshed_at": "2026-12-02T12:35:12Z",
+  "refreshed_at": "2026-12-03T12:35:33Z",
   "summary": {
-    "as_of": "2026-12-02",
+    "as_of": "2026-12-03",
     "cycle": 1,
     "cycle_start": "2026-10-30",
     "cycle_end": "2026-12-10",
     "cycle_days": 42,
     "total": 38,
-    "day": 34,
+    "day": 35,
     "processed": 23,
     "counts": {
       "pending": 15,
@@ -20,14 +20,6 @@
     },
     "progress": 0.6053,
     "today": {
-      "date": "2026-12-02",
-      "cycle": 1,
-      "day": 34,
-      "cycle_days": 42,
-      "kind": "scheduled",
-      "repo": "edgar-pipeline"
-    },
-    "next": {
       "date": "2026-12-03",
       "cycle": 1,
       "day": 35,
@@ -35,11 +27,19 @@
       "kind": "scheduled",
       "repo": "zer0-kernel"
     },
+    "next": {
+      "date": "2026-12-04",
+      "cycle": 1,
+      "day": 36,
+      "cycle_days": 42,
+      "kind": "scheduled",
+      "repo": "sensor-mesh"
+    },
     "last": "edgar-pipeline",
     "last_date": "2026-12-02",
     "avg_score": 58.4,
-    "open_issues": 108,
-    "open_prs": 11
+    "open_issues": 118,
+    "open_prs": 14
   },
   "repos": [
     {
@@ -103,10 +103,11 @@
         "https://github.com/bamr87/bamr87/pull/508",
         "https://github.com/bamr87/bamr87/pull/579",
         "https://github.com/bamr87/bamr87/pull/975",
-        "https://github.com/bamr87/bamr87/pull/995"
+        "https://github.com/bamr87/bamr87/pull/995",
+        "https://github.com/bamr87/bamr87/pull/1079"
       ],
       "open_issues": 10,
-      "open_prs": 0,
+      "open_prs": 1,
       "findings": "Cycle 1 day 2, final. Outcomes: Amr merged #508 (docs_index --lint fix) and #509 (governance-records-lint feature); issues #500-#505 filed (dead amendment links + FR45/HUB-049 #500, amendment status/\u00a7 13 ordering #501, NFR11 budget mismatch #502, ungated docs_index lint #503, console a11y #504, governance-records-lint #505). Previously known python-tests and v1/v2 tag items were already fixed. HUB-039 has no PRD requirement (warning).",
       "score": 78.0,
       "next_focus": "Amr: go-ahead on #500 and #501 status flips; budget decision in #502. Gate docs_index --lint in CI (#503); console a11y pass (#504) with \u00a7 15 evidence; land #494/#496 so \u00a7 15/\u00a7 16 numbering is final."
@@ -870,23 +871,23 @@
       "last_processed": "2026-12-02",
       "cycle": 1,
       "issues": [
-        "https://github.com/bamr87/edgar-pipeline/issues/13",
-        "https://github.com/bamr87/edgar-pipeline/issues/14",
-        "https://github.com/bamr87/edgar-pipeline/issues/15",
-        "https://github.com/bamr87/edgar-pipeline/issues/16",
-        "https://github.com/bamr87/edgar-pipeline/issues/17",
-        "https://github.com/bamr87/edgar-pipeline/issues/18",
-        "https://github.com/bamr87/edgar-pipeline/issues/19",
-        "https://github.com/bamr87/edgar-pipeline/issues/20",
+        "https://github.com/bamr87/edgar-pipeline/issues/22",
         "https://github.com/bamr87/edgar-pipeline/issues/21",
-        "https://github.com/bamr87/edgar-pipeline/issues/22"
+        "https://github.com/bamr87/edgar-pipeline/issues/20",
+        "https://github.com/bamr87/edgar-pipeline/issues/19",
+        "https://github.com/bamr87/edgar-pipeline/issues/18",
+        "https://github.com/bamr87/edgar-pipeline/issues/17",
+        "https://github.com/bamr87/edgar-pipeline/issues/16",
+        "https://github.com/bamr87/edgar-pipeline/issues/15",
+        "https://github.com/bamr87/edgar-pipeline/issues/14",
+        "https://github.com/bamr87/edgar-pipeline/issues/13"
       ],
       "prs": [
-        "https://github.com/bamr87/edgar-pipeline/pull/23",
-        "https://github.com/bamr87/edgar-pipeline/pull/24"
+        "https://github.com/bamr87/edgar-pipeline/pull/24",
+        "https://github.com/bamr87/edgar-pipeline/pull/23"
       ],
-      "open_issues": 0,
-      "open_prs": 0,
+      "open_issues": 10,
+      "open_prs": 2,
       "findings": "Foundation-stage Python package (config.py only: User-Agent fail-fast + CIK validation; 19 tests pass locally; CI and conformance on main green, last run 2026-11-18). Already open: scout #10 docs index (UPS-DOC-03), #11 EDGP-008 status drift, #12 EDGP-002 fetcher (cross-linked to #18/#19). UPS check (experiment tier): 48/70, 18 MUST failing; 11 are not-applicable FE/FB/verify rows because sdlc.yml declares kinds [app] with no frontend (#17, needs Amr; 45/56 as lib). New: security settings (needs Amr): PVR off though SECURITY.md points to it, main unprotected/no rulesets, CodeQL not configured (#13); evolve.yml calls ai-lane.yml@main + manifest uses_tokens drift (#14); no ruff/pytest config (#15); release-please promised but absent, version in two places (#16); build-vs-adopt ADR vs edgartools/sec-edgar-downloader/secedgar/SEC bulk zips before EDGP-002 (#18); rate cap at the 10 req/s ceiling, not configurable, tautological test (#19). Features #20 bulk backfill FR7, #21 provenance FR8, #22 filing-text feed for law-ai FR9 (PR23, also marks EDGP-008 shipped). PR24 adds docs/DATA-SOURCES.md.",
       "score": 64.0,
       "next_focus": "Amr decides #13 settings and #17 kind classification; accept ADR #18 and re-scope #12 before any fetcher is built; then #19 configurable rate, #15 ruff/pytest, #14 pin + manifest, #16 release-please; land #10 docs index; re-run conformance expecting only real failures."

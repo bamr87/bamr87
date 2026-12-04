@@ -1405,7 +1405,7 @@ agents:
 - id: ci:bashos:claude
   kind: ci-mention
   category: ci-agent-step
-  repo: bamr87/bashos
+  repo: bash-365/bashos
   where: .github/workflows/claude.yml
   owner: bamr87
   trigger: issue_comment; issues; pull_request_review; pull_request_review_comment
