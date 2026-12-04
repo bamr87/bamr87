@@ -132,8 +132,8 @@ repos:
 - day: 5
   repo: zer0-mistakes
   scheduled: '2026-11-03'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-12-04'
   cycle: 1
   issues:
   - https://github.com/bamr87/zer0-mistakes/issues/597
@@ -143,12 +143,21 @@ repos:
   - https://github.com/bamr87/zer0-mistakes/issues/593
   - https://github.com/bamr87/zer0-mistakes/issues/592
   - https://github.com/bamr87/zer0-mistakes/issues/591
-  prs: []
+  - https://github.com/bamr87/zer0-mistakes/issues/667
+  - https://github.com/bamr87/zer0-mistakes/issues/668
+  - https://github.com/bamr87/zer0-mistakes/issues/669
+  - https://github.com/bamr87/zer0-mistakes/issues/670
+  - https://github.com/bamr87/zer0-mistakes/issues/671
+  - https://github.com/bamr87/zer0-mistakes/issues/672
+  - https://github.com/bamr87/zer0-mistakes/issues/673
+  prs:
+  - https://github.com/bamr87/zer0-mistakes/pull/674
+  - https://github.com/bamr87/zer0-mistakes/pull/675
   open_issues: 3
   open_prs: 0
-  findings: ''
-  score: null
-  next_focus: ''
+  findings: 'Catch-up for day 5 (scheduled 2026-11-03; a 2026-11-04 pass filed #591-#597 but never recorded). UPS conformance (site, active) 43/66, 15 MUST failing (#671; pinning already #595). main CI red since 2026-11-27 (Visual Snapshots on #651), fix #653 open and mergeable, and the red badge shows on the live landing page. Needs Amr (#672): main has no ruleset while auto-merge and Dependabot auto-merge lanes run; 20 open Dependabot alerts incl. 1 critical/3 high (websocket-* in studio/) waiting behind red CI; PVR and secret scanning on. Governance (#670): ZER0-089 collision (#596 vs shipped Fleet Assist), 73/89 features prd: TBD, PRD Feature 11-14 statuses stale (i18n shipped as ZER0-078). UI: French pages link to /fr/ which 404s, nav untranslated (#667); home still has two h1s after #593 (#669); site.description carries literal quotes into the <title>/og/JSON-LD (#668, fixed in PR #674 with AGENTS.md title). FR #673 llms.txt; PR #675 plans ZER0-090/091/092 (PRD Feature 15-17).'
+  score: 63.0
+  next_focus: 'Merge #653 first (turns main CI green, unblocks Dependabot #661-#663/#666). Amr: #672 ruleset and Dependabot auto-merge policy. Then #674/#675 (docs), #667 French home, #669 h1, #670 PRD traceability, #671 conformance checklist; existing a11y backlog #654-#658, #646, #466, #407.'
 - day: 6
   repo: djangoerp
   scheduled: '2026-11-04'
@@ -780,16 +789,16 @@ repos:
 - day: 36
   repo: sensor-mesh
   scheduled: '2026-12-04'
-  status: pending
+  status: skipped
   last_processed: null
   cycle: 1
   issues: []
   prs: []
   open_issues: 0
   open_prs: 0
-  findings: ''
+  findings: 'Skipped: bamr87/sensor-mesh was archived (archived: true; repo updated_at 2026-12-03T17:29Z = 10:29 MST Dec 3, last push 2026-11-20). Archived repos are read-only (no issues/PRs) and the rotation excludes them (deep_dive.py lists non-archived repos only); this row was scheduled before the archive. No successor repo is named in its description or README.'
   score: null
-  next_focus: ''
+  next_focus: Drop sensor-mesh from the rotation at rollover (archived). If it is unarchived or absorbed elsewhere, cover it there.
 - day: 37
   repo: fleet-mobile
   scheduled: '2026-12-05'
@@ -806,6 +815,45 @@ repos:
 - day: 38
   repo: schema-lang
   scheduled: '2026-12-06'
+  status: pending
+  last_processed: null
+  cycle: 1
+  issues: []
+  prs: []
+  open_issues: 0
+  open_prs: 0
+  findings: ''
+  score: null
+  next_focus: ''
+- day: 39
+  repo: recon-engine
+  scheduled: '2026-12-07'
+  status: pending
+  last_processed: null
+  cycle: 1
+  issues: []
+  prs: []
+  open_issues: 0
+  open_prs: 0
+  findings: ''
+  score: null
+  next_focus: ''
+- day: 40
+  repo: one-usb
+  scheduled: '2026-12-08'
+  status: pending
+  last_processed: null
+  cycle: 1
+  issues: []
+  prs: []
+  open_issues: 0
+  open_prs: 0
+  findings: ''
+  score: null
+  next_focus: ''
+- day: 41
+  repo: ryuoctl
+  scheduled: '2026-12-09'
   status: pending
   last_processed: null
   cycle: 1
