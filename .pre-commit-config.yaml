@@ -19,6 +19,10 @@ repos:
       # Safe loading is check-yaml's default; it has no --safe flag (only --unsafe),
       # so passing one failed the hook on every commit.
       - id: check-yaml
+        # The generated compose overrides use compose's own merge tags (!override,
+        # !reset), which a safe loader cannot construct; tools/fleet-compose.py and
+        # drift check (m) generate and validate them instead.
+        exclude: ^compose/overrides/
       # JSONC (JSON with comments) is what VS Code and Dev Containers read; strict
       # JSON parsing rejects every edit to these files.
       - id: check-json
