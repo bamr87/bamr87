@@ -9,7 +9,7 @@ Read-only: it reads committed files in the checkout through fleetcore and adds
 what only the console knows — a cron in words, and whether a setting is one of the
 Config page's fields (core.CONFIG_FIELDS). The documents are plain functions
 (`index_doc`, `loop_doc`) because the static build (snapshot.py) renders them with
-PyYAML alone; FastAPI is imported only when the app builds the router.
+PyYAML alone; FastAPI is imported only when the app adds the routes.
 """
 
 from __future__ import annotations
@@ -45,17 +45,18 @@ def loop_doc(loop: str) -> dict:
     return {**doc, "loop": {**record, "settings": settings}}
 
 
-def make_router():
-    """The two GET routes, for app.py to mount behind the console's token."""
-    from fastapi import APIRouter, HTTPException, Path as PathParam
+def add_routes(app, require_token) -> None:
+    """Add the two GET routes to `app`, behind `require_token`. They are added to the app itself and not
+    through an included router, so everything that walks `app.routes` still sees plain routes (as pr_api)."""
+    from fastapi import Depends, HTTPException, Path as PathParam
 
-    router = APIRouter()
+    guarded = [Depends(require_token)]
 
-    @router.get("/api/orchestration")
+    @app.get("/api/orchestration", dependencies=guarded)
     def orchestration_index() -> dict:
         return index_doc()
 
-    @router.get("/api/orchestration/{loop}")
+    @app.get("/api/orchestration/{loop}", dependencies=guarded)
     def orchestration_loop(loop: str = PathParam(pattern=LOOP_ID)) -> dict:
         try:
             return loop_doc(loop)
@@ -63,5 +64,3 @@ def make_router():
             raise HTTPException(status_code=500, detail=str(exc))
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc.args[0] if exc.args else exc))
-
-    return router

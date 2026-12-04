@@ -1395,7 +1395,7 @@ def apps_view() -> dict:
     return fapps.apps_view(core.INSTANCE)
 
 
-app.include_router(orchestration_api.make_router(), dependencies=[Depends(require_token)])
+orchestration_api.add_routes(app, require_token)  # /api/orchestration, /api/orchestration/{loop}
 
 
 @app.get("/api/graph", dependencies=[Depends(require_token)])
