@@ -23,6 +23,7 @@ services:
       - "127.0.0.1:${LAW_AI_API_PORT:-8110}:8000"
       - "127.0.0.1:${LAW_AI_DEBUG_PORT:-5713}:5678"
     networks:
+      - default
       - fleet-net
   frontend:
     ports: !override
@@ -31,6 +32,7 @@ services:
     ports: !override
       - "127.0.0.1:${LAW_AI_LANGGRAPH_PORT:-8115}:8000"
     networks:
+      - default
       - fleet-net
   postgres:
     ports: !override

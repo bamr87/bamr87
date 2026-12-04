@@ -17,7 +17,7 @@
 # Usage:
 #   tools/adopt-release.sh <repo> [--owner bamr87] [--upgrade] [--dry-run] [--no-pr]
 #
-#   <repo>      repo name (e.g. zpl-viewer) or a projects/<name> submodule path
+#   <repo>      repo name (e.g. label-studio) or a projects/<name> submodule path
 #   --upgrade   refresh an untouched machine-seeded release.yml to the current kit
 #   --dry-run   build the branch locally, show the diff, but don't push/PR
 #   --no-pr     push the branch but don't open a PR

@@ -26,7 +26,6 @@
     "dbaeumer.vscode-eslint",
     "esbenp.prettier-vscode",
     "ms-playwright.playwright",
-    "bradlc.vscode-tailwindcss",
 
     // Data, docs and shell: fleet.yml, SCHEMA.md, the loops' workflows
     "redhat.vscode-yaml",
@@ -43,6 +42,13 @@
   "unwantedRecommendations": [
     // Replaced by ms-azuretools.vscode-containers.
     "ms-azuretools.vscode-docker",
-    "ms-vscode.nodejs-extension-pack"
+    "ms-vscode.nodejs-extension-pack",
+    // Its language server walks the whole workspace for Tailwind projects,
+    // and over the hub (every agent worktree under .fleet/wt and
+    // .kilo/worktrees, the venvs, the built trees) it ran out of memory and
+    // crashed every ~2.5 min for 50 hours (2026-11-30 to 12-03). Each crash
+    // was saved as a core dump: about 18 TiB written to the disk. Install it
+    // in a single project's window if you need it.
+    "bradlc.vscode-tailwindcss"
   ]
 }

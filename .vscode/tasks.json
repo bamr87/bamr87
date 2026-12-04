@@ -254,10 +254,10 @@
       "problemMatcher": ["$tsc"]
     },
     {
-      "label": "devenv: compile zpl-viewer",
+      "label": "devenv: compile label-studio",
       "detail": "npm run compile inside devenv (installs node_modules there on first use)",
       "type": "shell",
-      "command": "docker compose exec -T -w /workspace/projects/zpl-viewer devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; npm run compile'",
+      "command": "docker compose exec -T -w /workspace/projects/label-studio devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; npm run compile'",
       "options": { "cwd": "${workspaceFolder}" },
       "dependsOn": ["Fleet: up core"],
       "problemMatcher": ["$tsc"]
@@ -595,10 +595,10 @@
       "options": [
         "README", "SCHEMA", "ai-world-view.github.io", "bamr87.github.io", "bash-365-apex", "bash-365.com",
         "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "edgar-pipeline", "fleet-infra", "fleet-mobile",
-        "fleet-observe", "fredgar-ai", "githubai", "gitorio", "godotgo", "it-journey", "kvlite",
+        "fleet-observe", "fredgar-ai", "githubai", "gitorio", "godotgo", "it-journey", "kvlite", "label-studio",
         "law-ai", "lifehacker.dev", "netprobe", "ocrmd", "outbox", "ragio-ai", "recon-engine", "rewind-arcade",
         "schema-lang", "scripts", "sec-lab", "sensor-mesh", "skills", "vs-sonic-pi",
-        "year-of-ai.github.io", "zer0-cms", "zer0-id", "zer0-kernel", "zer0-mistakes", "zpl-viewer"
+        "year-of-ai.github.io", "zer0-cms", "zer0-id", "zer0-mistakes"
       ],
       "default": "bamr87.github.io"
     }
