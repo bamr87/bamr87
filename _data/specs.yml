@@ -2025,7 +2025,7 @@ requirements:
     section: "Security"
     level: MUST
     applies: [app, api]
-    requirement: "Security headers on every HTML response: `Content-Security-Policy` (nonce-based for inline scripts; webviews use `{{cspSource}}`/`{{nonce}}` as zpl-viewer does), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` minimal; HSTS in production. Static sites set what Pages allows via `<meta>`."
+    requirement: "Security headers on every HTML response: `Content-Security-Policy` (nonce-based for inline scripts; webviews use `{{cspSource}}`/`{{nonce}}` as label-studio does), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` minimal; HSTS in production. Static sites set what Pages allows via `<meta>`."
     satisfied_by: "headers test"
     seed: "—"
     gap: true

@@ -67,7 +67,7 @@ members:
   "ai-seed": agents
   "wtd": agents
   "vs-sonic-pi": devtools
-  "zpl-viewer": devtools
+  "label-studio": devtools
   "csv-vscoode": devtools
   "bashcrawl": games
   "bamr87.github.io": sites
@@ -94,7 +94,6 @@ members:
   "zer0-id": zer0
   "sec-lab": devtools
   "edgar-pipeline": ai
-  "zer0-kernel": zer0
   "ryuoctl": devtools
   "fleet-mobile": platform
   "schema-lang": agents

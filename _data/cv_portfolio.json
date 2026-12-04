@@ -239,6 +239,19 @@
       "fleet_status": "active"
     },
     {
+      "id": "fleet-label-studio",
+      "name": "label-studio",
+      "description": "Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels.",
+      "technologies": [
+        "typescript",
+        "vscode"
+      ],
+      "github": "https://github.com/bash-365/label-studio",
+      "startDate": "",
+      "featured": false,
+      "fleet_status": "active"
+    },
+    {
       "id": "fleet-lifehacker.dev",
       "name": "lifehacker.dev",
       "description": "Tech knowledge, tools and comedy at lifehacker.dev: a Jekyll site on the zer0-mistakes theme, run by Claude Code.",
@@ -346,19 +359,6 @@
       "github": "https://github.com/year-of-ai/year-of-ai.github.io",
       "startDate": "",
       "url": "https://year-of-ai.github.io/",
-      "featured": false,
-      "fleet_status": "active"
-    },
-    {
-      "id": "fleet-zpl-viewer",
-      "name": "zpl-viewer",
-      "description": "Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels.",
-      "technologies": [
-        "typescript",
-        "vscode"
-      ],
-      "github": "https://github.com/bamr87/zpl-viewer",
-      "startDate": "",
       "featured": false,
       "fleet_status": "active"
     }
