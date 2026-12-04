@@ -2964,6 +2964,10 @@ def test_assist_op_is_a_capped_read_only_mcp_session_behind_the_spend_gate():
     assert prompt_file.is_relative_to(core.JOB_DIR) and prompt_file.is_file()
     prompt = prompt_file.read_text(encoding="utf-8")
     assert "Which repos are red, and why?" in prompt and "page /overview" in prompt and "{{" not in prompt
+    # the brief of the page it was asked from (assist_briefs.py): where to start, before the question
+    assert "# THIS SECTION\n\nThe person is on Overview:" in prompt and "`console_overview`" in prompt
+    assert prompt.index("# THIS SECTION") < prompt.index("# THE QUESTION")
+    assert {"prs", "switches", "overview"} <= {b["id"] for b in core.assist_doc()["briefs"]}
     mcp = json.loads(Path(tail[tail.index("--mcp-config") + 1]).read_text(encoding="utf-8"))
     assert list(mcp["mcpServers"]) == ["fleet"] and mcp["mcpServers"]["fleet"]["command"].endswith("tools/console/mcp.sh")
     assert "token" not in json.dumps(mcp).lower(), "the token reaches the MCP server by the environment, never a file"

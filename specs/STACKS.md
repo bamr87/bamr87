@@ -83,7 +83,7 @@ Rails 8, Turbo/Stimulus, `app/views/layouts/application.html.erb` as the shell (
 
 `set -euo pipefail`, shellcheck-clean, house header, `tools/` layout, `bats` for tests where any exist, release-please `simple`.
 
-### VS Code extension (`ext`) — zpl-viewer, vs-sonic-pi, zer0-cms, law-ai/lawmode/vscode-extension
+### VS Code extension (`ext`) — label-studio, vs-sonic-pi, zer0-cms, law-ai/lawmode/vscode-extension
 
 | Aspect | Canonical |
 | --- | --- |
@@ -113,6 +113,6 @@ Rely on upstream; standardize only bamr87-added surfaces; never fan out kits wit
 | api | gitorio/packages/wtd, djangoerp, barodybroject, fredgar-ai/backend, law-ai/backend, githubai (worker) |
 | lib | zer0-mistakes (gem), zer0-image-generator (gem), README, githubai, gitorio/packages/git-with-the-program |
 | cli | scripts, bashcrawl, zer0-cms/packages/books, law-ai/lawmode, gitorio/packages/wtd, cv-pro/cv (builder), bashos, ocrmd, gitorio/packages/git-with-the-program |
-| ext | zpl-viewer, vs-sonic-pi, zer0-cms, law-ai/lawmode/vscode-extension |
+| ext | label-studio, vs-sonic-pi, zer0-cms, law-ai/lawmode/vscode-extension |
 | content | 1987, 2005, zer0-cms/packages/books/library, cv-pro/cv, zer0-pages, zer0-cms/sites/irony-works/vault |
 | fork | skills, zer0-cms/sites/wargames (content mirror) |

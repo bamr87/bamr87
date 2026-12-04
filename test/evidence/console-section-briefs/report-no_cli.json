@@ -1,0 +1,39 @@
+{
+  "schema": "verify-report/v1",
+  "base": "http://127.0.0.1:4013",
+  "mode": "no_cli",
+  "generated": "2026-12-02T03:16:10.807Z",
+  "by": "agent",
+  "results": [
+    {
+      "name": "desktop /jobs/51c2fd51e171: \"Explain this job\" is on the page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop /jobs/51c2fd51e171: with no CLI the drafted question is shown to copy",
+      "ok": true,
+      "detail": "Your question What did job 51c2fd51e171 (config-show) do, and is there anything in its log I should act on? This console cannot send it: ask it in a paired session or on a console on the host. Copy the question"
+    },
+    {
+      "name": "desktop /jobs/51c2fd51e171: with no CLI there is no composer to send from",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop /jobs/51c2fd51e171: nothing scrolls sideways",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no assistant session was started by any of it",
+      "ok": true,
+      "detail": "jobs 2 → 2"
+    },
+    {
+      "name": "no page error",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}
