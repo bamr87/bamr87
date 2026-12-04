@@ -258,7 +258,7 @@ async function main() {
   const report = { schema: SCHEMA_WALK, base, generated: new Date().toISOString(), headed, viewport: { name: viewportName, ...viewport },
     git: gitHead(), out, counts, ms: Date.now() - started, pages };
   writeFileSync(join(out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
-  const rows = pages.map((p) => `| ${p.ok ? (p.warn.length ? '!' : '✓') : '✗'} | \`${p.route}\` | ${p.loadMs ?? '—'} | ${p.controls.filter((c) => c.ok).length}/${p.controls.length} | ${[...p.crit, ...p.warn].slice(0, 2).join('; ').replace(/\|/g, '\\|') || ''} |`);
+  const rows = pages.map((p) => `| ${p.ok ? (p.warn.length ? '!' : '✓') : '✗'} | \`${p.route}\` | ${p.loadMs ?? '—'} | ${p.controls.filter((c) => c.ok).length}/${p.controls.length} | ${[...p.crit, ...p.warn].slice(0, 2).join('; ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|') || ''} |`);
   const summary = [`# UX walk — ${base}`, '',
     `${counts.ok}/${counts.pages} pages clean of critical problems, ${counts.warn} with warnings; ${counts.controls_ok}/${counts.controls} controls responded (${Math.round(report.ms / 1000)}s, ${headed ? 'headed' : 'headless'}).`, '',
     '| | page | load ms | controls | problems |', '| --- | --- | --- | --- | --- |', ...rows, ''].join('\n');
