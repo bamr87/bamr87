@@ -17,6 +17,7 @@ import { duration, fmt, parseList, usd } from '../lib/format';
 import { gh, to } from '../lib/links';
 import { AttentionTable } from './Overview';
 import { RepoManager } from '../github/RepoManager';
+import { AskAgent } from '../components/AskAgent';
 import u from '../styles/utils.module.css';
 
 /** A `merge` row (FF-0036) is the fix, not a fault: no alarm tone, and its badge says it is the way out. */
@@ -300,6 +301,7 @@ export function ProjectPage() {
         description={row?.description}
         actions={row ? (
           <>
+            <AskAgent question={`What needs attention in ${name} right now, and what is the one next step for each?`} label="Ask about this project" />
             {app ? <Anchor component={Link} to={to.app(app.id)} size="sm">open in the console</Anchor> : null}
             <External href={row.repo_url} size="sm">repository</External>
             {row.live_url ? <External href={row.live_url} size="sm">live site</External> : null}

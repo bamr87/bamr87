@@ -35,6 +35,8 @@ if "core" not in sys.modules:  # the order is a rule, not luck: core loads this 
     raise ImportError("core_refine is a section of core: import core, which loads it and re-exports its names")
 import core  # noqa: E402
 from fleetcore import assistlog  # noqa: E402  (core put tools/ on sys.path)
+from assist_briefs import section_of  # noqa: E402,F401  (the prompt's THIS SECTION block; core re-exports it)
+import assist_briefs  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #
@@ -446,6 +448,8 @@ def assist_doc(*, local: bool = True) -> dict:
             "mcp_server": "fleet", "allowed_tools": list(core.ASSIST_ALLOWED), "denied_tools": list(core.ASSIST_DENIED),
             "prompt_sha256": hashlib.sha256(prompts).hexdigest()[:12] if core.ASSIST_PROMPT.is_file() else None,
             "max_question_chars": core.ASSIST_MAX_CHARS, "local": local,
+            # Each console page's brief (assist_briefs.py): the dock offers the page's own questions.
+            "briefs": assist_briefs.document()["briefs"],
             # The page bridge (page_bridge.py): the ceiling on what a session may do to an open page, and
             # the two tiers of page tools. It serves a paired Claude Code session too, so it is reported
             # apart from `unavailable`, which is only about the session this console can start itself.

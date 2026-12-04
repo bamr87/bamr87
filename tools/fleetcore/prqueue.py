@@ -83,6 +83,11 @@ READINESS_CONTEXT = "Merge readiness"
 #: Labels a repo uses to say "a person decides this one" that the review gate does not read (it reads
 #: needs-amr, agent:hold and blocked). Readiness treats them as a hold, so it never tells an agent to merge.
 HOLD_LABELS = ("needs-human", "human-review", "do-not-merge")
+#: Loops whose pull requests a person reviews by the loop's own promise, matched by head-branch prefix
+#: (docs/BRANCHING.md's automation prefixes) or label. Such a pull request pushes with FLEET_TOKEN, so it
+#: looks like the maintainer's own: without this, a green one was offered to an agent to merge.
+REVIEWED_LOOPS = (("ai-evolution/", "ai-evolution",
+                   "the evolution loop's draft: a person reviews it and nothing merges automatically (docs/EVOLUTION.md)"),)
 
 DEFAULTS: dict[str, Any] = {
     "ttl_s": 600,              # a detail record older than this, or read for an older updated_at, is read again
@@ -310,7 +315,20 @@ TASK_RX = re.compile(r"^[ \t]*[-*+][ \t]+\[([ xX])\][ \t]+(\S.*?)[ \t]*$", re.M)
 OPTION_TASKS = frozenset({"bug fix", "new feature", "breaking change", "documentation update",
                           "maintenance or refactor", "test improvement"})
 CI_TASK_RX = re.compile(r"\bci is green\b|\btests? pass(es)?\b|\bchecks? (pass|are green)\b", re.I)
+#: A task that is nothing but a claim the checks prove: it starts with the claim (the community template's
+#: "CI is green: tests, lint, build and the conformance check") and names nothing CI cannot see. "Manual tests
+#: pass on a phone" or "Tests pass locally" stay the author's work however green the checks are.
+CI_PROOF_RX = re.compile(r"^(?:ci (?:is green|passes)|all checks (?:pass(?:es)?|are green)|checks? (?:pass(?:es)?|are green)"
+                         r"|tests? pass(?:es)?)\b", re.I)
+NOT_CI_RX = re.compile(r"\b(?:manual(?:ly)?|locally|by hand|on (?:a|my|the) (?:phone|device|laptop|mac)|device|staging"
+                       r"|production|smoke|e2e|in (?:a|the) browser)\b", re.I)
 _TASK_TEXT = re.compile(r"[*_`]")
+
+
+def is_ci_claim(text: str) -> bool:
+    """Whether an open task only claims what every passing check on the head commit proves."""
+    text = str(text or "").strip()
+    return bool(CI_PROOF_RX.match(text)) and not NOT_CI_RX.search(text)
 _MERGE_WORD = re.compile(r"\bmerges?\b", re.I)
 _CONFLICT_WORD = re.compile(r"\bconflicts?\b|\brebase\b|\bupdate (the )?branch\b", re.I)
 _FAILING_WORD = re.compile(r"\bfailing\b|\bfix (the |its )?(ci|checks?)\b|\bred checks?\b", re.I)
@@ -327,7 +345,18 @@ def tasks_of(body: str | None) -> dict | None:
     options = [t for t in opened if t.lower().rstrip(".") in OPTION_TASKS]
     work = [t for t in opened if t.lower().rstrip(".") not in OPTION_TASKS]
     return {"total": len(found), "done": len(found) - len(opened), "open": len(work), "options": len(options),
-            "items": [t[:100] for t in work[:5]], "ci_open": any(CI_TASK_RX.search(t) for t in work)}
+            "items": [t[:100] for t in work[:5]], "ci_open": any(CI_TASK_RX.search(t) for t in work),
+            "ci_items": sum(1 for t in work if is_ci_claim(t))}
+
+
+def ci_claims(tasks: dict) -> int:
+    """How many of the open tasks only claim that CI is green or the tests pass (`is_ci_claim`). A detail
+    cached before `ci_items` existed counts them in its first items, which hold every open task when there
+    are five or fewer."""
+    n = tasks.get("ci_items")
+    if isinstance(n, int):
+        return n
+    return sum(1 for t in tasks.get("items") or [] if is_ci_claim(str(t)))
 
 
 def label_of(gate: dict, labels: Iterable[str], detail: dict) -> dict:
@@ -391,6 +420,52 @@ def _names(names: Iterable[str], limit: int = 3) -> str:
     return ", ".join(names[:limit]) + (f" and {len(names) - limit} more" if len(names) > limit else "")
 
 
+def reviewed_loop(r: dict) -> str | None:
+    """Why a person reviews this pull request by its loop's own promise (REVIEWED_LOOPS), or None."""
+    head, labels = str(r.get("head") or ""), {str(x).lower() for x in r.get("labels") or []}
+    for prefix, label, why in REVIEWED_LOOPS:
+        if head.startswith(prefix) or label in labels:
+            return why
+    return None
+
+
+#: What the one who moves a readiness item does, by the item's key, when it is the first thing left.
+SETTLE_ACTIONS = {"threads": "answer the open review threads (fix or reply, then resolve)",
+                  "tasks": "tick or remove the unticked tasks in the description",
+                  "review": "address the requested changes"}
+
+
+def settle_next(r: dict) -> dict:
+    """`next_of` reads the checks, the base and the gate; readiness also reads the review threads, the
+    task list, the hold labels, the loop a pull request came from and the merge method. An agent is
+    offered the merge only when readiness agrees that nothing is left and the merge is an agent's.
+    Otherwise the first item left says who moves it. On 2026-12-01 rows with open review threads,
+    unticked tasks or an evolution-loop head sat in the agent-merge group while readiness said
+    "not ready", and a merge plan would have taken them."""
+    nxt = r.get("next") or {}
+    if not (nxt.get("who") == "agent" and nxt.get("act") == "merge"):
+        return nxt
+    rd = r.get("readiness") or {}
+    if rd.get("verdict") == "ready" and rd.get("merge") == "agent":
+        return nxt
+    items = rd.get("items") or []
+    todo = next((i for i in items if i.get("state") == "todo"), None)
+    if todo:
+        out = {"who": todo.get("who") or "author", "action": SETTLE_ACTIONS.get(str(todo.get("key")), "finish what is left"),
+               "why": str(todo.get("text") or "readiness has an item left")}
+        return {**out, "act": todo["act"]} if todo.get("act") else out
+    held = next((i for i in items if i.get("state") == "held"), None)
+    if held or rd.get("merge") == "maintainer":
+        return {"who": "amr", "action": "review and merge it", "act": "merge",
+                "why": str((held or {}).get("text") or "the merge is the maintainer's")}
+    wait = next((i for i in items if i.get("state") == "wait"), None)
+    if wait:
+        return {"who": "loop", "action": "wait", "why": str(wait.get("text"))}
+    # No verdict to agree with (a row built without its readiness): no agent merges what was not checked.
+    return {"who": "loop", "action": "read its merge readiness", "why": "the row carries no readiness verdict",
+            "command": f"tools/dash prs ready --pr {r.get('key')}"}
+
+
 def readiness_of(r: dict, detail: dict) -> dict:
     """What is left before this pull request merges, as an ordered list of items and one verdict.
 
@@ -450,6 +525,10 @@ def readiness_of(r: dict, detail: dict) -> dict:
     if held_by:
         add("hold", "held", f"carries the {', '.join(held_by)} label: a person decides", "amr")
         by_maintainer = True
+    loop = reviewed_loop(r)
+    if loop and not gate.get("gated"):
+        add("loop", "held", loop, "amr")
+        by_maintainer = True
     if not gate.get("gated") and r.get("merge_method") in ("squash", "rebase"):
         add("method", "held", f"the repo allows only a {r['merge_method']} merge, and § 12.2 gives an agent a merge commit", "amr")
         by_maintainer = True
@@ -462,11 +541,21 @@ def readiness_of(r: dict, detail: dict) -> dict:
             add("trace", "note", "the description has no `Governed by:` line naming an amendment or a requirement (§ 28.4, warn-only)")
     tasks = r.get("tasks")
     if tasks:
-        if tasks.get("open"):
-            add("tasks", "todo", f"{tasks['open']} unticked task(s) in the description: " + "; ".join(tasks.get("items") or [])[:240], "author")
+        # An unticked "CI is green" or "tests pass" is a claim the checks prove or refute: when every check
+        # on the head commit passes it is not work left (the community kit's template carries one, and a
+        # loop that opens a pull request cannot know the result yet). `tasks-contradict` still flags it.
+        # Only `green` proves it: checks that were all skipped proved nothing.
+        proven = min(ci_claims(tasks), int(tasks.get("open") or 0)) if state == "green" else 0
+        left = int(tasks.get("open") or 0) - proven
+        if left > 0:
+            work = [str(t) for t in tasks.get("items") or [] if not (proven and is_ci_claim(str(t)))]
+            listed = "; ".join(work)[:240] if work else "the open ones are past the first five the queue keeps"
+            add("tasks", "todo", f"{left} unticked task(s) in the description: {listed}", "author")
         else:
+            aside = [f"{tasks['options']} unticked template option(s)"] if tasks.get("options") else []
+            aside += [f"{proven} unticked CI claim(s) the passing checks prove"] if proven else []
             add("tasks", "done", f"every task in the description is ticked ({tasks.get('done')} of {tasks.get('total')}"
-                + (f", {tasks['options']} unticked template option(s) aside)" if tasks.get("options") else ")"))
+                + (", " + " and ".join(aside) + " aside)" if aside else ")"))
     threads = int(r.get("review_threads") or 0)
     if threads:
         add("threads", "todo", f"{threads} unresolved review thread(s)", "author")
@@ -708,6 +797,7 @@ def row(rec: dict, detail: dict | None, cfg: dict, now: datetime, batch_heads: s
     out.update(tasks=tasks, label=label, comment=comment,
                flags=flags_of(label, comment, tasks, checks["state"], out["read"]))
     out["readiness"] = readiness_of(out, detail)
+    out["next"] = settle_next(out)   # an agent's merge only when readiness says nothing is left
     out["group"] = pd.group_of(out)
     return {k: v for k, v in out.items() if v is not None}
 
@@ -866,7 +956,11 @@ def applies(action: str, r: dict, cfg: dict) -> tuple[bool, str]:
             return False, "conflicts with its base: JEV resolves it (tools/dash conflicts resolve)"
         if r.get("merge_state") == "BEHIND":
             return True, "behind its base"
-        return False, f"merge state {r.get('merge_state') or 'unknown'}, not BEHIND"
+        # GitHub says BEHIND only where protection requires an up-to-date branch. A failing pull request
+        # may only lack its base's fix, so it is a candidate; the plan reads how far behind it is.
+        if checks.get("state") == "failing":
+            return True, "failing checks: a base merge brings the base's fixes (the plan reads how far behind it is)"
+        return False, f"merge state {r.get('merge_state') or 'unknown'}: not behind as far as the last read says"
     if action == "rerun":
         if checks.get("cancelled") or checks.get("failing"):
             return True, f"{len(checks.get('cancelled') or [])} cancelled, {len(checks.get('failing') or [])} failing"

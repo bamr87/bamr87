@@ -53,6 +53,7 @@ from fastapi.responses import FileResponse, StreamingResponse, HTMLResponse, JSO
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+import code_state
 import core
 import decision_index
 import gh_projects as gp
@@ -413,7 +414,7 @@ class GithubAuth(BaseModel):
 @app.get("/api/health")
 def health() -> dict:
     return {"ok": True, "repo_root": str(core.REPO_ROOT), "jobs": len(jobs.order),
-            "instance": str(core.INSTANCE)}
+            "instance": str(core.INSTANCE), "code": code_state.document()}  # `code.stale`: restart to load the checkout
 
 
 @app.get("/api/instance")
