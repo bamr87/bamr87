@@ -16,6 +16,8 @@ import { Banner, Empty, External, Mono, Spinner } from '../components/ui';
 import { OfferButton, QuestionCard, ReadinessList, WhoBadge, type PrCtx } from './PrParts';
 import { ageText, offerFor, shortKey } from './prQueueView';
 import classes from './PrQueue.module.css';
+import { AskAgent } from '../components/AskAgent';
+import { prQuestion } from '../assist/briefs';
 
 const FILES_SHOWN = 15;
 const OPTION_KEYS = 'ABCDEF';
@@ -170,6 +172,7 @@ function Body({ r, d, ctx }: { r: PrRow; d: Detail | undefined; ctx: PrCtx }) {
       </div>
 
       <Next r={r} ctx={ctx} />
+      <Group gap="xs"><AskAgent question={prQuestion(r.key, failing.map((c) => c.name))} label="Ask about this pull request" /></Group>
 
       {(r.decisions ?? []).length ? (
         <>

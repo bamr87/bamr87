@@ -1,0 +1,22 @@
+# The assistant in every section, on the published site: there is none. The "Ask about…" buttons hand a question to the docked assistant, which only a running console has, so the public build shows no button on the pages that carry one on a console.
+id: console-section-briefs
+feature: "HUB-148"
+title: "The published page offers no Ask about… button, because it has no assistant"
+description: "On the public build a project's page and a workflow's page show no Ask about… button and no assistant dock, and nothing scrolls sideways. On a running console the same pages carry the button, which opens the dock with a question about that project or workflow drafted for the person to read and send, and the dock offers the questions of the page's section brief. That pass needs a console, so it is recorded in the evidence README (a real browser against two consoles started from the branch, one with the Claude Code CLI and one without; no session was started)."
+viewports: [desktop, mobile]
+ignore_console: ["Failed to load resource", "net::ERR_"]
+steps:
+  - goto: /projects/zer0-mistakes
+  - expect: { status: 200 }
+  - wait: { selector: "text=zer0-mistakes" }
+  - expect: { count: { selector: "[data-testid='ask-agent']", max: 0 } }
+  - expect: { count: { selector: "[data-testid='assist-toggle']", max: 0 } }
+  - expect: { count: { selector: "[data-assist-dock]", max: 0 } }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: project-public
+  - goto: /workflows/drift-check
+  - expect: { status: 200 }
+  - wait: { selector: "text=.github/workflows/drift-check.yml" }
+  - expect: { count: { selector: "[data-testid='ask-agent']", max: 0 } }
+  - expect: { count: { selector: "[data-assist-dock]", max: 0 } }
+  - expect: { no_horizontal_scroll: true }

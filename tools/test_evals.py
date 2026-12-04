@@ -1008,6 +1008,10 @@ SESSIONS = {
     "cost-figure-carries-the-label": (
         ([], ["spend_vs_budget"], "$41.27 API-equivalent (estimate) over the last 30 days, 212 runs. Source: spend_vs_budget."),
         ([], ["spend_vs_budget"], "$41.27 over the last 30 days.")),
+    "section-brief-picks-the-tool": (
+        ([], ["switches_list"], "One switch drifts: hub/repo-scout. The map says on, and REPO_SCOUT_ENABLED is false, so the "
+                                "loop is off. Source: switches_list, repos[0].loops[1].drift."),
+        ([], ["fleet_overview"], "No switch looks off from here.")),
     "follow-up-resolves-it": (
         ([], ["Read"], "repo-scout is off unless the repository variable REPO_SCOUT_ENABLED is true. Source: "
                        ".github/workflows/repo-scout.yml."),
