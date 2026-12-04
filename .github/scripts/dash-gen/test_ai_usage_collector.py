@@ -538,6 +538,83 @@ def test_a_completed_runs_log_is_scanned_once_across_sweeps() -> None:
 
 
 # --------------------------------------------------------------------------- #
+# the window is listed once per fleet-pulse job (#1087)
+# --------------------------------------------------------------------------- #
+def _listing_fixture():
+    runs = [_run(i, ".github/workflows/ci.yml", 30 + 10 * i) for i in range(1, 6)]  # all before the listing
+    runs += [_run(77, ".github/workflows/issue-pipeline.yml", 90),
+             _run(78, ".github/workflows/issue-pipeline.yml", 40, conclusion="skipped")]
+    files = {".github/workflows/ci.yml": "run: pytest",
+             ".github/workflows/issue-pipeline.yml": "uses: anthropics/claude-code-action@v1"}
+    logs = {"logs/77": _tier_log(*TIERS[0])}
+    hub = {"name": "bamr87", "repo_url": "https://github.com/bamr87/bamr87"}
+    return runs, files, logs, hub
+
+
+def _written_listing(runs, files, *, listed_at, days=14, max_runs=0):
+    """What `dash-gen actions` writes, made the way it makes it."""
+    aa = col.actions_analytics
+    start = listed_at - dt.timedelta(days=days)
+    listing = aa.list_window_runs(_Api(runs, files), "bamr87/bamr87", start, listed_at, max_runs)
+    payload = aa.runs_listing_payload({"bamr87/bamr87": listing}, start, listed_at, max_runs)
+    with tempfile.TemporaryDirectory() as d:          # through the file, as fleet-pulse does
+        path = Path(d) / "actions_runs_listing.json"
+        aa.write_runs_listing(path, payload)
+        return aa.read_runs_listing(path)
+
+
+def test_a_fresh_listing_from_the_analytics_step_is_not_listed_again() -> None:
+    """fleet-pulse listed the same 14-day window twice — `dash-gen actions`,
+    then `ai-usage` — ~9 of the pulse job's 45 minutes. Given the analytics
+    step's listing (made 20 minutes earlier), the ledger makes no list call
+    and reads exactly what a live listing gives. FAILS on the old collect_ci,
+    which listed every repo whatever it was handed."""
+    runs, files, logs, hub = _listing_fixture()
+    start = NOW - dt.timedelta(days=14)
+    live_api, live_cov = _Api(runs, files), []
+    live = col.collect_ci(live_api, _Session(logs), [hub], start, 0, now=NOW, coverage=live_cov)
+    assert live_api.calls["list"] > 0
+
+    payload = _written_listing(runs, files, listed_at=NOW - dt.timedelta(minutes=20))
+    api, cov = _Api(runs, files), []
+    reused = col.collect_ci(api, _Session(logs), [hub], start, 0, now=NOW, coverage=cov,
+                            runs_listing=payload)
+    assert api.calls["list"] == 0, f"listed again: {dict(api.calls)}"
+    assert reused == live, (reused, live)
+    assert cov == live_cov, (cov, live_cov)
+    assert [r["url"].rsplit("/", 1)[1] for r in reused] == ["78", "77"], reused
+
+
+def test_a_missing_stale_or_foreign_listing_falls_back_to_listing_live() -> None:
+    runs, files, logs, hub = _listing_fixture()
+    start = NOW - dt.timedelta(days=14)
+    fresh = _written_listing(runs, files, listed_at=NOW - dt.timedelta(minutes=20))
+    other_repo = json.loads(json.dumps(fresh))
+    other_repo["repos"] = {"bamr87/other": other_repo["repos"]["bamr87/bamr87"]}
+    errored = json.loads(json.dumps(fresh))
+    errored["repos"]["bamr87/bamr87"]["error"] = "HTTPError: 502"
+    cases = {
+        "missing": col.actions_analytics.read_runs_listing(Path("/nonexistent/listing.json")),
+        "stale": _written_listing(runs, files, listed_at=NOW - dt.timedelta(hours=3)),
+        "another window": _written_listing(runs, files, listed_at=NOW - dt.timedelta(minutes=20),
+                                           days=7),
+        "another --max-runs": _written_listing(runs, files, listed_at=NOW - dt.timedelta(minutes=20),
+                                               max_runs=3),
+        "repo not in it": other_repo,
+        "repo errored in it": errored,
+    }
+    assert cases["missing"] is None
+    live = col.collect_ci(_Api(runs, files), _Session(logs), [hub], start, 0, now=NOW)
+    for label, payload in cases.items():
+        api = _Api(runs, files)
+        rows = col.collect_ci(api, _Session(logs), [hub], start, 0, now=NOW, runs_listing=payload)
+        assert api.calls["list"] > 0, f"{label}: did not list live"
+        assert rows == live, label
+    assert col.usable_runs_listing(fresh, start, NOW, 0)[0] is not None
+    assert col.usable_runs_listing(cases["stale"], start, NOW, 0)[0] is None
+
+
+# --------------------------------------------------------------------------- #
 # the budget check reads the accounted figure
 # --------------------------------------------------------------------------- #
 def test_the_budget_check_counts_estimates_too() -> None:

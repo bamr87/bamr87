@@ -127,6 +127,14 @@ FLEET = REPO_ROOT / "_data" / "fleet.yml"
 OUT_DEFAULT = REPO_ROOT / "_data" / "actions_usage.yml"
 LAKE_DIR = Path(os.environ.get("DASH_LAKE_DIR") or (REPO_ROOT / ".dash-lake"))
 CACHE_DEFAULT = LAKE_DIR / "actions_jobs_cache.json"
+# The window listing this sweep already paid for, handed to `dash-gen ai-usage`
+# in the same fleet-pulse job so it does not list the same 14 days again
+# (issue #1087: the second listing was ~9 of the pulse job's 45 minutes).
+RUNS_LISTING_DEFAULT = LAKE_DIR / "actions_runs_listing.json"
+RUNS_LISTING_SCHEMA = "actions-runs-listing/v1"
+# Only what ai_usage_collector.collect_ci reads from a run.
+RUNS_LISTING_FIELDS = ("id", "status", "conclusion", "path", "name", "event", "created_at",
+                       "updated_at", "run_attempt", "html_url", "logs_url")
 
 # The snapshot's schema marker. v1 (unmarked) priced runs by wall clock and
 # filed the meter under `by_repo_*`; v2 prices job-minutes and keeps the wall
@@ -496,6 +504,45 @@ def list_window_runs(api, nwo: str, start: dt.datetime, end: dt.datetime,
             out["truncated"] = True
             out["runs_missed"] += total - len(got)
     return out
+
+
+def runs_listing_payload(listings: dict[str, dict], window_start: dt.datetime,
+                         window_end: dt.datetime, max_runs: int = 0) -> dict:
+    """The per-repo window listings, trimmed to RUNS_LISTING_FIELDS, as the
+    JSON `dash-gen ai-usage --runs-listing` reuses. `listings` maps owner/repo
+    to a list_window_runs result."""
+    return {
+        "schema": RUNS_LISTING_SCHEMA,
+        "window_start": iso_z(as_utc(window_start)),
+        "window_end": iso_z(as_utc(window_end)),
+        "max_runs": int(max_runs or 0),
+        "repos": {
+            nwo: {"in_window": listing["in_window"], "truncated": bool(listing["truncated"]),
+                  "runs_missed": listing["runs_missed"], "error": listing["error"],
+                  "runs": [{k: run.get(k) for k in RUNS_LISTING_FIELDS} for run in listing["runs"]]}
+            for nwo, listing in listings.items()
+        },
+    }
+
+
+def write_runs_listing(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, separators=(",", ":")))
+    tmp.replace(path)
+
+
+def read_runs_listing(path: Path | None) -> dict | None:
+    """The listing file, or None when it is absent, unreadable or another schema."""
+    if not path:
+        return None
+    try:
+        data = json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or data.get("schema") != RUNS_LISTING_SCHEMA:
+        return None
+    return data
 
 
 def fetch_jobs(api, nwo: str, run_id: int) -> list[dict]:
@@ -951,13 +998,15 @@ def build_report(targets: list[dict], api, *, days: int = 14, max_runs: int = 0,
                  cache: JobCache | None = None, max_job_calls: int = JOB_CALL_CEILING,
                  api_reserve: int = API_RESERVE, max_job_seconds: float | None = JOB_SECONDS_CEILING,
                  now: dt.datetime | None = None, billing: dict | None = None,
-                 clock=time.monotonic) -> dict:
+                 clock=time.monotonic, runs_listing: dict | None = None) -> dict:
     """List every target's window, price each completed run in job-minutes
     (known / cached / fetched under the budget / estimated), and aggregate.
 
     `targets` is the registry with the hub (with_hub); `api` is a RestApi or
     a fixture with the same `get` / `core_remaining` / `calls`; `billing` is
     the meter (collect_billing), fetched by the caller beside the client.
+    When `runs_listing` is a dict it is filled with runs_listing_payload() of
+    this sweep's listings, for the caller to write for `ai-usage`.
     """
     now = now or dt.datetime.now(dt.timezone.utc)
     window_start = now - dt.timedelta(days=days)
@@ -1002,6 +1051,10 @@ def build_report(targets: list[dict], api, *, days: int = 14, max_runs: int = 0,
             }
             contexts.append(ctx)
             repo["contexts"].append(ctx)
+
+    if runs_listing is not None:
+        runs_listing.update(runs_listing_payload({r["nwo"]: r["listing"] for r in repos},
+                                                 window_start, now, max_runs))
 
     # 2. job-minutes, under the call ceiling and the quota left after a reserve
     remaining = api.core_remaining()
@@ -1432,9 +1485,14 @@ def run(args: argparse.Namespace) -> int:
     # The meter is fetched here, beside the client, so build_report stays a
     # function the fixture tests can drive with a fake API.
     billing = collect_billing(gh)
+    runs_listing: dict | None = {} if args.runs_listing else None
     report = build_report(targets, api, days=args.days, max_runs=args.max_runs, cache=cache,
                           max_job_calls=args.max_job_calls, api_reserve=args.api_reserve,
-                          max_job_seconds=args.max_job_seconds or None, now=now, billing=billing)
+                          max_job_seconds=args.max_job_seconds or None, now=now, billing=billing,
+                          runs_listing=runs_listing)
+    if runs_listing:
+        write_runs_listing(Path(args.runs_listing), runs_listing)
+        sys.stderr.write(f"Runs listing: {len(runs_listing['repos'])} repos -> {args.runs_listing}\n")
     kept = cache.save(prune_before=now - dt.timedelta(days=args.days + 1))
     if args.cache:
         sys.stderr.write(f"Cache: {kept} runs -> {args.cache}\n")
@@ -1469,6 +1527,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--cache", default=str(CACHE_DEFAULT), metavar="PATH",
                         help="per-run job-minute cache (default .dash-lake/actions_jobs_cache.json; "
                              "'' disables)")
+    parser.add_argument("--runs-listing", default=str(RUNS_LISTING_DEFAULT), metavar="PATH",
+                        help="write the window listing here for `dash-gen ai-usage` to reuse "
+                             "(default .dash-lake/actions_runs_listing.json; '' disables)")
     parser.add_argument("--repo", action="append", metavar="NAME",
                         help="only this registry name or owner/repo (repeatable; a local probe — "
                              "the committed snapshot is always the whole fleet)")

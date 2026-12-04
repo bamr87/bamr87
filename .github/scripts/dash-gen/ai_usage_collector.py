@@ -60,6 +60,19 @@ submodule repo:
           DIFFERENT population from CI and is never folded into the CI totals
           or the CI ceiling (the /live page reads it from Prometheus).
 
+The run window is listed ONCE per fleet-pulse job (issue #1087). Step 6
+(`dash-gen actions`) writes what it listed to .dash-lake/actions_runs_listing.json
+and `ci` reuses it per repo (`--runs-listing`, the lake path by default) when
+it is fresh: its `window_end` is within RUNS_LISTING_MAX_AGE of now, its
+`window_start` within RUNS_LISTING_START_SLACK of ours, and it was listed with
+the same `--max-runs`. Otherwise — missing, stale, another window, or a repo
+that is not in it or errored there — that repo is listed live, as before.
+Freshness lag, accepted: a reused listing ends ~15-20 min before this step
+starts, so a run created in that gap (or still in progress when it was listed)
+is not in today's ledger. The ledger is rebuilt from the whole rolling window
+on every run, never appended to, so tomorrow's run picks it up: a one-day
+delay for a thin slice, nothing lost.
+
 Output: _data/ai_usage.yml — committed, refreshed daily by
 .github/workflows/fleet-pulse.yml, rendered at /ai-usage/. Auditability comes
 from the per-run ledger entries (run URLs, PR/commit links) rather than
@@ -93,6 +106,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 OUT_DEFAULT = REPO_ROOT / "_data" / "ai_usage.yml"
 FLEET = REPO_ROOT / "_data" / "fleet.yml"
 SCAN_CACHE_DEFAULT = actions_analytics.LAKE_DIR / "ai_usage_scan_cache.json"
+RUNS_LISTING_DEFAULT = actions_analytics.RUNS_LISTING_DEFAULT
+RUNS_LISTING_MAX_AGE = dt.timedelta(hours=2)      # older than this: list live
+RUNS_LISTING_START_SLACK = dt.timedelta(hours=1)  # its window may start this much after ours
 
 # A workflow FILE that calls Claude by any of the fleet's three routes. The
 # first two are actions; the third is the ai-runner kit's vendored shell runner
@@ -504,10 +520,31 @@ def classify_run(conclusion: str | None, scan: dict | None) -> dict:
     return priced
 
 
+def usable_runs_listing(payload: dict | None, window_start: dt.datetime, now: dt.datetime,
+                        max_runs: int) -> tuple[dict | None, str]:
+    """The listing's per-repo entries when it can stand in for a live listing
+    of [window_start, now], else None — with the reason either way."""
+    if not payload:
+        return None, "no listing file"
+    start = actions_analytics.parse_ts(payload.get("window_start"))
+    end = actions_analytics.parse_ts(payload.get("window_end"))
+    repos = payload.get("repos")
+    if start is None or end is None or not isinstance(repos, dict):
+        return None, "listing file is malformed"
+    if end > now + dt.timedelta(minutes=5) or now - end > RUNS_LISTING_MAX_AGE:
+        return None, f"listing is stale (window_end {payload.get('window_end')})"
+    if not (window_start - RUNS_LISTING_MAX_AGE <= start <= window_start + RUNS_LISTING_START_SLACK):
+        return None, f"listing covers another window (window_start {payload.get('window_start')})"
+    if int(payload.get("max_runs") or 0) != int(max_runs or 0):
+        return None, "listing was made with another --max-runs"
+    return repos, f"reusing the listing of {len(repos)} repos ending {payload.get('window_end')}"
+
+
 def collect_ci(api, gh_session, registry: list[dict], window_start: dt.datetime,
                max_runs: int, now: dt.datetime | None = None,
                coverage: list | None = None,
-               scan_cache: ScanCache | None = None) -> list[dict]:
+               scan_cache: ScanCache | None = None,
+               runs_listing: dict | None = None) -> list[dict]:
     """Every Claude-calling run created in the window, priced.
 
     The window is listed the way actions_analytics lists it — by `created`
@@ -516,15 +553,23 @@ def collect_ci(api, gh_session, registry: list[dict], window_start: dt.datetime,
     are reached (the 2026-11-07 ledger held 5 hub runs for 14 days). A repo
     whose listing still fell short is appended to `coverage` with
     `truncated: true` and `runs_missed`.
+
+    `runs_listing` is the payload `dash-gen actions` wrote
+    (actions_analytics.read_runs_listing); a repo it holds, fresh and without
+    an error, is not listed again (see the module docstring for the lag).
     """
     now = now or dt.datetime.now(dt.timezone.utc)
     entries: list[dict] = []
+    reused, why = usable_runs_listing(runs_listing, window_start, now, max_runs)
+    sys.stderr.write(f"  ci · runs listing: {why}\n")
     for project in registry:
         nwo = actions_analytics.owner_repo(project.get("repo_url", ""))
         if not nwo:
             continue
         sys.stderr.write(f"  ci · {nwo}\n")
-        listing = actions_analytics.list_window_runs(api, nwo, window_start, now, max_runs)
+        listing = (reused or {}).get(nwo)
+        if not listing or listing.get("error"):
+            listing = actions_analytics.list_window_runs(api, nwo, window_start, now, max_runs)
         claude_paths: dict[str, bool] = {}
         found = 0
         for run in listing["runs"]:
@@ -784,14 +829,14 @@ with_hub = actions_analytics.with_hub
 
 def build(gh, gh_session, registry: list[dict], window_days: int, max_runs: int,
           commit_cap: int, out_path: Path, api=None,
-          scan_cache: ScanCache | None = None) -> dict:
+          scan_cache: ScanCache | None = None, runs_listing: dict | None = None) -> dict:
     now = dt.datetime.now(dt.timezone.utc)
     window_start = now - dt.timedelta(days=window_days)
     cat_of = {p["name"]: p.get("category", "uncategorized") for p in registry}
 
     coverage: list[dict] = []
     ci = collect_ci(api, gh_session, registry, window_start, max_runs, now=now,
-                    coverage=coverage, scan_cache=scan_cache)
+                    coverage=coverage, scan_cache=scan_cache, runs_listing=runs_listing)
     usd_per_turn = load_usd_per_turn()
     bases = estimate_unpriced(ci, usd_per_turn)
     commits, prs = collect_vcs(gh, registry, window_start, commit_cap)
@@ -909,8 +954,11 @@ def run(args: argparse.Namespace) -> int:
     sys.stderr.write(f"Collecting Claude usage for {len(registry)} repos (last {args.days}d; "
                      f"{scan_cache.loaded} cached log scans)…\n")
     out = Path(args.out)
+    runs_listing = actions_analytics.read_runs_listing(
+        Path(args.runs_listing) if args.runs_listing else None)
     report = build(gh, gh_session, registry, args.days, args.max_runs,
-                   args.commit_cap, out, api=api, scan_cache=scan_cache)
+                   args.commit_cap, out, api=api, scan_cache=scan_cache,
+                   runs_listing=runs_listing)
     kept = scan_cache.save(prune_before=dt.datetime.now(dt.timezone.utc)
                            - dt.timedelta(days=args.days + 1))
     if args.scan_cache:
@@ -956,5 +1004,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--scan-cache", default=str(SCAN_CACHE_DEFAULT), metavar="PATH",
                         help="per-run log-scan cache (default .dash-lake/ai_usage_scan_cache.json; "
                              "'' disables)")
+    parser.add_argument("--runs-listing", default=str(RUNS_LISTING_DEFAULT), metavar="PATH",
+                        help="reuse the window listing `dash-gen actions` wrote when it is fresh "
+                             "(default .dash-lake/actions_runs_listing.json; '' always lists live)")
     parser.add_argument("--out", default=str(OUT_DEFAULT))
     parser.set_defaults(func=run)

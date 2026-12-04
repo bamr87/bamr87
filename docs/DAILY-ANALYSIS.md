@@ -45,6 +45,8 @@ Five generators run off one checkout and one Python setup. Each is independently
 | `dash-gen daily` | `_reports/daily/<date>.md` | prior-day commits / PRs / issues / releases / CI failures |
 | `dash-gen triage` | `_data/fleet_triage.yml` | **open state**: every open issue, open PR (with CI status), and each workflow's latest conclusion, plus per-repo attention scores and each failing workflow's fix PRs — the `/triage/` portal |
 
+The run window is listed once: `dash-gen actions` writes what it listed to `.dash-lake/actions_runs_listing.json`, and `dash-gen ai-usage --runs-listing` reuses it when it is under 2 h old instead of listing every repo again (about 9 minutes of the `pulse` job, [#1087](https://github.com/bamr87/bamr87/issues/1087)). A run created between the two steps reaches the ledger the next day, which rebuilds the whole rolling window.
+
 External mirrors (e.g. `microsoft/skills`) appear in the digests but are excluded from totals, scores, and anything actionable — their failures are not ours.
 
 ### 2. Publish + triage
