@@ -16,7 +16,7 @@ from __future__ import annotations
 import os
 import re
 
-from fastapi import APIRouter, Request
+from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 #: the LangGraph API paths the chat needs; nothing else (no store, no crons, no admin) is forwarded. A segment
@@ -27,16 +27,12 @@ ALLOWED = re.compile(rf"^(ok|info|assistants({_SEG})*|threads({_SEG})*|runs({_SE
 PASS_HEADERS = ("content-type", "content-location", "cache-control")
 PREFIX = "/api/langgraph"
 
-router = APIRouter()
-
-
 def server_url(env: dict | None = None) -> str:
     env = os.environ if env is None else env
     named = (env.get("LANGGRAPH_URL") or "").strip().rstrip("/")
     return named or f"http://127.0.0.1:{env.get('BAMR87_LANGGRAPH_PORT') or 8120}"
 
 
-@router.api_route(PREFIX + "/{path:path}", methods=["GET", "POST"])
 async def forward(path: str, request: Request):
     if not ALLOWED.match(path):
         return JSONResponse({"detail": f"{PREFIX}/{path} is not forwarded: only ok, info, assistants, threads and runs"},
@@ -75,3 +71,10 @@ async def forward(path: str, request: Request):
 
     return StreamingResponse(relay(), status_code=upstream.status_code,
                              headers={k: upstream.headers[k] for k in PASS_HEADERS if k in upstream.headers})
+
+
+def add_routes(app, require_token=None) -> None:
+    """Add the forwarding route to `app`, behind `require_token` when one is given. It is added to the app itself
+    and not through an included router, so everything that walks `app.routes` still sees plain routes (as pr_api)."""
+    dependencies = [Depends(require_token)] if require_token else []
+    app.api_route(PREFIX + "/{path:path}", methods=["GET", "POST"], dependencies=dependencies)(forward)

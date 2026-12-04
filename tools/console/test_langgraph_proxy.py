@@ -72,7 +72,7 @@ class Relay(unittest.TestCase):
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.env = {"LANGGRAPH_URL": f"http://127.0.0.1:{self.server.server_address[1]}"}
         app = FastAPI()
-        app.include_router(langgraph_proxy.router)
+        langgraph_proxy.add_routes(app)
         self.client = TestClient(app)
         _Upstream.seen.clear()
 

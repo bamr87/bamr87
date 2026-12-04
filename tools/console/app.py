@@ -775,7 +775,7 @@ def langchain() -> dict:
     return core.assist_local.status_doc()
 
 
-app.include_router(langgraph_proxy.router, dependencies=[Depends(require_token)])
+langgraph_proxy.add_routes(app, require_token)  # /api/langgraph/*
 
 
 @app.get("/api/assist", dependencies=[Depends(require_token)])
