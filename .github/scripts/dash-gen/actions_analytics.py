@@ -121,12 +121,22 @@ except ImportError:  # pragma: no cover
     sys.stderr.write("actions_analytics requires PyYAML: pip install pyyaml\n")
     sys.exit(2)
 
+# The run-window listing and its hand-off file to `ai-usage` (#1087) live in
+# runs_listing.py; these names are re-exported for every existing caller.
+from runs_listing import (LIST_CAP, MIN_SPLIT_SECONDS, RUNS_LISTING_FIELDS,  # noqa: E402,F401
+                          RUNS_LISTING_SCHEMA, as_utc, iso_z, list_window_runs,
+                          read_runs_listing, runs_listing_payload, write_runs_listing)
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = REPO_ROOT / "_data" / "projects.yml"
 FLEET = REPO_ROOT / "_data" / "fleet.yml"
 OUT_DEFAULT = REPO_ROOT / "_data" / "actions_usage.yml"
 LAKE_DIR = Path(os.environ.get("DASH_LAKE_DIR") or (REPO_ROOT / ".dash-lake"))
 CACHE_DEFAULT = LAKE_DIR / "actions_jobs_cache.json"
+# The window listing this sweep already paid for, handed to `dash-gen ai-usage`
+# in the same fleet-pulse job so it does not list the same 14 days again
+# (issue #1087: the second listing was ~9 of the pulse job's 45 minutes).
+RUNS_LISTING_DEFAULT = LAKE_DIR / "actions_runs_listing.json"
 
 # The snapshot's schema marker. v1 (unmarked) priced runs by wall clock and
 # filed the meter under `by_repo_*`; v2 prices job-minutes and keeps the wall
@@ -178,12 +188,6 @@ BILLING_ENDPOINT = "/users/{login}/settings/billing/usage"
 # time nothing billed; the job list is what proves it, so these runs are never
 # the ones left to the estimator.
 SUSPECT_RUN_MIN = 15.0
-
-# Listing. A `created`-filtered run listing returns at most 1,000 results, and
-# its `total_count` saturates (2,500 for the hub's 14 days, which held 2,994),
-# so a range at or above the cap is split in half until each half is under it.
-LIST_CAP = 1000
-MIN_SPLIT_SECONDS = 600     # a 10-minute range at the cap is reported truncated, not split
 
 # The job fetch's API ceiling: requests per sweep (--max-job-calls), and the
 # share of the token's remaining hourly quota left for the steps after this one
@@ -285,14 +289,6 @@ def classify_type(name: str, path: str) -> str:
     return "other"
 
 
-def as_utc(value: dt.datetime | None) -> dt.datetime | None:
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        return value.replace(tzinfo=dt.timezone.utc)
-    return value.astimezone(dt.timezone.utc)
-
-
 def parse_ts(value) -> dt.datetime | None:
     """An API timestamp (ISO-8601 string or datetime) as an aware UTC datetime."""
     if value is None or value == "":
@@ -303,10 +299,6 @@ def parse_ts(value) -> dt.datetime | None:
         return as_utc(dt.datetime.fromisoformat(str(value).replace("Z", "+00:00")))
     except ValueError:
         return None
-
-
-def iso_z(value: dt.datetime) -> str:
-    return as_utc(value).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def run_wall_min(run: dict) -> float | None:
@@ -437,65 +429,6 @@ def repo_default_branch(api, nwo: str) -> str | None:
         return api.get(f"/repos/{nwo}", kind="repo").get("default_branch") or None
     except Exception:  # noqa: BLE001 - fail open, see docstring
         return None
-
-
-def list_window_runs(api, nwo: str, start: dt.datetime, end: dt.datetime,
-                     max_runs: int = 0) -> dict:
-    """Every run CREATED in [start, end], paged by date range — no silent cap.
-
-    A `created`-filtered listing returns at most LIST_CAP results and its
-    `total_count` saturates, so a range at or above the cap is split in half
-    (newest half first) until each piece is under it. What still cannot be
-    listed — a `max_runs` cap, an API error, a 10-minute range with 1,000 runs
-    in it — is REPORTED: `truncated: true` and `runs_missed` (GitHub's count
-    minus what was listed; a range that errored before its count is known
-    makes `runs_missed` a lower bound, `error` says which).
-    """
-    out = {"runs": [], "in_window": 0, "truncated": False, "runs_missed": 0, "error": None}
-    seen: set[int] = set()
-    stack = [(as_utc(start), as_utc(end))]
-    while stack:
-        a, b = stack.pop()
-        capped = bool(max_runs) and len(out["runs"]) >= max_runs
-        params = {"created": f"{iso_z(a)}..{iso_z(b)}", "per_page": 1 if capped else 100, "page": 1}
-        try:
-            first = api.get(f"/repos/{nwo}/actions/runs", params, kind="list")
-        except Exception as exc:  # noqa: BLE001 - reported, never fatal
-            out["truncated"] = True
-            out["error"] = f"{type(exc).__name__}: {str(exc)[:120]}"
-            continue
-        total = int(first.get("total_count") or 0)
-        if total >= LIST_CAP and (b - a).total_seconds() > MIN_SPLIT_SECONDS:
-            mid = a + (b - a) / 2
-            mid = mid.replace(microsecond=0)
-            stack.append((a, mid))                                  # older half: popped second
-            stack.append((mid + dt.timedelta(seconds=1), b))        # newer half: popped first
-            continue
-        out["in_window"] += total
-        got = [] if capped else list(first.get("workflow_runs") or [])
-        page = 1
-        batch = got
-        while (batch and len(got) < min(total, LIST_CAP) and len(batch) == 100
-               and not (max_runs and len(out["runs"]) + len(got) >= max_runs)):
-            page += 1
-            try:
-                data = api.get(f"/repos/{nwo}/actions/runs",
-                               {**params, "per_page": 100, "page": page}, kind="list")
-            except Exception as exc:  # noqa: BLE001
-                out["error"] = f"{type(exc).__name__}: {str(exc)[:120]}"
-                break
-            batch = data.get("workflow_runs") or []
-            got += batch
-        if max_runs:
-            got = got[: max(0, max_runs - len(out["runs"]))]
-        for run in got:
-            if run.get("id") not in seen:
-                seen.add(run.get("id"))
-                out["runs"].append(run)
-        if total > len(got):
-            out["truncated"] = True
-            out["runs_missed"] += total - len(got)
-    return out
 
 
 def fetch_jobs(api, nwo: str, run_id: int) -> list[dict]:
@@ -951,13 +884,15 @@ def build_report(targets: list[dict], api, *, days: int = 14, max_runs: int = 0,
                  cache: JobCache | None = None, max_job_calls: int = JOB_CALL_CEILING,
                  api_reserve: int = API_RESERVE, max_job_seconds: float | None = JOB_SECONDS_CEILING,
                  now: dt.datetime | None = None, billing: dict | None = None,
-                 clock=time.monotonic) -> dict:
+                 clock=time.monotonic, runs_listing: dict | None = None) -> dict:
     """List every target's window, price each completed run in job-minutes
     (known / cached / fetched under the budget / estimated), and aggregate.
 
     `targets` is the registry with the hub (with_hub); `api` is a RestApi or
     a fixture with the same `get` / `core_remaining` / `calls`; `billing` is
     the meter (collect_billing), fetched by the caller beside the client.
+    When `runs_listing` is a dict it is filled with runs_listing_payload() of
+    this sweep's listings, for the caller to write for `ai-usage`.
     """
     now = now or dt.datetime.now(dt.timezone.utc)
     window_start = now - dt.timedelta(days=days)
@@ -1002,6 +937,10 @@ def build_report(targets: list[dict], api, *, days: int = 14, max_runs: int = 0,
             }
             contexts.append(ctx)
             repo["contexts"].append(ctx)
+
+    if runs_listing is not None:
+        runs_listing.update(runs_listing_payload({r["nwo"]: r["listing"] for r in repos},
+                                                 window_start, now, max_runs))
 
     # 2. job-minutes, under the call ceiling and the quota left after a reserve
     remaining = api.core_remaining()
@@ -1432,9 +1371,14 @@ def run(args: argparse.Namespace) -> int:
     # The meter is fetched here, beside the client, so build_report stays a
     # function the fixture tests can drive with a fake API.
     billing = collect_billing(gh)
+    runs_listing: dict | None = {} if args.runs_listing else None
     report = build_report(targets, api, days=args.days, max_runs=args.max_runs, cache=cache,
                           max_job_calls=args.max_job_calls, api_reserve=args.api_reserve,
-                          max_job_seconds=args.max_job_seconds or None, now=now, billing=billing)
+                          max_job_seconds=args.max_job_seconds or None, now=now, billing=billing,
+                          runs_listing=runs_listing)
+    if runs_listing:
+        write_runs_listing(Path(args.runs_listing), runs_listing)
+        sys.stderr.write(f"Runs listing: {len(runs_listing['repos'])} repos -> {args.runs_listing}\n")
     kept = cache.save(prune_before=now - dt.timedelta(days=args.days + 1))
     if args.cache:
         sys.stderr.write(f"Cache: {kept} runs -> {args.cache}\n")
@@ -1469,6 +1413,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--cache", default=str(CACHE_DEFAULT), metavar="PATH",
                         help="per-run job-minute cache (default .dash-lake/actions_jobs_cache.json; "
                              "'' disables)")
+    parser.add_argument("--runs-listing", default=str(RUNS_LISTING_DEFAULT), metavar="PATH",
+                        help="write the window listing here for `dash-gen ai-usage` to reuse "
+                             "(default .dash-lake/actions_runs_listing.json; '' disables)")
     parser.add_argument("--repo", action="append", metavar="NAME",
                         help="only this registry name or owner/repo (repeatable; a local probe — "
                              "the committed snapshot is always the whole fleet)")
