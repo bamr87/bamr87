@@ -2,7 +2,7 @@
   "schema": "deep-dive/v1",
   "owner": "bamr87",
   "label": "deep-dive",
-  "refreshed_at": "2026-12-05T12:24:50Z",
+  "refreshed_at": "2026-12-05T13:19:12Z",
   "summary": {
     "as_of": "2026-12-05",
     "cycle": 1,
@@ -11,14 +11,14 @@
     "cycle_days": 42,
     "total": 41,
     "day": 37,
-    "processed": 25,
+    "processed": 26,
     "counts": {
-      "pending": 14,
+      "pending": 13,
       "in_progress": 0,
-      "done": 25,
+      "done": 26,
       "skipped": 2
     },
-    "progress": 0.6098,
+    "progress": 0.6341,
     "today": {
       "date": "2026-12-05",
       "cycle": 1,
@@ -35,11 +35,11 @@
       "kind": "scheduled",
       "repo": "schema-lang"
     },
-    "last": "zer0-mistakes",
-    "last_date": "2026-12-04",
-    "avg_score": 59.0,
-    "open_issues": 126,
-    "open_prs": 16
+    "last": "fleet-mobile",
+    "last_date": "2026-12-05",
+    "avg_score": 58.8,
+    "open_issues": 146,
+    "open_prs": 20
   },
   "repos": [
     {
@@ -204,8 +204,8 @@
         "https://github.com/bamr87/zer0-mistakes/pull/674",
         "https://github.com/bamr87/zer0-mistakes/pull/675"
       ],
-      "open_issues": 3,
-      "open_prs": 0,
+      "open_issues": 10,
+      "open_prs": 2,
       "findings": "Catch-up for day 5 (scheduled 2026-11-03; a 2026-11-04 pass filed #591-#597 but never recorded). UPS conformance (site, active) 43/66, 15 MUST failing (#671; pinning already #595). main CI red since 2026-11-27 (Visual Snapshots on #651), fix #653 open and mergeable, and the red badge shows on the live landing page. Needs Amr (#672): main has no ruleset while auto-merge and Dependabot auto-merge lanes run; 20 open Dependabot alerts incl. 1 critical/3 high (websocket-* in studio/) waiting behind red CI; PVR and secret scanning on. Governance (#670): ZER0-089 collision (#596 vs shipped Fleet Assist), 73/89 features prd: TBD, PRD Feature 11-14 statuses stale (i18n shipped as ZER0-078). UI: French pages link to /fr/ which 404s, nav untranslated (#667); home still has two h1s after #593 (#669); site.description carries literal quotes into the <title>/og/JSON-LD (#668, fixed in PR #674 with AGENTS.md title). FR #673 llms.txt; PR #675 plans ZER0-090/091/092 (PRD Feature 15-17).",
       "score": 63.0,
       "next_focus": "Merge #653 first (turns main CI green, unblocks Dependabot #661-#663/#666). Amr: #672 ruleset and Dependabot auto-merge policy. Then #674/#675 (docs), #667 French home, #669 h1, #670 PRD traceability, #671 conformance checklist; existing a11y backlog #654-#658, #646, #466, #407."
@@ -948,16 +948,33 @@
       "day": 37,
       "repo": "fleet-mobile",
       "scheduled": "2026-12-05",
-      "status": "pending",
-      "last_processed": null,
+      "status": "done",
+      "last_processed": "2026-12-05",
       "cycle": 1,
-      "issues": [],
-      "prs": [],
-      "open_issues": 0,
-      "open_prs": 0,
-      "findings": "",
-      "score": null,
-      "next_focus": ""
+      "issues": [
+        "https://github.com/bamr87/fleet-mobile/issues/15",
+        "https://github.com/bamr87/fleet-mobile/issues/16",
+        "https://github.com/bamr87/fleet-mobile/issues/17",
+        "https://github.com/bamr87/fleet-mobile/issues/18",
+        "https://github.com/bamr87/fleet-mobile/issues/19",
+        "https://github.com/bamr87/fleet-mobile/issues/20",
+        "https://github.com/bamr87/fleet-mobile/issues/21",
+        "https://github.com/bamr87/fleet-mobile/issues/22",
+        "https://github.com/bamr87/fleet-mobile/issues/23",
+        "https://github.com/bamr87/fleet-mobile/issues/24",
+        "https://github.com/bamr87/fleet-mobile/issues/25",
+        "https://github.com/bamr87/fleet-mobile/issues/26",
+        "https://github.com/bamr87/fleet-mobile/issues/27"
+      ],
+      "prs": [
+        "https://github.com/bamr87/fleet-mobile/pull/28",
+        "https://github.com/bamr87/fleet-mobile/pull/29"
+      ],
+      "open_issues": 13,
+      "open_prs": 2,
+      "findings": "Foundation-stage KMP repo: one shared module (FleetStatus.kt, RepoStatus + needsAttention) with 9 JVM tests; no Android/iOS module and no UI yet. GitHub shows Python as primary (11.3 KB vendored tools/unwrap-prose.py vs 4.2 KB Kotlin) (#18). CI/Conformance/markdown green on main (last push run 2026-11-18); evolve lane idles (switch off). UPS check (app, tier active vs sdlc experiment): 47/70, 17 MUST failing: real gaps are evolve.yml ai-lane.yml@main pin (#15), release-please promised but absent (#16), docs index (scout #14, already open); the rest are web-only FE/FB/verify rows plus a UPS-QA-10 false negative on Kotlin commonTest (#19, needs Amr). Kotlin plugin pinned 2.2.20 while Gradle floats and Dependabot only watches actions (#17). Security (needs Amr, #20): PVR off though SECURITY.md routes to it; main unprotected/no rulesets; secret scanning + push protection on. fleet.manifest.yml uses_tokens still lists ANTHROPIC_API_KEY after OAuth-only #9 (#21). FR3 data source undefined (hub snapshot vs GitHub API, rate limits, auth) -> ADR (#22). UX spec for FMOB-004 (#23). Mission names bot runs but no FR did: FRs #24 bot-run view, #25 zer0-id sign-in, #26 offline snapshot, #27 deep links (build-vs-adopt: GitHub Mobile already does review/Actions); PR #28 plans FR7-FR10/FMOB-009..012 and marks FMOB-008 shipped; PR #29 README status/scope + AGENTS.md commands/layout.",
+      "score": 55.0,
+      "next_focus": "Amr: #20 settings, #19 deviations vs hub checker profile for mobile. Merge docs PRs #28/#29 and scout #14. Then #22 data-source ADR before any FMOB-003 code, #15 pin, #17 Dependabot gradle + version catalog, #16 release-please, #18 .gitattributes, #21 manifest. #1 frontend platform stays blocked on bamr87#554."
     },
     {
       "day": 38,
