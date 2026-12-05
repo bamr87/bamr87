@@ -405,6 +405,18 @@ def case_the_window_listing_is_written_for_ai_usage() -> None:
           actions_analytics.RUNS_LISTING_DEFAULT == actions_analytics.LAKE_DIR / "actions_runs_listing.json")
 
 
+def case_the_listing_lives_in_runs_listing_and_is_re_exported() -> None:
+    """The listing moved to runs_listing.py to keep actions_analytics.py under
+    the architecture contract's line limit; every caller still reaches it
+    through actions_analytics, and both names are the same object."""
+    import runs_listing
+    for name in ("list_window_runs", "runs_listing_payload", "write_runs_listing",
+                 "read_runs_listing", "as_utc", "iso_z", "LIST_CAP", "MIN_SPLIT_SECONDS",
+                 "RUNS_LISTING_SCHEMA", "RUNS_LISTING_FIELDS"):
+        check(f"actions_analytics.{name} is runs_listing.{name}",
+              getattr(actions_analytics, name) is getattr(runs_listing, name))
+
+
 # --------------------------------------------------------------------------- #
 # v2 — the API budget: cache, ceiling, sampling
 # --------------------------------------------------------------------------- #
@@ -756,6 +768,7 @@ def main() -> int:
                case_the_hub_is_scanned,
                case_the_window_is_paged_not_capped,
                case_the_window_listing_is_written_for_ai_usage,
+               case_the_listing_lives_in_runs_listing_and_is_re_exported,
                case_only_new_runs_cost_a_request,
                case_the_ceiling_degrades_to_a_marked_sample,
                case_external_mirrors_never_enter_totals,
