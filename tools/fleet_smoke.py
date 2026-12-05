@@ -13,6 +13,8 @@
 #   tools/fleet-smoke check  [--project P]   # probe what is up, diff against the baseline, exit 1 on regression
 #   tools/fleet-smoke check  --all           # ...and hold the projects that are not up as well
 #   tools/fleet-smoke show   [--project P]   # print the recorded baseline
+#   tools/fleet-smoke wait   --project P [--timeout S]
+#                                            # until P's allocated services answer (what `dash dev up` runs)
 #   tools/dash dev smoke {record|check|show} # the friendly form
 # ============================================================================
 #
@@ -242,12 +244,12 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(_NoRedirect)
 
 
-def probe_http(port, path="/"):
+def probe_http(port, path="/", timeout=None):
     url = f"http://127.0.0.1:{port}{path}"
     t0 = time.time()
     req = urllib.request.Request(url, headers={"User-Agent": "fleet-smoke/1.0"})
     try:
-        with _OPENER.open(req, timeout=HTTP_TIMEOUT) as r:
+        with _OPENER.open(req, timeout=timeout or HTTP_TIMEOUT) as r:
             body = r.read(4096)
             status = r.status
             ctype = r.headers.get("Content-Type", "")
@@ -276,10 +278,10 @@ def probe_http(port, path="/"):
     return out
 
 
-def probe_tcp(port):
+def probe_tcp(port, timeout=None):
     t0 = time.time()
     try:
-        with socket.create_connection(("127.0.0.1", int(port)), timeout=TCP_TIMEOUT):
+        with socket.create_connection(("127.0.0.1", int(port)), timeout=timeout or TCP_TIMEOUT):
             return {"kind": "tcp", "port": int(port), "ok": True,
                     "ms": int((time.time() - t0) * 1000)}
     except Exception as exc:
@@ -678,6 +680,117 @@ def cmd_show(reg, args):
     return 0
 
 
+# ---------------------------------------------------------------------------
+# wait: hold `dash dev up` until a project answers
+# ---------------------------------------------------------------------------
+# `up -d` returns once the containers are created, not once they serve. On
+# 2026-12-03 `dash dev up it-journey` exited 0 and printed its URL while its
+# Jekyll was failing `bundle install` inside the container; the only sign was in
+# `logs`. `wait` probes each allocated service the way `check` does, stops early
+# on a container that exited, and says which one did not come up.
+WAIT_POLL = 2
+WAIT_NOTE_EVERY = 30
+DEAD_STATES = {"exited", "dead"}
+# A container seen `restarting` this long is crash-looping, not starting.
+RESTART_GRACE = 30
+# Not ready yet, whatever the port says: a published port accepts TCP before
+# the server behind it listens, so a database or cache would pass too early.
+NOT_READY_HEALTH = {"unhealthy", "health: starting"}
+
+
+def waitable(reg, pname, services=None):
+    """{service: allocation} that a started project should answer on: every
+    allocation except the excluded ones, those a human starts in devenv, and,
+    when `services` is given, those this start did not select (a service behind
+    a profile nobody activated may have a stopped container from an earlier run,
+    and that is not this start failing)."""
+    spec = (reg.get("projects") or {}).get(pname) or {}
+    skip = set(spec.get("exclude") or {})
+    out = {s: a for s, a in (spec.get("services") or {}).items()
+           if s not in skip and (a or {}).get("port") and not (a or {}).get("served_by")}
+    if services is not None:
+        out = {s: a for s, a in out.items() if s in services}
+    return out
+
+
+def answers(alloc):
+    """One quick probe of an allocation: does its port speak?"""
+    port, band = alloc["port"], alloc.get("band")
+    if band in HTTP_BANDS:
+        return bool(probe_http(port, timeout=3).get("ok"))
+    return bool(probe_tcp(port, timeout=2).get("ok"))
+
+
+def last_logs(container, lines=15):
+    rc, out, err = sh(["docker", "logs", "--tail", str(lines), container], timeout=30)
+    text = "\n".join(x for x in (out, err) if x)
+    return text if rc == 0 else f"(could not read its logs: {err or out})"
+
+
+def _fail_with_logs(svc, facts, why):
+    print(f"    ✗ {svc}: container {facts['container']} {why}; its last lines:")
+    print("\n".join("        " + line for line in last_logs(facts["container"]).splitlines()))
+
+
+def cmd_wait(reg, args, clock=time.monotonic, sleep=time.sleep):
+    pname = HUB_PROJECT if args.project == "hub" else args.project
+    services = None
+    if getattr(args, "services", None):
+        services = {s for s in args.services.split(",") if s}
+    pending = waitable(reg, pname, services)
+    if not pending:
+        return 0
+    label = args.label or pname
+    start = clock()
+    deadline = start + args.timeout
+    failed, last_note, restarting_since = [], start, {}
+    print(f"  waiting for {args.project} to answer (up to {args.timeout}s; --no-wait skips)")
+    while pending:
+        try:
+            live = (containers().get(label)) or {}
+        except DockerUnavailable as exc:
+            print(f"    ? cannot read containers: {exc}")
+            return 1
+        now = clock()
+        for svc in sorted(pending):
+            alloc, facts = pending[svc], live.get(svc)
+            if facts is None:
+                # `up -d` has returned, so a service it did not create is not part
+                # of this start (behind a profile, or not in the compose file).
+                print(f"    - {svc}: no container (not started by this up)")
+                del pending[svc]
+            elif facts["state"] in DEAD_STATES:
+                _fail_with_logs(svc, facts, facts["status"] or facts["state"])
+                failed.append(svc)
+                del pending[svc]
+            elif facts["state"] == "restarting":
+                first = restarting_since.setdefault(svc, now)
+                if now - first >= RESTART_GRACE:
+                    _fail_with_logs(svc, facts, f"keeps restarting ({int(now - first)}s)")
+                    failed.append(svc)
+                    del pending[svc]
+            elif facts["state"] == "running" and facts.get("health") not in NOT_READY_HEALTH and answers(alloc):
+                print(f"    ✓ {svc}: answering on 127.0.0.1:{alloc['port']} after {int(now - start)}s")
+                del pending[svc]
+            else:
+                restarting_since.pop(svc, None)
+        if not pending:
+            break
+        if now >= deadline:
+            for svc in sorted(pending):
+                facts = live.get(svc) or {}
+                print(f"    ✗ {svc}: not answering on 127.0.0.1:{pending[svc]['port']} after {args.timeout}s "
+                      f"({facts.get('status') or facts.get('state') or 'no container'}); it may still be starting: "
+                      f"tools/dash dev logs {args.project} {svc}")
+                failed.append(svc)
+            break
+        if now - last_note >= WAIT_NOTE_EVERY:
+            last_note = now
+            print(f"    … {int(now - start)}s: still waiting on {', '.join(sorted(pending))}")
+        sleep(WAIT_POLL)
+    return 1 if failed else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Exercise and record the local fleet stack")
     sub = ap.add_subparsers(dest="cmd")
@@ -687,6 +800,11 @@ def main():
         if name == "check":
             p.add_argument("--all", action="store_true",
                            help="hold every recorded service, including projects that are not up")
+    p = sub.add_parser("wait", help="wait until a started project's allocated services answer")
+    p.add_argument("--project", required=True, help="a _data/ports.yml project, or hub")
+    p.add_argument("--label", help="its compose project name, when that differs (hub: fleet-hub)")
+    p.add_argument("--timeout", type=int, default=300, help="seconds before a silent service fails")
+    p.add_argument("--services", help="comma-separated: only these (what this start selected)")
     args = ap.parse_args()
     if not args.cmd:
         ap.print_help()
@@ -694,7 +812,8 @@ def main():
     with open(PORTS_YML) as fh:
         reg = yaml.safe_load(fh) or {}
     try:
-        return {"record": cmd_record, "check": cmd_check, "show": cmd_show}[args.cmd](reg, args)
+        return {"record": cmd_record, "check": cmd_check, "show": cmd_show,
+                "wait": cmd_wait}[args.cmd](reg, args)
     except DockerUnavailable as exc:
         sys.stderr.write(f"fleet_smoke: {exc}\n")
         return 2
