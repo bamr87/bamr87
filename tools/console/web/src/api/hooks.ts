@@ -10,7 +10,7 @@ import type {
   AppsDoc, AuthDoc, Capabilities, ProjectReadme, ConfigDoc, DockerView, FleetView, Job, LakeLine, LakeRun, Op,
   ProjectDetail, StateDoc, TuiStatus, Dict, GithubStatus, GhRepo, GhRepoDetail, GhAction, GhIssue,
   SiteIndex, SitePage, SitePost, GithubFleet, PullSpecs, WorkBoard, WorkItemDetail, WorkPlan,
-  WorkflowAtlas, WorkflowHealth, Scaffold, DraftLint, RefineDoc, EvidenceDoc, TextFile, AssistDoc, AssistActivity, JobTail, PrQueue, PrDetail, PrPlans, NodesDoc, SprintsDoc, VoicesDoc,
+  WorkflowAtlas, WorkflowHealth, Scaffold, DraftLint, RefineDoc, EvidenceDoc, TextFile, AssistDoc, AssistActivity, LangChainDoc, JobTail, PrQueue, PrDetail, PrPlans, NodesDoc, SprintsDoc, VoicesDoc,
   GhProjectsDoc, GhProjectItemsDoc, DecisionsDoc, StarsDoc,
 } from './types';
 import type { SwitchesDoc } from './switchTypes';
@@ -284,6 +284,8 @@ export const useSwitches = (reread = 0, enabled = true) =>
     staleTime: 30_000,
   });
 export const useAssist = () => useQuery({ queryKey: ['assist'], queryFn: () => api<AssistDoc>('/api/assist'), staleTime: minute });
+/** The LangChain page: the local agent's switch, settings, model pin, kit and recent runs (ADR 0024). */
+export const useLangChain = () => useQuery({ queryKey: ['langchain'], queryFn: () => api<LangChainDoc>('/api/langchain'), staleTime: minute });
 /** How the assistant is observed: its messages, the page audit, the fleet pages shared now, its inventory
  *  entry. `live` re-reads it while the Assist page is open (the console caches both files by version). */
 export const useAssistActivity = (days: number, live = false) =>

@@ -43,7 +43,7 @@ tools/dash up                          # the shared core: devenv, console, db, r
 tools/dash up it-journey law-ai        # …plus those projects
 tools/dash up --group jekyll           # …plus a group from _data/fleet.yml
 tools/dash up --all [--force]          # …everything registered, capped by max_projects
-tools/dash up --profile traces         # …and an optional hub service (traces|docs|admin|elk)
+tools/dash up --profile traces         # …and an optional hub service (traces|docs|admin|elk|langchain)
 tools/dash ps                          # what is running fleet-wide, and who is on the network
 tools/dash down                        # stop the core
 tools/dash down --all [-v]             # stop every project too; -v also drops volumes
@@ -89,7 +89,7 @@ Provisioning is generated into `tools/fleet/db-init/` and mounted at `/docker-en
 | `35730-35759` | livereload sidecars |
 | `4040-4069`, `5000-5019`, `35760-35789` | the **workspace** block — projects with no compose file |
 
-Below `4010` is the hub: `4000` dash, `4001` console, `3000` wiki, `5050` pgAdmin, `5432` Postgres, `6379` Redis, `6006`/`4317` Phoenix, `8001` MkDocs, `9200`/`5601`/`3001` the log plane.
+Below `4010` is the hub: `4000` dash, `4001` console, `3000` wiki, `5050` pgAdmin, `5432` Postgres, `6379` Redis, `6006`/`4317` Phoenix, `8001` MkDocs, `9200`/`5601`/`3001` the log plane, and `8120` the LangGraph server (profile `langchain`, ADR 0024; registered in `_data/ports.yml` in the `api` band).
 
 **Livereload is allocated from its own range**, offset by the project's position in its kind's range rather than counted from the bottom. Counting restarts at the low end for every project, so all six Jekyll sites get the same livereload port and only the first binds — the generator's own validator caught exactly that. It matters beyond tidiness: Jekyll embeds the livereload port in the page it serves, so a port remapped into the middle of a site's block leaves the site looking fine while reload is quietly dead.
 

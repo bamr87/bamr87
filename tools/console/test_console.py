@@ -92,7 +92,7 @@ def test_argv_shapes_are_exact_and_never_shell():
     # loop-run needs a loop with a local: spec, and its step named when the loop has several (fanout's kits)
     first = (core.agent_steps() or [{"loop": "", "step": ""}])[0]
     for op_id in core.OPS:
-        if op_id in ("tests", "refine-evidence", "assist", "evidence", "voices-pr"):   # need an item / a question / an
+        if op_id in ("tests", "refine-evidence", "assist", "assist-local", "evidence", "voices-pr"):   # need an item / a question / an
             # issue / a staged plan (their own tests: below, and test_ops_cli.py for evidence)
             continue
         # a dev-stack op takes a project from the port registry, not any name

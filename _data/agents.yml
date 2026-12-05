@@ -15,26 +15,26 @@ contract:
     R5: its run records reach the reflector
     R6: a local entry point
 totals:
-  agents: 145
+  agents: 147
   by_category:
     ci-agent-step: 129
     local-loop-step: 5
     jev-tier: 4
-    scheduled-local-job: 7
+    scheduled-local-job: 9
   by_kind:
     ci-scheduled: 50
     ci-event: 38
     ci-mention: 41
     loop-step: 5
     jev-tier: 4
-    local-job: 7
-  with_gaps: 134
+    local-job: 9
+  with_gaps: 136
   gaps_by_rule:
     R1: 58
-    R2: 134
+    R2: 136
     R3: 0
     R4: 0
-    R5: 5
+    R5: 7
     R6: 75
 kpis:
   accepted_per_usd:
@@ -4274,6 +4274,43 @@ agents:
   gaps:
   - R2:missing:permission_denials,tool_errors
   - R5:no-reflector
+- id: local:console-assist-local
+  kind: local-job
+  category: scheduled-local-job
+  repo: bamr87/bamr87
+  where: tools/console/assist_local.py
+  owner: bamr87
+  trigger: 'on demand: a question a person asks the console''s assist-local operation (Operations page, tools/dash ops, MCP
+    console_run)'
+  runs:
+  - tools/console/assist_local.py (one LangGraph run per message, on the console's own Python)
+  switch:
+    config: langchain.enabled
+  budget:
+    per_run_usd: 0.0
+  model: qwen3-8b-cc
+  kpis:
+    accepted_per_usd: null
+    accepted_per_actions_min: null
+    time_to_outcome_h: null
+    false_signal_pct: 20
+    silent_failure_pct: 5
+  reads:
+    fleet-config: maintainer (reviewed PR)
+    fleet-triage: fleet-pulse.yml (dash-gen triage)
+    harness-health: fleet-pulse.yml (dash-gen harness)
+    harness-registry: fleet-pulse.yml (dash-gen harnesses)
+    lake: local:harness-review
+    registry: maintainer (reviewed PR); reconcile-registry.yml proposes the changes
+    telemetry: Claude Code's OpenTelemetry through the local collector (tools/dash observe claude enable)
+    work-queue: maintainer (the console's work board, through a reviewed PR)
+  run_record: ai-ledger
+  feeds_reflector: false
+  local_entry: tools/dash ops run assist-local question=<text>
+  first_seen: '2026-12-04'
+  gaps:
+  - R2:missing:permission_denials,tool_errors
+  - R5:no-reflector
 - id: local:harness-review
   kind: local-job
   category: scheduled-local-job
@@ -4317,6 +4354,43 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R2:missing:permission_denials,tool_errors
+  - R5:no-reflector
+- id: local:langgraph-server
+  kind: local-job
+  category: scheduled-local-job
+  repo: bamr87/bamr87
+  where: tools/console/assist_local.py
+  owner: bamr87
+  trigger: 'on demand: a message on the console''s LangChain page in its LangGraph-server mode, or any LangGraph client of
+    127.0.0.1:8120'
+  runs:
+  - langgraph dev (the `langgraph` compose service, profile langchain) serving assist_local.make_graph
+  switch:
+    config: langchain.enabled
+  budget:
+    per_run_usd: 0.0
+  model: qwen3-8b-cc
+  kpis:
+    accepted_per_usd: null
+    accepted_per_actions_min: null
+    time_to_outcome_h: null
+    false_signal_pct: 20
+    silent_failure_pct: 5
+  reads:
+    fleet-config: maintainer (reviewed PR)
+    fleet-triage: fleet-pulse.yml (dash-gen triage)
+    harness-health: fleet-pulse.yml (dash-gen harness)
+    harness-registry: fleet-pulse.yml (dash-gen harnesses)
+    lake: local:harness-review
+    registry: maintainer (reviewed PR); reconcile-registry.yml proposes the changes
+    telemetry: Claude Code's OpenTelemetry through the local collector (tools/dash observe claude enable)
+    work-queue: maintainer (the console's work board, through a reviewed PR)
+  run_record: null
+  feeds_reflector: false
+  local_entry: tools/dash up --profile langchain
+  first_seen: '2026-12-04'
+  gaps:
+  - R2:no-record
   - R5:no-reflector
 - id: local:pr-queue-agent
   kind: local-job

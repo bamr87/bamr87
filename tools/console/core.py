@@ -77,6 +77,7 @@ _HERE = str(Path(__file__).resolve().parent)
 if _HERE not in sys.path:  # the console imports its siblings by bare name
     sys.path.insert(0, _HERE)
 import subscription  # noqa: E402  (sibling module; the console runs with its own dir on sys.path)
+import assist_local  # noqa: E402  (the assist-local op: PyYAML at import, LangChain only in its job — ADR 0024)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOLS = REPO_ROOT / "tools"
@@ -1858,6 +1859,10 @@ OPS: dict[str, dict] = {
                         "read that page and, as far as assistant.page_access and the dock's mode allow, navigate, "
                         "click and type in it — never inside a confirming dialog, never in a secret field.",
                    params=["question", "context", "conversation", "page"]),
+    "assist-local": dict(title="Ask the local assistant (LangChain on the node's pinned model; $0 metered)",
+                         group="refine", argv=lambda p: assist_local.argv(p, JOB_DIR), needs_token=False,
+                         gate=assist_local.unavailable, exclusive="assist", agent=assist_local.AGENT,
+                         stall_s=300, desc=assist_local.DESC, params=["question", "context", "conversation"]),
 }
 
 

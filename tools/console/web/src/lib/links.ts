@@ -88,6 +88,7 @@ export const to = {
     return `/refine${s ? `?${s}` : ''}`;
   },
   assist: (q?: string) => `/assist${q ? `?q=${enc(q)}` : ''}`,
+  langchain: (c?: string) => `/langchain${c ? `?c=${enc(c)}` : ''}`,
   costs: () => '/costs',
   activity: () => '/activity',
   observe: (pane: 'logs' | 'metrics' | 'traces' | 'lines' | 'index') => `/observe/${pane}`,
