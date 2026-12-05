@@ -1973,7 +1973,7 @@
       "id": "verifyScenario",
       "description": "Scenario id (verify/scenarios/)",
       "type": "pickString",
-      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches", "console-ux-pass", "console-section-briefs"],
+      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches", "console-ux-pass", "console-section-briefs"],
       "default": "home"
     },
     {

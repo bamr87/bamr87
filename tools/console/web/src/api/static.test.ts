@@ -62,6 +62,17 @@ describe('staticGet: an /api path is a snapshot file', () => {
     expect(asked).toEqual(['/snapshot/harness/health.json', '/snapshot/project/scripts.json']);
   });
 
+  it('reads the loop index and one loop’s record, so the Agents pages work on GitHub Pages', async () => {
+    const { staticGet } = await load('/bamr87/');
+    const asked = publish({
+      '/bamr87/snapshot/orchestration.json': { schema: 'orchestration/v1', available: true, loops: [] },
+      '/bamr87/snapshot/orchestration/repo-scout.json': { schema: 'orchestration/v1', loop: { id: 'repo-scout' } },
+    });
+    expect(await staticGet('/api/orchestration')).toMatchObject({ available: true });
+    expect(await staticGet('/api/orchestration/repo-scout')).toMatchObject({ loop: { id: 'repo-scout' } });
+    expect(asked).toEqual(['/bamr87/snapshot/orchestration.json', '/bamr87/snapshot/orchestration/repo-scout.json']);
+  });
+
   it('reads from under the base path on GitHub Pages', async () => {
     const { staticGet } = await load('/bamr87/');
     const asked = publish({ '/bamr87/snapshot/state.json': { ok: true } });
@@ -108,6 +119,8 @@ describe('staticGet: what is not published', () => {
     ['/api/jobs/j-1', 'A console job'],
     ['/api/refine/evidence/run-7/plan.json', 'An evidence tree'],
     ['/api/refine/review/run-7', 'An evidence tree'],
+    ['/api/learn?loop=repo-scout&slots=5', 'Outcome learning'],
+    ['/api/graph?action=impact&node=workflow:bamr87/bamr87:repo-scout', 'The fleet graph'],
   ])('answers %s as local-only (501) without asking the network', async (path, what) => {
     const { staticGet } = await load();
     const asked = publish({});
