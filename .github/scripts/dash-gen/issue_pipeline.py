@@ -1693,12 +1693,20 @@ def backlog_list(repos: list[dict]) -> tuple[list[dict], int]:
             continue
         for i in r["issues"]:
             item = {k: i.get(k) for k in BACKLOG_FIELDS}
-            item["gaps"] = [{"id": g["id"], "by": g["by"], "what": g["what"]}
-                            for g in i.get("gaps") or []]
+            # `what` is fixed per gap id: it is written once, in the report's
+            # `gap_text`, not on every issue (the snapshot stays under the
+            # architecture gate's 512 KB _data limit); work_board.py restores it.
+            item["gaps"] = [{"id": g["id"], "by": g["by"]} for g in i.get("gaps") or []]
             item.update({"nwo": r["nwo"], "repo": r["name"]})
             out.append(item)
     out.sort(key=queue_sort_key)
     return out, omitted
+
+
+def gap_text(repos: list[dict]) -> dict[str, str]:
+    """Each public backlog gap id's `what`, which detect_gaps fixes per id."""
+    return {g["id"]: g["what"] for r in repos if not r.get("private")
+            for i in r["issues"] for g in i.get("gaps") or []}
 
 
 def build_report(repos: list[dict], queues: dict, cfg: dict,
@@ -1764,6 +1772,8 @@ def build_report(repos: list[dict], queues: dict, cfg: dict,
         # candidates were checked and which failed, with the reasons.
         "handoff": handoff or handoff_summary([], 0),
         "backlog": backlog,
+        # each backlog gap id's sentence, once (backlog_list drops it per issue)
+        "gap_text": gap_text(repos),
         "backlog_private_omitted": omitted,
         "pipeline_prs": pipeline_prs,
         "by_repo": by_repo,
@@ -1978,7 +1988,8 @@ def run(args: argparse.Namespace) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w") as fh:
             fh.write(GENERATED_HEADER)
-            yaml.safe_dump(report, fh, sort_keys=False, allow_unicode=True)
+            # flow style for leaf lists and maps (labels, gaps): the same data, a smaller file
+            yaml.safe_dump(report, fh, sort_keys=False, allow_unicode=True, default_flow_style=None)
         sys.stderr.write(f"Wrote {out}\n")
 
     for k, v in (sprint.outputs() if sprint is not None else sprint_outputs()).items():

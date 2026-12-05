@@ -342,8 +342,15 @@ def test_pipeline_honours_order():
     rows, omitted = ip.backlog_list([priv, pub])
     check("the public backlog list omits private repos' issues", [r["key"] for r in rows] == [f"{HUB}#2"]
           and omitted == 1)
-    check("the backlog list keeps gap ids but not the long `how`",
-          rows[0]["gaps"] == [{"id": "no-acceptance", "by": "agent", "what": "no acceptance"}])
+    check("the backlog list keeps gap ids but not the long `how` or the per-id `what`",
+          rows[0]["gaps"] == [{"id": "no-acceptance", "by": "agent"}])
+    check("the report carries each gap id's `what` once",
+          ip.gap_text([priv, pub]) == {"no-acceptance": "no acceptance"})
+    rows, full = wb._issue_rows({"pipeline": {"backlog": [{**issue(HUB, 3), "gaps": [{"id": "no-acceptance",
+                                                                                     "by": "agent"}]}],
+                                              "gap_text": {"no-acceptance": "no acceptance"}}})
+    check("the board restores a backlog gap's `what` from `gap_text`",
+          full and rows[0]["gaps"] == [{"id": "no-acceptance", "by": "agent", "what": "no acceptance"}])
 
 
 # --------------------------------------------------------------------------- #

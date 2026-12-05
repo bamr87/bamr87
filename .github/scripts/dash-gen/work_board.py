@@ -428,7 +428,12 @@ def _issue_rows(inp: dict) -> tuple[list[dict], bool]:
     else its capped queues plus the triage snapshot's label-only view."""
     pipe = inp["pipeline"] or {}
     if isinstance(pipe.get("backlog"), list):
-        return [dict(r) for r in pipe["backlog"]], True
+        text = pipe.get("gap_text") or {}
+        rows = [dict(r) for r in pipe["backlog"]]
+        for r in rows:  # the snapshot writes each gap's `what` once, in `gap_text`
+            r["gaps"] = [{**g, "what": g.get("what") or text.get(g.get("id"), g.get("id"))}
+                         for g in r.get("gaps") or []]
+        return rows, True
     cfg = inp["cfg"]
     rows: dict[str, dict] = {}
     for q in ("intake", "implement"):
