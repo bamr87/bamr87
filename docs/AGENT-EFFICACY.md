@@ -88,7 +88,7 @@ The fix for a failure is always the same: `tools/dash agents`, then commit `_dat
 3. If it reads a source the catalogue does not have, add it to `harness.sources` with its writer and SLO. A source with no writer is allowed, as `writer: null`, and it shows as a defect.
 4. Run `tools/dash agents --verbose` and commit `_data/agents.yml`. A changed threshold, source or exemption makes the PR gated (§ 12.3).
 
-`declare` registers an agent before its installer exists. The declaration keeps winning after the installer lands, so that merge does not change the inventory under an unrelated PR. The generator then says to drop the block, and that later PR shows the diff. Nothing is declared today: `local:harness-review` was, ahead of PR #772, and its block was dropped once `tools/install-harness-review.sh` was in the tree. While it was declared, every agent reading the lake carried `R4:writer-pending:lake`.
+`declare` registers an agent before its installer exists. The declaration keeps winning after the installer lands, so that merge does not change the inventory under an unrelated PR. The generator then says to drop the block, and that later PR shows the diff. `tools/dash agents` shows which agents are still declared (on 2026-12-03: `local:pr-queue-agent`, `local:stars-review` and `local:console-assist`). `local:harness-review` was declared ahead of PR #772, and its block was dropped once `tools/install-harness-review.sh` was in the tree. While it was declared, every agent reading the lake carried `R4:writer-pending:lake`.
 
 The inventory reads the installer, not the machine. A local job is listed when its installer is in the tree, whether or not its LaunchAgent is loaded on the Mac: `launchctl list | grep com.bamr87` shows which are.
 
