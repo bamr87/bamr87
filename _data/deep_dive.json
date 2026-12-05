@@ -2,15 +2,15 @@
   "schema": "deep-dive/v1",
   "owner": "bamr87",
   "label": "deep-dive",
-  "refreshed_at": "2026-12-04T12:26:33Z",
+  "refreshed_at": "2026-12-05T12:24:50Z",
   "summary": {
-    "as_of": "2026-12-04",
+    "as_of": "2026-12-05",
     "cycle": 1,
     "cycle_start": "2026-10-30",
     "cycle_end": "2026-12-10",
     "cycle_days": 42,
     "total": 41,
-    "day": 36,
+    "day": 37,
     "processed": 25,
     "counts": {
       "pending": 14,
@@ -20,20 +20,20 @@
     },
     "progress": 0.6098,
     "today": {
-      "date": "2026-12-04",
-      "cycle": 1,
-      "day": 36,
-      "cycle_days": 42,
-      "kind": "scheduled",
-      "repo": "sensor-mesh"
-    },
-    "next": {
       "date": "2026-12-05",
       "cycle": 1,
       "day": 37,
       "cycle_days": 42,
       "kind": "scheduled",
       "repo": "fleet-mobile"
+    },
+    "next": {
+      "date": "2026-12-06",
+      "cycle": 1,
+      "day": 38,
+      "cycle_days": 42,
+      "kind": "scheduled",
+      "repo": "schema-lang"
     },
     "last": "zer0-mistakes",
     "last_date": "2026-12-04",
