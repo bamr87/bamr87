@@ -236,6 +236,7 @@ Without a Claude token the loop degrades to gather + publish — the data still 
 | `.github/scripts/dash-gen/fleet_triage.py` | open-state (issues/PRs/CI) snapshot generator |
 | `.github/scripts/dash-gen/test_fleet_triage.py` | guards the tracked-branch rule above — and its converse — and the fix-PR link, end to end on the bashcrawl 2026-11-02 fixture |
 | `.github/scripts/dash-gen/actions_analytics.py` | Actions cost / effectiveness / waste analytics |
+| `.github/scripts/dash-gen/runs_listing.py` | The run-window listing, written once by `actions` and reused by `ai-usage` |
 | `_data/fleet.yml` | central config: caps, cadences, toolchain, token contract |
 | `_reports/daily/<date>.md` | committed daily digests |
 | `_data/fleet_triage.yml` | committed open-state snapshot rendered at `/triage/` |

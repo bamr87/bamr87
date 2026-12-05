@@ -121,6 +121,12 @@ except ImportError:  # pragma: no cover
     sys.stderr.write("actions_analytics requires PyYAML: pip install pyyaml\n")
     sys.exit(2)
 
+# The run-window listing and its hand-off file to `ai-usage` (#1087) live in
+# runs_listing.py; these names are re-exported for every existing caller.
+from runs_listing import (LIST_CAP, MIN_SPLIT_SECONDS, RUNS_LISTING_FIELDS,  # noqa: E402,F401
+                          RUNS_LISTING_SCHEMA, as_utc, iso_z, list_window_runs,
+                          read_runs_listing, runs_listing_payload, write_runs_listing)
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = REPO_ROOT / "_data" / "projects.yml"
 FLEET = REPO_ROOT / "_data" / "fleet.yml"
@@ -131,10 +137,6 @@ CACHE_DEFAULT = LAKE_DIR / "actions_jobs_cache.json"
 # in the same fleet-pulse job so it does not list the same 14 days again
 # (issue #1087: the second listing was ~9 of the pulse job's 45 minutes).
 RUNS_LISTING_DEFAULT = LAKE_DIR / "actions_runs_listing.json"
-RUNS_LISTING_SCHEMA = "actions-runs-listing/v1"
-# Only what ai_usage_collector.collect_ci reads from a run.
-RUNS_LISTING_FIELDS = ("id", "status", "conclusion", "path", "name", "event", "created_at",
-                       "updated_at", "run_attempt", "html_url", "logs_url")
 
 # The snapshot's schema marker. v1 (unmarked) priced runs by wall clock and
 # filed the meter under `by_repo_*`; v2 prices job-minutes and keeps the wall
@@ -186,12 +188,6 @@ BILLING_ENDPOINT = "/users/{login}/settings/billing/usage"
 # time nothing billed; the job list is what proves it, so these runs are never
 # the ones left to the estimator.
 SUSPECT_RUN_MIN = 15.0
-
-# Listing. A `created`-filtered run listing returns at most 1,000 results, and
-# its `total_count` saturates (2,500 for the hub's 14 days, which held 2,994),
-# so a range at or above the cap is split in half until each half is under it.
-LIST_CAP = 1000
-MIN_SPLIT_SECONDS = 600     # a 10-minute range at the cap is reported truncated, not split
 
 # The job fetch's API ceiling: requests per sweep (--max-job-calls), and the
 # share of the token's remaining hourly quota left for the steps after this one
@@ -293,14 +289,6 @@ def classify_type(name: str, path: str) -> str:
     return "other"
 
 
-def as_utc(value: dt.datetime | None) -> dt.datetime | None:
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        return value.replace(tzinfo=dt.timezone.utc)
-    return value.astimezone(dt.timezone.utc)
-
-
 def parse_ts(value) -> dt.datetime | None:
     """An API timestamp (ISO-8601 string or datetime) as an aware UTC datetime."""
     if value is None or value == "":
@@ -311,10 +299,6 @@ def parse_ts(value) -> dt.datetime | None:
         return as_utc(dt.datetime.fromisoformat(str(value).replace("Z", "+00:00")))
     except ValueError:
         return None
-
-
-def iso_z(value: dt.datetime) -> str:
-    return as_utc(value).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def run_wall_min(run: dict) -> float | None:
@@ -445,104 +429,6 @@ def repo_default_branch(api, nwo: str) -> str | None:
         return api.get(f"/repos/{nwo}", kind="repo").get("default_branch") or None
     except Exception:  # noqa: BLE001 - fail open, see docstring
         return None
-
-
-def list_window_runs(api, nwo: str, start: dt.datetime, end: dt.datetime,
-                     max_runs: int = 0) -> dict:
-    """Every run CREATED in [start, end], paged by date range — no silent cap.
-
-    A `created`-filtered listing returns at most LIST_CAP results and its
-    `total_count` saturates, so a range at or above the cap is split in half
-    (newest half first) until each piece is under it. What still cannot be
-    listed — a `max_runs` cap, an API error, a 10-minute range with 1,000 runs
-    in it — is REPORTED: `truncated: true` and `runs_missed` (GitHub's count
-    minus what was listed; a range that errored before its count is known
-    makes `runs_missed` a lower bound, `error` says which).
-    """
-    out = {"runs": [], "in_window": 0, "truncated": False, "runs_missed": 0, "error": None}
-    seen: set[int] = set()
-    stack = [(as_utc(start), as_utc(end))]
-    while stack:
-        a, b = stack.pop()
-        capped = bool(max_runs) and len(out["runs"]) >= max_runs
-        params = {"created": f"{iso_z(a)}..{iso_z(b)}", "per_page": 1 if capped else 100, "page": 1}
-        try:
-            first = api.get(f"/repos/{nwo}/actions/runs", params, kind="list")
-        except Exception as exc:  # noqa: BLE001 - reported, never fatal
-            out["truncated"] = True
-            out["error"] = f"{type(exc).__name__}: {str(exc)[:120]}"
-            continue
-        total = int(first.get("total_count") or 0)
-        if total >= LIST_CAP and (b - a).total_seconds() > MIN_SPLIT_SECONDS:
-            mid = a + (b - a) / 2
-            mid = mid.replace(microsecond=0)
-            stack.append((a, mid))                                  # older half: popped second
-            stack.append((mid + dt.timedelta(seconds=1), b))        # newer half: popped first
-            continue
-        out["in_window"] += total
-        got = [] if capped else list(first.get("workflow_runs") or [])
-        page = 1
-        batch = got
-        while (batch and len(got) < min(total, LIST_CAP) and len(batch) == 100
-               and not (max_runs and len(out["runs"]) + len(got) >= max_runs)):
-            page += 1
-            try:
-                data = api.get(f"/repos/{nwo}/actions/runs",
-                               {**params, "per_page": 100, "page": page}, kind="list")
-            except Exception as exc:  # noqa: BLE001
-                out["error"] = f"{type(exc).__name__}: {str(exc)[:120]}"
-                break
-            batch = data.get("workflow_runs") or []
-            got += batch
-        if max_runs:
-            got = got[: max(0, max_runs - len(out["runs"]))]
-        for run in got:
-            if run.get("id") not in seen:
-                seen.add(run.get("id"))
-                out["runs"].append(run)
-        if total > len(got):
-            out["truncated"] = True
-            out["runs_missed"] += total - len(got)
-    return out
-
-
-def runs_listing_payload(listings: dict[str, dict], window_start: dt.datetime,
-                         window_end: dt.datetime, max_runs: int = 0) -> dict:
-    """The per-repo window listings, trimmed to RUNS_LISTING_FIELDS, as the
-    JSON `dash-gen ai-usage --runs-listing` reuses. `listings` maps owner/repo
-    to a list_window_runs result."""
-    return {
-        "schema": RUNS_LISTING_SCHEMA,
-        "window_start": iso_z(as_utc(window_start)),
-        "window_end": iso_z(as_utc(window_end)),
-        "max_runs": int(max_runs or 0),
-        "repos": {
-            nwo: {"in_window": listing["in_window"], "truncated": bool(listing["truncated"]),
-                  "runs_missed": listing["runs_missed"], "error": listing["error"],
-                  "runs": [{k: run.get(k) for k in RUNS_LISTING_FIELDS} for run in listing["runs"]]}
-            for nwo, listing in listings.items()
-        },
-    }
-
-
-def write_runs_listing(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, separators=(",", ":")))
-    tmp.replace(path)
-
-
-def read_runs_listing(path: Path | None) -> dict | None:
-    """The listing file, or None when it is absent, unreadable or another schema."""
-    if not path:
-        return None
-    try:
-        data = json.loads(Path(path).read_text())
-    except (OSError, ValueError):
-        return None
-    if not isinstance(data, dict) or data.get("schema") != RUNS_LISTING_SCHEMA:
-        return None
-    return data
 
 
 def fetch_jobs(api, nwo: str, run_id: int) -> list[dict]:
