@@ -63,6 +63,7 @@ from pathlib import Path
 
 import yaml
 
+import games as game_rotation
 import work_queue
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -426,8 +427,23 @@ def render_template(text: str, subs: dict[str, str]) -> str:
     return text
 
 
+def game_pick(t: dict, games: dict | None, now: str, game: str = "") -> dict | None:
+    """This run's game for a target that holds games (`_data/games.yml`, games.py): the one the
+    operator named, else the week's turn in the rotation. None for a repository with no games,
+    and for a `--game` that belongs to another repository (a run over several targets)."""
+    entry = game_rotation.entry_for(games, t["name"])
+    if entry is None:
+        return None
+    day = dt.date.fromisoformat(now[:10])
+    try:
+        return game_rotation.pick(entry, day, game or None)
+    except KeyError:
+        return game_rotation.pick(entry, day)
+
+
 def render_brief(t: dict, cfg: dict, triage: dict | None, prompt_dir: Path | str,
-                 focus: str, now: str, conformance: dict | None = None, queue: dict | None = None) -> str:
+                 focus: str, now: str, conformance: dict | None = None, queue: dict | None = None,
+                 chosen: dict | None = None) -> str:
     prompt_dir = Path(prompt_dir)
     stack = ", ".join(t.get("stack") or []) or "unknown"
     subs = {
@@ -486,6 +502,9 @@ def render_brief(t: dict, cfg: dict, triage: dict | None, prompt_dir: Path | str
         focus.strip() if focus and focus.strip() else
         "_No operator focus was given — let the signals above and the goals below choose._",
         "",
+        # Only a repository that holds games carries this section (docs/GAME-EVOLUTION.md): the
+        # brief of every other target is byte-identical to what it was before games existed.
+        *(["## Game focus for this run", "", game_rotation.render_focus(chosen), ""] if chosen else []),
         base.rstrip(),
         "",
         cat.rstrip(),
@@ -500,7 +519,8 @@ def render_brief(t: dict, cfg: dict, triage: dict | None, prompt_dir: Path | str
 def build_plan(registry: list[dict], cfg: dict, triage: dict | None, *, target: str = "all",
                focus: str = "", prompt_dir: Path | str = PROMPT_DIR_DEFAULT, gh=_gh_json,
                now: str | None = None, conformance: dict | None = None,
-               queue: dict | None = None, offline: bool = False) -> tuple[dict, dict[str, str]]:
+               queue: dict | None = None, offline: bool = False,
+               games: dict | None = None, game: str = "") -> tuple[dict, dict[str, str]]:
     """The whole deterministic step: select → dedupe → brief. `gh=None` skips
     the open-PR check entirely: `force` marks the rows `off`, an `offline`
     plan (the loop runner's rehearsals) marks them `unavailable`."""
@@ -517,7 +537,8 @@ def build_plan(registry: list[dict], cfg: dict, triage: dict | None, *, target: 
     include: list[dict] = []
     for t in selected:
         fname = f"evolution-workorder-{t['name']}.md"
-        briefs[fname] = render_brief(t, cfg, triage, prompt_dir, focus, now, conformance, queue)
+        chosen = game_pick(t, games, now, game)
+        briefs[fname] = render_brief(t, cfg, triage, prompt_dir, focus, now, conformance, queue, chosen)
         include.append({
             "name": t["name"],
             "nwo": t["nwo"],
@@ -529,6 +550,9 @@ def build_plan(registry: list[dict], cfg: dict, triage: dict | None, *, target: 
             # the plan was built offline (--offline) — a local --apply then refuses (the adapter's classify)
             "dedupe": t.get("dedupe", "unavailable" if offline and cfg.get("skip_when_open_pr", True) else "off"),
         })
+        if chosen:
+            # which game this pass is about (the run summary and the console's plan view show it)
+            include[-1]["game"] = chosen["game"]
         # Last key: the rendered prompt — the matrix leg's `prompt` (held byte-equal to the
         # workflow's inline copy) and the local engine's (tools/jev/loop.py check_plan_prompts).
         include[-1]["prompt"] = jev.render_prompt(spec, jev.values_from(spec, include[-1]))
@@ -571,6 +595,11 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
                         help="fleet config (default _data/fleet.yml)")
     parser.add_argument("--prompt-dir", default=str(PROMPT_DIR_DEFAULT), metavar="DIR",
                         help="brief template + category emphasis (default .github/evolution/)")
+    parser.add_argument("--games", default=str(game_rotation.GAMES_DEFAULT), metavar="PATH",
+                        help="the games registry: a repository listed there is improved one game per pass, "
+                             "in weekly rotation (default _data/games.yml)")
+    parser.add_argument("--game", default="", metavar="NAME",
+                        help="improve this game instead of the week's turn (for the target that holds it)")
     parser.add_argument("--limit", type=int, default=None, metavar="N",
                         help="override evolution.max_targets")
     parser.add_argument("--offline", action="store_true",
@@ -603,7 +632,8 @@ def run(args: argparse.Namespace) -> int:
     plan, briefs = build_plan(registry, cfg, triage, target=args.target, focus=args.focus,
                               prompt_dir=Path(args.prompt_dir),
                               gh=None if (args.no_dedupe or args.offline) else _gh_json,
-                              conformance=conformance, queue=queue, offline=args.offline)
+                              conformance=conformance, queue=queue, offline=args.offline,
+                              games=game_rotation.load(args.games), game=args.game)
 
     if not args.no_briefs and briefs:
         out = Path(args.out_dir)
@@ -614,6 +644,7 @@ def run(args: argparse.Namespace) -> int:
 
     for t in plan["include"]:
         note = "" if t["dedupe"] in ("clear", "off") else f"  [dedupe {t['dedupe']}]"
+        note += f"  [game {t['game']}]" if t.get("game") else ""
         sys.stderr.write(f"  ▶ {t['name']}  {t['nwo']} @ {t['branch']}  ({t['category']}){note}\n")
     for d in plan["dropped"]:
         sys.stderr.write(f"  – {d['name']}: {d['reason']}\n")
