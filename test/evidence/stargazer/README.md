@@ -18,6 +18,8 @@ The page reads the committed `_data/stars.json`, which is public data, so the re
 | `mobile-stars-drawer.png` | 390×844 | the drawer full-screen at phone width, the match rows wrapping |
 | `grafana-fleet-stars.png` | 1440×2100 | the `fleet-stars` Grafana dashboard rendered from `tools/observability/grafana/dashboards/fleet-stars.json` over the live Prometheus after `tools/dash stars metrics --push`: totals (139 · 66 · 74 · 29 · 5 · 24 AI-reviewed), categories, languages, stars over time for the ten most-starred stars (one day of history so far), *Gaining this week* waiting on 7 days of history, the fastest risers, the closest to the fleet, matches per project and the AI verdicts (14 borrow, 5 adopt, 4 watch, 1 skip) |
 
+The scenario also captured the *Starred* and *Feed* tabs at both widths and the trending, fleet, themes and map tabs at phone width. Those eight images were not kept, so `report.json` names them as `file_not_kept` instead of a path.
+
 ## How the Grafana image was made
 
 The running Grafana mounts the main checkout's dashboards, so the dashboard was checked in a throwaway container instead: `docker run --rm --pull never --network fleet -p 127.0.0.1:3091:3000` with the worktree's `provisioning/` and `dashboards/` mounted read-only, reading the stack's own Prometheus through the pinned `fleet-prometheus` datasource. It was stopped and removed afterwards; nothing in the running stack changed except the pushed `fleet_stars_*` series.
