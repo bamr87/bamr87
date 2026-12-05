@@ -314,6 +314,27 @@
       "fleet_status": "active"
     },
     {
+      "id": "fleet-ryuoctl",
+      "name": "ryuoctl",
+      "description": "Linux control for the ASUS ROG Ryuo IV cooler screen (live telemetry, a desktop app, Prometheus metrics), with ESP32 sensor firmware that publishes readings over MQTT.",
+      "technologies": [
+        "python",
+        "linux",
+        "gtk",
+        "flatpak",
+        "prometheus",
+        "c",
+        "esp32",
+        "platformio",
+        "mqtt",
+        "iot"
+      ],
+      "github": "https://github.com/bamr87/ryuoctl",
+      "startDate": "",
+      "featured": false,
+      "fleet_status": "active"
+    },
+    {
       "id": "fleet-schema",
       "name": "SCHEMA",
       "description": "Pyramid Schema: the SCHEMA.md protocol and linter that let AI agents look up repo structure instead of guessing it.",
@@ -375,6 +396,7 @@
         "duckdb",
         "esp32",
         "fastapi",
+        "flatpak",
         "gdscript",
         "github-actions",
         "github-pages",
@@ -382,6 +404,7 @@
         "go",
         "godot",
         "grafana",
+        "gtk",
         "hcl",
         "helm",
         "html",
@@ -394,6 +417,7 @@
         "kotlin-multiplatform",
         "langgraph",
         "latex",
+        "linux",
         "lsm-tree",
         "manufacturing",
         "markdown",

@@ -94,7 +94,7 @@ members:
   "zer0-id": zer0
   "sec-lab": devtools
   "edgar-pipeline": ai
-  "sensor-mesh": devtools
+  "ryuoctl": devtools
   "fleet-mobile": platform
   "schema-lang": agents
   "ragio-ai": ai
