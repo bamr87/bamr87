@@ -105,7 +105,6 @@ Until a repo's own component is in the shell it opens as the **generated repo ap
 | fleet-observe | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | zer0-id | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | sec-lab | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
-| edgar-pipeline | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | recon-engine | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | sensor-mesh | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | fleet-mobile | preview | generated app for now | a web preview published beside the repo (F3) |
@@ -198,7 +197,6 @@ Every submodule carries a `frontend:` block; `TBD` marks what inspection could n
 | fleet-observe | none | none | none | — | none |
 | zer0-id | none | none | TBD | — | none |
 | sec-lab | none | none | none | — | none |
-| edgar-pipeline | none | none | none | — | none |
 | recon-engine | none | none | none | — | none |
 | sensor-mesh | none | none | none | — | none |
 | fleet-mobile | app | shell | compose-multiplatform | mobile | TBD |
