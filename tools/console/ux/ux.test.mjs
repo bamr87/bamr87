@@ -172,3 +172,44 @@ test('a history line says what changed', () => {
   const r = { at: '2026-12-02T04:16:40.000Z', base: 'b', viewport: 'desktop', routes: ['/jobs'], counts: { total: 3, crit: 0, warn: 1 }, norms: { A: 'pass', B: 'warn' }, new: ['x@/a'], fixed: [] };
   assert.match(line(r), /norms 1 pass · 1 warn · 0 fail · 0 unverified {2}1 new, 0 fixed/);
 });
+
+// ---- the walk (walk.mjs): what it may touch, what it walks, how it judges a page ----
+import { isSafeControl, pageVerdict, policy, routesFor } from './walk.mjs';
+
+test('the walk touches only tabs, disclosures and filters, never one that acts', () => {
+  assert.equal(isSafeControl({ kind: 'tab', label: 'README' }), true);
+  assert.equal(isSafeControl({ kind: 'disclosure', label: 'Details' }), true);
+  assert.equal(isSafeControl({ kind: 'filter', label: 'Filter projects' }), true);
+  assert.equal(isSafeControl({ kind: 'button', label: 'Details' }), false, 'a plain button can act');
+  for (const label of ['Start the stack', 'Apply plan', 'Run loop', 'Delete', 'Merge', 'Stop the stack', 'Dispatch'])
+    assert.equal(isSafeControl({ kind: 'disclosure', label }), false, label);
+  assert.equal(isSafeControl({ kind: 'tab', label: 'Logs', inDialog: true }), false, 'nothing inside a dialog');
+  assert.equal(isSafeControl({ kind: 'disclosure', label: 'PROFILE', inChrome: true }), false, 'not the nav or header');
+});
+
+test('the policy takes tabs, then disclosures, then one filter, up to the cap', () => {
+  const c = [
+    { id: '0', index: 0, kind: 'filter', label: 'Search a' }, { id: '1', index: 1, kind: 'disclosure', label: 'More' },
+    { id: '2', index: 2, kind: 'tab', label: 'Logs' }, { id: '3', index: 3, kind: 'filter', label: 'Search b' },
+    { id: '4', index: 4, kind: 'disclosure', label: 'Apply plan' },
+  ];
+  assert.deepEqual(policy(c, 10).map((x) => x.id), ['2', '1', '0']);
+  assert.deepEqual(policy(c, 1).map((x) => x.id), ['2']);
+});
+
+test('the walk visits each route once, adds every app, and never opens a never-open page', () => {
+  const nav = [{ label: 'Fleet', items: [{ label: 'Apps', to: '/apps' }, { label: 'Terminal', to: '/terminal' }, { label: 'Apps again', to: '/apps' }] }];
+  const r = routesFor(nav, { apps: [{ id: 'kvlite', name: 'kvlite' }, { id: 'zer0-CMS', name: 'zer0-CMS' }], never: ['/terminal'] });
+  assert.deepEqual(r.map((x) => x.to), ['/apps', '/apps/kvlite', '/apps/zer0-CMS']);
+  assert.deepEqual(routesFor(nav, { only: ['/x'] }).map((x) => x.to), ['/x']);
+});
+
+test('a page is critical when it did not load, threw or shows an error; a failed request is a warning', () => {
+  assert.equal(pageVerdict({ controls: [], failed: [], pageErrors: [] }).ok, true);
+  assert.equal(pageVerdict({ error: 'timeout' }).ok, false);
+  assert.equal(pageVerdict({ broken: 'Something went wrong' }).ok, false);
+  assert.equal(pageVerdict({ pageErrors: ['TypeError: x is undefined'] }).ok, false);
+  const v = pageVerdict({ failed: [{ url: '/api/x', status: 503 }], controls: [{ kind: 'tab', label: 'Logs', ok: false, why: 'did not become selected' }] });
+  assert.equal(v.ok, true);
+  assert.equal(v.warn.length, 2);
+});
