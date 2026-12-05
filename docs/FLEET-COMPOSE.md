@@ -78,7 +78,7 @@ services:
       - fleet-net        # additive: the project keeps its own networks
 ```
 
-The submodule's file is never modified and still runs standalone.
+The submodule's file is never modified and still runs standalone. Additive needs a list to add to: a service that names no networks sits on the implicit `default`, so its override lists `default` beside `fleet-net`, or the override would replace it (law-ai's backend lost `postgres` that way in a stress run on 2026-12-03). A service that needs a shared service gets its block even when nothing else about it changes.
 
 ## The registry
 
