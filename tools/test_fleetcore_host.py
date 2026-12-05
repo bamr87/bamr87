@@ -9,6 +9,8 @@ registry rows.
     host, detached from the terminal and stdin so an ssh prompt fails fast;
   * an unreachable host, a non-zero exit or a timeout is an error string per
     host, never an exception, and malformed output lines are skipped;
+  * a Docker Desktop that Resource Saver put to sleep is asked only `docker
+    desktop status`, never `ps` or `info`, which would start its VM again;
   * attribution: an explicit com.bamr87.fleet.project / bamr87.project label is
     authoritative (an unknown project is attributed to nothing); otherwise the
     strongest evidence wins (compose project > exact name > prefix with a
@@ -162,6 +164,42 @@ def test_unreachable_failing_and_slow_hosts_are_errors_not_exceptions():
     with Env(PATH=str(Path(tempfile.mkdtemp()))):  # no docker binary at all
         boxes, err = h.list_containers("local")
     assert boxes == [] and err
+
+
+def desktop_docker(desktop: str, log: Path | None = None) -> str:
+    """A `docker` whose `desktop …` runs `desktop` and whose every other command prints one ps line."""
+    record = f'echo "$*" >> {log}\n' if log else ""
+    return fake_docker(f'{record}if [ "$1" = desktop ]; then {desktop}; fi\n'
+                       f"echo '{ps_line('law-ai-web-1')}'\n")
+
+
+def test_an_asleep_docker_desktop_is_not_woken():
+    # The Mac edge (ADR 0023): Resource Saver shut the VM down, and `docker ps`
+    # or `docker info` would start it again. Only `docker desktop status` runs.
+    log = Path(tempfile.mkdtemp()) / "argv"
+    for state in ("stopped", "paused"):
+        log.write_text("")
+        with Env(PATH=desktop_docker(f"echo '{{\"SessionID\": \"s\", \"Status\": \"{state}\"}}'; exit 0", log)):
+            assert h.desktop_asleep("local") == state
+            assert h.list_containers("local") == ([], None)
+            assert h.engine_info("local") == (None, None)
+        assert log.read_text().splitlines() == ["desktop status --format json"] * 3, log.read_text()
+
+
+def test_a_running_or_absent_docker_desktop_is_polled_as_before():
+    # Running: the engine answers. No desktop plugin (Linux, devenv): `docker
+    # desktop` fails and the engine is asked. A remote host is never Docker Desktop.
+    for desktop in ("echo '{\"Status\": \"running\"}'; exit 0",
+                    "echo \"docker: 'desktop' is not a docker command\" >&2; exit 1",
+                    "echo 'not json'; exit 0"):
+        with Env(PATH=desktop_docker(desktop)):
+            boxes, err = h.list_containers("local")
+        assert err is None and [b.name for b in boxes] == ["law-ai-web-1"], (desktop, boxes, err)
+    log = Path(tempfile.mkdtemp()) / "argv"
+    with Env(PATH=desktop_docker("echo '{\"Status\": \"stopped\"}'; exit 0", log)):
+        assert h.desktop_asleep("ssh://forge") is None
+        assert [b.name for b in h.list_containers("ssh://forge")[0]] == ["law-ai-web-1"]
+    assert "desktop" not in log.read_text(), log.read_text()
 
 
 def test_list_all_merges_hosts_and_keys_errors_by_label():
