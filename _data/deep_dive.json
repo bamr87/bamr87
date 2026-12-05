@@ -2,15 +2,15 @@
   "schema": "deep-dive/v1",
   "owner": "bamr87",
   "label": "deep-dive",
-  "refreshed_at": "2026-12-04T12:26:33Z",
+  "refreshed_at": "2026-12-05T12:24:50Z",
   "summary": {
-    "as_of": "2026-12-04",
+    "as_of": "2026-12-05",
     "cycle": 1,
     "cycle_start": "2026-10-30",
     "cycle_end": "2026-12-10",
     "cycle_days": 42,
     "total": 38,
-    "day": 36,
+    "day": 37,
     "processed": 22,
     "counts": {
       "pending": 16,
@@ -20,14 +20,6 @@
     },
     "progress": 0.5789,
     "today": {
-      "date": "2026-12-04",
-      "cycle": 1,
-      "day": 36,
-      "cycle_days": 42,
-      "kind": "scheduled",
-      "repo": "sensor-mesh"
-    },
-    "next": {
       "date": "2026-12-05",
       "cycle": 1,
       "day": 37,
@@ -35,11 +27,19 @@
       "kind": "scheduled",
       "repo": "fleet-mobile"
     },
+    "next": {
+      "date": "2026-12-06",
+      "cycle": 1,
+      "day": 38,
+      "cycle_days": 42,
+      "kind": "scheduled",
+      "repo": "schema-lang"
+    },
     "last": "sec-lab",
     "last_date": "2026-12-01",
     "avg_score": 58.1,
-    "open_issues": 126,
-    "open_prs": 16
+    "open_issues": 133,
+    "open_prs": 18
   },
   "repos": [
     {
@@ -190,11 +190,21 @@
         "https://github.com/bamr87/zer0-mistakes/issues/594",
         "https://github.com/bamr87/zer0-mistakes/issues/593",
         "https://github.com/bamr87/zer0-mistakes/issues/592",
-        "https://github.com/bamr87/zer0-mistakes/issues/591"
+        "https://github.com/bamr87/zer0-mistakes/issues/591",
+        "https://github.com/bamr87/zer0-mistakes/issues/673",
+        "https://github.com/bamr87/zer0-mistakes/issues/672",
+        "https://github.com/bamr87/zer0-mistakes/issues/671",
+        "https://github.com/bamr87/zer0-mistakes/issues/670",
+        "https://github.com/bamr87/zer0-mistakes/issues/669",
+        "https://github.com/bamr87/zer0-mistakes/issues/668",
+        "https://github.com/bamr87/zer0-mistakes/issues/667"
       ],
-      "prs": [],
-      "open_issues": 3,
-      "open_prs": 0,
+      "prs": [
+        "https://github.com/bamr87/zer0-mistakes/pull/675",
+        "https://github.com/bamr87/zer0-mistakes/pull/674"
+      ],
+      "open_issues": 10,
+      "open_prs": 2,
       "findings": "",
       "score": null,
       "next_focus": ""
