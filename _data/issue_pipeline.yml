@@ -1028,7 +1028,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 890
@@ -1070,7 +1069,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/it-journey
   repo: it-journey
 - number: 648
@@ -1115,7 +1113,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 407
@@ -1158,22 +1155,16 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 846
@@ -1214,7 +1205,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 365
@@ -1257,7 +1247,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/it-journey
   repo: it-journey
 - number: 80
@@ -1298,7 +1287,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 591
@@ -1339,7 +1327,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/it-journey
   repo: it-journey
 - number: 374
@@ -1384,7 +1371,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 385
@@ -1428,7 +1414,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 422
@@ -1472,7 +1457,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 238
@@ -1510,7 +1494,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 22
@@ -1550,7 +1533,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 461
@@ -1590,7 +1572,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 460
@@ -1630,7 +1611,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 456
@@ -1671,7 +1651,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 52
@@ -1711,7 +1690,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/rewind-arcade
   repo: rewind-arcade
 - number: 531
@@ -1751,7 +1729,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 529
@@ -1790,7 +1767,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 512
@@ -1830,7 +1806,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 48
@@ -1873,7 +1848,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 588
@@ -1912,7 +1886,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 761
@@ -1953,7 +1926,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 832
@@ -1994,7 +1966,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 133
@@ -2034,7 +2005,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fredgar-ai
   repo: fredgar-ai
 - number: 837
@@ -2075,7 +2045,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 19
@@ -2116,7 +2085,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/.github
   repo: .github
 - number: 855
@@ -2157,7 +2125,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 956
@@ -2198,7 +2165,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 953
@@ -2236,7 +2202,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 8
@@ -2279,7 +2244,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 29
@@ -2319,7 +2283,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 27
@@ -2360,7 +2323,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 980
@@ -2400,7 +2362,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 978
@@ -2441,7 +2402,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 40
@@ -2483,7 +2443,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 24
@@ -2523,7 +2482,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ragio-ai
   repo: ragio-ai
 - number: 21
@@ -2565,7 +2523,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ragio-ai
   repo: ragio-ai
 - number: 16
@@ -2605,7 +2562,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/kvlite
   repo: kvlite
 - number: 21
@@ -2646,7 +2602,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/netprobe
   repo: netprobe
 - number: 35
@@ -2688,7 +2643,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/.github
   repo: .github
 - number: 16
@@ -2728,7 +2682,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-observe
   repo: fleet-observe
 - number: 15
@@ -2768,7 +2721,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-observe
   repo: fleet-observe
 - number: 658
@@ -2813,7 +2765,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 657
@@ -2847,7 +2798,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 656
@@ -2892,7 +2842,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 655
@@ -2926,7 +2875,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 654
@@ -2970,7 +2918,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 14
@@ -3010,7 +2957,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 1072
@@ -3051,7 +2997,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1086
@@ -3092,7 +3037,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1085
@@ -3133,7 +3077,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 13
@@ -3174,7 +3117,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 679
@@ -3217,10 +3159,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 466
@@ -3259,10 +3199,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 449
@@ -3301,10 +3239,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 28
@@ -3345,10 +3281,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 981
@@ -3391,10 +3325,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 77
@@ -3428,16 +3360,12 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/rewind-arcade
   repo: rewind-arcade
 - number: 15
@@ -3477,19 +3405,14 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 329
@@ -3527,22 +3450,16 @@ backlog:
   gaps:
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 83
@@ -3582,22 +3499,16 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 1003
@@ -3634,25 +3545,18 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 16
@@ -3690,28 +3594,20 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-infra
   repo: fleet-infra
 - number: 853
@@ -3751,28 +3647,20 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 773
@@ -3812,28 +3700,20 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 739
@@ -3871,25 +3751,18 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 931
@@ -3927,22 +3800,16 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 274
@@ -3980,28 +3847,20 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 20
@@ -4044,7 +3903,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-infra
   repo: fleet-infra
 - number: 253
@@ -4085,7 +3943,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 117
@@ -4124,7 +3981,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/gitorio
   repo: gitorio
 - number: 22
@@ -4164,7 +4020,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/rewind-arcade
   repo: rewind-arcade
 - number: 520
@@ -4209,7 +4064,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 29
@@ -4251,7 +4105,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 21
@@ -4291,7 +4144,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 58
@@ -4331,7 +4183,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-CMS
   repo: zer0-CMS
 - number: 455
@@ -4371,7 +4222,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 454
@@ -4410,7 +4260,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 551
@@ -4450,7 +4299,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 535
@@ -4491,7 +4339,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 48
@@ -4530,7 +4377,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/README
   repo: README
 - number: 898
@@ -4571,7 +4417,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/it-journey
   repo: it-journey
 - number: 588
@@ -4614,7 +4459,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 206
@@ -4653,7 +4497,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 799
@@ -4693,7 +4536,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 598
@@ -4732,7 +4574,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 596
@@ -4770,7 +4611,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 590
@@ -4811,7 +4651,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 587
@@ -4850,7 +4689,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 585
@@ -4889,7 +4727,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 620
@@ -4928,7 +4765,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 704
@@ -4966,7 +4802,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 776
@@ -5005,7 +4840,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 787
@@ -5043,7 +4877,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 4
@@ -5077,7 +4910,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/netprobe
   repo: netprobe
 - number: 217
@@ -5118,7 +4950,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 232
@@ -5159,7 +4990,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 938
@@ -5202,7 +5032,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 11
@@ -5245,7 +5074,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 31
@@ -5283,7 +5111,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 30
@@ -5322,7 +5149,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 78
@@ -5362,7 +5188,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 26
@@ -5402,7 +5227,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ragio-ai
   repo: ragio-ai
 - number: 22
@@ -5444,7 +5268,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ragio-ai
   repo: ragio-ai
 - number: 20
@@ -5484,7 +5307,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ragio-ai
   repo: ragio-ai
 - number: 63
@@ -5523,7 +5345,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/djangoerp
   repo: djangoerp
 - number: 21
@@ -5566,7 +5387,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-infra
   repo: fleet-infra
 - number: 998
@@ -5605,7 +5425,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 20
@@ -5646,7 +5465,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/kvlite
   repo: kvlite
 - number: 22
@@ -5686,7 +5504,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/netprobe
   repo: netprobe
 - number: 17
@@ -5726,7 +5543,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-observe
   repo: fleet-observe
 - number: 1054
@@ -5768,7 +5584,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 882
@@ -5809,7 +5624,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 38
@@ -5849,7 +5663,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/.github
   repo: .github
 - number: 37
@@ -5888,7 +5701,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/.github
   repo: .github
 - number: 19
@@ -5931,7 +5743,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 18
@@ -5973,7 +5784,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 1067
@@ -6011,7 +5821,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 17
@@ -6052,7 +5861,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 38
@@ -6092,7 +5900,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 411
@@ -6135,10 +5942,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 124
@@ -6177,10 +5982,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 66
@@ -6218,10 +6021,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-CMS
   repo: zer0-CMS
 - number: 492
@@ -6264,10 +6065,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 533
@@ -6307,10 +6106,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 941
@@ -6351,10 +6148,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 934
@@ -6395,10 +6190,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 979
@@ -6441,10 +6234,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 977
@@ -6478,10 +6269,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1035
@@ -6522,10 +6311,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1047
@@ -6564,10 +6351,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 17
@@ -6608,10 +6393,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 490
@@ -6648,13 +6431,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 671
@@ -6695,10 +6475,8 @@ backlog:
   gaps:
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 789
@@ -6735,13 +6513,10 @@ backlog:
   gaps:
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 982
@@ -6781,10 +6556,8 @@ backlog:
   gaps:
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1052
@@ -6824,13 +6597,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 27
@@ -6871,13 +6641,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 26
@@ -6917,13 +6684,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 23
@@ -6963,13 +6727,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 86
@@ -7003,13 +6764,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 364
@@ -7049,13 +6807,10 @@ backlog:
   gaps:
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 30
@@ -7096,13 +6851,10 @@ backlog:
   gaps:
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 495
@@ -7139,16 +6891,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 15
@@ -7188,16 +6936,12 @@ backlog:
   gaps:
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-infra
   repo: fleet-infra
 - number: 111
@@ -7237,13 +6981,10 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/githubai
   repo: githubai
 - number: 24
@@ -7283,16 +7024,12 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 484
@@ -7330,16 +7067,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 744
@@ -7378,16 +7111,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 742
@@ -7427,16 +7156,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 741
@@ -7476,16 +7201,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 14
@@ -7524,16 +7245,12 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-infra
   repo: fleet-infra
 - number: 15
@@ -7571,22 +7288,16 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/kvlite
   repo: kvlite
 - number: 82
@@ -7626,16 +7337,12 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 46
@@ -7668,22 +7375,16 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 44
@@ -7721,22 +7422,16 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 84
@@ -7775,22 +7470,16 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 1122
@@ -7824,25 +7513,18 @@ backlog:
   gaps:
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 828
@@ -7878,28 +7560,20 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 855
@@ -7935,28 +7609,20 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 91
@@ -7996,22 +7662,16 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 519
@@ -8047,25 +7707,18 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 517
@@ -8102,25 +7755,18 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 842
@@ -8157,25 +7803,18 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 489
@@ -8212,25 +7851,18 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1099
@@ -8269,25 +7901,18 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 37
@@ -8320,28 +7945,20 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 516
@@ -8377,28 +7994,20 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 743
@@ -8436,25 +8045,18 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1087
@@ -8488,31 +8090,22 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 138
@@ -8545,31 +8138,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bashcrawl
   repo: bashcrawl
 - number: 83
@@ -8603,31 +8187,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-CMS
   repo: zer0-CMS
 - number: 16
@@ -8661,31 +8236,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ocrmd
   repo: ocrmd
 - number: 55
@@ -8719,31 +8285,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/rewind-arcade
   repo: rewind-arcade
 - number: 16
@@ -8777,31 +8334,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 4
@@ -8835,31 +8383,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ragio-ai
   repo: ragio-ai
 - number: 92
@@ -8893,31 +8432,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-CMS
   repo: zer0-CMS
 - number: 864
@@ -8952,31 +8482,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 20
@@ -9011,31 +8532,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 536
@@ -9070,31 +8582,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 515
@@ -9129,31 +8632,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 511
@@ -9188,31 +8682,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 63
@@ -9247,28 +8732,20 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-CMS
   repo: zer0-CMS
 - number: 33
@@ -9304,28 +8781,20 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 28
@@ -9361,31 +8830,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 19
@@ -9421,31 +8881,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 738
@@ -9484,28 +8935,20 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 3
@@ -9539,34 +8982,24 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ragio-ai
   repo: ragio-ai
 - number: 37
@@ -9600,34 +9033,24 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/vs-sonic-pi
   repo: vs-sonic-pi
 - number: 1002
@@ -9664,34 +9087,24 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 586
@@ -9727,31 +9140,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 473
@@ -9787,34 +9191,24 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 595
@@ -9853,34 +9247,24 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 468
@@ -9916,34 +9300,24 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 539
@@ -9978,34 +9352,24 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 104
@@ -10039,37 +9403,26 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fredgar-ai
   repo: fredgar-ai
 - number: 35
@@ -10103,37 +9456,26 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 29
@@ -10169,34 +9511,24 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 713
@@ -10235,10 +9567,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1049
@@ -10276,13 +9606,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 711
@@ -10319,10 +9646,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 16
@@ -10359,16 +9684,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 714
@@ -10406,10 +9727,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 708
@@ -10446,10 +9765,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 724
@@ -10487,13 +9804,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 723
@@ -10530,13 +9844,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1050
@@ -10574,13 +9885,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 14
@@ -10618,16 +9926,12 @@ backlog:
   gaps:
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/kvlite
   repo: kvlite
 - number: 974
@@ -10665,19 +9969,14 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/it-journey
   repo: it-journey
 - number: 972
@@ -10714,19 +10013,14 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/it-journey
   repo: it-journey
 - number: 971
@@ -10761,19 +10055,14 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/it-journey
   repo: it-journey
 - number: 973
@@ -10810,22 +10099,16 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/it-journey
   repo: it-journey
 - number: 107
@@ -10864,7 +10147,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 479
@@ -10903,7 +10185,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 101
@@ -10942,7 +10223,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fredgar-ai
   repo: fredgar-ai
 - number: 50
@@ -10981,7 +10261,6 @@ backlog:
   gaps:
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 476
@@ -11021,10 +10300,8 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 15
@@ -11062,10 +10339,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 604
@@ -11102,10 +10377,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 603
@@ -11141,10 +10414,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 602
@@ -11180,10 +10451,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 601
@@ -11219,10 +10488,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 600
@@ -11258,10 +10525,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 599
@@ -11297,10 +10562,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 597
@@ -11336,10 +10599,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 595
@@ -11375,10 +10636,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 594
@@ -11417,10 +10676,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 632
@@ -11459,10 +10716,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 624
@@ -11500,10 +10755,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 623
@@ -11540,10 +10793,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 622
@@ -11580,10 +10831,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 621
@@ -11620,10 +10869,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 619
@@ -11660,10 +10907,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 720
@@ -11699,10 +10944,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 717
@@ -11741,10 +10984,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 716
@@ -11783,10 +11024,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 715
@@ -11827,10 +11066,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 712
@@ -11869,10 +11106,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 710
@@ -11909,10 +11144,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 709
@@ -11949,10 +11182,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 707
@@ -11988,10 +11219,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 706
@@ -12027,10 +11256,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 705
@@ -12068,10 +11295,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 703
@@ -12108,10 +11333,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 699
@@ -12150,10 +11373,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 698
@@ -12192,10 +11413,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 687
@@ -12233,10 +11452,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 242
@@ -12277,10 +11494,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 241
@@ -12318,10 +11533,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 240
@@ -12360,10 +11573,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 239
@@ -12402,10 +11613,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 16
@@ -12442,10 +11651,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/SCHEMA
   repo: SCHEMA
 - number: 61
@@ -12482,10 +11689,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/scripts
   repo: scripts
 - number: 60
@@ -12522,10 +11727,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/scripts
   repo: scripts
 - number: 16
@@ -12562,10 +11765,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/schema-lang
   repo: schema-lang
 - number: 13
@@ -12603,10 +11804,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 12
@@ -12643,10 +11842,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 44
@@ -12684,10 +11881,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/vs-sonic-pi
   repo: vs-sonic-pi
 - number: 43
@@ -12724,10 +11919,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/vs-sonic-pi
   repo: vs-sonic-pi
 - number: 106
@@ -12764,10 +11957,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-CMS
   repo: zer0-CMS
 - number: 105
@@ -12804,10 +11995,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-CMS
   repo: zer0-CMS
 - number: 104
@@ -12844,10 +12033,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-CMS
   repo: zer0-CMS
 - number: 75
@@ -12885,10 +12072,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 74
@@ -12926,10 +12111,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 34
@@ -12967,10 +12150,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/.github
   repo: .github
 - number: 35
@@ -13006,10 +12187,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 34
@@ -13045,10 +12224,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 41
@@ -13086,10 +12263,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 62
@@ -13127,10 +12302,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/djangoerp
   repo: djangoerp
 - number: 61
@@ -13168,10 +12341,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/djangoerp
   repo: djangoerp
 - number: 12
@@ -13208,10 +12379,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 11
@@ -13248,10 +12417,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 10
@@ -13288,10 +12455,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 24
@@ -13328,10 +12493,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-infra
   repo: fleet-infra
 - number: 14
@@ -13369,10 +12532,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-mobile
   repo: fleet-mobile
 - number: 166
@@ -13410,10 +12571,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fredgar-ai
   repo: fredgar-ai
 - number: 14
@@ -13450,10 +12609,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-observe
   repo: fleet-observe
 - number: 13
@@ -13493,10 +12650,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-observe
   repo: fleet-observe
 - number: 12
@@ -13534,10 +12689,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 10
@@ -13576,10 +12729,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 27
@@ -13617,10 +12768,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-infra
   repo: fleet-infra
 - number: 25
@@ -13660,10 +12809,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 21
@@ -13702,10 +12849,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 160
@@ -13743,10 +12888,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bashcrawl
   repo: bashcrawl
 - number: 20
@@ -13783,10 +12926,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 39
@@ -13824,10 +12965,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 1105
@@ -13866,10 +13005,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1098
@@ -13909,10 +13046,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 88
@@ -13949,10 +13084,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 87
@@ -13989,10 +13122,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 11
@@ -14029,10 +13160,8 @@ backlog:
   gaps:
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/recon-engine
   repo: recon-engine
 - number: 488
@@ -14069,13 +13198,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 465
@@ -14112,13 +13238,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 463
@@ -14155,13 +13278,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 462
@@ -14199,13 +13319,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 459
@@ -14242,13 +13359,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 458
@@ -14286,13 +13400,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 450
@@ -14329,13 +13440,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 446
@@ -14374,13 +13482,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 203
@@ -14415,13 +13520,10 @@ backlog:
   gaps:
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 202
@@ -14456,13 +13558,10 @@ backlog:
   gaps:
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 201
@@ -14497,13 +13596,10 @@ backlog:
   gaps:
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 200
@@ -14538,13 +13634,10 @@ backlog:
   gaps:
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 199
@@ -14579,13 +13672,10 @@ backlog:
   gaps:
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 198
@@ -14620,13 +13710,10 @@ backlog:
   gaps:
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 197
@@ -14661,13 +13748,10 @@ backlog:
   gaps:
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 18
@@ -14706,13 +13790,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/godotgo
   repo: godotgo
 - number: 165
@@ -14750,13 +13831,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/gitorio
   repo: gitorio
 - number: 111
@@ -14793,13 +13871,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fredgar-ai
   repo: fredgar-ai
 - number: 110
@@ -14836,13 +13911,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fredgar-ai
   repo: fredgar-ai
 - number: 631
@@ -14878,13 +13950,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 630
@@ -14920,13 +13989,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 629
@@ -14962,13 +14028,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 628
@@ -15004,13 +14067,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 627
@@ -15047,13 +14107,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 626
@@ -15090,13 +14147,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 659
@@ -15137,13 +14191,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 657
@@ -15182,13 +14233,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 725
@@ -15226,13 +14274,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 722
@@ -15270,13 +14315,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 683
@@ -15315,13 +14357,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 678
@@ -15361,13 +14400,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 778
@@ -15404,13 +14440,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 788
@@ -15445,13 +14478,10 @@ backlog:
   gaps:
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 22
@@ -15491,13 +14521,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/.github
   repo: .github
 - number: 21
@@ -15535,13 +14562,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/.github
   repo: .github
 - number: 18
@@ -15580,13 +14604,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/.github
   repo: .github
 - number: 18
@@ -15623,13 +14644,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/SCHEMA
   repo: SCHEMA
 - number: 36
@@ -15666,13 +14684,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ocrmd
   repo: ocrmd
 - number: 35
@@ -15709,13 +14724,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ocrmd
   repo: ocrmd
 - number: 33
@@ -15753,13 +14765,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ocrmd
   repo: ocrmd
 - number: 31
@@ -15796,13 +14805,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ocrmd
   repo: ocrmd
 - number: 30
@@ -15841,13 +14847,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ocrmd
   repo: ocrmd
 - number: 983
@@ -15885,13 +14888,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 19
@@ -15931,13 +14931,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-infra
   repo: fleet-infra
 - number: 21
@@ -15975,13 +14972,10 @@ backlog:
   gaps:
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/kvlite
   repo: kvlite
 - number: 1033
@@ -16019,13 +15013,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 23
@@ -16063,13 +15054,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-observe
   repo: fleet-observe
 - number: 22
@@ -16107,13 +15095,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-observe
   repo: fleet-observe
 - number: 21
@@ -16150,13 +15135,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-observe
   repo: fleet-observe
 - number: 20
@@ -16194,13 +15176,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-observe
   repo: fleet-observe
 - number: 1053
@@ -16244,13 +15223,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1051
@@ -16290,13 +15266,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 17
@@ -16335,13 +15308,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 15
@@ -16379,13 +15349,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 1074
@@ -16423,13 +15390,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1073
@@ -16466,13 +15430,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1071
@@ -16509,13 +15470,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 22
@@ -16554,13 +15512,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 20
@@ -16599,13 +15554,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 19
@@ -16643,13 +15595,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 18
@@ -16687,13 +15636,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 22
@@ -16730,13 +15676,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 18
@@ -16774,13 +15717,10 @@ backlog:
   gaps:
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 1112
@@ -16818,13 +15758,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1111
@@ -16862,13 +15799,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1110
@@ -16906,13 +15840,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1109
@@ -16950,13 +15881,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1108
@@ -16994,13 +15922,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1107
@@ -17038,13 +15963,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1106
@@ -17083,13 +16005,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1104
@@ -17127,13 +16046,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1103
@@ -17172,13 +16088,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1102
@@ -17216,13 +16129,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1100
@@ -17260,13 +16170,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1095
@@ -17304,13 +16211,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 89
@@ -17347,13 +16251,10 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 19
@@ -17391,13 +16292,10 @@ backlog:
   gaps:
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-observe
   repo: fleet-observe
 - number: 505
@@ -17436,16 +16334,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 501
@@ -17483,16 +16377,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 205
@@ -17529,16 +16419,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 204
@@ -17574,16 +16460,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 22
@@ -17620,16 +16502,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/kvlite
   repo: kvlite
 - number: 1084
@@ -17667,16 +16545,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1083
@@ -17714,16 +16588,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1082
@@ -17761,16 +16631,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 1081
@@ -17809,16 +16675,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 978
@@ -17857,16 +16719,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/it-journey
   repo: it-journey
 - number: 977
@@ -17905,16 +16763,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/it-journey
   repo: it-journey
 - number: 281
@@ -17952,16 +16806,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 280
@@ -17999,16 +16849,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 279
@@ -18045,16 +16891,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 278
@@ -18091,16 +16933,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 905
@@ -18139,16 +16977,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 904
@@ -18187,16 +17021,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 903
@@ -18235,16 +17065,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 901
@@ -18283,16 +17109,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 28
@@ -18329,16 +17151,12 @@ backlog:
   gaps:
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 467
@@ -18374,16 +17192,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 518
@@ -18420,16 +17234,12 @@ backlog:
   gaps:
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 32
@@ -18467,16 +17277,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/cv-pro
   repo: cv-pro
 - number: 21
@@ -18515,16 +17321,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 20
@@ -18561,16 +17363,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 1070
@@ -18608,16 +17406,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 16
@@ -18654,16 +17448,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 15
@@ -18699,16 +17489,12 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 27
@@ -18745,19 +17531,14 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 547
@@ -18793,19 +17574,14 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 543
@@ -18840,19 +17616,14 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 526
@@ -18889,19 +17660,14 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 27
@@ -18937,19 +17703,14 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ragio-ai
   repo: ragio-ai
 - number: 18
@@ -18988,19 +17749,14 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/kvlite
   repo: kvlite
 - number: 975
@@ -19038,19 +17794,14 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/it-journey
   repo: it-journey
 - number: 970
@@ -19086,19 +17837,14 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/it-journey
   repo: it-journey
 - number: 902
@@ -19137,19 +17883,14 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 109
@@ -19187,13 +17928,10 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bashcrawl
   repo: bashcrawl
 - number: 690
@@ -19231,13 +17969,10 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 231
@@ -19276,13 +18011,10 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 230
@@ -19322,13 +18054,10 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 229
@@ -19367,13 +18096,10 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 464
@@ -19411,16 +18137,12 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 451
@@ -19457,16 +18179,12 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 448
@@ -19503,16 +18221,12 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 719
@@ -19551,16 +18265,12 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 779
@@ -19597,16 +18307,12 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 777
@@ -19643,16 +18349,12 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 37
@@ -19689,16 +18391,12 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ocrmd
   repo: ocrmd
 - number: 16
@@ -19736,16 +18434,12 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/sec-lab
   repo: sec-lab
 - number: 21
@@ -19782,16 +18476,12 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 1101
@@ -19829,16 +18519,12 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 43
@@ -19876,19 +18562,14 @@ backlog:
   gaps:
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 589
@@ -19923,16 +18604,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 45
@@ -19969,16 +18646,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/djangoerp
   repo: djangoerp
 - number: 692
@@ -20019,16 +18692,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 748
@@ -20067,16 +18736,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 740
@@ -20116,16 +18781,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 228
@@ -20163,16 +18824,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 184
@@ -20211,16 +18868,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/gitorio
   repo: gitorio
 - number: 183
@@ -20258,16 +18911,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/gitorio
   repo: gitorio
 - number: 818
@@ -20306,16 +18955,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 817
@@ -20356,16 +19001,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 1036
@@ -20402,16 +19043,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 18
@@ -20449,16 +19086,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-observe
   repo: fleet-observe
 - number: 47
@@ -20493,22 +19126,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/README
   repo: README
 - number: 46
@@ -20543,22 +19170,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/README
   repo: README
 - number: 47
@@ -20594,22 +19215,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87.github.io
   repo: bamr87.github.io
 - number: 786
@@ -20644,19 +19259,14 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 646
@@ -20694,22 +19304,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 14
@@ -20747,16 +19351,12 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/schema-lang
   repo: schema-lang
 - number: 43
@@ -20791,22 +19391,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/godotgo
   repo: godotgo
 - number: 23
@@ -20842,22 +19436,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/netprobe
   repo: netprobe
 - number: 11
@@ -20896,16 +19484,12 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 27
@@ -20940,22 +19524,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 26
@@ -20990,22 +19568,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 25
@@ -21040,22 +19612,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 24
@@ -21090,22 +19656,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 23
@@ -21140,22 +19700,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 22
@@ -21190,22 +19744,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 21
@@ -21240,22 +19788,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 18
@@ -21290,22 +19832,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 17
@@ -21341,22 +19877,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 16
@@ -21391,22 +19921,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 15
@@ -21441,22 +19965,16 @@ backlog:
   gaps:
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 18
@@ -21494,16 +20012,12 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-infra
   repo: fleet-infra
 - number: 172
@@ -21539,19 +20053,14 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 196
@@ -21586,19 +20095,14 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/law-ai
   repo: law-ai
 - number: 584
@@ -21634,19 +20138,14 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 583
@@ -21682,19 +20181,14 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 13
@@ -21734,19 +20228,14 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 477
@@ -21782,19 +20271,14 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 43
@@ -21830,19 +20314,14 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/djangoerp
   repo: djangoerp
 - number: 17
@@ -21880,19 +20359,14 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-infra
   repo: fleet-infra
 - number: 474
@@ -21927,22 +20401,16 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 472
@@ -21977,22 +20445,16 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 471
@@ -22027,22 +20489,16 @@ backlog:
   gaps:
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 19
@@ -22081,19 +20537,14 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/kvlite
   repo: kvlite
 - number: 134
@@ -22129,19 +20580,14 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/githubai
   repo: githubai
 - number: 7
@@ -22180,19 +20626,14 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-id
   repo: zer0-id
 - number: 545
@@ -22228,22 +20669,16 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 544
@@ -22280,22 +20715,16 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 565
@@ -22331,22 +20760,16 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 997
@@ -22381,22 +20804,16 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 597
@@ -22435,22 +20852,16 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 596
@@ -22489,22 +20900,16 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-mistakes
   repo: zer0-mistakes
 - number: 48
@@ -22539,22 +20944,16 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 47
@@ -22591,22 +20990,16 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 45
@@ -22644,22 +21037,16 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 801
@@ -22694,25 +21081,18 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/lifehacker.dev
   repo: lifehacker.dev
 - number: 88
@@ -22745,25 +21125,18 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/zer0-CMS
   repo: zer0-CMS
 - number: 25
@@ -22799,25 +21172,18 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ragio-ai
   repo: ragio-ai
 - number: 23
@@ -22853,25 +21219,18 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/ragio-ai
   repo: ragio-ai
 - number: 17
@@ -22907,25 +21266,18 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/kvlite
   repo: kvlite
 - number: 36
@@ -22959,25 +21311,18 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 34
@@ -23011,25 +21356,18 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 32
@@ -23065,25 +21403,18 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 31
@@ -23119,25 +21450,18 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 30
@@ -23173,25 +21497,18 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 14
@@ -23228,25 +21545,18 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 23
@@ -23284,19 +21594,14 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-infra
   repo: fleet-infra
 - number: 944
@@ -23331,25 +21636,18 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bamr87
   repo: bamr87 (hub)
 - number: 20
@@ -23385,25 +21683,18 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/netprobe
   repo: netprobe
 - number: 140
@@ -23438,25 +21729,18 @@ backlog:
   gaps:
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/bashcrawl
   repo: bashcrawl
 - number: 33
@@ -23491,28 +21775,20 @@ backlog:
   gaps:
   - id: no-acceptance
     by: agent
-    what: no acceptance criteria
   - id: no-scope
     by: agent
-    what: no files, modules, or paths identified
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/amrchy
   repo: amrchy
 - number: 12
@@ -23549,22 +21825,16 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-observe
   repo: fleet-observe
 - number: 19
@@ -23601,25 +21871,18 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/edgar-pipeline
   repo: edgar-pipeline
 - number: 35
@@ -23653,31 +21916,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/djangoerp
   repo: djangoerp
 - number: 20
@@ -23711,31 +21965,22 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/godotgo
   repo: godotgo
 - number: 1
@@ -23769,37 +22014,40 @@ backlog:
   gaps:
   - id: no-repro
     by: agent
-    what: no reproduction steps or command
   - id: no-expected-actual
     by: agent
-    what: expected vs actual behaviour is not stated
   - id: no-environment
     by: agent
-    what: no environment/version information
   - id: no-logs
     by: agent
-    what: no logs, stack trace, or command output
   - id: no-references
     by: agent
-    what: no references (docs, prior issues, upstream links)
   - id: no-type-label
     by: agent
-    what: no type label
   - id: no-priority-label
     by: agent
-    what: no priority label
   - id: no-size-label
     by: agent
-    what: no size estimate
   - id: no-owner
     by: agent
-    what: no assignee
   - id: no-evidence
     by: agent
-    what: no evidence bundle attached
   nwo: bamr87/fleet-mobile
   repo: fleet-mobile
 backlog_private_omitted: 0
+gap_what:
+  no-acceptance: no acceptance criteria
+  no-environment: no environment/version information
+  no-evidence: no evidence bundle attached
+  no-expected-actual: expected vs actual behaviour is not stated
+  no-logs: no logs, stack trace, or command output
+  no-owner: no assignee
+  no-priority-label: no priority label
+  no-references: no references (docs, prior issues, upstream links)
+  no-repro: no reproduction steps or command
+  no-scope: no files, modules, or paths identified
+  no-size-label: no size estimate
+  no-type-label: no type label
 pipeline_prs:
 - number: 986
   title: 'fix(console): restrict site-build CSP frame-src to https and http loopback'
