@@ -652,6 +652,14 @@
       "presentation": { "group": "3-observe", "order": 13 }
     },
     {
+      "name": "🔎 Index: the dot-directories the scanner skips (dry run)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash index supplement",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "3-observe", "order": 13 }
+    },
+    {
       "name": "📰 Content: report (the atlas)",
       "type": "node-terminal",
       "request": "launch",

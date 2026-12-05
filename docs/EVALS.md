@@ -9,6 +9,7 @@ Constitution § 13 says every agent role keeps an eval set of about 20 real past
 | Role | Kind | What it checks |
 | --- | --- | --- |
 | `console-assist` | model | The console's assistant ([tools/console/README.md](../tools/console/README.md), the `assist` operation): given a question and a recorded page, which tools it calls, what it sends to the page after a refusal, and what its answer says and does not say. `--dry-run` validates the set offline. A model run uses `assistant.model` and must name its cases. See [The console-assist role](#the-console-assist-role). |
+| `index-supplement` | model | The code index's embedder on the dot-directories the hub indexes itself ([OBSERVABILITY.md](OBSERVABILITY.md#the-code-index), constitution § 30.3): a question a local session had about `.github` and the file its search ended in. `--dry-run` checks offline that every file exists under an indexed tree and that the embedder is pinned and names the set. A model run embeds each question with the node's pinned embedder, searches the workspace collection and the supplement as they would be served, and passes a case when its file is in the first `top_k` hits at or above the floor. The set is ranked, so it passes at `min_pass` cases rather than at every case. |
 | `jev-classify` | deterministic | JEV's conflict classifier ([JEV.md](JEV.md)): the tier (0–3) and file kinds for a given conflict shape. The adapter imports `tools/jev/classify.py` directly, with no network and no `claude`. |
 | `jev-tier1-local` | model | JEV's local tier ([JEV.md](JEV.md#the-local-tier), constitution § 30.3): one file's base / ours / theirs, merged so git writes the markers, resolved by the node's pinned local model through `resolve_with_model("tier1_local")` and graded by JEV's `validate()` plus the lines a correct resolution keeps. `--dry-run` builds every case and proves it conflicts inside tier 1's envelope, with no model. A model run is $0 metered and refuses a model whose digests are not the pinned ones. |
 | `jev-merge-judge` | model | The merge-intent judge (`tools/jev/judge.py`, constitution § 30.3): did a conflict resolution keep both sides' changes? Each case is a resolution of a `jev-tier1-local` conflict with the verdict a correct judge returns. The judge computes each side's added and removed lines against the result, settles the certain keep by rule, and asks the node's pinned local model the rest. It stays `shadow` until this set passes on the pinned model. `--dry-run` checks every case offline; a model run is $0 metered. |
@@ -92,6 +93,8 @@ cases:
 `t1-intake` input is `repo`, `title`, `summary` and `gaps[]` (`gap`, `by: agent|human`). Its `expected` is `exit` (`ready` or `blocked`) and `type` (from `_data/fleet.yml` `issue_pipeline.labels.types`).
 
 `jev-tier1-local` input is `path` and the file's three versions, `base`, `ours` (the pull request's branch) and `theirs` (main). Its `expected` is `contains` (lines a resolution keeping both sides' intent must have) and optionally `absent` (lines it must not keep).
+
+`index-supplement` input is `query`, the question in words. Its `expected` is `paths`, the file or files that answer it. The set also carries `top_k` and `min_pass`.
 
 `console-assist` is described in the next section: its input is a question and a recorded page, and its `expected` is a set of deterministic rules.
 

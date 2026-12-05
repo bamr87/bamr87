@@ -12,6 +12,7 @@ coverage: listed
 - One directory per role, named as `tools/evals.py` `ADAPTERS` names it; the directory holds exactly one `cases.yml` (`schema: evals/v1`).
 - Every case has `id`, `source`, `input`, `expected` and `pass`; a set may add `rubric` for an LLM judge and `min_cases` as a floor the runner enforces.
 - `source` is the real task a case came from: an issue, a pull request, a ledger row, a conversation. A role with no history yet may hold a case written for one stated rule of its prompt instead, on three conditions: `source` says so and quotes the rule, the set's header says that its cases were written this way and are to be replaced (the runner reports how many there are), and a real task replaces the case once one exists. `console-assist` is the first such role: it was written when its model had answered two messages, neither on a page that was recorded.
+- A ranked set (retrieval) names `top_k` and `min_pass`: a case passes inside the first `top_k` results and the set passes at `min_pass` cases. Both are fixed before the first run; only the maintainer changes one afterwards, and the set's header says when and why.
 - A model-backed set names its `model`, an id in `_data/fleet.yml` `ai_models.allowed`, or, where the role's own configuration pins one, `model_from` naming that key.
 
 ## Structure
@@ -20,6 +21,7 @@ coverage: listed
 | --- | --- | --- | --- |
 | `README.md` | file | What an eval set is, the case format, and how to run and grow one | required |
 | `console-assist/` | dir | The console's assistant (`assist` op): a question, a recorded page and deterministic rules; validated offline, model-run by hand on a canary subset | required |
+| `index-supplement/` | dir | The code index's embedder on the dot-directories the hub indexes itself (`observability.indexing.supplement`, § 30.3): questions local sessions had about `.github` and the file that answers each; validated offline, model-run on the node at $0 metered against the built index | required |
 | `jev-classify/` | dir | JEV's deterministic conflict classifier (`tools/jev/classify.py`), run fully offline | required |
 | `jev-merge-judge/` | dir | The merge-intent judge (`tools/jev/judge.py`, § 30.3): resolutions of the jev-tier1-local conflicts, each with the verdict a correct judge returns (`keeps_both` / `drops_a_side`); model-run on the node at $0 metered | required |
 | `jev-tier1-local/` | dir | JEV's local tier (`jev.tiers.tier1_local`, § 30.3): real three-way conflicts resolved by the pinned local model through `resolve_with_model`; each case proven to conflict offline, model-run on the node at $0 metered | required |
