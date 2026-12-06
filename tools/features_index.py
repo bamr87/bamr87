@@ -15,7 +15,7 @@ Description: The FLEET FEATURES INDEX — validate one repo's feature index
              claims: a `tests:` entry that names a file that does not exist is
              a dangling link and counts for nothing.
 
-             Kit: templates/verify/ · spec: specs/QUALITY.md "Verification"
+             Kit: templates/verify/ · spec: docs/specs/QUALITY.md "Verification"
              (UPS-QA-50..53) · doc: docs/VERIFICATION.md
 Author: bamr87
 Created: 2026-09-04
@@ -43,7 +43,9 @@ HUB = Path(__file__).resolve().parent.parent
 OUT = HUB / "_data" / "features_index.yml"
 SCHEMA = "features-index/v1"
 
-INDEX_CANDIDATES = ("features/features.yml", "_data/features.yml", "features.yml")
+# The fleet layout first; docs/features/ and test/verify/ are the hub's own (its root holds no module folders).
+INDEX_CANDIDATES = ("features/features.yml", "docs/features/features.yml", "_data/features.yml", "features.yml")
+VERIFY_DIRS = ("verify", "test/verify")
 PROSE_CANDIDATES = ("FEATURES.md", "docs/FEATURES.md", "features.md")
 SURFACES = ("ui", "api", "cli", "docs", "content", "infra")
 VERIFIED_BY = ("agent", "human", "ci")
@@ -143,6 +145,11 @@ def find_index(repo: Path) -> tuple[Path | None, str]:
     return None, "none"
 
 
+def verify_dir(repo: Path) -> Path:
+    """Where the repo keeps its verify kit: the first of VERIFY_DIRS holding a verify.yml."""
+    return next((repo / d for d in VERIFY_DIRS if (repo / d / "verify.yml").is_file()), repo / VERIFY_DIRS[0])
+
+
 def load_scenarios(repo: Path, cfg: dict) -> list[dict]:
     d = repo / str(cfg.get("scenarios") or "verify/scenarios")
     out = []
@@ -166,7 +173,7 @@ def load_scenarios(repo: Path, cfg: dict) -> list[dict]:
 
 
 def load_verify_cfg(repo: Path) -> dict:
-    p = repo / "verify" / "verify.yml"
+    p = verify_dir(repo) / "verify.yml"
     if not p.is_file():
         return {}
     try:
@@ -178,16 +185,17 @@ def load_verify_cfg(repo: Path) -> dict:
 def kit_presence(repo: Path, cfg: dict, scenarios: list[dict]) -> dict:
     wf = repo / ".github" / "workflows" / "verify.yml"
     wf_text = wf.read_text(encoding="utf-8") if wf.is_file() else ""
+    kit = verify_dir(repo)
     return {
-        "config": (repo / "verify" / "verify.yml").is_file(),
-        "runner": (repo / "verify" / "runner.mjs").is_file(),
+        "config": (kit / "verify.yml").is_file(),
+        "runner": (kit / "runner.mjs").is_file(),
         "scenarios": len(scenarios),
         "workflow": wf.is_file(),
         "workflow_fleet_caller": "fleet-verify.yml" in wf_text,
         "workflow_gate": bool(re.search(r"gate:\s*true", wf_text)),
         "skill": (repo / ".claude" / "skills" / "verify-feature" / "SKILL.md").is_file(),
         "agent": (repo / ".claude" / "agents" / "verifier.md").is_file(),
-        "mcp": (repo / "verify" / "mcp.json").is_file(),
+        "mcp": (kit / "mcp.json").is_file(),
         # Precedents that satisfy the spirit of the standard without the kit:
         # zer0-mistakes' evidence-kit + visual-evidence skill.
         "legacy_evidence_kit": (repo / "test" / "visual" / "evidence-kit.mjs").is_file(),

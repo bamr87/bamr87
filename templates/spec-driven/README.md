@@ -1,6 +1,6 @@
 # `spec-driven/`: the AO-SDLC kit, consumed by reference
 
-The spec-driven workflow (`/specify` → `/clarify` → `/plan` → `/tasks` → `/implement` → `/evolve`) that bamr87/law-ai and bamr87/gitorio run, as one versioned kit that a repo **references** rather than copies. A repo opts in with `modules: { spec_driven: true }` in `.github/sdlc.yml` (see `templates/sdlc/`). From then on [`specs/WORK.md`](../../specs/WORK.md) UPS-WORK-07 binds it, the machine-readable rule is in [`specs/WORK.contract.yml`](../../specs/WORK.contract.yml), and the operator doc is [`docs/SPEC-DRIVEN.md`](../../docs/SPEC-DRIVEN.md).
+The spec-driven workflow (`/specify` → `/clarify` → `/plan` → `/tasks` → `/implement` → `/evolve`) that bamr87/law-ai and bamr87/gitorio run, as one versioned kit that a repo **references** rather than copies. A repo opts in with `modules: { spec_driven: true }` in `.github/sdlc.yml` (see `templates/sdlc/`). From then on [`docs/specs/WORK.md`](../../docs/specs/WORK.md) UPS-WORK-07 binds it, the machine-readable rule is in [`docs/specs/WORK.contract.yml`](../../docs/specs/WORK.contract.yml), and the operator doc is [`docs/SPEC-DRIVEN.md`](../../docs/SPEC-DRIVEN.md).
 
 ## What the kit is
 

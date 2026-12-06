@@ -30,7 +30,7 @@
 #
 # THE ONE EXCEPTION (UPS-QA-40/41, UPS-REPO-07, hub only): when the target is
 #   the hub itself (its origin is bamr87/bamr87), every covered
-#   `sanctioned_lockfiles` entry of its specs/QUALITY.contract.yml (the
+#   `sanctioned_lockfiles` entry of its docs/specs/QUALITY.contract.yml (the
 #   runtime of a hub reusable workflow: dir, lockfile, manifest, workflow) is
 #   left alone: its lockfile is not removed, its manifest's exact
 #   pins stay, its workflow keeps `npm ci` and its lockfile cache, and the
@@ -58,7 +58,7 @@ git rev-parse --is-inside-work-tree >/dev/null 2>&1 \
 LOCKS=(package-lock.json npm-shrinkwrap.json pnpm-lock.yaml yarn.lock
        Gemfile.lock poetry.lock Pipfile.lock uv.lock composer.lock)
 
-# --- 0. the hub-only sanctioned runtimes (specs/QUALITY.contract.yml) ------
+# --- 0. the hub-only sanctioned runtimes (docs/specs/QUALITY.contract.yml) ------
 # One path per line: "<kind>\t<path>" with kind dir|lockfile|manifest|workflow,
 # from the shared parser (tools/sanctioned_lockfiles.py, also used by
 # conformance.py and check-drift (j)). It prints nothing unless this checkout is
@@ -74,7 +74,7 @@ spec=()
 for l in "${LOCKS[@]}"; do spec+=("$l" "*/$l"); done
 while IFS= read -r -d '' f; do
   if sanctioned lockfile | grep -xF -- "$f" >/dev/null; then
-    echo "kept sanctioned lockfile: $f (specs/QUALITY.contract.yml)"
+    echo "kept sanctioned lockfile: $f (docs/specs/QUALITY.contract.yml)"
     continue
   fi
   git rm -q -f -- "$f"
@@ -108,7 +108,7 @@ for line in os.environ.get("SANCTIONED", "").splitlines():
         SANCTIONED.setdefault(kind, set()).add(path)
 for kind in ("manifest", "workflow"):
     for path in sorted(SANCTIONED.get(kind, ())):
-        print(f"kept sanctioned {kind}: {path} (specs/QUALITY.contract.yml)")
+        print(f"kept sanctioned {kind}: {path} (docs/specs/QUALITY.contract.yml)")
 tracked = [t for t in tracked if t not in SANCTIONED.get("manifest", set()) | SANCTIONED.get("workflow", set())]
 
 def read(p):

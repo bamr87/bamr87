@@ -10,7 +10,7 @@
 #   3. (build-dash.yml then adds the machine API: dash-gen machine-api)
 #
 #   CONSOLE_BASE   path the site is served under   (default /bamr87/; `/` for
-#                  verify/ and local previews served at the root)
+#                  test/verify/ and local previews served at the root)
 #   SITE_URL       absolute URL of the site root    (default https://bamr87.github.io/bamr87)
 #   CONSOLE_SITE   one of the other sites _data/profile.yml declares under
 #                  `sites:`. It sets that site's title, mark and front door,
@@ -62,8 +62,8 @@ echo "build-pages: the page${SITE:+ for $SITE} (base $BASE) → $OUT"
   VITE_FRONT_DOOR="$SITE_FRONT_DOOR" VITE_SITE_MARK="$SITE_MARK" CONSOLE_FRAME_SRC="$FRAME_SRC" \
   npx vite build --logLevel warn)
 
-# The archify diagrams the Health page embeds (diagrams/*.html, tools/render-diagrams.sh).
-mkdir -p "$OUT/diagrams" && cp "$HERE/../../diagrams/"*.html "$OUT/diagrams/"
+# The archify diagrams the Health page embeds (docs/diagrams/*.html, tools/render-diagrams.sh).
+mkdir -p "$OUT/diagrams" && cp "$HERE/../../docs/diagrams/"*.html "$OUT/diagrams/"
 
 echo "build-pages: the snapshot"
 "$PY" "$HERE/snapshot.py" --out "$OUT" --base "$BASE" --site-url "$SITE_URL" ${SITE:+--site "$SITE"}

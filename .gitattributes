@@ -54,9 +54,9 @@ docs/README.md             merge=jev-regen jev-main-only
 docs/DASH.md               merge=jev-regen
 
 # --- compiled from fragments at merge (tools/jev/number.py) ------------------
-# Never edited by a pull request: a PR writes features/features.d/<slug>.yml and
-# changelog.d/<slug>.md, and the compiler on main writes these.
-features/features.yml      merge=jev-regen
+# Never edited by a pull request: a PR writes docs/features/features.d/<slug>.yml and
+# docs/changelog.d/<slug>.md, and the compiler on main writes these.
+docs/features/features.yml      merge=jev-regen
 /CHANGELOG.md              merge=jev-regen
 
 # --- append-only, order-free: both sides are the answer ----------------------

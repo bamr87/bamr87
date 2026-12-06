@@ -929,7 +929,7 @@ def test_the_apps_route_serves_the_launcher():
     assert r.status_code == 200, r.text
     doc = r.json()
     assert doc["schema"] == "fleet-launcher/v1" and doc["summary"]["apps"] == len(doc["apps"]) > 0
-    assert [v["id"] for v in doc["viewports"]] == list(core.load_yaml(core.REPO_ROOT / "verify" / "verify.yml")["viewports"])
+    assert [v["id"] for v in doc["viewports"]] == list(core.load_yaml(core.REPO_ROOT / "test" / "verify" / "verify.yml")["viewports"])
     # Addresses only: nothing in the document says what a port answered.
     assert not ({"ok", "status_code", "reachable", "frameable"} & {k for a in doc["apps"] for t in a["targets"] for k in t})
 

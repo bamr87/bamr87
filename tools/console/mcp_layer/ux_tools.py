@@ -28,7 +28,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 UX_DIR = Path(__file__).resolve().parents[1] / "ux"
 WEB_SRC = Path(__file__).resolve().parents[1] / "web" / "src"
-CONTRACT = Path(__file__).resolve().parents[3] / "specs" / "FRONTEND.contract.yml"
+CONTRACT = Path(__file__).resolve().parents[3] / "docs" / "specs" / "FRONTEND.contract.yml"
 DEFAULT_BASE = "http://127.0.0.1:5173"
 AUDIT_TIMEOUT_S = 480   # the whole nav (about 50 pages) takes 2–3 minutes; one route a few seconds
 HMR_TIMEOUT_S = 60
@@ -62,7 +62,7 @@ def ux_home(env: dict[str, str] | None = None) -> Path:
 
 
 def contract_json(env: dict[str, str] | None = None) -> str:
-    """The UX contract (specs/FRONTEND.contract.yml) written as JSON for the audit, which has no YAML reader."""
+    """The UX contract (docs/specs/FRONTEND.contract.yml) written as JSON for the audit, which has no YAML reader."""
     import yaml  # the hub's baseline dependency; imported here so the module loads without it in tests that stub it
 
     out = ux_home(env) / "contract.json"
@@ -249,7 +249,7 @@ def register(mcp: Any, call: Any, kit: SimpleNamespace) -> None:
     @mcp.tool(annotations=kit.READ)
     def ux_history(base: str = "", limit: int = 10) -> Any:
         """The UX audit's run history, oldest to newest: each run's counts, its verdict on every norm and user story
-        of specs/FRONTEND.contract.yml, and which findings are new or fixed since the run before it with the same
+        of docs/specs/FRONTEND.contract.yml, and which findings are new or fixed since the run before it with the same
         base, viewport and routes. Use it to show whether a session made the console better and to spot a norm
         that regressed. `base` keeps the runs against one page. Read-only: it reads the history file ux_audit writes."""
         return call(lambda: history(base=base, limit=limit))

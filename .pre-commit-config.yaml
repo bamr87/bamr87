@@ -4,9 +4,9 @@
 
 # Vendored third-party code and generated artifacts keep their upstream bytes:
 # .claude/skills/archify/ is tt-a1i/archify verbatim (refresh it from upstream,
-# never reformat it), and diagrams/*.html is emitted by that renderer's
+# never reformat it), and docs/diagrams/*.html is emitted by that renderer's
 # `deliver` (edit the .json source and re-run tools/render-diagrams.sh).
-exclude: ^(\.claude/skills/archify/|diagrams/.*\.html$)
+exclude: ^(\.claude/skills/archify/|docs/diagrams/.*\.html$)
 
 repos:
   # General file checks

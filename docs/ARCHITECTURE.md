@@ -10,7 +10,7 @@ The hub is a control plane: it holds about forty project submodules it never bui
 | **Gate** | [`tools/architecture.py`](../tools/architecture.py) `check` · `report [--json]` · `ledger [--write] [--accept-new]` |
 | **Runs** | on every pull request through [`tools/test_architecture.py`](../tools/test_architecture.py) (`python-tests.yml` runs every `tools/test_*.py`) |
 | **Checks for a change** | [`tools/focus.py`](../tools/focus.py) over [`_data/checks.yml`](../_data/checks.yml) (`checks/v1`) |
-| **Diagram** | [`diagrams/hub-architecture.architecture`](../diagrams/hub-architecture.architecture.json), rendered to `diagrams/hub-architecture.architecture.html` |
+| **Diagram** | [`docs/diagrams/hub-architecture.architecture`](diagrams/hub-architecture.architecture.json), rendered to `docs/diagrams/hub-architecture.architecture.html` |
 
 ## The shape
 
@@ -24,7 +24,7 @@ Data moves in one direction. The registries in `_data/` are written by hand, the
 | Engines | `tools/jev/`, `tools/weekly/` | The local loop runner, conflict triage, numbering, the weekly routine |
 | Surfaces | `tools/console/`, `tools/tui/`, `tools/dash`, the MCP layer | Four front doors onto the same operations |
 | Gates | `tools/check-drift.sh`, `tools/conformance.py`, `tools/schema_lint.py`, `tools/architecture.py` | Fail a change that breaks a registry, a projection, a schema or the structure |
-| Standards and kits | `specs/`, `templates/` | What every fleet repo is built to, fanned out as pull requests |
+| Standards and kits | `docs/specs/`, `templates/` | What every fleet repo is built to, fanned out as pull requests |
 
 The hub's code is install-free on purpose. Every script runs from a checkout on a bare interpreter, in CI, in a fleet repo that has the hub at `.fleet-hub`, and as a vendored single file. Nothing therefore enforces a package boundary for it, and the contract below is that boundary written down.
 

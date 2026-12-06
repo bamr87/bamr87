@@ -123,7 +123,7 @@ The console's **Apps** page (`/apps`) is the launcher rendered: every frontend i
 | Switch between the deployed site and your machine | the **Live / Local** switch |
 | Start or stop a local stack | **Start the stack**, then **Logs** and **Stop the stack**, from a native console (`tools/dash console`); the core console's container has no Docker access and shows `tools/dash dev up <project>` instead |
 | Start a devenv-hosted site (bamr87.github.io, lifehacker.dev, cv-pro, rewind-arcade) | with the core up (`tools/dash up`), copy the `docker compose exec … devenv …` command its Local target shows into a terminal at the hub root, or press F5 on its `8-workspace` entry; the console has no Start button for these, because `tools/dash dev up` does not apply |
-| See it at a phone or tablet size | the device presets, which are `verify/verify.yml` `viewports:` |
+| See it at a phone or tablet size | the device presets, which are `test/verify/verify.yml` `viewports:` |
 | Move inside the app | the path box (a path, never another address) |
 | Check that each address answers and can be framed | `tools/dash apps check [app …] [--target live|local|all] [--strict]` |
 | Open a repo that has no frontend | it is in the same list (filter **No interface**) and opens at `/apps/<id>` as the generated repo app |

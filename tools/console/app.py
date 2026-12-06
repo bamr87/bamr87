@@ -1628,9 +1628,9 @@ _DIAGRAM_RX = re.compile(r"^[a-z0-9-]+\.[a-z]+\.html$")
 
 @app.get("/diagrams/{name}", include_in_schema=False)
 def diagram(name: str) -> Response:
-    """diagrams/<name>.<type>.html — the Harness health page embeds them, as
+    """docs/diagrams/<name>.<type>.html — the Harness health page embeds them, as
     the public build does from its own copy (build-pages.sh)."""
-    path = core.REPO_ROOT / "diagrams" / name
+    path = core.REPO_ROOT / "docs" / "diagrams" / name
     if not _DIAGRAM_RX.match(name) or not path.is_file():
         raise HTTPException(status_code=404, detail="no such diagram")
     return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-cache"})

@@ -1,5 +1,5 @@
 // The UX harness's tests: `node --test tools/console/ux/ux.test.mjs` (Node's own runner, no dependency). The rules on
-// plain objects, the contract held to the rules and to specs/FRONTEND.md, the walker's pure helpers, the
+// plain objects, the contract held to the rules and to docs/specs/FRONTEND.md, the walker's pure helpers, the
 // history, and the labelled evals at a perfect score. ../test_ux_harness.py runs this file in python-tests.
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
@@ -153,7 +153,7 @@ test('the contract names only checks the audit has, stories name only its norms,
     assert.equal(n.rollout, 'warn', `${n.id} gates: a contract change the § 33.7 rollout has not made`);
   }
   for (const s of c.stories) for (const id of s.norms) assert.ok(normIds.includes(id), `${s.id} names ${id}, not a norm`);
-  const spec = readFileSync(join(REPO, 'specs', 'FRONTEND.md'), 'utf8');
+  const spec = readFileSync(join(REPO, 'docs', 'specs', 'FRONTEND.md'), 'utf8');
   for (const n of c.norms.filter((x) => x.status === 'adopted')) assert.match(spec, new RegExp(`\\| ${n.id} \\|`), `${n.id} is not a row of FRONTEND.md`);
   for (const n of c.norms.filter((x) => x.status === 'proposed')) assert.match(n.id, /^UX-/, `${n.id}: a proposed norm takes a UX-* id until it is a spec row`);
   const every = new Set(c.norms.flatMap((n) => n.checks));

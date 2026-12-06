@@ -25,7 +25,7 @@ One event in the fleet activity store (HUB-072, FR66, FR69, NFR13). Every event 
 | `project`, `repo`, `container`, `service` | per source | Where it happened; a container event must name its container and its `com.bamr87.fleet.project` label |
 | `actor` | per source | The agent, loop or bot; a wrapped fleet_event's `bot_id` |
 | `run_id`, `trace_id`, `span_id` | `run_id` or `trace_id` | Correlation: the run (session, job, container instance, HUB-024 run) and the W3C trace and span that Phoenix and Elasticsearch carry |
-| `pipeline_node` | no | Node id in `diagrams/pipeline-map/pipeline.json` |
+| `pipeline_node` | no | Node id in `docs/diagrams/pipeline-map/pipeline.json` |
 | `payload` | yes | Small, redacted, source-specific JSON; no string or key may still hold a token |
 
 A HUB-024 `fleet_event` row rides whole as `source: fleet_event`: `event_id`, `ts`, `repo` and `run_id` move to the envelope, `bot_id` becomes `actor`, `event_type` becomes the kind, and the rest of the row is the payload. The test wraps live rows from `tools/fleet_activity.py` to prove it.

@@ -29,7 +29,7 @@ Pipfile.lock
 uv.lock
 composer.lock
 .terraform.lock.hcl
-# BEGIN sanctioned_lockfiles: generated from specs/QUALITY.contract.yml
+# BEGIN sanctioned_lockfiles: generated from docs/specs/QUALITY.contract.yml
 # (UPS-QA-40 hub-only exception). One `!<lockfile>` per entry, after the
 # patterns above; tools/check-drift.sh (j) fails when this block drifts.
 !.github/site-quality/package-lock.json
@@ -114,10 +114,10 @@ scout-workorders/
 # issue-handoffs artifact; each is also recorded on its issue).
 .issue-handoffs/
 # The agent verification loop's exchange files (fleet-verify.yml /
-# verify/runner.mjs). Evidence BUNDLES under test/evidence/<slug>/ are
+# test/verify/runner.mjs). Evidence BUNDLES under test/evidence/<slug>/ are
 # committed deliberately (docs/VERIFICATION.md).
-verify/BRIEF.md
-verify/AGENT-REPORT.md
+test/verify/BRIEF.md
+test/verify/AGENT-REPORT.md
 test/evidence/agent/
 test/evidence/report.json
 verify-app.log

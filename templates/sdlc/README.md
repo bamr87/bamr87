@@ -1,6 +1,6 @@
 # SDLC kit
 
-The core per-repo files that make every fleet repo follow one delivery loop: declare the SDLC profile, keep one backlog of record, record decisions, and let release-please write the changelog. It seeds UPS-WORK-01/04/05/12, UPS-AGENT-07/08/09, UPS-REPO-21 and UPS-QA-32/33. The rules are in [`specs/WORK.md`](../../specs/WORK.md); the machine contract a conformance check reads is [`specs/WORK.contract.yml`](../../specs/WORK.contract.yml).
+The core per-repo files that make every fleet repo follow one delivery loop: declare the SDLC profile, keep one backlog of record, record decisions, and let release-please write the changelog. It seeds UPS-WORK-01/04/05/12, UPS-AGENT-07/08/09, UPS-REPO-21 and UPS-QA-32/33. The rules are in [`docs/specs/WORK.md`](../../docs/specs/WORK.md); the machine contract a conformance check reads is [`docs/specs/WORK.contract.yml`](../../docs/specs/WORK.contract.yml).
 
 The community-health files (PR template with the Definition of Done, issue forms, labels, CONTRIBUTING, SECURITY) are the separate [`community/`](../community/README.md) kit, inherited through the owner `.github` repos. The spec-driven module's tools are the separate `spec-driven/` kit.
 
@@ -66,4 +66,4 @@ In file mode (`backlog.mode: file`), the declared `BACKLOG.md` or `_data/backlog
 
 ## Changing the kit
 
-Snapshot any file you change into `archive/` first, bump `VERSION`, and run `python3 templates/sdlc/test_sdlc_kit.py`. A change to `sdlc.schema.json` is a contract change: update `specs/WORK.contract.yml` in the same PR.
+Snapshot any file you change into `archive/` first, bump `VERSION`, and run `python3 templates/sdlc/test_sdlc_kit.py`. A change to `sdlc.schema.json` is a contract change: update `docs/specs/WORK.contract.yml` in the same PR.

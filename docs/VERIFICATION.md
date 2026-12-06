@@ -4,7 +4,7 @@
 
 > Tests prove the code. **Verification proves the product** — by running it and using it the way a person does, with a real browser, and leaving behind evidence someone else can open. This document is the fleet standard for that: the feature index every agent reads for context, the user scenarios both a runner and an AI agent execute, the evidence bundles linked back to the feature, the CI gate, and the fleet-wide coverage index at `/features/`.
 
-Spec rows: [`specs/QUALITY.md`](../specs/QUALITY.md) "Verification" (UPS-QA-50..53). Kit: [`templates/verify/`](../templates/verify/). Gate: [`fleet-verify.yml`](../.github/workflows/fleet-verify.yml). Aggregator: [`tools/features_index.py`](../tools/features_index.py) (`dash features`). Surface: [`/features/`](https://bamr87.github.io/bamr87/features/).
+Spec rows: [`docs/specs/QUALITY.md`](specs/QUALITY.md) "Verification" (UPS-QA-50..53). Kit: [`templates/verify/`](../templates/verify/). Gate: [`fleet-verify.yml`](../.github/workflows/fleet-verify.yml). Aggregator: [`tools/features_index.py`](../tools/features_index.py) (`dash features`). Surface: [`/features/`](https://bamr87.github.io/bamr87/features/).
 
 ## Why this exists
 
@@ -32,6 +32,8 @@ verify/mcp.json              the Playwright MCP the AGENT drives the live app wi
 .claude/skills/verify-feature the repo-local playbook a Claude session follows; .claude/agents/verifier.md its persona
 test/evidence/<slug>/        the proof: ≥2 viewports of screenshots, report.json, a README saying what each image shows
 ```
+
+The hub's own copies are in `docs/features/` and `test/verify/`, so its root holds no module folders; every tool that reads the layout above reads both. A caller of `fleet-verify.yml` with its kit elsewhere names it in `config:` and `dir:`.
 
 The index is deliberately **the same file for humans, CI, and agents**. An agent asked to change the export feature reads `features/features.yml`, finds `APP-004 · surface: ui · link: /export · docs: docs/export.md · scenarios: [verify/scenarios/export-pdf.yml] · evidence: [test/evidence/export-pdf]`, and knows in one read where the feature lives, how it is explained, how a user exercises it, and what it looked like when it last worked.
 
@@ -104,7 +106,7 @@ tools/dash features check [path]       # validate one repo (default: the hub)
 tools/dash features coverage [path]    # per-feature tests / scenarios / evidence / verified
 tools/dash features fleet --write      # every checked-out submodule + the hub → _data/features_index.yml
 tools/dash features fleet --check      # stale? (drift-style)
-tools/dash verify [--only id]          # the hub's own scenarios (verify/runner.mjs)
+tools/dash verify [--only id]          # the hub's own scenarios (test/verify/runner.mjs)
 tools/dash verify deploy --gaps        # fan the kit out to repos the index grades as missing it (dry-run)
 ```
 

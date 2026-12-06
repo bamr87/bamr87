@@ -6,7 +6,7 @@
 # build-dash.yml's PR build, whose paths cover every path here; it asserts
 # the public build's invariants, so this workflow no longer repeats it.
 # It also runs the UX harness's own tests and evals (tools/console/ux), which
-# judge the page against specs/FRONTEND.contract.yml.
+# judge the page against docs/specs/FRONTEND.contract.yml.
 #
 # The page installs at LATEST (fleet dependency policy: `*` ranges, no
 # lockfile), so a new major of Mantine, React Router or Vite can break it with
@@ -25,7 +25,7 @@ on:
       - 'tools/console/site_docs.py'
       - 'tools/console/build-pages.sh'
       - 'tools/console/ux/**'
-      - 'specs/FRONTEND.contract.yml'
+      - 'docs/specs/FRONTEND.contract.yml'
       - '.github/workflows/console-web.yml'
   workflow_dispatch:
 
@@ -75,7 +75,7 @@ jobs:
         run: npm test
 
       # The UX harness (tools/console/ux): its rules, the contract held to them and to
-      # specs/FRONTEND.md, and its labelled evals at precision and recall 1.0 — so a rule
+      # docs/specs/FRONTEND.md, and its labelled evals at precision and recall 1.0 — so a rule
       # change that starts missing a real defect, or flagging a fixed one, fails here.
       # Node's own runner, no install; PyYAML reads the contract as the dash does.
       - name: UX harness (rules, contract, evals)

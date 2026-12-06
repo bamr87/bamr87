@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The UX audit: walk every page an app's nav declares in a headless browser, read each one as facts
-// (collect.mjs), judge them (rules.mjs) against the fleet's UX contract (specs/FRONTEND.contract.yml),
+// (collect.mjs), judge them (rules.mjs) against the fleet's UX contract (docs/specs/FRONTEND.contract.yml),
 // score each norm and user story, and keep a history so every run says what got better or worse.
 // It navigates and never clicks, types or submits, so it changes nothing; the app behind the page
 // only answers the GET requests each page makes. It is the first step of a UX session (README.md):
@@ -11,7 +11,7 @@
 //
 // --base      the page to audit: a dev server (default http://127.0.0.1:5173), a console, or any site.
 // --only      these routes instead of every nav page.
-// --contract  the contract, .yml (read through python3 + PyYAML) or .json; default specs/FRONTEND.contract.yml.
+// --contract  the contract, .yml (read through python3 + PyYAML) or .json; default docs/specs/FRONTEND.contract.yml.
 // --source    a React source tree to run the hot-swap lint over (default: the console's, when the base
 //             is a dev server serving it).
 // --out       where report.json and summary.md go (default: the user cache, never the repository).
@@ -33,7 +33,7 @@ const REPO = resolve(HERE, '..', '..', '..');
 // Not XDG_CACHE_HOME: a sandbox (Flatpak) rewrites it, and the MCP tools that read this history must find it (mcp_layer/ux_tools.py).
 export const UX_HOME = process.env.FLEET_UX_HOME || join(process.env.HOME || homedir(), '.cache', 'fleet-ux');
 export const VIEWPORTS = { desktop: { width: 1335, height: 954 }, mobile: { width: 390, height: 844 } };
-export const DEFAULT_CONTRACT = join(REPO, 'specs', 'FRONTEND.contract.yml');
+export const DEFAULT_CONTRACT = join(REPO, 'docs', 'specs', 'FRONTEND.contract.yml');
 const CONSOLE_SRC = join(REPO, 'tools', 'console', 'web', 'src');
 
 function arg(name, fallback) {

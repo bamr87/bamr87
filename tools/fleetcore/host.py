@@ -21,7 +21,7 @@ from pathlib import Path
 from .fleet import AppRow
 
 LOCAL = "local"
-# UPS-OPS-17 (specs/OPERATIONS.md) labels every compose service with
+# UPS-OPS-17 (docs/specs/OPERATIONS.md) labels every compose service with
 # com.bamr87.fleet.project; `bamr87.project` is the label docs/FORGE-HOST.md
 # recommended before the standard existed. An explicit label is authoritative:
 # a labelled container whose project is not in the registry (the hub's own

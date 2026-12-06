@@ -2,7 +2,7 @@
 """The fleet assistant baseline — the AI agent integration each repo's platform gets.
 
 Every repo in the registry is one of three things to the assistant (ADR 0014,
-specs/ASSIST.md):
+docs/specs/ASSIST.md):
 
   page     it draws pages in a browser, in a framework the kit has an adapter
            for: the kit's payload (templates/assistant/fleet-assist.js) mounts
@@ -123,7 +123,7 @@ def family(name: str, root: Path = HUB) -> str | None:
 
 
 def table(doc: dict) -> str:
-    """The plan as a Markdown table (docs/adr/0014, specs/ASSIST.md)."""
+    """The plan as a Markdown table (docs/adr/0014, docs/specs/ASSIST.md)."""
     out = ["| repo | platform | baseline | adapter | why |", "| --- | --- | --- | --- | --- |"]
     order = {"page": 0, "gap": 1, "context": 2}
     for r in sorted(doc["rows"], key=lambda r: (order[r["level"]], r.get("family", ""), r["name"].lower())):

@@ -11,7 +11,7 @@ default. Doc: docs/BACKLOG-FANOUT.md.
 Pending backlog (three sources):
   issue-<n>      open issues in bamr87/bamr87
   req-<FRn>      PRD requirements (PRD.md § 5) no shipped feature serves
-  feat-<ID>      features/features.yml entries whose status is not shipped
+  feat-<ID>      docs/features/features.yml entries whose status is not shipped
 
 Mapping (applies_to), first match wins per source — see the doc:
   issues        label `repo:<name>` / `applies-to:<name>`, a body line
@@ -148,7 +148,7 @@ def as_list(v) -> list[str]:
 
 # ------------------------------------------------------------------ backlog
 def collect(hub: Path, cfg: dict, gh: Gh) -> tuple[list[dict], dict]:
-    feats = (load_yaml(hub / "features" / "features.yml").get("features")) or []
+    feats = (load_yaml(hub / "docs" / "features" / "features.yml").get("features")) or []
     prd_path = hub / "PRD.md"
     reqs = parse_prd(prd_path.read_text()) if prd_path.exists() else {}
     feat_ids = {f.get("id") for f in feats}
@@ -189,8 +189,8 @@ def collect(hub: Path, cfg: dict, gh: Gh) -> tuple[list[dict], dict]:
                 continue
             items.append({
                 "id": f"feat-{f['id']}", "kind": "feature", "title": f"{f['id']}: {f.get('title', '')}",
-                "ref": f"features/features.yml {f['id']}",
-                "url": f"https://github.com/{HUB_REPO}/blob/main/features/features.yml",
+                "ref": f"docs/features/features.yml {f['id']}",
+                "url": f"https://github.com/{HUB_REPO}/blob/main/docs/features/features.yml",
                 "labels": [], "body": f.get("description", ""), "features": [f["id"]],
                 "requirements": [r for r in as_list(f.get("prd")) if r != "TBD"],
                 "applies_to": as_list(f.get("applies_to")),

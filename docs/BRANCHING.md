@@ -6,7 +6,7 @@
 | --- | --- |
 | **Policy** | `_data/fleet.yml` `branches:` (the prefixes, the merge method, the protection's shape) |
 | **Tool** | [`tools/branch_policy.py`](../tools/branch_policy.py) (`classify`, `protect`, `check`), wrapped by [`tools/protect-branch.sh`](../tools/protect-branch.sh) and `tools/dash protect` |
-| **Standard** | [UPS-QA-35](../specs/QUALITY.md) (names), [UPS-QA-36](../specs/QUALITY.md) (the ruleset), [UPS-QA-24](../specs/QUALITY.md) (the CI gate), [UPS-QA-34](../specs/QUALITY.md) (submodules) |
+| **Standard** | [UPS-QA-35](specs/QUALITY.md) (names), [UPS-QA-36](specs/QUALITY.md) (the ruleset), [UPS-QA-24](specs/QUALITY.md) (the CI gate), [UPS-QA-34](specs/QUALITY.md) (submodules) |
 | **Rules it serves** | [constitution § 12](constitution.md) (merge authority and the review gate), § 4 (who changes branch protection) |
 | **Decision** | [ADR 0015](adr/0015-branch-model-and-fleet-ruleset.md) |
 | **Tests** | `python3 tools/test_branch_policy.py` (offline; `gh api` is a fake) |

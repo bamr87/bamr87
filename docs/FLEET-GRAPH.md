@@ -41,7 +41,7 @@ A node has a kind, a label and attributes. An edge has a relation. Both vocabula
 | `secret` | a secret a workflow reads, by name only | the workflow atlas |
 | `agent`, `source` | an AI agent, a data source it reads | `_data/agents.yml` |
 | `file` | a file in the hub checkout, with whether it exists | every builder that names one |
-| `feature`, `req` | a feature and the PRD requirement it serves | `features/features.yml` |
+| `feature`, `req` | a feature and the PRD requirement it serves | `docs/features/features.yml` |
 | `roadmap`, `adr`, `amendment`, `issue` | a roadmap entry, a decision, an amendment, an issue one of them names | `_data/roadmap.yml`, `docs/adr/`, `docs/amendments/` |
 | `cmd`, `op`, `route`, `tool`, `page` | a dash command, a console operation, an API route, an MCP tool, a console page | `tools/dash`, `tools/console/core.py`, `app.py`, `mcp_layer/server.py`, `snapshot.py` |
 

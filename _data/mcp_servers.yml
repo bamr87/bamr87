@@ -50,7 +50,7 @@ servers:
     transports: [stdio]
     entrypoint: "npx -y @playwright/mcp@latest"
     secret_env: []
-    notes: "Also the verify-kit server in verify/mcp.json"
+    notes: "Also the verify-kit server in test/verify/mcp.json"
 
   - id: fleet
     role: hub-server
@@ -80,7 +80,7 @@ servers:
     role: kit
     status: canonical
     owner: bamr87/bamr87
-    path: verify/mcp.json
+    path: test/verify/mcp.json
     transports: [stdio]
     entrypoint: "npx -y @playwright/mcp@latest"
     secret_env: []

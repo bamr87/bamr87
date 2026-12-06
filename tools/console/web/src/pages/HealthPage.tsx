@@ -19,7 +19,7 @@ const WIRE_PAGE: Record<string, string> = {
   'standing-failures': '/inbox?kind=workflow', 'credential-age': '/auth',
 };
 
-/** The archify diagrams in diagrams/ (tools/render-diagrams.sh), in reading order. */
+/** The archify diagrams in docs/diagrams/ (tools/render-diagrams.sh), in reading order. */
 export const DIAGRAMS: [string, string][] = [
   ['harness-layers.architecture', 'The six layers, mapped onto the hub'],
   ['fleet-pulse.workflow', 'fleet-pulse.yml — the daily loop'],
@@ -35,7 +35,7 @@ function Diagrams() {
   const [pick, setPick] = useState(DIAGRAMS[0][0]);
   const title = DIAGRAMS.find(([n]) => n === pick)?.[1] ?? pick;
   return (
-    <Section title="How the loops run" description={<>Interactive diagrams authored as typed JSON in <External href={gh.hubFile('diagrams')}>diagrams/</External> and compiled by the vendored archify skill (<code>tools/render-diagrams.sh</code>). Each opens standalone with search, focus, route tracing, theme and export.</>}
+    <Section title="How the loops run" description={<>Interactive diagrams authored as typed JSON in <External href={gh.hubFile('docs/diagrams')}>docs/diagrams/</External> and compiled by the vendored archify skill (<code>tools/render-diagrams.sh</code>). Each opens standalone with search, focus, route tracing, theme and export.</>}
       actions={<External href={diagramUrl(pick)} size="sm">open standalone</External>}>
       <SegmentedControl size="xs" mb="sm" value={pick} onChange={setPick} data={DIAGRAMS.map(([value, label]) => ({ value, label: label.split(' — ')[0] }))} className={u.scrollX} />
       {/* Sandboxed without allow-same-origin: the diagram runs its own inline

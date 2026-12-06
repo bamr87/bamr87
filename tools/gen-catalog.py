@@ -128,7 +128,7 @@ def sec_specs() -> list[str]:
     data = yaml.safe_load(read(ROOT / "_data" / "specs.yml")) or {}
     reqs = data.get("requirements", [])
     out = ["## 1. Specs — the Universal Project Standard", "",
-           f"[`specs/README.md`](specs/README.md) is the spec index (UPS {data.get('version')}, {data.get('status')}); [`_data/specs.yml`](_data/specs.yml) is its generated twin. "
+           f"[`docs/specs/README.md`](docs/specs/README.md) is the spec index (UPS {data.get('version')}, {data.get('status')}); [`_data/specs.yml`](_data/specs.yml) is its generated twin. "
            f"{len(reqs)} requirements: {sum(r['level']=='MUST' for r in reqs)} MUST, {sum(r['level']=='SHOULD' for r in reqs)} SHOULD, {sum(r['level']=='MAY' for r in reqs)} MAY; {sum(bool(r.get('gap')) for r in reqs)} still lack a seed kit.", ""]
     out += header("Area", "Spec", "Ids", "MUST / SHOULD / MAY", "Gaps", "Governs")
     for a in data.get("areas", []):
@@ -138,8 +138,8 @@ def sec_specs() -> list[str]:
                        f"UPS-{a['id']}-{nums[0]:02d}…{nums[-1]:02d}",
                        f"{sum(r['level']=='MUST' for r in rs)} / {sum(r['level']=='SHOULD' for r in rs)} / {sum(r['level']=='MAY' for r in rs)}",
                        str(sum(bool(r.get('gap')) for r in rs)), short(a["title"])))
-    out.append(row("—", "[`STACKS.md`](specs/STACKS.md)", "—", "—", "—", "Stack-family profiles and the applicability matrix"))
-    out.append(row("—", "[`CONFORMANCE.md`](specs/CONFORMANCE.md)", "—", "—", "—", "Declaring, auditing, adoption order, the fleet gap list"))
+    out.append(row("—", "[`STACKS.md`](docs/specs/STACKS.md)", "—", "—", "—", "Stack-family profiles and the applicability matrix"))
+    out.append(row("—", "[`CONFORMANCE.md`](docs/specs/CONFORMANCE.md)", "—", "—", "—", "Declaring, auditing, adoption order, the fleet gap list"))
     return out + [""]
 
 
@@ -295,11 +295,11 @@ def sec_dash() -> list[str]:
 
 
 def sec_diagrams() -> list[str]:
-    shows = table_map(ROOT / "diagrams" / "README.md", 1)
-    out = ["## 11. Diagrams", "", "archify JSON IR + delivered HTML under [`diagrams/`](diagrams/); rendered by `tools/render-diagrams.sh`.", ""]
+    shows = table_map(ROOT / "docs" / "diagrams" / "README.md", 1)
+    out = ["## 11. Diagrams", "", "archify JSON IR + delivered HTML under [`docs/diagrams/`](docs/diagrams/); rendered by `tools/render-diagrams.sh`.", ""]
     out += header("Diagram", "Shows")
-    for f in sorted((ROOT / "diagrams").glob("*.json")):
-        out.append(row(f"[`{f.stem}`](diagrams/{f.stem}.html)", short(shows.get(f.stem, "—"))))
+    for f in sorted((ROOT / "docs" / "diagrams").glob("*.json")):
+        out.append(row(f"[`{f.stem}`](docs/diagrams/{f.stem}.html)", short(shows.get(f.stem, "—"))))
     return out + [""]
 
 
@@ -310,11 +310,11 @@ def render() -> str:
         "",
         "> Everything the hub provides to the ~40 fleet repos and to any AI agent working in them, in one place: the **specs** repos are built to, the **kits** that seed them, the **reference implementations** they lift from, the **registries** that drive every surface, the **tools**, the **loops**, the **AI layer**, and the **docs**.",
         "",
-        "**Start here.** Orientation is a chain: [`SCHEMA.md`](SCHEMA.md) (what lives where) → [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGENTS.md) (how to work) → [`specs/README.md`](specs/README.md) (what every repo must be) → [`docs/DASH.md`](docs/DASH.md) (how the control plane runs). Creating or restructuring a project: read [`specs/STACKS.md`](specs/STACKS.md) first, then [`specs/CONFORMANCE.md`](specs/CONFORMANCE.md) for the adoption order. Adding to the hub: place per the nearest `SCHEMA.md`, then run `python3 tools/gen-catalog.py`.",
+        "**Start here.** Orientation is a chain: [`SCHEMA.md`](SCHEMA.md) (what lives where) → [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGENTS.md) (how to work) → [`docs/specs/README.md`](docs/specs/README.md) (what every repo must be) → [`docs/DASH.md`](docs/DASH.md) (how the control plane runs). Creating or restructuring a project: read [`docs/specs/STACKS.md`](docs/specs/STACKS.md) first, then [`docs/specs/CONFORMANCE.md`](docs/specs/CONFORMANCE.md) for the adoption order. Adding to the hub: place per the nearest `SCHEMA.md`, then run `python3 tools/gen-catalog.py`.",
         "",
         "| # | Section | What it indexes |",
         "| --- | --- | --- |",
-        "| 1 | [Specs](#1-specs--the-universal-project-standard) | `specs/*.md`, `_data/specs.yml` |",
+        "| 1 | [Specs](#1-specs--the-universal-project-standard) | `docs/specs/*.md`, `_data/specs.yml` |",
         "| 2 | [Kits](#2-kits--seedable-artifacts) | `templates/*/` |",
         "| 3 | [Reference implementations](#3-reference-implementations) | `_data/references.yml` |",
         "| 4 | [Registries and data](#4-registries-and-data) | `_data/*` |",
@@ -324,7 +324,7 @@ def render() -> str:
         "| 8 | [Copilot-format templates](#8-copilot-format-personas-instructions-prompts-github) | `.github/{agents,instructions,prompts,evolution}` |",
         "| 9 | [Operator docs](#9-operator-docs) | `docs/*.md` + root docs of record |",
         "| 10 | [Dash surfaces](#10-dash-surfaces) | `tools/console/web/src/nav.ts` |",
-        "| 11 | [Diagrams](#11-diagrams) | `diagrams/*.json` |",
+        "| 11 | [Diagrams](#11-diagrams) | `docs/diagrams/*.json` |",
         "",
     ]
     for sec in (sec_specs, sec_kits, sec_refs, sec_data, sec_tools, sec_workflows, sec_ai, sec_copilot, sec_docs, sec_dash, sec_diagrams):

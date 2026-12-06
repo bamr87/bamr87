@@ -1,0 +1,185 @@
+# =============================================================================
+# docs/specs/FRONTEND.contract.yml — the machine-checkable contract for the runtime UX rows of UPS-FE
+# =============================================================================
+# DRAFT for Platform Architect review. Hand-written companion to docs/specs/FRONTEND.md (NOT
+# generated; tools/gen-specs-data.py reads only the .md tables), in the shape of
+# docs/specs/QUALITY.contract.yml: FRONTEND.md says what each standard means; this file says which
+# runtime check evaluates it on a rendered page, the thresholds those checks use, and the user
+# stories each one protects. It is the source the UX harness reads (tools/console/ux/README.md):
+# the audit (tools/console/ux/audit.mjs, the fleet MCP tool `ux_audit`) judges every page against
+# `norms`, scores each norm and story, and keeps the history that says what got better or worse.
+#
+# Two kinds of norm:
+#   status: adopted   a UPS-FE row already in docs/specs/FRONTEND.md; `says` is a reminder, the .md row is the text.
+#   status: proposed  a norm the harness checks but no spec row states yet (ids UX-*). It reports only, and
+#                     reaches docs/specs/FRONTEND.md through the direction side (constitution § 28), not through
+#                     this file. Once adopted it takes its UPS-FE id here.
+#
+# Result vocabulary, as in tools/conformance.py: pass | warn | fail | unverified. Every norm carries
+# `rollout: warn` (constitution § 33.7, amendment 0016): what would fail is reported as warn until the
+# repo's adoption; deleting the marker makes a norm gate (a contract change). `unverified` = none of
+# the norm's checks ran on this audit (a dev-only check against a built site, a route not walked).
+#
+# `applies` uses FRONTEND.md's vocabulary (site, app, ext); `requires` narrows a norm to a platform
+# that can be checked for it (react-vite: a Vite dev server with React Fast Refresh). The checks are
+# framework-agnostic DOM reads, so the same norms guard a Jekyll site, a Django template and a React app.
+# tools/console/ux/ux.test.mjs fails when a check id here is not a rule the audit has.
+# =============================================================================
+schema: frontend-ux-contract/v1
+spec: docs/specs/FRONTEND.md
+ups_version: "1.0"
+checker: tools/console/ux/audit.mjs
+static_checker: templates/ux-audit/scripts/ux_audit.py   # R1–R13 on the source (UPS-FE-60); this file is the runtime half
+
+# The thresholds the checks use. A change here is a contract change: say why in the PR.
+limits:
+  screens_warn: 10      # a page taller than this many screens hides its lower half
+  screens_info: 6
+  controls_info: 200    # visible controls on one page
+  section_items: 9      # pages in one nav section
+  slow_ms: 4000         # time for a page to settle
+# Nav sections whose pages headline with written copy (a public profile), not with their nav label.
+copy_sections: [Profile]
+# Routes the audit never opens: the console's Terminal page starts a live shell session.
+never_open: [/terminal]
+
+norms:
+  # ---------------------------------------------------------------- adopted (rows of docs/specs/FRONTEND.md)
+  - id: UPS-FE-10
+    status: adopted
+    level: MUST
+    applies: [site, app]
+    says: The app shell has exactly one main landmark.
+    checks: [main-landmark]
+    rollout: warn
+  - id: UPS-FE-16
+    status: adopted
+    level: MUST
+    applies: [app]
+    says: A page that fails recovers in place; it is never a blank page.
+    checks: [page-crashed, unreachable]
+    rollout: warn
+  - id: UPS-FE-17
+    status: adopted
+    level: MUST
+    applies: [app]
+    says: Loading states end; a placeholder still showing after the page settled is a stuck route state.
+    checks: [stuck-loading]
+    rollout: warn
+  - id: UPS-FE-31
+    status: adopted
+    level: MUST
+    applies: [site, app, ext]
+    says: Every control exposes a name; an icon-only control has an aria-label; an image has alt text.
+    checks: [unnamed-controls, image-no-alt]
+    rollout: warn
+  - id: UPS-FE-52
+    status: adopted
+    level: MUST
+    applies: [site, app]
+    says: No horizontal page scroll; wide content scrolls inside its own container.
+    checks: [overflow-x]
+    rollout: warn
+  - id: UPS-FE-53
+    status: adopted
+    level: SHOULD
+    applies: [site, app]
+    says: Pages stay inside a performance budget (the runtime proxy here is time to settle).
+    checks: [slow]
+    rollout: warn
+  # ---------------------------------------------------------------- proposed (no spec row yet)
+  - id: UX-NAV-01
+    status: proposed
+    level: SHOULD
+    applies: [site, app]
+    says: A page's one top heading names it in words as the nav does (or its breadcrumb names the nav page), never by a code identifier.
+    checks: [no-h1, many-h1, title-mismatch, code-in-heading]
+    rollout: warn
+  - id: UX-NAV-02
+    status: proposed
+    level: SHOULD
+    applies: [site, app]
+    says: A nav section holds at most `limits.section_items` pages, and no two nav items share a label.
+    checks: [section-size, duplicate-label, item-named-as-section]
+    rollout: warn
+  - id: UX-NAV-03
+    status: proposed
+    level: MUST
+    applies: [site, app]
+    says: Every page the nav offers loads, and the requests it needs succeed.
+    checks: [api-failed]
+    rollout: warn
+  - id: UX-ORG-01
+    status: proposed
+    level: SHOULD
+    applies: [site, app]
+    says: A page reaches its point within `limits.screens_info` screens, and holds at most `limits.controls_info` controls; more is folded, paged or split.
+    checks: [long-page, dense]
+    rollout: warn
+  - id: UX-ORG-02
+    status: proposed
+    level: SHOULD
+    applies: [site, app, ext]
+    says: Headings descend one level at a time, so the outline a screen reader reads matches the page.
+    checks: [heading-skip]
+    rollout: warn
+  - id: UX-UI-01
+    status: proposed
+    level: SHOULD
+    applies: [site, app, ext]
+    says: Two choices on one page never read the same unless each names what it switches.
+    checks: [same-choice-label]
+    rollout: warn
+  - id: UX-UI-02
+    status: proposed
+    level: SHOULD
+    applies: [site, app, ext]
+    says: A page leaves no error in the browser console (invalid nesting, a failed script, an uncaught exception).
+    checks: [console-errors]
+    rollout: warn
+  - id: UX-DEV-01
+    status: proposed
+    level: SHOULD
+    applies: [app]
+    requires: [react-vite]
+    says: A page module exports only components, so an edit is hot-swapped and a person's paired session survives it.
+    checks: [hmr-reload]
+    rollout: warn
+
+# What a person expects, in their words; each story holds when every norm it names holds.
+stories:
+  - id: UX-STORY-01
+    as: an operator who opens a page from the nav
+    want: the page to say it is the page I asked for
+    so: I can find it again and tell someone else where to look
+    norms: [UX-NAV-01, UX-NAV-03]
+  - id: UX-STORY-02
+    as: an operator scanning the nav
+    want: short sections with distinct names
+    so: I reach the page I mean without reading every item
+    norms: [UX-NAV-02]
+  - id: UX-STORY-03
+    as: an operator deciding what to do next
+    want: the page's point within the first screens, not under a wall of rows
+    so: what waits on me is not missed because it was at the bottom
+    norms: [UX-ORG-01, UX-ORG-02]
+  - id: UX-STORY-04
+    as: a keyboard or screen-reader user
+    want: every control to say what it does, and no two choices to read the same
+    so: I can operate the page without seeing it
+    norms: [UPS-FE-31, UX-UI-01, UX-ORG-02, UPS-FE-10]
+  - id: UX-STORY-05
+    as: anyone whose page goes wrong
+    want: to be told and to recover, never a blank page or a spinner that never ends
+    so: a failure costs one page, not my trust in the console
+    norms: [UPS-FE-16, UPS-FE-17, UX-UI-02]
+  - id: UX-STORY-06
+    as: a person on a phone
+    want: nothing to scroll sideways and pages to settle quickly
+    so: the console is usable away from a desk
+    norms: [UPS-FE-52, UPS-FE-53]
+  - id: UX-STORY-07
+    as: a person improving the console with an agent paired to my tab
+    want: each edit to land in place
+    so: the session showing me the change is not ended by it
+    norms: [UX-DEV-01]

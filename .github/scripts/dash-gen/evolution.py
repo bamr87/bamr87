@@ -378,7 +378,7 @@ def render_conformance(rec: dict | None, conf: dict | None, cfg: dict) -> str:
         lines.append("- **No failing machine checks** — spend the pass on the manual rows and the goals below.")
         return "\n".join(lines)
     lines.append("This is YOUR lane: close as many of these as fit a small, obviously-correct PR, MUST first. "
-                 "Each id is a row in `specs/<file>` in bamr87/bamr87; `_data/references.yml` there names a "
+                 "Each id is a row in `docs/specs/<file>` in bamr87/bamr87; `_data/references.yml` there names a "
                  "fleet repo that already implements it — lift, don't invent.")
     for f in failing[:max_rows]:
         lines.append(f"  - `{f.get('id')}` ({f.get('level')}) — {f.get('detail')} → `{f.get('spec')}`")

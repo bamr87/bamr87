@@ -76,17 +76,17 @@ baseline:
     .github/workflows/spec-gate.yml: 5
     .github/workflows/standard-ci.yml: 2
     .github/workflows/token-rotation.yml: 1
-    specs/DOCS.md: 2
-    specs/FEEDBACK.md: 1
-    specs/FRONTEND.md: 2
-    specs/OPERATIONS.md: 1
-    specs/QUALITY.contract.yml: 4
-    specs/QUALITY.md: 4
-    specs/README.md: 1
-    specs/REPOSITORY.md: 2
-    specs/STACKS.md: 1
-    specs/WORK.contract.yml: 11
-    specs/WORK.md: 9
+    docs/specs/DOCS.md: 2
+    docs/specs/FEEDBACK.md: 1
+    docs/specs/FRONTEND.md: 2
+    docs/specs/OPERATIONS.md: 1
+    docs/specs/QUALITY.contract.yml: 4
+    docs/specs/QUALITY.md: 4
+    docs/specs/README.md: 1
+    docs/specs/REPOSITORY.md: 2
+    docs/specs/STACKS.md: 1
+    docs/specs/WORK.contract.yml: 11
+    docs/specs/WORK.md: 9
     templates/README.md: 12
     templates/SCHEMA.md: 3
     templates/agent-context/CLAUDE.template.md: 2

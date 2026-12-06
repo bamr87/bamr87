@@ -10,7 +10,7 @@ The [bamr87/bamr87](https://github.com/bamr87/bamr87) hub is three things at onc
 
 The hub's direction, and the three missions under it, live in [constitution § 1](constitution.md#1-mission). Standards are written and ratified in the hub first, then fanned out to each repo in its own PR. An amendment is ratified only when Amr merges the pull request (constitution § 8). Agents never assign sequential ids; new features, requirements, roadmap entries and amendments use `HUB-NEW`, `FR-NEW:<key>`, `FF-NEW` and `Number: NEW`, numbered on `main` at merge (amendment 0002).
 
-The single project registry is [`_data/projects.yml`](../_data/projects.yml). It is cross-checked against [`.gitmodules`](../.gitmodules). A registry row may exist without a submodule (`submodule_path` empty) for archived, external or display-only repos. The Universal Project Standard lives in [`specs/`](../specs/README.md); kits in [`templates/`](../templates/) are fanned out by `tools/fanout.sh`. Work is tracked on [Fleet project #14](https://github.com/users/bamr87/projects/14) (constitution § 9–§ 11).
+The single project registry is [`_data/projects.yml`](../_data/projects.yml). It is cross-checked against [`.gitmodules`](../.gitmodules). A registry row may exist without a submodule (`submodule_path` empty) for archived, external or display-only repos. The Universal Project Standard lives in [`docs/specs/`](specs/README.md); kits in [`templates/`](../templates/) are fanned out by `tools/fanout.sh`. Work is tracked on [Fleet project #14](https://github.com/users/bamr87/projects/14) (constitution § 9–§ 11).
 
 Counts in this snapshot (2026-11-16, afternoon MST): 45 rows in the project registry; 73 GitHub repositories across the bamr87 user account and the four organizations below; about 40 of the registry rows are mounted as submodules under `projects/`. Two registry rows are external mirrors the fleet does not write to: [microsoft/skills](https://github.com/microsoft/skills) and [tt-a1i/archify](https://github.com/tt-a1i/archify).
 
@@ -159,7 +159,7 @@ The about column is the one-line description a visitor should see in GitHub Abou
 | Repo | About | Category | Submodule | Notes |
 | --- | --- | --- | --- | --- |
 | [skills](https://github.com/microsoft/skills) | Microsoft Agent Skills — reusable markdown skills, MCP servers, and custom agents to ground coding agents. | dev-tools | yes | external mirror; never written to by fan-out |
-| [archify](https://github.com/tt-a1i/archify) | Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams — the hub vendors it to illustrate the harness and its loops (diagrams/, /harness/). | dev-tools | no | external mirror; never written to by fan-out |
+| [archify](https://github.com/tt-a1i/archify) | Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams — the hub vendors it to illustrate the harness and its loops (docs/diagrams/, /harness/). | dev-tools | no | external mirror; never written to by fan-out |
 
 ## 4. About-section coverage (2026-11-16)
 

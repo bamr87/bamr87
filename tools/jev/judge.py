@@ -17,7 +17,7 @@ temperature 0 with a JSON-schema answer. Constitution § 30.3 holds the role: th
 model is an `ai_models.local` pin whose served digest is checked before every
 call (conflicts.local_pin_problem), it receives no credential (the request
 carries none), and it takes the role only after passing its eval set,
-evals/jev-merge-judge. Until then `observability.traces.evaluators.judge.status`
+test/evals/jev-merge-judge. Until then `observability.traces.evaluators.judge.status`
 is `shadow` and its verdicts are recorded as `merge_intent.shadow`, never read
 as a grade (docs/OBSERVABILITY.md "Evaluators in Phoenix").
 """

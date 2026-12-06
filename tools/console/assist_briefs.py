@@ -84,7 +84,7 @@ BRIEFS: list[dict[str, Any]] = [
      "asks": ["Which roadmap entries are ready to start, and which are blocked?", "What did the roadmap plan that no issue tracks yet?"]},
     {"id": "features", "section": "Fleet", "title": "Features", "paths": ["/features"],
      "focus": "what each repo does and what proves it: the feature index and its coverage",
-     "files": ["_data/features_index.yml", "features/features.yml"],
+     "files": ["_data/features_index.yml", "docs/features/features.yml"],
      "asks": ["Which repos have user features with no test or scenario?", "Which hub features are planned but not started?"]},
     {"id": "engagements", "section": "Fleet", "title": "Engagements", "paths": ["/engagements"],
      "focus": "projects as clients: estimates and actuals",
