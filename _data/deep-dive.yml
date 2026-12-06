@@ -8,7 +8,7 @@ label: deep-dive
 cycle: 1
 cycle_start: '2026-10-30'
 cycle_days: 42
-refreshed_at: '2026-12-05T13:19:12Z'
+refreshed_at: '2026-12-06T12:24:16Z'
 repos:
 - day: 1
   repo: it-journey
@@ -831,16 +831,25 @@ repos:
 - day: 38
   repo: schema-lang
   scheduled: '2026-12-06'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-12-06'
   cycle: 1
-  issues: []
-  prs: []
-  open_issues: 0
-  open_prs: 0
-  findings: ''
-  score: null
-  next_focus: ''
+  issues:
+  - https://github.com/bamr87/schema-lang/issues/22
+  - https://github.com/bamr87/schema-lang/issues/23
+  - https://github.com/bamr87/schema-lang/issues/24
+  - https://github.com/bamr87/schema-lang/issues/25
+  - https://github.com/bamr87/schema-lang/issues/26
+  - https://github.com/bamr87/schema-lang/issues/27
+  prs:
+  - https://github.com/bamr87/schema-lang/pull/28
+  - https://github.com/bamr87/schema-lang/pull/29
+  open_issues: 6
+  open_prs: 2
+  findings: 'Phase-1 Rust crate (lexer.rs with spans/escapes/typed errors + CLI with --spans, exit codes; 14 tests pass locally; zero deps; 0.2.0 released, release PR #18 for 0.3.0 open). Governance lint ok. Architecture: the DSL is not yet mapped to the Pyramid Schema v0.1 it must emit (kinds file/dir/pattern, rules required/generated/terminal, coverage): examples use ''require'', and the extension differs across PRD (.schema), README (SCHEMA.blueprint) and tests (.sl); digit-leading identifiers lex as Ident (#22, feeds scout #20 grammar and #21 parser). CLI has no ''--'' end-of-options (#23). Testing: no property/snapshot/fuzz tests before the parser lands (#26). UPS check: 3 MUST failing; UPS-QA-10 is a false positive (checker ignores .rs tests; added to hub bamr87#1002), and the pins are already #14/#19. SHOULD: no SCHEMA.md pyramid (fixed by PR #28), no pre-commit or launch.json; WARN release-type rust vs sdlc simple (#27, needs Amr). Cargo.lock: scout #16 would delete it, but Cargo
+    guidance is to commit it for binaries; commented and flagged for Amr. Catalog drift: SLANG-001 linked Cargo.toml, SLANG-008 implemented:true but planned (fixed in PR #29). FRs: #24 --format json (FR7/SLANG-009), #25 snippet diagnostics + error codes via ADR, build-vs-adopt ariadne/miette/codespan-reporting (FR8/SLANG-010); PR #29 plans both. PR #28 adds root SCHEMA.md (schema_lint PASS) + README status.'
+  score: 66.0
+  next_focus: 'Amr: #16 Cargo.lock waiver vs hub rule, #27 release-type deviation. Merge #28/#29. Settle #22 (DSL-to-Pyramid-Schema ADR + extension) before #20 grammar and #21 parser; then #25 diagnostics ADR, #26 tests, #14/#19 pins, #23. Hub: bamr87#1002 Rust/Go test detection.'
 - day: 39
   repo: recon-engine
   scheduled: '2026-12-07'
