@@ -2,32 +2,24 @@
   "schema": "deep-dive/v1",
   "owner": "bamr87",
   "label": "deep-dive",
-  "refreshed_at": "2026-12-06T12:24:16Z",
+  "refreshed_at": "2026-12-07T12:27:11Z",
   "summary": {
-    "as_of": "2026-12-06",
+    "as_of": "2026-12-07",
     "cycle": 1,
     "cycle_start": "2026-10-30",
     "cycle_end": "2026-12-10",
     "cycle_days": 42,
     "total": 41,
-    "day": 38,
-    "processed": 27,
+    "day": 39,
+    "processed": 28,
     "counts": {
-      "pending": 12,
+      "pending": 11,
       "in_progress": 0,
-      "done": 27,
+      "done": 28,
       "skipped": 2
     },
-    "progress": 0.6585,
+    "progress": 0.6829,
     "today": {
-      "date": "2026-12-06",
-      "cycle": 1,
-      "day": 38,
-      "cycle_days": 42,
-      "kind": "scheduled",
-      "repo": "schema-lang"
-    },
-    "next": {
       "date": "2026-12-07",
       "cycle": 1,
       "day": 39,
@@ -35,11 +27,19 @@
       "kind": "scheduled",
       "repo": "recon-engine"
     },
-    "last": "schema-lang",
-    "last_date": "2026-12-06",
-    "avg_score": 59.1,
-    "open_issues": 152,
-    "open_prs": 22
+    "next": {
+      "date": "2026-12-08",
+      "cycle": 1,
+      "day": 40,
+      "cycle_days": 42,
+      "kind": "scheduled",
+      "repo": "one-usb"
+    },
+    "last": "recon-engine",
+    "last_date": "2026-12-07",
+    "avg_score": 59.4,
+    "open_issues": 163,
+    "open_prs": 20
   },
   "repos": [
     {
@@ -140,7 +140,7 @@
         "https://github.com/bamr87/bamr87.github.io/pull/90"
       ],
       "open_issues": 10,
-      "open_prs": 2,
+      "open_prs": 0,
       "findings": "Catch-up for day 3 (scheduled 2026-11-01; the 11-01 pass filed #47-#49 but never recorded). UPS conformance 54/64 (4 MUST failing, all already tracked in #48/#74/#81). P1: the nightly features-index generator fails open; a rate-limited run (no FEATURES_GITHUB_TOKEN secret, so unauthenticated) committed an empty /about/features/ (be36b5e) that the next deploy will publish (#82). Settings for Amr: PVR off though SECURITY.md points to it, main unprotected (#83). GA loads before cookie consent (#84, owner's call). Daily timestamp-only [skip ci] commits to main (#85). PRD: 8/10 features prd TBD (#86). UI: live site fast and axe-clean on 12 pages; /search/ and /pages/ start under the navbar with no h1 (#91); no custom 404 (FR #87). FRs #87-#89; PRs #90 (FR3-FR5 planned) and #92 (descriptions, byline).",
       "score": 68.0,
       "next_focus": "Amr: #83 settings and the #84 consent call. Fix #82 before merging anything to main (restores /about/features/). Then #85 (PR-based regen), #91, #86; old site-audit backlog #21/#22/#27-#30 is still open from October."
@@ -205,7 +205,7 @@
         "https://github.com/bamr87/zer0-mistakes/pull/675"
       ],
       "open_issues": 10,
-      "open_prs": 2,
+      "open_prs": 0,
       "findings": "Catch-up for day 5 (scheduled 2026-11-03; a 2026-11-04 pass filed #591-#597 but never recorded). UPS conformance (site, active) 43/66, 15 MUST failing (#671; pinning already #595). main CI red since 2026-11-27 (Visual Snapshots on #651), fix #653 open and mergeable, and the red badge shows on the live landing page. Needs Amr (#672): main has no ruleset while auto-merge and Dependabot auto-merge lanes run; 20 open Dependabot alerts incl. 1 critical/3 high (websocket-* in studio/) waiting behind red CI; PVR and secret scanning on. Governance (#670): ZER0-089 collision (#596 vs shipped Fleet Assist), 73/89 features prd: TBD, PRD Feature 11-14 statuses stale (i18n shipped as ZER0-078). UI: French pages link to /fr/ which 404s, nav untranslated (#667); home still has two h1s after #593 (#669); site.description carries literal quotes into the <title>/og/JSON-LD (#668, fixed in PR #674 with AGENTS.md title). FR #673 llms.txt; PR #675 plans ZER0-090/091/092 (PRD Feature 15-17).",
       "score": 63.0,
       "next_focus": "Merge #653 first (turns main CI green, unblocks Dependabot #661-#663/#666). Amr: #672 ruleset and Dependabot auto-merge policy. Then #674/#675 (docs), #667 French home, #669 h1, #670 PRD traceability, #671 conformance checklist; existing a11y backlog #654-#658, #646, #466, #407."
@@ -469,7 +469,7 @@
       "prs": [
         "https://github.com/bamr87/lifehacker.dev/pull/820"
       ],
-      "open_issues": 2,
+      "open_issues": 1,
       "open_prs": 0,
       "findings": "Harness gate PASS; conformance 49/64 (10 MUST fail). Filed 4: placeholder verify scenario/no UI scenarios, missing issue+PR templates, lockfile deviations absent from sdlc.yml, fleet refs on @main. Already tracked: #803 #804 #808 #783 #801. Docs PR traces LHD-002 to NFR2.",
       "score": 72.0,
@@ -989,13 +989,14 @@
         "https://github.com/bamr87/schema-lang/issues/24",
         "https://github.com/bamr87/schema-lang/issues/25",
         "https://github.com/bamr87/schema-lang/issues/26",
-        "https://github.com/bamr87/schema-lang/issues/27"
+        "https://github.com/bamr87/schema-lang/issues/27",
+        "https://github.com/bamr87/schema-lang/issues/16"
       ],
       "prs": [
         "https://github.com/bamr87/schema-lang/pull/28",
         "https://github.com/bamr87/schema-lang/pull/29"
       ],
-      "open_issues": 6,
+      "open_issues": 7,
       "open_prs": 2,
       "findings": "Phase-1 Rust crate (lexer.rs with spans/escapes/typed errors + CLI with --spans, exit codes; 14 tests pass locally; zero deps; 0.2.0 released, release PR #18 for 0.3.0 open). Governance lint ok. Architecture: the DSL is not yet mapped to the Pyramid Schema v0.1 it must emit (kinds file/dir/pattern, rules required/generated/terminal, coverage): examples use 'require', and the extension differs across PRD (.schema), README (SCHEMA.blueprint) and tests (.sl); digit-leading identifiers lex as Ident (#22, feeds scout #20 grammar and #21 parser). CLI has no '--' end-of-options (#23). Testing: no property/snapshot/fuzz tests before the parser lands (#26). UPS check: 3 MUST failing; UPS-QA-10 is a false positive (checker ignores .rs tests; added to hub bamr87#1002), and the pins are already #14/#19. SHOULD: no SCHEMA.md pyramid (fixed by PR #28), no pre-commit or launch.json; WARN release-type rust vs sdlc simple (#27, needs Amr). Cargo.lock: scout #16 would delete it, but Cargo guidance is to commit it for binaries; commented and flagged for Amr. Catalog drift: SLANG-001 linked Cargo.toml, SLANG-008 implemented:true but planned (fixed in PR #29). FRs: #24 --format json (FR7/SLANG-009), #25 snippet diagnostics + error codes via ADR, build-vs-adopt ariadne/miette/codespan-reporting (FR8/SLANG-010); PR #29 plans both. PR #28 adds root SCHEMA.md (schema_lint PASS) + README status.",
       "score": 66.0,
@@ -1005,16 +1006,31 @@
       "day": 39,
       "repo": "recon-engine",
       "scheduled": "2026-12-07",
-      "status": "pending",
-      "last_processed": null,
+      "status": "done",
+      "last_processed": "2026-12-07",
       "cycle": 1,
-      "issues": [],
-      "prs": [],
-      "open_issues": 0,
-      "open_prs": 0,
-      "findings": "",
-      "score": null,
-      "next_focus": ""
+      "issues": [
+        "https://github.com/bamr87/recon-engine/issues/12",
+        "https://github.com/bamr87/recon-engine/issues/13",
+        "https://github.com/bamr87/recon-engine/issues/14",
+        "https://github.com/bamr87/recon-engine/issues/15",
+        "https://github.com/bamr87/recon-engine/issues/16",
+        "https://github.com/bamr87/recon-engine/issues/17",
+        "https://github.com/bamr87/recon-engine/issues/18",
+        "https://github.com/bamr87/recon-engine/issues/19",
+        "https://github.com/bamr87/recon-engine/issues/20",
+        "https://github.com/bamr87/recon-engine/issues/21",
+        "https://github.com/bamr87/recon-engine/issues/22"
+      ],
+      "prs": [
+        "https://github.com/bamr87/recon-engine/pull/23",
+        "https://github.com/bamr87/recon-engine/pull/24"
+      ],
+      "open_issues": 11,
+      "open_prs": 2,
+      "findings": "Public Python lib, main @ 255a638 (0.1.0, build step 1 of SPEC \u00a76 shipped 2026-11-18 via #8). Core is stdlib-only, exact Decimal (rounding trapped), immutable validated schemas; 67 tests pass locally with 100% coverage (188/188 stmts); ruff check clean; CI/release green on main (last push run 2026-11-18). Already open: scout #11 ruff format fails on vendored unwrap-prose.py (CI runs pytest only). Design: cycle-count gains/losses unrepresentable (quantity >= 0 + one sign per event type) blocks the Ghost bucket (#12); two-sided and all-zero GL lines pass silently, public Residual unvalidated (#13); calendar-month-only periods (no 4-4-5/13-period) and no currency check (#14). UPS (last run 2026-11-18): 50/56, 3 MUST failing: docs index stale (fixed by PR #24), conformance.yml @main pin, fleet labels absent; SHOULD pre-commit/launch.json/SPEC.md location (#15, UPS-DOC-04 deviation is Amr's call). Security (needs Amr, #16): PVR off though SECURITY.md routes to it, main unprotected/no rulesets, CodeQL not configured; secret scanning + push protection on, 0 Dependabot alerts. Docs drift: RECON-001/007 still planned after shipping (fixed in PR #23); constitution \u00a71 + SPEC \u00a71.1 still say specification stage (needs an amendment, #17). Testing: no property/golden tests (#18). Build-vs-adopt ADR for steps 2-6 (Splink, benford_py, statsmodels, OCEL/pm4py, ERPNext Stock-and-Account-Value report) (#19). FRs #20 RECON-008 linkage with match confidence (SPEC \u00a75.1 promised, no build step owns it), #21 RECON-009 evidence export, #22 RECON-010 open synthetic sample dataset; PR #23 plans them.",
+      "score": 68.0,
+      "next_focus": "Amr: #16 settings, #15 UPS-DOC-04 (move SPEC.md or deviation), ratify the #17 amendment when drafted. Merge #23/#24, then #11. Settle #12 (signed adjustments ADR) and #14 (period/currency) before build step 2 (RECON-002); #19 ADR before steps 4-5; #18 property + golden tests; #13 validation; place RECON-008 in the build order."
     },
     {
       "day": 40,
