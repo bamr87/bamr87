@@ -181,6 +181,36 @@ def test_evidence_paths_must_be_repo_relative():
         assert "../../private/tmp/x.png" in msgs and "/Users/x/y.png" in msgs, msgs
         assert "evidence/ok/" not in msgs
         assert fi.main(["check", str(r)]) == 1
+        # The aggregate's `dir` counts; an object a page's eval returned does not.
+        write(r, "test/evidence/leak/report.json", json.dumps({"evals": {"x": {"file": "/etc/x"}}, "steps": [
+            {"step": "eval", "value": {"file": "/etc/x"}}]}))
+        assert fi.analyze(r)["ok"], fi.analyze(r)["errors"]
+        write(r, "test/evidence/report.json", json.dumps({"scenarios": [{"id": "ok", "dir": "/tmp/out/ok"}]}))
+        assert "/tmp/out/ok" in " ".join(fi.analyze(r)["errors"])
+        write(r, "test/evidence/report.json", '{"scenarios": [')
+        assert "test/evidence/report.json: unreadable" in " ".join(fi.analyze(r)["errors"])
+
+
+def test_the_runner_records_repo_relative_paths_wherever_out_points():
+    """repoPath() from the kit's runner, run by node (skipped without one)."""
+    import json
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        print("    (no node: skipped)")
+        return
+    src = (Path(__file__).resolve().parent.parent / "templates/verify/runner.mjs").read_text(encoding="utf-8")
+    start = src.index("const EVIDENCE_DIR = ")
+    body = src[start:src.index("\n};\n", start) + 4]
+    with tempfile.TemporaryDirectory() as d:
+        files = ["test/evidence/home/a.png", f"{d}/test/evidence/home/a.png", "/elsewhere/out/home/a.png", "../out/home/a.png"]
+        js = (f"import path from 'node:path'; const cfg = {{evidence_dir: './test/evidence/'}};\n{body}\n"
+              f"console.log(JSON.stringify({json.dumps(files)}.map(repoPath)));")
+        out = subprocess.run(["node", "--input-type=module", "-e", js], cwd=Path(d).resolve(), capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout)
+    assert got[0] == got[2] == got[3] == "test/evidence/home/a.png", got
+    assert Path(d).resolve() != Path(d) or got[1] == "test/evidence/home/a.png", got
 
 
 def test_fleet_aggregation():

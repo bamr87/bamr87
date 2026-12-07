@@ -207,16 +207,19 @@ def last_run(repo: Path, cfg: dict) -> dict | None:
             "total": r.get("total"), "run": r.get("run")}
 
 
-EVIDENCE_PATH_KEYS = ("file", "screenshot", "screenshots")
+EVIDENCE_PATH_KEYS = ("file", "screenshot", "screenshots", "dir")
+# What a page's own script returned: its keys are the page's, not the runner's.
+EVIDENCE_PAGE_KEYS = ("evals", "value")
 _DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
 
 
 def evidence_path_errors(repo: Path, cfg: dict) -> list[str]:
-    """Every `file` / `screenshot(s)` value in an evidence report.json must be
+    """Every `file` / `screenshot(s)` / `dir` value in an evidence report.json must be
     repo-relative: not absolute, and no `..` segment. A bundle written with
     `--out` outside the checkout used to record `../../private/tmp/...` paths
     that leak a machine-local directory and resolve to nothing once the
-    bundle is committed (bamr87/bamr87#979)."""
+    bundle is committed (bamr87/bamr87#979). A report that cannot be read is an
+    error too: it could be hiding one."""
     root = repo / str(cfg.get("evidence_dir") or "test/evidence")
     if not root.is_dir():
         return []
@@ -224,13 +227,16 @@ def evidence_path_errors(repo: Path, cfg: dict) -> list[str]:
     for rep in sorted(root.rglob("report.json")):
         try:
             data = json.loads(rep.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        except (OSError, ValueError) as exc:
+            errors.append(f"{rep.relative_to(repo)}: unreadable ({type(exc).__name__}) — rerun the scenario or delete the bundle")
             continue
         bad: list[str] = []
 
         def walk(o) -> None:
             if isinstance(o, dict):
                 for k, v in o.items():
+                    if k in EVIDENCE_PAGE_KEYS:
+                        continue
                     if k in EVIDENCE_PATH_KEYS:
                         for val in (v if isinstance(v, list) else [v]):
                             if isinstance(val, str) and val and (

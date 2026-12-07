@@ -15,8 +15,8 @@ changelog: |
   file inside the checkout is recorded exactly as before. archive/ gains
   runner-0.2.0.mjs and runner-0.3.0.mjs (the outgoing shape, with the version
   placeholder), so --upgrade still recognises 0.2.0 and 0.3.0 runner seeds.
-  tools/features_index.py check now fails a report.json whose file or
-  screenshot value is absolute or climbs out of the repo.
+  tools/features_index.py check now fails a report.json that cannot be
+  read, or whose file, screenshot or dir value is absolute or climbs out of the repo.
   0.3.0 — the verify.yml caller pins the hub's floating major tag:
   fleet-verify.yml@v2 with `hub-ref: v2`, so the runner and tooling come
   from the same version as the workflow (docs/WORKFLOW-VERSIONING.md).

@@ -332,7 +332,7 @@ let previous = [];
 if ((ONLY.length || FEATURE) && fs.existsSync(aggPath)) {
   try { previous = (JSON.parse(fs.readFileSync(aggPath, 'utf8')).scenarios || []).filter((s) => !results.some((r) => r.id === s.id)); } catch { previous = []; }
 }
-const rows = [...previous, ...results.map((r) => ({ id: r.id, title: r.title, features: r.features, ok: r.ok, dir: path.join(OUT_DIR, slug(r.id)), screenshots: r.viewports.flatMap((v) => v.screenshots) }))]
+const rows = [...previous, ...results.map((r) => ({ id: r.id, title: r.title, features: r.features, ok: r.ok, dir: path.posix.dirname(repoPath(path.join(OUT_DIR, slug(r.id), 'report.json'))), screenshots: r.viewports.flatMap((v) => v.screenshots) }))]
   .sort((a, b) => a.id.localeCompare(b.id));
 const aggregate = {
   schema: 'verify-report/v1', base: BASE, generated: now(), by: BY, run: RUN_URL || null,
