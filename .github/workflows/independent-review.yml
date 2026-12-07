@@ -132,7 +132,9 @@ jobs:
           python-version: '3.12'
 
       - name: Install the tooling's one dependency
-        run: python -m pip install --quiet pyyaml
+        # -I: `-m` alone puts the working directory, the change under review,
+        # first on sys.path, and a `pip/` in it would run here.
+        run: python -I -m pip install --quiet pyyaml
 
       - name: Classify the change (content, data, code)
         id: classify

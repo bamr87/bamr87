@@ -119,12 +119,15 @@ elif [ "${CODEX_HOME_READY:-}" = "1" ] && [ -f "${CODEX_HOME:-/nonexistent}/auth
   : # a setup step earlier in this job restored it
 else
   # The verdict goes to a file: stdout carries the ::add-mask:: commands, and
-  # they only work when they reach the runner.
+  # they only work when they reach the runner. Every inline python3 here is
+  # isolated (-I): `-c` puts the working directory first on sys.path, and that
+  # is the checkout of the change under review, with CODEX_AUTH_JSON in the
+  # environment. A `json.py` in the change must never be the one imported.
   vfile="$(mktemp "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/codex-verdict.XXXXXX")"
   "${HELPER[@]}" inspect --max-age-days "$MAX_AGE" --min-ttl-minutes "$MIN_TTL" --out "$vfile" \
     || fail "could not read CODEX_AUTH_JSON"
-  ok="$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1]))["ok"]).lower())' "$vfile")"
-  why="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["reason"])' "$vfile")"
+  ok="$(python3 -I -c 'import json,sys; print(str(json.load(open(sys.argv[1]))["ok"]).lower())' "$vfile")"
+  why="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["reason"])' "$vfile")"
   rm -f "$vfile"
   [ "$ok" = "true" ] || skip "$why"
   echo "[codex-run] credential: $why" >&2
@@ -136,7 +139,7 @@ else
   # A reader copy: Codex runs on the access token alone (as for an external
   # one), so nothing the model can read here outlives it, and a refresh in here
   # fails instead of rotating the fleet's refresh token.
-  ( umask 077; python3 -c 'import json,os,sys; b=json.loads(os.environ["CODEX_AUTH_JSON"]); b["tokens"]["refresh_token"]=""; sys.stdout.write(json.dumps(b))' \
+  ( umask 077; python3 -I -c 'import json,os,sys; b=json.loads(os.environ["CODEX_AUTH_JSON"]); b["tokens"]["refresh_token"]=""; sys.stdout.write(json.dumps(b))' \
       > "$CODEX_HOME/auth.json" ) || fail "could not restore CODEX_AUTH_JSON"
   # The ChatGPT login or nothing: a credential that does not match makes Codex
   # log out and exit, rather than quietly reaching for a key.
@@ -172,7 +175,11 @@ if [ -n "$TIMEOUT_MIN" ]; then
   if command -v timeout >/dev/null 2>&1; then tmo=(timeout "${TIMEOUT_MIN}m")
   elif command -v gtimeout >/dev/null 2>&1; then tmo=(gtimeout "${TIMEOUT_MIN}m"); fi
 fi
+# --json: one event a line on stdout. The prompt, the model's text and tool
+# output only ever sit inside an event, so an `error` or `turn.failed` event is
+# Codex speaking, never an echo of what it was reading.
 log="$(mktemp "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/codex-run-log.XXXXXX")"
+events="$(mktemp "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/codex-run-events.XXXXXX")"
 started="$(date +%s)"
 
 case "$MODE" in
@@ -181,12 +188,12 @@ case "$MODE" in
     sandbox="${SANDBOX:-read-only}"
     [ "$MODE" = review ] && sandbox=read-only
     last="$(mktemp "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/codex-last.XXXXXX")"
-    args=(exec --skip-git-repo-check --sandbox "$sandbox" --model "$MODEL" --output-last-message "$last")
+    args=(exec --json --skip-git-repo-check --sandbox "$sandbox" --model "$MODEL" --output-last-message "$last")
     [ -n "$WORKDIR" ] && args+=(--cd "$WORKDIR")
     [ -n "$SCHEMA" ] && args+=(--output-schema "$SCHEMA")
     [ "$MODE" = check ] && PROMPT="Reply with the single word OK."
     printf '%s' "$PROMPT" | env -u OPENAI_API_KEY -u CODEX_API_KEY -u CODEX_AUTH_JSON ${tmo[@]+"${tmo[@]}"} \
-      codex "${args[@]}" - >"$log" 2>&1
+      codex "${args[@]}" - >"$events" 2>"$log"
     rc=$?
     ;;
   image)
@@ -198,7 +205,7 @@ case "$MODE" in
 Image brief:
 ${PROMPT}"
     printf '%s' "$instruction" | env -u OPENAI_API_KEY -u CODEX_API_KEY -u CODEX_AUTH_JSON ${tmo[@]+"${tmo[@]}"} \
-      codex exec --skip-git-repo-check --sandbox workspace-write --cd "$work" --model "$MODEL" - >"$log" 2>&1
+      codex exec --json --skip-git-repo-check --sandbox workspace-write --cd "$work" --model "$MODEL" - >"$events" 2>"$log"
     rc=$?
     ;;
 esac
@@ -214,11 +221,14 @@ else
   emit refreshed false
 fi
 
-tail_log() { "${HELPER[@]}" redact < "$log" | tail -n 30 >&2; }
+tail_log() { { tail -n 20 "$log"; echo; tail -n 20 "$events"; } | "${HELPER[@]}" redact | cut -c1-2000 >&2; }
 if [ "$rc" -ne 0 ]; then
   tail_log
   if [ "$rc" -eq 124 ]; then fail "codex timed out after ${TIMEOUT_MIN} minutes"; fi
-  if grep -qiE "usage limit|rate limit|too many requests|\b429\b|quota" "$log"; then
+  # Only Codex's own error says which failure this is. The diff under review can
+  # contain "rate limit" or "401", and an echo of it must not turn a crash green.
+  err="$("${HELPER[@]}" failure --events "$events" --log "$log")"
+  if grep -qiE "usage limit|rate limit|too many requests|\b429\b|quota" <<<"$err"; then
     if [ "$USAGE_LIMIT" = "skip" ]; then
       emit outcome limited; emit reason "the ChatGPT plan's usage window is spent"
       note warning "the ChatGPT plan's usage window is spent — capacity, not a defect; the next run tries again"
@@ -226,10 +236,10 @@ if [ "$rc" -ne 0 ]; then
     fi
     fail "the ChatGPT plan's usage window is spent"
   fi
-  if grep -qiE "not supported when using codex with a chatgpt account|model_not_found|does not exist|unknown model" "$log"; then
+  if grep -qiE "not supported when using codex with a chatgpt account|model_not_found|does not exist|unknown model" <<<"$err"; then
     fail "model '$MODEL' is not available to this ChatGPT account (retired or renamed?). Prove a replacement with tools/openai-auth.sh check --model <id>, then update openai_auth.models and ai_models.allowed.openai in bamr87/bamr87 _data/fleet.yml"
   fi
-  if grep -qiE "logged out|not logged in|401|unauthori[sz]ed|refresh token" "$log"; then
+  if grep -qiE "logged out|not logged in|\b401\b|unauthori[sz]ed|refresh token" <<<"$err"; then
     fail "the ChatGPT login was refused — re-seed CODEX_AUTH_JSON (tools/openai-auth.sh seed --apply)"
   fi
   fail "codex exited $rc (log tail above)"
@@ -260,5 +270,5 @@ case "$MODE" in
 esac
 emit outcome success
 emit reason "ok"
-rm -f "$log" "${last:-}"
+rm -f "$log" "$events" "${last:-}"
 exit 0

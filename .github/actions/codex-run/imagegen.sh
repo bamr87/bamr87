@@ -17,4 +17,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export CODEX_HOME_READY="${CODEX_HOME_READY:-1}"
 export CODEX_SKIP_INSTALL="${CODEX_SKIP_INSTALL:-1}"
+# openai_auth.image.timeout_minutes: the plan has no dollar cap, so this is the
+# call's bound (test_codex_run.py holds the two equal).
+export CODEX_TIMEOUT_MINUTES="${CODEX_TIMEOUT_MINUTES:-12}"
 exec "$HERE/run.sh" image "$@"

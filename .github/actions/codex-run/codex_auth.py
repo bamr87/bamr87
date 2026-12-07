@@ -19,6 +19,9 @@ GitHub-hosted runner and on a Mac with the system python3.
                JWT-shaped string and every common API-key shape replaced. The
                reviewer reads untrusted pull-request text; what it writes back
                is filtered before it reaches a comment.
+  failure      Codex's own error from a failed `codex exec --json` run: its last
+               `error` / `turn.failed` event. Stderr counts only when no turn
+               began, since later it can quote the prompt or a tool's output.
   find-image   the PNG a `$imagegen` run produced: the exact path asked for,
                else the newest PNG in the work dir, else the newest under
                $CODEX_HOME/generated_images, newer than a start marker.
@@ -179,6 +182,26 @@ def redact(text: str, bundle_text: str = "") -> str:
     return text
 
 
+def failure_message(events: str, log: str) -> str:
+    """What Codex itself said went wrong, never what it was reading at the time."""
+    message, turn_began = "", False
+    for line in events.split("\n"):
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        kind = event.get("type")
+        turn_began = turn_began or kind == "turn.started"
+        if kind == "turn.failed":
+            error = event.get("error")
+            message = str((error.get("message") if isinstance(error, dict) else error) or message)
+        elif kind == "error":
+            message = str(event.get("message") or message)
+    return message if message or turn_began else log
+
+
 def is_png(path: Path) -> bool:
     try:
         with path.open("rb") as fh:
@@ -239,6 +262,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("redact")
     p.add_argument("--in-place", help="redact this file in place instead of stdin → stdout")
 
+    p = sub.add_parser("failure")
+    p.add_argument("--events", required=True, help="stdout of codex exec --json")
+    p.add_argument("--log", required=True, help="its stderr")
+
     p = sub.add_parser("find-image")
     p.add_argument("--want", required=True)
     p.add_argument("--workdir", required=True)
@@ -277,6 +304,10 @@ def main(argv: list[str] | None = None) -> int:
                 path.write_text(redact(path.read_text(encoding="utf-8"), bundle_text), encoding="utf-8")
             return 0
         sys.stdout.write(redact(sys.stdin.read(), bundle_text))
+        return 0
+    if a.cmd == "failure":
+        events, log = (Path(f).read_text(encoding="utf-8", errors="replace") for f in (a.events, a.log))
+        print(failure_message(events, log))
         return 0
     if a.cmd == "find-image":
         hit = find_image(Path(a.want), Path(a.workdir),

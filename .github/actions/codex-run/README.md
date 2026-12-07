@@ -34,7 +34,7 @@ A workflow whose workspace is another repo takes it from a sparse checkout of th
 - A reader copy of the bundle goes into a fresh 0700 `CODEX_HOME` with `forced_login_method = "chatgpt"`: the access and id tokens, the refresh token blanked, because the model can read any file in its sandbox while it reads untrusted text (Codex runs on the access token alone). `OPENAI_API_KEY` and `CODEX_AUTH_JSON` are unset for the call; the home is deleted afterwards (not in `setup` mode). Nothing is persisted back.
 - Every token is masked when read; everything the model writes is redacted before it reaches a file. An `OPENAI_API_KEY` in the bundle is refused and written nowhere, not even as a mask: a mask is registered by printing the value, and a refused bundle is never restored, so nothing later could print the key.
 - The CLI is `@openai/codex` at latest, installed each job ([DEPENDENCIES.md](../../../docs/DEPENDENCIES.md)).
-- A spent ChatGPT usage window is capacity, not a defect: with `usage-limit: skip` (default) it is outcome `limited` and a warning.
+- A spent ChatGPT usage window is capacity, not a defect: with `usage-limit: skip` (default) it is outcome `limited` and a warning. Only Codex's own error event (`codex exec --json`) decides that, never text it was reading.
 
 ## Files
 
@@ -43,6 +43,6 @@ A workflow whose workspace is another repo takes it from a sparse checkout of th
 | `action.yml` | The manifest; every input reaches `run.sh` through `env:`. |
 | `run.sh` | The engine, shared with `tools/openai-auth.sh` (local runs use your own login: `CODEX_LOCAL=1`). |
 | `imagegen.sh` | `$FLEET_IMAGEGEN`: `run.sh image` on the home a `setup` step restored. |
-| `codex_auth.py` | Stdlib helpers: inspect a bundle without printing it, fingerprint the refresh token, redact, find the image, write the provenance sidecar. |
+| `codex_auth.py` | Stdlib helpers: inspect a bundle without printing it, fingerprint the refresh token, redact, read Codex's own error, find the image, write the provenance sidecar. |
 
 Tests: `python3 tools/test_codex_run.py` (a fake `codex` on `PATH`; no network, no account).

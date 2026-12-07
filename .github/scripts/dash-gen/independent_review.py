@@ -88,12 +88,15 @@ CODE_NAMES = {
     "llms.txt", "robots.txt",
 }
 CODE_NAME_GLOBS = ("requirements*.txt", "*.lock", "dockerfile.*", "*.dockerfile")
+CONTROL_RX = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 DOCS_DIRS = {"docs", "doc", "documentation", "guides", "_docs", "wiki"}
 
 
 def classify_path(path: str, content_globs: list[str] | None = None,
                   technical_globs: list[str] | None = None) -> str:
     """`content`, `data` or `code` for one repository path."""
+    if CONTROL_RX.search(path):  # no page is named like that; it would break out of its line in the prompt
+        return "code"
     p = PurePosixPath(path)
     low = path.lower()
     name = p.name.lower()
@@ -122,10 +125,15 @@ def finding_kind(path: str) -> str:
     return "content"
 
 
-def classify(files: list[str], scope: str, content_globs=None, technical_globs=None) -> dict:
+def classify(files: list[str], scope: str, content_globs=None, technical_globs=None,
+             deleted: list[str] | None = None) -> dict:
+    """`deleted` files decide whether the change is technical (removing code is a
+    code change); there is nothing left in them to review."""
     buckets: dict[str, list[str]] = {"content": [], "data": [], "code": []}
     for f in sorted(set(files)):
         buckets[classify_path(f, content_globs, technical_globs)].append(f)
+    buckets["code"] += [f for f in sorted(set(deleted or []))
+                        if classify_path(f, content_globs, technical_globs) == "code"]
     content, code = buckets["content"], buckets["code"]
     if not content:
         review, reason = False, "no content files changed"
@@ -143,22 +151,27 @@ def classify(files: list[str], scope: str, content_globs=None, technical_globs=N
 
 # ---- git ---------------------------------------------------------------------
 def git(*args: str, cwd: str | None = None) -> str:
-    proc = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    proc = subprocess.run(["git", *args], cwd=cwd, capture_output=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
         raise SystemExit(f"[independent-review] git {' '.join(args)} failed: {proc.stderr.strip()}")
     return proc.stdout
 
 
-def changed_files(base: str, head: str, cwd: str | None = None) -> list[str]:
-    out = git("diff", "--name-only", "--no-renames", "--diff-filter=ACMRT", f"{base}...{head}", cwd=cwd)
-    return [line for line in out.splitlines() if line.strip()]
+def changed_files(base: str, head: str, cwd: str | None = None) -> tuple[list[str], list[str]]:
+    """(present, deleted) paths. `-z`, because git otherwise quotes a non-ASCII
+    path ("_posts/caf\\303\\251.md") and its suffix then reads as code."""
+    fields = git("diff", "--name-status", "-z", "--no-renames", f"{base}...{head}", cwd=cwd).split("\0")
+    present, deleted = [], []
+    for status, path in zip(fields[::2], fields[1::2]):
+        (deleted if status == "D" else present).append(path)
+    return present, deleted
 
 
 def diff_text(base: str, head: str, files: list[str], max_bytes: int, cwd: str | None = None) -> tuple[str, bool]:
     text_files = [f for f in files if PurePosixPath(f).suffix.lower() not in MEDIA_EXT]
     if not text_files:
         return "", False
-    out = git("diff", "--no-color", "--no-renames", "-U3", f"{base}...{head}", "--", *text_files, cwd=cwd)
+    out = git("-c", "core.quotepath=off", "diff", "--no-color", "--no-renames", "-U3", f"{base}...{head}", "--", *text_files, cwd=cwd)
     if len(out.encode()) <= max_bytes:
         return out, False
     return out.encode()[:max_bytes].decode("utf-8", "ignore"), True
@@ -299,9 +312,11 @@ def findings_lines(result: dict, cls: dict, model: str) -> tuple[list[dict], lis
 
 def summary_markdown(result: dict, cls: dict, posted: list[dict], other: list[dict],
                      model: str, meta: dict) -> str:
+    from pr_review import code_span, plain  # nothing the model wrote renders in the summary
+
     verdict = result.get("verdict") if result.get("verdict") in VERDICT_ICON else "suggestions"
     L = [f"### 🔎 Independent review — non-technical changes", "",
-         f"**{VERDICT_ICON[verdict]} {verdict}** — {tidy(result.get('summary'), 1200)}", "",
+         f"**{VERDICT_ICON[verdict]} {verdict}** — {plain(tidy(result.get('summary'), 1200), 1200)}", "",
          f"Reviewed {len(cls['reviewed'])} content file(s) ({cls['reason']}). "
          f"{len(posted)} finding(s) go to the pull request as inline comments through "
          f"pr-review.yml; {len(other)} stay here (no line in the change).", ""]
@@ -309,9 +324,10 @@ def summary_markdown(result: dict, cls: dict, posted: list[dict], other: list[di
     if rows:
         L += ["| | File | Line | Rule | Finding |", "| --- | --- | --- | --- | --- |"]
         for f in rows:
-            cell = tidy(f["message"], 400).replace("|", "\\|")
+            cell = plain(tidy(f["message"], 400), 400)
+            path = code_span(f["path"], 200).replace("|", "\\|")
             line = f["line"] if isinstance(f.get("line"), int) else "—"
-            L.append(f"| {SEVERITY_ICON[f['severity']]} | `{f['path']}` | {line} | `{f['rule']}` | {cell} |")
+            L.append(f"| {SEVERITY_ICON[f['severity']]} | {path} | {line} | `{f['rule']}` | {cell} |")
         L.append("")
     L.append(f"<sub>A second opinion from OpenAI `{model}` through the Codex CLI on the fleet's "
              "ChatGPT OAuth login: a different model family than the Claude agents that write most "
@@ -367,8 +383,8 @@ def cmd_classify(a) -> int:
     if scope not in SCOPES:
         print(f"[independent-review] unknown scope {scope!r} (expected {', '.join(SCOPES)})", file=sys.stderr)
         return 2
-    files = changed_files(a.base, a.head, a.repo_dir)
-    cls = classify(files, scope, globs(a.content_paths), globs(a.technical_paths))
+    files, deleted = changed_files(a.base, a.head, a.repo_dir)
+    cls = classify(files, scope, globs(a.content_paths), globs(a.technical_paths), deleted)
     cls.update({"base": a.base, "head": a.head})
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)

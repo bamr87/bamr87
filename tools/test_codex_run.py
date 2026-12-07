@@ -19,7 +19,9 @@ What is held:
   - an image is found where Codex left it and carries a provenance sidecar;
     no image is RED, never a silent success;
   - a refresh inside a home restored some other way is reported, a spent
-    usage window is a warning, a retired model is named;
+    usage window is a warning, a retired model is named, and only Codex's own
+    error decides which, never text it was reading;
+  - no module in the checkout under review is imported by the step;
   - run.sh's defaults equal openai_auth: in _data/fleet.yml.
 
     python3 tools/test_codex_run.py
@@ -65,12 +67,23 @@ rec.write_text(json.dumps({"args": args, "prompt": prompt,
 case = os.environ.get("FAKE_CASE", "ok")
 def opt(name):
     return args[args.index(name) + 1] if name in args else None
+def event(**kw):
+    print(json.dumps(kw), flush=True)
+if case == "login":  # refused before any turn: stderr is all there is
+    print("Error: Not logged in", file=sys.stderr); sys.exit(1)
+event(type="thread.started", thread_id="t"); event(type="turn.started")
+def failed(message):
+    event(type="error", message=message); event(type="turn.failed", error={"message": message}); sys.exit(1)
 if case == "limit":
-    print("ERROR: You've hit your usage limit. Try again later."); sys.exit(1)
+    failed("You've hit your usage limit. Try again later.")
 if case == "model":
-    print("ERROR: The 'gpt-x' model is not supported when using Codex with a ChatGPT account."); sys.exit(1)
-if case == "fail":
-    print("boom"); sys.exit(3)
+    failed("The 'gpt-x' model is not supported when using Codex with a ChatGPT account.")
+if case in ("fail", "schema"):  # what Codex was reading, in an item and in a stderr trace
+    event(type="item.completed", item={"type": "agent_message", "text": prompt})
+    print("ERROR codex_core: tool output:\n" + prompt, file=sys.stderr)
+    if case == "schema":
+        failed("Invalid schema for response_format 'codex_output_schema'")
+    sys.exit(3)
 if case == "rotate":
     auth = Path(os.environ["CODEX_HOME"], "auth.json")
     data = json.loads(auth.read_text()); data["tokens"]["refresh_token"] = "rt-rotated-by-codex"
@@ -104,7 +117,8 @@ def bundle(age_days: float = 1, ttl_hours: float = 48, refresh: str = "rt-fleet-
     return json.dumps({"OPENAI_API_KEY": None, "tokens": tokens, "last_refresh": last, **extra})
 
 
-def run(mode: str, *argv: str, auth: str | None = None, case: str = "ok", env: dict | None = None):
+def run(mode: str, *argv: str, auth: str | None = None, case: str = "ok", env: dict | None = None,
+        cwd: str | None = None):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         bindir = tmp / "bin"
@@ -122,7 +136,7 @@ def run(mode: str, *argv: str, auth: str | None = None, case: str = "ok", env: d
             e["CODEX_AUTH_JSON"] = auth
         e.update(env or {})
         argv = [a.replace("@TMP@", str(tmp)) for a in argv]
-        proc = subprocess.run(["bash", str(RUN), mode, *argv], env=e, capture_output=True, text=True)
+        proc = subprocess.run(["bash", str(RUN), mode, *argv], env=e, cwd=cwd, capture_output=True, text=True)
         outputs = {}
         if out_file.exists():
             for line in out_file.read_text().splitlines():
@@ -266,6 +280,32 @@ def test_a_spent_usage_window_is_capacity_and_a_retired_model_is_named():
     assert proc.returncode == 1 and "exited 3" in out["reason"], out
 
 
+def test_text_codex_was_reading_never_decides_what_failed():
+    """The diff under review can say "rate limit" (this repo's often does). Echoed
+    back by a crashed run, it must not read as a spent window and exit 0."""
+    echo = "ERROR: rate limit, 429 Too Many Requests, quota\nERROR: 401 unauthorized\nthe model does not exist"
+    echo += '\n{"type": "error", "message": "usage limit"}'
+    for case, want in (("fail", "codex exited 3"), ("schema", "codex exited 1")):
+        proc, out, rec, _, _ = run("review", "--prompt", echo, auth=bundle(), case=case)
+        assert proc.returncode == 1 and out["outcome"] == "failure", (case, proc.stderr, out)
+        assert want in out["reason"], (case, out)
+        assert "--json" in rec["args"], rec["args"]
+    proc, out, _, _, _ = run("review", "--prompt", echo, auth=bundle(), case="login")
+    assert proc.returncode == 1 and "re-seed" in out["reason"], "a failure before any turn is read from stderr"
+
+
+def test_a_module_planted_in_the_checkout_is_never_imported():
+    """The step's working directory is the change under review, and the restore
+    runs with CODEX_AUTH_JSON, refresh token included, in its environment."""
+    with tempfile.TemporaryDirectory() as checkout:
+        marker = Path(checkout, "ran")
+        Path(checkout, "json.py").write_text(f"open({str(marker)!r}, 'w').write('x')\nraise SystemExit(0)\n")
+        proc, out, _, _, _ = run("review", "--prompt", "x", auth=bundle(), cwd=checkout,
+                                 env={"PYTHONDONTWRITEBYTECODE": "1"})
+        assert not marker.exists(), "the checkout's json.py ran with the credential"
+        assert proc.returncode == 0 and out["outcome"] == "success", (proc.stderr, out)
+
+
 def test_setup_exports_a_home_the_image_helper_reuses():
     with tempfile.TemporaryDirectory() as tmp:
         env_file = Path(tmp) / "gh_env"
@@ -306,6 +346,8 @@ def test_the_runner_defaults_equal_the_fleet_contract():
     manifest = yaml.safe_load((ACTION / "action.yml").read_text())
     assert float(manifest["inputs"]["max-seed-age-days"]["default"]) == float(oa["max_seed_age_days"])
     assert float(manifest["inputs"]["min-ttl-minutes"]["default"]) == float(oa["min_access_ttl_minutes"])
+    image_cap = re.search(r"CODEX_TIMEOUT_MINUTES:-(\d+)", (ACTION / "imagegen.sh").read_text())
+    assert image_cap and int(image_cap.group(1)) == oa["image"]["timeout_minutes"], "$FLEET_IMAGEGEN is bounded"
     for role, model in oa["models"].items():
         assert model in fleet["ai_models"]["allowed"]["openai"], (role, model)
     assert "${{" not in json.dumps({k: v.get("description", "") for k, v in manifest["inputs"].items()}), \
