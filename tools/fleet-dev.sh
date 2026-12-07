@@ -190,13 +190,18 @@ prepare_networks() {
 # Hold until the project's allocated services answer (tools/fleet_smoke.py wait),
 # for at most $2 seconds. Only the services this start selected: a stopped
 # container of a service behind a profile nobody activated (mkdocs after an
-# earlier `--profile docs`) is not this start failing.
+# earlier `--profile docs`) is not this start failing, and neither is one left out
+# of `up law-ai -- backend`. Compose's own `config --services` ignores names, so
+# fleet_smoke.py works that set out from the config with every profile on.
 wait_ready() {
-  local p="$1" timeout="$2" label="$1" svcs
+  local p="$1" timeout="$2" label="$1" svcs model=""
   [[ "$p" == "hub" ]] && label="${COMPOSE_PROJECT_NAME:-fleet}"
   svcs="$(dc "$p" config --services </dev/null 2>/dev/null | tr '\n' ',')" || svcs=""
+  if [[ -n "$svcs" && ${#EXTRA[@]} -gt 0 ]]; then
+    model="$(dc "$p" --profile '*' config --format json </dev/null 2>/dev/null)" || model=""
+  fi
   "$PY" "$ROOT/tools/fleet_smoke.py" wait --project "$p" --label "$label" --timeout "$timeout" \
-    ${svcs:+--services "$svcs"} </dev/null
+    ${svcs:+--services "$svcs"} ${model:+"--up-args=${EXTRA[*]}"} <<<"$model"
 }
 
 # The shared plane: the core's services that projects use, attached to
@@ -540,7 +545,9 @@ cmd_list() {
   c_dim "  ! = submodule not checked out    host=hub → the core (tools/dash up)    host=devenv → docker compose exec devenv"
 }
 
-usage() { sed -n '2,31p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+# The header, down to its closing rule: a fixed line range dropped the last
+# commands whenever a usage line was added above them.
+usage() { sed -n '2,/^# ====*$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 main() {
   local cmd="${1:-help}"; shift || true

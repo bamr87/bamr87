@@ -139,6 +139,16 @@ class DockerUnavailable(RuntimeError):
     pass
 
 
+def health_of(status):
+    """The healthcheck's word in a `ps` Status, or None when there is none.
+    Docker writes a pending check `(health: starting)` and Podman `(starting)`
+    (6.0.2: `Up 2 seconds (starting)`); both read as Docker's form."""
+    m = re.search(r"\((healthy|unhealthy|(?:health: )?starting)\)", status)
+    if not m:
+        return None
+    return "health: starting" if m.group(1).endswith("starting") else m.group(1)
+
+
 def containers():
     """compose project -> service -> facts, for every container on the daemon.
 
@@ -173,12 +183,8 @@ def containers():
         proj, svc, name, state, status, image = parts[:6]
         if not proj:
             continue
-        health = None
-        m = re.search(r"\((healthy|unhealthy|health: starting)\)", status)
-        if m:
-            health = m.group(1)
         facts = {
-            "container": name, "state": state, "health": health, "image": image,
+            "container": name, "state": state, "health": health_of(status), "image": image,
             "status": status,
         }
         # Two containers can carry one project/service pair: a `docker run` copy
@@ -691,7 +697,12 @@ def cmd_show(reg, args):
 WAIT_POLL = 2
 WAIT_NOTE_EVERY = 30
 DEAD_STATES = {"exited", "dead"}
-# A container seen `restarting` this long is crash-looping, not starting.
+# A container that restarts again this long after its first restart is
+# crash-looping, not starting. Being `running` in between does not clear the
+# timer: that is what a loop that dies in `bundle install` looks like. Docker
+# shows `restarting` between attempts; Podman never does (6.0.2: `running` with a
+# climbing restart count, and now and then a brief `exited`), so the count is
+# read too.
 RESTART_GRACE = 30
 # Not ready yet, whatever the port says: a published port accepts TCP before
 # the server behind it listens, so a database or cache would pass too early.
@@ -711,6 +722,48 @@ def waitable(reg, pname, services=None):
     if services is not None:
         out = {s: a for s, a in out.items() if s in services}
     return out
+
+
+def selected(model, default, words):
+    """The services `up -d <words>` starts. `model` is the compose config with
+    every profile on, `default` what a bare `up` selects, `words` what followed
+    `--`. Names among the words narrow the start to those services and what they
+    depend on; with no name, or an unreadable config, it is the default."""
+    services = (model or {}).get("services") or {}
+    named = [w for w in words if w in services]
+    if not named:
+        return set(default)
+    if "--no-deps" in words:
+        return set(named)
+
+    def profiles(svc):
+        return set((services.get(svc) or {}).get("profiles") or [])
+
+    # Naming a service turns its profiles on, so a dependency that shares one
+    # starts as well; one behind any other inactive profile does not.
+    active = set().union(*(profiles(s) for s in named))
+    out, todo = set(), list(named)
+    while todo:
+        svc = todo.pop()
+        if svc in out:
+            continue
+        out.add(svc)
+        todo += [d for d in (services.get(svc) or {}).get("depends_on") or []
+                 if d in default or profiles(d) & active]
+    return out
+
+
+def restart_counts(names):
+    """{container: times its restart policy restarted it}; {} when unreadable."""
+    if not names:
+        return {}
+    rc, out, _ = sh(["docker", "inspect", "--format", "{{.Name}}\t{{.RestartCount}}", *names], timeout=30)
+    counts = {}
+    for line in out.splitlines() if rc == 0 else ():
+        name, _, count = line.strip().lstrip("/").partition("\t")
+        if count.isdigit():
+            counts[name] = int(count)
+    return counts
 
 
 def answers(alloc):
@@ -737,13 +790,20 @@ def cmd_wait(reg, args, clock=time.monotonic, sleep=time.sleep):
     services = None
     if getattr(args, "services", None):
         services = {s for s in args.services.split(",") if s}
+        if getattr(args, "up_args", None):
+            try:
+                model = json.load(sys.stdin)
+            except ValueError:
+                model = None
+            services = selected(model, services, args.up_args.split())
     pending = waitable(reg, pname, services)
     if not pending:
         return 0
     label = args.label or pname
     start = clock()
     deadline = start + args.timeout
-    failed, last_note, restarting_since = [], start, {}
+    failed, last_note = [], start
+    first_restart, last_count, stopped_at = {}, {}, {}
     print(f"  waiting for {args.project} to answer (up to {args.timeout}s; --no-wait skips)")
     while pending:
         try:
@@ -751,29 +811,40 @@ def cmd_wait(reg, args, clock=time.monotonic, sleep=time.sleep):
         except DockerUnavailable as exc:
             print(f"    ? cannot read containers: {exc}")
             return 1
+        counts = restart_counts([live[s]["container"] for s in sorted(pending) if s in live])
         now = clock()
         for svc in sorted(pending):
             alloc, facts = pending[svc], live.get(svc)
+            count = counts.get(facts["container"]) if facts else None
+            restarted = count is not None and count > last_count.get(svc, count)
+            if count is not None:
+                last_count[svc] = count
             if facts is None:
                 # `up -d` has returned, so a service it did not create is not part
                 # of this start (behind a profile, or not in the compose file).
                 print(f"    - {svc}: no container (not started by this up)")
                 del pending[svc]
-            elif facts["state"] in DEAD_STATES:
+            elif facts["state"] in DEAD_STATES and stopped_at.get(svc, "") == count:
+                # Stopped at the poll before too, with no restart in between.
                 _fail_with_logs(svc, facts, facts["status"] or facts["state"])
                 failed.append(svc)
                 del pending[svc]
-            elif facts["state"] == "restarting":
-                first = restarting_since.setdefault(svc, now)
+            elif restarted or facts["state"] == "restarting":
+                stopped_at.pop(svc, None)
+                first = first_restart.setdefault(svc, now)
                 if now - first >= RESTART_GRACE:
                     _fail_with_logs(svc, facts, f"keeps restarting ({int(now - first)}s)")
                     failed.append(svc)
                     del pending[svc]
-            elif facts["state"] == "running" and facts.get("health") not in NOT_READY_HEALTH and answers(alloc):
-                print(f"    ✓ {svc}: answering on 127.0.0.1:{alloc['port']} after {int(now - start)}s")
-                del pending[svc]
+            elif facts["state"] in DEAD_STATES:
+                # One look is not enough on Podman, where a container its restart
+                # policy is about to start again reads `exited` for a moment.
+                stopped_at[svc] = count
             else:
-                restarting_since.pop(svc, None)
+                stopped_at.pop(svc, None)
+                if facts["state"] == "running" and facts.get("health") not in NOT_READY_HEALTH and answers(alloc):
+                    print(f"    ✓ {svc}: answering on 127.0.0.1:{alloc['port']} after {int(now - start)}s")
+                    del pending[svc]
         if not pending:
             break
         if now >= deadline:
@@ -805,6 +876,8 @@ def main():
     p.add_argument("--label", help="its compose project name, when that differs (hub: fleet)")
     p.add_argument("--timeout", type=int, default=300, help="seconds before a silent service fails")
     p.add_argument("--services", help="comma-separated: only these (what this start selected)")
+    p.add_argument("--up-args", help="what `up` was given after `--`: service names in it narrow --services "
+                                     "to them and their dependencies, read from `compose config --format json` on stdin")
     args = ap.parse_args()
     if not args.cmd:
         ap.print_help()
