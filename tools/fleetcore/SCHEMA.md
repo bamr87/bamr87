@@ -61,5 +61,5 @@ coverage: listed
 
 ## Forbidden
 
-- No writes and no subprocesses other than `docker ps`. `learn.py` and `workflows.py` open the lake read-only (`mode=ro`) and `graph.py` writes only the file `export --out` names. Running anything belongs to the console's allowlist (`tools/console/core.py` `OPS`), reached through `client.py`.
+- No writes and no subprocesses other than `host.py`'s reads (`docker ps`, `docker info`, `docker desktop status`, `docker context inspect`). `learn.py` and `workflows.py` open the lake read-only (`mode=ro`) and `graph.py` writes only the file `export --out` names. Running anything belongs to the console's allowlist (`tools/console/core.py` `OPS`), reached through `client.py`.
 - No credentials stored here; `client.py` reads `DASH_CONSOLE_TOKEN` from the environment and sends it only to the console.

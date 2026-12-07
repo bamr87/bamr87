@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -145,6 +146,21 @@ def _command(host: str) -> list[str]:
 # What `docker desktop status` says while Resource Saver has shut the VM down
 # (`stopped`) or the engine is paused by hand. Either way nothing is running.
 ASLEEP = ("stopped", "paused")
+# Docker Desktop's own sockets: ~/.docker/run (macOS), ~/.docker/desktop (Linux)
+# and its named pipe (Windows).
+DESKTOP_ENDPOINT = re.compile(r"/\.docker/(run|desktop)/|dockerDesktop")
+
+
+def _endpoint_is_desktop(timeout: int) -> bool:
+    """Whether a plain `docker` talks to Docker Desktop. `context inspect` reads
+    the CLI's config (DOCKER_HOST and DOCKER_CONTEXT included) and asks no
+    engine. /var/run/docker.sock is a link to whichever engine claimed it."""
+    r = subprocess.run(["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], capture_output=True,
+                       text=True, timeout=timeout, stdin=subprocess.DEVNULL, start_new_session=True)
+    endpoint = r.stdout.strip() if r.returncode == 0 else ""
+    if endpoint.startswith("unix://"):
+        endpoint = os.path.realpath(endpoint[len("unix://"):])
+    return bool(DESKTOP_ENDPOINT.search(endpoint))
 
 
 def desktop_asleep(host: str, timeout: int = 8) -> str | None:
@@ -153,17 +169,19 @@ def desktop_asleep(host: str, timeout: int = 8) -> str | None:
     shuts the VM down once the last container stops; any `docker ps` or `docker
     info` starts it again (2 GB), so a console page left open would keep it up
     all day. `docker desktop status` asks the app, not the engine, so it never
-    wakes it. Only the local endpoint can be Docker Desktop; anything else, or
-    a `docker` without the desktop plugin (Linux, devenv), answers None."""
+    wakes it. Only the local endpoint can be Docker Desktop; anything else, a
+    `docker` without the desktop plugin (Linux, devenv), or one whose context or
+    DOCKER_HOST is another engine (colima, OrbStack, a remote), which may well be
+    running while Desktop sleeps, answers None."""
     if host != LOCAL:
         return None
     try:
         r = subprocess.run(["docker", "desktop", "status", "--format", "json"], capture_output=True,
                            text=True, timeout=timeout, stdin=subprocess.DEVNULL, start_new_session=True)
         state = str(json.loads(r.stdout).get("Status") or "").lower() if r.returncode == 0 else ""
+        return state if state in ASLEEP and _endpoint_is_desktop(timeout) else None
     except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError, AttributeError):
         return None
-    return state if state in ASLEEP else None
 
 
 def list_containers(host: str, timeout: int = 8) -> tuple[list[Container], str | None]:

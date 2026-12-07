@@ -184,6 +184,49 @@ class Launcher(unittest.TestCase):
 class Groups(unittest.TestCase):
     """containers.groups names projects `dash dev up --group` can start."""
 
+    def run_in(self, checked_out, *args):
+        """The launcher in a throwaway hub whose group `g` is a, b and c, with only
+        `checked_out` on disk and a stub `docker`; returns the projects compose got."""
+        with tempfile.TemporaryDirectory(prefix="fleet-group-") as hub:
+            def put(path, text, mode=0o644):
+                path = os.path.join(hub, path)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+                os.chmod(path, mode)
+            for tool in ("fleet-dev.sh", "pg-major-upgrade.sh"):
+                with open(os.path.join(HERE, tool), encoding="utf-8") as fh:
+                    put(f"tools/{tool}", fh.read(), 0o755)
+            put("_data/ports.yml", yaml.safe_dump({"projects": {
+                p: {"host": "compose", "compose": f"projects/{p}/docker-compose.yml"} for p in "abc"}}))
+            put("_data/fleet.yml", "containers: {groups: {g: [a, b, c]}}\n")
+            put("compose/fleet.env", "")
+            put("bin/docker", f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{hub}/argv.log"\nexit 0\n', 0o755)
+            put("argv.log", "")
+            for p in checked_out:
+                put(f"projects/{p}/docker-compose.yml", "services: {}\n")
+            proc = subprocess.run(["bash", os.path.join(hub, "tools", "fleet-dev.sh"), *args], capture_output=True, text=True,
+                                  env=dict(os.environ, PATH=os.path.join(hub, "bin") + os.pathsep + os.environ["PATH"],
+                                           PYTHON=sys.executable), timeout=120)
+            with open(os.path.join(hub, "argv.log"), encoding="utf-8") as fh:
+                calls = [line.split() for line in fh if line.startswith("compose ")]
+        return proc, [c[c.index("-p") + 1] if "-p" in c else "hub" for c in calls if args[0] in c]
+
+    def test_a_member_that_is_not_checked_out_does_not_abandon_the_others(self):
+        # `down --group ai` died at the first missing member and left the rest running.
+        for cmd in ("up", "down"):
+            with self.subTest(cmd=cmd):
+                proc, ran = self.run_in("ac", cmd, "--group", "g")
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self.assertEqual(ran, ["a", "c"])
+                self.assertIn("b: not checked out", proc.stderr)
+
+    def test_a_group_with_nothing_checked_out_is_refused_not_the_hub(self):
+        proc, ran = self.run_in("", "down", "--group", "g")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("no project of --group g is checked out", proc.stderr)
+        self.assertEqual(ran, [], "an empty list means the hub")
+
     def test_every_group_member_is_a_compose_hosted_project(self):
         compose = {n for n, s in PROJECTS.items() if (s or {}).get("host") == "compose"}
         for group, members in GROUPS.items():

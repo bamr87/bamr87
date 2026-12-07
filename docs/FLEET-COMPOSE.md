@@ -12,7 +12,7 @@ tools/dash dev up hub                   # devenv + console + phoenix + shared la
 tools/dash dev up law-ai                # one project, its whole stack
 tools/dash dev up law-ai --debug        # ...with the repo's own debugpy layer
 tools/dash dev up zer0-cms --profile imagegen   # ...plus a compose profile the project keeps opt-in
-tools/dash dev up --group ai            # a collection: _data/fleet.yml containers.groups
+tools/dash dev up --group ai            # a collection: _data/fleet.yml containers.groups (a member not checked out is skipped)
 tools/dash dev groups                   # the collections and their projects
 tools/dash dev up --all                 # every checked-out project at once
 tools/dash dev ps --all                 # what is running, with URLs
@@ -114,7 +114,7 @@ Profiling a service out forces two edits the generator makes automatically: any 
 
 The Mac is an edge ([ADR 0023](adr/0023-edge-only-mac.md)): it runs none of the fleet's standing services. The core that `tools/dash up` starts (devenv, Postgres, Redis, the planes) runs on x870e, and the console runs natively. `dash dev` needs none of it, because every compose-hosted project brings its own database, cache and queue. So `tools/dash dev up <project…>` or `--group <name>` starts the stack in the Mac's Docker Desktop on its allocated ports, and those never collide with the link's forwards (5432, 6379, 9200 and the rest are x870e's). On 2026-12-02 gitorio answered 4 s after `up`; zer0-CMS and gitorio together (10 containers) answered within 21 s and used 3.3 GB of the VM. Neither the console nor the link was disturbed.
 
-`tools/dash dev down` stops a stack. Once nothing runs, Docker Desktop's Resource Saver shuts its VM down (on 2026-12-02, six minutes after the last container stopped, from 1.4 GB to nothing), so the engine costs memory only while a repo is up, and nothing on the edge wakes it: `fleetcore.host` asks `docker desktop status` first and runs neither `docker ps` nor `docker info` against an engine that is asleep. A console page left open therefore does not keep the VM running. A stack too heavy to sit beside the console (law-ai brings Neo4j and an Ollama of its own) is what x870e is for.
+`tools/dash dev down` stops a stack. Once nothing runs, Docker Desktop's Resource Saver shuts its VM down (on 2026-12-02, six minutes after the last container stopped, from 1.4 GB to nothing), so the engine costs memory only while a repo is up. The container lists and the Nodes page do not wake it: when `docker` points at Docker Desktop, `fleetcore.host` asks `docker desktop status` first and runs neither `docker ps` nor `docker info` against an engine that is asleep. Two other callers still ask the engine and can start the VM: the console's check of which operations can run (`docker ps` behind `/api/ops`, at most once a minute) and the weekly routine (`docker ps`, `docker info`). A stack too heavy to sit beside the console (law-ai brings Neo4j and an Ollama of its own) is what x870e is for.
 
 ## Debugging
 

@@ -377,7 +377,7 @@ cmd_list() {
 }
 
 # The collections `--group` takes. A member that is not a checked-out,
-# compose-hosted project is marked, because `up --group` would fail on it.
+# compose-hosted project is marked, because `--group` skips it.
 cmd_groups() {
   local compose; compose="$(reg_query compose-projects)"
   printf '%-12s %s\n' GROUP PROJECTS
@@ -422,16 +422,22 @@ main() {
   # A collection is its projects, named on the command line in its place.
   # Resolved here, in the main shell: `targets` runs in a subshell, where an
   # unknown group could not stop the command, and an empty list means the hub.
+  # A member that is not checked out is skipped here, by name: reaching compose
+  # with it ends the script, and `down --group` left the members after it running.
   if [[ ${#groups[@]} -gt 0 ]]; then
     case "$cmd" in up|down|ps) ;; *) die "--group works with up, down and ps (not $cmd)" ;; esac
-    local g m members
+    local g m members path
     for g in "${groups[@]}"; do
       members="$(reg_query group "$g")" || exit 1   # reg_query named the groups there are
       [[ -n "$members" ]] || die "group '$g' has no projects"
       while IFS= read -r m; do
-        [[ " ${args[*]-} " == *" $m "* ]] || args+=("$m")
+        [[ " ${args[*]-} " == *" $m "* ]] && continue
+        path="$(reg_query compose-path "$m")"
+        if [[ -n "$path" && -f "$ROOT/$path" ]]; then args+=("$m")
+        else c_warn "  $m: not checked out (git submodule update --init projects/$m), skipped" >&2; fi
       done <<<"$members"
     done
+    [[ ${#args[@]} -gt 0 ]] || die "no project of --group ${groups[*]} is checked out"
   fi
   set -- ${args[@]+"${args[@]}"}
 
