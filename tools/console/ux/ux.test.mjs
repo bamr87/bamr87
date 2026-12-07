@@ -2,12 +2,14 @@
 // plain objects, the contract held to the rules and to specs/FRONTEND.md, the walker's pure helpers, the
 // history, and the labelled evals at a perfect score. ../test_ux_harness.py runs this file in python-tests.
 import { strict as assert } from 'node:assert';
-import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_CONTRACT, dropRequest, isLoopback, loadContract, navFromSource, noise, ours, previousRun } from './audit.mjs';
+import { DEFAULT_CONTRACT, dropRequest, isLoopback, loadContract, navFromSource, noise, ours, playwright, previousRun } from './audit.mjs';
 import { CASES, facts, score } from './evals.mjs';
 import { line, parseHistory, withChanges } from './history.mjs';
 import { isComponentName, nonComponentExports } from './hmr.mjs';
@@ -174,7 +176,7 @@ test('a history line says what changed', () => {
 });
 
 // ---- the walk (walk.mjs): what it may touch, what it walks, how it judges a page ----
-import { isSafeControl, pageVerdict, policy, routesFor } from './walk.mjs';
+import { controlKey, isSafeControl, isWrite, pageVerdict, policy, routesFor } from './walk.mjs';
 
 test('the walk touches only tabs, disclosures and filters, never one that acts', () => {
   assert.equal(isSafeControl({ kind: 'tab', label: 'README' }), true);
@@ -185,6 +187,12 @@ test('the walk touches only tabs, disclosures and filters, never one that acts',
     assert.equal(isSafeControl({ kind: 'disclosure', label }), false, label);
   assert.equal(isSafeControl({ kind: 'tab', label: 'Logs', inDialog: true }), false, 'nothing inside a dialog');
   assert.equal(isSafeControl({ kind: 'disclosure', label: 'PROFILE', inChrome: true }), false, 'not the nav or header');
+  const long = `${'Everything this card knows about the repository and its last week of runs, '.repeat(2)}then delete it`;
+  assert.equal(isSafeControl({ kind: 'disclosure', label: long.slice(0, 60), name: long }), false, 'an action word past the label the report prints');
+  assert.equal(isSafeControl({ kind: 'disclosure', label: '' }), false, 'an unnamed icon button');
+  assert.equal(isSafeControl({ kind: 'disclosure', label: 'Details', submits: true }), false, 'a click that submits its form');
+  assert.notEqual(controlKey({ kind: 'tab', label: 'Logs', nth: 0 }), controlKey({ kind: 'tab', label: 'Logs', nth: 1 }));
+  assert.deepEqual(['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE'].filter(isWrite), ['POST', 'PUT', 'PATCH', 'DELETE']);
 });
 
 test('the policy takes tabs, then disclosures, then one filter, up to the cap', () => {
@@ -212,4 +220,87 @@ test('a page is critical when it did not load, threw or shows an error; a failed
   const v = pageVerdict({ failed: [{ url: '/api/x', status: 503 }], controls: [{ kind: 'tab', label: 'Logs', ok: false, why: 'did not become selected' }] });
   assert.equal(v.ok, true);
   assert.equal(v.warn.length, 2);
+  assert.equal(pageVerdict({ controls: [{ kind: 'tab', label: 'Logs', ok: true, broken: 'Failed to load' }] }).ok, false);
+  assert.deepEqual(pageVerdict({ blocked: [{ method: 'POST', url: '/api/x', after: 'tab "Logs"' }] }).crit, ['blocked POST /api/x after tab "Logs"']);
+  const framed = pageVerdict({ blocked: [{ method: 'POST', url: 'http://127.0.0.1:3001/api/ds/query', framed: true }] });
+  assert.deepEqual([framed.ok, framed.warn], [true, ['blocked POST http://127.0.0.1:3001/api/ds/query in a frame']]);
+  assert.deepEqual(pageVerdict({ consoleErrors: ['The above error occurred in <Card>', 'Failed to load resource: 503'] }).warn, ['console error: The above error occurred in <Card>']);
+});
+
+// A fixture site walked by a real browser: runs where the harness's Playwright is installed (`dash ux setup`).
+const launched = await playwright().then(({ chromium }) => chromium.launch(process.env.FLEET_UX_CHROMIUM ? { executablePath: process.env.FLEET_UX_CHROMIUM } : {})).catch(() => null);
+await launched?.close();
+const browserTest = (name, fn) => test(name, { skip: launched ? false : 'no Playwright browser here' }, fn);
+
+/** Serve `files` (path → body, or a status number), walk them, and return the exit code, the report and what was written. */
+async function walk(files, ...args) {
+  const writes = [];
+  const server = createServer((q, r) => {
+    if (q.method !== 'GET') writes.push(`${q.method} ${q.url}`);
+    const body = files[q.url];
+    r.writeHead(typeof body === 'string' ? 200 : body ?? 404, { 'content-type': q.url.endsWith('.ts') ? 'text/javascript' : q.url.startsWith('/api/') ? 'application/json' : 'text/html' });
+    r.end(typeof body === 'string' ? body : '');
+  });
+  await new Promise((ok) => { server.listen(0, '127.0.0.1', ok); });
+  const child = spawn(process.execPath, [join(HERE, 'walk.mjs'), '--base', `http://127.0.0.1:${server.address().port}`, '--no-history', '--json',
+    '--out', mkdtempSync(join(tmpdir(), 'ux-walk-')), ...args]);
+  let out = ''; let err = '';
+  child.stdout.on('data', (d) => { out += d; }); child.stderr.on('data', (d) => { err += d; });
+  const code = await new Promise((ok) => { child.on('close', ok); });
+  server.close();
+  return { code, err, writes, report: out ? JSON.parse(out) : null };
+}
+const NAV = (...to) => `export const NAV = [{ label: 'S', items: ${JSON.stringify(to.map((t) => ({ label: t, to: t })))} }];`;
+const DISCLOSE = (text, name = 'Details', js = '') => `<button type=button aria-expanded=false onclick="const o = this.ariaExpanded !== 'true'; this.ariaExpanded = o; this.nextSibling.hidden = !o; ${js}">${name}</button><p hidden>${text}</p>`;
+
+browserTest('a walk that has nothing to walk exits 2, not 0', async () => {
+  const none = await walk({ '/': '<main>x</main>', '/src/nav.ts': 'export const NAV = [];' });
+  assert.equal(none.code, 2, none.err);
+  assert.match(none.err, /declares no nav to walk/);
+  for (const [apps, said] of [[401, /answered 401/], ['{}', /answered 200 and lists no repo/]]) {
+    const r = await walk({ '/': '<main>x</main>', '/src/nav.ts': NAV('/'), '/api/apps': apps }, '--apps');
+    assert.equal(r.code, 2, r.err);
+    assert.match(r.err, said);
+  }
+});
+
+browserTest('the walk opens every same-named control and finds the one that breaks the page', async () => {
+  const r = await walk({ '/': `<main><h1>Cards</h1>${DISCLOSE('fine')}${DISCLOSE('Something went wrong')}${DISCLOSE('fine')}</main>`, '/src/nav.ts': NAV('/') });
+  assert.equal(r.code, 1, r.err);
+  assert.equal(r.report.counts.controls, 3);
+  assert.deepEqual(r.report.pages[0].controls.map((c) => c.broken ?? null), [null, 'Something went wrong', null]);
+  const capped = await walk({ '/': `<main>${DISCLOSE('a')}${DISCLOSE('b')}${DISCLOSE('c')}</main>`, '/src/nav.ts': NAV('/') }, '--controls', '1');
+  assert.equal(capped.code, 0, capped.err);
+  assert.equal(capped.report.counts.controls_left, 2);
+});
+
+browserTest('a write never leaves the browser, and the page that tried one fails', async () => {
+  const r = await walk({
+    '/': `<main>${DISCLOSE('x', 'Retry', "fetch('/api/retry', { method: 'POST' }).catch(() => {})")}</main>`,
+    '/beacon': `<main>${DISCLOSE('x', 'More', "navigator.sendBeacon('/api/beacon', 'x')")}</main>`,
+    '/form': '<main><form method=post action=/api/form><button aria-expanded=false>Details</button></form></main>',
+    '/src/nav.ts': NAV('/', '/beacon', '/form'),
+  });
+  assert.equal(r.code, 1, r.err);
+  assert.deepEqual(r.writes, []);
+  assert.deepEqual(r.report.pages.map((p) => p.crit), [
+    ['blocked POST /api/retry after disclosure "Retry"'], ['blocked POST /api/beacon after disclosure "More"'], []]);
+  assert.equal(r.report.pages[2].controls.length, 0, 'a submit button was pressed');
+});
+
+browserTest('a framed page that throws because its POST was blocked is a warning; the page itself throwing is not', async () => {
+  // `localhost` is another origin than the walk's 127.0.0.1, served by the same fixture.
+  const frame = "<script>document.write(`<main><iframe src=http://localhost:${location.port}/framed></iframe></main>`)</script>";
+  const r = await walk({
+    '/': frame,
+    '/own': `${frame}<script>setTimeout(() => { throw new Error('ours'); }, 400)</script>`,
+    '/framed': "<script>fetch('/api/read', { method: 'POST' }).catch(() => { const e = new Error('theirs'); e.stack = ''; throw e; })</script>",
+    '/src/nav.ts': NAV('/', '/own'),
+  });
+  assert.equal(r.code, 1, r.err);
+  assert.deepEqual(r.writes, []);
+  const [framed, own] = r.report.pages;
+  assert.equal(framed.ok, true, JSON.stringify(framed.crit));
+  assert.match(framed.warn.join('; '), /blocked POST http:\/\/localhost:\d+\/api\/read in a frame.*console error: .*/);
+  assert.deepEqual(own.crit, ['script error: Error: ours']);
 });
