@@ -459,37 +459,32 @@ def grafana_dashboard(contract: dict) -> dict:
     by_repo = {"id": "3", "type": "terms", "field": "fleet.repo",
                "settings": {"size": "10", "order": "desc", "orderBy": "_count"}}
 
+    def terms(field, size="10"):
+        return {"id": "3", "type": "terms", "field": field,
+                "settings": {"size": size, "order": "desc", "orderBy": "_count"}}
+
+    def ts(pid, title, desc, query, alias, metric, group, x, y):
+        return {"id": pid, "type": "timeseries", "title": title, "description": desc,
+                "gridPos": {"h": 8, "w": 12, "x": x, "y": y}, "datasource": ds,
+                "targets": [target(query, alias, metric, [group, date_hist], "A")]}
+
+    count = {"id": "1", "type": "count"}
     panels = [
-        {"id": 1, "type": "timeseries", "title": "Log volume by repo",
-         "description": "Documents/interval across every dataset — the shape of what the fleet is saying.",
-         "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}, "datasource": ds,
-         "targets": [target("*", "{{fleet.repo}}", {"id": "1", "type": "count"},
-                            [by_repo, date_hist], "A")]},
-        {"id": 2, "type": "timeseries", "title": "Errors and warnings",
-         "description": "log.level is inferred for unstructured lines too, so this covers all three datasets.",
-         "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}, "datasource": ds,
-         "targets": [target('log.level:("error" OR "warn")', "{{log.level}}",
-                            {"id": "1", "type": "count"},
-                            [{"id": "3", "type": "terms", "field": "log.level",
-                              "settings": {"size": "5", "order": "desc", "orderBy": "_count"}},
-                             date_hist], "A")]},
-        {"id": 3, "type": "timeseries", "title": "Agent spend by model (USD)",
-         "description": "Summed from the one summary document per AI run — the per-line documents "
-                        "carry the same fields and would multiply the total by line count.",
-         "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}, "datasource": ds,
-         "targets": [target('event.module:"claude.agent"', "{{llm.model}}",
-                            {"id": "1", "type": "sum", "field": "llm.cost_usd"},
-                            [{"id": "3", "type": "terms", "field": "llm.model",
-                              "settings": {"size": "10", "order": "desc", "orderBy": "_count"}},
-                             date_hist], "A")]},
-        {"id": 4, "type": "timeseries", "title": "CI failures by workflow",
-         "description": "The same signal fleet_triage.yml ranks, but continuous.",
-         "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}, "datasource": ds,
-         "targets": [target('ci.conclusion:"failure"', "{{ci.workflow}}",
-                            {"id": "1", "type": "count"},
-                            [{"id": "3", "type": "terms", "field": "ci.workflow",
-                              "settings": {"size": "10", "order": "desc", "orderBy": "_count"}},
-                             date_hist], "A")]},
+        ts(1, "Log volume by repo", "Documents/interval across every dataset.",
+           "*", "{{fleet.repo}}", count, by_repo, 0, 0),
+        ts(2, "Errors and warnings", "log.level across every dataset (inferred when missing).",
+           'log.level:("error" OR "warn")', "{{log.level}}", count, terms("log.level", "5"), 12, 0),
+        ts(5, "Host journal by identifier", "systemd journal from fleet nodes (logs-fleet.journal).",
+           'data_stream.dataset:"fleet.journal"', "{{journal.identifier}}", count,
+           terms("journal.identifier", "12"), 0, 8),
+        ts(6, "Triage alerts and verdicts", "Rule alerts and LLM verdicts (logs-fleet.triage).",
+           'data_stream.dataset:"fleet.triage"', "{{event.severity}}", count,
+           terms("event.severity", "6"), 12, 8),
+        ts(3, "Agent spend by model (USD)", "One summary document per AI run — not per log line.",
+           'event.module:"claude.agent"', "{{llm.model}}",
+           {"id": "1", "type": "sum", "field": "llm.cost_usd"}, terms("llm.model"), 0, 16),
+        ts(4, "CI failures by workflow", "Same signal fleet_triage.yml ranks, continuous.",
+           'ci.conclusion:"failure"', "{{ci.workflow}}", count, terms("ci.workflow"), 12, 16),
     ]
     if "prometheus" in ((contract.get("metrics") or {}).get("datasources") or []):
         # Live counters FIRST: they are the only panels that move while you
