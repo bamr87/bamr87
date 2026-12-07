@@ -95,6 +95,15 @@ def config(doc: dict | None = None) -> dict:
     return cfg
 
 
+CONFIG_WRONG = "_data/fleet.yml langchain: cannot be used as written; the console's log says which key or line"
+
+
+def _config_wrong(exc: Exception) -> str:
+    """What a response says when config() refuses: a fixed sentence. The exception's text goes to the log."""
+    sys.stderr.write(f"[console] _data/fleet.yml langchain: {exc}\n")
+    return CONFIG_WRONG
+
+
 _CHECK: dict = {"at": 0.0, "reason": None}
 
 
@@ -108,7 +117,7 @@ def unavailable(now: float | None = None) -> str | None:
     try:
         cfg = config()
     except (OSError, ValueError, yaml.YAMLError) as exc:
-        reason = f"_data/fleet.yml langchain: {exc}"
+        reason = _config_wrong(exc)
     else:
         missing = [m for m in NEEDS if importlib.util.find_spec(m) is None]
         if not cfg["enabled"]:
@@ -185,7 +194,7 @@ def status_doc(local: bool = True) -> dict:
     try:
         cfg = config()
     except (OSError, ValueError, yaml.YAMLError) as exc:
-        doc["config_error"] = f"_data/fleet.yml langchain: {exc}"
+        doc["config_error"] = _config_wrong(exc)
         return doc
     spec = (cfg["ai_models"].get("local") or {}).get(cfg["local_model"]) or {}
     doc["enabled"] = bool(cfg["enabled"])

@@ -6,6 +6,8 @@ its config, its switch and availability, the job's argv, what the MCP layer is s
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -71,6 +73,16 @@ class Availability(unittest.TestCase):
             reason = assist_local.unavailable(now=1000.0)
         self.assertIn("not installed", reason)
         self.assertIn("langgraph", reason)
+
+    def test_a_wrong_setting_is_said_without_the_exceptions_text(self):
+        """CodeQL py/stack-trace-exposure: both reach /api/langchain, so the reason goes to the log."""
+        import core  # noqa: F401  (puts tools/ on the path, for status_doc's fleetcore)
+        err = io.StringIO()
+        with mock.patch.object(assist_local, "config", side_effect=ValueError("unknown key(s) secret-path")), \
+             contextlib.redirect_stderr(err):
+            said = [assist_local.unavailable(now=1000.0), assist_local.status_doc()["config_error"]]
+        self.assertEqual(said, [assist_local.CONFIG_WRONG] * 2)
+        self.assertEqual(err.getvalue().count("unknown key(s) secret-path"), 2)
 
     def test_cached_for_a_minute(self):
         assist_local._CHECK.update(at=1000.0, reason="cached")
