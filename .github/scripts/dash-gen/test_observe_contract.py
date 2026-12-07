@@ -607,6 +607,24 @@ def test_events_reach_elasticsearch_only_through_the_enrich_pipeline():
     assert any(p["path.config"].endswith("20-otlp-in.conf") for p in pipes), "otlp-in is not registered"
 
 
+def test_a_nodes_journal_reaches_elasticsearch_only_through_the_enrich_pipeline():
+    """The redaction invariant, for the fourth input: twindash triage posts a
+    node's journal and its verdicts to journal-in, on the contract's port,
+    published on loopback only, and journal-in hands everything to enrich."""
+    port = CONTRACT["logs"]["logstash_journal"].rsplit(":", 1)[1]
+    conf = (CONFIG / "logstash" / "pipeline" / "30-journal-in.conf").read_text()
+    assert f"port => {port}" in conf, f"the contract says :{port}, journal-in listens elsewhere"
+    assert 'send_to => ["enrich"]' in conf, "journal-in must hand off to enrich"
+    assert "elasticsearch" not in conf.split("output", 1)[1], "journal-in bypasses redaction"
+    for dataset in ("journal", "triage"):
+        assert f'"{dataset}"' in conf and CONTRACT["logs"]["datasets"][dataset] == f"fleet.{dataset}"
+    pipes = yaml.safe_load((CONFIG / "logstash" / "pipelines.yml").read_text())
+    assert any(p["path.config"].endswith("30-journal-in.conf") for p in pipes), "journal-in is not registered"
+    ports = [str(x) for x in ELK["logstash"]["ports"]]
+    assert any(x.startswith("127.0.0.1:") and x.endswith(f":{port}") for x in ports), \
+        f"journal-in :{port} is not published on loopback: {ports}"
+
+
 def test_claude_free_text_attributes_are_redacted_for_every_prefix():
     conf = (CONFIG / "logstash" / "pipeline" / "90-enrich-out.conf").read_text()
     for field in ("tool_parameters", "tool_input", "error", "prompt", "prompt_text", "response"):

@@ -41,7 +41,7 @@ HUB_PORTS = {
     5050: "pgAdmin", 5432: "shared Postgres", 6379: "shared Redis",
     6006: "Phoenix UI", 4317: "Phoenix OTLP", 8001: "MkDocs",
     9200: "Elasticsearch", 5601: "Kibana", 3001: "Grafana",
-    5044: "Logstash beats", 8088: "Logstash http", 9600: "Logstash API",
+    5044: "Logstash beats", 8088: "Logstash http", 8090: "Logstash journal", 9600: "Logstash API",
 }
 
 # Images that ARE one of the hub's shared services. A project listing the

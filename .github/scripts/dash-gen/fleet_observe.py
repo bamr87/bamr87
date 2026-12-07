@@ -61,14 +61,15 @@ ECS_VERSION = "8.11.0"
 DEFAULT_LOGS = {
     "namespace": "default",
     "datasets": {"actions": "fleet.actions", "container": "fleet.container", "app": "fleet.app",
-                 "claude": "fleet.claude"},
-    "retention_days": {"actions": 90, "container": 14, "app": 30, "claude": 90},
+                 "claude": "fleet.claude", "journal": "fleet.journal", "triage": "fleet.triage"},
+    "retention_days": {"actions": 90, "container": 14, "app": 30, "claude": 90, "journal": 14, "triage": 90},
     "rollover": {"max_primary_shard_size": "10gb", "max_age": "1d"},
     "disk_budget_gb": 40,
     "redact": ["sk-ant-", "ghp_", "github_pat_", "gho_", "ghs_", "AIza"],
     "elasticsearch": "http://127.0.0.1:9200",
     "kibana": "http://127.0.0.1:5601",
     "logstash_http": "http://127.0.0.1:8088",
+    "logstash_journal": "http://127.0.0.1:8090",
     "ship": {"source": "lake", "logs": "all", "batch": 500},
 }
 
@@ -227,6 +228,32 @@ def index_template_for(dataset_key: str, contract: dict) -> dict:
         nums = {k: {"type": "double"} for k in CLAUDE_DOUBLE_FIELDS}
         nums.update({k: {"type": "long"} for k in CLAUDE_LONG_FIELDS})
         props["claude"] = {"properties": nums}
+    elif dataset_key == "journal":
+        # A fleet node's systemd journal, shipped by twindash triage through
+        # logstash/pipeline/30-journal-in.conf. The fingerprint is the line's
+        # PATTERN (the message with its numbers, ids and addresses folded), so
+        # "every occurrence of this" is one term query and the node's own
+        # per-pattern counts and verdicts join on it.
+        props["journal"] = {"properties": {
+            "priority": {"type": "byte"}, "identifier": {"type": "keyword"},
+            "unit": {"type": "keyword"}, "container": {"type": "keyword"},
+            "fingerprint": {"type": "keyword"},
+            "template": {"type": "keyword", "ignore_above": 2048},
+        }}
+    elif dataset_key == "triage":
+        # One document per rule alert or LLM verdict about a journal pattern
+        # (triage.fp = journal.fingerprint). Free text is match_only_text: it
+        # is read and searched, never aggregated.
+        props["event"]["properties"].update({"kind": {"type": "keyword"}, "severity": {"type": "keyword"}})
+        props["triage"] = {"properties": {
+            "id": {"type": "long"}, "source": {"type": "keyword"}, "rule": {"type": "keyword"},
+            "category": {"type": "keyword"}, "fp": {"type": "keyword"}, "key": {"type": "keyword"},
+            "title": {"type": "match_only_text"}, "ident": {"type": "keyword"},
+            "template": {"type": "keyword", "ignore_above": 2048}, "verdict": {"type": "keyword"},
+            "confidence": {"type": "float"}, "explanation": {"type": "match_only_text"},
+            "action": {"type": "match_only_text"}, "verdict_model": {"type": "keyword"},
+            "verdict_reason": {"type": "keyword"},
+        }}
     else:
         props["container"] = {"properties": {
             "id": {"type": "keyword"}, "name": {"type": "keyword"},
@@ -285,7 +312,7 @@ def render_all(contract: dict) -> tuple[dict, dict]:
 # these files, which is the check that catches it.
 # --------------------------------------------------------------------------- #
 DATA_VIEW_IDS = {"actions": "fleet-actions", "container": "fleet-container", "app": "fleet-app",
-                 "claude": "fleet-claude"}
+                 "claude": "fleet-claude", "journal": "fleet-journal", "triage": "fleet-triage"}
 GRAFANA_DS_UID = "fleet-elasticsearch"
 GRAFANA_PROM_UID = "fleet-prometheus"
 
@@ -352,6 +379,13 @@ def kibana_saved_objects(contract: dict) -> list[dict]:
                ["event.action", "claude.tool_name", "claude.success", "claude.decision",
                 "claude.source", "claude.duration_ms", "claude.error", "claude.tool_parameters"],
                'event.action : ("tool_result" or "tool_decision") or log.level : ("error" or "warn")'),
+        # A node's journal and its triage (twindash triage on the node).
+        search("host-triage", "Hosts — triage alerts and verdicts", DATA_VIEW_IDS["triage"],
+               ["host.name", "event.kind", "event.severity", "triage.verdict", "triage.confidence",
+                "triage.ident", "message", "triage.action"], "*"),
+        search("host-journal-problems", "Hosts — journal errors and warnings", DATA_VIEW_IDS["journal"],
+               ["host.name", "journal.identifier", "journal.unit", "log.level", "journal.fingerprint", "message"],
+               "journal.priority <= 4"),
     ]
     objs.extend(searches)
 
@@ -405,6 +439,11 @@ def kibana_saved_objects(contract: dict) -> list[dict]:
         "request with its cost and tokens, every tool call and permission decision. Live counters "
         "are in Grafana; the span tree of each prompt is in Phoenix (project claude-code-otel).",
         ["claude-requests", "claude-tools"]))
+    objs.append(dashboard(
+        "fleet-hosts", "Hosts",
+        "Each fleet node's systemd journal and what its triage made of it: rule alerts and local-LLM "
+        "verdicts per log pattern (triage.fp = journal.fingerprint), then the errors and warnings behind them.",
+        ["host-triage", "host-journal-problems"]))
     return objs
 
 

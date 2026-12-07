@@ -556,9 +556,10 @@ services:
   # --------------------------------------------------------------------------
   # Logstash - the ONE normalization and redaction point
   #
-  # Both ingest paths land here — Filebeat on 5044 (container stdout) and
-  # `dash observe ship` on 8088 (Actions run logs replayed from the lake) —
-  # and both are routed into a single `enrich` pipeline that does the ECS
+  # Every ingest path lands here — Filebeat on 5044 (container stdout),
+  # `dash observe ship` on 8088 (Actions run logs replayed from the lake), a
+  # node's journal on 8090 (twindash triage) and the collector on 8089 — and all
+  # are routed into a single `enrich` pipeline that does the ECS
   # mapping, the secret redaction and the data-stream routing. Redacting per
   # input instead would work right up until someone adds a third input.
   # --------------------------------------------------------------------------
@@ -571,6 +572,7 @@ services:
     ports:
       - "127.0.0.1:${LOGSTASH_BEATS_PORT:-5044}:5044"      # beats input (Filebeat)
       - "127.0.0.1:${LOGSTASH_HTTP_PORT:-8088}:8088"       # http input (dash observe ship)
+      - "127.0.0.1:${LOGSTASH_JOURNAL_PORT:-8090}:8090"    # http input (a node's journal + triage: twindash triage)
       - "127.0.0.1:${BAMR87_LOGSTASH_9600_PORT:-9600}:9600"                              # node/pipeline API — the healthcheck target
     volumes:
       - ./tools/observability/logstash/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro

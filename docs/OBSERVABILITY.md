@@ -82,6 +82,19 @@ A Linux node on rootless Podman has neither Docker path, and before this section
 
 A container started outside compose, such as the node's Ollama Quadlet (`infra/ollama/`), needs both halves itself: the `com.bamr87.fleet.*` labels and `LogDriver=k8s-file`. A Quadlet logs to journald by default, so with the labels alone there is no `ctr.log` for Filebeat to read and the container stays absent from the log plane.
 
+### A node's systemd journal, and its triage
+
+Containers are half of what a fleet node logs. The host itself — kernel, systemd, sshd, sudo, the GPU driver, the desktop session — writes to the systemd journal, which no container label reaches. A node agent posts it to Logstash's `journal-in` (`observability.logs.logstash_journal`, `127.0.0.1:8090`, loopback only) as JSON arrays, one event per element, and `journal-in` routes each document on its `dataset` field before handing it to `enrich` like every other input:
+
+| `dataset` | Data stream | One document per | Fields beyond `message` and `host.name` |
+| --- | --- | --- | --- |
+| `journal` | `logs-fleet.journal-default` (14 days) | journal line | `journal.priority` (syslog 0–7, mapped to `log.level`), `journal.identifier`, `journal.unit`, `journal.container`, `journal.fingerprint`, `journal.template` |
+| `triage` | `logs-fleet.triage-default` (90 days) | rule alert or model verdict about a pattern | `event.kind` (`alert` · `verdict`), `event.severity`, `triage.fp`, `triage.rule`, `triage.verdict`, `triage.confidence`, `triage.explanation`, `triage.action` |
+
+`journal.template` is the line with its numbers, ids, addresses and times folded, and `journal.fingerprint` hashes it with the identifier, so every occurrence of one problem is a single term query; `triage.fp` is the same hash, which joins a verdict to the lines it is about. Kibana's **Hosts** dashboard (`fleet-hosts`) shows the two together: triage first, then the journal's errors and warnings.
+
+The agent on x870e is `twindash triage`, a systemd user unit. It follows the journal from a saved cursor, counts patterns per minute in its own SQLite file, alerts on deterministic rules (hardware and kernel errors, OOM kills, ssh brute force and new login sources, sudo failures, crash and restart loops, dead tunnels, journal floods) and asks a local model on Ollama for a verdict on every new or alerting pattern. It does not depend on this stack: it alerts on its own, and while Logstash is down it buffers what it would ship and drops the oldest beyond its buffer — the journal is what explains an outage of this stack, so it cannot be the only place the journal goes. Shipping is turned on in the node's machine file with `[triage.elk] url = "http://127.0.0.1:8090"`.
+
 ### One dataset per source, the repo as a field
 
 | Data stream | What lands in it | Retention |
@@ -89,6 +102,8 @@ A container started outside compose, such as the node's Ollama Quadlet (`infra/o
 | `logs-fleet.actions-default` | GitHub Actions run logs, replayed from the lake | 90 days |
 | `logs-fleet.app-default` | Container lines that parsed as UPS-OPS-10 JSON (they carry `level` **and** `msg`) | 30 days |
 | `logs-fleet.container-default` | Everything else a container printed | 14 days |
+| `logs-fleet.journal-default` | A fleet node's systemd journal, a pattern fingerprint per line | 14 days |
+| `logs-fleet.triage-default` | Rule alerts and model verdicts about those patterns | 90 days |
 
 Forty repos × three sources would be 120 data streams to template, alias and expire. This is three, with `fleet.repo` as a keyword field — Kibana filters on it and ILM never has to know it exists. The app/container split is deliberate too: structured and unstructured output get different retention, so the difference stays *visible* instead of being averaged into one index.
 
