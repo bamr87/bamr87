@@ -44,6 +44,9 @@ py_missing() {
 # `exec` and child scripts need a real interpreter, not the stand-in function.
 need_py() { [[ "$PY" != py_missing ]] || py_missing; }
 PY="$(resolve_py)" || PY=py_missing
+# dash-gen on the interpreter resolved above, not whatever `python3` is. PYTHON is
+# passed per call, never exported: `dash run` and `dash foreach` run other repos' tools.
+dash_gen() { need_py; PYTHON="$PY" "${TOOLS}/dash-gen" "$@"; }
 
 c_bold=$'\033[1m'; c_dim=$'\033[2m'; c_off=$'\033[0m'
 
@@ -157,11 +160,15 @@ PY
   fi
   echo
   echo "${c_bold}== Drift ==${c_off}"
-  "${TOOLS}/check-drift.sh" --report || true
+  if [[ "$PY" == py_missing ]]; then
+    "${TOOLS}/check-drift.sh" --report || true
+  else
+    PYTHON="$PY" "${TOOLS}/check-drift.sh" --report || true
+  fi
 }
 
 cmd_monitor() {
-  "${TOOLS}/dash-gen" health
+  dash_gen health
   local health="${ROOT}/_data/project_health.yml"
   [[ -f "$health" ]] || { echo "no health data"; return 1; }
   "$PY" - "$health" <<'PY'
@@ -391,7 +398,7 @@ cmd_scout() {
   case "${1:-plan}" in
     plan)
       shift
-      "${TOOLS}/dash-gen" scout "$@"
+      dash_gen scout "$@"
       ;;
     --repo)
       shift
@@ -442,7 +449,7 @@ cmd_refine() {
 
 cmd_sync() {
   "${TOOLS}/update-submodules.sh" "$@"
-  "${TOOLS}/dash-gen" all
+  dash_gen all
 }
 
 cmd_run() {
@@ -500,7 +507,7 @@ cmd_evolve() {
   esac
 }
 
-cmd_audit()  { "${TOOLS}/audit-standards.sh" "$@"; }
+cmd_audit()  { need_py; PYTHON="$PY" "${TOOLS}/audit-standards.sh" "$@"; }
 
 # Run a shell command in every checked-out submodule (continue on error).
 cmd_foreach() {
@@ -519,16 +526,20 @@ cmd_foreach() {
 }
 
 # Active-tier, non-fork submodule names (the release/protect candidates).
+# Read it with `repos="$(_active_repos)"`: an assignment stops the script when
+# this fails, while `for r in $(_active_repos)` would loop over nothing and exit 0.
 _active_repos() {
-  "${TOOLS}/audit-standards.sh" --json --no-color 2>/dev/null \
+  need_py
+  PYTHON="$PY" "${TOOLS}/audit-standards.sh" --json --no-color 2>/dev/null \
     | "$PY" -c 'import sys,json;print("\n".join(r["name"] for r in json.load(sys.stdin)["rows"] if r["tier"]=="active"))'
 }
 
 cmd_adopt_release() {
   if [[ "${1:-}" == "--all" ]]; then
     shift
-    local r
-    for r in $(_active_repos); do
+    local r repos
+    repos="$(_active_repos)"
+    for r in $repos; do
       echo "${c_bold}== adopt-release: ${r} ==${c_off}"
       "${TOOLS}/adopt-release.sh" "$r" "$@" || echo "${c_dim}   (skipped ${r})${c_off}"
     done
@@ -540,16 +551,17 @@ cmd_adopt_release() {
 cmd_protect() {
   if [[ "${1:-}" == "--all" ]]; then
     shift
-    local r a
+    local r a repos
+    repos="$(_active_repos)"
     # The audit is read-only and reports every repo in one summary.
     for a in "$@"; do
       if [[ "$a" == "--check" ]]; then
-        # shellcheck disable=SC2046  # one repo name per word, by construction
-        "${TOOLS}/protect-branch.sh" $(_active_repos) "$@"
+        # shellcheck disable=SC2086  # one repo name per word, by construction
+        "${TOOLS}/protect-branch.sh" $repos "$@"
         return
       fi
     done
-    for r in $(_active_repos); do
+    for r in $repos; do
       echo "${c_bold}== protect: ${r} ==${c_off}"
       "${TOOLS}/protect-branch.sh" "$r" "$@" || echo "${c_dim}   (skipped ${r})${c_off}"
     done
@@ -566,20 +578,20 @@ cmd_ai() {
   # exactly as it did before the subcommands existed, so anything unrecognised
   # falls through to `dash-gen ai`.
   case "${1:-}" in
-    check) shift; "${TOOLS}/dash-gen" ai-check "$@" ;;
-    run) shift; "${TOOLS}/dash-gen" ai-run "$@" ;;
-    *) "${TOOLS}/dash-gen" ai "$@" ;;
+    check) shift; dash_gen ai-check "$@" ;;
+    run) shift; dash_gen ai-run "$@" ;;
+    *) dash_gen ai "$@" ;;
   esac
 }
-cmd_actions() { "${TOOLS}/dash-gen" actions "$@"; }
-cmd_daily() { "${TOOLS}/dash-gen" daily "$@"; }
-cmd_triage() { "${TOOLS}/dash-gen" triage "$@"; }
-cmd_reconcile() { "${TOOLS}/dash-gen" reconcile "$@"; }
-cmd_vendor()    { "${TOOLS}/dash-gen" vendor "$@"; }
-cmd_remediate() { "${TOOLS}/dash-gen" remediate "$@"; }
-cmd_harness() { "${TOOLS}/dash-gen" harness "$@"; }
+cmd_actions() { dash_gen actions "$@"; }
+cmd_daily() { dash_gen daily "$@"; }
+cmd_triage() { dash_gen triage "$@"; }
+cmd_reconcile() { dash_gen reconcile "$@"; }
+cmd_vendor()    { dash_gen vendor "$@"; }
+cmd_remediate() { dash_gen remediate "$@"; }
+cmd_harness() { dash_gen harness "$@"; }
 # The agent inventory under the efficacy contract (docs/AGENT-EFFICACY.md).
-cmd_agents() { "${TOOLS}/dash-gen" agents "$@"; }
+cmd_agents() { dash_gen agents "$@"; }
 # The fleet graph and outcome learning (ADR 0010). Both are fleetcore read
 # models run as modules, like `dash apps`: the console's /api/graph and
 # /api/learn and the MCP's fleet_graph and fleet_learning call the same code.
@@ -592,9 +604,9 @@ cmd_learn() { (cd "${TOOLS}" && "$PY" -m fleetcore.learn "$@"); }
 # --upgrade only for byte-identical machine seeds.
 cmd_harnesses() {
   case "${1:-}" in
-    gaps)   shift; "${TOOLS}/dash-gen" harnesses --gaps "$@" ;;
+    gaps)   shift; dash_gen harnesses --gaps "$@" ;;
     deploy) shift; harnesses_deploy "$@" ;;
-    *)      "${TOOLS}/dash-gen" harnesses "$@" ;;
+    *)      dash_gen harnesses "$@" ;;
   esac
 }
 harnesses_deploy() {
@@ -611,9 +623,10 @@ harnesses_deploy() {
     shift
   done
   if [[ "$use_gaps" -eq 1 ]]; then
+    need_py
     while IFS= read -r t; do
       [[ -n "$t" ]] && targets+=("$t")
-    done < <("${TOOLS}/dash-gen" harnesses --gaps)
+    done < <(dash_gen harnesses --gaps)
   fi
   if [[ ${#targets[@]} -eq 0 ]]; then
     echo "no deploy targets — pass --target <name>, or --gaps after \`dash harnesses\` has produced _data/harness_registry.yml"
@@ -632,8 +645,8 @@ harnesses_deploy() {
 #   dash verify deploy [--gaps] [--target N]... [--upgrade] [--apply]   fan the kit out
 cmd_features() {
   case "${1:-}" in
-    check|coverage|fleet) python3 "${TOOLS}/features_index.py" "$@" ;;
-    *) python3 "${TOOLS}/features_index.py" check "${@:-.}" ;;
+    check|coverage|fleet) "$PY" "${TOOLS}/features_index.py" "$@" ;;
+    *) "$PY" "${TOOLS}/features_index.py" check "${@:-.}" ;;
   esac
 }
 cmd_verify() {
@@ -667,7 +680,7 @@ cmd_ux() {
 ux_contract() {
   # The audit has no YAML reader: hand it the contract as JSON, read with the hub's own Python + PyYAML.
   mkdir -p "$UX_HOME_DIR"
-  "${PYTHON:-python3}" -c 'import json,sys,yaml; json.dump(yaml.safe_load(open(sys.argv[1])), open(sys.argv[2], "w"))' \
+  "$PY" -c 'import json,sys,yaml; json.dump(yaml.safe_load(open(sys.argv[1])), open(sys.argv[2], "w"))' \
     "$ROOT/specs/FRONTEND.contract.yml" "$UX_HOME_DIR/contract.json"
 }
 ux_setup() {
@@ -716,7 +729,7 @@ verify_gaps() {
   # `dash verify deploy --gaps` and of fanout.yml (kit: verify, target: gaps).
   # Capped by _data/fleet.yml `verify.fanout.max_targets_per_run` (a declared
   # knob that nothing used to read).
-  python3 - "$ROOT/_data/features_index.yml" "$ROOT/_data/fleet.yml" <<'PY'
+  "$PY" - "$ROOT/_data/features_index.yml" "$ROOT/_data/fleet.yml" <<'PY'
 import sys, yaml
 try:
     idx = yaml.safe_load(open(sys.argv[1])) or {}
@@ -754,6 +767,7 @@ verify_deploy() {
     shift
   done
   if [[ "$use_gaps" -eq 1 ]]; then
+    need_py
     while IFS= read -r t; do
       [[ -n "$t" ]] && targets+=("$t")
     done < <(verify_gaps)
@@ -776,7 +790,7 @@ cmd_spec() {
     *) "$PY" "${TOOLS}/conformance.py" check "$@" ;;
   esac
 }
-cmd_issues() { "${TOOLS}/dash-gen" issues "$@"; }
+cmd_issues() { dash_gen issues "$@"; }
 cmd_evidence() {
   # `dash evidence bamr87/repo 42 [extra flags]` — positional repo + issue, so
   # the everyday invocation matches how you'd say it out loud.
@@ -805,6 +819,7 @@ cmd_keys() {
   # `dash keys [status|verify|rotate]` — Anthropic Console API keys per
   # workspace (api_keys: in _data/fleet.yml). Needs the anthropic SDK, which the
   # console venv carries; a system python without it falls back to that venv.
+  need_py   # before the probe below, whose redirect would swallow the message
   local py="$PY"
   if ! "$py" -c 'import anthropic' >/dev/null 2>&1 && [[ -x "$ROOT/.venv-console/bin/python" ]]; then
     py="$ROOT/.venv-console/bin/python"
@@ -846,7 +861,7 @@ cmd_instance() {
 }
 cmd_init() { "$PY" "${TOOLS}/instance_kit.py" init "$@"; }
 cmd_upgrade() { "$PY" "${TOOLS}/instance_kit.py" upgrade "$@"; }
-cmd_estimate() { "${TOOLS}/dash-gen" estimate "$@"; }
+cmd_estimate() { dash_gen estimate "$@"; }
 cmd_projects() { "$PY" "${TOOLS}/projects_backfill.py" "$@"; }
 # The routine PM review (docs/PM.md): read-only; bare `dash pm` runs the review.
 cmd_pm() { "$PY" "${TOOLS}/pm_review.py" "${@:-review}"; }
@@ -893,7 +908,7 @@ cmd_weekly() { (cd "${ROOT}" && "${PY}" -m tools.weekly "${@:-status}"); }
 # serves this checkout, else runs here. The Claude Code slash commands under
 # .claude/commands/ (/harness:*, /loops:*, /console:*) all go through it.
 cmd_ops() { "$PY" "${TOOLS}/console/ops_cli.py" "$@"; }
-cmd_ledger() { "${TOOLS}/dash-gen" ledger "$@"; }
+cmd_ledger() { dash_gen ledger "$@"; }
 # The local data lake + trace export (local stack; docs/HARNESS-OPS.md).
 # Two EXTRACT commands, one for each plane Claude runs in, then one analysis:
 #   dash lake sync      CI plane — GitHub runs/jobs/steps/logs/issues/workflows/.factory → .dash-lake/
@@ -904,7 +919,7 @@ cmd_ledger() { "${TOOLS}/dash-gen" ledger "$@"; }
 #   dash lake recall    keyword search over the stored sessions (read-only, redacted excerpts)
 #   dash lake status    what the lake holds + Phoenix reachability
 #   dash lake export    OpenInference traces → Phoenix (docker compose up -d phoenix)
-cmd_lake() { "${TOOLS}/dash-gen" lake "$@"; }
+cmd_lake() { dash_gen lake "$@"; }
 
 # The content atlas (docs/CONTENT-ATLAS.md): what the content sites publish,
 # about what, how fresh — and the editorial plan that steers them.
@@ -914,7 +929,7 @@ cmd_lake() { "${TOOLS}/dash-gen" lake "$@"; }
 #   dash content brief --site S      the site's editorial brief (Markdown)
 #   dash content file --site S [--apply]   approved directives → issues in the site's repo
 #   dash content trace [--site S] [--apply]   filed directives → the pull request that answers each
-cmd_content() { "${TOOLS}/dash-gen" content "${@:-report}"; }
+cmd_content() { dash_gen content "${@:-report}"; }
 
 # The local LOG plane (docs/OBSERVABILITY.md). Phoenix holds traces, Grafana
 # draws trends, Elasticsearch/Kibana hold the raw text of what CI and the
@@ -942,7 +957,7 @@ ELK_SERVICES=(elasticsearch logstash kibana filebeat grafana qdrant)
 # to the `metrics` profile minus grafana (already above) by the same test.
 METRICS_SERVICES=(otel-collector prometheus)
 
-cmd_index() { "${TOOLS}/dash-gen" index "$@"; }
+cmd_index() { dash_gen index "$@"; }
 
 cmd_observe() {
   local sub="${1:-status}"; shift || true
@@ -986,9 +1001,9 @@ cmd_observe() {
           && echo "  removed ${proj}_${vol}" || true
       done
       ;;
-    status|ship|verify) "${TOOLS}/dash-gen" observe "$sub" "$@" ;;
-    evaluate) "${TOOLS}/dash-gen" phoenix evaluate "$@" ;;
-    *) "${TOOLS}/dash-gen" observe "$sub" "$@" ;;
+    status|ship|verify) dash_gen observe "$sub" "$@" ;;
+    evaluate) dash_gen phoenix evaluate "$@" ;;
+    *) dash_gen observe "$sub" "$@" ;;
   esac
 }
 # The fleet's container plane (docs/CONTAINERS.md). The hub runs the shared
@@ -1007,7 +1022,7 @@ cmd_observe() {
 FLEET_PROFILES_DEFAULT=""
 
 _fleet_targets() {  # echoes: slug<TAB>dir<TAB>base<TAB>override
-  "${TOOLS}/dash-gen" compose --resolve "$@"
+  dash_gen compose --resolve "$@"
 }
 
 _fleet_up_one() {  # $1 slug, $2 dir, $3 base compose, $4 override
@@ -1152,7 +1167,7 @@ cmd_ps() {
 
 cmd_doctor() { "${TOOLS}/setup.sh" --dry-run "$@"; }
 cmd_test()   { "${TOOLS}/run-all-tests.sh" "$@"; }
-cmd_gen()    { "${TOOLS}/dash-gen" "$@"; }
+cmd_gen()    { dash_gen "$@"; }
 # The workflow atlas (docs/WORKFLOW-ATLAS.md): bare `dash workflows` lists them.
 # `--fleet` anywhere renders the fleet model (fleet-workflows/v1) from the
 # fleetcore service layer, which `workflows sync` fills (ADR 0007).
@@ -1164,7 +1179,7 @@ cmd_workflows() {
       return
     fi
   done
-  "${TOOLS}/dash-gen" workflows "${@:-list}"
+  dash_gen workflows "${@:-list}"
 }
 
 main() {

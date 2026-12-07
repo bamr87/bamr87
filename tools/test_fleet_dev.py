@@ -347,6 +347,39 @@ class InterpreterProbe(unittest.TestCase):
         self.assertIn("fix:", res.stderr)
         self.assertNotIn("Traceback", res.stdout + res.stderr)
 
+    def test_dash_keys_without_pyyaml_is_not_silent(self):
+        # cmd_keys probes for the anthropic SDK with its output sent to
+        # /dev/null, which used to swallow the message and exit 2 on nothing.
+        res = self._run("dash", "keys", "status")
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("no python with PyYAML found", res.stderr)
+        self.assertIn("fix:", res.stderr)
+
+    def test_all_loops_fail_without_pyyaml(self):
+        # `for r in $(_active_repos)` looped over nothing and exited 0.
+        for script in ("adopt-release.sh", "protect-branch.sh"):
+            self._stub(os.path.join(self.root, "tools", script), has_yaml=True)
+        for args in (("adopt-release", "--all"), ("protect", "--all"),
+                     ("protect", "--all", "--check")):
+            with self.subTest(args=args):
+                res = self._run("dash", *args)
+                self.assertEqual(res.returncode, 2, res.stdout + res.stderr)
+                self.assertIn("no python with PyYAML found", res.stderr)
+        self.assertFalse([c for c in self._calls() if ".sh" in c])
+
+    def test_dash_gen_gets_the_resolved_interpreter(self):
+        venv = self._venv(".venv-dashgen")
+        self._write(os.path.join(self.root, "tools", "dash-gen"),
+                    '#!/bin/bash\necho "PYTHON=${PYTHON:-unset} $*"\n')
+        res = self._run("dash", "agents", "--check")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(res.stdout.strip(), f"PYTHON={venv} agents --check")
+
+    def test_dash_gen_without_pyyaml_says_so(self):
+        res = self._run("dash", "gen", "health")
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("no python with PyYAML found", res.stderr)
+
     def test_dash_help_needs_no_python(self):
         res = self._run("dash", "help")
         self.assertEqual(res.returncode, 0, res.stderr)
