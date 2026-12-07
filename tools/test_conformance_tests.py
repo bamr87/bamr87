@@ -39,6 +39,11 @@ class TestsPresent(unittest.TestCase):
             "go in a package": {"go.mod": "module x\n", "pkg/probe/probe_test.go": "package probe\n"},
             "rust tests dir": {"Cargo.toml": "[package]\n", "tests/it.rs": "#[test] fn t() {}\n"},
             "java": {"pom.xml": "<project/>\n", "src/test/java/x/AppTest.java": "class AppTest {}\n"},
+            "java, Spring's plural": {"pom.xml": "<project/>\n", "src/test/java/x/DemoApplicationTests.java": "class DemoApplicationTests {}\n"},
+            "kotlin": {"build.gradle.kts": "\n", "app/src/test/kotlin/x/FooTest.kt": "class FooTest\n"},
+            "kotlin, plural": {"build.gradle.kts": "\n", "app/src/test/kotlin/x/FooTests.kt": "class FooTests\n"},
+            "go in a tests dir, any name": {"go.mod": "module x\n", "test/e2e/run.go": "package e2e\n"},
+            "kotlin in a tests dir, any name": {"build.gradle.kts": "\n", "tests/Smoke.kt": "class Smoke\n"},
             "python": {"tests/test_app.py": "def test(): pass\n"},
             "js": {"package.json": "{}", "src/app.test.js": "test('x', () => {})\n"},
         }

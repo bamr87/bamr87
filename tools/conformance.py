@@ -551,7 +551,7 @@ def _precommit(r, k):
 TEST_DIR_SUFFIXES = (".py", ".ts", ".tsx", ".js", ".rb", ".sh", ".bats", ".go", ".rs", ".java", ".kt")
 # Test-file names by stack: JS/TS, Python, Go (`*_test.go`, no tests dir by convention), Java/Kotlin.
 TEST_FILE_GLOBS = ("**/*.test.*", "**/*.spec.*", "**/*_test.py", "**/test_*.py", "**/*_test.go",
-                   "**/*Test.java", "**/*Test.kt")
+                   "**/*Test.java", "**/*Tests.java", "**/*Test.kt", "**/*Tests.kt")
 
 
 @check("UPS-QA-10")
