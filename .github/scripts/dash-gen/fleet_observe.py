@@ -229,11 +229,7 @@ def index_template_for(dataset_key: str, contract: dict) -> dict:
         nums.update({k: {"type": "long"} for k in CLAUDE_LONG_FIELDS})
         props["claude"] = {"properties": nums}
     elif dataset_key == "journal":
-        # A fleet node's systemd journal, shipped by twindash triage through
-        # logstash/pipeline/30-journal-in.conf. The fingerprint is the line's
-        # PATTERN (the message with its numbers, ids and addresses folded), so
-        # "every occurrence of this" is one term query and the node's own
-        # per-pattern counts and verdicts join on it.
+        # Host journal via journal-in; fingerprint joins triage.fp.
         props["journal"] = {"properties": {
             "priority": {"type": "byte"}, "identifier": {"type": "keyword"},
             "unit": {"type": "keyword"}, "container": {"type": "keyword"},
@@ -241,9 +237,7 @@ def index_template_for(dataset_key: str, contract: dict) -> dict:
             "template": {"type": "keyword", "ignore_above": 2048},
         }}
     elif dataset_key == "triage":
-        # One document per rule alert or LLM verdict about a journal pattern
-        # (triage.fp = journal.fingerprint). Free text is match_only_text: it
-        # is read and searched, never aggregated.
+        # Rule alert / LLM verdict; triage.fp = journal.fingerprint.
         props["event"]["properties"].update({"kind": {"type": "keyword"}, "severity": {"type": "keyword"}})
         props["triage"] = {"properties": {
             "id": {"type": "long"}, "source": {"type": "keyword"}, "rule": {"type": "keyword"},
@@ -379,7 +373,6 @@ def kibana_saved_objects(contract: dict) -> list[dict]:
                ["event.action", "claude.tool_name", "claude.success", "claude.decision",
                 "claude.source", "claude.duration_ms", "claude.error", "claude.tool_parameters"],
                'event.action : ("tool_result" or "tool_decision") or log.level : ("error" or "warn")'),
-        # A node's journal and its triage (twindash triage on the node).
         search("host-triage", "Hosts — triage alerts and verdicts", DATA_VIEW_IDS["triage"],
                ["host.name", "event.kind", "event.severity", "triage.verdict", "triage.confidence",
                 "triage.ident", "message", "triage.action"], "*"),
@@ -441,8 +434,7 @@ def kibana_saved_objects(contract: dict) -> list[dict]:
         ["claude-requests", "claude-tools"]))
     objs.append(dashboard(
         "fleet-hosts", "Hosts",
-        "Each fleet node's systemd journal and what its triage made of it: rule alerts and local-LLM "
-        "verdicts per log pattern (triage.fp = journal.fingerprint), then the errors and warnings behind them.",
+        "Node journal triage verdicts (triage.fp = journal.fingerprint), then host errors/warnings.",
         ["host-triage", "host-journal-problems"]))
     return objs
 
