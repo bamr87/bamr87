@@ -585,6 +585,19 @@ def test_a_fresh_listing_from_the_analytics_step_is_not_listed_again() -> None:
     assert [r["url"].rsplit("/", 1)[1] for r in reused] == ["78", "77"], reused
 
 
+def test_fleet_pulse_hands_the_analytics_listing_to_the_ledger() -> None:
+    """The reuse only saves time if fleet-pulse wires it: the ledger step
+    names the file the analytics step writes, and runs after it."""
+    wf = yaml.safe_load((col.REPO_ROOT / ".github/workflows/fleet-pulse.yml").read_text())
+    runs = [str(s.get("run", "")) for s in wf["jobs"]["pulse"]["steps"]]
+    actions_at = next(i for i, r in enumerate(runs) if "dash-gen actions" in r)
+    ledger_at = next(i for i, r in enumerate(runs) if "dash-gen ai-usage" in r)
+    assert actions_at < ledger_at, "the ledger must run after the analytics step"
+    listing = col.RUNS_LISTING_DEFAULT.relative_to(col.REPO_ROOT).as_posix()
+    assert f"--runs-listing {listing}" in runs[ledger_at], runs[ledger_at]
+    assert "--runs-listing" not in runs[actions_at], "the analytics step writes the default path"
+
+
 def test_a_reused_listing_is_clipped_to_the_ledgers_window() -> None:
     """The analytics step starts ~20 minutes earlier, so its window does too:
     a run created between the two starts was ledgered and counted, where a
