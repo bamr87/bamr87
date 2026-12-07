@@ -8,7 +8,7 @@ label: deep-dive
 cycle: 1
 cycle_start: '2026-10-30'
 cycle_days: 42
-refreshed_at: '2026-12-06T12:24:16Z'
+refreshed_at: '2026-12-07T12:27:11Z'
 repos:
 - day: 1
   repo: it-journey
@@ -96,7 +96,7 @@ repos:
   - https://github.com/bamr87/bamr87.github.io/pull/92
   - https://github.com/bamr87/bamr87.github.io/pull/90
   open_issues: 10
-  open_prs: 2
+  open_prs: 0
   findings: ''
   score: null
   next_focus: ''
@@ -382,7 +382,7 @@ repos:
   - https://github.com/bamr87/lifehacker.dev/issues/819
   prs:
   - https://github.com/bamr87/lifehacker.dev/pull/820
-  open_issues: 2
+  open_issues: 1
   open_prs: 0
   findings: 'Harness gate PASS; conformance 49/64 (10 MUST fail). Filed 4: placeholder verify scenario/no UI scenarios, missing issue+PR templates, lockfile deviations absent from sdlc.yml, fleet refs on @main. Already tracked: #803 #804 #808 #783 #801. Docs PR traces LHD-002 to NFR2.'
   score: 72.0
@@ -831,10 +831,19 @@ repos:
   status: pending
   last_processed: null
   cycle: 1
-  issues: []
-  prs: []
-  open_issues: 0
-  open_prs: 0
+  issues:
+  - https://github.com/bamr87/schema-lang/issues/27
+  - https://github.com/bamr87/schema-lang/issues/26
+  - https://github.com/bamr87/schema-lang/issues/25
+  - https://github.com/bamr87/schema-lang/issues/24
+  - https://github.com/bamr87/schema-lang/issues/23
+  - https://github.com/bamr87/schema-lang/issues/22
+  - https://github.com/bamr87/schema-lang/issues/16
+  prs:
+  - https://github.com/bamr87/schema-lang/pull/29
+  - https://github.com/bamr87/schema-lang/pull/28
+  open_issues: 7
+  open_prs: 2
   findings: ''
   score: null
   next_focus: ''
