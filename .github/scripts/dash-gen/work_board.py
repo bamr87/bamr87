@@ -433,6 +433,9 @@ def _issue_rows(inp: dict) -> tuple[list[dict], bool]:
         rows = []
         for r in pipe["backlog"]:
             row = dict(r)
+            # the snapshot leaves the URL out: it is github.com/<nwo>/issues/<number>
+            if not row.get("url") and row.get("nwo") and row.get("number"):
+                row["url"] = f"https://github.com/{row['nwo']}/issues/{row['number']}"
             row["gaps"] = [{**g, "what": g.get("what") or what.get(g.get("id"), g.get("id"))}
                            for g in r.get("gaps") or []]
             rows.append(row)

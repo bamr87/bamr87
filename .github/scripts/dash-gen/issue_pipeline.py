@@ -1671,7 +1671,7 @@ def render_t3(q: list[dict], cfg: dict, counts: dict) -> str:
 # --------------------------------------------------------------------------- #
 # report + outputs
 # --------------------------------------------------------------------------- #
-BACKLOG_FIELDS = ("number", "key", "title", "url", "labels", "assignees", "comments",
+BACKLOG_FIELDS = ("number", "key", "title", "labels", "assignees", "comments",
                   "age_days", "idle_days", "stage", "type", "priority", "priority_auto",
                   "priority_source", "priority_score", "rank", "size", "autonomy",
                   "autonomy_reason", "owner", "pr", "readiness", "blocked_by",
@@ -1685,7 +1685,9 @@ def backlog_list(repos: list[dict]) -> tuple[list[dict], int]:
     waiting behind them and to recompute the next run when a human reorders.
     A private repo's issues are counted but not listed: _data/ is public.
     A gap row carries its id and who closes it; its text is the same for every
-    issue, so it is written once, in the report's `gap_what` (gap_texts).
+    issue, so it is written once, in the report's `gap_what` (gap_texts). The
+    issue URL is left out: it is always github.com/<nwo>/issues/<number>, and
+    work_board puts it back.
     """
     out: list[dict] = []
     omitted = 0
@@ -1994,7 +1996,10 @@ def run(args: argparse.Namespace) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w") as fh:
             fh.write(GENERATED_HEADER)
-            yaml.safe_dump(report, fh, sort_keys=False, allow_unicode=True)
+            # default_flow_style=None writes leaf lists and maps (labels, gaps)
+            # on one line: the same data in ~10% less room under the 512 KB cap
+            yaml.safe_dump(report, fh, sort_keys=False, allow_unicode=True,
+                           default_flow_style=None)
         sys.stderr.write(f"Wrote {out}\n")
 
     for k, v in (sprint.outputs() if sprint is not None else sprint_outputs()).items():
