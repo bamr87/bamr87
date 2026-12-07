@@ -1,6 +1,6 @@
 # Settings — one framework for configuration, runtime settings, integrations and preferences
 
-> The plan behind [ADR 0021](adr/0021-one-settings-framework.md): every setting is declared once as a typed model, and the CLI, the API, the console's forms, the command palette and the editor are all derived from it. Status: proposed; nothing here is built yet.
+> The plan behind [ADR 0021](adr/0021-one-settings-framework.md): every setting is declared once as a typed model, and the CLI, the API, the console's forms, the command palette and the editor are all derived from it. Status: S1 is built (the models of twelve sections, the one loader, the generated schema and `dash config validate | schema | explain`); S2 to S6 are not.
 
 ## The rule
 
@@ -97,6 +97,11 @@ Each phase is one pull request and one sub-issue of the tracking epic opened aft
 
 ### S1 — schema core
 
+Built. Two choices made while building it:
+
+- **The committed schema is what readers use, not the models.** The console's field list and `dash config explain` read `schemas/settings/fleet.schema.json`; only validation and the generator import pydantic. The console's core is also loaded by `dash ops`, `dash switches` and `dash weekly` on hosts that have PyYAML alone, so it must not need a new package to start.
+- **A default is the reader's own fallback, not the file's value.** `remediation.max_candidates` is 4 in the file and 6 when the key is absent. `tools/test_fleetcore_settings.py` holds each model's default to its reader's copy until that reader moves.
+
 - **Scope:** `tools/fleetcore/settings/` (`models.py`, `load.py`, `schema.py`) with models for the eleven sections the console edits today (toolchain, schedule, remediation, issue_pipeline, evolution, harness, harnesses, observability, ai_auth, rotation, variables) plus `hub`; the rest of the file passes through untyped. `load()` reads through `yamlio` and `instance.py`, validates, records provenance and caches. `schemas/settings/fleet.schema.json`, generated, with `--check` in `tools/check-drift.sh`. `tools/dash config validate | schema | explain <key>`. `.vscode/settings.json` maps the schema onto `_data/fleet.yml` for completion. `CONFIG_SECTIONS` built from the models. A model check that `variables.*_VERSION` equals `toolchain:`, and a test that the reusable workflows' literal fallbacks equal it too. The parser ledger in `_data/architecture.yml`, beside ADR 0016's.
 - **Acceptance:** `dash config validate` passes on `main` and names the field path of a bad value; `/api/config` returns the same sections and fields as before (test); the schema check runs in the drift gate; `pydantic` is in `.github/scripts/dash-gen/requirements.txt`; `.vscode/launch.json` has the new subcommands (§ 20); `tools/fleetcore/README.md`, `tools/fleetcore/SCHEMA.md`, `schemas/README.md` and `schemas/SCHEMA.md` updated.
 - **Guardrails:** no reader changes behaviour; unknown keys warn, never fail; nothing is written to `fleet.yml`; only `core_config.py` moves onto the loader in this PR.
@@ -162,7 +167,8 @@ Not committed by ADR 0021: the remaining `fleet.yml` sections, then the other `_
 
 1. Should the Configuration page also offer "open a pull request" (as Voices does), besides editing the working tree? The plan's default is no until after S4.
 2. After S1, should `variables.*_VERSION` be derived from `toolchain:` (one value) or only checked against it? The plan's default is a check first.
-3. Should the Preferences page also be reachable from a header menu, besides the nav? The plan's default is the nav item plus the theme menu in the header.
+3. Where should the loader live for the generators? `.github/scripts/dash-gen/` is the lowest layer of the structure contract and may not import `fleetcore`, and 22 of the 53 modules left in the reader ledger are there. The plan's default, before the first of them moves, is a new lowest layer that holds `yamlio`, `identity`, `instance` and `settings`.
+4. Should the Preferences page also be reachable from a header menu, besides the nav? The plan's default is the nav item plus the theme menu in the header.
 
 ## Related
 

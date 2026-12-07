@@ -8,6 +8,8 @@ Versioned JSON Schemas for the events the hub's runtime pieces hand to each othe
 
 `schemas/harness-event-1.json` (the harness protocol, [#626](https://github.com/bamr87/bamr87/issues/626)) is the next one planned. It will define the kinds and payload of the activity envelope's reserved `harness` source and reuse the envelope's common fields rather than redefine them.
 
+[`settings/fleet.schema.json`](settings/fleet.schema.json) is different: it is the schema of one file in this repository, `_data/fleet.yml`, generated from the models in [`tools/fleetcore/settings/`](../tools/fleetcore/settings/) ([ADR 0021](../docs/adr/0021-one-settings-framework.md)). It carries no version and no fixtures, and it changes with the models: `tools/dash config schema --write`. The console's settings form, `dash config explain` and VS Code read it; drift check (u) holds it fresh.
+
 ## fleet-activity/1
 
 One event in the fleet activity store (HUB-072, FR66, FR69, NFR13). Every event has the same envelope, whichever producer wrote it:

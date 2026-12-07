@@ -76,6 +76,9 @@
 #       verify` runs what jev-number.yml's verification runs on main, in a scratch
 #       copy, so a fragment that would block every later merge's numbering (a bad
 #       `surface:`, an unknown field value) fails in its own pull request.
+#   (u) the settings models (ADR 0021): schemas/settings/fleet.schema.json is what
+#       tools/fleetcore/settings/models.py generates, and _data/fleet.yml holds no
+#       value a model refuses. An unknown key only warns. Offline; needs pydantic.
 # (e) is LOCAL-ONLY (skipped when submodules aren't checked out, e.g. CI).
 # (c) the internal-link check needs a built _site + lychee, so it is NOT part of
 #     the CI gate (which no longer builds the site) — run it locally with --links.
@@ -1132,6 +1135,23 @@ if [[ -f "$ROOT/tools/jev/number.py" ]] && "$PY" -c 'import yaml' >/dev/null 2>&
   fi
 else
   warn "skipped (tools/jev/number.py or PyYAML unavailable)"
+fi
+
+echo "(u) settings models (_data/fleet.yml, schemas/settings/)"
+if "$PY" -c 'import pydantic, yaml' >/dev/null 2>&1; then
+  for u_cmd in "schema --check" validate; do
+    u_rc=0
+    # shellcheck disable=SC2086  # a subcommand and its flag
+    u_out="$(cd "$ROOT" && env -u FLEET_HOME PYTHONPATH="$ROOT/tools" "$PY" -m fleetcore.settings $u_cmd 2>&1)" || u_rc=$?
+    if [[ $u_rc -eq 0 ]]; then
+      ok "$(printf '%s' "$u_out" | tail -1)"
+    else
+      printf '%s\n' "$u_out" | sed 's/^/    /'
+      bad "settings: tools/dash config $u_cmd"
+    fi
+  done
+else
+  warn "skipped (pydantic unavailable: pip install -r .github/scripts/dash-gen/requirements.txt)"
 fi
 
 # --- (c): internal links ---------------------------------------------------
