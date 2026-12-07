@@ -143,11 +143,13 @@ def pick(entry: dict, day: dt.date, game: str | None = None) -> dict:
     }
 
 
-def render_focus(chosen: dict) -> str:
+def render_focus(chosen: dict, operator_focus: bool = False) -> str:
     """The brief section for a repository that holds games (evolution.py adds it
     under its own heading). It narrows the pass to ONE game and says what a pass
     on a game is, in the goals' own vocabulary, so the hard rules in the
-    workflow prompt (surgical, draft-only, lanes) still hold unchanged."""
+    workflow prompt (surgical, draft-only, lanes) still hold unchanged.
+    `operator_focus`: the brief carries one, and a dispatch can name a game only
+    there, so the rotation's pick gives way to it."""
     docs = "\n".join(f"  - `{d}`" for d in chosen["docs"]) or "  - _(none declared)_"
     turn = ("the operator chose it for this run" if chosen["chosen"] else
             f"game {chosen['index'] + 1} of {chosen['count']} in the weekly rotation")
@@ -156,6 +158,10 @@ def render_focus(chosen: dict) -> str:
         f"This repository holds {chosen['count']} game(s), and each pass takes ONE. This run's game is "
         f"**{chosen['game']}** at `{chosen['path']}` ({turn}).",
         "",
+        *(["- **The operator focus above wins.** If it asks for work on another of this repository's games, that "
+           "game is this run's game instead: read everything below for it (its directory, documents and gate "
+           f"follow the same pattern), and count {chosen['game']} among the games that are not this run's.", ""]
+          if operator_focus and chosen["others"] and not chosen["chosen"] else []),
         "- **Read first**, whichever of these exist. They are the game's own rules and they override the "
         "general goals below:",
         docs,
@@ -214,24 +220,34 @@ def drift(data: dict, registry: list[dict], root: Path = REPO_ROOT) -> list[str]
     return out
 
 
-def refresh(path: Path, registry: list[dict], root: Path = REPO_ROOT) -> list[str]:
+def refresh(path: Path, registry: list[dict], root: Path = REPO_ROOT) -> tuple[list[str], list[str]]:
     """Rewrite each `games:` list from its checkout, keeping every other line of
-    the file (comments included). Returns what changed."""
+    the file (comments included) and the rotation order: what is gone is dropped
+    and what is new goes last. Returns (what changed, what could not be)."""
     data = load(path)
     text = path.read_text(encoding="utf-8")
     changed: list[str] = []
+    failed: list[str] = []
     for entry in data.get("repos") or []:
         found = discover(entry, submodule_dir(entry.get("project", ""), registry, root))
-        if found is None or found == sorted(entry.get("games") or []):
+        listed = entry.get("games") or []
+        if found is None or found == sorted(listed):
             continue
+        if not found:
+            failed.append(f"{entry['project']}: no `{entry['discover']}` in its checkout (another branch?), list kept")
+            continue
+        names = [g for g in listed if g in found] + [g for g in found if g not in listed]
+        # never past the next entry: its list is another repository's
         block = re.compile(
-            r"(- project: " + re.escape(entry["project"]) + r"\n(?:(?!- project: ).*\n)*?\s+games: )\[[^\]]*\]")
-        text, n = block.subn(lambda m: m.group(1) + "[" + ", ".join(found) + "]", text, count=1)
+            r"(- project: " + re.escape(entry["project"]) + r"[ \t]*(?:#.*)?\n(?:(?!\s*- project: ).*\n)*?[ \t]+games: )\[[^\]]*\]")
+        text, n = block.subn(lambda m: m.group(1) + "[" + ", ".join(names) + "]", text, count=1)
         if n:
-            changed.append(f"{entry['project']}: {len(found)} game(s)")
+            changed.append(f"{entry['project']}: {len(names)} game(s)")
+        else:
+            failed.append(f"{entry['project']}: its `games:` is not a one-line [a, b] list, edit it by hand: {', '.join(names)}")
     if changed:
         path.write_text(text, encoding="utf-8")
-    return changed
+    return changed, failed
 
 
 # --------------------------------------------------------------------------- #
@@ -279,8 +295,13 @@ def run(args: argparse.Namespace) -> int:
     day = dt.date.fromisoformat(args.date) if args.date else dt.datetime.now(dt.timezone.utc).date()
 
     if args.refresh:
-        for line in refresh(path, registry) or ["nothing to refresh"]:
+        changed, failed = refresh(path, registry)
+        for line in changed or ([] if failed else ["nothing to refresh"]):
             print(f"  {line}")
+        for line in failed:
+            sys.stderr.write(f"  ✗ {line}\n")
+        if failed:
+            return 1
         data = load(path)
 
     found = problems(data, {row.get("name") for row in registry})

@@ -427,6 +427,22 @@ def render_template(text: str, subs: dict[str, str]) -> str:
     return text
 
 
+class UnknownGame(ValueError):
+    """`--game` names a game no target of this run holds: planning another one would hide it."""
+
+
+def require_game(game: str, games: dict | None, selected: list[dict], out: list[dict]) -> None:
+    """Raise unless a selected target holds `game`. `out`: the targets this run dropped or skipped."""
+    holders = {e.get("project") for e in (games or {}).get("repos") or [] if game in (e.get("games") or [])}
+    if any(t["name"] in holders for t in selected):
+        return
+    why = next((f"{d['name']} holds it but is not in this run: {d['reason']}" for d in out if d["name"] in holders), "")
+    if not why:
+        why = (f"it belongs to {', '.join(sorted(holders))}" if holders else "it is not in the games registry "
+               "(`dash-gen games --refresh` re-lists a checked-out repository)")
+    raise UnknownGame(f"--game {game}: no target of this run holds it; {why}")
+
+
 def game_pick(t: dict, games: dict | None, now: str, game: str = "") -> dict | None:
     """This run's game for a target that holds games (`_data/games.yml`, games.py): the one the
     operator named, else the week's turn in the rotation. None for a repository with no games,
@@ -504,7 +520,8 @@ def render_brief(t: dict, cfg: dict, triage: dict | None, prompt_dir: Path | str
         "",
         # Only a repository that holds games carries this section (docs/GAME-EVOLUTION.md): the
         # brief of every other target is byte-identical to what it was before games existed.
-        *(["## Game focus for this run", "", game_rotation.render_focus(chosen), ""] if chosen else []),
+        *(["## Game focus for this run", "", game_rotation.render_focus(chosen, bool((focus or "").strip())), ""]
+          if chosen else []),
         base.rstrip(),
         "",
         cat.rstrip(),
@@ -533,6 +550,8 @@ def build_plan(registry: list[dict], cfg: dict, triage: dict | None, *, target: 
     skipped: list[dict] = []
     if gh is not None:
         selected, skipped = dedupe(selected, cfg, gh)
+    if game:
+        require_game(game, games, selected, dropped + skipped)
     briefs: dict[str, str] = {}
     include: list[dict] = []
     for t in selected:
@@ -599,7 +618,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
                         help="the games registry: a repository listed there is improved one game per pass, "
                              "in weekly rotation (default _data/games.yml)")
     parser.add_argument("--game", default="", metavar="NAME",
-                        help="improve this game instead of the week's turn (for the target that holds it)")
+                        help="improve this game instead of the week's turn, for the target that holds it "
+                             "(exit 2 when no target of this run does)")
     parser.add_argument("--limit", type=int, default=None, metavar="N",
                         help="override evolution.max_targets")
     parser.add_argument("--offline", action="store_true",
@@ -629,11 +649,15 @@ def run(args: argparse.Namespace) -> int:
     queue, problems = work_queue.load(Path(args.work_queue))
     for line in problems:
         sys.stderr.write(f"  ! {line}\n")
-    plan, briefs = build_plan(registry, cfg, triage, target=args.target, focus=args.focus,
-                              prompt_dir=Path(args.prompt_dir),
-                              gh=None if (args.no_dedupe or args.offline) else _gh_json,
-                              conformance=conformance, queue=queue, offline=args.offline,
-                              games=game_rotation.load(args.games), game=args.game)
+    try:
+        plan, briefs = build_plan(registry, cfg, triage, target=args.target, focus=args.focus,
+                                  prompt_dir=Path(args.prompt_dir),
+                                  gh=None if (args.no_dedupe or args.offline) else _gh_json,
+                                  conformance=conformance, queue=queue, offline=args.offline,
+                                  games=game_rotation.load(args.games), game=args.game)
+    except UnknownGame as exc:
+        sys.stderr.write(f"  ✗ {exc}\n")
+        return 2
 
     if not args.no_briefs and briefs:
         out = Path(args.out_dir)

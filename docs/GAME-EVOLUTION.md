@@ -33,14 +33,14 @@
     - "games/{game}/CONTRIBUTING.md"
     - "games/{game}/README.md"
     - "docs/authoring-games.md"
-  games: [cascade, leap, orb-run, shift, swarm]
+  games: [cascade, leap, orb-run, shift, swarm, shellkeep]
 ```
 
 The games are **listed**, not discovered at plan time: the planner runs in CI on a hub checkout that has no submodules. `discover` exists so the list can be checked against a checkout and rewritten from one.
 
 | Today | Games | A full cycle |
 | --- | --- | --- |
-| `godotgo` | 5 Godot sample games (a sixth, `shellkeep`, joins when it merges there) | 5 weeks |
+| `godotgo` | 6 Godot sample games | 6 weeks |
 | `rewind-arcade` | 19 browser recreations | 19 weeks |
 | `bashcrawl` | the repository is the game | every week |
 
@@ -49,7 +49,7 @@ The games are **listed**, not discovered at plan time: the planner runs in CI on
 The agent starts from the game's own documents, so what the loop can do for a game is bounded by what the game says about itself. A game is ready when its repository has:
 
 - a **gate**: one command that says whether the game still works;
-- a **contributing document** with the rules that must keep holding, a recipe for each kind of change, and a short list of where the game should go next. godotgo's `games/shellkeep/CONTRIBUTING.md` is the model once that game merges, and the same pull request states the convention in godotgo's `docs/authoring-games.md`;
+- a **contributing document** with the rules that must keep holding, a recipe for each kind of change, and a short list of where the game should go next. godotgo's `games/shellkeep/CONTRIBUTING.md` is the model, and its `docs/authoring-games.md` states the convention;
 - **tests** the gate runs, so that "one improvement with the test that proves it" has somewhere to put the test.
 
 A game without a contributing document still gets its turn: the agent falls back to the next document in `docs:` and to bugs, missing tests and stale documentation.
@@ -68,11 +68,11 @@ tools/dash loop run repo-evolution --target godotgo   # one capped local attempt
 tools/dash evolve --repo godotgo                      # dispatch the CI pass for that repository now
 ```
 
-`--game` is a planner flag for previews and local plans. The workflow has no input for it; to steer a dispatched run to one game, put it in the `focus` input, which is quoted into the brief above the game section.
+`--game` is a planner flag for previews and local plans. The workflow has no input for it; to steer a dispatched run to one game, name it in the `focus` input, which is quoted into the brief above the game section: that section then tells the agent the focus wins over the week's turn. A `--game` that no target of the run holds is an error (exit 2), never a quiet return to the rotation.
 
 ## Adding a game, or a repository of games
 
-- **A new game in a listed repository:** add it to that repository's `games:` list, or run `tools/dash gen games --refresh` with the submodule checked out. `--check` warns while a checkout and the list disagree.
+- **A new game in a listed repository:** add it to that repository's `games:` list, or run `tools/dash gen games --refresh` with the submodule checked out: new games go last, and an entry it cannot rewrite is reported and left alone (exit 1). `--check` warns while a checkout and the list disagree.
 - **A new repository of games:** add an entry to `_data/games.yml`, set `auto_evolve: true` on the project in `_data/projects.yml`, and make sure `evolution.max_targets` in `_data/fleet.yml` still admits every opted-in repository. `test_games.py` fails if a listed repository is not opted in or would be dropped by the cap.
 - **Taking a repository out:** set `auto_evolve: false`. Its entry here can stay; this file says how a game is found, read and verified, never whether the loop runs.
 

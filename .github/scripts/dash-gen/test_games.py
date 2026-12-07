@@ -159,13 +159,43 @@ class RegistryTests(unittest.TestCase):
                             "    gate: \"npm run build\"\n    docs: [AGENTS.md]\n    games: [pong, snake]\n"
                             "  - project: solo\n    kind: shell\n    path: \".\"\n    gate: make\n"
                             "    docs: [README.md]\n    games: [solo]\n")
-            changed = games.refresh(path, [{"name": "arcade", "submodule_path": "projects/arcade"}], root)
-            self.assertEqual(changed, ["arcade: 2 game(s)"])
+            result = games.refresh(path, [{"name": "arcade", "submodule_path": "projects/arcade"}], root)
+            self.assertEqual(result, (["arcade: 2 game(s)"], []))
             text = path.read_text()
             self.assertIn("# keep me", text)
             self.assertIn("games: [pong, zap]", text)
             self.assertIn("games: [solo]", text, "another repository's list is untouched")
-            self.assertEqual(games.refresh(path, [{"name": "arcade", "submodule_path": "projects/arcade"}], root), [])
+            self.assertEqual(games.refresh(path, [{"name": "arcade", "submodule_path": "projects/arcade"}], root), ([], []))
+
+    def refresh_arcade(self, games_yaml: str, checkout: tuple[str, ...]) -> tuple[tuple, str]:
+        """`refresh` on an arcade entry followed by another repository's, with these games checked out."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "projects/arcade").mkdir(parents=True)
+            (root / "projects/arcade/README.md").write_text("")
+            for name in checkout:
+                (root / "projects/arcade/src/games" / name).mkdir(parents=True)
+                (root / "projects/arcade/src/games" / name / "index.ts").write_text("")
+            path = root / "games.yml"
+            path.write_text("schema: games/v1\nrepos:\n  - project: arcade\n    discover: \"src/games/*/index.ts\"\n"
+                            f"    games: {games_yaml}\n  - project: solo\n    path: \".\"\n    games: [solo]\n")
+            return games.refresh(path, [{"name": "arcade", "submodule_path": "projects/arcade"}], root), path.read_text()
+
+    def test_refresh_never_reaches_the_next_repository(self):
+        (changed, failed), text = self.refresh_arcade("\n      - pong\n      - snake", ("pong", "zap"))
+        self.assertEqual(changed, [])
+        self.assertIn("edit it by hand: pong, zap", failed[0])
+        self.assertIn("games: [solo]", text)
+
+    def test_refresh_never_writes_an_empty_list(self):
+        (changed, failed), text = self.refresh_arcade("[pong, snake]", ())
+        self.assertEqual(changed, [])
+        self.assertIn("list kept", failed[0])
+        self.assertIn("games: [pong, snake]", text)
+
+    def test_refresh_keeps_the_rotation_order(self):
+        _, text = self.refresh_arcade("[snake, pong, tetra]", ("asteroids", "pong", "snake"))
+        self.assertIn("games: [snake, pong, asteroids]", text)
 
 
 class BriefTests(unittest.TestCase):
@@ -202,6 +232,30 @@ class BriefTests(unittest.TestCase):
         _, chosen = self.brief(TARGET, game="solo")
         self.assertFalse(chosen["chosen"])
         self.assertIn(chosen["game"], FIXTURE["repos"][0]["games"])
+
+    def test_a_named_game_nobody_in_the_run_holds_is_an_error(self):
+        registry = [{**TARGET, "submodule_path": "projects/arcade", "auto_evolve": True},
+                    {**TARGET, "name": "solo", "submodule_path": "projects/solo", "auto_evolve": True}]
+
+        def plan(**kw):
+            return ev.build_plan(registry, CFG, None, **{"gh": None, "now": NOW, "games": FIXTURE, **kw})[0]
+        rows = {r["name"]: r["game"] for r in plan(game="tetra")["include"]}
+        self.assertEqual(rows, {"arcade": "tetra", "solo": "solo"}, "the other repository keeps its turn")
+        for kw, said in (({"game": "tetrs"}, "not in the games registry"),
+                         ({"game": "solo", "target": "arcade"}, "it belongs to solo")):
+            with self.assertRaisesRegex(ev.UnknownGame, said):
+                plan(**kw)
+        registry[0]["status"] = "archived"
+        with self.assertRaisesRegex(ev.UnknownGame, "arcade holds it but is not in this run: archived"):
+            plan(game="tetra")
+
+    def test_an_operator_focus_outranks_the_rotation(self):
+        """A dispatch can name a game only in `focus`; the section must not then forbid that game."""
+        chosen = ev.game_pick(TARGET, FIXTURE, NOW)
+        self.assertIn("The operator focus above wins", ev.render_brief(
+            TARGET, CFG, None, ev.PROMPT_DIR_DEFAULT, "work on tetra", NOW, chosen=chosen))
+        self.assertNotIn("operator focus above wins", self.brief(TARGET)[0])
+        self.assertNotIn("operator focus above wins", games.render_focus(ev.game_pick(TARGET, FIXTURE, NOW, "tetra"), True))
 
     def test_the_plan_row_says_which_game_and_the_prompt_stays_last(self):
         registry = [{**TARGET, "submodule_path": "projects/arcade", "auto_evolve": True},

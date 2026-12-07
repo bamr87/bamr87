@@ -40,8 +40,7 @@ repos:
       - "games/{game}/CONTRIBUTING.md"
       - "games/{game}/README.md"
       - "docs/authoring-games.md"
-    # shellkeep joins this list when bamr87/godotgo merges it: `tools/dash gen games --refresh`
-    games: [cascade, leap, orb-run, shift, swarm]
+    games: [cascade, leap, orb-run, shift, swarm, shellkeep]
 
   # Browser recreations: one TypeScript module per game behind one engine
   # contract. The build is the only gate; a game with a headless bot
