@@ -585,6 +585,26 @@ def test_a_fresh_listing_from_the_analytics_step_is_not_listed_again() -> None:
     assert [r["url"].rsplit("/", 1)[1] for r in reused] == ["78", "77"], reused
 
 
+def test_a_reused_listing_is_clipped_to_the_ledgers_window() -> None:
+    """The analytics step starts ~20 minutes earlier, so its window does too:
+    a run created between the two starts was ledgered and counted, where a
+    live listing leaves it out."""
+    runs, files, logs, hub = _listing_fixture()
+    start = NOW - dt.timedelta(days=14)
+    runs.append(_run(99, ".github/workflows/issue-pipeline.yml", 14 * 24 * 60 + 10))   # 10 min too old
+    runs.append(_run(98, ".github/workflows/issue-pipeline.yml", 14 * 24 * 60, conclusion="skipped"))  # on the edge
+    logs["logs/99"] = _tier_log(*TIERS[0])
+    live_cov, cov = [], []
+    live = col.collect_ci(_Api(runs, files), _Session(logs), [hub], start, 0, now=NOW, coverage=live_cov)
+    payload = _written_listing(runs, files, listed_at=NOW - dt.timedelta(minutes=20))
+    assert 99 in [r["id"] for r in payload["repos"]["bamr87/bamr87"]["runs"]], "the fixture holds no early run"
+    api = _Api(runs, files)
+    reused = col.collect_ci(api, _Session(logs), [hub], start, 0, now=NOW, coverage=cov, runs_listing=payload)
+    assert api.calls["list"] == 0
+    assert [r["url"].rsplit("/", 1)[1] for r in reused] == ["78", "77", "98"], reused
+    assert reused == live and cov == live_cov, (cov, live_cov)
+
+
 def test_a_missing_stale_or_foreign_listing_falls_back_to_listing_live() -> None:
     runs, files, logs, hub = _listing_fixture()
     start = NOW - dt.timedelta(days=14)

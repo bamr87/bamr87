@@ -63,9 +63,11 @@ submodule repo:
 The run window is listed ONCE per fleet-pulse job (issue #1087). Step 6
 (`dash-gen actions`) writes what it listed to .dash-lake/actions_runs_listing.json
 and `ci` reuses it per repo (`--runs-listing`, the lake path by default) when
-it is fresh: its `window_end` is within RUNS_LISTING_MAX_AGE of now, its
-`window_start` within RUNS_LISTING_START_SLACK of ours, and it was listed with
-the same `--max-runs`. Otherwise — missing, stale, another window, or a repo
+it is fresh: its `window_end` is under RUNS_LISTING_MAX_AGE (2 h) old, its
+`window_start` is at most 2 h before ours or RUNS_LISTING_START_SLACK (1 h)
+after it, and it was listed with the same `--max-runs`. A `window_end` up to
+5 minutes ahead of this clock still counts as now. The runs it holds from
+before our own window are dropped (clip_listing). Otherwise — missing, stale, another window, or a repo
 that is not in it or errored there — that repo is listed live, as before.
 Freshness lag, accepted: a reused listing ends ~15-20 min before this step
 starts, so a run created in that gap (or still in progress when it was listed)
@@ -540,6 +542,21 @@ def usable_runs_listing(payload: dict | None, window_start: dt.datetime, now: dt
     return repos, f"reusing the listing of {len(repos)} repos ending {payload.get('window_end')}"
 
 
+def clip_listing(listing: dict, window_start: dt.datetime) -> dict:
+    """A reused listing without the runs created before `window_start`. The
+    analytics step started earlier, so its window does too, by up to
+    RUNS_LISTING_MAX_AGE; a live listing would not hold those runs. Whole
+    seconds, as GitHub's `created` filter compares them."""
+    floor = window_start.replace(microsecond=0)
+    kept = []
+    for run in listing["runs"]:
+        created = actions_analytics.parse_ts(run.get("created_at"))
+        if created is None or created >= floor:
+            kept.append(run)
+    dropped = len(listing["runs"]) - len(kept)
+    return {**listing, "runs": kept, "in_window": listing["in_window"] - dropped}
+
+
 def collect_ci(api, gh_session, registry: list[dict], window_start: dt.datetime,
                max_runs: int, now: dt.datetime | None = None,
                coverage: list | None = None,
@@ -570,6 +587,8 @@ def collect_ci(api, gh_session, registry: list[dict], window_start: dt.datetime,
         listing = (reused or {}).get(nwo)
         if not listing or listing.get("error"):
             listing = actions_analytics.list_window_runs(api, nwo, window_start, now, max_runs)
+        else:
+            listing = clip_listing(listing, window_start)
         claude_paths: dict[str, bool] = {}
         found = 0
         for run in listing["runs"]:

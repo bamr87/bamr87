@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import sys
 from pathlib import Path
 
 RUNS_LISTING_SCHEMA = "actions-runs-listing/v1"
@@ -126,6 +127,19 @@ def write_runs_listing(path: Path, payload: dict) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(payload, separators=(",", ":")))
     tmp.replace(path)
+
+
+def hand_off_runs_listing(path: Path, payload: dict) -> bool:
+    """Write the listing for `ai-usage`, or warn and go on: the hand-off only
+    saves that step a second listing, so a full disk or a bad path must not
+    cost this sweep its job cache and its snapshot."""
+    try:
+        write_runs_listing(path, payload)
+    except OSError as exc:
+        print(f"::warning::runs listing not written to {path} ({exc}); ai-usage will list the window live")
+        return False
+    sys.stderr.write(f"Runs listing: {len(payload['repos'])} repos -> {path}\n")
+    return True
 
 
 def read_runs_listing(path: Path | None) -> dict | None:

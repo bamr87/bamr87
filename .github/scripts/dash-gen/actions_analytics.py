@@ -124,7 +124,7 @@ except ImportError:  # pragma: no cover
 # The run-window listing and its hand-off file to `ai-usage` (#1087) live in
 # runs_listing.py; these names are re-exported for every existing caller.
 from runs_listing import (LIST_CAP, MIN_SPLIT_SECONDS, RUNS_LISTING_FIELDS,  # noqa: E402,F401
-                          RUNS_LISTING_SCHEMA, as_utc, iso_z, list_window_runs,
+                          RUNS_LISTING_SCHEMA, as_utc, hand_off_runs_listing, iso_z, list_window_runs,
                           read_runs_listing, runs_listing_payload, write_runs_listing)
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -1377,8 +1377,7 @@ def run(args: argparse.Namespace) -> int:
                           max_job_seconds=args.max_job_seconds or None, now=now, billing=billing,
                           runs_listing=runs_listing)
     if runs_listing:
-        write_runs_listing(Path(args.runs_listing), runs_listing)
-        sys.stderr.write(f"Runs listing: {len(runs_listing['repos'])} repos -> {args.runs_listing}\n")
+        hand_off_runs_listing(Path(args.runs_listing), runs_listing)
     kept = cache.save(prune_before=now - dt.timedelta(days=args.days + 1))
     if args.cache:
         sys.stderr.write(f"Cache: {kept} runs -> {args.cache}\n")

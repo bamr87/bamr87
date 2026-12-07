@@ -45,7 +45,9 @@ either way:
 from __future__ import annotations
 
 import collections
+import contextlib
 import datetime as dt
+import io
 import sys
 import tempfile
 from pathlib import Path
@@ -401,6 +403,14 @@ def case_the_window_listing_is_written_for_ai_usage() -> None:
     check("an absent or foreign file reads as nothing",
           actions_analytics.read_runs_listing(Path("/nonexistent.json")) is None
           and actions_analytics.read_runs_listing(None) is None)
+    with tempfile.TemporaryDirectory() as tmp:
+        blocker = Path(tmp) / "file"
+        blocker.write_text("")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            wrote = actions_analytics.hand_off_runs_listing(blocker / "lake" / "listing.json", sink)
+        check("a listing that cannot be written is a warning, not a failed sweep",
+              wrote is False and out.getvalue().startswith("::warning::runs listing not written"))
     check("the default path is in the lake",
           actions_analytics.RUNS_LISTING_DEFAULT == actions_analytics.LAKE_DIR / "actions_runs_listing.json")
 
@@ -411,7 +421,7 @@ def case_the_listing_lives_in_runs_listing_and_is_re_exported() -> None:
     through actions_analytics, and both names are the same object."""
     import runs_listing
     for name in ("list_window_runs", "runs_listing_payload", "write_runs_listing",
-                 "read_runs_listing", "as_utc", "iso_z", "LIST_CAP", "MIN_SPLIT_SECONDS",
+                 "read_runs_listing", "hand_off_runs_listing", "as_utc", "iso_z", "LIST_CAP", "MIN_SPLIT_SECONDS",
                  "RUNS_LISTING_SCHEMA", "RUNS_LISTING_FIELDS"):
         check(f"actions_analytics.{name} is runs_listing.{name}",
               getattr(actions_analytics, name) is getattr(runs_listing, name))
