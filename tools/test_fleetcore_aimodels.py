@@ -178,6 +178,15 @@ class BindingTests(unittest.TestCase):
                          "in a workflow only, and never an expression or an allowed model")
 
 
+class RootConfigTests(unittest.TestCase):
+    def test_a_coding_tools_own_configuration_is_an_edit_a_switch_owes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = instance(Path(tmp))
+            write(root, "tool.jsonc", '{\n  // acme-big-1 plans\n  "model": "acme/acme-big-1"\n}\n')
+            found = [b for b in aimodels.bindings(root, MODEL)[0] if b["file"] == "tool.jsonc"]
+        self.assertEqual([(b["class"], b["line"], b["model"]) for b in found], [("tool", 3, "acme-big-1")])
+
+
 class EvalStateTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -220,6 +229,31 @@ class EvalStateTests(unittest.TestCase):
         aimodels.yamlio.forget()
         fresh = {s["role"]: s for s in aimodels.eval_sets(self.root, MODEL)}["review"]
         self.assertEqual(aimodels.eval_state(rows, fresh, "plat-mid-2")["state"], "stale")
+
+    def test_the_switch_itself_does_not_void_its_proof(self):
+        rows = [self.row()]
+        eval_set(self.root, "review", pin="plat-mid-2")  # the switch moves the pin, and only the pin
+        aimodels.yamlio.forget()
+        fresh = {s["role"]: s for s in aimodels.eval_sets(self.root, MODEL)}["review"]
+        self.assertEqual(fresh["pin"], "plat-mid-2")
+        self.assertEqual(aimodels.eval_state(rows, fresh, "plat-mid-2")["state"], "proven")
+
+    def test_a_set_is_hashed_with_the_inputs_it_takes_from_another(self):
+        judge = write(self.root, "evals/judge/cases.yml", "schema: evals/v1\nmode: model\ninputs_from: [review]\ncases: [{id: c0}]\n")
+        before = aimodels.set_hash(judge)
+        eval_set(self.root, "review", pin="plat-mid-2")
+        self.assertEqual(aimodels.set_hash(judge), before, "another set's pin is no input either")
+        eval_set(self.root, "review", cases=4)
+        self.assertNotEqual(aimodels.set_hash(judge), before)
+        (self.root / "evals/review/cases.yml").unlink()
+        self.assertIsNone(aimodels.set_hash(judge))
+        self.assertEqual(aimodels.eval_state([self.row(set=None)], {**self.sets["review"], "set": None}, "plat-mid-2")["state"], "stale")
+
+    def test_a_partial_set_does_not_cap_an_agent_another_set_covers_whole(self):
+        both = [{**self.sets["review"], "covers": ""}, {**self.sets["intake"], "agents": ["ci:hub:review"], "covers": "a judge of it"}]
+        rows = [self.row(), self.row(role="intake")]
+        self.assertEqual(aimodels.agent_state("ci:hub:review", both, rows, "plat-mid-2")["state"], "proven")
+        self.assertEqual(aimodels.agent_state("ci:hub:review", both, rows[:1], "plat-mid-2")["state"], "unproven", "both must still pass")
 
     def test_an_agent_is_proven_only_when_all_of_it_is(self):
         sets = list(self.sets.values())
@@ -427,6 +461,13 @@ class RecordTests(unittest.TestCase):
         first, second = aimodels.eval_runs(self.root)
         self.assertEqual((first["scope"], second["scope"], second["failed"]), ("2 of 3 cases", "all", 1))
 
+    def test_one_case_run_three_times_is_not_the_set(self):
+        again = self.result()
+        for case in again.cases:
+            case.id = "c0"
+        self.record(again)
+        self.assertEqual(aimodels.eval_runs(self.root)[0]["scope"], "1 of 3 cases")
+
     def test_what_is_not_a_result_on_a_model_leaves_no_row(self):
         notes = self.record(self.result(dry_run=True), self.result(mode="deterministic", model=None),
                             self.result(errors=["the set is malformed"]), self.result(passed=0, failed=0))
@@ -468,6 +509,10 @@ class NeutralityTests(unittest.TestCase):
             self.assertTrue((HUB / "evals" / role / "cases.yml").is_file(), f"ai_models.evals.{role} names an eval set that exists")
             for agent in spec["agents"]:
                 self.assertIn(agent, ids, f"ai_models.evals.{role}: {agent} is an agent in _data/agents.yml")
+
+    def test_the_judge_set_names_the_set_it_reads(self):
+        doc = yaml.safe_load((HUB / "evals" / "jev-merge-judge" / "cases.yml").read_text(encoding="utf-8"))
+        self.assertEqual(doc["inputs_from"], ["jev-tier1-local"], "evals._judge_conflicts reads that set")
 
     def test_the_committed_runs_file_reads(self):
         doc = yaml.safe_load((HUB / "_data" / "eval_runs.yml").read_text(encoding="utf-8"))

@@ -70,6 +70,7 @@ AREAS = (
     ("step", Path("tools") / "jev" / "steps", True, (".yml", ".yaml")),
     ("tool", Path("tools"), True, (".py", ".sh", ".yml", ".yaml")),
     ("kit", Path("templates"), True, (".yml", ".yaml", ".sh", ".py", ".template")),
+    ("tool", Path("."), False, (".jsonc",)),  # a coding tool's own configuration at the root
 )
 # A binding in one of these is an edit a switch owes. `pin` (the model an eval
 # set was last held to) and `table` (a price or an alias per model) are listed
@@ -83,6 +84,8 @@ STATES = ("proven", "partial", "stale", "failed", "unproven")
 
 _FLAG = re.compile(r"--model[ =]+([A-Za-z0-9][A-Za-z0-9._:/-]*)")
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+# An eval set's own `model:` line: a top-level key, so nothing inside a case can look like it.
+_PIN = re.compile(rb"(?m)^model:.*\n?")
 
 
 class ModelError(ValueError):
@@ -206,7 +209,7 @@ def _lines(path: Path):
     except OSError:
         return
     for n, line in enumerate(text.splitlines(), 1):
-        if not line.lstrip().startswith("#"):
+        if not line.lstrip().startswith(("#", "//")):
             yield n, line
 
 
@@ -312,10 +315,18 @@ def agents(instance: Path) -> list[dict]:
 
 
 def set_hash(path: Path) -> str | None:
+    """What a set tests: its file without the `model:` pin, then each set its `inputs_from:` names.
+    The pin is left out because the switch itself moves it, and must not void the run that proved
+    the switch; the other sets are in because editing them changes what this one is asked."""
+    doc = _load(path)
+    others = _strs(doc.get("inputs_from")) if isinstance(doc, dict) else []
+    digest = hashlib.sha256()
     try:
-        return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+        for part in (path, *(path.parent.parent / role / path.name for role in others)):
+            digest.update(hashlib.sha256(_PIN.sub(b"", part.read_bytes())).digest())
     except OSError:
         return None
+    return "sha256:" + digest.hexdigest()
 
 
 def eval_sets(instance: Path, model: dict) -> list[dict]:
@@ -355,7 +366,7 @@ def eval_state(runs: list[dict], eval_set: dict, mid: str) -> dict:
     base = {"date": last.get("date"), "passed": last.get("passed"), "failed": last.get("failed")}
     if last.get("failed"):
         return {**base, "state": "failed", "why": f"{last.get('failed')} case(s) failed"}
-    if last.get("set") != eval_set["set"]:
+    if not eval_set["set"] or last.get("set") != eval_set["set"]:
         return {**base, "state": "stale", "why": "the set changed after the run"}
     if last.get("scope") != WHOLE_SET:
         return {**base, "state": "partial", "why": f"the run took a sample ({last.get('scope')}), not the whole set"}
@@ -364,14 +375,14 @@ def eval_state(runs: list[dict], eval_set: dict, mid: str) -> dict:
 
 def agent_state(agent_id: str, sets: list[dict], runs: list[dict], mid: str) -> dict:
     """One agent on one model: proven only when every model-backed set that covers it is proven
-    and none covers just a part of it."""
+    and at least one of them covers the whole of it."""
     covering = [s for s in sets if agent_id in s["agents"] and s["mode"] == "model"]
     if not covering:
         return {"state": "no-evals", "roles": [], "why": "no eval set covers this agent"}
     rows = [{"role": s["role"], "covers": s["covers"], **eval_state(runs, s, mid)} for s in covering]
     worst = max((r["state"] for r in rows), key=STATES.index)
-    if worst == "proven" and any(r["covers"] for r in rows):
-        return {"state": "partial", "roles": rows, "why": "its eval set covers only part of it: " + "; ".join(r["covers"] for r in rows if r["covers"])}
+    if worst == "proven" and all(r["covers"] for r in rows):
+        return {"state": "partial", "roles": rows, "why": "its eval set covers only part of it: " + "; ".join(r["covers"] for r in rows)}
     return {"state": worst, "roles": rows, "why": next(r["why"] for r in rows if r["state"] == worst)}
 
 

@@ -65,20 +65,11 @@ from pathlib import Path
 
 import yaml
 
+from eval_runs import NoResult, claude_json, record_runs
+
 ROOT = Path(__file__).resolve().parent.parent
 EVALS_DIR = ROOT / "evals"
 FLEET_YML = ROOT / "_data" / "fleet.yml"
-#: The recorded model runs: what `tools/dash ai switch` reads as proof that a role passes on a
-#: model (ADR 0019, docs/AI-MODELS.md). This runner is its only writer.
-RUNS_YML = ROOT / "_data" / "eval_runs.yml"
-RUNS_HEADER = """\
-# _data/eval_runs.yml — recorded eval runs (schema eval-runs/v1; ADR 0019, docs/AI-MODELS.md).
-# WRITTEN ONLY by `python3 tools/evals.py run <role> --model <id> --record`. Never edit a row by
-# hand: a row is the evidence that a role's eval set passed on a model, and `tools/dash ai switch`
-# reads a switch as safe only from it. One row per model run, oldest first; the latest row for a
-# role and a model decides. A row is proof only when `scope` is `all` (the whole set ran),
-# `failed` is 0 and `set` still matches the set in the tree. Cost is API-equivalent (estimate).
-"""
 SCHEMA = "evals/v1"
 #: constitution § 10.7: every AI dollar figure this runner prints carries it
 COST_LABEL = "API-equivalent (estimate)"
@@ -289,14 +280,13 @@ Gaps:
 Reply with ONE line of JSON and nothing else: {{"exit": "ready|blocked", "type": "<type>"}}"""
 
 
+def _stopped(case_id: str, why, data: dict, res: RoleResult) -> str:
+    return f"stopped at {case_id}: {why}; {len(data['cases']) - len(res.cases)} case(s) have no result"
+
+
 def _ask_model(prompt: str, model: str, cap: float) -> tuple[dict, float]:
-    proc = subprocess.run(
-        ["claude", "-p", prompt, "--model", model, "--max-turns", "1",
-         "--max-budget-usd", f"{cap:.2f}", "--output-format", "json"],
-        capture_output=True, text=True, timeout=300, check=False)
-    if proc.returncode != 0:
-        raise RuntimeError(f"claude exited {proc.returncode}: {proc.stderr.strip()[:200]}")
-    envelope = json.loads(proc.stdout)
+    envelope = claude_json(["claude", "-p", prompt, "--model", model, "--max-turns", "1",
+                             "--max-budget-usd", f"{cap:.2f}", "--output-format", "json"])
     cost = float(envelope.get("total_cost_usd") or 0)
     text = str(envelope.get("result") or "").strip()
     start, end = text.find("{"), text.rfind("}")
@@ -337,7 +327,10 @@ def run_t1_intake(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
                                       summary=inp["summary"], gaps=gaps)
         try:
             actual, cost = _ask_model(prompt, model, remaining)
-        except (RuntimeError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
+        except NoResult as exc:
+            res.errors.append(_stopped(case["id"], exc, data, res))
+            return
+        except (RuntimeError, ValueError) as exc:
             res.cases.append(CaseResult(case["id"], False, exp, detail=str(exc)))
             continue
         res.cost_usd += cost
@@ -1043,17 +1036,16 @@ def run_pr_ai_analysis(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
         material = analysis_material(case)
         ids = [int(r["plan"]["id"]) for r in material["runs"]]
         try:
-            proc = subprocess.run(
+            envelope = claude_json(
                 ["claude", "-p", analysis.compose(material), "--append-system-prompt", analysis.SYSTEM,
                  "--model", model, "--max-turns", "1", "--permission-mode", "default",
-                 "--max-budget-usd", f"{remaining:.2f}", "--output-format", "json"],
-                capture_output=True, text=True, timeout=300, check=False)
-            if proc.returncode != 0:
-                raise RuntimeError(f"claude exited {proc.returncode}: {proc.stderr.strip()[:200]}")
-            envelope = json.loads(proc.stdout)
+                 "--max-budget-usd", f"{remaining:.2f}", "--output-format", "json"])
             res.cost_usd += float(envelope.get("total_cost_usd") or 0)
             parsed = analysis.parse_answer(str(envelope.get("result") or ""), ids)
-        except (RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+        except NoResult as exc:
+            res.errors.append(_stopped(case["id"], exc, data, res))
+            return
+        except (RuntimeError, ValueError) as exc:
             res.cases.append(CaseResult(case["id"], False, case["expected"], detail=str(exc)[:300]))
             continue
         entry = parsed.get(ids[0])
@@ -1202,6 +1194,11 @@ def run_jev_tier1_local(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool
                               conflicted=conflicted, merge_failed=True)
             ok, usd, _model, detail = cf.resolve_with_model(jcfg, ws, jcls.classify(conflicted), tier)
             res.cost_usd += usd
+            if not ok:  # did the model fail, or was there none to ask? a hosted call that cost nothing never reached one
+                gone = cf.local_pin_problem(jcfg.pin(LOCAL_TIER)) if tier == LOCAL_TIER else "" if usd else detail
+                if gone:
+                    res.errors.append(_stopped(case["id"], gone, data, res))
+                    return
             good, problems = cf.validate(repo, [rel], None) if ok else (False, [detail])
             text = (repo / rel).read_text(encoding="utf-8") if (repo / rel).is_file() else ""
             lost = [s for s in exp.get("contains") or [] if s not in text]
@@ -1276,7 +1273,8 @@ def validate_jev_merge_judge(data: dict, cfg: dict) -> list[str]:
     return errs
 
 
-def run_jev_merge_judge(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, **_) -> None:
+def run_jev_merge_judge(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, model: str | None = None,
+                        **_) -> None:
     from tools.jev.judge import judge_merge
     errs = validate_jev_merge_judge(data, cfg)
     if errs:
@@ -1287,13 +1285,17 @@ def run_jev_merge_judge(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool
             res.cases.append(CaseResult(case["id"], True, case["expected"], detail="well formed (dry run)"))
         return
     judge_cfg = _judge_or_error(cfg, res)
+    if model and model != judge_cfg.model:
+        res.errors.append(f"the judge runs only on its pinned model ({judge_cfg.model}, evaluators.judge): "
+                          f"--model {model} would test and record that one instead")
+        return
     conflicts = _judge_conflicts()
     res.model = judge_cfg.model
     for case in data["cases"]:
         src, exp = conflicts[case["input"]["conflict"]], case["expected"]
         v = judge_merge(judge_cfg, src["path"], src["base"], src["ours"], src["theirs"], case["input"]["result"])
-        if v.error and v.error.startswith("not judged"):
-            res.errors.append(v.error)
+        if v.error and v.error.startswith(("not judged", "the judge call failed")):
+            res.errors.append(_stopped(case["id"], v.error, data, res))
             return
         res.cases.append(CaseResult(case["id"], v.label == exp["label"], exp,
                                     {"label": v.label, "decided_by": v.decided_by},
@@ -1340,43 +1342,6 @@ def run_role(role: str, *, cases_path: Path | None = None, dry_run: bool = False
     adapter(data, res, cfg=cfg, dry_run=dry_run, model=model, select=select, env=env, out_dir=out_dir,
             judge=judge)
     return res
-
-
-def record_runs(results: list[RoleResult], cfg: dict, *, path: Path | None = None, evals_dir: Path | None = None,
-                today: str | None = None) -> list[str]:
-    """Append one row per model run to _data/eval_runs.yml and say what was written. A dry run, a
-    deterministic role and a run that stopped on an error leave no row: none of them is a result
-    on a model. A run that took only some cases is recorded as a sample, which is never proof."""
-    from fleetcore import aimodels  # the reader of this file owns the shape of a row
-
-    path = RUNS_YML if path is None else path
-    evals_dir = EVALS_DIR if evals_dir is None else evals_dir
-    allowed = (cfg.get("ai_models") or {}).get("allowed") or {}
-    today = today or dt.date.today().isoformat()
-    rows, notes = [], []
-    for res in results:
-        if res.mode != "model" or res.dry_run or not res.model or res.errors or not res.cases:
-            notes.append(f"not recorded: {res.role} ({'dry run' if res.dry_run else 'no model run to record'})")
-            continue
-        cases = evals_dir / res.role / "cases.yml"
-        try:
-            total = len(load_set(cases).get("cases") or [])
-        except (OSError, ValueError, yaml.YAMLError):
-            total = 0
-        scope = aimodels.WHOLE_SET if total and len(res.cases) == total else f"{len(res.cases)} of {total} cases"
-        provider = next((str(p) for p, ids in allowed.items() if res.model in (ids or [])), None)
-        rows.append(aimodels.run_record(res.role, res.model, provider, res.passed, res.failed, scope,
-                                        aimodels.set_hash(cases), res.cost_usd, today))
-        notes.append(f"recorded: {res.role} on {res.model} ({scope}: {res.passed} passed, {res.failed} failed) → {path.name}")
-    if rows:
-        try:
-            doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        except OSError:
-            doc = {}
-        runs = [r for r in doc.get("runs") or [] if isinstance(r, dict)] if isinstance(doc, dict) else []
-        body = yaml.safe_dump({"schema": aimodels.RUNS_SCHEMA, "runs": runs + rows}, sort_keys=False, allow_unicode=True, width=1000)
-        path.write_text(RUNS_HEADER + body, encoding="utf-8")
-    return notes
 
 
 def render_text(res: RoleResult) -> str:

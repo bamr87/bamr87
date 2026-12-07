@@ -60,7 +60,7 @@ Every place a model is named, other than the allowlist and the class lines:
 | Class of binding | Where the reader looks | A switch |
 | --- | --- | --- |
 | `setting` | any other key of `_data/fleet.yml` whose whole value is an allowed model | edits it |
-| `workflow`, `action`, `generator`, `step`, `tool`, `kit` | `.github/workflows/`, `.github/actions/`, `.github/scripts/`, `tools/jev/steps/`, `tools/`, `templates/` | edits it |
+| `workflow`, `action`, `generator`, `step`, `tool`, `kit` | `.github/workflows/`, `.github/actions/`, `.github/scripts/`, `tools/jev/steps/`, `tools/`, `templates/`, and a coding tool's `*.jsonc` at the root | edits it |
 | `fleet-workflow` | `.github/workflows/` of every owned repo checked out under the instance | edits it, in that repo |
 | `pin` | the `model:` an eval set under `evals/` is held to | moves when the set is re-run |
 | `table` | a file listed in `ai_models.scan.tables`: one row per model, such as a price | gains a row |
@@ -83,12 +83,12 @@ runs:
     scope: all                  # or "5 of 24 cases" when the run took a sample
     passed: 24
     failed: 0
-    set: sha256:…               # the cases file that ran
+    set: sha256:…               # the cases that ran: the file without its `model:` pin, and every set its `inputs_from:` names
     cost_usd: 1.2345
     cost_label: API-equivalent (estimate)
 ```
 
-The eval runner is its only writer: `python3 tools/evals.py run <role> --model <id> --record`. Never edit a row by hand. A dry run, a deterministic role and a run that stopped on an error leave no row, and `--record` refuses `--dry-run` and `--cases`.
+The eval runner is its only writer: `python3 tools/evals.py run <role> --model <id> --record`. Never edit a row by hand. A dry run, a deterministic role and a run that stopped on an error (a spent usage window, a timeout, a refused credential) leave no row, and `--record` refuses `--dry-run` and `--cases`.
 
 The latest row for a role and a model decides how the set stands on that model:
 
@@ -100,7 +100,7 @@ The latest row for a role and a model decides how the set stands on that model:
 | `failed` | a case failed |
 | `unproven` | no run on this model is recorded |
 
-An **agent** is proven only when every model-backed set that covers it is proven. `ai_models.evals` says which agents a set covers, and `covers:` says when it tests only part of one: such an agent reads `partial`, never proven. An agent no set covers reads `no-evals`.
+An **agent** is proven only when every model-backed set that covers it is proven. `ai_models.evals` says which agents a set covers, and `covers:` says when it tests only part of one: an agent that only such sets cover reads `partial`, never proven. An agent no set covers reads `no-evals`.
 
 ## The switch plan
 
