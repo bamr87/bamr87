@@ -15,7 +15,7 @@
 # them. The advisory AI read is not in this set: it never changes the verdict.
 #
 # input:     author, labels, additions, deletions, files[], ci_runs[{id, head_match,
-#            conclusion}], body, optional frontend_paths[] (the repo's verify/verify.yml).
+#            conclusion, workflow}], body, optional frontend_paths[] (the repo's verify/verify.yml).
 # expected:  review, major, frontend; when review is true, event and lines{tests, ci,
 #            visual, template} as pass | gap | n/a.
 # pass:      the human-readable criterion the runner enforces.
@@ -3602,6 +3602,7 @@ cases:
     - id: 1
       head_match: true
       conclusion: success
+      workflow: .github/workflows/python-tests.yml
     body: '## Description
 
 
@@ -3655,6 +3656,7 @@ cases:
     - id: 2
       head_match: true
       conclusion: success
+      workflow: .github/workflows/python-tests.yml
     body: '## Description
 
 

@@ -849,6 +849,8 @@ qa_lead:
   max_files: 25
   max_top_dirs: 4                 # distinct top-level directories
   viewports: [desktop, laptop, wide, tablet, mobile, phone]   # evidence file names start with one
+  # § 15.2: the workflow files whose green run on the head commit is "the green CI run"
+  ci_workflows: ['ci.yml', 'ci-*.yml', '*-ci.yml', 'test.yml', 'tests.yml', 'test-*.yml', '*-tests.yml']
 
 # --------------------------------------------------------------------------- #
 # PR AI review — the review a pull request gets when it is marked ready

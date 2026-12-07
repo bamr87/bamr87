@@ -776,9 +776,13 @@ def ai_review_of(gh: Gh, run: dict, dry_run: bool, trigger: str, self_url: str, 
 def qa_lead_of(gh: Gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print) -> str:
     """When the workflow that finished is QA Lead (§ 15.5, qa-lead.yml), post its review. QA Lead
     recomputes the review here from live GitHub with this branch's rules (qa_lead.post), so a pull
-    request that edits its own copy of QA Lead cannot grade itself. Any other run costs nothing."""
+    request that edits its own copy of QA Lead cannot grade itself. The switch is read here too: the
+    run that finished used the pull request's copy of the workflow, which can drop its own check.
+    Any other run costs nothing."""
     if str(run.get("path") or "").split("@")[0] != QA_LEAD_WORKFLOW:
         return ""
+    if not dry_run and os.environ.get("QA_LEAD_ENABLED") != "true":
+        return "QA Lead: switched off (vars.QA_LEAD_ENABLED), nothing posted"
     import qa_lead  # noqa: PLC0415 — it imports this module
     try:
         return qa_lead.post(gh, run, dry_run, trigger, self_url, say)

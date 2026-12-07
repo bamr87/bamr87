@@ -7,7 +7,7 @@ completeness review on every pull request that is major (§ 15.1) or touches the
 the verdict is too: four lines, each pass or gap, and a gap requests changes.
 
   tests     § 15.2  the tests added or updated are listed (or why none apply)
-  ci        § 15.2  the body links a green CI run of the head commit
+  ci        § 15.2  the body links a green run of a CI workflow (`ci_workflows`) on the head commit
   visual    § 15.4  frontend only: evidence at two or more viewports, or `skip-evidence`
                     (the label) with a reason in the body — the one waiver, and of this line only
   template  § 15.7  the PR template's completeness: docs and the feature index
@@ -29,7 +29,8 @@ pr-review.yml — the fleet's one PR commenter (§ 19.1), run from the default b
 GitHub with the default branch's copy of this file, so a pull request that edits QA Lead cannot
 grade itself, and it takes only the notes from the artifact, escaped. It posts one review per
 (head commit, result): `REQUEST_CHANGES` when any line is a gap, `COMMENT` when none is, never
-`APPROVE` (§ 19.5), and dismisses its own earlier request for changes once nothing is missing.
+`APPROVE` (§ 19.5), and dismisses its own earlier request for changes once nothing is missing
+or the pull request is no longer one it reviews. `QA_LEAD_ENABLED` is checked there too.
 A pull request opened by QA Lead's own identity gets one comment-only review saying the
 maintainer reviews it instead (§ 15.5). Settings: _data/fleet.yml `qa_lead`. Doc:
 docs/qa-lead-prior-art.md.
@@ -88,6 +89,9 @@ DEFAULTS: dict = {
     "max_files": 25,
     "max_top_dirs": 4,           # distinct top-level directories the diff spreads across
     "viewports": ["desktop", "laptop", "wide", "tablet", "mobile", "phone"],
+    # workflow file names whose green run is "the green CI run" (§ 15.2): a run of QA Lead itself, a
+    # commenter or a labeler succeeds on a commit whose tests fail
+    "ci_workflows": ["ci.yml", "ci-*.yml", "*-ci.yml", "test.yml", "tests.yml", "test-*.yml", "*-tests.yml"],
 }
 TEST_RX = re.compile(r"(^|/)(tests?|__tests__|spec)/|(^|/)test_[^/]+\.py$|_test\.(py|go|rb|js|ts)$|"
                      r"\.(test|spec)\.[jt]sx?$|_spec\.rb$|\.bats$")
@@ -96,6 +100,10 @@ IMAGE_RX = re.compile(r"\.(png|jpe?g|gif|webp|svg|webm|mp4|mov)$", re.I)
 RUN_LINK_RX = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/actions/runs/(\d+)")
 HEADING_RX = re.compile(r"^#{2,4}\s*(.+?)\s*#*\s*$")
 COMMENT_RX = re.compile(r"<!--.*?-->", re.S)
+IMAGE_MD_RX = re.compile(r"!\[[^\]]*\]\([^)]*\)|<img\s[^>]*>", re.I)
+SIZE_RX = re.compile(r"(?<![\w.])(\d{3,4})\s*[x×]\s*(\d{3,4})(?!\w)", re.I)
+# A hub feature id anywhere, or any repo's id on the line that names the feature: `SHA-256` is neither.
+FEATURE_ID_RX = re.compile(r"\bHUB-\d{3}\b|^.*\b[Ff]eature\b.*\b[A-Z][A-Z0-9]{1,9}-\d{3}\b", re.M)
 
 
 # ------------------------------------------------------------------- settings
@@ -205,6 +213,27 @@ def skip_evidence_reason(body: str, labels: list[str], cfg: dict) -> str:
     return ""
 
 
+def is_ci(run: dict, cfg: dict) -> bool:
+    """Is this a run of a CI workflow? A run whose workflow is unknown is not."""
+    name = str(run.get("workflow") or "").split("@")[0].rsplit("/", 1)[-1]
+    return any(fnmatch.fnmatchcase(name, g) for g in cfg["ci_workflows"])
+
+
+def body_viewports(body: str, views: list[str]) -> tuple[int, int]:
+    """(images, viewports) the body shows. A viewport counts where the evidence is: in an image's
+    alt text or file name, beside an image, or in a visual-evidence section. `fleet-wide` is not
+    `wide`, and a name and a size may be one viewport, so the larger of the two counts."""
+    text = COMMENT_RX.sub("", body)
+    shown = [line for line in text.splitlines() if IMAGE_MD_RX.search(line)]
+    shown += [v for k, v in sections(body).items() if re.match(r"(visual|screenshots?\b|evidence\b)", k)]
+    evidence = "\n".join(shown)
+    images = IMAGE_MD_RX.findall(evidence)
+    prose = IMAGE_MD_RX.sub(" ", evidence)
+    names = {v for v in views if re.search(rf"(?<![\w-]){re.escape(v)}(?![\w-])", prose, re.I)
+             or any(re.search(rf"(?<![\w-]){re.escape(v)}(?![A-Za-z0-9])", i, re.I) for i in images)}
+    return len(IMAGE_MD_RX.findall(text)), max(len(names), len(set(SIZE_RX.findall(evidence))))
+
+
 def checklist(facts: dict, cls: dict, cfg: dict) -> list[dict]:
     """The four lines: {key, title, status: pass|gap|n/a, detail}. `facts` is plain data (the
     eval set records it), so the same function grades a live pull request and a recorded one."""
@@ -222,13 +251,15 @@ def checklist(facts: dict, cls: dict, cfg: dict) -> list[dict]:
         hint = f"{len(test_files)} test file(s) change but the body names none" if test_files else "no test changes and no reason given"
         out.append(_line("tests", "gap", f"{hint}: add a `## Test evidence` section listing the tests added or updated, or why none apply"))
 
-    # ci (§ 15.2): a linked run of THIS repo, of the head commit, that succeeded
+    # ci (§ 15.2): a linked run of THIS repo's CI, of the head commit, that succeeded
     runs = list(facts.get("ci_runs") or [])
-    good = [r for r in runs if r.get("head_match") and r.get("conclusion") == "success"]
+    good = [r for r in runs if r.get("head_match") and r.get("conclusion") == "success" and is_ci(r, cfg)]
     if good:
         out.append(_line("ci", "pass", f"run {good[0]['id']} succeeded on the head commit"))
     elif runs:
-        why = "; ".join(f"run {r['id']}: " + ("another commit" if not r.get("head_match") else str(r.get("conclusion") or "not finished"))
+        why = "; ".join(f"run {r['id']}: " + ("another commit" if not r.get("head_match") else
+                                                   f"{r.get('workflow') or 'its workflow'} is not a CI workflow" if not is_ci(r, cfg)
+                                                   else str(r.get("conclusion") or "not finished"))
                         for r in runs[:3])
         out.append(_line("ci", "gap", f"no linked run is a green run of the head commit ({why}): link one in the body"))
     else:
@@ -241,14 +272,12 @@ def checklist(facts: dict, cls: dict, cfg: dict) -> list[dict]:
         views = [v.lower() for v in cfg["viewports"]]
         bundle = {f.rsplit("/", 1)[-1].split("-", 1)[0].lower() for f in files
                   if f.startswith("test/evidence/") and IMAGE_RX.search(f)}
-        images = len(re.findall(r"!\[[^\]]*\]\(|<img\s", body, re.I))
-        in_body = {v for v in views if re.search(rf"\b{re.escape(v)}\b", body, re.I)}
-        in_body |= set(re.findall(r"\b\d{3,4}\s*[x×]\s*\d{3,4}\b", body))
+        images, in_body = body_viewports(body, views)
         waived = skip_evidence_reason(body, labels, cfg)
         if len(bundle & set(views)) >= 2:
             out.append(_line("visual", "pass", "evidence bundle at " + ", ".join(sorted(bundle & set(views)))))
-        elif images >= 2 and len(in_body) >= 2:
-            out.append(_line("visual", "pass", f"{images} images in the body at {len(in_body)} viewports"))
+        elif images >= 2 and in_body >= 2:
+            out.append(_line("visual", "pass", f"{images} images in the body at {in_body} viewports"))
         elif waived:
             out.append(_line("visual", "pass", f"waived by `{cfg['skip_evidence_label']}`: {waived}"))
         elif cfg["skip_evidence_label"] in labels:
@@ -263,7 +292,7 @@ def checklist(facts: dict, cls: dict, cfg: dict) -> list[dict]:
     feats = [f for f in files if f.startswith("features/")]
     plain = COMMENT_RX.sub("", body)
     feat_said = bool(re.search(r"(?im)^.*feature (index|entry|fragment).*(n/?a|none|not|no )\S*.{8,}$", plain)
-                     or re.search(r"\b[A-Z][A-Z0-9]{1,9}-\d{3}\b", plain))
+                     or FEATURE_ID_RX.search(plain))
     missing = []
     if not (docs or ticked):
         missing.append("no docs changed (tick Documentation updated only if they were)")
@@ -331,7 +360,8 @@ def facts_of(gh, number: int) -> dict:
             r = gh.get(f"actions/runs/{rid}") or {}
         except RuntimeError:
             r = {}
-        runs.append({"id": int(rid), "head_match": r.get("head_sha") == head, "conclusion": r.get("conclusion")})
+        runs.append({"id": int(rid), "head_match": r.get("head_sha") == head, "conclusion": r.get("conclusion"),
+                     "workflow": str(r.get("path") or "").split("@")[0]})
     return {"number": number, "head_sha": head, "author": str((pr.get("user") or {}).get("login") or ""),
             "private": bool((pr.get("base") or {}).get("repo", {}).get("private")),
             "labels": [str(lb.get("name")) for lb in pr.get("labels") or []], "body": body, "files": files,
@@ -476,11 +506,6 @@ def post(gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, c
     if facts["private"]:
         return "QA Lead: private repository, skipped"
     decided = decide(facts, cfg)
-    if decided["status"] == "skip":
-        return f"QA Lead: #{number} is {decided['reason']}"
-    notes = _notes_from_run(gh, run, number, sha) if run.get("conclusion") == "success" else []
-    body = render(facts, decided, notes, f"<!-- fleet:source=qa-lead trigger={trigger} run={self_url} -->", sha)
-    marker = MARKER_RX.search(body).group(0)
     # Only reviews QA Lead itself wrote, and that still stand, count: the marker is computable, so a
     # review by anyone else (the author included) must neither suppress nor trigger anything.
     previous = [rv for rv in _reviews(gh, number)
@@ -488,16 +513,25 @@ def post(gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, c
                 and str(rv.get("state") or "").upper() != "DISMISSED"
                 and MARKER_RX.search(str(rv.get("body") or ""))]
 
-    def dismiss_earlier() -> None:
-        # Nothing is missing any more: its own earlier requests for changes no longer stand.
-        for rv in previous:
-            if str(rv.get("state") or "").upper() == "CHANGES_REQUESTED":
-                gh._run("-X", "PUT", f"repos/{gh.repo}/pulls/{number}/reviews/{int(rv['id'])}/dismissals", "--input", "-",
-                        stdin=json.dumps({"message": f"QA Lead found nothing missing on {sha[:7]}.", "event": "DISMISS"}))
+    def dismiss_earlier(why: str) -> int:
+        # Its own earlier requests for changes no longer stand.
+        standing = [rv for rv in previous if str(rv.get("state") or "").upper() == "CHANGES_REQUESTED"]
+        for rv in standing if not dry_run else []:
+            gh._run("-X", "PUT", f"repos/{gh.repo}/pulls/{number}/reviews/{int(rv['id'])}/dismissals", "--input", "-",
+                    stdin=json.dumps({"message": why, "event": "DISMISS"}))
+        return len(standing)
 
+    if decided["status"] == "skip":
+        # It qualified once (the label, a bigger diff): a request left standing would block it for good.
+        n = dismiss_earlier(f"QA Lead no longer reviews this pull request: it is {decided['reason']} at {sha[:7]}.")
+        return f"QA Lead: #{number} is {decided['reason']}" + (f"; {n} earlier request(s) for changes dismissed" if n and not dry_run else "")
+    clean = f"QA Lead found nothing missing on {sha[:7]}."
+    notes = _notes_from_run(gh, run, number, sha) if run.get("conclusion") == "success" else []
+    body = render(facts, decided, notes, f"<!-- fleet:source=qa-lead trigger={trigger} run={self_url} -->", sha)
+    marker = MARKER_RX.search(body).group(0)
     if previous and marker in str(previous[-1].get("body") or ""):  # reviews arrive oldest first
-        if decided["event"] == "COMMENT" and not dry_run:
-            dismiss_earlier()
+        if decided["event"] == "COMMENT":
+            dismiss_earlier(clean)
         return f"QA Lead: #{number} already carries this review for {sha[:7]}"
     say(body)
     if dry_run:
@@ -505,7 +539,7 @@ def post(gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, c
     gh._run("-X", "POST", f"repos/{gh.repo}/pulls/{number}/reviews", "--input", "-",
             stdin=json.dumps({"event": decided["event"], "commit_id": sha, "body": body}))
     if decided["event"] == "COMMENT":
-        dismiss_earlier()
+        dismiss_earlier(clean)
     return f"QA Lead: posted {decided['event']} on #{number}"
 
 

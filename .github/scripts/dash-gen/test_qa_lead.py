@@ -11,11 +11,12 @@ from __future__ import annotations
 import io
 import itertools
 import json
-import re
+import os
 import sys
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -27,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[3]
 REPO = "bamr87/bamr87"
 SHA = "b" * 40
 CFG = Q.config()
+CI = ".github/workflows/python-tests.yml"
 GOOD_BODY = """## Description
 
 Adds the overview page.
@@ -50,7 +52,7 @@ Feature index: n/a — the page is already HUB-001's.
 def fixture(**over) -> dict:
     facts = {"number": 7, "head_sha": SHA, "author": "bamr87", "private": False, "labels": [], "body": GOOD_BODY,
              "files": ["tools/console/web/src/pages/Overview.tsx", "tools/console/test_pages.py", "docs/CONSOLE.md"],
-             "additions": 40, "deletions": 3, "ci_runs": [{"id": 111, "head_match": True, "conclusion": "success"}],
+             "additions": 40, "deletions": 3, "ci_runs": [{"id": 111, "head_match": True, "conclusion": "success", "workflow": CI}],
              "frontend_paths": []}
     facts.update(over)
     return facts
@@ -80,7 +82,8 @@ class FakeGh(P.Gh):
         if path.startswith("actions/runs/"):
             rid = int(path.split("/")[2])
             run = next((r for r in self.facts["ci_runs"] if r["id"] == rid), None)
-            return {"head_sha": SHA if run and run["head_match"] else "c" * 40, "conclusion": run and run["conclusion"]}
+            return {"head_sha": SHA if run and run["head_match"] else "c" * 40, "conclusion": run and run["conclusion"],
+                    "path": run and run.get("workflow")}
         if path.startswith("contents/verify/verify.yml"):
             return None
         if path.startswith(f"commits/{SHA}/pulls"):
@@ -150,6 +153,38 @@ class ChecklistTests(unittest.TestCase):
         self.assertEqual(self.lines(ci_runs=[])["ci"]["status"], "gap")
         self.assertEqual(self.lines(ci_runs=[{"id": 1, "head_match": False, "conclusion": "success"}])["ci"]["status"], "gap")
         self.assertEqual(self.lines(ci_runs=[{"id": 1, "head_match": True, "conclusion": "failure"}])["ci"]["status"], "gap")
+
+    def test_only_a_ci_workflow_is_green_ci(self):
+        """QA Lead's own run is green on a commit whose tests fail; so is a commenter's or a labeler's."""
+        for path in (Q.WORKFLOW_PATH, ".github/workflows/pr-ai-review.yml", ".github/workflows/markdown-oneline.yml", "", None):
+            run = {"id": 1, "head_match": True, "conclusion": "success", "workflow": path}
+            got = self.lines(ci_runs=[run])["ci"]
+            self.assertEqual(got["status"], "gap", path)
+            self.assertIn("not a CI workflow", got["detail"])
+        self.assertEqual(Q.facts_of(FakeGh(fixture()), 7)["ci_runs"][0]["workflow"], CI, "the live run's path is read")
+
+    def test_viewports_count_only_where_the_evidence_is(self):
+        shots = "![before](a.png) ![after](b.png)"
+        base = GOOD_BODY.replace(f"{shots} at desktop and mobile.", "@@")
+        cases = {
+            f"{shots} at desktop and mobile.": "pass",
+            "![a](desktop-home.png)\n![b](mobile-home.png)": "pass",
+            "| desktop | phone |\n| --- | --- |\n| ![a](1.png) | ![b](2.png) |": "pass",
+            f"{shots} at 1280x800 and 390 × 844": "pass",
+            f"{shots} at desktop, a fleet-wide change": "gap",
+            f"{shots} at desktop (1920x1080)": "gap",
+            f"<!-- {shots} at desktop and mobile -->": "gap",
+        }
+        for text, want in cases.items():
+            self.assertEqual(self.lines(body=base.replace("@@", text))["visual"]["status"], want, text)
+        elsewhere = base.replace("@@", shots).replace("Adds the overview page.", "Works on desktop and mobile.")
+        self.assertEqual(self.lines(body=elsewhere)["visual"]["status"], "gap", "prose away from the images is not evidence")
+
+    def test_a_feature_id_is_a_feature_id(self):
+        said = "Feature index: n/a — the page is already HUB-001's."
+        for text, want in {"Part of HUB-001.": "pass", "Feature index: CV-012": "pass",
+                           "Hashes with SHA-256; a miss is HTTP-404.": "gap"}.items():
+            self.assertEqual(self.lines(body=GOOD_BODY.replace(said, text))["template"]["status"], want, text)
 
     def test_tests_line(self):
         body = GOOD_BODY.replace("## Test evidence\n\n- tools/console/test_pages.py: the new route renders\n", "")
@@ -251,6 +286,20 @@ class EventTests(unittest.TestCase):
         self.assertIn(f"repos/{REPO}/pulls/7/reviews/41/dismissals", paths)
         self.assertNotIn(f"repos/{REPO}/pulls/7/reviews/42/dismissals", paths)
 
+    def test_a_pr_that_stops_qualifying_is_not_left_blocked(self):
+        gap, _ = self._gap_and_clean()
+        bot = {"login": "github-actions[bot]"}
+        reviews = [{"id": 41, "user": bot, "state": "CHANGES_REQUESTED", "body": gap},
+                   {"id": 42, "user": {"login": "amr"}, "state": "CHANGES_REQUESTED", "body": gap},
+                   {"id": 43, "user": bot, "state": "COMMENTED", "body": gap}]
+        plain = fixture(files=["tools/a.py"], labels=[])
+        gh = FakeGh(plain, reviews=reviews)
+        self.assertIn("1 earlier request", Q.post(gh, qa_run(), False, "w", "u", say=lambda *_: None))
+        self.assertEqual([a[2] for a, _ in gh.writes], [f"repos/{REPO}/pulls/7/reviews/41/dismissals"])
+        dry = FakeGh(plain, reviews=reviews)
+        Q.post(dry, qa_run(), True, "w", "u", say=lambda *_: None)
+        self.assertEqual(dry.writes, [])
+
     def _gap_and_clean(self):
         gap = Q.render(fixture(ci_runs=[]), Q.decide(fixture(ci_runs=[]), CFG), [], "sig", SHA)
         clean = Q.render(fixture(), Q.decide(fixture(), CFG), [], "sig", SHA)
@@ -286,7 +335,19 @@ class EventTests(unittest.TestCase):
         gh = FakeGh(fixture())
         self.assertEqual(P.qa_lead_of(gh, {"path": ".github/workflows/other.yml"}, False, "w", "u"), "")
         self.assertEqual(gh.writes, [])
-        self.assertIn("posted", P.qa_lead_of(gh, qa_run(), False, "w", "u", say=lambda *_: None))
+        with mock.patch.dict(os.environ, {"QA_LEAD_ENABLED": "true"}):
+            self.assertIn("posted", P.qa_lead_of(gh, qa_run(), False, "w", "u", say=lambda *_: None))
+
+    def test_the_default_branch_poster_holds_the_kill_switch(self):
+        """The run used the pull request's copy of qa-lead.yml, which can drop its own `if:`."""
+        for value in ("", "false"):
+            gh = FakeGh(fixture(ci_runs=[]))
+            with mock.patch.dict(os.environ, {"QA_LEAD_ENABLED": value}):
+                self.assertIn("switched off", P.qa_lead_of(gh, qa_run(), False, "w", "u", say=lambda *_: None))
+            self.assertEqual((gh.writes, gh.calls), ([], 0))
+        steps = yaml.safe_load((ROOT / ".github/workflows/pr-review.yml").read_text())["jobs"]["ci-failure"]["steps"]
+        step = next(s for s in steps if "$script" in str(s.get("run")))
+        self.assertEqual(step["env"]["QA_LEAD_ENABLED"], "${{ vars.QA_LEAD_ENABLED }}")
 
 
 class SelfReviewTests(unittest.TestCase):
