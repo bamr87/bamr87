@@ -45,7 +45,7 @@ Everything else is derived from the file that owns it: the `schedule:` key (the 
 
 `fleetcore.orchestration.build(root)` returns `orchestration/v1`: one record per loop with its schedule (the contract, the workflow file's crons), its switches (gate, semantics, default, recorded state, the value `variables:` projects), its agents (model, $/run, trigger, run record, local entry, KPIs, reads, contract gaps), its dollar caps, its learning keys and mode, its graph node, and its findings; the fleet's other agents by repo; and totals. `view(root, loop)` adds every setting the loop has, flattened to the dotted path it lives at, with the block it came from. The console adds a cron in words and whether each setting is one of the Config page's fields today.
 
-It is read-only and free: committed files only, no network, no lake, no model, no write. It is rebuilt only when one of the files it reads changes (`yamlio.cached`).
+It is read-only and free: committed files only, no network, no lake, no model, no write. It is rebuilt only when one of the files it reads changes (`yamlio.cached`). A `fleet.yml` or `agents.yml` that does not parse is an error with the file, the line and the reason: the CLI prints it, the console logs it, and the Agents and Loops pages and `tools/dash ops loops` say the index did not load instead of showing no loops. The API reads the instance shown (`FLEET_HOME`, as `/api/graph` and `/api/learn` do); the public snapshot reads the checkout.
 
 ### Findings
 
@@ -53,11 +53,13 @@ It is read-only and free: committed files only, no network, no lake, no model, n
 | --- | --- | --- |
 | `*-unclaimed`, `*-claimed-twice` | error | a switch, schedule key, hub agent, learning loop or call site belongs to no loop, or to two |
 | `block-unknown`, `doc-missing`, `entry-missing`, `agent-unknown`, `learning-unknown`, `schedule-unknown`, `switch-unknown`, `workflow-missing` | error | the index names something that does not exist |
+| `workflow-unreadable` | error | the loop's workflow file is there but does not parse as a workflow |
 | `cron-drift` | warn | `schedule:` says one cron, the workflow file runs another |
+| `cron-missing` | warn | a scheduled loop whose workflow has no `on: schedule:` cron, so nothing starts it |
 | `switch-cron-drift` | warn | the switch record restates a different cron |
-| `switch-two-states` | warn | the switch record's recorded state and the value `variables:` projects disagree (two records of one switch) |
+| `switch-two-states` | warn | the switch record's recorded state and the value `variables:` projects onto the hub (its `variable_overrides:` entry first) disagree (two records of one switch) |
 | `schedule-undeclared` | warn | a scheduled loop whose cadence is declared only in its workflow |
-| `switch-projected` | info | the switch's variable is canonical (`variables:`, projected fleet-wide by `tools/dash config sync`), and its projected value turns the loop away from the gate's default: that value is the switch's state, and the switches tool does not record it in the map |
+| `switch-projected` | info | the switch's variable is canonical (`variables:`, projected fleet-wide by `tools/dash config sync`), and the value declared for the hub turns the loop away from the gate's default once it is synced: the switches tool does not record that state in the map, and the live variable decides |
 | `block-off` | info | the loop's block holds it off while its switch defaults on |
 | `agent-gaps` | info | its agents miss § 29 contract rules (from `_data/agents.yml`) |
 

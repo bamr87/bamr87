@@ -321,7 +321,15 @@ def describe_cron(cron: str) -> str:
 # `schedule:` keys and to the committed outputs each one refreshes (freshness =
 # liveness): the `orchestration.loops` entries with a `console:` block, read from
 # the one index (fleetcore.orchestration; docs/ORCHESTRATION.md), never kept here.
-LOOPS = forchestration.console_loops(REPO_ROOT)
+# An index that does not load leaves the console running with no loops and says so:
+# the reason in the log, LOOPS_ERROR in /api/state (the Loops page) and `dash ops loops`.
+LOOPS_UNREADABLE = ("the loop index in _data/fleet.yml did not load; the console's log has the reason, and so does "
+                    "`python3 -m fleetcore.orchestration --check`, run from tools/")
+try:
+    LOOPS, LOOPS_ERROR = forchestration.console_loops(REPO_ROOT), None
+except forchestration.ConfigError as _exc:
+    sys.stderr.write(f"[console] the loop index did not load: {_exc}\n")
+    LOOPS, LOOPS_ERROR = [], LOOPS_UNREADABLE
 
 
 # The agent steps a loop runs that ALSO run on this machine: every step spec
@@ -470,6 +478,7 @@ def load_state(now: dt.datetime | None = None) -> dict:
         },
         "subscription": _subscription_block(fleet, ai, now),
         "loops": loop_cards(fleet, sources),
+        "loops_error": LOOPS_ERROR,
         "git": git_info(),
     }
 

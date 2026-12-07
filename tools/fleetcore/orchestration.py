@@ -43,26 +43,39 @@ MAX_LIST = 24          # a longer list is shown by its length
 
 
 class ConfigError(ValueError):
-    """`orchestration:` in _data/fleet.yml is missing or not the shape this module reads."""
+    """`orchestration:` in _data/fleet.yml is missing or not the shape this module reads,
+    or a file the join needs cannot be read or parsed. The message names the file and why."""
 
 
 # --------------------------------------------------------------------------- #
 # reading
 # --------------------------------------------------------------------------- #
-def _load(path: Path) -> Any:
+def _load(root: Path, rel: str) -> Any:
+    """The file parsed, None when it is absent. A file that is there and cannot be
+    read or parsed is a ConfigError, never an absent one."""
     try:
-        return yamlio.load(path)
-    except (OSError, yaml.YAMLError):
+        return yamlio.load(root / rel)
+    except FileNotFoundError:
         return None
+    except OSError as exc:
+        raise ConfigError(f"{rel} cannot be read: {exc.strerror or type(exc).__name__}") from exc
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None)
+        where = f" at line {mark.line + 1}" if mark else ""
+        raise ConfigError(f"{rel} does not parse{where}: {getattr(exc, 'problem', None) or type(exc).__name__}") from exc
 
 
 def load_fleet(root: Path) -> dict:
-    doc = _load(root / "_data" / "fleet.yml")
-    return doc if isinstance(doc, dict) else {}
+    doc = _load(root, "_data/fleet.yml")
+    if doc is None:
+        raise ConfigError("_data/fleet.yml does not exist or is empty")
+    if not isinstance(doc, dict):
+        raise ConfigError("_data/fleet.yml is not a mapping")
+    return doc
 
 
 def load_agents(root: Path) -> list[dict]:
-    doc = _load(root / "_data" / "agents.yml")
+    doc = _load(root, "_data/agents.yml")
     rows = doc.get("agents") if isinstance(doc, dict) else None
     return [a for a in rows or [] if isinstance(a, dict) and a.get("id")]
 
@@ -70,9 +83,11 @@ def load_agents(root: Path) -> list[dict]:
 def workflow_crons(root: Path, rel: str) -> list[str] | None:
     """The crons a workflow file declares under `on: schedule:` (None when the file is absent).
     YAML 1.1 reads the key `on` as True, so both spellings are looked up."""
-    doc = _load(root / rel)
-    if not isinstance(doc, dict):
+    if not (root / rel).exists():
         return None
+    doc = _load(root, rel)
+    if not isinstance(doc, dict):
+        raise ConfigError(f"{rel} is not a workflow: no mapping at its top level")
     on = doc.get("on", doc.get(True))
     if not isinstance(on, dict):
         return []
@@ -138,12 +153,9 @@ def schedule_key(schedule: dict, lid: str, entry: dict) -> str | None:
 def console_loops(root: Path | str = ROOT_DEFAULT) -> list[dict]:
     """The rows the console's Loops page, the TUI and `tools/dash ops` read
     (`core.LOOPS`): the index entries with a `console:` block, in index order.
-    An index that does not load gives no rows; `/api/orchestration` says why."""
+    ConfigError when the index does not load: the caller says so, never shows no loops."""
     fleet = load_fleet(Path(root))
-    try:
-        entries = index(fleet)
-    except ConfigError:
-        return []
+    entries = index(fleet)
     schedule = fleet.get("schedule") or {}
     return [{"id": e["console"]["id"], "title": e["title"], "workflow": lid,
              "schedule_key": schedule_key(schedule, lid, e), "doc": e["doc"],
@@ -237,14 +249,30 @@ def _agent_row(a: dict) -> dict:
     }
 
 
-def _switch_row(key: str, record: dict, variables: dict) -> dict:
+def hub_variables(fleet: dict, hub: str) -> dict[str, tuple[Any, str]]:
+    """{VARIABLE: (the value fleet.yml declares for the hub, the path it lives at)}: the canonical
+    `variables:`, then the hub's own `variable_overrides:` — keyed by owner/name or by its bare
+    name, and only for a canonical variable, as tools/fleet-config.py applies them."""
+    out = {str(k): (v, f"variables.{k}") for k, v in (fleet.get("variables") or {}).items()}
+    overrides = fleet.get("variable_overrides")
+    for repo, values in (overrides.items() if isinstance(overrides, dict) else ()):
+        if str(repo) not in (hub, hub.split("/")[-1]) or not isinstance(values, dict):
+            continue
+        for k, v in values.items():
+            if str(k) in out:
+                out[str(k)] = (v, f"variable_overrides.{_key(str(repo))}.{k}")
+    return out
+
+
+def _switch_row(key: str, record: dict, variables: dict[str, tuple[Any, str]]) -> dict:
     gate = record.get("gate") if isinstance(record.get("gate"), dict) else {}
     var = gate.get("name") if gate.get("kind") == "repo_variable" else None
+    value, path = variables.get(var, (None, None)) if var else (None, None)
     return {
         "key": key, "group": record.get("group"), "gate": gate.get("kind"), "name": gate.get("name"),
         "semantics": gate.get("semantics"), "default": record.get("default"), "state": record.get("state"),
         "verified": bool(record.get("verified")), "cron": record.get("cron"),
-        "variable_value": variables.get(var) if var else None, "flip": record.get("flip"),
+        "variable_value": value, "variable_path": path, "flip": record.get("flip"),
     }
 
 
@@ -252,14 +280,21 @@ def _loop(root: Path, fleet: dict, lid: str, entry: dict, hub_agents: list[dict]
     findings: list[dict] = []
     schedule = fleet.get("schedule") or {}
     switch_map = (fleet.get("switches") or {}).get("loops") or {}
-    variables = fleet.get("variables") or {}
+    variables = hub_variables(fleet, hub)
     call_sites = (fleet.get("budget") or {}).get("call_sites") or {}
     learning = fleet.get("learning") or {}
 
     workflow = None if entry["kind"] == "local" else f".github/workflows/{lid}.yml"
-    crons = workflow_crons(root, workflow) if workflow else None
-    if workflow and crons is None:
-        findings.append(_finding("error", "workflow-missing", f"{workflow} does not exist", lid, workflow))
+    crons = None
+    if workflow:
+        try:
+            crons = workflow_crons(root, workflow)
+            if crons is None:
+                findings.append(_finding("error", "workflow-missing", f"{workflow} does not exist", lid, workflow))
+        except ConfigError:   # a fixed sentence: findings are served and published, exception text is not
+            findings.append(_finding("error", "workflow-unreadable",
+                                     f"{workflow} exists but does not read as a workflow; actionlint names the line",
+                                     lid, workflow))
 
     key = schedule_key(schedule, lid, entry)
     if entry["schedule"] and entry["schedule"] not in schedule:
@@ -297,7 +332,12 @@ def _loop(root: Path, fleet: dict, lid: str, entry: dict, hub_agents: list[dict]
         findings.append(_finding("error", "entry-missing", f"{entry['entry']} does not exist", lid, entry["entry"]))
 
     # where the copies disagree
-    if entry["kind"] == "scheduled" and not contract:
+    if entry["kind"] == "scheduled" and crons == []:
+        says = f"schedule.{key} is {contract!r}, but " if contract else ""
+        findings.append(_finding("warn", "cron-missing",
+                                 f"{says}{workflow} has no `on: schedule:` cron, so nothing starts this scheduled loop",
+                                 lid, workflow))
+    elif entry["kind"] == "scheduled" and not contract:
         findings.append(_finding("warn", "schedule-undeclared",
                                  "a scheduled loop with no `schedule:` key: its cadence is declared only in its workflow",
                                  lid))
@@ -318,16 +358,17 @@ def _loop(root: Path, fleet: dict, lid: str, entry: dict, hub_agents: list[dict]
             if state in ("on", "off") and state != projected:
                 findings.append(_finding(
                     "warn", "switch-two-states",
-                    f"switches.loops.{sw['key']} records {state}, but variables.{sw['name']} projects {value!r} "
-                    f"({projected}) — two records of one switch", lid, f"variables.{sw['name']}"))
+                    f"switches.loops.{sw['key']} records {state}, but {sw['variable_path']} projects {value!r} "
+                    f"({projected}) — two records of one switch", lid, sw["variable_path"]))
             elif state not in ("on", "off") and projected != str(sw["default"]).lower():
-                # A canonical variable is its own record: `tools/dash config sync` projects it fleet-wide and
-                # the switches tool refuses to record it in the map, so the projection is the state.
+                # A canonical variable is its own record: the switches tool refuses to record it in the map.
+                # The declared value is what `tools/dash config sync` sets, not a reading of the live one
+                # (rotation.variables `source: hub`: the hub's live value wins there).
                 findings.append(_finding(
                     "info", "switch-projected",
-                    f"variables.{sw['name']} projects {value!r} fleet-wide, which turns {sw['key']} {projected} against "
-                    f"its gate's default {sw['default']}; that value, not the switch record, is its state", lid,
-                    f"variables.{sw['name']}"))
+                    f"{sw['variable_path']} declares {value!r}, which turns {sw['key']} {projected} against its gate's "
+                    f"default {sw['default']} once `tools/dash config sync` sets it; the switch record does not hold "
+                    "this state, and the live variable decides", lid, sw["variable_path"]))
     for block in entry["blocks"]:
         node = fleet.get(block)
         if isinstance(node, dict) and node.get("enabled") is False and any(s["default"] == "on" for s in switches):

@@ -33,7 +33,7 @@ export function Loops() {
     <>
       <PageHeader title="Loops" description="Every reconciliation loop the hub runs. Each card opens the loop: its schedule, outputs, the operations that are its local half, and a dispatch for its CI half." />
       <Load q={state}>
-        {(s) => (
+        {(s) => (s.loops_error ? <Banner tone="crit" title="The loop index did not load">{s.loops_error}</Banner> : (
           <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }} spacing="md">
             {s.loops.map((l) => {
               const f = freshness(l);
@@ -57,7 +57,7 @@ export function Loops() {
               );
             })}
           </SimpleGrid>
-        )}
+        ))}
       </Load>
     </>
   );
@@ -182,6 +182,7 @@ export function LoopPage() {
   return (
     <Load q={state}>
       {(s) => {
+        if (s.loops_error) return <Banner tone="crit" title="The loop index did not load">{s.loops_error}</Banner>;
         const l = s.loops.find((x) => x.id === id);
         return l ? <LoopBody l={l} s={s} /> : <Banner tone="warn" title="No such loop">There is no loop with id {id}. <Anchor component={Link} to={to.loops()}>All loops</Anchor></Banner>;
       }}

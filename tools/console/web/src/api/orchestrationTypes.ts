@@ -51,8 +51,10 @@ export interface LoopSwitch {
   verified: boolean;
   /** The cron the switch record restates, if any. */
   cron: string | null;
-  /** The value `variables:` projects onto the repo, if it does. */
+  /** The value `variables:`, or the hub's `variable_overrides:`, projects onto the repo, if one does. */
   variable_value: string | null;
+  /** The fleet.yml path that value lives at. */
+  variable_path?: string | null;
   flip: string | null;
 }
 

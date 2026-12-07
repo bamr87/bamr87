@@ -274,10 +274,10 @@ def documents(site: str | None = None) -> dict[str, object]:
         # is no laptop's port state to keep out of the public build.
         "apps": fapps.apps_view(core.REPO_ROOT),
         # The loop index, read from the checkout: the committed settings only (docs/ORCHESTRATION.md).
-        "orchestration": orchestration_api.index_doc(),
+        "orchestration": orchestration_api.index_doc(core.REPO_ROOT),
     }
     for loop in docs["orchestration"]["loops"]:
-        docs[f"orchestration/{loop['id']}"] = orchestration_api.loop_doc(loop["id"])
+        docs[f"orchestration/{loop['id']}"] = orchestration_api.loop_doc(loop["id"], core.REPO_ROOT)
     for sort, view in fleet_views().items():
         docs[f"fleet/{sort}"] = view
     for p in registry:

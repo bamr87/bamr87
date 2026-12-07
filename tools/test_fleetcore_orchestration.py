@@ -221,7 +221,68 @@ class Join(unittest.TestCase):
         self.assertIn("workflow-missing", rules(out, "error"))
 
 
+class Unreadable(unittest.TestCase):
+    """A file that is there and does not parse is named with its reason, never read as absent."""
+
+    def test_a_fleet_yml_that_does_not_parse(self) -> None:
+        with Root(fleet()) as root:
+            (root / "_data" / "fleet.yml").write_text("hub: {repo: o/hub}\nschedule: [\n")
+            for read in (orch._build, orch.console_loops):
+                with self.assertRaises(orch.ConfigError) as ctx:
+                    read(root)
+                self.assertIn("_data/fleet.yml does not parse at line", str(ctx.exception))
+            (root / "_data" / "fleet.yml").unlink()
+            with self.assertRaisesRegex(orch.ConfigError, "does not exist"):
+                orch._build(root)
+
+    def test_an_agents_yml_that_does_not_parse(self) -> None:
+        with Root(fleet()) as root:
+            (root / "_data" / "agents.yml").write_text("agents: [\n")
+            with self.assertRaisesRegex(orch.ConfigError, "_data/agents.yml does not parse"):
+                orch._build(root)
+
+    def test_a_workflow_that_does_not_parse_is_not_missing(self) -> None:
+        for text in ("on: [\n", "just text\n"):
+            with Root(fleet(), workflows=dict(WORKFLOWS, **{"nightly-build.yml": text})) as root:
+                out = orch._build(root)
+            found = [(f["rule"], f["loop"]) for f in out["findings"] if f["severity"] == "error"]
+            self.assertEqual(found, [("workflow-unreadable", "nightly-build")], text)
+
+    def test_a_broken_index_is_not_an_empty_loops_page(self) -> None:
+        doc = fleet()
+        doc["orchestration"]["loops"]["sync"]["agnets"] = ["local:sync"]   # an entry with no console block
+        with Root(doc) as root, self.assertRaisesRegex(orch.ConfigError, "unknown key"):
+            orch.console_loops(root)
+
+
 class Disagreements(unittest.TestCase):
+    def test_a_scheduled_loop_whose_workflow_lost_its_cron(self) -> None:
+        wfs = dict(WORKFLOWS, **{"nightly-build.yml": "name: build\non:\n  workflow_dispatch: {}\njobs: {}\n"})
+        with Root(fleet(), workflows=wfs) as root:
+            out = orch._build(root)
+        missing = [f for f in out["findings"] if f["rule"] == "cron-missing"]
+        self.assertEqual([(f["severity"], f["loop"]) for f in missing], [("warn", "nightly-build")])
+        self.assertIn("schedule.nightly_build is '7 3 * * *'", missing[0]["message"])
+
+    def test_the_hubs_own_override_is_the_projected_value(self) -> None:
+        for repo in ("hub", "o/hub"):
+            doc = fleet(variable_overrides={repo: {"SCOUT_ON": "false"}, "leaf": {"SCOUT_ON": "true"}})
+            doc["switches"]["loops"]["hub/repo-scout"]["state"] = "off"
+            with Root(doc) as root:  # recorded off and overridden off: one answer, whatever variables: says
+                out = orch._build(root)
+            sw = loop(out, "repo-scout")["switches"][0]
+            self.assertEqual(sw["variable_value"], "false")
+            self.assertTrue(sw["variable_path"].startswith("variable_overrides."), sw["variable_path"])
+            self.assertEqual(rules(out, "warn"), [])
+            doc["switches"]["loops"]["hub/repo-scout"]["state"] = "on"
+            with Root(doc) as root:  # recorded on, overridden off
+                two = [f for f in orch._build(root)["findings"] if f["rule"] == "switch-two-states"]
+            self.assertEqual([f["path"] for f in two], [sw["variable_path"]])
+        doc = fleet(variable_overrides={"leaf": {"SCOUT_ON": "false"}, "hub": {"NOT_CANONICAL": "x"}})
+        with Root(doc) as root:  # another repo's override, and one the contract does not declare: not the hub's
+            sw = loop(orch._build(root), "repo-scout")["switches"][0]
+        self.assertEqual((sw["variable_value"], sw["variable_path"]), ("true", "variables.SCOUT_ON"))
+
     def test_cron_drift(self) -> None:
         wfs = dict(WORKFLOWS, **{"repo-scout.yml": WORKFLOWS["repo-scout.yml"].replace("37 4", "37 5")})
         with Root(fleet(), workflows=wfs) as root:

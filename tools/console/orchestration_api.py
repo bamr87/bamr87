@@ -14,6 +14,9 @@ PyYAML alone; FastAPI is imported only when the app adds the routes.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import core
 from fleetcore import orchestration as forch
 
@@ -25,19 +28,27 @@ def _with_words(record: dict) -> dict:
     return {**record, "schedule": {**sched, "human": core.describe_cron(sched["contract"]) if sched["contract"] else None}}
 
 
-def index_doc() -> dict:
-    """The list document, or `available: false` with the reason when the index does not load."""
+def _log(exc: Exception) -> None:
+    """The exact reason goes to the console's log; a response carries core.LOOPS_UNREADABLE,
+    never an exception's text."""
+    sys.stderr.write(f"[console] the loop index did not load: {exc}\n")
+
+
+def index_doc(root: Path | None = None) -> dict:
+    """The list document for `root` (default: the instance shown, as /api/graph and /api/learn),
+    or `available: false` with what to do when the index does not load."""
     try:
-        doc = forch.view(core.REPO_ROOT)
+        doc = forch.view(root or core.INSTANCE)
     except forch.ConfigError as exc:
-        return {"schema": forch.SCHEMA, "available": False, "error": str(exc), "loops": [], "findings": []}
+        _log(exc)
+        return {"schema": forch.SCHEMA, "available": False, "error": core.LOOPS_UNREADABLE, "loops": [], "findings": []}
     return {**doc, "available": True, "loops": [_with_words(lp) for lp in doc["loops"]]}
 
 
-def loop_doc(loop: str) -> dict:
+def loop_doc(loop: str, root: Path | None = None) -> dict:
     """One loop with every setting. Raises KeyError for a loop the index lacks and
     forch.ConfigError when the index does not load."""
-    doc = forch.view(core.REPO_ROOT, loop)
+    doc = forch.view(root or core.INSTANCE, loop)
     record = _with_words(doc["loop"])
     fields = core.CONFIG_FIELDS
     settings = [{**row, "editable": row["path"] in fields,
@@ -61,6 +72,7 @@ def add_routes(app, require_token) -> None:
         try:
             return loop_doc(loop)
         except forch.ConfigError as exc:
-            raise HTTPException(status_code=500, detail=str(exc))
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail=str(exc.args[0] if exc.args else exc))
+            _log(exc)
+            raise HTTPException(status_code=500, detail=core.LOOPS_UNREADABLE)
+        except KeyError:
+            raise HTTPException(status_code=404, detail=f"no loop {loop!r} in orchestration.loops")

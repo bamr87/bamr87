@@ -8,6 +8,8 @@ does not load, and the Loops page's rows read from the index.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import sys
 import unittest
 from pathlib import Path
@@ -56,9 +58,21 @@ class IndexDoc(unittest.TestCase):
         self.assertEqual(forch.check(doc), [])
 
     def test_degraded_when_the_index_does_not_load(self) -> None:
-        with mock.patch.object(forch, "view", side_effect=forch.ConfigError("no index")):
+        """The answer is a fixed sentence (CodeQL: no exception text in a response); the log has the reason."""
+        err = io.StringIO()
+        with mock.patch.object(forch, "view", side_effect=forch.ConfigError("no index")), contextlib.redirect_stderr(err):
             doc = orchestration_api.index_doc()
-        self.assertEqual((doc["available"], doc["error"], doc["loops"]), (False, "no index", []))
+        self.assertEqual((doc["available"], doc["error"], doc["loops"]), (False, core.LOOPS_UNREADABLE, []))
+        self.assertIn("no index", err.getvalue())
+
+    def test_reads_the_instance_shown(self) -> None:
+        """As /api/graph and /api/learn do (ADR 0011); the public snapshot names the checkout itself."""
+        other = Path("/nonexistent-instance")
+        with mock.patch.object(core, "INSTANCE", other), mock.patch.object(forch, "view", side_effect=forch.ConfigError("x")) as view, \
+                contextlib.redirect_stderr(io.StringIO()):
+            orchestration_api.index_doc()
+            orchestration_api.index_doc(core.REPO_ROOT)
+        self.assertEqual([c.args[0] for c in view.call_args_list], [other, core.REPO_ROOT])
 
 
 @unittest.skipUnless(HAS_APP, "needs the console's venv (fastapi)")
@@ -87,11 +101,16 @@ class Routes(unittest.TestCase):
         self.assertEqual(self.client.get("/api/orchestration/..%2Fstate").status_code, 404)
         self.assertEqual(self.client.get("/api/orchestration/Repo-Scout").status_code, 422)
 
-    def test_a_broken_index_is_a_server_error_with_its_reason(self) -> None:
-        with mock.patch.object(forch, "view", side_effect=forch.ConfigError("orchestration.loops.x: unknown key(s) y")):
+    def test_a_broken_index_is_a_server_error_with_its_reason_in_the_log(self) -> None:
+        err = io.StringIO()
+        with mock.patch.object(forch, "view", side_effect=forch.ConfigError("orchestration.loops.x: unknown key(s) y")), \
+                contextlib.redirect_stderr(err):
             r = self.client.get("/api/orchestration/repo-scout")
-        self.assertEqual(r.status_code, 500)
-        self.assertIn("unknown key", r.json()["detail"])
+        self.assertEqual((r.status_code, r.json()["detail"]), (500, core.LOOPS_UNREADABLE))
+        self.assertIn("unknown key", err.getvalue())
+
+    def test_the_state_document_says_why_there_are_no_loops(self) -> None:
+        self.assertIsNone(self.client.get("/api/state").json()["loops_error"])
 
 
 if __name__ == "__main__":
