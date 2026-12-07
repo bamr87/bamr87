@@ -325,7 +325,8 @@ dc() {
   docker compose "${ARGS[@]}" "$@"
 }
 
-# What a command acts on, one name per line, each once: the core first, then
+# What a command acts on, one name per line, each once: the core first wherever
+# `hub` was typed (a refused core must stop the run before a project starts), then
 # --all (every checked-out compose project), --group's members, or the names
 # given. No name at all means the core.
 targets() {
@@ -342,6 +343,7 @@ targets() {
     emit hub
     while IFS= read -r p; do emit "$p"; done < <(reg_query group "$GROUP")
   fi
+  for p in "$@"; do [[ "$p" == "hub" ]] && emit hub; done
   for p in "$@"; do emit "$p"; done
   [[ "$ALL" == "1" || -n "$GROUP" || $# -gt 0 ]] || emit hub
 }
@@ -475,14 +477,15 @@ cmd_up() {
 }
 
 # Projects first, the core LAST: it owns the shared services every project
-# above may be attached to.
+# above may be attached to. A name given on the command line that is no project
+# here fails, as in `up`: a typo must not read as "stopped".
 cmd_down() {
   ensure_env
-  local p hub=0
+  local p hub=0 failed=0 explicit=" $* "
   read_targets "$@"
   for p in ${TARGETS[@]+"${TARGETS[@]}"}; do
     if [[ "$p" == "hub" ]]; then hub=1; continue; fi
-    startable "$p" >/dev/null 2>&1 || continue
+    if ! startable "$p"; then [[ "$explicit" == *" $p "* ]] && failed=1; continue; fi
     c_ok "→ down $p"
     dc "$p" down ${EXTRA[@]+"${EXTRA[@]}"} </dev/null || c_warn "  $p: nothing to stop"
   done
@@ -492,6 +495,7 @@ cmd_down() {
     # running and keeps the `fleet` network from being removed.
     dc hub --profile '*' down ${EXTRA[@]+"${EXTRA[@]}"} </dev/null || c_warn "  the core: nothing to stop"
   fi
+  return $failed
 }
 
 cmd_ps() {

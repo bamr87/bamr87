@@ -351,15 +351,7 @@ class Repo:
             self.files = [f for f in self.files
                           if top(f)[0] not in ("projects", ".dash-lake", "site", "evolution-workorders")
                           and top(f)[:2] != ["compose", "overrides"]]
-            # compose/shared.yml IS one of the hub's compose files, but its name
-            # does not match the `docker-compose*.yml` pattern, so gate (n) was
-            # blind to it — it still carried postgres:17 / redis:7 while the
-            # registry said 18 / 8, and claimed conformance.
-            extra = os.path.join(self.root, "compose", "shared.yml")
-            if os.path.exists(extra):
-                self.files.append(extra)
-        self.compose = sorted(f for f in self.files
-                              if is_compose(f) or os.path.basename(f) == "shared.yml")
+        self.compose = sorted(f for f in self.files if is_compose(f))
         self.dockerfiles = sorted(f for f in self.files if is_dockerfile(f))
         self._text = None
         self.frozen = self._frozen_families()
@@ -377,9 +369,8 @@ class Repo:
         Scoped to the file rather than the whole repo. A pin records a constraint
         about one stack — law-ai's Postgres pin has to cover the `langgraph-db-init`
         sidecar that talks to that same server, which is why it spans a file — but
-        it must not leak across files: the hub pins its Wiki.js database (real
-        content in an existing volume) and that was silently holding back
-        `fleet-db` in compose/shared.yml, an empty, unrelated, brand-new service.
+        it must not leak across files: a pin on a database with real content in
+        its volume once held back an empty, unrelated one in another file.
         """
         frozen = {}
         for path in self.compose + self.dockerfiles:

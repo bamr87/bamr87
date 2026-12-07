@@ -44,7 +44,7 @@ tools/dash up --profile traces         # …and an optional hub service (traces|
 tools/dash up law-ai --no-wait         # don't wait for the services to answer (default: up to 300s)
 tools/dash ps                          # what is running fleet-wide, and who is on each network
 tools/dash down                        # stop the core
-tools/dash down --all [-v]             # stop every project too (the core last); -v also drops volumes
+tools/dash down --all [-v]             # stop every project too (the core last); -v also drops volumes, every core profile's included (the databases, Prometheus, Elasticsearch)
 tools/dash dev up law-ai               # one project without the core (the same launcher)
 tools/fleet-compose.py sync            # regenerate the overrides after a _data/ports.yml change
 tools/dash gen compose                 # regenerate the per-project databases after a registry change

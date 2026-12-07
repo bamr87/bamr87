@@ -153,13 +153,13 @@ class DeliberatePins(unittest.TestCase):
         self.assertIn("redis:8-alpine", text)                        # other families still move
 
     def test_a_pin_does_not_leak_into_another_file(self):
-        # The hub pins its Wiki.js database (real data in an existing volume);
-        # that must not hold back an unrelated, empty postgres in another file.
+        # A pinned database (real data in an existing volume) must not hold back
+        # an unrelated, empty postgres in another file.
         files = {"docker-compose.yml": "services:\n  wiki-db:\n    # fleet-pin: real data\n    image: postgres:15-alpine\n",
-                 "compose/shared.yml": "services:\n  fleet-db:\n    image: postgres:17-alpine\n"}
+                 "docker-compose.test.yml": "services:\n  test-db:\n    image: postgres:17-alpine\n"}
         _, out, _ = apply(files)
         self.assertIn("postgres:15-alpine", out["docker-compose.yml"])
-        self.assertIn("postgres:18-alpine", out["compose/shared.yml"])
+        self.assertIn("postgres:18-alpine", out["docker-compose.test.yml"])
 
     def test_a_pin_still_covers_a_sidecar_in_the_same_file(self):
         src = ("services:\n  db:\n    # pinned: dump/restore needed\n    image: postgres:16-alpine\n"

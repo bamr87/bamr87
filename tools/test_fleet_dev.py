@@ -466,6 +466,24 @@ class OneLauncher(unittest.TestCase):
         self.assertIn("*", last, "a service under an unnamed profile would keep the network alive")
         self.assertEqual(last[-2:], ["down", "-v"])
 
+    def test_down_reports_an_unknown_name_and_fails(self):
+        # `dash dev down lawai` exited 0 having stopped nothing.
+        proc, calls = self.run_tool("fleet-dev.sh", "down", "lawai")
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("lawai: not a compose-hosted project", proc.stdout + proc.stderr)
+        self.assertFalse([c for c in calls if "down" in c], calls)
+        # `dash down lawai` still stops the core, and says the name was no project.
+        proc, calls = self.run_tool("dash", "down", "lawai")
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("lawai: not a compose-hosted project", proc.stdout + proc.stderr)
+        self.assertEqual([c[-1] for c in calls if "down" in c], ["down"], calls)
+
+    def test_the_core_starts_first_wherever_hub_is_typed(self):
+        proc, _ = self.run_tool("fleet-dev.sh", "up", "no-such-project", "hub", "--no-wait")
+        out = proc.stdout + proc.stderr
+        self.assertEqual(proc.returncode, 1, out)
+        self.assertLess(proc.stdout.index("→ up hub"), proc.stdout.index("no-such-project: not a compose"), out)
+
     def test_an_unknown_group_is_refused_before_compose_runs(self):
         proc, calls = self.run_tool("fleet-dev.sh", "up", "--group", "nope", "--no-wait")
         self.assertNotEqual(proc.returncode, 0)

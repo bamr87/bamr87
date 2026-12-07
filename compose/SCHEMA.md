@@ -10,7 +10,6 @@ coverage: listed
 ## Conventions
 
 - `overrides/*.yml` are **generated** from [`_data/ports.yml`](../_data/ports.yml) by `tools/fleet-compose.py sync` — never hand-edited. Change the registry, re-sync, commit both.
-- `shared.yml` is hand-written: it is policy (what the fleet shares), not projection.
 - Submodule compose files are never modified from here. An override may only remap where a service is *published* (`ports`, `container_name`, `networks`, and the `depends_on`/`env_file` edges those force); it must never change what a service *is*.
 - Each submodule runs as its own compose project, reaching the core's shared services over the external `fleet-net`. `include:` merges into one namespace and the fleet's service names collide (`jekyll` ×5, `redis` ×4), so one file is not an option — see [`docs/FLEET-COMPOSE.md`](../docs/FLEET-COMPOSE.md).
 
