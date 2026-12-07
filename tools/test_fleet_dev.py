@@ -271,11 +271,14 @@ class SmokeWait(unittest.TestCase):
             "mkdocs": {"port": 8001, "band": "docs"}}},
     }}
 
-    def wait(self, project, frames, answering=(), timeout=60, label=None, services=None):
+    def wait(self, project, frames, answering=(), timeout=60, label=None, services=None, counts=None):
         """Run cmd_wait against a sequence of `docker ps` snapshots (the last one
-        repeats) and a set of ports that answer, on a fake clock."""
-        saved = {n: getattr(fs, n) for n in ("containers", "answers", "last_logs")}
+        repeats) and a set of ports that answer, on a fake clock. `counts` is the
+        restart count of every container at each poll."""
+        saved = {n: getattr(fs, n) for n in ("containers", "answers", "last_logs", "restart_counts")}
         frames = list(frames)
+        counts = iter(counts or ())
+        fs.restart_counts = lambda names: dict.fromkeys(names, next(counts, 0))
         now = [0.0]
         fs.containers = lambda: frames.pop(0) if len(frames) > 1 else frames[0]
         fs.answers = lambda alloc: alloc["port"] in answering
@@ -345,6 +348,62 @@ class SmokeWait(unittest.TestCase):
         self.assertIn("keeps restarting", out)
         self.assertNotIn("after 600s", out)
 
+    def test_a_brief_running_does_not_reset_the_crash_loop_timer(self):
+        # A loop that runs a few seconds before it dies (a failing bundle install).
+        up, down = ({"it-journey": {"jekyll": fact("it-journey-jekyll-1", state=s)}} for s in ("running", "restarting"))
+        rc, out = self.wait("it-journey", [down, up, up] * 200, timeout=600)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("keeps restarting (30s)", out)
+
+    def test_podmans_crash_loop_is_seen_by_its_restart_count(self):
+        # Podman 6.0.2 never says `restarting`: the container reads `running`
+        # (or, for a moment, `exited`) while its restart count climbs.
+        up, gone = ({"it-journey": {"jekyll": fact("it-journey-jekyll-1", state=s)}} for s in ("running", "exited"))
+        rc, out = self.wait("it-journey", [up, up, gone] * 200, timeout=600, counts=range(0, 600))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("keeps restarting (30s)", out)
+
+    def test_one_restart_on_the_way_up_is_not_a_crash_loop(self):
+        # A web service that died once waiting for its database, then served.
+        up, gone = ({"it-journey": {"jekyll": fact("it-journey-jekyll-1", state=s)}} for s in ("running", "exited"))
+        rc, out = self.wait("it-journey", [gone, up], answering={4010}, counts=[0] + [1] * 50)
+        self.assertEqual(rc, 0, out)
+
+    def test_an_old_restart_count_is_not_a_restart(self):
+        frames = [{"it-journey": {"jekyll": fact("it-journey-jekyll-1")}}]
+        rc, out = self.wait("it-journey", frames, answering={4010}, counts=[7] * 50)
+        self.assertEqual(rc, 0, out)
+
+    def test_podmans_pending_healthcheck_reads_as_starting(self):
+        # The Status strings `podman ps` (6.0.2) and `docker ps` print.
+        for status, health in (("Up 2 seconds (starting)", "health: starting"),
+                               ("Up 2 seconds (health: starting)", "health: starting"),
+                               ("Up 12 seconds (healthy)", "healthy"),
+                               ("Up 3 minutes (unhealthy)", "unhealthy"),
+                               ("Up 3 minutes", None), ("Exited (1) 2 seconds ago", None)):
+            with self.subTest(status=status):
+                self.assertEqual(fs.health_of(status), health)
+        saved, fs.sh = fs.sh, lambda args, **kw: (0, "djangoerp\tdb\tdjangoerp-db-1\trunning\tUp 2 seconds (starting)\tpostgres", "")
+        try:
+            self.assertIn(fs.containers()["djangoerp"]["db"]["health"], fs.NOT_READY_HEALTH)
+        finally:
+            fs.sh = saved
+
+    MODEL = {"services": {
+        "backend": {"depends_on": {"db": {}, "vllm": {"required": False}}}, "db": {},
+        "frontend": {"depends_on": {"backend": {}}},
+        "vllm": {"profiles": ["gpu"], "depends_on": {"weights": {}}}, "weights": {"profiles": ["gpu"]}}}
+
+    def test_names_after_the_dashes_narrow_what_is_waited_for(self):
+        default = {"backend", "db", "frontend"}
+        for words, want in (("--build backend", {"backend", "db"}),
+                            ("--no-deps backend", {"backend"}),
+                            ("--build", default),
+                            ("vllm", {"vllm", "weights"})):
+            with self.subTest(words=words):
+                self.assertEqual(fs.selected(self.MODEL, default, words.split()), want)
+        self.assertEqual(fs.selected(None, default, ["backend"]), default)
+
     def test_the_hub_waits_on_its_own_services_not_devenvs(self):
         rc, out = self.wait("hub", [{"fleet-hub": {"console": fact("fleet-hub-console-1")}}],
                             answering={4001}, label="fleet-hub")
@@ -378,6 +437,32 @@ class ArgParsing(unittest.TestCase):
         proc, calls = self.run_dev("exec", "hub", "db", "pytest", "--wait", "5", "--", "-k", "x")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(calls[-1][-8:], ["exec", "db", "pytest", "--wait", "5", "--", "-k", "x"])
+
+    def test_up_waits_only_for_the_service_named_after_the_dashes(self):
+        # `up hub -- console` with a mkdocs left exited by an earlier start: the
+        # wait read `config --services`, which ignores the name, and exited 1.
+        with open(os.path.join(self.tmp, "docker"), "w", encoding="utf-8") as fh:
+            fh.write("""#!/bin/sh
+case " $* " in
+  *" config --services "*) printf 'console\\nmkdocs\\n' ;;
+  *" config --format json "*) echo '{"services": {"console": {}, "mkdocs": {}}}' ;;
+  *" ps -a --format "*) for p in fleet fleet-hub; do
+      printf "$p\\tmkdocs\\t$p-mkdocs-1\\texited\\tExited (1) 2 days ago\\timg\\n"; done ;;
+esac
+exit 0
+""")
+        proc, _ = self.run_dev("up", "hub", "--wait", "5", "--", "console")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("console: no container", proc.stdout)
+        proc, _ = self.run_dev("up", "hub", "--wait", "5")
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("✗ mkdocs", proc.stdout)
+
+    def test_help_lists_every_command(self):
+        proc, _ = self.run_dev("help")
+        for cmd in ("up", "down", "build", "ps", "logs", "exec", "config", "db-upgrade", "smoke", "ports", "list"):
+            self.assertIn(f"tools/fleet-dev.sh {cmd} ", proc.stdout)
+        self.assertNotIn("WHY A DRIVER", proc.stdout)
 
     def test_a_bad_fleet_up_wait_breaks_only_up(self):
         proc, _ = self.run_dev("list", FLEET_UP_WAIT="5m")
