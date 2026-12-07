@@ -89,7 +89,9 @@ Containers are half of what a fleet node logs. The host itself — kernel, syste
 | `dataset` | Data stream | One document per | Fields beyond `message` and `host.name` |
 | --- | --- | --- | --- |
 | `journal` | `logs-fleet.journal-default` (14 days) | journal line | `journal.priority` (syslog 0–7, mapped to `log.level`), `journal.identifier`, `journal.unit`, `journal.container`, `journal.fingerprint`, `journal.template` |
-| `triage` | `logs-fleet.triage-default` (90 days) | rule alert or model verdict about a pattern | `event.kind` (`alert` · `verdict`), `event.severity`, `triage.fp`, `triage.rule`, `triage.verdict`, `triage.confidence`, `triage.explanation`, `triage.action` |
+| `triage` | `logs-fleet.triage-default` (90 days) | rule alert or model verdict about a pattern | `event.kind` (`alert` · `verdict`), `event.severity` (`critical` and `high` become `log.level` `error`, `warn` stays `warn`), `triage.id`, `triage.source`, `triage.rule`, `triage.category`, `triage.fp`, `triage.key`, `triage.title`, `triage.ident`, `triage.template`, `triage.verdict`, `triage.verdict_reason`, `triage.verdict_model`, `triage.confidence`, `triage.explanation`, `triage.action` |
+
+Each document also carries its own time, as `@timestamp` or `ts` (ISO 8601): without one, lines buffered during an outage are stamped when they arrive. `journal.priority` may be a number or the string `journalctl -o json` prints. Any other `dataset` value is filed under `journal` with the tag `_dataset_unknown`.
 
 `journal.template` is the line with its numbers, ids, addresses and times folded, and `journal.fingerprint` hashes it with the identifier, so every occurrence of one problem is a single term query; `triage.fp` is the same hash, which joins a verdict to the lines it is about. Kibana's **Hosts** dashboard (`fleet-hosts`) shows the two together: triage first, then the journal's errors and warnings.
 
@@ -105,7 +107,7 @@ The agent on x870e is `twindash triage`, a systemd user unit. It follows the jou
 | `logs-fleet.journal-default` | A fleet node's systemd journal, a pattern fingerprint per line | 14 days |
 | `logs-fleet.triage-default` | Rule alerts and model verdicts about those patterns | 90 days |
 
-Forty repos × three sources would be 120 data streams to template, alias and expire. This is three, with `fleet.repo` as a keyword field — Kibana filters on it and ILM never has to know it exists. The app/container split is deliberate too: structured and unstructured output get different retention, so the difference stays *visible* instead of being averaged into one index.
+Forty repos × three sources would be 120 data streams to template, alias and expire. This is one per source, with `fleet.repo` as a keyword field — Kibana filters on it and ILM never has to know it exists. The app/container split is deliberate too: structured and unstructured output get different retention, so the difference stays *visible* instead of being averaged into one index.
 
 ## Claude Code's own telemetry — native OpenTelemetry
 
@@ -224,11 +226,11 @@ Documents are ECS where ECS has a field and `fleet.*` where it does not.
 
 ### Redaction, and the leak that shaped it
 
-GitHub masks secrets in its own logs. Nothing masks a local container's, and nothing masks a `--dry-run` preview written to disk. Redaction is therefore applied in **two** places on purpose: in the shipper as it builds each document, and in the one shared Logstash `enrich` pipeline both inputs pass through. Redacting per input instead would work right up until someone adds a third.
+GitHub masks secrets in its own logs. Nothing masks a local container's, and nothing masks a `--dry-run` preview written to disk. Redaction is therefore applied in **two** places on purpose: in the shipper as it builds each document, and in the one shared Logstash `enrich` pipeline every input passes through. Redacting per input instead would work right up until someone adds another.
 
 The pipeline **drops the verbatim copies before it redacts**, and that ordering is not cosmetic. Logstash's http input, in ECS-compatibility mode, stores the *whole raw request body* in `event.original`. On the first live document through this stack, the indexed result showed a correctly masked `message` sitting next to an unmasked copy of the same GitHub token — redaction looked like it was working. `event.original`, `log.original` and the http input's transport metadata are now removed first, and a contract test asserts the ordering.
 
-Free-text fields other than `message` are redacted too: a stack trace in `error.message` is exactly where a token ends up.
+Free-text fields other than `message` are redacted too: a stack trace in `error.message` is exactly where a token ends up, and a journal line's text is repeated in `journal.template` and quoted in the `triage.*` fields. The filter knows token prefixes only, so a password typed into a `sudo` command line is not masked.
 
 ## Retention and disk
 

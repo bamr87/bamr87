@@ -625,15 +625,31 @@ def test_a_nodes_journal_reaches_elasticsearch_only_through_the_enrich_pipeline(
         f"journal-in :{port} is not published on loopback: {ports}"
 
 
-def test_claude_free_text_attributes_are_redacted_for_every_prefix():
+def assert_redacted(namespace, fields):
     conf = (CONFIG / "logstash" / "pipeline" / "90-enrich-out.conf").read_text()
-    for field in ("tool_parameters", "tool_input", "error", "prompt", "prompt_text", "response"):
-        rows = [l for l in conf.splitlines() if f'"[claude][{field}]"' in l]
-        assert rows, f"claude.{field} is never redacted"
+    for field in fields:
+        rows = [l for l in conf.splitlines() if f'"[{namespace}][{field}]"' in l]
+        assert rows, f"{namespace}.{field} is never redacted"
         for prefix in CONTRACT["logs"]["redact"]:
             stem = prefix.rstrip("_-")
             assert any(stem in r or (stem.startswith("gh") and "gh[pous]_" in r) for r in rows), \
-                f"claude.{field} is not redacted for {prefix}"
+                f"{namespace}.{field} is not redacted for {prefix}"
+
+
+def test_claude_free_text_attributes_are_redacted_for_every_prefix():
+    assert_redacted("claude", ("tool_parameters", "tool_input", "error", "prompt", "prompt_text", "response"))
+
+
+def test_journal_and_triage_text_is_redacted_for_every_prefix():
+    """A token in a journal line is also in its template, and a verdict quotes
+    the line. Every mapped text field counts, except the ones the node's agent
+    picks from a fixed list or computes (a hash, a rule or model name)."""
+    computed = {"fingerprint", "fp", "source", "rule", "category", "verdict", "verdict_model"}
+    _, templates = fo.render_all(CONTRACT)
+    for dataset in ("journal", "triage"):
+        props = templates[fo.index_template_name(dataset, CONTRACT)]["template"]["mappings"]["properties"]
+        text = {k for k, v in props[dataset]["properties"].items() if v["type"] in ("keyword", "match_only_text")}
+        assert_redacted(dataset, sorted(text - computed))
 
 
 def test_traces_go_to_phoenix_as_openinference_under_the_contract_project():
