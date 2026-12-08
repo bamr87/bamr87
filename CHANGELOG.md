@@ -64,6 +64,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - "Reopen in Container" failed on every engine: the `docker-in-docker` feature refuses `moby: true` on the Debian trixie base, and the `node` feature (a second, nvm-managed Node beside the image's pinned one) failed enabling corepack. The first now uses Docker CE packages and the second is gone.
 - `tools/dash serve` in `devenv` failed (`npx tsc` fetched an unrelated npm package): `tools/console/web/node_modules` is the `console` service's volume mount point, left empty in the bind-mounted tree, so `web-deps.sh` skipped the install. `devenv` now mounts the same `console-web-modules` volume, and `web_deps` tests for an install rather than the directory.
 - `tools/setup.sh` created no README venv in the dev container, because the `.venv` named-volume mount point already existed (empty), and the `postCreateCommand` then failed on the missing `pip`.
+- `fleet-verify.yml` (through `tools/features_index.py check`): an evidence `report.json` that cannot be read, or whose `file`, `screenshot(s)` or `dir` value is absolute or climbs out of the repo is now an error, so a bundle copied in from a scratchpad can no longer commit a machine-local `../…/private/tmp/…` path. Verify kit 0.3.1's `runner.mjs` records such paths as `<evidence_dir>/<id>/<file>` (bamr87/bamr87#979).
 
 ## [2.2.0] - 2026-11-16
 

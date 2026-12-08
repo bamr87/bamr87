@@ -3816,3 +3816,158 @@ features:
     - tools/test_jev_conflicts.py
     prd:
     - FR131
+  - id: HUB-146
+    title: The console says what its signals, health verdict, switch map and green drafts are really waiting
+      on, and names every page and control plainly
+    description: 'Found by walking the console through a paired page on 2026-12-02 and by the UX harness''s
+      first audit. The Overview''s Signals tile judges only the signals an operation regenerates, names
+      the stale ones and lists hand-kept inputs (engagements) apart, where it had read ''132d oldest input:
+      engagements'' while five daily signals had stopped; the freshness timeline marks a hand-kept input
+      ''kept by hand''. The Health section says when its scorecard and trip wires were judged and offers
+      the recompute. Switches warns while _data/fleet.yml has uncommitted changes that ''no drift'' holds
+      for this checkout only, and lists the last three days'' flips. The PR queue''s author card shows what
+      each pull request still owes and plans ''mark ready'' only for green drafts held by checklist items.
+      Config''s heading names the block in words with its fleet.yml key as a badge; Costs'' two Chart/Table
+      controls each name what they switch; the PR queue''s cards are h2 under the page''s h1; stat tiles
+      and the Jobs table no longer nest blocks in a paragraph (five pages'' console errors); the GitHub
+      account avatar has alt text. Page modules export only components where they were edited, so an edit
+      hot-swaps instead of ending a paired session. Proven by the page''s Vitest suite (signals, switchPlan,
+      prQueueView), the UX harness''s audit before and after, and the evidence bundle.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: /overview
+    docs: tools/console/web/README.md
+    tags:
+    - console
+    - ux
+    - overview
+    - switches
+    - pr-queue
+    - accessibility
+    date: 2026-12-01
+    tests:
+    - tools/console/web/src/pages/signals.test.ts
+    - tools/console/web/src/pages/switchPlan.test.ts
+    - tools/console/web/src/pages/prQueueView.test.ts
+    scenarios:
+    - verify/scenarios/console-ux-pass.yml
+    evidence:
+    - test/evidence/console-ux-pass
+    prd:
+    - FR139
+  - id: HUB-147
+    title: 'The UX harness: every page judged against the fleet''s UX contract, its history, its own evals,
+      and a live session an agent and a person share'
+    description: 'specs/FRONTEND.contract.yml is the runtime twin of specs/FRONTEND.md: norms (adopted UPS-FE
+      rows and proposed UX-* ones), the checks that evaluate each, their limits and the user stories they
+      protect, every norm rollout: warn. tools/console/ux/audit.mjs walks every page an app''s nav declares
+      in headless Chromium (the console''s nav, or any site''s header links), never clicks, judges navigation,
+      organization and UI, scores every norm and story, and appends the run to a history that says what
+      is new and what got fixed. tools/dash ux serve runs the console page from a branch so a person and
+      a paired Claude Code session watch edits hot-swap into the tab; the hot-swap lint lists the modules
+      whose edit would reload it and end the pairing. The same harness is four read-only fleet MCP tools
+      for an agent: ux_audit, ux_hmr, ux_history, ux_dev (Node found on the host from inside a Flatpak sandbox).
+      The skill ux-evolve is the loop. The harness is evaluated against labelled pages (precision and recall
+      per check, held at 1.0) in console-web.yml. Proven by tools/console/ux/ux.test.mjs, tools/console/test_ux_harness.py,
+      test_mcp_aci.py and the evidence bundle.'
+    implemented: true
+    status: shipped
+    surface: cli
+    link: tools/console/ux/README.md
+    docs: docs/UX-HARNESS.md
+    tags:
+    - ux
+    - harness
+    - mcp
+    - claude-code
+    - standards
+    - evals
+    - observability
+    date: 2026-12-01
+    tests:
+    - tools/console/ux/ux.test.mjs
+    - tools/console/test_ux_harness.py
+    - tools/console/test_mcp_aci.py
+    evidence:
+    - test/evidence/console-ux-pass
+    prd:
+    - FR139
+  - id: HUB-148
+    title: 'The assistant in every section: a brief per console page, the page''s own questions in the dock,
+      and Ask about… on a job, a pull request, a project and a workflow'
+    description: 'Every console page has a section brief (tools/console/assist_briefs.py): what the page
+      is for, the read-only fleet MCP tools that answer questions there and in which order, the hub files
+      behind it and the console operations that act on it. A session asked from a page gets that brief in
+      its prompt as a THIS SECTION block, so it starts from switches_list on Switches or pr_queue on the
+      PR queue instead of exploring, and may name an operation for the person but never runs one. The dock
+      offers the questions of the page''s brief. A job''s page, a pull request''s drawer, a project''s page
+      and a workflow''s page carry an Ask about… button that opens the dock with a question about that one
+      thing drafted (why the job ended so, why the pull request is red, naming its failing checks); it sends
+      nothing, and sending goes through the same spend confirmation as any message. On a console with no
+      Claude Code CLI the drafted question is shown with a Copy button for a paired session. The published
+      build has no assistant and shows no button. Proven by tools/console/test_assist_briefs.py (every brief
+      names only read tools the MCP layer has, files that exist and operations core.OPS has; every nav page
+      has a brief), test_console.py, the eval case section-brief-picks-the-tool, the web unit tests and
+      a real-browser pass on two consoles from the branch.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: /assist
+    docs: tools/console/README.md
+    tags:
+    - console
+    - assistant
+    - mcp
+    - claude-code
+    - section-briefs
+    date: 2026-12-01
+    tests:
+    - tools/console/test_assist_briefs.py
+    - tools/console/test_console.py
+    - tools/test_evals.py
+    scenarios:
+    - verify/scenarios/console-section-briefs.yml
+    evidence:
+    - test/evidence/console-section-briefs
+    prd:
+    - FR139
+  - id: HUB-149
+    title: 'Every loop in one record: the loop index, and the Agents, Learning and Graph pages'
+    description: '_data/fleet.yml `orchestration.loops` names every loop the hub runs once, by one id, and
+      tools/fleetcore/orchestration.py joins it to `schedule:`, `switches.loops`, _data/agents.yml, `budget.call_sites`,
+      `learning.loops`, `harness.agents` and each workflow''s own crons: one record per loop with every
+      setting and the path it lives at, and findings where two copies of a value disagree or the index misses
+      something (a test fails a loop that lands without an entry). The console''s Harnesses section gains
+      Agents (/agents, /agents/:id: overview, agents, settings, learning, lineage), Learning (ADR 0010''s
+      outcome-learning page, shadow only) and Graph (ADR 0010''s graph page); the Loops page''s list is
+      read from the index instead of being kept in core.py. Read-only, $0, from the checkout; the Agents
+      pages work on GitHub Pages. docs/ORCHESTRATION.md.'
+    implemented: true
+    status: partial
+    surface: ui
+    link: /agents
+    docs: docs/ORCHESTRATION.md
+    tags:
+    - orchestration
+    - agents
+    - loops
+    - learning
+    - graph
+    - console
+    - harness
+    - settings
+    date: 2026-12-03
+    tests:
+    - tools/test_fleetcore_orchestration.py
+    - tools/console/test_orchestration_api.py
+    - tools/console/test_pages.py
+    scenarios:
+    - verify/scenarios/agents.yml
+    evidence:
+    - test/evidence/agents
+    prd:
+    - FR92
+    - FR96
+    - FR97
+    - FR159

@@ -53,6 +53,7 @@ from fastapi.responses import FileResponse, StreamingResponse, HTMLResponse, JSO
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+import code_state
 import core
 import decision_index
 import gh_projects as gp
@@ -66,6 +67,7 @@ import tui_bridge
 import live
 import claude_telemetry
 import telemetry_query
+import orchestration_api  # /api/orchestration: the loop index, one record per loop (docs/ORCHESTRATION.md)
 
 # The core both surfaces share (tools/fleetcore): the fleet views the TUI
 # renders, the keys v1 table, and the bashOS palette.
@@ -413,7 +415,7 @@ class GithubAuth(BaseModel):
 @app.get("/api/health")
 def health() -> dict:
     return {"ok": True, "repo_root": str(core.REPO_ROOT), "jobs": len(jobs.order),
-            "instance": str(core.INSTANCE)}
+            "instance": str(core.INSTANCE), "code": code_state.document()}  # `code.stale`: restart to load the checkout
 
 
 @app.get("/api/instance")
@@ -1391,6 +1393,9 @@ def apps_view() -> dict:
     from. Addresses only: whether one answers is the browser's to find out,
     because a frame loads from where the reader sits, not from this process."""
     return fapps.apps_view(core.INSTANCE)
+
+
+orchestration_api.add_routes(app, require_token)  # /api/orchestration, /api/orchestration/{loop}
 
 
 @app.get("/api/graph", dependencies=[Depends(require_token)])

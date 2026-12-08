@@ -1,0 +1,139 @@
+{
+  "schema": "verify-report/v1",
+  "base": "http://127.0.0.1:4012",
+  "mode": "cli",
+  "generated": "2026-12-02T03:15:35.994Z",
+  "by": "agent",
+  "results": [
+    {
+      "name": "desktop /switches: the dock names the page's brief",
+      "ok": true,
+      "detail": "It starts from what answers questions on Switches (Harnesses)."
+    },
+    {
+      "name": "desktop /switches: the dock offers this page's 2 questions",
+      "ok": true,
+      "detail": "Which loops are off, and is any switch drifting from _data/fleet.yml? | What would flipping each drifting switch back write?"
+    },
+    {
+      "name": "desktop /prs: the dock names the page's brief",
+      "ok": true,
+      "detail": "It starts from what answers questions on PR queue (Fleet)."
+    },
+    {
+      "name": "desktop /prs: the dock offers this page's 3 questions",
+      "ok": true,
+      "detail": "Which pull requests can I merge now, and in what order? | Which failing pull requests share one cause, and what would fix it once? | Which pull request is one merge away from unblocking several others?"
+    },
+    {
+      "name": "desktop /jobs/777ff88bf785: \"Explain this job\" is on the page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop /jobs/777ff88bf785: the dock names the page's brief",
+      "ok": true,
+      "detail": "It starts from what answers questions on Jobs (Operate)."
+    },
+    {
+      "name": "desktop /jobs/777ff88bf785: the dock opens with the question drafted",
+      "ok": true,
+      "detail": "What did job 777ff88bf785 (config-show) do, and is there anything in its log I should act on?"
+    },
+    {
+      "name": "desktop /jobs/777ff88bf785: the question waits for the person (Send enabled, nothing sent)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop /jobs/777ff88bf785: nothing scrolls sideways",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop /projects/zer0-mistakes: \"Ask about this project\" is on the page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop /projects/zer0-mistakes: the dock names the page's brief",
+      "ok": true,
+      "detail": "It starts from what answers questions on Projects (Fleet)."
+    },
+    {
+      "name": "desktop /projects/zer0-mistakes: the dock opens with the question drafted",
+      "ok": true,
+      "detail": "What needs attention in zer0-mistakes right now, and what is the one next step for each?"
+    },
+    {
+      "name": "desktop /projects/zer0-mistakes: the question waits for the person (Send enabled, nothing sent)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop /projects/zer0-mistakes: nothing scrolls sideways",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop /workflows/drift-check: \"Ask about this workflow\" is on the page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop /workflows/drift-check: the dock names the page's brief",
+      "ok": true,
+      "detail": "It starts from what answers questions on Workflows (Harnesses)."
+    },
+    {
+      "name": "desktop /workflows/drift-check: the dock opens with the question drafted",
+      "ok": true,
+      "detail": "How is .github/workflows/drift-check.yml doing: when it fails, is it the code, a setting, a quota or a flake, and which of the hub's standards does it break?"
+    },
+    {
+      "name": "desktop /workflows/drift-check: the question waits for the person (Send enabled, nothing sent)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop /workflows/drift-check: nothing scrolls sideways",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile /jobs/777ff88bf785: \"Explain this job\" is on the page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile /jobs/777ff88bf785: the dock names the page's brief",
+      "ok": true,
+      "detail": "It starts from what answers questions on Jobs (Operate)."
+    },
+    {
+      "name": "mobile /jobs/777ff88bf785: the dock opens with the question drafted",
+      "ok": true,
+      "detail": "What did job 777ff88bf785 (config-show) do, and is there anything in its log I should act on?"
+    },
+    {
+      "name": "mobile /jobs/777ff88bf785: the question waits for the person (Send enabled, nothing sent)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile /jobs/777ff88bf785: nothing scrolls sideways",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no assistant session was started by any of it",
+      "ok": true,
+      "detail": "jobs 2 → 2"
+    },
+    {
+      "name": "no page error",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

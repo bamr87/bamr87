@@ -77,11 +77,11 @@ The patterns were checked against every failed run in the lake (87 across 23 rep
 
 | Class | Causes | What it means |
 | --- | --- | --- |
-| **capacity** | `usage-limit`, `budget-cap`, `turn-limit` | A shared limit was spent. It clears by itself; scheduled sites should be in skip mode |
+| **capacity** | `usage-limit`, `budget-cap`, `turn-limit`, `quota` | A shared limit was spent: the Claude window or a call's cap clears by itself (scheduled sites should be in skip mode); a hosting plan's quota, such as Azure Static Web Apps' preview environments, frees when what holds it is closed |
 | **config** | `actions-permission`, `push-rejected`, `auth`, `missing-ref`, `startup` | A setting or a credential, not the code |
 | **transient** | `api-rate-limit`, `infra`, `timeout` | Re-run it; if it repeats, it is not transient |
 | **dependency** | `dependabot`, `deps-install` | Upstream: override, pin a range, or wait |
-| **defect** | `agent-error`, `code`, `test`, `gate`, `exit-code` | The workflow or the code it checks is wrong |
+| **defect** | `agent-error`, `code`, `test`, `gate`, `lockfile-sync`, `exit-code` | The workflow or the code it checks is wrong; `lockfile-sync` is a lockfile that does not match its manifest (npm's `Missing: … from lock file`, pnpm's outdated lockfile), the change's own file, tested before `deps-install` |
 
 Each workflow also shows:
 
