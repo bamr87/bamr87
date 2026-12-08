@@ -48,6 +48,11 @@ fi
 if [[ "${CONSOLE_SKIP_INSTALL:-0}" != "1" ]]; then
   "$VENV/bin/pip" install --quiet --upgrade pip
   "$VENV/bin/pip" install --quiet --upgrade -r "$HERE/requirements.txt"
+  # The LangChain kit (templates/langchain, ADR 0024), editable so the assist-local op's agent runs this
+  # checkout's kit. Its own line, by absolute path (a requirements file resolves a local path against the
+  # cwd), and never fatal: without it assist-local reports itself unavailable and the console still starts.
+  "$VENV/bin/pip" install --quiet --upgrade -e "$ROOT/templates/langchain[agent]" \
+    || echo "console: the LangChain kit did not install; the assist-local operation stays unavailable" >&2
 fi
 
 # The page (web/, React + Mantine) is built into web/dist, which is gitignored.
