@@ -1,0 +1,21 @@
+{
+	"folders": [
+		{
+			"name": "rewind-arcade",
+			"path": "projects/rewind-arcade"
+		},
+		{
+			"name": "ES-DE",
+			"path": "../ES-DE"
+		},
+		{
+			"name": "games",
+			"path": "../games"
+		},
+		{
+			"name": "godotgo",
+			"path": "projects/godotgo"
+		}
+	],
+	"settings": {}
+}

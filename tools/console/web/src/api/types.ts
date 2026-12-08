@@ -269,7 +269,8 @@ export interface StateDoc {
   };
   subscription?: SubscriptionModel;
   loops: Loop[];
-  git: { available?: boolean; branch?: string; head?: string; dirty_count?: number };
+  /** `dirty`: the working tree's changed paths (`git status --porcelain`), when the console read them. */
+  git: { available?: boolean; branch?: string; head?: string; dirty?: string[]; dirty_count?: number };
 }
 
 export interface Capabilities {
@@ -1205,6 +1206,18 @@ export interface AssistDoc {
   local: boolean;
   /** The page bridge: the fleet.yml ceiling on what a session may do to an open page, and its two tiers of tools. */
   page: { access: 'off' | 'look' | 'act'; look: string[]; act: string[]; modes: string[]; approval_s: number };
+  /** Each console page's brief (tools/console/assist_briefs.py): the dock offers its questions; the prompt gets the rest. */
+  briefs?: AssistBrief[];
+}
+
+/** What the dock knows of one console page's brief: never the prompt text, only where it applies and its questions. */
+export interface AssistBrief {
+  id: string;
+  section: string;
+  title: string;
+  /** Path prefixes on whole segments; the longest match wins (assist_briefs.brief_for). */
+  paths: string[];
+  asks: string[];
 }
 
 // --- How the assistant is observed (tools/fleetcore/assistlog.py, /api/assist/activity) ---

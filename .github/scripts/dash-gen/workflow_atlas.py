@@ -1009,8 +1009,9 @@ def lint_text(text: str, fleet: dict | None = None, file: str = ".github/workflo
 # HEALTH — why runs failed
 # --------------------------------------------------------------------------- #
 CLASSES = {
-    "capacity": "Not a defect: a shared limit (the Claude usage window, a call's dollar or turn cap) was spent. "
-                "It clears on its own; scheduled sites should be in usage-limit skip mode.",
+    "capacity": "Not a defect: a shared limit (the Claude usage window, a call's dollar or turn cap, a hosting plan's "
+                "quota such as preview environments) was spent. It clears when the window resets or what holds the "
+                "quota is freed; scheduled sites should be in usage-limit skip mode.",
     "config": "A setting or credential, not the code: fix the repo setting or rotate the secret, then re-run.",
     "transient": "Re-run it. If it repeats, it is not transient.",
     "dependency": "Upstream: a package or Dependabot update. Override, pin the range, or wait for a release.",
@@ -1025,6 +1026,10 @@ CAUSES: list[tuple[str, str, re.Pattern]] = [
         r"|Claude[^\n]*\b429\b|\b429\b[^\n]*Claude", re.I)),
     ("budget-cap", "capacity", re.compile(r"max-budget-usd|budget (?:cap )?(?:hit|exceeded)|exceeded (?:its|the) budget", re.I)),
     ("turn-limit", "capacity", re.compile(r"error_max_turns|reached (?:the )?max(?:imum)? (?:number of )?turns", re.I)),
+    # A hosting plan's quota: Azure Static Web Apps' Free plan holds three preview environments, and the
+    # fourth pull request's deploy fails with this line above a generic `Run ldd …` hint (bash-365.com, 2026-12-01).
+    ("quota", "capacity", re.compile(
+        r"maximum number of (?:staging|preview) environments|\bquota (?:exceeded|reached)\b|exceeded (?:the|your) quota", re.I)),
     ("actions-permission", "config", re.compile(
         r"not permitted to create or approve pull requests|Resource not accessible by (?:integration|personal access token)"
         r"|refusing to allow a GitHub App to create or update workflow", re.I)),
@@ -1043,9 +1048,17 @@ CAUSES: list[tuple[str, str, re.Pattern]] = [
         r"Unable to resolve action|unable to find version|Can't find 'action\.ya?ml'|Unrecognized named-value"
         r"|Invalid workflow file|couldn't find remote ref|did not match any file\(s\) known to git", re.I)),
     ("dependabot", "dependency", re.compile(r"Dependabot encountered an error", re.I)),
+    # A lockfile that does not match its manifest is the change's own file, not an upstream package: on
+    # 2026-12-01 gitorio#199's `npm ci` (npm 10) refused the lockfile Dependabot wrote with npm 12, and
+    # reading it as "an upstream dependency" sent the fix to the wrong place. Before deps-install, which
+    # an EUSAGE alone still means.
+    ("lockfile-sync", "defect", re.compile(
+        r"can only install packages when your package\.json and package-lock\.json|Missing: \S+ from lock file"
+        r"|ERR_PNPM_OUTDATED_LOCKFILE|lockfile needs to be updated, but yarn was run with"
+        r"|the lock file \S+ needs to be updated but --locked was passed|changed your Gemfile.*deployment mode", re.I)),
     ("deps-install", "dependency", re.compile(
         r"npm (?:ERR!|error) code E[A-Z]+|\bEUSAGE\b|\bERESOLVE\b|ResolutionImpossible|No matching distribution found"
-        r"|Could not find a version that satisfies|Bundler could not find|Missing: \S+ from lock file", re.I)),
+        r"|Could not find a version that satisfies|Bundler could not find", re.I)),
     ("infra", "transient", re.compile(
         r"runner has received a shutdown signal|lost communication with the server|hosted runner encountered an error"
         r"|No space left on device|was not acquired by Runner|\bECONNRESET\b|\bETIMEDOUT\b|Could not resolve host"

@@ -1356,7 +1356,7 @@ def _assist(params: dict) -> list[str]:
     prompt = (template.replace("{{PAGE}}", page_rules.strip() or "No page is attached to this session: you "
                                "cannot see or change what the person has open, only what they told you above.")
               .replace("{{HISTORY}}", history or "This is the first message of the conversation.")
-              .replace("{{CONTEXT}}", context).replace("{{QUESTION}}", question))
+              .replace("{{CONTEXT}}", context).replace("{{SECTION}}", section_of(context)).replace("{{QUESTION}}", question))
     d = _assist_dir()
     ask_id = uuid.uuid4().hex[:12]
     prompt_file, result_file, outcome_file, mcp_file = (d / f"{ask_id}.prompt.txt", d / f"{ask_id}.result.json",
@@ -2009,5 +2009,5 @@ from core_refine import (  # noqa: E402,F401,F811
     _argv_value, _ACTIVITY_RX, assist_activity, assist_job_fields, _rel, _runs_dir, _refine_dir, _load_json,
     _jsonable, refine_surface_hub, refine_fleet_surface, refine_plans, refine_library, refine_evidence_list,
     refine_reviews, REVIEW_FILE_RX, MAX_TEXT_CHARS, refine_review_file, refine_evidence_doc, refine_evidence_file,
-    refine_library_add, refine_doc, assist_doc, page_audit_path, assist_agent, _shown, assist_activity_doc,
+    refine_library_add, refine_doc, assist_doc, page_audit_path, assist_agent, _shown, assist_activity_doc, section_of,
 )

@@ -835,7 +835,8 @@ def build(gh, gh_session, registry: list[dict], window_days: int, max_runs: int,
             "estimated_share_pct": round(100.0 * estimated / (measured + estimated), 1)
             if (measured + estimated) else 0.0,
             "usd_per_turn": usd_per_turn,
-            "rates": "API list prices (ai_activity.PRICING); cache writes 1.25x/2x in, reads 0.1x in",
+            "rates": ("API list prices (ai_activity.PRICING); cache writes 1.25x/2x in, reads 0.1x in "
+                      "(0.05x on Opus 5.5 and Sonnet 5.5, 0.025x on Fable and Mythos 5.1 and 5.2)"),
             "estimate_bases": bases,
             "unpriced_models": models,
         },
