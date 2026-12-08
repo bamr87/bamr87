@@ -1,6 +1,6 @@
 # The LangChain page: the local agent in the console, by console job and through the LangGraph server — evidence
 
-> **Feature:** `HUB-NEW:langchain-in-the-harness` (`features/features.d/langchain-in-the-harness.yml`, [ADR 0024](../../../docs/adr/0024-langchain-in-the-harness.md)) · **Scenario:** [`verify/scenarios/langchain.yml`](../../../verify/scenarios/langchain.yml) · **Recorded:** 2026-12-02, on the on-prem node
+> **Feature:** `HUB-NEW:langchain-in-the-harness` (`docs/features/features.d/langchain-in-the-harness.yml`, [ADR 0024](../../../docs/adr/0024-langchain-in-the-harness.md)) · **Scenario:** [`test/verify/scenarios/langchain.yml`](../../verify/scenarios/langchain.yml) · **Recorded:** 2026-12-02, on the on-prem node
 
 What a person can do after this change: open **Operate → LangChain** in the Harness Console and ask the fleet a question that a LangChain agent answers on the node's pinned local model, at $0 metered. They can ask it as a console job or as a streamed chat with the LangGraph server, follow up on the same conversation, and see each tool the agent called.
 

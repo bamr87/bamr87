@@ -6,7 +6,7 @@
 
 ## What this repo is
 
-A monorepo of Git submodules under `projects/` that doubles as a self-managing **dash** and a GitHub profile README. Each submodule is a separate repository with its own stack, branch and release cycle; there is no shared build. The root (`tools/`, `.github/`, `_data/`, `specs/`, `templates/`, `docs/`, `pages/`) is the machinery that manages, monitors, documents and standardizes them, and the published site at bamr87.github.io/bamr87 is the Harness Console built static.
+A monorepo of Git submodules under `projects/` that doubles as a self-managing **dash** and a GitHub profile README. Each submodule is a separate repository with its own stack, branch and release cycle; there is no shared build. The root (`tools/`, `.github/`, `_data/`, `templates/`, `docs/`, `pages/`) is the machinery that manages, monitors, documents and standardizes them, and the published site at bamr87.github.io/bamr87 is the Harness Console built static.
 
 A change is done when `tools/check-drift.sh` is green, the focused tests for what you touched pass (`tools/focus.py`, table below), the nearest `README.md` and `SCHEMA.md` say what changed, and any generated projection you affected has been regenerated.
 
@@ -47,12 +47,12 @@ See [`SCHEMA.md`](SCHEMA.md) and the chain of `SCHEMA.md` files down to where yo
 | `_data/` | `projects.yml` (the registry), `fleet.yml` (the control plane's settings), `standards.yml`, `specs.yml`, and the committed fleet snapshots the site renders |
 | `tools/` | `dash` (CLI), the gates (`check-drift.sh`, `conformance.py`, `schema_lint.py`), generators, `fanout.sh`, the console (`console/`), the TUI (`tui/`) and their shared core (`fleetcore/`) |
 | `.github/` | Workflows (the loops), composite actions, the `dash-gen` generator (`scripts/dash-gen/`); `agents|instructions|prompts/` are Copilot-format reference templates read in place by hub skills |
-| `specs/` | The Universal Project Standard every fleet repo is built to (machine twin `_data/specs.yml`) |
+| `docs/specs/` | The Universal Project Standard every fleet repo is built to (machine twin `_data/specs.yml`) |
 | `templates/` | Kits fanned out into the fleet (CI, agent context, sdlc, schema, feedback, verify, …) |
 | `infra/` | Infrastructure as code: OpenTofu root modules for each fleet node's network and data volumes (`tools/dash infra`); Ansible and Salt arrive with their phases ([ADR 0003](docs/adr/0003-fleet-platform-nodes-iac-and-scale-out.md), [docs/PLATFORM.md](docs/PLATFORM.md)) |
-| `docs/` | Operator documentation, indexed in [`docs/README.md`](docs/README.md) |
-| `pages/`, `compose/`, `diagrams/` | Site Markdown, compose overrides, harness diagrams |
-| `features/`, `verify/`, `test/` | The hub's own feature index, user scenarios and evidence ([docs/VERIFICATION.md](docs/VERIFICATION.md)) |
+| `docs/` | Operator docs, specs and diagrams, indexed in [`docs/README.md`](docs/README.md) |
+| `pages/`, `compose/` | Site Markdown, compose overrides |
+| `docs/features/`, `test/` | The hub's feature index; its scenarios, evals and evidence ([docs/VERIFICATION.md](docs/VERIFICATION.md)) |
 | `.claude/`, `.mcp.json` | The AI layer: skills, commands, agents, hooks, the `fleet` MCP server ([`.claude/README.md`](.claude/README.md)) |
 
 ## Conventions
@@ -62,7 +62,7 @@ See [`SCHEMA.md`](SCHEMA.md) and the chain of `SCHEMA.md` files down to where yo
 - **README-First, README-Last:** read the nearest `README.md` before changing a directory and update it after.
 - **SCHEMA protocol:** place files per the nearest `SCHEMA.md` `## Placement`; a new directory is created with its `SCHEMA.md` (from `templates/schema/SCHEMA.template.md`) and a row in its parent; any add, remove or rename updates the local `SCHEMA.md` in the same commit. `python3 tools/schema_lint.py check . --fix` fixes mechanical drift. The kit is vendored from bamr87/SCHEMA: improvements go upstream first, then re-vendor ([docs/SCHEMA-FRAMEWORK.md](docs/SCHEMA-FRAMEWORK.md)).
 - **Dependencies are always latest:** no exact pins, no ceilings, no committed lockfiles. Actions ride major tags; pre-commit `rev:` pins and `toolchain:` versions are the exceptions ([docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)).
-- **Numbers are assigned at merge ([amendment 0002](docs/amendments/0002-conflict-free-numbering.md)):** a new feature is `features/features.d/<slug>.yml` with `id: HUB-NEW`, a changelog entry is `changelog.d/<slug>.md`, an amendment is `docs/amendments/proposed/<slug>.md` with `**Number:** NEW`, a roadmap entry is `_data/roadmap.d/<slug>.yml` with `id: FF-NEW` (cite it as `FF-NEW:<slug>`); new requirements go in the feature fragment's `prd_new:` and are referenced by slug. `tools/jev/number.py` assigns the id on `main` and compiles the fragments — a PR never picks the next number, and a generated file is regenerated rather than hand-merged ([docs/JEV.md](docs/JEV.md)).
+- **Numbers are assigned at merge ([amendment 0002](docs/amendments/0002-conflict-free-numbering.md)):** a new feature is `docs/features/features.d/<slug>.yml` with `id: HUB-NEW`, a changelog entry is `docs/changelog.d/<slug>.md`, an amendment is `docs/amendments/proposed/<slug>.md` with `**Number:** NEW`, a roadmap entry is `_data/roadmap.d/<slug>.yml` with `id: FF-NEW` (cite it as `FF-NEW:<slug>`); new requirements go in the feature fragment's `prd_new:` and are referenced by slug. `tools/jev/number.py` assigns the id on `main` and compiles the fragments — a PR never picks the next number, and a generated file is regenerated rather than hand-merged ([docs/JEV.md](docs/JEV.md)).
 - **Generated, never hand-edited:** the README `AUTO:projects` span (`tools/dash-gen readme`), `projects/SCHEMA.md` (`tools/gen-projects-schema.py`), `_data/specs.yml` (`tools/gen-specs-data.py`), `CATALOG.md` (`tools/gen-catalog.py`), `_data/cv_portfolio.json` (`tools/dash-gen cv`), the dash CLI reference in `docs/DASH.md` (`tools/gen-dash-cli-doc.py`) and the `docs/README.md` index (`tools/docs_index.py`). `CATALOG.md` and `docs/README.md` are **main-only**: a pull request never edits them (CI fails it); `jev-number.yml` regenerates them, and the generated spans, after every push to `main` (docs/JEV.md). The committed fleet snapshots (`_data/fleet_triage.yml`, `_data/actions_usage.yml`, …) belong to their workflows; read the generator's README before refreshing one. `_data/project_health*.yml`, `_data/ai_activity.yml`, `_site/` and `.fleet/compose/` are ephemeral.
 - **Central configuration is `_data/fleet.yml`** — toolchains, schedules, caps, budgets, the token contract and the canonical repo variables; read it with `tools/dash config show [key]`. `bamr87` is a personal account with no org-level secrets or variables, so the contract is declared here and projected onto the fleet (`dash config sync`, `dash secrets sync`). Reusable CI resolves a toolchain version as caller input → the repo's `vars.*` → the built-in default, so a bump here reaches every repo.
 - **Secrets:** `_data/` is public site data. Secret values live only in GitHub secrets or `.env`; `fleet.yml` names them, never holds them.
@@ -141,7 +141,7 @@ Each of these came from an incident; the linked doc tells it.
 
 ## Fleet context
 
-This is the hub. It owns the fleet's standards (`specs/`, including the documentation framework [specs/DOCS.md](specs/DOCS.md)), the kits that seed them, and the vendored payloads it holds byte-identical across the fleet (`tools/unwrap-prose.py`, `tools/schema_lint.py`, `tools/docs_index.py`, the feedback widget; drift check (i)). The fleet's documentation is reviewed in one place by the README submodule's survey ([`context/reports/docs_review.md`](https://github.com/bamr87/README/blob/main/context/reports/docs_review.md)).
+This is the hub. It owns the fleet's standards (`docs/specs/`, including the documentation framework [DOCS.md](docs/specs/DOCS.md)), the kits that seed them, and the vendored payloads it holds byte-identical across the fleet (`tools/unwrap-prose.py`, `tools/schema_lint.py`, `tools/docs_index.py`, the feedback widget; drift check (i)). The fleet's documentation is reviewed in one place by the README submodule's survey ([`context/reports/docs_review.md`](https://github.com/bamr87/README/blob/main/context/reports/docs_review.md)).
 
 ## Standard deviations
 
@@ -156,7 +156,7 @@ Amr's split (amendment 0032 `claude-code-executes`):
 | Actor | Does | Does not |
 | --- | --- | --- |
 | **Claude Code** (local CLI or console-/workflow-dispatched) | Execute software changes and Harness Console–bound apply/jobs; open implementation PRs | Merge gated PRs; change settings; print secrets |
-| **Grok bots** (Grok Bot primary, Platform Architect, Fleet Ops, Tools, Sites, Content & Comms, Researcher, Bashcrawl & Games, Law AI Lead, and their subagents) | Propose **direction-setting** amendment PRs (constitution + `docs/amendments/proposed/` + `changelog.d/`); file/comment issues; hand off execution | Open software/console implementation PRs; apply console execution write-back; merge |
+| **Grok bots** (Grok Bot primary, Platform Architect, Fleet Ops, Tools, Sites, Content & Comms, Researcher, Bashcrawl & Games, Law AI Lead, and their subagents) | Propose **direction-setting** amendment PRs (constitution + `docs/amendments/proposed/` + `docs/changelog.d/`); file/comment issues; hand off execution | Open software/console implementation PRs; apply console execution write-back; merge |
 
 **Handoff:** a Grok bot that needs software or console work files a Fleet issue (and/or console job) with goal, acceptance criteria and constraints for Claude Code to execute.
 
@@ -176,4 +176,4 @@ Details: [`docs/constitution.md`](docs/constitution.md) § 26; [`docs/amendments
 
 The public-facing about section in a repo README is the site map of its fundamental pages ([docs/ABOUT-SECTION.md](docs/ABOUT-SECTION.md), constitution § 31).
 
-Read [`docs/constitution.md`](docs/constitution.md) before changing anything: it is the highest-precedence rule set here and wins over this file when they disagree. It changes only through a numbered record in [`docs/amendments/`](docs/amendments/), ratified by the maintainer merging the PR; agents propose, never merge. Every user-facing feature has a stable id in [`features/features.yml`](features/features.yml) with `status`, location and the PRD requirement ids it serves; the PRD's "Feature catalog" block is generated from it (`python3 <bamr87/bamr87>/tools/governance_lint.py prd-sync . --write`; check with `… check .`). Never hand-edit that block or `CHANGELOG.md`.
+Read [`docs/constitution.md`](docs/constitution.md) before changing anything: it is the highest-precedence rule set here and wins over this file when they disagree. It changes only through a numbered record in [`docs/amendments/`](docs/amendments/), ratified by the maintainer merging the PR; agents propose, never merge. Every user-facing feature has a stable id in [`docs/features/features.yml`](docs/features/features.yml) with `status`, location and the PRD requirement ids it serves; the PRD's "Feature catalog" block is generated from it (`python3 <bamr87/bamr87>/tools/governance_lint.py prd-sync . --write`; check with `… check .`). Never hand-edit that block or `CHANGELOG.md`.

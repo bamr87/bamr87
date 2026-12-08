@@ -78,6 +78,9 @@
   "yaml.completion": true,
   "yaml.hover": true,
   "yaml.validate": true,
+  // Completion, hover help and checks for the control plane's settings, generated
+  // from tools/fleetcore/settings/ (`tools/dash config schema --write`).
+  "yaml.schemas": { "./schemas/settings/fleet.schema.json": "_data/fleet.yml" },
 
   "[liquid]": {
     "editor.tabSize": 2,

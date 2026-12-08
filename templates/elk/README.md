@@ -45,7 +45,7 @@ That is the whole integration inside the hub. The labels are the opt-in: the hub
 
 ## The contract
 
-One line of JSON per event, with the fields [UPS-OPS-10](../../specs/OPERATIONS.md) names — `ts`, `level`, `msg`, `logger`, `request_id`, `app`, `version`. The adapters emit exactly that.
+One line of JSON per event, with the fields [UPS-OPS-10](../../docs/specs/OPERATIONS.md) names — `ts`, `level`, `msg`, `logger`, `request_id`, `app`, `version`. The adapters emit exactly that.
 
 Why it matters beyond tidiness: the ingest pipeline routes a line carrying both `level` and `msg` to the **`fleet.app`** dataset and everything else to **`fleet.container`**, and those two have different retention (30 days against 14). A line that loses a field is not an error anywhere — it just lands in the shorter-lived index, missing the column a dashboard filters on.
 

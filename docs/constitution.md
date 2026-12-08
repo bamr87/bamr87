@@ -4,7 +4,7 @@
 
 > The rules every change to this repo must satisfy, whoever makes it — a human or an AI agent.
 > Agents read this before [AGENTS.md](../AGENTS.md) conventions, the [PRD](../PRD.md), or the
-> [feature catalog](../features/features.yml). Ratified by merged PR; amended only per § 8.
+> [feature catalog](features/features.yml). Ratified by merged PR; amended only per § 8.
 
 ## 1. Mission
 
@@ -45,7 +45,7 @@ When two documents disagree, the higher one wins and the lower one is fixed in t
 1. This constitution (and its ratified amendments in [docs/amendments/](amendments/))
 2. [AGENTS.md](../AGENTS.md) — how to work here (commands, conventions, Definition of Done)
 3. The PRD ([`PRD.md`](../PRD.md)) — what the product must do (requirement ids `FRn` / `NFRn`)
-4. [features/features.yml](../features/features.yml) — what it does today (stable feature ids)
+4. [docs/features/features.yml](features/features.yml) — what it does today (stable feature ids)
 5. ADRs in [docs/adr/](adr/) and specs — why and how a specific change was made
 6. Code, tests, generated files
 
@@ -64,21 +64,21 @@ When two documents disagree, the higher one wins and the lower one is fixed in t
 | `docs/amendments/NNNN-*.md` | How and why the rules changed | Proposer → maintainer | Append-only; ratified by merged PR |
 | `AGENTS.md` / `CLAUDE.md` | How to work here | Repo | Must link this file; `CLAUDE.md` imports `@AGENTS.md` |
 | PRD | What the product must do | Maintainer | Requirements carry stable ids (`FRn`, `NFRn`) |
-| `features/features.d/<slug>.yml` | What a pull request is adding | Proposer | One entry per file, `id: HUB-NEW`; compiled into `features/features.yml` at merge |
-| `features/features.yml` | What the product does, where, proven how | Repo | Every user-facing feature has an id, `status`, location and `prd:` refs. Compiled from fragments at merge; not edited by a pull request |
-| `changelog.d/<slug>.md` | What a pull request is announcing | Proposer | Keep a Changelog fragment; folded into `CHANGELOG.md`'s `[Unreleased]` at merge |
+| `docs/features/features.d/<slug>.yml` | What a pull request is adding | Proposer | One entry per file, `id: HUB-NEW`; compiled into `docs/features/features.yml` at merge |
+| `docs/features/features.yml` | What the product does, where, proven how | Repo | Every user-facing feature has an id, `status`, location and `prd:` refs. Compiled from fragments at merge; not edited by a pull request |
+| `docs/changelog.d/<slug>.md` | What a pull request is announcing | Proposer | Keep a Changelog fragment; folded into `CHANGELOG.md`'s `[Unreleased]` at merge |
 | `_data/roadmap.d/<slug>.yml` | A roadmap entry awaiting its `FF-NNNN` | Proposer | One entry per file, `id: FF-NEW`; numbered and appended to `_data/roadmap.yml` at merge |
 | `docs/amendments/proposed/<slug>.md` | A proposal awaiting a number | Proposer | `**Number:** NEW`; numbered, moved and indexed at merge |
 | PRD "Feature catalog" block | PRD → feature trace | Generated | `governance_lint.py prd-sync`; never hand-edit |
 | `docs/adr/NNNN-*.md` | Why a hard-to-reverse decision was made | Proposer | One ADR per decision; an amendment may cite one |
-| `CHANGELOG.md` | What shipped | release-please, or `changelog.d/` where it is not in use | Generated from Conventional Commits, or compiled from fragments at merge; never hand-edit |
+| `CHANGELOG.md` | What shipped | release-please, or `docs/changelog.d/` where it is not in use | Generated from Conventional Commits, or compiled from fragments at merge; never hand-edit |
 
 ## 6. Change process
 
 | Change | Required in the same PR |
 | --- | --- |
 | Typo, docs fix, refactor with no user-visible effect | Conventional Commit title |
-| New or changed user-facing feature | A `features/features.d/<slug>.yml` fragment (`status`, `link`/`docs`, `prd:`) — not a row in `features/features.yml`; the PRD block is regenerated at merge |
+| New or changed user-facing feature | A `docs/features/features.d/<slug>.yml` fragment (`status`, `link`/`docs`, `prd:`) — not a row in `docs/features/features.yml`; the PRD block is regenerated at merge |
 | New or changed requirement | The requirement declared in that fragment's `prd_new:` with a slug key; ids are assigned at merge and never reused |
 | Hard-to-reverse technical decision | ADR in `docs/adr/` |
 | New or changed work item (issue / PR) in a registry repo | Item in the portfolio project with required fields (§ 9) |
@@ -257,7 +257,7 @@ _(amendment `fleet-pr-review`, numbered at merge — see the [amendment log](ame
 _(amendment `editor-front-door`, numbered at merge — see the [amendment log](amendments/README.md); follows § 19 `fleet-pr-review`; extends § 2 (SCHEMA protocol) and § 7; spec UPS-REPO-40; feature `editor-front-door`, requirement `FR-NEW:editor-front-door`)_
 
 1. **One front door** — every development tool, loop, gate and surface of the hub is reachable from the editor: [`.vscode/launch.json`](../.vscode/launch.json) and [`.vscode/tasks.json`](../.vscode/tasks.json) call `tools/dash`, a tool's own entry point, or `docker compose` against the hub's own services, and never carry a second implementation of anything the CLI, the Harness Console's job API or CI runs.
-2. **Registries, not numbers** — a port, project, site, scenario or loop named in an editor configuration comes from its registry (`_data/ports.yml`, `_data/fleet.yml` `containers.ports`, `docker-compose.yml`, `.gitmodules`, `verify/scenarios/`, `content.sites`); a picker is held equal to its registry by `tools/test_vscode_launch.py`, which is one of the § 7 gates.
+2. **Registries, not numbers** — a port, project, site, scenario or loop named in an editor configuration comes from its registry (`_data/ports.yml`, `_data/fleet.yml` `containers.ports`, `docker-compose.yml`, `.gitmodules`, `test/verify/scenarios/`, `content.sites`); a picker is held equal to its registry by `tools/test_vscode_launch.py`, which is one of the § 7 gates.
 3. **Parity in the same PR** — a new `tools/dash` subcommand, loop, gate, user scenario, content site or submodule adds its editor entry and the `.vscode/README.md` line that describes it in the same pull request (README-Last applies to `.vscode/`); an entry that points at a retired path is removed, never left to fail.
 4. **Debuggers, not terminals** — where a surface can be debugged (the console's API and page, a generator or hub test, a container that ships a debug layer) the entry is a real debugger (`debugpy`, a browser with source maps, an attach) on a hub port that never collides with the running core; a terminal launcher is the fallback, not the default.
 5. **Fleet VS Code tooling** — every non-exempt fleet repo ships VS Code workspace tooling for its stack: [`.vscode/launch.json`](../.vscode/launch.json) with run and debug configurations that call the repo's own one-command entry points (the same commands its README Quick start names), [`.vscode/tasks.json`](../.vscode/tasks.json) for the tasks those configurations and the Quick start use, [`.vscode/extensions.json`](../.vscode/extensions.json) recommending the fleet set the hub's `.devcontainer/` and `.vscode/extensions.json` pin (UPS-REPO-30), and [`.vscode/settings.json`](../.vscode/settings.json) where the stack needs workspace settings. A repo with a run, test or debug command includes launch and task entries for them; a debugger-capable surface gets a real debugger entry (item 4), not a terminal launcher. The hub's `.vscode/` is the reference. _(amendment `vscode-and-claude-commands`, numbered at merge; extends amendment 0018)_
@@ -322,7 +322,7 @@ _(amendment `mcp-lifecycle`, numbered at merge — see the [amendment log](amend
 
 1. **Hub owns the lifecycle** — every MCP server the fleet builds, runs or registers for agents is declared in a hub registry (`_data/mcp_servers.yml`), documented under `docs/MCP-SERVERS.md`, and configured without credentials in git.
 2. **Single registry** — the registry lists each server's id, owner repo/path, role (client-config | hub-server | spoke-server | kit), transport(s), entrypoint, health probe, required secret *names* (never values), and status (`canonical` | `legacy` | `spoke` | `proposed`).
-3. **Config schema** — committed MCP client configs (`.mcp.json`, `verify/mcp.json`, kit templates) use the MCP `mcpServers` object shape; secret values appear only as `${ENV_NAME}` (or equivalent host env interpolation); literal tokens, PATs, API keys and passwords are forbidden in the tree.
+3. **Config schema** — committed MCP client configs (`.mcp.json`, `test/verify/mcp.json`, kit templates) use the MCP `mcpServers` object shape; secret values appear only as `${ENV_NAME}` (or equivalent host env interpolation); literal tokens, PATs, API keys and passwords are forbidden in the tree.
 4. **Naming** — server ids are kebab-case, stable, and unique in the registry; the interactive console/fleet server remains registered to agents as `fleet` (HUB-031) unless a migration PR updates permissions and the registry together.
 5. **Transports** — stdio for local agent hosts; streamable HTTP only on loopback by default with a dedicated bearer (`HARNESS_MCP_TOKEN` for the console MCP, never the console's own token on the wire to clients); non-loopback bind requires an explicit allow-host list.
 6. **Tunnels** — public or remote access is opt-in (`mcp-tunnel` profile or `dash mcp --tunnel`); quick-tunnel hostnames are unstable and must not be committed; prefer a named tunnel or Tailscale for standing remote access; `dash mcp --tunnel-url` is the refresh path.
@@ -336,7 +336,7 @@ _(amendment `mcp-lifecycle`, numbered at merge — see the [amendment log](amend
 _(amendment `claude-code-executes`, numbered at merge — see the [amendment log](amendments/README.md); follows § 24 on main and proposed § 25 `mcp-lifecycle` (PR #685) — this is § 26 if that lands first, else renumber to § 25; amends § 4; extends § 8 and § 12)_
 
 1. **Executor** — every change that modifies software, or that is sent to the Harness Console to be applied as an execution (ops, jobs, loop-run apply, write-back that carries out work rather than only recording direction), is executed by **Claude Code** (local CLI or console-/workflow-dispatched session). A class of work may instead be executed by a local executor on an enrolled node, under § 30.6. Where this section and § 28 name Claude Code as the executor, they hold a local executor to the same handoff, `Governed by:` line and direction review. _(amendment `local-executor`, numbered at merge)_
-2. **Director** — **Grok bots** may open PRs only when the PR is **direction-setting**: constitution text, amendment records under `docs/amendments/` (proposed → numbered at merge), and the matching `changelog.d/` entry. They may include `features/features.d/`, `prd_new`, and `_data/roadmap.yml` fragments **only inside that same amendment PR** when those fragments define the capability the amendment introduces.
+2. **Director** — **Grok bots** may open PRs only when the PR is **direction-setting**: constitution text, amendment records under `docs/amendments/` (proposed → numbered at merge), and the matching `docs/changelog.d/` entry. They may include `docs/features/features.d/`, `prd_new`, and `_data/roadmap.yml` fragments **only inside that same amendment PR** when those fragments define the capability the amendment introduces.
 3. **What Grok bots may still do without a software PR** — file and comment on GitHub issues; draft console plans that stop before apply; propose handoff issues labelled for Claude Code execution; read and review. They do **not** open implementation PRs, push product commits, or apply console write-back that executes software changes.
 4. **Handoff** — when a Grok bot determines software or console work is needed, it files a Fleet issue (and/or a console job / loop step) that states the goal, acceptance criteria, and constraints; Claude Code picks that up and opens the implementation PR.
 5. **Maintainer override** — Amr may always direct otherwise; an explicit Amr OK is required before a Grok bot executes software work when Claude Code is unavailable or out of budget (Design for Failure).

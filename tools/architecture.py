@@ -14,6 +14,10 @@ _data/architecture.yml, and measures the hub's own source (never projects/):
            standalone by design and is not counted.
   sizes    source files past limits.module_lines. Tests are not counted.
   data     committed _data files past limits.data_file_kb.
+  settings which non-test Python modules name _data/fleet.yml themselves, outside
+           its loader (the contract's `settings:`). A value is read through
+           fleetcore.settings.load() (ADR 0021); each module that moves onto it
+           leaves the ledger.
 
 What the tree already carries past a limit is recorded in the contract: a layer
 exception names the file, the import and why it stays; the ledger holds the
@@ -25,6 +29,8 @@ the lower one in the same change, so a reduction cannot be spent later.
 
 What it does not see: an import by file path (importlib, runpy) and a
 subprocess call. Those are counted nowhere, so a new one needs a reviewer.
+`settings` counts path literals (`"fleet.yml"`, `"_data/fleet.yml"`), so a
+module that names the file for another reason is counted too.
 
 CLI (exit 0 ok, 1 the tree breaks the contract, 2 the contract is unreadable):
   architecture.py check  [--root R]                 the gate; prints each problem and its fix
@@ -52,6 +58,13 @@ CONTRACT = "_data/architecture.yml"
 CODE_ROOTS = ("tools", ".github/scripts")
 SKIP_PARTS = frozenset({"node_modules", "dist", "__pycache__", ".venv", "vendor"})
 PATH_MUTATORS = frozenset({"insert", "append", "extend"})
+# The ledger's tables of counts: what each is called in a message, and what a count means.
+COUNTED = {
+    "sys_path": ("paths", "changes sys.path",
+                 "Import through a module already on the path; if this entry point needs it, record it with"),
+    "settings_readers": ("settings", "names _data/fleet.yml",
+                         "Read the value through fleetcore.settings.load(); if the module cannot, record it with"),
+}
 
 
 class ContractError(ValueError):
@@ -97,7 +110,11 @@ def load_contract(root: Path) -> dict:
     ledger = doc.get("ledger") or {}
     if not isinstance(ledger, dict):
         raise ContractError(f"{CONTRACT}: `ledger:` must be a map")
-    for section in ("sizes", "sys_path"):
+    settings = doc.get("settings")
+    if settings is not None and not (isinstance(settings, dict) and isinstance(settings.get("file"), str)
+                                     and isinstance(settings.get("loaders"), list)):
+        raise ContractError(f"{CONTRACT}: `settings:` needs a `file` name and a `loaders` list")
+    for section in ("sizes", *COUNTED):
         table = ledger.get(section) or {}
         if not isinstance(table, dict) or not all(isinstance(k, str) and isinstance(v, int) and not isinstance(v, bool) and v > 0 for k, v in table.items()):
             raise ContractError(f"{CONTRACT}: ledger.{section} must map a path to a positive integer")
@@ -161,6 +178,12 @@ def count_path_changes(tree: ast.AST) -> int:
                 if is_sys_path(t) or (isinstance(t, ast.Subscript) and is_sys_path(t.value)):
                     n += 1
     return n
+
+
+def count_settings_paths(tree: ast.AST, name: str) -> int:
+    """How many string literals are a path to the settings file. Prose that mentions it has spaces and is not counted."""
+    return sum(1 for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)
+               and node.value.rsplit("/", 1)[-1] == name and not any(c.isspace() for c in node.value))
 
 
 def _parse(root: Path, rel: Path) -> ast.AST | None:
@@ -262,19 +285,21 @@ def measure(root: Path, contract: dict) -> dict:
     root = Path(root)
     limit = contract["limits"]["module_lines"]
     sizes = {rel.as_posix(): line_count(root / rel) for rel in source_files(root, contract)}
-    path_changes: dict[str, int] = {}
+    counts: dict[str, dict[str, int]] = {table: {} for table in COUNTED}
+    settings = contract.get("settings") or {}
     for rel in python_modules(root):
-        if is_test(rel):
+        tree = None if is_test(rel) else _parse(root, rel)
+        if tree is None:
             continue
-        tree = _parse(root, rel)
-        n = count_path_changes(tree) if tree is not None else 0
-        if n:
-            path_changes[rel.as_posix()] = n
+        if n := count_path_changes(tree):
+            counts["sys_path"][rel.as_posix()] = n
+        if settings and not any(rel.is_relative_to(p) for p in settings["loaders"]) and (n := count_settings_paths(tree, settings["file"])):
+            counts["settings_readers"][rel.as_posix()] = n
     data: dict[str, int] = {}
     data_dir = root / "_data"
     if data_dir.is_dir():
         data = {p.relative_to(root).as_posix(): p.stat().st_size for p in data_dir.rglob("*") if p.is_file()}
-    return {"sizes": sizes, "oversized": {k: v for k, v in sizes.items() if v > limit}, "sys_path": path_changes,
+    return {"sizes": sizes, "oversized": {k: v for k, v in sizes.items() if v > limit}, **counts,
             "edges": layer_edges(root, contract), "data": data}
 
 
@@ -299,7 +324,6 @@ def check(root: Path, contract: dict | None = None) -> list[str]:
     m = measure(root, contract)
     ledger = contract.get("ledger") or {}
     led_sizes: dict[str, int] = dict(ledger.get("sizes") or {})
-    led_paths: dict[str, int] = dict(ledger.get("sys_path") or {})
     problems: list[str] = []
 
     # layers
@@ -332,17 +356,19 @@ def check(root: Path, contract: dict | None = None) -> list[str]:
             problems.append(f"sizes: {path} is down to {lines} lines; the ledger still allows {held}. Run `architecture.py ledger --write` "
                             f"to hold the gain.")
 
-    # sys.path
-    for path, n in sorted(m["sys_path"].items()):
-        if path not in led_paths:
-            problems.append(f"paths: {path} changes sys.path ({n}x) and is not in the ledger. Import through a module already on the "
-                            f"path; if this entry point needs it, record it with `architecture.py ledger --write --accept-new`.")
-        elif n > led_paths[path]:
-            problems.append(f"paths: {path} changes sys.path {n}x; the ledger holds it to {led_paths[path]}.")
-    for path, held in sorted(led_paths.items()):
-        n = m["sys_path"].get(path, 0)
-        if n < held:
-            problems.append(f"paths: {path} changes sys.path {n}x now; the ledger still allows {held}. Run `architecture.py ledger --write`.")
+    # sys.path changes and settings readers
+    for table, (label, does, fix) in COUNTED.items():
+        held_to: dict[str, int] = dict(ledger.get(table) or {})
+        for path, n in sorted(m[table].items()):
+            if path not in held_to:
+                problems.append(f"{label}: {path} {does} ({n}x) and is not in the ledger. {fix} "
+                                f"`architecture.py ledger --write --accept-new`.")
+            elif n > held_to[path]:
+                problems.append(f"{label}: {path} {does} {n}x; the ledger holds it to {held_to[path]}.")
+        for path, held in sorted(held_to.items()):
+            n = m[table].get(path, 0)
+            if n < held:
+                problems.append(f"{label}: {path} {does} {n}x now; the ledger still allows {held}. Run `architecture.py ledger --write`.")
 
     # data
     max_bytes = limits["data_file_kb"] * 1024
@@ -358,7 +384,6 @@ def planned_ledger(root: Path, contract: dict, accept_new: bool) -> tuple[dict, 
     m = measure(Path(root), contract)
     ledger = contract.get("ledger") or {}
     old_sizes: dict[str, int] = dict(ledger.get("sizes") or {})
-    old_paths: dict[str, int] = dict(ledger.get("sys_path") or {})
     refused: list[str] = []
     sizes: dict[str, int] = {}
     headroom = contract["limits"]["ledger_headroom_lines"]
@@ -372,17 +397,19 @@ def planned_ledger(root: Path, contract: dict, accept_new: bool) -> tuple[dict, 
             sizes[path] = want
         else:
             refused.append(f"sizes: {path} is {lines} lines and not in the ledger (pass --accept-new to record it)")
-    paths: dict[str, int] = {}
-    for path, n in sorted(m["sys_path"].items()):
-        if path in old_paths:
-            if n > old_paths[path]:
-                refused.append(f"paths: {path} changes sys.path {n}x, over its number {old_paths[path]} (kept; a raise is a hand edit)")
-            paths[path] = min(old_paths[path], n)
-        elif accept_new:
-            paths[path] = n
-        else:
-            refused.append(f"paths: {path} changes sys.path {n}x and is not in the ledger (pass --accept-new to record it)")
-    return {"sizes": sizes, "sys_path": paths}, refused
+    new: dict = {"sizes": sizes}
+    for table, (label, does, _) in COUNTED.items():
+        old, new[table] = dict(ledger.get(table) or {}), {}
+        for path, n in sorted(m[table].items()):
+            if path in old:
+                if n > old[path]:
+                    refused.append(f"{label}: {path} {does} {n}x, over its number {old[path]} (kept; a raise is a hand edit)")
+                new[table][path] = min(old[path], n)
+            elif accept_new:
+                new[table][path] = n
+            else:
+                refused.append(f"{label}: {path} {does} {n}x and is not in the ledger (pass --accept-new to record it)")
+    return new, refused
 
 
 def write_ledger(root: Path, new_ledger: dict) -> None:
@@ -417,6 +444,7 @@ def _report(root: Path, contract: dict, as_json: bool) -> int:
         "upward_imports": [e for e in m["edges"] if e["upward"]],
         "oversized": dict(sorted(m["oversized"].items(), key=lambda kv: -kv[1])),
         "sys_path": {"modules": len(m["sys_path"]), "changes": sum(m["sys_path"].values())},
+        "settings_readers": {"modules": len(m["settings_readers"]), "literals": sum(m["settings_readers"].values())},
         "largest_data_files_kb": {k: v // 1024 for k, v in biggest},
         "problems": check(root, contract),
     }
@@ -433,6 +461,7 @@ def _report(root: Path, contract: dict, as_json: bool) -> int:
     for path, lines in doc["oversized"].items():
         print(f"  {lines:5d}  {path}")
     print(f"non-test modules that change sys.path: {doc['sys_path']['modules']} ({doc['sys_path']['changes']} statements)")
+    print(f"modules that read _data/fleet.yml past its loader: {doc['settings_readers']['modules']}")
     print(f"largest _data files (limit {limits['data_file_kb']} KB):")
     for path, kb in doc["largest_data_files_kb"].items():
         print(f"  {kb:5d} KB  {path}")
@@ -463,7 +492,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  ! {line}")
             if args.write:
                 write_ledger(root, new_ledger)
-                print(f"wrote {CONTRACT} ledger: {len(new_ledger['sizes'])} sizes, {len(new_ledger['sys_path'])} sys.path entries")
+                print(f"wrote {CONTRACT} ledger: {len(new_ledger['sizes'])} sizes, {len(new_ledger['sys_path'])} sys.path entries, "
+                      f"{len(new_ledger['settings_readers'])} settings readers")
             else:
                 print(yaml.safe_dump({"ledger": new_ledger}, sort_keys=True, default_flow_style=False, width=200), end="")
             return 1 if refused else 0

@@ -132,7 +132,7 @@ Games, game frameworks and retro emulation.
 
 Upstreams vendored into the fleet hub, and repos that moved to other owners.
 
-- **[archify](https://github.com/tt-a1i/archify)**: Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams — the hub vendors it to illustrate the harness and its loops (diagrams/, /harness/). · [live site](https://tt-a1i.github.io/archify/) · `🛠️ maintenance mode`
+- **[archify](https://github.com/tt-a1i/archify)**: Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams — the hub vendors it to illustrate the harness and its loops (docs/diagrams/, /harness/). · [live site](https://tt-a1i.github.io/archify/) · `🛠️ maintenance mode`
 - **[skills](https://github.com/microsoft/skills)**: Microsoft Agent Skills — reusable markdown skills, MCP servers, and custom agents to ground coding agents. · `🛠️ maintenance mode`
 
 ### 🍴 Forks
@@ -185,11 +185,11 @@ The bamr87 hub's direction is to become the ultimate open home for the fleet: th
 bamr87/
 ├── projects/    # the fleet: one Git submodule per project
 ├── _data/       # registries: projects.yml (the fleet), portfolio.yml (this index), profile.yml
-├── specs/       # the Universal Project Standard (REPOSITORY, QUALITY, WORK, ...)
 ├── templates/   # kits fanned out to every repo (CI, schema, community files, ...)
 ├── tools/       # dash, drift gate, fan-out and conformance tooling
 ├── .github/     # workflows, dash-gen and the shared CI gate
-└── docs/        # monorepo documentation
+├── test/        # user scenarios, agent evals and the evidence they leave
+└── docs/        # documentation, the Universal Project Standard (docs/specs/), the feature index
 ```
 
 ## 🚀 Quick start
@@ -212,7 +212,7 @@ This cluster is the hub's about-section site map ([docs/ABOUT-SECTION.md](docs/A
 - **Docs index:** **[docs/README.md](docs/README.md)** — every document in the hub, generated from each document's summary line
 - **Getting started:** the [Quick start](#-quick-start) above; environment notes in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 - **Contributing:** **[CONTRIBUTING.md](CONTRIBUTING.md)**, **[AGENTS.md](AGENTS.md)** (how to work in the hub — commands, layout, conventions, the standing rules and the loops)
-- **Governance:** [constitution](docs/constitution.md) (mission in [§ 1](docs/constitution.md#1-mission)), [amendments](docs/amendments/README.md), [PRD](PRD.md), [feature catalog](features/features.yml)
+- **Governance:** [constitution](docs/constitution.md) (mission in [§ 1](docs/constitution.md#1-mission)), [amendments](docs/amendments/README.md), [PRD](PRD.md), [feature catalog](docs/features/features.yml)
 - **Roadmap / backlog:** [`_data/roadmap.yml`](_data/roadmap.yml), [docs/PM.md](docs/PM.md), [Fleet project #14](https://github.com/users/bamr87/projects/14)
 - **Changelog / releases:** [CHANGELOG.md](CHANGELOG.md), [Releases](https://github.com/bamr87/bamr87/releases)
 - **Organization and fleet context:** [docs/FLEET.md](docs/FLEET.md), [docs/SUBMODULES.md](docs/SUBMODULES.md), [docs/PORTFOLIO.md](docs/PORTFOLIO.md), [docs/STANDARDS.md](docs/STANDARDS.md)

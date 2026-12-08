@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 sanctioned_lockfiles.py — the one reader of the hub-only lockfile exception of
-UPS-QA-40, UPS-QA-41 and UPS-REPO-07, declared in specs/QUALITY.contract.yml
+UPS-QA-40, UPS-QA-41 and UPS-REPO-07, declared in docs/specs/QUALITY.contract.yml
 (`definitions.sanctioned_lockfiles`, `definitions.sanctioned_dependabot`).
 
 Every enforcer goes through this file, so the parsing and the rules live once:
@@ -38,7 +38,7 @@ from pathlib import Path
 import yaml
 
 HUB_NWO = "bamr87/bamr87"
-CONTRACT = "specs/QUALITY.contract.yml"
+CONTRACT = "docs/specs/QUALITY.contract.yml"
 DEPENDABOT = ".github/dependabot.yml"
 GITIGNORE = ".gitignore"
 BLOCK_BEGIN, BLOCK_END = "# BEGIN sanctioned_lockfiles", "# END sanctioned_lockfiles"

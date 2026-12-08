@@ -1,11 +1,11 @@
 ---
 name: ux-evolve
-description: "Evolve a web UI's navigation, organization and UI/UX with a person watching, live: audit every page against the fleet's UX contract (specs/FRONTEND.contract.yml — norms and user stories), pair with the page the person has open, show them each problem, edit the code so the change hot-swaps into their tab, verify it on the page and in a re-audit, and leave tests, evidence and a PR. Works on the Harness Console and on any fleet site or app (headless when nobody is watching). Use when asked to \"improve the UI/UX\", \"explore the console and fix what's off\", \"audit navigation\", \"pair with my page and fix it live\", \"is the console getting better\", or to check a page against the UX standards."
+description: "Evolve a web UI's navigation, organization and UI/UX with a person watching, live: audit every page against the fleet's UX contract (docs/specs/FRONTEND.contract.yml — norms and user stories), pair with the page the person has open, show them each problem, edit the code so the change hot-swaps into their tab, verify it on the page and in a re-audit, and leave tests, evidence and a PR. Works on the Harness Console and on any fleet site or app (headless when nobody is watching). Use when asked to \"improve the UI/UX\", \"explore the console and fix what's off\", \"audit navigation\", \"pair with my page and fix it live\", \"is the console getting better\", or to check a page against the UX standards."
 ---
 
 # ux-evolve — the UX harness, interactively
 
-The harness: [`tools/console/ux/README.md`](../../../tools/console/ux/README.md) and [`docs/UX-HARNESS.md`](../../../docs/UX-HARNESS.md). The standards it holds a page to are [`specs/FRONTEND.contract.yml`](../../../specs/FRONTEND.contract.yml) (the runtime twin of [`specs/FRONTEND.md`](../../../specs/FRONTEND.md)): **norms** (adopted `UPS-FE-*` rows and proposed `UX-*` ones) and the **stories** they protect. You never decide a norm; you hold pages to them and report where a proposed one should be adopted.
+The harness: [`tools/console/ux/README.md`](../../../tools/console/ux/README.md) and [`docs/UX-HARNESS.md`](../../../docs/UX-HARNESS.md). The standards it holds a page to are [`docs/specs/FRONTEND.contract.yml`](../../../docs/specs/FRONTEND.contract.yml) (the runtime twin of [`docs/specs/FRONTEND.md`](../../../docs/specs/FRONTEND.md)): **norms** (adopted `UPS-FE-*` rows and proposed `UX-*` ones) and the **stories** they protect. You never decide a norm; you hold pages to them and report where a proposed one should be adopted.
 
 ## Tools
 

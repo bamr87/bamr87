@@ -2,7 +2,7 @@
 
 > Continuous UI/UX audit for the fleet: the `ux-audit` kit's computational gate and the hub's critique loop.
 
-> **Status:** v0 kit (`templates/ux-audit/` 0.1.0): the computational gate is real; the hub critique loop is designed here and capped in `_data/fleet.yml` but not wired as a cron yet. **Runtime and live planes** (`tools/console/ux/`, 2026-12-02): the audit of rendered pages against [`specs/FRONTEND.contract.yml`](../specs/FRONTEND.contract.yml), its history, its evals, and the paired live session, as `tools/dash ux` and the fleet MCP tools `ux_audit`, `ux_hmr`, `ux_history`, `ux_dev`.
+> **Status:** v0 kit (`templates/ux-audit/` 0.1.0): the computational gate is real; the hub critique loop is designed here and capped in `_data/fleet.yml` but not wired as a cron yet. **Runtime and live planes** (`tools/console/ux/`, 2026-12-02): the audit of rendered pages against [`docs/specs/FRONTEND.contract.yml`](specs/FRONTEND.contract.yml), its history, its evals, and the paired live session, as `tools/dash ux` and the fleet MCP tools `ux_audit`, `ux_hmr`, `ux_history`, `ux_dev`.
 
 ## Why it lives in bamr87
 
@@ -57,9 +57,9 @@ Fan-out is **OPT-IN** (`tools/fanout.sh --kit ux-audit`). Never part of the defa
 
 ## The contract: standards, stories, guardrails
 
-[`specs/FRONTEND.contract.yml`](../specs/FRONTEND.contract.yml) is the runtime twin of [`specs/FRONTEND.md`](../specs/FRONTEND.md), in the shape of the other spec contracts: a **norm** per standard (the adopted `UPS-FE-*` rows a rendered page can be checked for, and proposed `UX-*` norms no spec row states yet), the **checks** that evaluate it, the **limits** those checks use, and the user **stories** each norm protects ("as an operator who opens a page from the nav, I want the page to say it is the page I asked for, so I can find it again"). The checks are DOM reads, so one contract guards the React console, the Jekyll sites and the Django templates alike; a norm that only some platforms can be checked for says so (`requires: [react-vite]`).
+[`docs/specs/FRONTEND.contract.yml`](specs/FRONTEND.contract.yml) is the runtime twin of [`docs/specs/FRONTEND.md`](specs/FRONTEND.md), in the shape of the other spec contracts: a **norm** per standard (the adopted `UPS-FE-*` rows a rendered page can be checked for, and proposed `UX-*` norms no spec row states yet), the **checks** that evaluate it, the **limits** those checks use, and the user **stories** each norm protects ("as an operator who opens a page from the nav, I want the page to say it is the page I asked for, so I can find it again"). The checks are DOM reads, so one contract guards the React console, the Jekyll sites and the Django templates alike; a norm that only some platforms can be checked for says so (`requires: [react-vite]`).
 
-Every audit scores each norm (`pass`; `warn` while it carries `rollout: warn`; `fail` once it gates; `unverified` when none of its checks ran) and each story (the worst of its norms). The contract is the guardrail: an agent holds pages to it and proposes a norm it relied on as `status: proposed`, and adopting one into `specs/FRONTEND.md`, or making a norm gate by deleting its `rollout: warn`, is a contract change for the direction side (constitution § 28, § 33.7).
+Every audit scores each norm (`pass`; `warn` while it carries `rollout: warn`; `fail` once it gates; `unverified` when none of its checks ran) and each story (the worst of its norms). The contract is the guardrail: an agent holds pages to it and proposes a norm it relied on as `status: proposed`, and adopting one into `docs/specs/FRONTEND.md`, or making a norm gate by deleting its `rollout: warn`, is a contract change for the direction side (constitution § 28, § 33.7).
 
 ## Evaluated and observed
 
@@ -77,7 +77,7 @@ The audit reads pages; `tools/dash ux walk` uses them (`tools/console/ux/walk.mj
 
 ### Design record (constitution § 10.8)
 
-- **Need.** The 2026-12-02 session walked the console by hand through a paired page: one page outline per page in the agent's context (up to 40,000 characters each), no record of what had been checked, a reload that silently ended the pairing, and four critical "findings" that were requests the walker cancelled itself. The fleet had standards (`specs/FRONTEND.md`) and a source-level gate (the `ux-audit` kit) but nothing that judged a rendered page's navigation and organization, nothing an agent could call, and no history.
+- **Need.** The 2026-12-02 session walked the console by hand through a paired page: one page outline per page in the agent's context (up to 40,000 characters each), no record of what had been checked, a reload that silently ended the pairing, and four critical "findings" that were requests the walker cancelled itself. The fleet had standards (`docs/specs/FRONTEND.md`) and a source-level gate (the `ux-audit` kit) but nothing that judged a rendered page's navigation and organization, nothing an agent could call, and no history.
 - **Prior art.** axe-core (adopted already, in the kit's evidence collector: accessibility rules, not navigation or organization); Lighthouse CI (performance and accessibility budgets, UPS-FE-53: borrowed as the shape of a budgeted check); pa11y (an axe runner: nothing to add over axe); Playwright (adopted: the browser for the walker, as for `verify/`); Storybook and Chromatic (component and visual review: the § 33 toolkit already places them; they do not walk an information architecture); React's own `validateDOMNesting` (read through the console: it found the invalid nesting on five pages).
 - **Build vs adopt.** Build the runtime rules (no tool above checks that a page's heading matches the nav that opened it, that two choices read differently, or that a section is scannable) and the live loop; adopt Playwright and the page bridge; keep axe in the kit and add its results as checks of the same contract when a leaf adopts both. Small, dependency-free judgement (`rules.mjs`, pure functions) so it is testable and portable.
 
@@ -96,6 +96,6 @@ Keep critique under the same throughput/budget discipline as other harnesses. De
 
 ## References
 
-- `specs/FRONTEND.md` — UPS-FE-50…61
+- `docs/specs/FRONTEND.md` — UPS-FE-50…61
 - `templates/ux-audit/` — kit
 - `bamr87/law-ai` `scripts/ux_audit.py` — app-specific reference rules

@@ -1,7 +1,7 @@
 name: spec-gate
 
 # Reusable spec gate — the CI half of the spec-driven kit (templates/spec-driven/,
-# spec: specs/WORK.md UPS-WORK-07, doc: docs/SPEC-DRIVEN.md). A member repo
+# spec: docs/specs/WORK.md UPS-WORK-07, doc: docs/SPEC-DRIVEN.md). A member repo
 # adopts it with the short caller in templates/spec-driven/workflows/spec-gate.yml,
 # or as one `uses:` job inside its own ci.yml so the other jobs can `needs:` it.
 # It checks out the kit beside the caller's tree and runs the kit's own tools

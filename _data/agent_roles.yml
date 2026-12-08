@@ -29,8 +29,8 @@ github_logins_warn:
 direction_setting_path_prefixes:
   - docs/constitution.md
   - docs/amendments/
-  - changelog.d/
-  - features/features.d/
+  - docs/changelog.d/
+  - docs/features/features.d/
   - _data/roadmap.yml
   - _data/agent_roles.yml
   - AGENTS.md

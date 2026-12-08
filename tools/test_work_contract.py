@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Consistency tests for specs/WORK.contract.yml against the generated _data/specs.yml.
+"""Consistency tests for docs/specs/WORK.contract.yml against the generated _data/specs.yml.
 
     python3 tools/test_work_contract.py
 
@@ -55,7 +55,7 @@ def reported(rule: dict, failed: bool, hard: list[str]) -> str:
 
 
 def main() -> int:
-    contract = yaml.safe_load((HUB / "specs" / "WORK.contract.yml").read_text(encoding="utf-8"))
+    contract = yaml.safe_load((HUB / "docs" / "specs" / "WORK.contract.yml").read_text(encoding="utf-8"))
     specs = {r["id"]: r for r in yaml.safe_load((HUB / "_data" / "specs.yml").read_text(encoding="utf-8"))["requirements"]}
     rules = {**contract["rules"], **contract["related"]}
     print("applies / applies_notes == _data/specs.yml")

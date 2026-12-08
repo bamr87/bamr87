@@ -1,6 +1,6 @@
 // The UX audit's judgement: pure functions from the facts collect.mjs reads off each page (and the
 // nav the app declares) to findings a person or an agent can act on, and from findings to a verdict
-// on each norm and user story of the contract (specs/FRONTEND.contract.yml). Nothing here touches a
+// on each norm and user story of the contract (docs/specs/FRONTEND.contract.yml). Nothing here touches a
 // browser or a file, so every rule is tested on plain objects (ux.test.mjs, evals/).
 //
 // A finding names its check (`id`), its category — navigation (can I find and recognise where I am),

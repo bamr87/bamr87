@@ -10,7 +10,7 @@ The backlog fan-out routine (HUB-027, PRD FR22 and FR23) turns the hub's pending
 | --- | --- | --- |
 | Open issues in bamr87/bamr87 | `issue-<n>` | open, and not labelled with a `skip_labels` entry (`agent:blocked`, `wontfix`, `hub-only`, `duplicate`) |
 | PRD requirements (`PRD.md` § 5, ranges such as `FR7–FR15` expanded) | `req-<ID>` | no feature with `status: shipped` lists it in `prd:` |
-| Catalog features (`features/features.yml`) | `feat-<ID>` | `status` is not `shipped` or `deprecated` |
+| Catalog features (`docs/features/features.yml`) | `feat-<ID>` | `status` is not `shipped` or `deprecated` |
 
 ## Mapping items to repos
 
@@ -19,7 +19,7 @@ Targets are the registry submodules (`_data/projects.yml`) owned by a fleet owne
 1. Issue label `repo:<name>` or `applies-to:<name>`.
 2. Issue body line `applies_to: <name>, <name>` (or `all`).
 3. Issue title whose first word (before `:` or a space) is a target name, such as `godotgo CI: …`.
-4. Feature `applies_to: [<name>, …]` field in `features/features.yml`.
+4. Feature `applies_to: [<name>, …]` field in `docs/features/features.yml`.
 5. Requirement mapping in `_data/backlog_fanout.yml` `requirements:` (`FR3: [zer0-mistakes]`).
 
 Items that match nothing are skipped as `unmapped` and listed in the summary, so the mapping gap is visible instead of silently guessed.

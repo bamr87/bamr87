@@ -5,18 +5,21 @@ coverage: listed
 
 # SCHEMA — test
 
-> The hub's verification outputs: evidence bundles written by `verify/runner.mjs` and the agent pass (kit: `templates/verify/`, doc: `docs/VERIFICATION.md`). Unit tests for the hub's own tooling live beside the modules (`.github/scripts/dash-gen/test_*.py`, `tools/test_*.py`, `tools/console/test_*.py`), not here.
+> How the hub is proven: the user scenarios and their runner, the agent eval sets, and the evidence bundles `test/verify/runner.mjs` and the agent pass write (kit: `templates/verify/`, doc: `docs/VERIFICATION.md`). Unit tests for the hub's own tooling live beside the modules (`.github/scripts/dash-gen/test_*.py`, `tools/test_*.py`, `tools/console/test_*.py`), not here.
 
 ## Structure
 
 | entry | kind | purpose | rules |
 |---|---|---|---|
 | `README.md` | file | What this directory holds and how to regenerate it | required |
-| `evidence/` | dir | One `<scenario id>/` bundle per user scenario — screenshots per viewport, `report.json`, a README saying what each image proves; committed deliberately as the proof linked from `features/features.yml`. A bundle whose scenario needs a fixture snapshot also holds that `scenario.yml` and the fixture recipe in its README. `evidence/agent/` (MCP screenshots) and `evidence/report.json` (the aggregate) are gitignored run outputs | generated |
+| `evals/` | dir | Agent eval sets (constitution § 13.1): one `<role>/cases.yml` per agent role, of real past tasks or, where a role has no history yet, of cases written for a stated rule and marked so; run by `tools/evals.py` and checked offline by `tools/test_evals.py` in the `python-tests` workflow (docs/EVALS.md) | required |
+| `evidence/` | dir | One `<scenario id>/` bundle per user scenario — screenshots per viewport, `report.json`, a README saying what each image proves; committed deliberately as the proof linked from `docs/features/features.yml`. A bundle whose scenario needs a fixture snapshot also holds that `scenario.yml` and the fixture recipe in its README. `evidence/agent/` (MCP screenshots) and `evidence/report.json` (the aggregate) are gitignored run outputs | generated |
+| `verify/` | dir | The hub's agent-verification harness: run config, user scenarios, the rendered Playwright runner, the Playwright MCP config (kit: `templates/verify/`) | required |
 
 ## Placement
 
-- New scenario → its bundle appears here under its id after `tools/dash verify`; link it from the feature entry.
+- New scenario → `verify/scenarios/<slug>.yml`; its bundle appears in `evidence/` under its id after `tools/dash verify`; link it from the feature entry.
+- New agent eval set → `evals/<role>/cases.yml` (evals/SCHEMA.md).
 
 ## Forbidden
 

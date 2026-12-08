@@ -25,12 +25,12 @@ Constitution § 15 asks for a completeness review on every major (§ 15.1) or fr
 | `pr-ai-review.yml` + `pr_ai_review.py` | A capped, read-only AI review of a pull request marked ready; artifacts posted by `pr-review.yml` | **Adopt the pattern, not the job.** It is a code review, not a completeness checklist, and its verdict is advisory. QA Lead reuses its shape: a plan step, a fenced model, an artifact, posting from `pr-review.yml`. |
 | `pr_ai_analysis.py` (§ 19.11) | One tool-less, one-turn Sonnet call per failed run, with validated, escaped output | **Adopt the call shape** for QA Lead's advisory read: no tools, one turn, a $1 cap, and the answer held to a JSON contract and escaped. |
 | `.github/actions/claude-run`, `ai-lane.yml` | The fleet route to a model: exact model, turn cap, dollar cap, OAuth order | **Adopt.** The advisory read runs through `claude-run@v2` (harness standard). |
-| `fleet-verify.yml`, `verify.yml`, `templates/verify/`, `verify/runner.mjs` | Run the app, drive user scenarios with Playwright, write `test/evidence/<slug>/` bundles at the `verify.yml` viewports | **Adopt as the evidence source.** QA Lead does not take screenshots. It checks that a bundle (or body images) covers two or more viewports, using the `<viewport>-<name>.png` naming the runner writes. |
+| `fleet-verify.yml`, `verify.yml`, `templates/verify/`, `test/verify/runner.mjs` | Run the app, drive user scenarios with Playwright, write `test/evidence/<slug>/` bundles at the `verify.yml` viewports | **Adopt as the evidence source.** QA Lead does not take screenshots. It checks that a bundle (or body images) covers two or more viewports, using the `<viewport>-<name>.png` naming the runner writes. |
 | zer0-mistakes visual-evidence kit (`scripts/ci/visual_evidence_autogen.py`) | Generates before/after evidence and pixel baselines in that repo | **Adopt as an evidence producer.** It writes into the same `test/evidence/` layout QA Lead reads, so it needs no parallel implementation. |
 | `issue-pipeline.yml` | Evidence bundles for issues, not pull requests | Not a fit. Different object, different gate. |
 | `claude.yml` | The `@claude` mention handler | Not a fit. Human-triggered, with no checklist contract. |
 | `fleet-pulse.yml` doctor | Daily fleet triage and fix PRs | Not a fit. Scheduled, fleet-wide, and opens PRs rather than reviewing them. |
-| `tools/evals.py` | The § 13 eval runner with deterministic and model adapters | **Adopt.** `evals/qa-lead/` is a deterministic set run by `tools/test_evals.py` in `python-tests`. |
+| `tools/evals.py` | The § 13 eval runner with deterministic and model adapters | **Adopt.** `test/evals/qa-lead/` is a deterministic set run by `tools/test_evals.py` in `python-tests`. |
 
 ### Outside the fleet
 
@@ -48,7 +48,7 @@ Constitution § 15 asks for a completeness review on every major (§ 15.1) or fr
 `qa-lead.yml` runs on `pull_request` with a read-only token, gates and grades with no model, and on the asks (opened, reopened, ready for review, a label) lets one capped Sonnet call add advisory notes. When it finishes, `pr-review.yml` (from the default branch) recomputes the gate and the four lines from live GitHub, so a pull request that edits QA Lead cannot grade itself. It then posts one review per head commit and result: `REQUEST_CHANGES` on any gap, `COMMENT` otherwise. Once nothing is missing, or the pull request stops being major or frontend, it dismisses its own earlier request for changes. The linked CI run must be a run of a CI workflow (`qa_lead.ci_workflows`), so QA Lead's own green run does not count. A pull request from QA Lead's own identity (`github-actions[bot]`) gets one comment saying the maintainer reviews it.
 
 - Settings: `_data/fleet.yml` `qa_lead` (globs, heuristics, thresholds, identity, model, cap). Kill switch: `vars.QA_LEAD_ENABLED` (opt-in, `switches.loops` `hub/qa-lead`), read by the workflow and again by `pr-review.yml` before it posts. The `major` label is created by the maintainer.
-- Code and tests: `.github/scripts/dash-gen/qa_lead.py`, `test_qa_lead.py`. Eval set: `evals/qa-lead/cases.yml`.
+- Code and tests: `.github/scripts/dash-gen/qa_lead.py`, `test_qa_lead.py`. Eval set: `test/evals/qa-lead/cases.yml`.
 - From a terminal: `python3 .github/scripts/dash-gen/qa_lead.py local --repo OWNER/NAME --pr N` prints the review it would post (read-only).
 - Out of scope here: JEV as the second reviewer, the fan-out to fleet repos (a later `fanout.yml` kit PR, one repo per PR), and flipping § 15.7 from warn to fail.
 

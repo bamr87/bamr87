@@ -1,7 +1,7 @@
 # PRD — Fleet activity log
 
 > **Status: Draft / proposed.** Design only; nothing here is implemented yet.
-> Feature: `HUB-024` in [`features/features.yml`](../../features/features.yml) (`status: planned`).
+> Feature: `HUB-024` in [`features/features.yml`](../features/features.yml) (`status: planned`).
 > Requirements: FR7–FR15, NFR4–NFR6 in the root [`PRD.md`](../../PRD.md), which owns the ids; this document gives the detail.
 > Governing rules: [`docs/constitution.md`](../constitution.md) and [`docs/amendments/`](../amendments/).
 
