@@ -1008,6 +1008,30 @@
       "presentation": { "group": "4-generate", "order": 18 }
     },
     {
+      "name": "⚙️ Config: validate _data/fleet.yml against its models",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash config validate",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "⚙️ Config: explain one setting (value, source, default, what it accepts)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash config explain ${input:settingKey}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "⚙️ Config: regenerate the settings schema (schemas/settings/)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash config schema --write",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
       "name": "🪪 Identity: who this instance is (hub, owners, bot — _data/fleet.yml hub:, read once)",
       "type": "node-terminal",
       "request": "launch",
@@ -2004,6 +2028,12 @@
       "default": "containers"
     },
     {
+      "id": "settingKey",
+      "description": "One setting of _data/fleet.yml, as a dotted key",
+      "type": "promptString",
+      "default": "remediation.max_candidates"
+    },
+    {
       // Window for the lake-backed readers and the analytics generators.
       "id": "lakeDays",
       "description": "Window in days",
@@ -2056,11 +2086,11 @@
       "default": "bash-365"
     },
     {
-      // verify/scenarios/*.yml (tools/dash verify --list).
+      // test/verify/scenarios/*.yml (tools/dash verify --list).
       "id": "verifyScenario",
-      "description": "Scenario id (verify/scenarios/)",
+      "description": "Scenario id (test/verify/scenarios/)",
       "type": "pickString",
-      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches", "langchain", "console-ux-pass", "console-section-briefs"],
+      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-layout", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches", "langchain", "console-ux-pass", "console-section-briefs"],
       "default": "home"
     },
     {

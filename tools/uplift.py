@@ -107,7 +107,7 @@ DEFAULTS: dict = {
                          "chore/kit-"],
     "rollout_subjects": [r"\badopt(s|ed)? the .+ kit\b", r"\(kit v\d", r"\bkit v\d+\.\d+",
                          r"\badopt standardization baseline\b", r"\badopt Pyramid Schema\b"],
-    "features": {"files": ["features/features.yml"], "max_rows": 40},
+    "features": {"files": ["features/features.yml", "docs/features/features.yml"], "max_rows": 40},
     "file": {"label": "uplift", "marker": "fleet-uplift", "max_per_run": 3, "max_open": 10, "hold": False},
 }
 
@@ -823,7 +823,7 @@ def render_brief(entries: list[dict], members: list[Repo], doc: dict, cfg: dict)
            "For each candidate decide, in this order:", "",
            "1. **Is it general?** State the improvement without naming the repo it came from. If you cannot, it is specific "
            "to that repo: say so and stop.",
-           "2. **Where does it belong?** A kit or standard in the hub (`templates/`, `specs/`), or the same patch in each repo.",
+           "2. **Where does it belong?** A kit or standard in the hub (`templates/`, `docs/specs/`), or the same patch in each repo.",
            "3. **Who gets it?** Start from the repos listed as behind; add or drop one only with a reason.",
            "4. **What proves it landed?** Acceptance criteria a later `tools/dash uplift scan` or a test can check.", "",
            "Propose only. Filing is `tools/dash uplift file <key>` (a preview) and `--apply`, typed by the maintainer.", ""]

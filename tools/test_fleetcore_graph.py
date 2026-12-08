@@ -317,7 +317,7 @@ class BuilderTests(unittest.TestCase):
             schedule:
               - {repo: site, workflow: deploy, path: .github/workflows/deploy.yml, cron: "5 4 * * *", ai: false}
         """)
-        write(self.root, "features/features.yml", """
+        write(self.root, "docs/features/features.yml", """
             features:
               - {id: HUB-001, title: One, status: shipped, surface: ui, link: /work, docs: "docs/ONE.md#top",
                  prd: [FR1, NFR2, TBD], tests: [tools/test_one.py, {na: none yet}], scenarios: [verify/one.yml]}

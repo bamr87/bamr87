@@ -14,7 +14,7 @@ The root is the **control plane** for ~45 projects, each a Git submodule under `
 | The dash CLI, gates and generators | `tools/` (`tools/dash`), `.github/scripts/dash-gen/` |
 | The Harness Console — the local control plane **and**, built static, the public site | `tools/console/` ([CONSOLE-PAGES.md](CONSOLE-PAGES.md)) |
 | The loops, gates and reusable workflows | `.github/workflows/` |
-| What every fleet repo is built to, and the kits that seed it | `specs/`, `templates/` |
+| What every fleet repo is built to, and the kits that seed it | `docs/specs/`, `templates/` |
 | The site's content | `_data/profile.yml`, `pages/profile/`, `pages/posts/` |
 | The fleet dev stack | `docker-compose.yml`, `compose/` ([CONTAINERS.md](CONTAINERS.md)) |
 | The AI layer | `.claude/` (skills, commands, agents, hooks), `.agents/` (the same skills for other agents), `.mcp.json`, `fleet.manifest.yml` (this repo's AI lanes in the shared `fleet/v1` vocabulary), [`AGENTS.md`](../AGENTS.md), [`CLAUDE.md`](../CLAUDE.md) |
@@ -79,7 +79,7 @@ The workspace image (`.devcontainer/`) is also a VS Code Dev Container; its post
 | Registry, `.gitmodules`, a `SCHEMA.md`, README, workflows | `tools/check-drift.sh` — the gate CI runs (bash ≥ 4) |
 | A directory's contents | `python3 tools/schema_lint.py check .` (`--fix` registers strays) |
 | `tools/console/` | `python3 tools/console/test_console.py && python3 tools/console/test_pages.py`; `cd tools/console/web && npm run build && npm test` (the page's type-check, build and unit tests) |
-| The site or a dash page | `CONSOLE_BASE=/ OUT=_site tools/console/build-pages.sh`, serve `_site`, then `node verify/runner.mjs` ([VERIFICATION.md](VERIFICATION.md)) |
+| The site or a dash page | `CONSOLE_BASE=/ OUT=_site tools/console/build-pages.sh`, serve `_site`, then `node test/verify/runner.mjs` ([VERIFICATION.md](VERIFICATION.md)) |
 | dash-gen | `python3 .github/scripts/dash-gen/test_<module>.py` |
 | Shell | `shellcheck --severity=warning tools/*.sh` |
 | Markdown | one paragraph per line: `python3 tools/unwrap-prose.py --check <files>` (`--write` fixes; `tools/install-prose-hook.sh` runs it on every commit, in every repo) |

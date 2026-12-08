@@ -3,7 +3,7 @@ name: site-quality
 # Reusable SITE QUALITY scan: Lighthouse CI, axe-core (390 px + 1366 px) and
 # pa11y contrast against a Jekyll site, graded by the CALLER's config. The
 # in-repo half is the site-quality kit (templates/site-quality/: caller
-# workflow, config template, JSON Schema, fixtures; spec specs/QUALITY.md
+# workflow, config template, JSON Schema, fixtures; spec docs/specs/QUALITY.md
 # "Site quality"). Lifted from the two green implementations,
 # bamr87/lifehacker.dev#683 and bamr87/it-journey#790.
 #

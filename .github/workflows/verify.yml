@@ -5,7 +5,7 @@ name: Verify
 # references the reusable workflow and the tooling from THIS checkout — so a PR
 # that changes fleet-verify.yml, features_index.py, the runner template, or a
 # dash page is validated by building the site, running the user scenarios in
-# verify/scenarios/ against it, and grading features/features.yml, before it
+# test/verify/scenarios/ against it, and grading docs/features/features.yml, before it
 # can reach `main` and the fleet. Advisory (gate: false) until the scenarios
 # have proven stable across a few runs. Label a PR `verify` (or dispatch with
 # agent=true) to add the Claude Code pass that drives the built site through
@@ -19,8 +19,8 @@ on:
       - ".github/workflows/verify.yml"
       - "tools/features_index.py"
       - "templates/verify/**"
-      - "features/features.yml"
-      - "verify/**"
+      - "docs/features/features.yml"
+      - "test/verify/**"
       - "pages/**"
       - "_data/features_index.yml"
       - "tools/console/**"
@@ -58,6 +58,9 @@ jobs:
       id-token: write
     with:
       gate: false
+      # The hub keeps its kit under test/ (docs/VERIFICATION.md), not at its root.
+      config: test/verify/verify.yml
+      dir: test/verify
       # The site is the console's page, built with React Router 8 (Node >= 22);
       # the fleet's canonical NODE_VERSION (20) is below it — console-web.yml
       # and build-dash.yml make the same choice, as a number, never lts/*

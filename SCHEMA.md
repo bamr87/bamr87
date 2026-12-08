@@ -21,20 +21,14 @@ coverage: listed
 | `_data/` | dir | Registries powering every dash surface — projects.yml is the source of truth | required |
 | `_reports/` | dir | Committed automation records — the daily repo-activity digests | generated |
 | `_site/` | dir | The public site's build output — `tools/console/build-pages.sh` (the console's page, static, + its API snapshot) plus `/api/v1/*.json` and `llms.txt` from `dash-gen machine-api` | generated |
-| `changelog.d/` | dir | Pending changelog entries — one Keep a Changelog fragment per file, folded into `CHANGELOG.md` at merge (amendment 0002) | |
 | `compose/` | dir | Hub half of the fleet dev stack: shared-services layer, generated per-submodule overrides, the generated fleet-mode include + port env, and the forge overlay (docs/FLEET-COMPOSE.md) | required |
-| `diagrams/` | dir | Harness + loop illustrations: archify JSON IR and the delivered HTML (tools/render-diagrams.sh) | required |
-| `docs/` | dir | Operator docs for the dash machinery, UPPERCASE topic files | required |
-| `evals/` | dir | Agent eval sets (constitution § 13.1): one `<role>/cases.yml` per agent role, of real past tasks or, where a role has no history yet, of cases written for a stated rule and marked so; run by `tools/evals.py` and checked offline by `tools/test_evals.py` in the `python-tests` workflow (docs/EVALS.md) | required |
-| `features/` | dir | The hub's own feature index (`features/v1`): what the dash does for a user, where it lives, what proves it — aggregated fleet-wide by `dash features fleet` (docs/VERIFICATION.md) | required |
+| `docs/` | dir | Operator docs for the dash machinery (UPPERCASE topic files), and what governs and describes the hub: the Universal Project Standard (`specs/`), the feature index (`features/`), pending changelog entries (`changelog.d/`), the harness diagrams (`diagrams/`) | required |
 | `infra/` | dir | Infrastructure as code (OpenTofu, MPL-2.0): each fleet node's `fleet` network and data volumes, planned and applied by `tools/dash infra` from `_data/fleet.yml` `nodes:` (ADR 0003, docs/PLATFORM.md) | required |
-| `verify/` | dir | The hub's agent-verification harness: run config, user scenarios, the rendered Playwright runner, the Playwright MCP config (kit: `templates/verify/`) | required |
-| `test/` | dir | Verification outputs — evidence bundles (`test/evidence/<scenario>/`) written by `tools/dash verify`; hub unit tests live beside their modules | required |
+| `test/` | dir | How the hub is proven: the user scenarios and their runner (`verify/`), the agent eval sets (`evals/`), and the evidence bundles `tools/dash verify` writes (`evidence/`); hub unit tests live beside their modules | required |
 | `pages/` | dir | The public site's Markdown — `profile/` pages and `posts/` — served by `tools/console/site_docs.py` (docs/CONSOLE-PAGES.md) | required |
 | `projects/` | dir | The fleet: one submodule per project (contract generated from the registry) | required |
 | `site/` | dir | MkDocs build output | generated |
 | `schemas/` | dir | Versioned JSON Schemas for the events the hub's runtime pieces exchange (`fleet-activity-1.json`, the activity replay envelope), each with fixtures and a contract test | required |
-| `specs/` | dir | The Universal Project Standard: requirement specs every fleet repo is built to (twin: `_data/specs.yml`, generated) | required |
 | `templates/` | dir | Seedable artifacts fanned out to submodules (CI, release, schema kits) | required |
 | `tools/` | dir | Dash CLI, gates, generators, and fleet scripts | required |
 | `AGENTS.md` | file | Agent operating manual for the dash | required |
@@ -63,14 +57,14 @@ coverage: listed
 ## Placement
 
 - New seedable artifact kit → `templates/<kit>/`, registered in `templates/SCHEMA.md`
-- New fleet-wide requirement → a row in `specs/<AREA>.md`, then `tools/gen-specs-data.py`
+- New fleet-wide requirement → a row in `docs/specs/<AREA>.md`, then `tools/gen-specs-data.py`
 - New gate, generator, or fleet script → `tools/`
-- New agent eval set → `evals/<role>/cases.yml`, with its adapter in `tools/evals.py` (evals/SCHEMA.md)
+- New agent eval set → `test/evals/<role>/cases.yml`, with its adapter in `tools/evals.py` (test/evals/SCHEMA.md)
 - New operator doc → `docs/UPPERCASE-TOPIC.md`
 - New research report → `docs/research/YYYY-MM-DD-slug.md` (docs/research/SCHEMA.md)
-- New dash surface or loop → a fragment in `features/features.d/<slug>.yml` (`id: HUB-NEW`, numbered at merge) + a user scenario in `verify/scenarios/` (docs/VERIFICATION.md)
+- New dash surface or loop → a fragment in `docs/features/features.d/<slug>.yml` (`id: HUB-NEW`, numbered at merge) + a user scenario in `test/verify/scenarios/` (docs/VERIFICATION.md)
 - New dash subcommand, loop, gate, scenario, site or submodule → also its F5 entry in `.vscode/launch.json` (+ `tasks.json`, the picker, the `.vscode/README.md` line) in the same change (constitution § 20)
-- New harness/loop diagram → `diagrams/<name>.<type>.json`, then `tools/render-diagrams.sh`
+- New harness/loop diagram → `docs/diagrams/<name>.<type>.json`, then `tools/render-diagrams.sh`
 - New registry → `_data/`, registered in `_data/SCHEMA.md`
 - New versioned event or contract schema → `schemas/<name>-<major>.json` with its fixtures (schemas/SCHEMA.md)
 - New fleet dev-stack service or project → `_data/ports.yml`, then `tools/fleet-compose.py sync`

@@ -306,7 +306,7 @@ class Gate(unittest.TestCase):
                      "tools/console/core.py", "tools/console/subscription.py", "tools/console/gh_projects.py", "tools/fleetcore/graph.py",
                      "compose.yml", "compose.yaml", "projects/fleet-observe/compose.yml", "yaml.py", "setup.py", ".vscode/launch.json",
                      ".devcontainer/devcontainer.json", ".pre-commit-config.yaml",
-                     "templates/ci/x.yml", "specs/DOCS.md", "projects/x/.github/workflows/y.yml"):
+                     "templates/ci/x.yml", "docs/specs/DOCS.md", "projects/x/.github/workflows/y.yml"):
             got = self.verdict(files=changed("README.md", path))
             self.assertEqual((got[0], path in got[1]), ("amr", True), path)
 

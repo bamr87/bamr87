@@ -2,7 +2,8 @@
 // that rate, and how the next run's slots are shared between repos — the
 // numbers to read before dragging work around, and the levers (caps in
 // _data/fleet.yml, pins on the board) that change them.
-import { Anchor, Badge, Group, Paper, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core';
+import { Anchor, Badge, Group, Paper, Stack, Table, Text, Tooltip } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { Link } from 'react-router';
 import type { WorkBoard, WorkLaneId, WorkLoop } from '../api/types';
 import { Banner, Meter, Section } from '../components/ui';
@@ -65,14 +66,14 @@ function LoopCard({ l, onRepo }: { l: WorkLoop; onRepo: (r: string) => void }) {
           </Group>
         ) : null}
         {top.length ? (
-          <Table className="dt" verticalSpacing={2} mt={4}>
-            <Table.Thead><Table.Tr><Table.Th>repo</Table.Th><Table.Th className="num">waiting</Table.Th>{l.cap ? <Table.Th className="num">next run</Table.Th> : null}</Table.Tr></Table.Thead>
+          <Table verticalSpacing={2} mt={4}>
+            <Table.Thead><Table.Tr><Table.Th>repo</Table.Th><Table.Th data-num>waiting</Table.Th>{l.cap ? <Table.Th data-num>next run</Table.Th> : null}</Table.Tr></Table.Thead>
             <Table.Tbody>
               {top.map((r) => (
                 <Table.Tr key={r.repo}>
                   <Table.Td><button type="button" className={s.repoBtn} onClick={() => onRepo(r.repo)}>{r.repo}</button></Table.Td>
-                  <Table.Td className="num">{r.eligible}</Table.Td>
-                  {l.cap ? <Table.Td className="num">{r.picked || <Text span c="dimmed" fz={12}>0</Text>}</Table.Td> : null}
+                  <Table.Td data-num>{r.eligible}</Table.Td>
+                  {l.cap ? <Table.Td data-num>{r.picked || <Text span c="dimmed" fz={12}>0</Text>}</Table.Td> : null}
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -117,13 +118,13 @@ export function WorkFlow({ doc, onRepo, onLane }: { doc: WorkBoard; onRepo: (r: 
       </Section>
       <Section title="By repository" description="Every open item per repository and lane. The next-run column counts the issue pipeline's slots (T1–T3) this repository gets. Pick a repository to filter the board to it.">
         <Table.ScrollContainer minWidth={720}>
-          <Table className="dt" verticalSpacing={3}>
+          <Table verticalSpacing={3}>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>repo</Table.Th>
-                {LANES.map((l) => <Table.Th key={l} className="num">{LANE_LABEL[l]}</Table.Th>)}
-                <Table.Th className="num"><Tooltip label="slots in the issue pipeline's next run (T1–T3)"><span>next run</span></Tooltip></Table.Th>
-                <Table.Th className="num">total</Table.Th>
+                {LANES.map((l) => <Table.Th key={l} data-num>{LANE_LABEL[l]}</Table.Th>)}
+                <Table.Th data-num><Tooltip label="slots in the issue pipeline's next run (T1–T3)"><span>next run</span></Tooltip></Table.Th>
+                <Table.Th data-num>total</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>

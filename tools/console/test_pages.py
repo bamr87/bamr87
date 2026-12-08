@@ -566,7 +566,7 @@ def test_every_embedded_diagram_exists_and_is_served_sandboxed():
     names = re.findall(r"\['([a-z0-9-]+\.[a-z]+)', '", page)
     assert names, "HealthPage.tsx lists no diagrams"
     for n in names:
-        assert (snapshot.core.REPO_ROOT / "diagrams" / f"{n}.html").is_file(), f"diagrams/{n}.html is missing"
+        assert (snapshot.core.REPO_ROOT / "docs" / "diagrams" / f"{n}.html").is_file(), f"docs/diagrams/{n}.html is missing"
     sandbox = re.findall(r'sandbox="([^"]*)"', page)
     assert sandbox == ["allow-scripts allow-popups allow-downloads"], f"the diagram frame must stay sandboxed without same-origin: {sandbox}"
     try:

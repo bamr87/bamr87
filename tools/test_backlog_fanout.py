@@ -86,9 +86,9 @@ ISSUES = [
 def make_hub(cadence="daily") -> Path:
     d = Path(tempfile.mkdtemp())
     (d / "_data").mkdir()
-    (d / "features").mkdir()
+    (d / "docs" / "features").mkdir(parents=True)
     (d / "PRD.md").write_text(PRD)
-    (d / "features" / "features.yml").write_text(FEATURES)
+    (d / "docs" / "features" / "features.yml").write_text(FEATURES)
     (d / "_data" / "projects.yml").write_text(PROJECTS)
     (d / "_data" / "fleet.yml").write_text("hub: {owners: [bamr87]}\n")
     (d / "_data" / "backlog_fanout.yml").write_text(CFG.format(cadence=cadence))

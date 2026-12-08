@@ -206,7 +206,7 @@ function Board({ doc, onReread, rereading }: { doc: SwitchesDoc; onReread: () =>
   const [req, setReq] = useState<FlipRequest | null>(null);
   const levels = [['global', doc.global?.state], ...Object.entries(doc.groups).map(([k, g]) => [k, g?.state])] as [string, string | undefined][];
   return (
-    <Stack gap="md">
+    <>
       <PageHeader
         title="Switches"
         badges={<>
@@ -218,37 +218,39 @@ function Board({ doc, onReread, rereading }: { doc: SwitchesDoc; onReread: () =>
         description={<>Every loop's kill switch. <External href={gh.hubFile('_data/fleet.yml')} size="sm">_data/fleet.yml</External> <Mono>switches:</Mono> is the one source of truth and each repository variable is its projection (constitution § 17): the live value is read from GitHub (an unreadable one is never shown as off), the effective state is the most restrictive of the global, group, repo and loop levels and then the variable and any hold, and drift is where the map and the variable disagree. A flip is previewed with a reason, then applied behind a confirm. Read as <Mono>{doc.login ?? 'nobody'}</Mono>; no secret is read.</>}
         actions={<Button size="xs" variant="default" leftSection={<IconRefresh size={14} />} loading={rereading} onClick={onReread}>Read GitHub again</Button>}
       />
-      {!doc.writes.enabled ? (
-        <Banner tone="warn" title="GitHub writes are off in this console">{doc.writes.why}. The page reads and previews; every Apply that sets a variable is refused.</Banner>
-      ) : null}
-      <Uncommitted doc={doc} />
-      <Group gap={4} wrap="wrap">
-        <Text size="xs" c="dimmed">Levels:</Text>
-        {levels.map(([k, s]) => <Badge key={k} size="xs" variant="light" color={s === 'off' ? 'red' : 'teal'} tt="none">{k} {s ?? 'on'}</Badge>)}
-      </Group>
-      <Text size="xs" c="dimmed">An apply edits <Mono>_data/fleet.yml</Mono> in this working tree and never commits: commit it in a pull request the same day.</Text>
-      {doc.repos.map((repo) => {
-        const blocked = repoBlocked(doc, repo);
-        return (
-          <Section key={repo.repo} mt="md" title={repo.repo}
-            description={`${repo.counts.loops} loops · ${repo.counts.on} on · ${repo.counts.off} off${repo.counts.unknown ? ` · ${repo.counts.unknown} unknown` : ''}${blocked ? ` · ${blocked}` : ''}`}
-            actions={<>
-              {repo.writable ? <Status tone="good">writable</Status> : <Status tone="info" title="the console writes only to repositories the hub owns">read-only</Status>}
-              {repo.readable ? null : <Status tone="crit" title={repo.error ?? ''}>variables unreadable</Status>}
-              {repo.counts.drift ? <Status tone="warn">{`${repo.counts.drift} drift`}</Status> : null}
-              <Tooltip label={blocked ?? 'preview turning every loop of this repository on'} multiline maw={360}>
-                <span><Button size="xs" variant="default" disabled={Boolean(blocked)} onClick={() => setReq(repoFlip(repo.repo, 'on'))}>All on</Button></span>
-              </Tooltip>
-              <Tooltip label={blocked ?? 'preview turning every loop of this repository off'} multiline maw={360}>
-                <span><Button size="xs" variant="default" color="red" disabled={Boolean(blocked)} onClick={() => setReq(repoFlip(repo.repo, 'off'))}>All off</Button></span>
-              </Tooltip>
-            </>}>
-            {repo.loops.length ? <LoopTable doc={doc} repo={repo} onFlip={setReq} /> : <Empty>No loop records for this repository.</Empty>}
-          </Section>
-        );
-      })}
-      {req ? <FlipModal key={`${req.scope}:${req.key}:${req.target}`} req={req} onClose={() => setReq(null)} /> : null}
-    </Stack>
+      <Stack gap="md">
+        {!doc.writes.enabled ? (
+          <Banner tone="warn" title="GitHub writes are off in this console">{doc.writes.why}. The page reads and previews; every Apply that sets a variable is refused.</Banner>
+        ) : null}
+        <Uncommitted doc={doc} />
+        <Group gap={4} wrap="wrap">
+          <Text size="xs" c="dimmed">Levels:</Text>
+          {levels.map(([k, s]) => <Badge key={k} size="xs" variant="light" color={s === 'off' ? 'red' : 'teal'} tt="none">{k} {s ?? 'on'}</Badge>)}
+        </Group>
+        <Text size="xs" c="dimmed">An apply edits <Mono>_data/fleet.yml</Mono> in this working tree and never commits: commit it in a pull request the same day.</Text>
+        {doc.repos.map((repo) => {
+          const blocked = repoBlocked(doc, repo);
+          return (
+            <Section key={repo.repo} mt="md" title={repo.repo}
+              description={`${repo.counts.loops} loops · ${repo.counts.on} on · ${repo.counts.off} off${repo.counts.unknown ? ` · ${repo.counts.unknown} unknown` : ''}${blocked ? ` · ${blocked}` : ''}`}
+              actions={<>
+                {repo.writable ? <Status tone="good">writable</Status> : <Status tone="info" title="the console writes only to repositories the hub owns">read-only</Status>}
+                {repo.readable ? null : <Status tone="crit" title={repo.error ?? ''}>variables unreadable</Status>}
+                {repo.counts.drift ? <Status tone="warn">{`${repo.counts.drift} drift`}</Status> : null}
+                <Tooltip label={blocked ?? 'preview turning every loop of this repository on'} multiline maw={360}>
+                  <span><Button size="xs" variant="default" disabled={Boolean(blocked)} onClick={() => setReq(repoFlip(repo.repo, 'on'))}>All on</Button></span>
+                </Tooltip>
+                <Tooltip label={blocked ?? 'preview turning every loop of this repository off'} multiline maw={360}>
+                  <span><Button size="xs" variant="default" color="red" disabled={Boolean(blocked)} onClick={() => setReq(repoFlip(repo.repo, 'off'))}>All off</Button></span>
+                </Tooltip>
+              </>}>
+              {repo.loops.length ? <LoopTable doc={doc} repo={repo} onFlip={setReq} /> : <Empty>No loop records for this repository.</Empty>}
+            </Section>
+          );
+        })}
+        {req ? <FlipModal key={`${req.scope}:${req.key}:${req.target}`} req={req} onClose={() => setReq(null)} /> : null}
+      </Stack>
+    </>
   );
 }
 

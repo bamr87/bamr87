@@ -768,7 +768,7 @@ uplift:
     - '\badopt standardization baseline\b'
     - '\badopt Pyramid Schema\b'
   features:
-    files: [features/features.yml]   # the feature index read at the window's start and now
+    files: [features/features.yml, docs/features/features.yml]   # the feature index (the hub's is under docs/) read at the window's start and now
     max_rows: 40
   file:                     # `uplift file`: one hub issue per candidate, previewed first
     label: uplift
@@ -842,8 +842,8 @@ qa_lead:
                    '**/*.html', '**/*.css', '**/*.scss', '**/*.sass', '**/*.jsx', '**/*.tsx', '**/*.vue',
                    '**/*.svelte', 'tools/console/web/**', '_config.yml']
   # § 15.1 interim heuristics: any one flags a pull request as major ("when in doubt, major")
-  major_paths: ['docs/constitution.md', 'docs/amendments/**', 'docs/adr/**', 'specs/**',
-                'features/features.yml', 'features/features.d/**', '.github/actions/**', '_data/fleet.yml', 'tools/dash']
+  major_paths: ['docs/constitution.md', 'docs/amendments/**', 'docs/adr/**', 'specs/**', 'docs/specs/**',
+                'features/features.yml', 'features/features.d/**', 'docs/features/features.yml', 'docs/features/features.d/**', '.github/actions/**', '_data/fleet.yml', 'tools/dash']
   dependency_files: ['requirements*.txt', 'pyproject.toml', 'package.json', 'Gemfile', '*.gemspec', 'go.mod',
                      'Cargo.toml', '.tool-versions', '.nvmrc', '.python-version']
   max_lines: 400                  # additions + deletions
@@ -988,7 +988,7 @@ pr_review:
 # --------------------------------------------------------------------------- #
 verification:
   kit: verify                       # templates/<kit>/ — version read from its VERSION at scan time
-  index: features/features.yml      # canonical index path (legacy _data/features.yml is read too)
+  index: features/features.yml      # canonical index path (the hub's own docs/features/ and a legacy _data/features.yml are read too)
   evidence_dir: test/evidence       # where runner + agent write bundles
   labels:
     request_agent: verify           # PR label that triggers the Claude Code pass in fleet-verify.yml
@@ -1372,7 +1372,9 @@ jev:
     - "projects/SCHEMA.md"
     - "docs/README.md"
   fragment_paths:
-    - "features/features.d/*"
+    - "docs/features/features.d/*"
+    - "docs/changelog.d/*"
+    - "features/features.d/*"   # the root layout member repos keep
     - "changelog.d/*"
     - "docs/amendments/proposed/*"
     - "_data/roadmap.d/*"
@@ -2258,7 +2260,7 @@ harnesses:
 # aggregates (the committed _data/*.yml the Pages dash renders). It had no LOG
 # plane: Actions logs were downloaded by `dash lake sync` and then TRUNCATED at
 # 2 MB/run for offline review, container logs were read one `docker logs` at a
-# time, and specs/OPERATIONS.md UPS-OPS-10 had been mandating a structured JSON
+# time, and docs/specs/OPERATIONS.md UPS-OPS-10 had been mandating a structured JSON
 # log line fleet-wide with nothing anywhere that read one. This block is the
 # contract for closing that: Elastic owns logs, Grafana draws trends over them,
 # Phoenix keeps traces, and the Harness Console's Observe tab embeds all three.

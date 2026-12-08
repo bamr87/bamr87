@@ -2,7 +2,8 @@
 // category or text, each a link to its project page. Health is the same Apps
 // row the Projects table and the terminal dash show (fleetcore).
 import { useSearchParams } from 'react-router';
-import { Group, SegmentedControl, SimpleGrid, Text, TextInput } from '@mantine/core';
+import { Group, SegmentedControl, Text, TextInput } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconSearch } from '@tabler/icons-react';
 import { useFleet } from '../api/hooks';
 import { Load, PageHeader } from '../components/ui';

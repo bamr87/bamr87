@@ -40,7 +40,7 @@ The Pyramid Schema seed kit, stamped into a repo by [`tools/seed-schema.sh`](../
 
 ## `sdlc/`
 
-The core per-repo SDLC files (spec: [`specs/WORK.md`](../specs/WORK.md), contract: [`specs/WORK.contract.yml`](../specs/WORK.contract.yml)). Copied per repo; `fanout.sh --kit sdlc` is not wired yet. See [`sdlc/README.md`](sdlc/README.md).
+The core per-repo SDLC files (spec: [`docs/specs/WORK.md`](../docs/specs/WORK.md), contract: [`docs/specs/WORK.contract.yml`](../docs/specs/WORK.contract.yml)). Copied per repo; `fanout.sh --kit sdlc` is not wired yet. See [`sdlc/README.md`](sdlc/README.md).
 
 | File | Purpose |
 | --- | --- |
@@ -84,7 +84,7 @@ The fleet's community-health files (spec: UPS-REPO-14/15/16/18/19, UPS-QA-41, UP
 
 ## `conformance/`
 
-The in-repo Universal Project Standard gate (spec: [`specs/CONFORMANCE.md`](../specs/CONFORMANCE.md)) — a thin caller of the hub's reusable [`fleet-conformance.yml`](../.github/workflows/fleet-conformance.yml), seeded by `tools/fanout.sh --kit standardize --artifacts conformance`. Advisory (`gate: false`) until the repo's MUST rows pass. See [`conformance/README.md`](conformance/README.md).
+The in-repo Universal Project Standard gate (spec: [`docs/specs/CONFORMANCE.md`](../docs/specs/CONFORMANCE.md)) — a thin caller of the hub's reusable [`fleet-conformance.yml`](../.github/workflows/fleet-conformance.yml), seeded by `tools/fanout.sh --kit standardize --artifacts conformance`. Advisory (`gate: false`) until the repo's MUST rows pass. See [`conformance/README.md`](conformance/README.md).
 
 | File | Purpose |
 | --- | --- |
@@ -93,7 +93,7 @@ The in-repo Universal Project Standard gate (spec: [`specs/CONFORMANCE.md`](../s
 
 ## `assistant/`
 
-The fleet assistant kit (spec: [`specs/ASSIST.md`](../specs/ASSIST.md), UPS-AST; decision: [ADR 0014](../docs/adr/0014-fleet-assistant-baseline.md)) — the Harness Console's page bridge as a framework-agnostic web component, so a Claude Code session paired with a page of any fleet site or app can see it and, as far as the person on it allows, use it. See [`assistant/README.md`](assistant/README.md) for how it works, the rules no session can lift and the install. Fanned out with `tools/fanout.sh --kit assist` (CLI only until the standard is ratified); `tools/dash apps assist` lists which adapter each repo gets.
+The fleet assistant kit (spec: [`docs/specs/ASSIST.md`](../docs/specs/ASSIST.md), UPS-AST; decision: [ADR 0014](../docs/adr/0014-fleet-assistant-baseline.md)) — the Harness Console's page bridge as a framework-agnostic web component, so a Claude Code session paired with a page of any fleet site or app can see it and, as far as the person on it allows, use it. See [`assistant/README.md`](assistant/README.md) for how it works, the rules no session can lift and the install. Fanned out with `tools/fanout.sh --kit assist` (CLI only until the standard is ratified); `tools/dash apps assist` lists which adapter each repo gets.
 
 | File | Purpose |
 | --- | --- |
@@ -105,7 +105,7 @@ The fleet assistant kit (spec: [`specs/ASSIST.md`](../specs/ASSIST.md), UPS-AST;
 
 ## `feedback/`
 
-The universal feedback widget kit (spec: [`specs/FEEDBACK.md`](../specs/FEEDBACK.md), UPS-FB) — the fleet-wide "Improve this page → GitHub issue" component extracted from the zer0-mistakes theme as a framework-agnostic web component. See [`feedback/README.md`](feedback/README.md) for install and the issue contract. Fanned out with `tools/fanout.sh --kit feedback` (dispatch: [`fanout.yml`](../.github/workflows/fanout.yml) (kit `feedback`)); vendored copies are held to the hub's by drift check (i).
+The universal feedback widget kit (spec: [`docs/specs/FEEDBACK.md`](../docs/specs/FEEDBACK.md), UPS-FB) — the fleet-wide "Improve this page → GitHub issue" component extracted from the zer0-mistakes theme as a framework-agnostic web component. See [`feedback/README.md`](feedback/README.md) for install and the issue contract. Fanned out with `tools/fanout.sh --kit feedback` (dispatch: [`fanout.yml`](../.github/workflows/fanout.yml) (kit `feedback`)); vendored copies are held to the hub's by drift check (i).
 
 | File | Purpose |
 | --- | --- |
@@ -120,7 +120,7 @@ The universal feedback widget kit (spec: [`specs/FEEDBACK.md`](../specs/FEEDBACK
 
 ## `elk/`
 
-The ELK logging kit (spec: [`specs/OPERATIONS.md`](../specs/OPERATIONS.md), UPS-OPS-10/12/17/18) — the **producer** half of the hub's log plane. The hub runs one Elasticsearch/Logstash/Kibana + Grafana stack for the whole fleet ([`docs/OBSERVABILITY.md`](../docs/OBSERVABILITY.md)); this is what a repo needs in order to emit logs that stack can read, and to stand up its own single-node copy when cloned outside the hub. See [`elk/README.md`](elk/README.md) for the emission contract. Fanned out with `tools/fanout.sh --kit elk`; the vendored shipper config is held to the hub's by drift check (i).
+The ELK logging kit (spec: [`docs/specs/OPERATIONS.md`](../docs/specs/OPERATIONS.md), UPS-OPS-10/12/17/18) — the **producer** half of the hub's log plane. The hub runs one Elasticsearch/Logstash/Kibana + Grafana stack for the whole fleet ([`docs/OBSERVABILITY.md`](../docs/OBSERVABILITY.md)); this is what a repo needs in order to emit logs that stack can read, and to stand up its own single-node copy when cloned outside the hub. See [`elk/README.md`](elk/README.md) for the emission contract. Fanned out with `tools/fanout.sh --kit elk`; the vendored shipper config is held to the hub's by drift check (i).
 
 | File | Purpose |
 | --- | --- |
@@ -201,7 +201,7 @@ Placeholders use the `__NAME__` convention and are replaced by the tools via `se
 
 ## `site-quality/`
 
-The site quality kit (spec: [`specs/QUALITY.md`](../specs/QUALITY.md) "Site quality", UPS-QA-60..63, draft with `rollout: warn`; contract [`specs/QUALITY.contract.yml`](../specs/QUALITY.contract.yml)). One reusable workflow, [`.github/workflows/site-quality.yml`](../.github/workflows/site-quality.yml), runs Lighthouse CI, axe-core at 390 px and 1366 px, and pa11y contrast against a Jekyll site built with a fresh theme (`mode: build`) or against live URLs (`mode: url`), and grades the results with the caller's own config. Lifted from bamr87/lifehacker.dev#683 and bamr87/it-journey#790. Fanned out with `tools/fanout.sh --kit site-quality` (Jekyll repos only). See [`site-quality/README.md`](site-quality/README.md). Complements `ux-audit/` (opt-in R1–R13 critique): this kit is the measured, CI-gated half.
+The site quality kit (spec: [`docs/specs/QUALITY.md`](../docs/specs/QUALITY.md) "Site quality", UPS-QA-60..63, draft with `rollout: warn`; contract [`docs/specs/QUALITY.contract.yml`](../docs/specs/QUALITY.contract.yml)). One reusable workflow, [`.github/workflows/site-quality.yml`](../.github/workflows/site-quality.yml), runs Lighthouse CI, axe-core at 390 px and 1366 px, and pa11y contrast against a Jekyll site built with a fresh theme (`mode: build`) or against live URLs (`mode: url`), and grades the results with the caller's own config. Lifted from bamr87/lifehacker.dev#683 and bamr87/it-journey#790. Fanned out with `tools/fanout.sh --kit site-quality` (Jekyll repos only). See [`site-quality/README.md`](site-quality/README.md). Complements `ux-audit/` (opt-in R1–R13 critique): this kit is the measured, CI-gated half.
 
 | File | Purpose |
 | --- | --- |
@@ -216,7 +216,7 @@ The runtime lives beside the workflow in `.github/site-quality/` (Node, exact pi
 
 ## `ux-audit/`
 
-OPT-IN continuous UX audit kit (spec: [`specs/FRONTEND.md`](../specs/FRONTEND.md) UPS-FE-53/60, docs: [`docs/UX-HARNESS.md`](../docs/UX-HARNESS.md)). Seeded only when requested via `tools/fanout.sh --kit ux-audit` — never in the default standardize set.
+OPT-IN continuous UX audit kit (spec: [`docs/specs/FRONTEND.md`](../docs/specs/FRONTEND.md) UPS-FE-53/60, docs: [`docs/UX-HARNESS.md`](../docs/UX-HARNESS.md)). Seeded only when requested via `tools/fanout.sh --kit ux-audit` — never in the default standardize set.
 
 | File | Purpose |
 | --- | --- |
@@ -230,7 +230,7 @@ OPT-IN continuous UX audit kit (spec: [`specs/FRONTEND.md`](../specs/FRONTEND.md
 
 ## `spec-driven/`
 
-The spec-driven (AO-SDLC) kit that bamr87/law-ai and bamr87/gitorio run (spec: [`specs/WORK.md`](../specs/WORK.md) UPS-WORK-07, contract: [`specs/WORK.contract.yml`](../specs/WORK.contract.yml), doc: [`docs/SPEC-DRIVEN.md`](../docs/SPEC-DRIVEN.md)). A repo opts in with `modules: { spec_driven: true }` in `.github/sdlc.yml` and consumes the kit **by reference**: the `spec-driven` Claude Code plugin (this directory, published by the root `.claude-plugin/marketplace.json`), the reusable `.github/workflows/spec-gate.yml`, and `fleet-kit.sh` for `make lint-specs`. `tools/fanout.sh --kit spec-driven` opens the adoption PR.
+The spec-driven (AO-SDLC) kit that bamr87/law-ai and bamr87/gitorio run (spec: [`docs/specs/WORK.md`](../docs/specs/WORK.md) UPS-WORK-07, contract: [`docs/specs/WORK.contract.yml`](../docs/specs/WORK.contract.yml), doc: [`docs/SPEC-DRIVEN.md`](../docs/SPEC-DRIVEN.md)). A repo opts in with `modules: { spec_driven: true }` in `.github/sdlc.yml` and consumes the kit **by reference**: the `spec-driven` Claude Code plugin (this directory, published by the root `.claude-plugin/marketplace.json`), the reusable `.github/workflows/spec-gate.yml`, and `fleet-kit.sh` for `make lint-specs`. `tools/fanout.sh --kit spec-driven` opens the adoption PR.
 
 | File | Purpose |
 | --- | --- |

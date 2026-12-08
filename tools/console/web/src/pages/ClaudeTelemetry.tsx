@@ -2,7 +2,8 @@
 // Prometheus claude_code_* counters + Elasticsearch api_request/tool_result events.
 // Read-only. Cost is Claude Code's API-equivalent (estimate) — the subscription
 // budget model lives in the Spend vs budget section, not here.
-import { Badge, Group, Paper, SegmentedControl, SimpleGrid, Table, Text } from '@mantine/core';
+import { Badge, Group, Paper, SegmentedControl, Table, Text } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../api/client';
@@ -41,7 +42,7 @@ export function ClaudeTelemetry() {
       ) : null}
       <Text size="sm" fw={600} mt="md">Sessions (api_request events)</Text>
       {rows(ev.sessions).length === 0 ? <Empty>No api_request events in this window.</Empty> : (
-        <Paper p="xs"><Table verticalSpacing={4} striped>
+        <Paper p="md"><Table.ScrollContainer minWidth={860}><Table verticalSpacing={4} striped>
           <Table.Thead><Table.Tr><Table.Th>Session</Table.Th><Table.Th>Last</Table.Th><Table.Th>Requests</Table.Th><Table.Th>Models</Table.Th><Table.Th>In / Out</Table.Th><Table.Th>Cache read / write</Table.Th><Table.Th>{label}</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>{rows(ev.sessions).map((s) => (
             <Table.Tr key={s.session}>
@@ -51,7 +52,7 @@ export function ClaudeTelemetry() {
               <Table.Td data-num>{n(s.tokens?.cache_read)} / {n(s.tokens?.cache_creation)}</Table.Td>
               <Table.Td data-num>{usd(s.cost_usd_api_equivalent)}</Table.Td>
             </Table.Tr>))}</Table.Tbody>
-        </Table></Paper>
+        </Table></Table.ScrollContainer></Paper>
       )}
       {ev.counts ? <Text size="xs" c="dimmed" mt="xs">events: {Object.entries(ev.counts as Row).map(([k, v]) => `${k} ${v}`).join(' · ')}</Text> : null}
     </Section>
