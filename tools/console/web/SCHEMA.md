@@ -30,7 +30,7 @@ coverage: listed
 ## Placement
 
 - A new page → `src/pages/<Name>.tsx`, its route in `src/main.tsx`, its nav entry in `src/nav.ts`, and its URL builder in `src/lib/links.ts`.
-- A new API document → its type in `src/api/types.ts` and a Query hook in `src/api/hooks.ts`.
+- A new API document → its type in `src/api/types.ts` (or, while `types.ts` is held at its size ledger in `_data/architecture.yml`, an area's own `src/api/<area>Types.ts` such as `orchestrationTypes.ts`) and a Query hook in `src/api/hooks.ts`.
 - A list → `components/DataTable.tsx`, with `href` (or `onActivate`) so every row drills down, and `keys` so keys v1 navigates it.
 - Something that runs an operation → `jobs/RunButton.tsx` or `useRunner().runOp()`; never `POST /api/jobs` directly, which would skip the confirm gate. The docked assistant's messages go through `runOp` too.
 - Something an assistant session may do to the page → an action in `src/assist/pageBridge.ts` and its twin in `../page_bridge.py` (the allowlist and the argument check), never a selector or a script from the session.

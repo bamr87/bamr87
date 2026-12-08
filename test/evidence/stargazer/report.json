@@ -67,7 +67,7 @@
           "step": "screenshot",
           "arg": "stars-radar",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-radar.png",
+          "file": "test/evidence/stargazer/desktop-stars-radar.png",
           "ms": 41
         },
         {
@@ -108,7 +108,7 @@
           "step": "screenshot",
           "arg": "stars-starred",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-starred.png",
+          "file_not_kept": "desktop-stars-starred.png",
           "ms": 42
         },
         {
@@ -145,7 +145,7 @@
           "step": "screenshot",
           "arg": "stars-drawer",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-drawer.png",
+          "file": "test/evidence/stargazer/desktop-stars-drawer.png",
           "ms": 35
         },
         {
@@ -186,7 +186,7 @@
           "step": "screenshot",
           "arg": "stars-trending",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-trending.png",
+          "file": "test/evidence/stargazer/desktop-stars-trending.png",
           "ms": 32
         },
         {
@@ -227,7 +227,7 @@
           "step": "screenshot",
           "arg": "stars-fleet",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-fleet.png",
+          "file": "test/evidence/stargazer/desktop-stars-fleet.png",
           "ms": 50
         },
         {
@@ -260,7 +260,7 @@
           "step": "screenshot",
           "arg": "stars-themes",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-themes.png",
+          "file": "test/evidence/stargazer/desktop-stars-themes.png",
           "ms": 32
         },
         {
@@ -301,7 +301,7 @@
           "step": "screenshot",
           "arg": "stars-map",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-map.png",
+          "file": "test/evidence/stargazer/desktop-stars-map.png",
           "ms": 44
         },
         {
@@ -326,20 +326,18 @@
           "step": "screenshot",
           "arg": "stars-feed",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-feed.png",
+          "file_not_kept": "desktop-stars-feed.png",
           "ms": 33
         }
       ],
       "console_errors": [],
       "screenshots": [
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-radar.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-starred.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-drawer.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-trending.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-fleet.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-themes.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-map.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/desktop-stars-feed.png"
+        "test/evidence/stargazer/desktop-stars-radar.png",
+        "test/evidence/stargazer/desktop-stars-drawer.png",
+        "test/evidence/stargazer/desktop-stars-trending.png",
+        "test/evidence/stargazer/desktop-stars-fleet.png",
+        "test/evidence/stargazer/desktop-stars-themes.png",
+        "test/evidence/stargazer/desktop-stars-map.png"
       ],
       "evals": {},
       "final_url": "http://127.0.0.1:4071/stars/?tab=feed"
@@ -404,7 +402,7 @@
           "step": "screenshot",
           "arg": "stars-radar",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-radar.png",
+          "file": "test/evidence/stargazer/mobile-stars-radar.png",
           "ms": 21
         },
         {
@@ -445,7 +443,7 @@
           "step": "screenshot",
           "arg": "stars-starred",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-starred.png",
+          "file_not_kept": "mobile-stars-starred.png",
           "ms": 20
         },
         {
@@ -482,7 +480,7 @@
           "step": "screenshot",
           "arg": "stars-drawer",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-drawer.png",
+          "file": "test/evidence/stargazer/mobile-stars-drawer.png",
           "ms": 27
         },
         {
@@ -523,7 +521,7 @@
           "step": "screenshot",
           "arg": "stars-trending",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-trending.png",
+          "file_not_kept": "mobile-stars-trending.png",
           "ms": 19
         },
         {
@@ -564,7 +562,7 @@
           "step": "screenshot",
           "arg": "stars-fleet",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-fleet.png",
+          "file_not_kept": "mobile-stars-fleet.png",
           "ms": 30
         },
         {
@@ -597,7 +595,7 @@
           "step": "screenshot",
           "arg": "stars-themes",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-themes.png",
+          "file_not_kept": "mobile-stars-themes.png",
           "ms": 40
         },
         {
@@ -638,7 +636,7 @@
           "step": "screenshot",
           "arg": "stars-map",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-map.png",
+          "file_not_kept": "mobile-stars-map.png",
           "ms": 19
         },
         {
@@ -663,20 +661,14 @@
           "step": "screenshot",
           "arg": "stars-feed",
           "ok": true,
-          "file": "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-feed.png",
+          "file_not_kept": "mobile-stars-feed.png",
           "ms": 27
         }
       ],
       "console_errors": [],
       "screenshots": [
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-radar.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-starred.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-drawer.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-trending.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-fleet.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-themes.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-map.png",
-        "../../../private/tmp/claude-501/-Users-bamr87-bamr87/d425a329-5d3a-4596-bf67-1ed018a7c84a/scratchpad/evidence/stars/mobile-stars-feed.png"
+        "test/evidence/stargazer/mobile-stars-radar.png",
+        "test/evidence/stargazer/mobile-stars-drawer.png"
       ],
       "evals": {},
       "final_url": "http://127.0.0.1:4071/stars/?tab=feed"

@@ -67,6 +67,7 @@ import tui_bridge
 import live
 import claude_telemetry
 import telemetry_query
+import orchestration_api  # /api/orchestration: the loop index, one record per loop (docs/ORCHESTRATION.md)
 
 # The core both surfaces share (tools/fleetcore): the fleet views the TUI
 # renders, the keys v1 table, and the bashOS palette.
@@ -1392,6 +1393,9 @@ def apps_view() -> dict:
     from. Addresses only: whether one answers is the browser's to find out,
     because a frame loads from where the reader sits, not from this process."""
     return fapps.apps_view(core.INSTANCE)
+
+
+orchestration_api.add_routes(app, require_token)  # /api/orchestration, /api/orchestration/{loop}
 
 
 @app.get("/api/graph", dependencies=[Depends(require_token)])

@@ -1790,6 +1790,150 @@ assistant:
   fleet_pages: "act"
 
 # --------------------------------------------------------------------------- #
+# Orchestration — the one index of the hub's loops (docs/ORCHESTRATION.md;
+# tools/fleetcore/orchestration.py; the console's Agents page).
+#
+# One id per loop: its workflow's file stem (`repo-scout` runs
+# .github/workflows/repo-scout.yml), or the job's own name when it runs on a
+# machine (`kind: local`). An entry says only what no other file records: the
+# title, the blocks of this file that configure the loop, its `learning.loops`
+# keys, the agents its workflow does not name, its doc, and what the console's
+# Loops page shows (`console`). The rest is derived from the file that owns it:
+# the `schedule:` key (the id with `_`, or `schedule:`), the switches
+# (`switches.loops` records whose `workflow` is the loop's, or `switches:`), the
+# agents (`_data/agents.yml` by workflow and by the `loop:<id>/` prefix) and the
+# dollar caps (`budget.call_sites` keys that start `<id>.yml:`).
+#
+# Complete or it fails: every hub switch, `schedule:` key, hub agent,
+# `learning.loops` key and `budget.call_sites` entry belongs to exactly one loop
+# (tools/test_fleetcore_orchestration.py). Read-only: nothing here changes what
+# a loop does, and no loop reads this block.
+# --------------------------------------------------------------------------- #
+orchestration:
+  schema: orchestration/v1
+  loops:
+    # the loops the console's Loops page shows (`console.id` is its route), in its order
+    fleet-pulse:
+      title: "Fleet pulse — the daily loop"
+      kind: scheduled
+      blocks: [remediation]
+      learning: [fleet-doctor, doctor-fix]
+      doc: docs/DAILY-ANALYSIS.md
+      console: {id: fleet_pulse, outputs: [actions_usage, ai_usage, fleet_triage, harness_registry, harness_health], ops: [triage, actions, ai-usage, harnesses, harness, remediate, refine-plan]}
+    issue-pipeline:
+      title: "Issue pipeline — intake → implement → complete"
+      kind: scheduled
+      blocks: [issue_pipeline]
+      learning: [issue-pipeline]
+      doc: docs/ISSUE-PIPELINE.md
+      console: {id: issue_pipeline, outputs: [issue_pipeline], ops: [issues, evidence]}
+    jev-conflicts:
+      title: "Merge conflicts — JEV's tiers (script, then a capped model, then a human)"
+      kind: scheduled
+      blocks: [jev]
+      agents: ["jev:tier0", "jev:tier1", "jev:tier1_local", "jev:tier2", "local:conflict-sweep"]
+      doc: docs/JEV.md
+      console: {id: jev_conflicts, outputs: [], ops: [conflicts, conflicts-resolve]}
+    fleet-pm:
+      title: "PM review — issues, pull requests, roadmap and releases"
+      kind: scheduled
+      blocks: [pm]
+      doc: docs/PM.md
+      console: {id: fleet_pm, outputs: [], ops: [pm]}
+    token-rotation:
+      title: "Token rotation — credentials"
+      kind: scheduled
+      schedule: rotate_tokens
+      blocks: [rotation]
+      doc: docs/TOKEN-ROTATION.md
+      console: {id: token_rotation, outputs: [token_rotation], ops: [secrets-audit, secrets-plan, ai-auth, keys-status, secrets-push, ai-auth-sync, keys-rotate, secrets-rotate]}
+    repo-evolution:
+      title: "Repo evolution — proactive improvement"
+      kind: scheduled
+      blocks: [evolution]
+      learning: [repo-evolution]
+      doc: docs/EVOLUTION.md
+      console: {id: repo_evolution, outputs: [], ops: [targets, refine-plan]}
+    repo-scout:
+      title: "Repo scout — daily issue proposals"
+      kind: scheduled
+      blocks: [scout]
+      learning: [repo-scout]
+      doc: docs/SCOUT.md
+      console: {id: repo_scout, outputs: [], ops: [scout, refine-plan]}
+    weekly-closeout:
+      title: "Weekly close-out — Friday cleanup of open work"
+      kind: scheduled
+      doc: docs/WEEKLY-CLOSEOUT.md
+      console: {id: weekly_closeout, outputs: [], ops: [triage, decisions-refresh]}
+    weekly-gather:
+      title: "Weekly gather — Saturday draft of next week's plan"
+      kind: scheduled
+      doc: docs/WEEKLY-CLOSEOUT.md
+      console: {id: weekly_gather, outputs: [], ops: [decisions]}
+    weekly-finalize:
+      title: "Weekly finalize — Sunday week-ahead brief"
+      kind: scheduled
+      doc: docs/WEEKLY-CLOSEOUT.md
+      console: {id: weekly_finalize, outputs: [], ops: [decisions]}
+    fanout:
+      title: "Harness fan-out — mass deploy / update"
+      kind: dispatch
+      blocks: [agent_fill]
+      doc: docs/HARNESS-OPS.md
+      console: {id: harness_fanout, outputs: [], ops: [gaps, deploy-gaps]}
+    reconcile-registry:
+      title: "Registry reconciliation"
+      kind: scheduled
+      doc: docs/DASH.md
+      console: {id: reconcile_registry, outputs: [], ops: [reconcile]}
+    update-submodules:
+      title: "Submodule pointer bump"
+      kind: scheduled
+      doc: docs/SUBMODULES.md
+      console: {id: update_submodules, outputs: [], ops: []}
+    build-dash:
+      title: "Build & deploy the dash (Pages)"
+      kind: scheduled
+      doc: docs/DASH.md
+      console: {id: build_dash, outputs: [], ops: []}
+    stargazer:
+      title: "Stargazer — the open-source radar: stars, trending, like the fleet"
+      kind: scheduled
+      blocks: [stars]
+      agents: ["local:stars-review"]
+      doc: docs/STARGAZER.md
+      console: {id: stargazer, outputs: [stars], ops: [stars-refresh, stars-review, stars-metrics]}
+    backlog-fanout:
+      title: "Backlog fan-out — pending items → fleet PRs (dry run by default)"
+      kind: scheduled
+      doc: docs/BACKLOG-FANOUT.md
+      console: {id: backlog_fanout, outputs: [], ops: []}
+    # agent workflows that run on an event, a mention or a call
+    pr-ai-review: {title: "PR AI review — one capped read-only review per ready pull request", kind: event, blocks: [pr_ai_review], doc: templates/pr-review/README.md}
+    pr-review: {title: "PR review — why each check failed, readiness and the AI analysis", kind: event, blocks: [pr_review], doc: templates/pr-review/README.md}
+    claude: {title: "@claude — the mention workflow", kind: mention, doc: docs/AI-INTEGRATION.md}
+    ai-lane: {title: "AI lane — the reusable capped agent step", kind: event, doc: docs/AI-INTEGRATION.md}
+    fleet-verify: {title: "Fleet verify — scenarios driven in a browser", kind: event, blocks: [verification], doc: docs/VERIFICATION.md}
+    jev-number: {title: "JEV numbering and ratification records", kind: event, doc: docs/JEV.md}
+    # scheduled housekeeping that calls no model
+    api-keys: {title: "API keys — Anthropic Console key expiry", kind: scheduled, blocks: [api_keys], doc: docs/TOKEN-ROTATION.md}
+    drift-check: {title: "Drift check — the hub gate, daily", kind: scheduled, doc: docs/DASH.md}
+    python-tests: {title: "Python tests — the hub suites, daily", kind: scheduled}
+    schema-vendor: {title: "Schema vendor — re-vendor the SCHEMA kit", kind: scheduled, doc: docs/SCHEMA-FRAMEWORK.md}
+    deep-dive: {title: "Deep dive — one repo a day", kind: scheduled, doc: docs/DEEP-DIVE.md}
+    scorecard-sweep: {title: "Scorecard sweep — weekly harness scorecard", kind: scheduled}
+    link-check: {title: "Link check — every published link, weekly", kind: scheduled, blocks: [links], doc: docs/LINK-CHECK.md}
+    fleet-snapshots: {title: "Fleet snapshots — weekly committed snapshots", kind: scheduled}
+    # jobs that run on a machine, not in Actions
+    weekly: {title: "Weekly routine — close, prepare, plan (LaunchAgent)", kind: local, entry: tools/weekly/cli.py, blocks: [weekly], agents: ["local:weekly"], switches: [hub/weekly], doc: docs/WEEKLY.md}
+    expedite-sprint: {title: "Expedite sprints — monitored pilots run by agentic loops", kind: local, entry: tools/jev/sprints.py, switches: [hub/expedite-sprint], doc: docs/EXPEDITE-SPRINTS.md}
+    pr-queue-agent: {title: "PR queue agent — the queue's bulk actions, carried out after a confirm", kind: local, entry: tools/console/pr_queue.py, blocks: [pr_queue], agents: ["local:pr-queue-agent"], doc: docs/PR-QUEUE.md}
+    harness-review: {title: "Harness review — the daily import and the weekly reflector", kind: local, entry: tools/install-harness-review.sh, blocks: [harness_refinement], agents: ["local:harness-review"], doc: docs/HARNESS-REFINEMENT.md}
+    console-assist: {title: "Console assistant — questions answered over the fleet MCP server", kind: local, entry: tools/console/core.py, blocks: [assistant], agents: ["local:console-assist"], doc: docs/adr/0013-console-page-assistant.md}
+    workspace-sync: {title: "Workspace sync — keep this machine's checkouts current", kind: local, entry: tools/install-workspace-sync.sh, agents: ["local:workspace-sync"]}
+
+# --------------------------------------------------------------------------- #
 # Learning — what happened to each loop's output, and where its next slots would
 # pay (ADR 0010; docs/LEARNING.md; `tools/dash learn`, tools/fleetcore/learn.py).
 #
@@ -3146,6 +3290,8 @@ rotation:
     enabled: true
     source: hub             # hub's live value wins; `variables:` below is the fallback
     warn_on_fallback: true  # say so when the hub lacks a declared variable
+    # Always reported, not configurable: a hub value that won over a different
+    # declared one (ledger `hub_disagrees_with_declared`, reason `variables-disagree`).
 
   # Values-free record of what happened, published like every other generated
   # signal. Names, ages, and outcomes only — never a credential. Variables are
@@ -3160,8 +3306,20 @@ rotation:
 # (bamr87/bamr87's own repository variables) — the same split the token contract
 # above uses, where the contract is in version control and the values are in the
 # hub. `token-rotation.yml` reads the hub's live values weekly and propagates
-# them; `dash config sync --apply` does the same on demand. A name declared here
-# but absent from the hub falls back to the value below, and the run says so.
+# them. `dash config sync --apply` writes the values declared HERE, on demand. A
+# name declared here but absent from the hub falls back to the value below, and
+# the run says so.
+#
+# CHANGING A VALUE HERE CHANGES NOTHING until the hub's variable holds it. Where
+# the hub already holds the name, its value wins, and the weekly pass carries it
+# to the fleet. PR #971 declared the PR switches below "true" on 2026-11-23, and
+# five days later pr-ai-review.yml was still skipped on the hub's variable. In the
+# PR that changes a value, preview, then after merge set the hub:
+#   tools/dash config sync --repo bamr87/bamr87           # dry run: what the hub holds, what it lacks
+#   tools/dash config sync --repo bamr87/bamr87 --apply   # the maintainer sets the hub
+# Both commands, and the weekly run (its log, its summary, the ledger's
+# `hub_disagrees_with_declared`, the tracking issue), name every variable the hub
+# holds at another value (docs/TOKEN-ROTATION.md#changing-a-declared-variable).
 #
 # This is what makes a per-repo workflow able to say `${{ vars.NODE_VERSION }}`
 # instead of hardcoding a version that then drifts across 40 repos.
