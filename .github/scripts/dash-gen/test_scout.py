@@ -96,10 +96,10 @@ def test_rotation() -> None:
     check("an empty set rotates to nothing", rs.rotation_order([], 2, day) == [])
 
 
-def fake_gh(issues_by_repo: dict, no_issues: set[str] = frozenset()):
+def fake_gh(issues_by_repo: dict, no_issues: set[str] = frozenset(), archived: set[str] = frozenset()):
     def gh(cmd):
         if cmd[:3] == ["gh", "repo", "view"]:
-            return {"hasIssuesEnabled": cmd[3] not in no_issues}
+            return {"hasIssuesEnabled": cmd[3] not in no_issues, "isArchived": cmd[3] in archived}
         nwo = cmd[cmd.index("-R") + 1]
         return issues_by_repo.get(nwo)
     return gh
@@ -132,6 +132,11 @@ def test_plan_backpressure_and_brief() -> None:
         check("a repo with Issues disabled is skipped with a reason",
               "alpha" not in [x["name"] for x in plan_ni["include"]]
               and any("disabled" in x["reason"] for x in plan_ni["skipped"]))
+        gh3 = fake_gh({"bamr87/alpha": [], "bamr87/beta": [], "bamr87/gamma": []}, archived={"bamr87/beta"})
+        plan_ar, _ = rs.build_plan(reg, c, None, None, day=day, prompt_dir=pdir, category_dir=cdir, gh=gh3, now="now")
+        check("a repo archived on GitHub (registry not yet updated) is skipped with a reason",
+              "beta" not in [x["name"] for x in plan_ar["include"]]
+              and any("archived" in x["reason"] for x in plan_ar["skipped"]))
         check("plan.json carries the caps the workflow reads",
               plan["max_turns"] == c["max_turns"] and plan["model"] == c["model"]
               and plan["max_issues_per_repo"] == c["max_issues_per_repo"] and plan["label"] == c["label"])

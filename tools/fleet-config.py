@@ -12,7 +12,9 @@ makes the declaration real.
           exist on GitHub. Secret VALUES are never read — `gh secret list`
           returns names only, which is all an audit needs and all it should see.
   sync    Project the canonical `variables:` block onto the fleet. Dry-run by
-          default; `--apply` writes.
+          default; `--apply` writes. It first reads the hub alone and names
+          each declared variable the hub lacks or holds at another value:
+          the weekly `rotate` carries the hub's value, not the declared one.
   auth    The per-repo AI auth order (`ai_auth:`): which Claude credential each
           repo tries first. `auth` shows the resolution, where each order came
           from, and what each repo holds; `auth sync --apply` projects it as the
@@ -52,7 +54,9 @@ makes the declaration real.
                       returns a secret's value to anyone.
             variables the API DOES return these, so the hub's live settings are
                       the source of truth and repos are compared by VALUE, not
-                      by age. `--no-variables` skips this half.
+                      by age. A hub value that won over a different declared
+                      one is reported (`hub_disagrees_with_declared`), never
+                      silently kept. `--no-variables` skips this half.
           Dry-run by default; `--apply` writes. See `rotation:` in
           _data/fleet.yml.
   rotation-plan
@@ -98,6 +102,13 @@ FLEET = REPO_ROOT / "_data" / "fleet.yml"
 REGISTRY = REPO_ROOT / "_data" / "projects.yml"
 
 OK, MISSING, UNKNOWN, EXTRA = "✅", "❌", "❔", "➕"
+
+# The canonical variables' pure half (overrides, hub-vs-declared comparison, the text
+# about it) lives in the sibling fleet_variables.py and is re-exported here, so
+# `fleet_config.<name>` keeps working for callers and tests (docs/ARCHITECTURE.md).
+from fleet_variables import (  # noqa: E402,F401
+    attention_lines as variables_attention_lines, disagreement_lines, hub_disagreements,
+    sync_hub_lines, variable_overrides)
 
 
 # --------------------------------------------------------------------------- #
@@ -315,40 +326,6 @@ def auth_variables(cfg: dict, registry: list) -> dict[str, dict[str, str]]:
     if errors:
         return {}
     return {nwo: {ac["variable"]: ",".join(r["order"])} for nwo, r in resolved.items()}
-
-
-def variable_overrides(cfg: dict, repos: list[dict]) -> tuple[dict[str, dict[str, str]], list[str]]:
-    """({nwo: {VAR: value}}, errors) from `variable_overrides:` in _data/fleet.yml.
-
-    A per-repo exception to the canonical `variables:` block: the repo that keeps a fleet-wide
-    switch off. Keys are a registry name or owner/name. An override may name only a canonical
-    variable and a fleet repo, so a typo is an error the sync stops on, never a silent no-op, and
-    a sync never writes a variable the contract does not declare. Both writers apply it: `sync`
-    and the weekly rotation, which would otherwise put the canonical value back."""
-    raw = cfg.get("variable_overrides") or {}
-    canonical = cfg.get("variables") or {}
-    if not isinstance(raw, dict):
-        return {}, ["variable_overrides: must be a mapping of repo -> {VARIABLE: value}"]
-    by_key = {}
-    for r in repos:
-        by_key[r["name"]] = r["nwo"]
-        by_key[r["nwo"]] = r["nwo"]
-    out: dict[str, dict[str, str]] = {}
-    errors: list[str] = []
-    for key, values in raw.items():
-        nwo = by_key.get(str(key))
-        if nwo is None:
-            errors.append(f"variable_overrides: {key!r} is not a fleet repo")
-            continue
-        if not isinstance(values, dict) or not values:
-            errors.append(f"variable_overrides.{key}: must map at least one VARIABLE to a value")
-            continue
-        unknown = sorted(str(k) for k in values if k not in canonical)
-        if unknown:
-            errors.append(f"variable_overrides.{key}: {', '.join(unknown)} not declared in variables:")
-            continue
-        out.setdefault(nwo, {}).update({str(k): str(v) for k, v in values.items()})
-    return out, errors
 
 
 def cmd_auth(args: argparse.Namespace) -> int:
@@ -606,8 +583,23 @@ def cmd_sync(args: argparse.Namespace) -> int:
     changed = skipped = failed = 0
     per_repo = auth_variables(cfg, registry)
 
+    # This command writes the DECLARED values; the weekly rotation writes the HUB's.
+    # Where the two differ, say so before anything else: a change to `variables:`
+    # reaches nobody until the hub holds it, and a repo synced here is set back to
+    # the hub's value by the next weekly pass. One read of the hub, whatever
+    # `--repo` names, reused for the hub's own row below.
+    hub_nwo = cfg.get("hub", {}).get("repo") or "bamr87/bamr87"
+    hub_live = repo_variables(hub_nwo)
+    notes = sync_hub_lines(canonical, hub_live, overrides.get(hub_nwo), hub_nwo,
+                           hub_in_run=any(r["nwo"] == hub_nwo for r in repos),
+                           apply=args.apply)
+    for line in notes:
+        print(f"  \033[33m{line}\033[0m")
+    if notes:
+        print()
+
     for r in repos:
-        current = repo_variables(r["nwo"])
+        current = hub_live if r["nwo"] == hub_nwo else repo_variables(r["nwo"])
         if current is None:
             print(f"  {UNKNOWN} {r['nwo']:30} unreachable (needs admin) — skipped")
             skipped += 1
@@ -1866,26 +1858,30 @@ def ledger_entry(token: dict, rows: list[dict], source: str, minted: bool,
 # compared against them exactly rather than by age. That is why this half writes
 # on VALUE DIFFERENCE and the secrets half writes on AGE.
 # --------------------------------------------------------------------------- #
-def resolve_hub_variables(cfg: dict, hub_nwo: str) -> tuple[dict, dict, list]:
-    """(values, origin, unreachable) for the canonical variable names.
+def resolve_hub_variables(cfg: dict, hub_nwo: str,
+                          hub_overrides: dict | None = None) -> tuple[dict, dict, list, dict | None]:
+    """(values, origin, unreachable, disagree) for the canonical variable names.
 
     `variables:` in _data/fleet.yml declares WHICH names are canonical and
     carries a fallback for each; the hub holds the authoritative value. Same
     split as the token contract — the contract is in version control, the values
     are in the hub — so a value is fixed in one place and lands everywhere.
+
+    `disagree` is `hub_disagreements`: the names where the hub's value won over
+    a different declared one. It is None when the hub could not be read.
     """
     canonical = cfg.get("variables") or {}
     live = repo_variables(hub_nwo)
     if live is None:                       # cannot see the hub's variables
         return ({k: str(v) for k, v in canonical.items()},
-                {k: "declared" for k in canonical}, [hub_nwo])
+                {k: "declared" for k in canonical}, [hub_nwo], None)
     values, origin = {}, {}
     for name, declared in canonical.items():
         if name in live:
             values[name], origin[name] = str(live[name]), "hub"
         else:
             values[name], origin[name] = str(declared), "declared"
-    return values, origin, []
+    return values, origin, [], hub_disagreements(canonical, live, hub_overrides)
 
 
 def rotate_variables(cfg: dict, registry: list, rot: dict,
@@ -1898,7 +1894,13 @@ def rotate_variables(cfg: dict, registry: list, rot: dict,
     if not canonical:
         return {}, 0
 
-    values, origin, unreachable_hub = resolve_hub_variables(cfg, hub_nwo)
+    repos = fleet_repos(cfg, registry)
+    # A repo's exception to the canonical value (`variable_overrides:`) holds here too, or
+    # the weekly run would put the fleet value back on a repo that keeps a switch off.
+    overrides, errors = variable_overrides(cfg, repos)
+
+    values, origin, unreachable_hub, disagree = resolve_hub_variables(
+        cfg, hub_nwo, overrides.get(hub_nwo))
     print(f"\n\033[1mVariables\033[0m — {len(values)} canonical name(s), "
           f"values from {hub_nwo}")
     if unreachable_hub:
@@ -1909,11 +1911,11 @@ def rotate_variables(cfg: dict, registry: list, rot: dict,
         print(f"  \033[33m{', '.join(fell_back)} not set on {hub_nwo} — using "
               f"the declared fallback; set it on the hub to make it "
               f"authoritative\033[0m")
+    # The hub wins, and says so: a declared value the hub does not hold reaches
+    # nobody, and nothing else in this run would show it (docs/TOKEN-ROTATION.md).
+    for line in disagreement_lines(disagree or {}, hub_nwo):
+        print(f"  \033[33m{line}\033[0m")
 
-    repos = fleet_repos(cfg, registry)
-    # A repo's exception to the canonical value (`variable_overrides:`) holds here too, or
-    # the weekly run would put the fleet value back on a repo that keeps a switch off.
-    overrides, errors = variable_overrides(cfg, repos)
     if errors:
         for e in errors:
             print(f"  {MISSING} {e}")
@@ -1976,6 +1978,10 @@ def rotate_variables(cfg: dict, registry: list, rot: dict,
         "canonical": sorted(values),
         "from_hub": sorted(k for k, o in origin.items() if o == "hub"),
         "from_declared_fallback": sorted(fell_back),
+        # {NAME: {hub, declared}} where the hub's value won over a different
+        # declared one; null when the hub could not be read, so "none" and
+        # "unknown" stay apart.
+        "hub_disagrees_with_declared": disagree,
         # Variables are not secret — recording the values is the point, since
         # this is the only committed record of what the fleet is meant to hold.
         "values": values,
@@ -2210,6 +2216,10 @@ def cmd_rotate(args: argparse.Namespace) -> int:
         var_entry, var_rc = rotate_variables(cfg, registry, rot, args)
         if var_rc:
             exit_code = 1
+    # A hub value that overrode a different declared one is a human's call — adopt
+    # the declaration on the hub, or change it — so it files the tracking issue.
+    var_disagree = var_entry.get("hub_disagrees_with_declared") or {}
+    attention_any = attention_any or bool(var_disagree)
 
     ledger = args.ledger or rot.get("ledger")
     if ledger:
@@ -2219,7 +2229,8 @@ def cmd_rotate(args: argparse.Namespace) -> int:
 
     if args.json:
         print(json.dumps({"mode": "apply" if args.apply else "dry-run",
-                          "tokens": entries}, indent=2))
+                          "tokens": entries,
+                          **({"variables": var_entry} if var_entry else {})}, indent=2))
 
     total_written = sum(e["counts"]["written"] for e in entries)
     total_failed = sum(e["counts"]["failed"] for e in entries)
@@ -2232,14 +2243,17 @@ def cmd_rotate(args: argparse.Namespace) -> int:
     set_output({
         "variables_written": (var_entry.get("counts", {}) or {}).get("written", 0),
         "variables_failed": (var_entry.get("counts", {}) or {}).get("failed", 0),
+        "variables_disagree": ",".join(sorted(var_disagree)),
         "written": total_written,
         "failed": total_failed,
         "minted": minted_any,
         "attention": attention_any,
-        "reasons": ",".join(sorted({a for e in entries for a in e["attention"]})),
+        "reasons": ",".join(sorted({a for e in entries for a in e["attention"]}
+                                   | ({"variables-disagree"} if var_disagree else set()))),
     })
     if args.attention_file:
-        Path(args.attention_file).write_text(attention_report(entries), encoding="utf-8")
+        Path(args.attention_file).write_text(attention_report(entries, var_entry),
+                                             encoding="utf-8")
     return exit_code
 
 
@@ -2340,9 +2354,11 @@ REASON_TEXT = {
 }
 
 
-def attention_report(entries: list[dict]) -> str:
-    """Markdown the workflow turns into a tracking issue. Names only."""
+def attention_report(entries: list[dict], variables: dict | None = None) -> str:
+    """Markdown the workflow turns into a tracking issue. Secret names only;
+    variables are not secret, so a hub-vs-declared disagreement shows both values."""
     L = ["## Fleet credential rotation needs attention", ""]
+    L += variables_attention_lines(variables)
     for e in entries:
         if not e["attention"]:
             continue

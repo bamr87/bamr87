@@ -1,0 +1,10 @@
+{
+  "$schema": "https://langgra.ph/schema.json",
+  "dependencies": [
+    "../../templates/langchain[agent]",
+    "pyyaml"
+  ],
+  "graphs": {
+    "fleet": "assist_local:make_graph"
+  }
+}
