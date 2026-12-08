@@ -3047,3 +3047,51 @@
   source: session
   created: 2026-12-03
   issue_url: null
+
+- id: FF-0069
+  title: Local-model UI explorer — the node's Ollama drives the console walk, headed or headless
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: backlog
+  priority: P2
+  effort: M
+  category: feature
+  problem: '`tools/dash ux walk` (2026-12-03) uses every console page, but in a fixed order and only through
+    three kinds of read-only control (tabs, disclosures, filters). It cannot ask what a person would try
+    next, whether a page''s point is reachable, or how many steps a task takes, which is what the UX contract''s
+    user stories (specs/FRONTEND.contract.yml) are about. A cloud model could judge that, at API cost
+    on every run; the x870e node already serves a local model (Ollama, qwen3-8b-cc, 32k context) for free.'
+  proposal: '`tools/dash ux walk --policy local [--story <id>]`: at each step the walker gives the local
+    model a compact view of the page (headings, landmarks and the candidate safe controls with their ids,
+    from collect.mjs), the story''s goal and the steps taken so far; the model answers with one control
+    id from that list, or `done` with a one-line finding. The walker still gates every action through
+    `isSafeControl`, so the model cannot choose anything that acts, and records a transcript (page, action,
+    the model''s reason, what the page did). Runs are repeatable: temperature 0, a fixed seed, the model
+    and prompt digest in the report, and a transcript that replays without the model. Steps-to-goal per
+    story feed the audit''s story verdicts and the history. Headed, the badge shows the model''s reason
+    as it goes.'
+  acceptance:
+  - '`tools/dash ux walk --policy local --story <id>` completes on the node''s Ollama with no request
+    beyond 127.0.0.1.'
+  - A test holds every model-chosen action to `isSafeControl`; an answer outside the candidate list is
+    refused and recorded.
+  - A recorded transcript replays to the same pages without calling the model.
+  - Steps-to-goal per story are in walk-history.jsonl and in the audit's story verdicts.
+  - The explorer is registered in _data/agents.yml with its switch, step cap and model (drift check (p)),
+    and the fleet MCP server offers the walk as `ux_walk`.
+  scope:
+    in:
+    - the `local` policy, its prompt and compact page view, transcripts and replay, the story mode
+    - the agents.yml entry and the MCP tool
+    out:
+    - any action beyond the walk's three read-only control kinds
+    - cloud models (the deterministic and local policies only)
+  risks:
+  - A 32k context is small; the page view must stay compact (the JEV local tier thrashed when prompts
+    overflowed it on 2026-11-30).
+  - A small model can loop between two pages; a visited set and a step cap end the run with a finding,
+    not a hang.
+  - Local inference is slower than the fixed walk; it is for exploration runs, not every gate.
+  source: session
+  created: 2026-12-03
+  issue_url: null

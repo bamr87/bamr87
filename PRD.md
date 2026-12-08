@@ -199,6 +199,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-147](features/features.yml) | The UX harness: every page judged against the fleet's UX contract, its history, its own evals, and a live session an agent and a person share | shipped | [`tools/console/ux/README.md`](tools/console/ux/README.md) · [`docs/UX-HARNESS.md`](docs/UX-HARNESS.md) | FR139 |
 | [HUB-148](features/features.yml) | The assistant in every section: a brief per console page, the page's own questions in the dock, and Ask about… on a job, a pull request, a project and a workflow | shipped | route `/assist` · [`tools/console/README.md`](tools/console/README.md) | FR139 |
 | [HUB-149](features/features.yml) | Every loop in one record: the loop index, and the Agents, Learning and Graph pages | partial | route `/agents` · [`docs/ORCHESTRATION.md`](docs/ORCHESTRATION.md) | FR92, FR96, FR97, FR159 |
+| [HUB-150](features/features.yml) | The UX walk: every console page and every repo's app used like a person browsing, headless or headed on the desktop | shipped | [`tools/console/ux/walk.mjs`](tools/console/ux/walk.mjs) · [`docs/UX-HARNESS.md`](docs/UX-HARNESS.md) | FR139 |
 
 **Requirement → feature trace**
 
@@ -373,7 +374,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR136 | HUB-118 |
 | FR137 | HUB-121, HUB-132 |
 | FR138 | HUB-122 |
-| FR139 | HUB-125, HUB-128, HUB-146, HUB-147, HUB-148 |
+| FR139 | HUB-125, HUB-128, HUB-146, HUB-147, HUB-148, HUB-150 |
 | FR140 | HUB-126 |
 | FR141 | HUB-127 |
 | FR142 | HUB-129 |
