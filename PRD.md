@@ -207,6 +207,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-155](features/features.yml) | The platform hosted on Google Cloud and entered through the main site, as code | partial | [`infra/gcp/README.md`](infra/gcp/README.md) · [`docs/HOSTING.md`](docs/HOSTING.md) | FR163 |
 | [HUB-156](features/features.yml) | Switching an AI model or provider: how easy it is and whether it is proven safe | partial | [`tools/fleetcore/aimodels.py`](tools/fleetcore/aimodels.py) · [`docs/AI-MODELS.md`](docs/AI-MODELS.md) | FR164 |
 | [HUB-157](features/features.yml) | Every game in the fleet takes a turn in the weekly evolution loop | shipped | [`.github/scripts/dash-gen/games.py`](.github/scripts/dash-gen/games.py) · [`docs/GAME-EVOLUTION.md`](docs/GAME-EVOLUTION.md) | TBD |
+| [HUB-158](features/features.yml) | A fleet node's systemd journal and its triage in the log plane | shipped | [`tools/observability/logstash/pipeline/30-journal-in.conf`](tools/observability/logstash/pipeline/30-journal-in.conf) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR165 |
 
 **Requirement → feature trace**
 
@@ -410,6 +411,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR162 | HUB-154 |
 | FR163 | HUB-155 |
 | FR164 | HUB-156 |
+| FR165 | HUB-158 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -568,6 +570,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - FR162: The hub's vendored copy of the jevv library must match the commit and tree hash recorded in its VENDOR.json, and a pull request that makes them disagree must fail a check; the hub must never import jevv from a projects/ submodule checkout.
 - FR163: The product must describe where the platform is hosted in a cloud, and how a person enters it from the main site, in one file that the infrastructure is created from: the machine and each hosted service with its own host and sign-in path; nothing may exist, be reachable from the internet, or be offered on the main site until its own switch is turned on, in that order; a service may be offered only when it signs people in itself with sign-up closed; no cloud account identifier or credential may be written in the repository; and creating or changing anything in the cloud must be a plan the maintainer reads and applies.
 - FR164: The product must let the model or provider behind a kind of AI work be switched easily and without regression: each kind of work is bound to one exact allowed model in one place; every other place that names a model is found and counted, so the count can be driven to zero; a model eval run can be recorded, and a switch is reported as ready only when it is one edit and every agent it moves has a recorded run of its whole eval set, with no failure, on the target model; an agent that no eval set covers, or that a set covers only in part, must never be reported as proven.
+- FR165: The log plane must accept a fleet node's systemd journal and its triage verdicts on one loopback input and route them through the single enrich pipeline into their own datasets, with retention taken from the contract.
 
 **Non-functional**
 
