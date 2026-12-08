@@ -58,9 +58,9 @@ KINDS = {
     "var": "a repository variable, by name",
     "secret": "a secret, by name only — never a value",
     "file": "a file in the hub checkout",
-    "source": "a data source an agent reads (fleet.yml harness.sources)",
+    "source": "a data source an agent reads (fleet.yml harness.sources, through _data/agents.yml)",
     "agent": "an AI agent (the inventory, _data/agents.yml)",
-    "feature": "a user-facing feature (features/features.yml)",
+    "feature": "a user-facing feature (docs/features/features.yml)",
     "req": "a PRD requirement (FRn / NFRn)",
     "roadmap": "a roadmap entry (_data/roadmap.yml)",
     "adr": "an architecture decision record",
@@ -527,7 +527,7 @@ def _headers(text: str) -> dict[str, str]:
 
 
 def build_governance(g: Graph, root: Path, fleet: dict) -> None:
-    feats = _yaml(g, root, "features/features.yml")
+    feats = _yaml(g, root, "docs/features/features.yml")
     rows = feats.get("features") if isinstance(feats, dict) else feats
     n = 0
     for f in rows if isinstance(rows, list) else []:
@@ -550,7 +550,7 @@ def build_governance(g: Graph, root: Path, fleet: dict) -> None:
                     g.edge(fid, rel, _file(g, root, path))
         n += 1
     if rows is not None:
-        g.note_input("features/features.yml", True, n)
+        g.note_input("docs/features/features.yml", True, n)
 
     road = _yaml(g, root, "_data/roadmap.yml")
     n = 0
@@ -813,7 +813,7 @@ RULES: dict[str, tuple[str, str, str]] = {
         "fix the `uses:` path"),
     "feature-file-missing": (
         "warn", "a feature names code, a doc, a test or a scenario that is not in the checkout",
-        "fix the path in features/features.yml"),
+        "fix the path in docs/features/features.yml"),
     "route-without-tool": (
         "info", "a console API route that returns data has no MCP tool that calls it",
         "add a read tool over it in tools/console/mcp_layer/server.py, or list it in ROUTE_EXEMPT with the reason"),

@@ -5,9 +5,10 @@
 // roadmap entry, the spec's tasks and text, the BACKLOG.md line.
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Anchor, Badge, Button, Divider, Drawer, Group, List, Progress, SegmentedControl, Select, SimpleGrid, Spoiler, Stack,
+  Anchor, Badge, Button, Divider, Drawer, Group, List, Progress, SegmentedControl, Select, Spoiler, Stack,
   Table, Text, Textarea, Title,
 } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconCheck, IconCircleDashed, IconLoader2, IconPin, IconPinnedOff } from '@tabler/icons-react';
 import { githubToken, hasConsole } from '../api/backend';
 import { useData, useGithubIssue, usePullSpecs, useWorkItem } from '../api/hooks';
@@ -162,7 +163,7 @@ function Levers({ it, b, base, shown, plan, push, staged }: {
 function Gaps({ gaps }: { gaps: { id: string; by: string; what: string }[] }) {
   if (!gaps?.length) return <Text fz={13} c="dimmed">No gaps: the report has what an agent needs.</Text>;
   return (
-    <Table className="dt" verticalSpacing={3}>
+    <Table verticalSpacing={3}>
       <Table.Tbody>
         {gaps.map((g) => (
           <Table.Tr key={g.id}>
@@ -247,7 +248,7 @@ function PullSpecsView({ data, repo, onBoard, onOpen }: { data: NonNullable<Retu
   return (
     <Stack gap="sm">
       {data.specs.length ? (
-        <Table className="dt" verticalSpacing={4}>
+        <Table verticalSpacing={4}>
           <Table.Thead><Table.Tr><Table.Th>spec</Table.Th><Table.Th>status</Table.Th><Table.Th>tasks</Table.Th><Table.Th>gaps</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>
             {data.specs.map((sp) => {

@@ -77,6 +77,7 @@ _HERE = str(Path(__file__).resolve().parent)
 if _HERE not in sys.path:  # the console imports its siblings by bare name
     sys.path.insert(0, _HERE)
 import subscription  # noqa: E402  (sibling module; the console runs with its own dir on sys.path)
+import assist_local  # noqa: E402  (the assist-local op: PyYAML at import, LangChain only in its job — ADR 0024)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOLS = REPO_ROOT / "tools"
@@ -88,6 +89,7 @@ if str(TOOLS) not in sys.path:  # tools/fleetcore, the core every surface shares
 from fleetcore import assistlog  # noqa: E402  (the assistant's records, read back: page audit + ledger)
 from fleetcore import instance as finstance  # noqa: E402  (ADR 0011: whose fleet this console shows)
 from fleetcore import yamlio  # noqa: E402
+from fleetcore import orchestration as forchestration  # noqa: E402  (the loop index: LOOPS)
 INSTANCE = finstance.root()   # whose fleet this shows (ADR 0011): FLEET_HOME, else this checkout (REPO_ROOT)
 DATA = INSTANCE / "_data"
 JOB_DIR = Path(os.environ.get("DASH_CONSOLE_JOBS") or (Path(tempfile.gettempdir()) / "dash-console"))
@@ -316,57 +318,19 @@ def describe_cron(cron: str) -> str:
         return cron
 
 
-# The scheduled loops the control plane runs, tied to fleet.yml `schedule:`
-# keys and to the committed outputs each one refreshes (freshness = liveness).
-LOOPS = [
-    {"id": "fleet_pulse", "title": "Fleet pulse — the daily loop", "workflow": "fleet-pulse",
-     "schedule_key": "fleet_pulse", "doc": "docs/DAILY-ANALYSIS.md",
-     "outputs": ["actions_usage", "ai_usage", "fleet_triage", "harness_registry", "harness_health"],
-     "local_ops": ["triage", "actions", "ai-usage", "harnesses", "harness", "remediate", "refine-plan"]},
-    {"id": "issue_pipeline", "title": "Issue pipeline — intake → implement → complete", "workflow": "issue-pipeline",
-     "schedule_key": "issue_pipeline", "doc": "docs/ISSUE-PIPELINE.md",
-     "outputs": ["issue_pipeline"], "local_ops": ["issues", "evidence"]},
-    {"id": "jev_conflicts", "title": "Merge conflicts — JEV's tiers (script, then a capped model, then a human)",
-     "workflow": "jev-conflicts", "schedule_key": "jev_conflicts", "doc": "docs/JEV.md",
-     "outputs": [], "local_ops": ["conflicts", "conflicts-resolve"]},
-    {"id": "fleet_pm", "title": "PM review — issues, pull requests, roadmap and releases", "workflow": "fleet-pm",
-     "schedule_key": "fleet_pm", "doc": "docs/PM.md", "outputs": [], "local_ops": ["pm"]},
-    {"id": "token_rotation", "title": "Token rotation — credentials", "workflow": "token-rotation",
-     "schedule_key": "rotate_tokens", "doc": "docs/TOKEN-ROTATION.md",
-     "outputs": ["token_rotation"], "local_ops": ["secrets-audit", "secrets-plan", "ai-auth", "keys-status",
-                                                   "secrets-push", "ai-auth-sync", "keys-rotate",
-                                                   "secrets-rotate"]},
-    {"id": "repo_evolution", "title": "Repo evolution — proactive improvement", "workflow": "repo-evolution",
-     "schedule_key": "repo_evolution", "doc": "docs/EVOLUTION.md",
-     "outputs": [], "local_ops": ["targets", "refine-plan"]},
-    {"id": "repo_scout", "title": "Repo scout — daily issue proposals", "workflow": "repo-scout",
-     "schedule_key": "repo_scout", "doc": "docs/SCOUT.md",
-     "outputs": [], "local_ops": ["scout", "refine-plan"]},
-    {"id": "weekly_closeout", "title": "Weekly close-out — Friday cleanup of open work", "workflow": "weekly-closeout",
-     "schedule_key": "weekly_closeout", "doc": "docs/WEEKLY-CLOSEOUT.md",
-     "outputs": [], "local_ops": ["triage", "decisions-refresh"]},
-    {"id": "weekly_gather", "title": "Weekly gather — Saturday draft of next week's plan", "workflow": "weekly-gather",
-     "schedule_key": "weekly_gather", "doc": "docs/WEEKLY-CLOSEOUT.md",
-     "outputs": [], "local_ops": ["decisions"]},
-    {"id": "weekly_finalize", "title": "Weekly finalize — Sunday week-ahead brief", "workflow": "weekly-finalize",
-     "schedule_key": "weekly_finalize", "doc": "docs/WEEKLY-CLOSEOUT.md",
-     "outputs": [], "local_ops": ["decisions"]},
-    {"id": "harness_fanout", "title": "Harness fan-out — mass deploy / update", "workflow": "fanout",
-     "schedule_key": None, "doc": "docs/HARNESS-OPS.md",
-     "outputs": [], "local_ops": ["gaps", "deploy-gaps"]},
-    {"id": "reconcile_registry", "title": "Registry reconciliation", "workflow": "reconcile-registry",
-     "schedule_key": "reconcile_registry", "doc": "docs/DASH.md", "outputs": [], "local_ops": ["reconcile"]},
-    {"id": "update_submodules", "title": "Submodule pointer bump", "workflow": "update-submodules",
-     "schedule_key": "update_submodules", "doc": "docs/SUBMODULES.md", "outputs": [], "local_ops": []},
-    {"id": "build_dash", "title": "Build & deploy the dash (Pages)", "workflow": "build-dash",
-     "schedule_key": "build_dash", "doc": "docs/DASH.md", "outputs": [], "local_ops": []},
-    {"id": "stargazer", "title": "Stargazer — the open-source radar: stars, trending, like the fleet",
-     "workflow": "stargazer", "schedule_key": "stargazer", "doc": "docs/STARGAZER.md",
-     "outputs": ["stars"], "local_ops": ["stars-refresh", "stars-review", "stars-metrics"]},
-    {"id": "backlog_fanout", "title": "Backlog fan-out — pending items → fleet PRs (dry run by default)",
-     "workflow": "backlog-fanout", "schedule_key": "backlog_fanout", "doc": "docs/BACKLOG-FANOUT.md",
-     "outputs": [], "local_ops": []},
-]
+# The loops the Loops page, the TUI and `tools/dash ops` show, tied to fleet.yml
+# `schedule:` keys and to the committed outputs each one refreshes (freshness =
+# liveness): the `orchestration.loops` entries with a `console:` block, read from
+# the one index (fleetcore.orchestration; docs/ORCHESTRATION.md), never kept here.
+# An index that does not load leaves the console running with no loops and says so:
+# the reason in the log, LOOPS_ERROR in /api/state (the Loops page) and `dash ops loops`.
+LOOPS_UNREADABLE = ("the loop index in _data/fleet.yml did not load; the console's log has the reason, and so does "
+                    "`python3 -m fleetcore.orchestration --check`, run from tools/")
+try:
+    LOOPS, LOOPS_ERROR = forchestration.console_loops(REPO_ROOT), None
+except forchestration.ConfigError as _exc:
+    sys.stderr.write(f"[console] the loop index did not load: {_exc}\n")
+    LOOPS, LOOPS_ERROR = [], LOOPS_UNREADABLE
 
 
 # The agent steps a loop runs that ALSO run on this machine: every step spec
@@ -515,6 +479,7 @@ def load_state(now: dt.datetime | None = None) -> dict:
         },
         "subscription": _subscription_block(fleet, ai, now),
         "loops": loop_cards(fleet, sources),
+        "loops_error": LOOPS_ERROR,
         "git": git_info(),
     }
 
@@ -1436,6 +1401,9 @@ OPS: dict[str, dict] = {
     "targets": dict(title="Plan the repo-evolution pass (offline)", group="plan",
                     argv=lambda p: [DASH_GEN, "targets", "--no-dedupe"], needs_token=False,
                     desc="Select auto_evolve opt-ins and write their briefs (no GitHub dedupe)."),
+    "games": dict(title="Show the game rotation (offline)", group="plan",
+                  argv=lambda p: [DASH_GEN, "games"], needs_token=False,
+                  desc="Every game in the fleet (_data/games.yml) and which one each game repository's repo-evolution pass takes this week and the weeks after."),
     "scout": dict(title="Plan today's repo-scout sample (offline)", group="plan",
                   argv=lambda p: [DASH_GEN, "scout", "--offline"], needs_token=False,
                   desc="Today's rotation over the owned, non-archived registry repos + their briefs (no backpressure check without GitHub)."),
@@ -1858,6 +1826,10 @@ OPS: dict[str, dict] = {
                         "read that page and, as far as assistant.page_access and the dock's mode allow, navigate, "
                         "click and type in it — never inside a confirming dialog, never in a secret field.",
                    params=["question", "context", "conversation", "page"]),
+    "assist-local": dict(title="Ask the local assistant (LangChain on the node's pinned model; $0 metered)",
+                         group="refine", argv=lambda p: assist_local.argv(p, JOB_DIR), needs_token=False,
+                         gate=assist_local.unavailable, exclusive="assist", agent=assist_local.AGENT,
+                         stall_s=300, desc=assist_local.DESC, params=["question", "context", "conversation"]),
 }
 
 
@@ -1994,7 +1966,7 @@ from core_jobs import (  # noqa: E402,F401
     _utc, _since, _mtime, _p90, collector_lag, JobManager, AUTO_HEALTH_TIMEOUT, health_refresh_reason, auto_health,
 )
 from core_config import (  # noqa: E402,F401
-    CRON_RX, VERSION_RX, VALUE_RX, SLUG_RX, _f, CONFIG_SECTIONS, CONFIG_FIELDS, EDITABLE, _dig, read_config,
+    CRON_RX, VERSION_RX, VALUE_RX, SLUG_RX, CONFIG_SECTIONS, CONFIG_FIELDS, EDITABLE, _dig, read_config,
     read_contract, _coerce, _flow_seq, _AMBIGUOUS_SCALAR_RX, _styled, update_config, update_contract,
     _top_level_block, _splice_block,
 )

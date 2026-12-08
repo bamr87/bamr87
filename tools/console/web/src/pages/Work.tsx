@@ -10,8 +10,9 @@
 import { useCallback, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
-  Anchor, Badge, Button, Group, List, Loader, Paper, SegmentedControl, Select, SimpleGrid, Stack, Tabs, Text, TextInput,
+  Anchor, Badge, Button, Group, List, Loader, Paper, SegmentedControl, Select, Stack, Tabs, Text, TextInput,
 } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconArrowBackUp, IconCheck, IconSearch, IconX } from '@tabler/icons-react';

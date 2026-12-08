@@ -1,0 +1,258 @@
+{
+  "id": "console-layout",
+  "title": "Every page lays itself out by the width it has, so nothing is crushed or cut off beside the assistant",
+  "features": [
+    "HUB-NEW:console-layout"
+  ],
+  "path": "verify/scenarios/console-layout.yml",
+  "started": "2026-12-08T05:57:42.826Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/overview",
+          "ok": true,
+          "ms": 699
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-status-strip]"
+          },
+          "ok": true,
+          "ms": 14
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "tiles_fold",
+            "script": "(async () => { const s = document.createElement('style'); s.textContent = innerWidth > 992 ? ':root, .mantine-AppShell-root { --app-shell-aside-offset: 400px !important; }' : ''; document.head.append(s); await new Promise((r) => setTimeout(r, 300)); const cols = getComputedStyle(document.querySelector('[data-status-strip]')).gridTemplateColumns.split(' ').length; if (cols > 2) throw new Error(`${cols} columns beside the assistant`); return cols; })()"
+          },
+          "ok": true,
+          "value": 2,
+          "ms": 302
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "overview-narrow",
+          "ok": true,
+          "file": "test/evidence/console-layout/desktop-overview-narrow.png",
+          "ms": 21
+        },
+        {
+          "step": "goto",
+          "arg": "/features",
+          "ok": true,
+          "ms": 550
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main table"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "ids_whole",
+            "script": "(async () => { await new Promise((r) => setTimeout(r, 600)); const id = [...document.querySelectorAll('main td span')].find((e) => /^HUB-\\d+$/.test(e.textContent)); if (!id) throw new Error('no feature id on the page'); const lines = id.getClientRects().length; if (lines > 1) throw new Error(`an id on ${lines} lines`); return id.textContent; })()"
+          },
+          "ok": true,
+          "value": "HUB-001",
+          "ms": 601
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "goto",
+          "arg": "/costs",
+          "ok": true,
+          "ms": 569
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-layout/desktop-overview-narrow.png"
+      ],
+      "evals": {
+        "tiles_fold": 2,
+        "ids_whole": "HUB-001"
+      },
+      "final_url": "http://127.0.0.1:4123/costs/"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/overview",
+          "ok": true,
+          "ms": 691
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-status-strip]"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "tiles_fold",
+            "script": "(async () => { const s = document.createElement('style'); s.textContent = innerWidth > 992 ? ':root, .mantine-AppShell-root { --app-shell-aside-offset: 400px !important; }' : ''; document.head.append(s); await new Promise((r) => setTimeout(r, 300)); const cols = getComputedStyle(document.querySelector('[data-status-strip]')).gridTemplateColumns.split(' ').length; if (cols > 2) throw new Error(`${cols} columns beside the assistant`); return cols; })()"
+          },
+          "ok": true,
+          "value": 1,
+          "ms": 302
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "overview-narrow",
+          "ok": true,
+          "file": "test/evidence/console-layout/mobile-overview-narrow.png",
+          "ms": 14
+        },
+        {
+          "step": "goto",
+          "arg": "/features",
+          "ok": true,
+          "ms": 545
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main table"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "ids_whole",
+            "script": "(async () => { await new Promise((r) => setTimeout(r, 600)); const id = [...document.querySelectorAll('main td span')].find((e) => /^HUB-\\d+$/.test(e.textContent)); if (!id) throw new Error('no feature id on the page'); const lines = id.getClientRects().length; if (lines > 1) throw new Error(`an id on ${lines} lines`); return id.textContent; })()"
+          },
+          "ok": true,
+          "value": "HUB-001",
+          "ms": 601
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "goto",
+          "arg": "/costs",
+          "ok": true,
+          "ms": 569
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-layout/mobile-overview-narrow.png"
+      ],
+      "evals": {
+        "tiles_fold": 1,
+        "ids_whole": "HUB-001"
+      },
+      "final_url": "http://127.0.0.1:4123/costs/"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-08T05:57:48.394Z",
+  "base": "http://127.0.0.1:4123"
+}

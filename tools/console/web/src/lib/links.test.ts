@@ -51,6 +51,7 @@ describe('to: plain pages', () => {
     expect(to.nodes()).toBe('/nodes');
     expect(to.health()).toBe('/harnesses/health');
     expect(to.loops()).toBe('/loops');
+    expect(to.agents()).toBe('/agents');
     expect(to.costs()).toBe('/costs');
     expect(to.activity()).toBe('/activity');
     expect(to.content()).toBe('/content');
@@ -88,6 +89,7 @@ describe('to: a name in the path', () => {
     ['site', (v: string) => to.site(v), 1],
     ['job', (v: string) => to.job(v), 1],
     ['loop', (v: string) => to.loop(v), 1],
+    ['agent', (v: string) => to.agent(v), 1],
     ['workflow', (v: string) => to.workflow(v), 1],
     ['op', (v: string) => to.op(v), 1],
     ['app', (v: string) => to.app(v), 1],
@@ -121,6 +123,9 @@ describe('to: one optional filter', () => {
     expect(to.schedules()).toBe('/schedules');
     expect(to.assist()).toBe('/assist');
     expect(to.project('x')).toBe('/projects/x');
+    expect(to.learning()).toBe('/learning');
+    expect(to.graph()).toBe('/graph');
+    expect(to.agent('repo-scout')).toBe('/agents/repo-scout');
   });
 
   it('names it in the query', () => {
@@ -130,6 +135,12 @@ describe('to: one optional filter', () => {
     expect(to.inbox('pr')).toBe('/inbox?kind=pr');
     expect(to.harnesses('gaps')).toBe('/harnesses?view=gaps');
     expect(to.project('x', 'health')).toBe('/projects/x?tab=health');
+    expect(to.learning('repo-scout')).toBe('/learning?loop=repo-scout');
+    expect(to.agent('repo-scout', 'settings')).toBe('/agents/repo-scout?tab=settings');
+  });
+
+  it('leaves a loop’s default tab out, so its overview has one address', () => {
+    expect(to.agent('repo-scout', 'overview')).toBe('/agents/repo-scout');
   });
 
   it('carries any text through the query intact', () => {
@@ -137,6 +148,8 @@ describe('to: one optional filter', () => {
     expect(parts(to.schedules('bamr87/zer0-mistakes')).query).toEqual({ q: 'bamr87/zer0-mistakes' });
     expect(parts(to.assist('why is CI red? #12 & co')).query).toEqual({ q: 'why is CI red? #12 & co' });
     expect(parts(to.assist('why is CI red? #12 & co')).path).toBe('/assist');
+    expect(parts(to.graph('workflow:bamr87/bamr87:repo-scout')).query).toEqual({ node: 'workflow:bamr87/bamr87:repo-scout' });
+    expect(parts(to.graph('page:/loops/repo_scout#x')).path).toBe('/graph');
   });
 });
 

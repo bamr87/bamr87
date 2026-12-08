@@ -2,7 +2,8 @@
 // (tools/console/subscription.py). Claude Code's cost figures are API-list
 // ESTIMATES; the bill is the flat subscription. The two are shown side by side
 // for the same window and never summed. Metered API spend is its own row.
-import { Paper, SimpleGrid, Table, Text } from '@mantine/core';
+import { Paper, Table, Text } from '@mantine/core';
+import { SimpleGrid } from './Layout';
 import { Meter, StatTile } from './ui';
 
 export type SubWindow = {
@@ -49,19 +50,19 @@ export function SubscriptionPanel({ m }: { m?: SubscriptionModel | null }) {
         />
       </SimpleGrid>
       {wins.length ? (
-        <Paper p="xs" mt="md">
-          <Table verticalSpacing={4} striped>
+        <Paper p="md" mt="md">
+          <Table.ScrollContainer minWidth={760}><Table verticalSpacing={4} striped>
             <Table.Thead><Table.Tr>
               <Table.Th>Window</Table.Th><Table.Th>{L.api_equiv ?? 'API-equivalent'}</Table.Th><Table.Th>Subscription share</Table.Th>
               <Table.Th>Effective discount</Table.Th><Table.Th>Rate multiplier</Table.Th><Table.Th>Value multiple</Table.Th>
             </Table.Tr></Table.Thead>
             <Table.Tbody>{wins.map(([k, w]) => (
               <Table.Tr key={k}>
-                <Table.Td>{w.label || k}{w.note ? <Text size="xs" c="dimmed">{w.note}</Text> : null}</Table.Td>
+                <Table.Td miw={170}>{w.label || k}{w.note ? <Text size="xs" c="dimmed">{w.note}</Text> : null}</Table.Td>
                 <Table.Td data-num>{usd(w.api_equiv_usd)}</Table.Td><Table.Td data-num>{usd(w.subscription_usd)}</Table.Td>
                 <Table.Td data-num>{pct(w.effective_discount_pct)}</Table.Td><Table.Td data-num>{x(w.rate_multiplier)}</Table.Td><Table.Td data-num>{x(w.value_multiple)}</Table.Td>
               </Table.Tr>))}</Table.Tbody>
-          </Table>
+          </Table></Table.ScrollContainer>
           <Text size="xs" c="dimmed" mt={4}>API-equivalent dollars are Claude Code's own list-price estimate, emitted under subscription logins too — value received, not money spent. Subscription share is the flat fee prorated to the window. The two are never added.</Text>
         </Paper>
       ) : null}

@@ -1,7 +1,7 @@
 name: fleet-verify
 
 # Reusable AGENT VERIFICATION gate — the in-repo half of the verify kit
-# (templates/verify/, spec: specs/QUALITY.md "Verification", doc:
+# (templates/verify/, spec: docs/specs/QUALITY.md "Verification", doc:
 # docs/VERIFICATION.md). A member repo adopts it with the short caller in
 # templates/verify/verify.yml (tools/fanout.sh --kit verify). It checks out the
 # hub beside the caller's tree for the shared tooling, then:
@@ -58,6 +58,10 @@ on:
         description: "Path of the verify config (verify/verify.yml)"
         type: string
         default: "verify/verify.yml"
+      dir:
+        description: "Folder of the verify kit (runner.mjs, mcp.json, the agent's brief and report); the hub's own is test/verify"
+        type: string
+        default: "verify"
       only:
         description: "Comma-separated scenario ids to run (empty = all)"
         type: string
@@ -96,6 +100,7 @@ env:
   PYTHON_V: ${{ inputs.python-version || vars.PYTHON_VERSION || '3.12' }}
   RUBY_V: ${{ inputs.ruby-version || vars.RUBY_VERSION || '3.3' }}
   CONFIG: ${{ inputs.config }}
+  KIT_DIR: ${{ inputs.dir }}
   HUB: .fleet-hub
 
 jobs:
@@ -140,7 +145,7 @@ jobs:
         id: index
         run: |
           set -uo pipefail
-          if [ ! -f features/features.yml ] && [ ! -f _data/features.yml ]; then
+          if [ ! -f features/features.yml ] && [ ! -f docs/features/features.yml ] && [ ! -f _data/features.yml ]; then
             echo "::warning::no features/features.yml — seed one with the verify kit (tools/fanout.sh --kit verify)"
             echo "valid=missing" >> "$GITHUB_OUTPUT"
             { echo "## Feature index"; echo; echo "_No \`features/features.yml\` in this repo._"; } >> "$GITHUB_STEP_SUMMARY"
@@ -170,7 +175,7 @@ jobs:
             echo "present=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           python3 - "$CONFIG" >> "$GITHUB_OUTPUT" <<'PY'
-          import sys, yaml, urllib.parse
+          import os, sys, yaml, urllib.parse
           cfg = yaml.safe_load(open(sys.argv[1])) or {}
           app = cfg.get("app") or {}
           url = str(app.get("url") or "http://127.0.0.1:4000")
@@ -185,7 +190,7 @@ jobs:
           print(f"url={url}")
           print(f"port={port}")
           print(f"timeout={int(app.get('timeout_s') or 180)}")
-          print(f"scenarios={cfg.get('scenarios') or 'verify/scenarios'}")
+          print(f"scenarios={cfg.get('scenarios') or os.environ['KIT_DIR'] + '/scenarios'}")
           print(f"evidence={cfg.get('evidence_dir') or 'test/evidence'}")
           PY
 
@@ -234,12 +239,12 @@ jobs:
         if: ${{ steps.cfg.outputs.runnable == 'true' }}
         run: |
           set -euo pipefail
-          # Installed into verify/node_modules, which verify/runner.mjs resolves
+          # Installed into <dir>/node_modules, which <dir>/runner.mjs resolves
           # first, so the repo's own package.json / lockfile / node_modules are
           # never touched: installing on top of an existing tree crashes npm
           # ("Cannot read properties of null (reading 'edgesOut')").
-          npm install --prefix verify --no-save --no-audit --no-fund --no-package-lock @playwright/test yaml
-          verify/node_modules/.bin/playwright install --with-deps chromium
+          npm install --prefix "$KIT_DIR" --no-save --no-audit --no-fund --no-package-lock @playwright/test yaml
+          "$KIT_DIR/node_modules/.bin/playwright" install --with-deps chromium
 
       - name: Start the app the way a user would
         if: ${{ steps.cfg.outputs.runnable == 'true' }}
@@ -294,7 +299,7 @@ jobs:
           set -uo pipefail
           args=(--config "$CONFIG" --no-fail --by ci)
           [ -n "$ONLY" ] && args+=(--only "$ONLY")
-          node verify/runner.mjs "${args[@]}" | tee verify-run.txt
+          node "$KIT_DIR/runner.mjs" "${args[@]}" | tee verify-run.txt
           rep="$EVIDENCE/report.json"
           if [ -f "$rep" ]; then
             passed=$(python3 -c "import json;print(json.load(open('$rep'))['passed'])")
@@ -356,13 +361,13 @@ jobs:
             echo "- Repository: ${{ github.repository }} · ref: ${{ github.ref_name }} · PR: ${PR:-none}"
             echo "- The app is RUNNING at $URL — use the Playwright MCP against it (never another host)."
             echo "- Deterministic scenarios already ran: $PASSED passed, $FAILED failed (see $EVIDENCE/report.json)."
-            echo "- Save every screenshot you take under $EVIDENCE/agent/ (the MCP output dir); write the report to verify/AGENT-REPORT.md."
+            echo "- Save every screenshot you take under $EVIDENCE/agent/ (the MCP output dir); write the report to $KIT_DIR/AGENT-REPORT.md."
             echo
             echo "## Files changed"
             echo
             echo '```'; echo "$changed"; echo '```'
-          } > verify/BRIEF.md
-          echo "brief written ($(wc -l < verify/BRIEF.md) lines)"
+          } > "$KIT_DIR/BRIEF.md"
+          echo "brief written ($(wc -l < "$KIT_DIR/BRIEF.md") lines)"
 
       # The credential comes from this repo's CLAUDE_AUTH_ORDER (ai_auth: in
       # bamr87/bamr87 _data/fleet.yml) — a method NAME, never a secret, in the output.
@@ -387,14 +392,14 @@ jobs:
             --model claude-sonnet-5-5
             --max-turns ${{ inputs.max-turns }}
             --max-budget-usd 10
-            --mcp-config verify/mcp.json
-            --allowedTools "mcp__playwright__*,Bash(node verify/runner.mjs:*),Bash(python3 .fleet-hub/tools/features_index.py:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(find:*),Bash(wc:*),Bash(jq:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*),Bash(mkdir:*),Read,Grep,Glob,Write,Edit"
+            --mcp-config ${{ inputs.dir }}/mcp.json
+            --allowedTools "mcp__playwright__*,Bash(node ${{ inputs.dir }}/runner.mjs:*),Bash(python3 .fleet-hub/tools/features_index.py:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(find:*),Bash(wc:*),Bash(jq:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*),Bash(mkdir:*),Read,Grep,Glob,Write,Edit"
           prompt: |
-            You are the VERIFIER for this repository (fleet standard: bamr87/bamr87 docs/VERIFICATION.md). Read verify/BRIEF.md first, then features/features.yml (what exists and what proves it), verify/verify.yml (how the app runs; obey `agent.never`), verify/scenarios/*.yml (the step vocabulary), and ${{ steps.cfg.outputs.evidence }}/report.json (what the runner already found).
+            You are the VERIFIER for this repository (fleet standard: bamr87/bamr87 docs/VERIFICATION.md). Read ${{ inputs.dir }}/BRIEF.md first, then the feature index, features/features.yml or docs/features/features.yml (what exists and what proves it), ${{ inputs.dir }}/verify.yml (how the app runs; obey `agent.never`), ${{ inputs.dir }}/scenarios/*.yml (the step vocabulary), and ${{ steps.cfg.outputs.evidence }}/report.json (what the runner already found).
 
             The app is live at ${{ steps.cfg.outputs.url }}. Using the Playwright MCP, USE it the way a person would for every feature the changed files touch (map files → feature ids via the index; if a touched capability has no entry, say so — that is a finding): browser_navigate to the route, browser_snapshot to read the page, interact, browser_take_screenshot at each proof point at desktop (1280 wide) AND mobile (390 wide; browser_resize). Check what unit tests never do: nothing scrolls sideways, focus is visible, browser_console_messages shows no errors, empty/404 states render, both colour modes hold if the app has them.
 
-            For each feature you verified, write a replayable verify/scenarios/<slug>.yml (scenario/v1) and run it with `node verify/runner.mjs --only <slug>`; it must pass before you cite it. Then write verify/AGENT-REPORT.md: a table — feature id · PASS / FAIL / NOT VERIFIED · scenario · evidence dir · one sentence; then "Findings" (every failure with step, viewport, screenshot path); then "Not covered". Do NOT commit, push, label, or comment — the workflow publishes your report. Never describe behaviour you did not observe in the browser; "could not verify: <reason>" is a valid row.
+            For each feature you verified, write a replayable ${{ inputs.dir }}/scenarios/<slug>.yml (scenario/v1) and run it with `node ${{ inputs.dir }}/runner.mjs --config ${{ inputs.config }} --only <slug>`; it must pass before you cite it. Then write ${{ inputs.dir }}/AGENT-REPORT.md: a table — feature id · PASS / FAIL / NOT VERIFIED · scenario · evidence dir · one sentence; then "Findings" (every failure with step, viewport, screenshot path); then "Not covered". Do NOT commit, push, label, or comment — the workflow publishes your report. Never describe behaviour you did not observe in the browser; "could not verify: <reason>" is a valid row.
 
       # Spend on every agent pass; a budget abort fails the step, a refused
       # credential is named (.github/actions/claude-cost).
@@ -416,9 +421,9 @@ jobs:
           OUTCOME: ${{ steps.agent.outcome }}
         run: |
           set -uo pipefail
-          rep=verify/AGENT-REPORT.md
+          rep="$KIT_DIR/AGENT-REPORT.md"
           if [ ! -f "$rep" ]; then
-            printf '# Agent verification\n\n_The agent pass ended (%s) without writing verify/AGENT-REPORT.md — see the job log._\n' "$OUTCOME" > "$rep"
+            printf '# Agent verification\n\n_The agent pass ended (%s) without writing %s — see the job log._\n' "$OUTCOME" "$rep" > "$rep"
           fi
           { echo "## Agent verification"; echo; cat "$rep"; } >> "$GITHUB_STEP_SUMMARY"
           [ -n "$PR" ] || { echo "no PR — report is in the summary + artifact"; exit 0; }
@@ -438,8 +443,8 @@ jobs:
         with:
           name: verify-agent-report
           path: |
-            verify/AGENT-REPORT.md
-            verify/BRIEF.md
+            ${{ inputs.dir }}/AGENT-REPORT.md
+            ${{ inputs.dir }}/BRIEF.md
             ${{ steps.cfg.outputs.evidence }}/agent/**
           if-no-files-found: ignore
           retention-days: 14
@@ -454,7 +459,7 @@ jobs:
           FAILED: ${{ steps.run.outputs.failed }}
         run: |
           rc=0
-          [ "$VALID" = "false" ] && { echo "::error::features/features.yml is invalid"; rc=1; }
+          [ "$VALID" = "false" ] && { echo "::error::the feature index is invalid"; rc=1; }
           [ "$RUNNABLE" = "false" ] && { echo "::error::no app is configured, so nothing was verified"; rc=1; }
           [ "$STARTED" = "false" ] && { echo "::error::the app did not start"; rc=1; }
           [ "${FAILED:-0}" != "0" ] && { echo "::error::${FAILED} scenario(s) failed"; rc=1; }

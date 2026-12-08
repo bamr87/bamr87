@@ -2,7 +2,7 @@
 
 > A research-and-development harness that studies the high-level architecture and the deeper structural challenges of every codebase in the bamr87 fleet, grounds each judgement in current software-architecture literature, and turns the hardest challenges into scoped research projects and full research papers. Design only — nothing here is implemented.
 
-> **Status:** concept / proposed. Feature fragment [`features/features.d/arch-research-harness.yml`](../features/features.d/arch-research-harness.yml) (`HUB-NEW`, requirements `FR-NEW:arch-research-*`; numbers assigned at merge, amendment 0002). Related: Kaizen review [#454](https://github.com/bamr87/bamr87/issues/454), telemetry epic [#446](https://github.com/bamr87/bamr87/issues/446), Projects console epic [#468](https://github.com/bamr87/bamr87/issues/468).
+> **Status:** concept / proposed. Feature fragment [`docs/features/features.d/arch-research-harness.yml`](../features/features.d/arch-research-harness.yml) (`HUB-NEW`, requirements `FR-NEW:arch-research-*`; numbers assigned at merge, amendment 0002). Related: Kaizen review [#454](https://github.com/bamr87/bamr87/issues/454), telemetry epic [#446](https://github.com/bamr87/bamr87/issues/446), Projects console epic [#468](https://github.com/bamr87/bamr87/issues/468).
 
 ## 1. Purpose and scope
 
@@ -12,7 +12,7 @@
 
 **Out of scope:** line-level code review, lint, bugs, dependency bumps, UX, CI flakiness, and any implementation. Those belong to existing loops (below).
 
-**Inputs (read-only):** the hub checkout and the ~39 submodules under `projects/` (read from GitHub, never the live Mac), `_data/projects.yml`, `_data/fleet.yml`, `_data/harness_registry.yml` (`harness-registry/v1`), `features/features.yml`, `PRD.md`, `docs/adr/` and each repo's ADRs/SCHEMA pyramid, `_data/conformance.yml`, `_data/fleet_triage.yml`, `_data/deep-dive.yml`, DORA-style delivery signals from fleet-pulse / the lake, and the **source registry** (§ 3).
+**Inputs (read-only):** the hub checkout and the ~39 submodules under `projects/` (read from GitHub, never the live Mac), `_data/projects.yml`, `_data/fleet.yml`, `_data/harness_registry.yml` (`harness-registry/v1`), `docs/features/features.yml`, `PRD.md`, `docs/adr/` and each repo's ADRs/SCHEMA pyramid, `_data/conformance.yml`, `_data/fleet_triage.yml`, `_data/deep-dive.yml`, DORA-style delivery signals from fleet-pulse / the lake, and the **source registry** (§ 3).
 
 **Outputs:** (a) an architecture fitness record per repo, (b) ranked findings, (c) research proposals, (d) research papers (§ 6), (e) Fleet project items that hand any implementation to Claude Code — never code itself.
 
@@ -75,7 +75,7 @@ Findings link to the repo's `features.yml` ids (`HUB-NNN` in the hub, the repo's
 
 ## 5. From challenge to research project
 
-A finding becomes a research project when it passes the **research gate**: it recurs in ≥ 2 repos or is fleet-level; the literature disagrees or is silent for our context; and the answer would change a decision (an ADR, a standard in `specs/`, or a roadmap item). Then:
+A finding becomes a research project when it passes the **research gate**: it recurs in ≥ 2 repos or is fleet-level; the literature disagrees or is silent for our context; and the answer would change a decision (an ADR, a standard in `docs/specs/`, or a roadmap item). Then:
 
 1. **Frame** — write a research question in PICO-like form: *context* (which repos, which constraint), *intervention/option(s)*, *comparison*, *outcome* (ISO 25010 attribute or DORA metric). Add scope, non-goals, hypotheses and a time box. Filed as a `research` issue on Fleet project 14 (P3 default) linked to the findings.
 2. **Gather** — structured literature search (registry first, then venue/arXiv search with logged query strings, inclusion/exclusion criteria, snowballing), lightweight systematic-review style; every candidate source is recorded.

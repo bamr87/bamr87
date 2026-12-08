@@ -1,17 +1,21 @@
 #!/usr/bin/env node
 // The UX audit: walk every page an app's nav declares in a headless browser, read each one as facts
-// (collect.mjs), judge them (rules.mjs) against the fleet's UX contract (specs/FRONTEND.contract.yml),
+// (collect.mjs), judge them (rules.mjs) against the fleet's UX contract (docs/specs/FRONTEND.contract.yml),
 // score each norm and user story, and keep a history so every run says what got better or worse.
 // It navigates and never clicks, types or submits, so it changes nothing; the app behind the page
 // only answers the GET requests each page makes. It is the first step of a UX session (README.md):
 // the work list in one call, instead of one long page outline per page in an agent's context.
 //
-//   node tools/console/ux/audit.mjs [--base URL] [--only /a,/b] [--viewport desktop|mobile]
+//   node tools/console/ux/audit.mjs [--base URL] [--only /a,/b] [--viewport desktop|assistant|mobile|all]
 //        [--contract FILE] [--source DIR] [--out DIR] [--shots] [--json] [--settle MS] [--no-history]
 //
 // --base      the page to audit: a dev server (default http://127.0.0.1:5173), a console, or any site.
 // --only      these routes instead of every nav page.
-// --contract  the contract, .yml (read through python3 + PyYAML) or .json; default specs/FRONTEND.contract.yml.
+// --viewport  one layout, or `all`: each page at the desktop's width, with the docked assistant's 400px taken from
+//             it, and at a phone's. The second and third are judged only on what a width can break.
+// --shots     a picture of each page in each layout, whole and not just its first screen, and gallery.html to look
+//             through them.
+// --contract  the contract, .yml (read through python3 + PyYAML) or .json; default docs/specs/FRONTEND.contract.yml.
 // --source    a React source tree to run the hot-swap lint over (default: the console's, when the base
 //             is a dev server serving it).
 // --out       where report.json and summary.md go (default: the user cache, never the repository).
@@ -25,15 +29,18 @@ import { fileURLToPath } from 'node:url';
 import { collectFacts } from './collect.mjs';
 import { hmrReport } from './hmr.mjs';
 import {
-  CHECKS, SCHEMA, evaluate, markdown, options, pageFindings, rank, signature, siteFindings, sourceFindings, tagNorms, tally, trend,
+  CHECKS, LAYOUT_MIN_PAGES, SCHEMA, WIDTH_CHECKS, evaluate, gallery, layoutFindings, markdown, options, pageFindings, rank, signature, siteFindings, sourceFindings, tagNorms, tally, trend,
 } from './rules.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..', '..');
 // Not XDG_CACHE_HOME: a sandbox (Flatpak) rewrites it, and the MCP tools that read this history must find it (mcp_layer/ux_tools.py).
 export const UX_HOME = process.env.FLEET_UX_HOME || join(process.env.HOME || homedir(), '.cache', 'fleet-ux');
-export const VIEWPORTS = { desktop: { width: 1335, height: 954 }, mobile: { width: 390, height: 844 } };
-export const DEFAULT_CONTRACT = join(REPO, 'specs', 'FRONTEND.contract.yml');
+/** `panel` is the width a docked side panel takes from the page (Mantine's AppShell aside: the console's assistant). */
+export const VIEWPORTS = { desktop: { width: 1335, height: 954 }, assistant: { width: 1335, height: 954, panel: 400 }, mobile: { width: 390, height: 844 } };
+/** The layouts a `--viewport` value stands for, the first of them judged in full. */
+export const layoutsFor = (name) => (name === 'all' ? Object.keys(VIEWPORTS) : [VIEWPORTS[name] ? name : 'desktop']);
+export const DEFAULT_CONTRACT = join(REPO, 'docs', 'specs', 'FRONTEND.contract.yml');
 const CONSOLE_SRC = join(REPO, 'tools', 'console', 'web', 'src');
 
 function arg(name, fallback) {
@@ -43,7 +50,7 @@ function arg(name, fallback) {
 const flag = (name) => process.argv.includes(name);
 
 /** playwright-core from this checkout if it has one, else from the harness's own install (`dash ux setup`). */
-async function playwright() {
+export async function playwright() {
   try {
     return await import('playwright-core');
   } catch {
@@ -68,7 +75,7 @@ export function loadContract(path) {
 }
 
 /** The nav as the running app declares it: a Vite dev server serves src/nav.ts as a module. */
-async function navFromApp(page) {
+export async function navFromApp(page) {
   return page.evaluate(async () => {
     const m = await import('/src/nav.ts');
     return m.NAV.map((s) => ({ label: s.label, items: s.items.map((i) => ({ label: i.label, to: i.to })) }));
@@ -148,6 +155,23 @@ function gitHead() {
   return g.status === 0 ? g.stdout.trim() : null;
 }
 
+/**
+ * Give the page one layout. The assistant's is the space it takes, set as the variable the shell itself sets when
+ * the dock opens: the audit never clicks, and opening the dock would share the page with a session.
+ */
+async function applyLayout(page, name) {
+  const { panel, ...size } = VIEWPORTS[name];
+  await page.setViewportSize(size);
+  await page.evaluate((w) => {
+    document.getElementById('ux-panel')?.remove();
+    if (!w) return;
+    const style = document.createElement('style');
+    style.id = 'ux-panel';
+    style.textContent = `:root, .mantine-AppShell-root { --app-shell-aside-offset: ${w}px !important; }`;
+    document.head.append(style);
+  }, panel ?? 0);
+}
+
 /** The last history entry with the same key (base, viewport, routes), or null. */
 export function previousRun(historyText, key) {
   const lines = historyText.split('\n').filter(Boolean);
@@ -163,7 +187,8 @@ export function previousRun(historyText, key) {
 async function main() {
   const base = arg('--base', 'http://127.0.0.1:5173').replace(/\/$/, '');
   const viewportName = arg('--viewport', 'desktop');
-  const viewport = VIEWPORTS[viewportName] ?? VIEWPORTS.desktop;
+  const layouts = layoutsFor(viewportName);
+  const { panel: _, ...viewport } = VIEWPORTS[layouts[0]];
   const settle = Number(arg('--settle', '500'));
   const only = (arg('--only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
   const contractPath = arg('--contract', DEFAULT_CONTRACT);
@@ -198,6 +223,8 @@ async function main() {
     const targets = (only.length ? only.map((to) => items.find((i) => i.to === to) ?? { label: '', to, section: '' }) : items)
       .filter((i) => !never.includes(i.to));
 
+    // Leave the visit that read the nav: what its page still logs must not count against the first one judged.
+    await page.goto('about:blank');
     for (const item of targets) {
       const run = { consoleErrors: [], failed: [] };
       const onConsole = (m) => { if (m.type() === 'error' && !noise(m.text(), m.location()?.url ?? '', base)) run.consoleErrors.push(m.text().slice(0, 200)); };
@@ -211,9 +238,27 @@ async function main() {
         await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(settle);
         run.ms = Date.now() - t0;
-        const facts = await page.evaluate(collectFacts);
-        if (flag('--shots')) await page.screenshot({ path: join(out, `${item.to.replace(/\W+/g, '_') || 'home'}.png`) });
-        pages.push({ route: item.to, label: item.label, section: item.section, ms: run.ms, facts, findings: pageFindings(facts, item, run, opts) });
+        const rec = { route: item.to, label: item.label, section: item.section, ms: run.ms, findings: [], shots: {} };
+        for (const name of layouts) {
+          if (name !== 'desktop') {
+            await applyLayout(page, name);
+            await page.waitForTimeout(250);
+          }
+          const facts = await page.evaluate(collectFacts);
+          if (name === layouts[0]) {
+            rec.facts = facts;
+            rec.findings.push(...pageFindings(facts, item, run, opts));
+          } else {
+            rec.findings.push(...pageFindings(facts, item, {}, opts).filter((f) => WIDTH_CHECKS.includes(f.id) && !rec.findings.some((g) => g.id === f.id))
+              .map((f) => ({ ...f, title: `${f.title} (${name})`, layout: name })));
+          }
+          if (flag('--shots')) {
+            rec.shots[name] = `${item.to.replace(/\W+/g, '_')}-${name}.png`;
+            await page.screenshot({ path: join(out, rec.shots[name]), fullPage: true });
+          }
+        }
+        pages.push(rec);
+        if (layouts.length > 1) await applyLayout(page, layouts[0]);
       } catch (e) {
         pages.push({ route: item.to, label: item.label, section: item.section, ms: Date.now() - t0, error: String(e).slice(0, 300),
           findings: [{ id: 'unreachable', category: 'navigation', severity: 'crit', page: item.to, title: 'The page did not load', detail: String(e).slice(0, 300) }] });
@@ -228,20 +273,22 @@ async function main() {
   // The hot-swap lint runs where the source is known: the console's own when its dev server is the base.
   const source = arg('--source', navFrom === 'app' && existsSync(CONSOLE_SRC) ? CONSOLE_SRC : '');
   const hmr = source ? hmrReport(source) : null;
-  const ran = new Set([...(pages.length ? CHECKS.page : []), ...(nav.length ? CHECKS.site : []), ...(hmr ? CHECKS.source : [])]);
-  const findings = rank(tagNorms([...siteFindings(nav, opts), ...pages.flatMap((p) => p.findings), ...sourceFindings(hmr ?? [])], contract));
+  const ran = new Set([...(pages.length ? CHECKS.page : []), ...(nav.length ? CHECKS.site : []),
+    ...(pages.filter((p) => p.facts).length >= LAYOUT_MIN_PAGES ? CHECKS.layout : []), ...(hmr ? CHECKS.source : [])]);
+  const findings = rank(tagNorms([...siteFindings(nav, opts), ...layoutFindings(pages, opts), ...pages.flatMap((p) => p.findings), ...sourceFindings(hmr ?? [])], contract));
   const evaluation = contract.norms ? evaluate(contract, findings, ran) : null;
 
   const key = `${base}|${viewportName}|${only.join(',') || 'nav'}`;
   const historyPath = join(UX_HOME, 'history.jsonl');
   const previous = existsSync(historyPath) ? previousRun(readFileSync(historyPath, 'utf8'), key) : null;
   const report = {
-    schema: SCHEMA, base, generated: new Date().toISOString(), viewport: { name: viewportName, ...viewport }, out, git: gitHead(),
+    schema: SCHEMA, base, generated: new Date().toISOString(), viewport: { name: viewportName, ...viewport }, layouts, out, git: gitHead(),
     contract: contract.schema ? { schema: contract.schema, path: contractPath } : null,
     nav_from: navFrom, nav, pages, findings, counts: tally(findings), evaluation, trend: trend(previous, findings), ms: Date.now() - started,
   };
   writeFileSync(join(out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   writeFileSync(join(out, 'summary.md'), markdown(report));
+  if (flag('--shots')) writeFileSync(join(out, 'gallery.html'), gallery(report));
   if (!flag('--no-history')) {
     const entry = {
       at: report.generated, key, base, viewport: viewportName, routes: only.length ? only : 'nav', pages: pages.length, git: report.git,
@@ -253,7 +300,7 @@ async function main() {
     appendFileSync(historyPath, `${JSON.stringify(entry)}\n`);
   }
   if (flag('--json')) process.stdout.write(`${JSON.stringify(report)}\n`);
-  else process.stdout.write(`${markdown(report)}\nreport: ${join(out, 'report.json')}\n`);
+  else process.stdout.write(`${markdown(report)}\nreport: ${join(out, 'report.json')}\n${flag('--shots') ? `gallery: ${join(out, 'gallery.html')}\n` : ''}`);
   return report.counts.crit ? 1 : 0;
 }
 

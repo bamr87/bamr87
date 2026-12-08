@@ -607,15 +607,49 @@ def test_events_reach_elasticsearch_only_through_the_enrich_pipeline():
     assert any(p["path.config"].endswith("20-otlp-in.conf") for p in pipes), "otlp-in is not registered"
 
 
-def test_claude_free_text_attributes_are_redacted_for_every_prefix():
+def test_a_nodes_journal_reaches_elasticsearch_only_through_the_enrich_pipeline():
+    """The redaction invariant, for the fourth input: twindash triage posts a
+    node's journal and its verdicts to journal-in, on the contract's port,
+    published on loopback only, and journal-in hands everything to enrich."""
+    port = CONTRACT["logs"]["logstash_journal"].rsplit(":", 1)[1]
+    conf = (CONFIG / "logstash" / "pipeline" / "30-journal-in.conf").read_text()
+    assert f"port => {port}" in conf, f"the contract says :{port}, journal-in listens elsewhere"
+    assert 'send_to => ["enrich"]' in conf, "journal-in must hand off to enrich"
+    assert "elasticsearch" not in conf.split("output", 1)[1], "journal-in bypasses redaction"
+    for dataset in ("journal", "triage"):
+        assert f'"{dataset}"' in conf and CONTRACT["logs"]["datasets"][dataset] == f"fleet.{dataset}"
+    pipes = yaml.safe_load((CONFIG / "logstash" / "pipelines.yml").read_text())
+    assert any(p["path.config"].endswith("30-journal-in.conf") for p in pipes), "journal-in is not registered"
+    ports = [str(x) for x in ELK["logstash"]["ports"]]
+    assert any(x.startswith("127.0.0.1:") and x.endswith(f":{port}") for x in ports), \
+        f"journal-in :{port} is not published on loopback: {ports}"
+
+
+def assert_redacted(namespace, fields):
     conf = (CONFIG / "logstash" / "pipeline" / "90-enrich-out.conf").read_text()
-    for field in ("tool_parameters", "tool_input", "error", "prompt", "prompt_text", "response"):
-        rows = [l for l in conf.splitlines() if f'"[claude][{field}]"' in l]
-        assert rows, f"claude.{field} is never redacted"
+    for field in fields:
+        rows = [l for l in conf.splitlines() if f'"[{namespace}][{field}]"' in l]
+        assert rows, f"{namespace}.{field} is never redacted"
         for prefix in CONTRACT["logs"]["redact"]:
             stem = prefix.rstrip("_-")
             assert any(stem in r or (stem.startswith("gh") and "gh[pous]_" in r) for r in rows), \
-                f"claude.{field} is not redacted for {prefix}"
+                f"{namespace}.{field} is not redacted for {prefix}"
+
+
+def test_claude_free_text_attributes_are_redacted_for_every_prefix():
+    assert_redacted("claude", ("tool_parameters", "tool_input", "error", "prompt", "prompt_text", "response"))
+
+
+def test_journal_and_triage_text_is_redacted_for_every_prefix():
+    """A token in a journal line is also in its template, and a verdict quotes
+    the line. Every mapped text field counts, except the ones the node's agent
+    picks from a fixed list or computes (a hash, a rule or model name)."""
+    computed = {"fingerprint", "fp", "source", "rule", "category", "verdict", "verdict_model"}
+    _, templates = fo.render_all(CONTRACT)
+    for dataset in ("journal", "triage"):
+        props = templates[fo.index_template_name(dataset, CONTRACT)]["template"]["mappings"]["properties"]
+        text = {k for k, v in props[dataset]["properties"].items() if v["type"] in ("keyword", "match_only_text")}
+        assert_redacted(dataset, sorted(text - computed))
 
 
 def test_traces_go_to_phoenix_as_openinference_under_the_contract_project():

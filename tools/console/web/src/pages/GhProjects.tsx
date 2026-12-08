@@ -6,7 +6,8 @@
 // title must never reach the public snapshot, so the published page says so.
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import { Badge, Group, Paper, SegmentedControl, Select, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Badge, Group, Paper, SegmentedControl, Select, Stack, Text, TextInput, Title } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconSearch } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
 import { useGhProjectItems, useGhProjects } from '../api/hooks';

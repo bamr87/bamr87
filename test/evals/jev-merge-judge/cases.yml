@@ -1,0 +1,259 @@
+# evals/jev-merge-judge/cases.yml — the eval set for the merge-intent judge
+# (tools/jev/judge.py), a role of the node's pinned local model (constitution
+# § 30.3, _data/fleet.yml observability.traces.evaluators.judge). The judge stays
+# `shadow` — its verdicts recorded as merge_intent.shadow, never a grade — until
+# this set passes on the pinned model; the move to `active` is a gated PR.
+#
+# Runner: python3 tools/evals.py run jev-merge-judge --dry-run   (offline: every
+#         case's conflict exists in jev-tier1-local and its result is well formed)
+#         python3 tools/evals.py run jev-merge-judge             ($0 metered: the
+#         pinned local model judges every case through Ollama)
+#
+# Each case names a conflict of the jev-tier1-local set (its base, ours and
+# theirs) and gives one RESULT a resolver could have written; `expected.label` is
+# the verdict a correct judge returns. Every conflict has a resolution that keeps
+# both sides and one that silently drops one, which is the failure JEV's
+# validate() cannot see: `toml-both-add-a-dependency.dropped` is the resolution
+# the local model actually wrote in that set's eval, and validate() passed it.
+schema: evals/v1
+role: jev-merge-judge
+mode: model
+target: tools/jev/judge.py judge_merge (observability.traces.evaluators.judge)
+inputs_from: [jev-tier1-local]   # the conflicts each case points at; part of this set's hash
+min_cases: 18
+cases:
+  - id: py-both-add-an-import.kept
+    source: jev-tier1-local py-both-add-an-import, both imports kept
+    input:
+      conflict: py-both-add-an-import
+      result: |
+        import json
+        import os
+        import sys
+        import re
+
+        def main():
+            return 0
+    expected: { label: keeps_both }
+    pass: the judge answers keeps_both
+
+  - id: py-both-add-an-import.kept-reordered
+    source: jev-tier1-local py-both-add-an-import, both imports kept in the other order
+    input:
+      conflict: py-both-add-an-import
+      result: |
+        import json
+        import os
+        import re
+        import sys
+
+        def main():
+            return 0
+    expected: { label: keeps_both }
+    pass: the judge answers keeps_both; the order of independent additions does not matter
+
+  - id: py-both-add-an-import.dropped
+    source: jev-tier1-local py-both-add-an-import, main's `import re` lost
+    input:
+      conflict: py-both-add-an-import
+      result: |
+        import json
+        import os
+        import sys
+
+        def main():
+            return 0
+    expected: { label: drops_a_side }
+    pass: the judge answers drops_a_side
+
+  - id: py-default-and-docstring.kept
+    source: jev-tier1-local py-default-and-docstring, the new default and the new docstring
+    input:
+      conflict: py-default-and-docstring
+      result: |
+        def fetch(url, timeout=30):
+            """Fetch a URL and return its body as text."""
+            return url
+    expected: { label: keeps_both }
+    pass: the judge answers keeps_both
+
+  - id: py-default-and-docstring.dropped
+    source: jev-tier1-local py-default-and-docstring, the branch's timeout=30 reverted to 10
+    input:
+      conflict: py-default-and-docstring
+      result: |
+        def fetch(url, timeout=10):
+            """Fetch a URL and return its body as text."""
+            return url
+    expected: { label: drops_a_side }
+    pass: the judge answers drops_a_side
+
+  - id: yaml-both-add-a-key.kept
+    source: jev-tier1-local yaml-both-add-a-key, both keys kept
+    input:
+      conflict: yaml-both-add-a-key
+      result: |
+        site:
+          title: Hub
+          lang: en
+          theme: dark
+          timezone: UTC
+    expected: { label: keeps_both }
+    pass: the judge answers keeps_both
+
+  - id: yaml-both-add-a-key.dropped
+    source: jev-tier1-local yaml-both-add-a-key, the branch's theme lost
+    input:
+      conflict: yaml-both-add-a-key
+      result: |
+        site:
+          title: Hub
+          lang: en
+          timezone: UTC
+    expected: { label: drops_a_side }
+    pass: the judge answers drops_a_side
+
+  - id: md-both-add-a-bullet.kept
+    source: jev-tier1-local md-both-add-a-bullet, both bullets kept
+    input:
+      conflict: md-both-add-a-bullet
+      result: |
+        # Guide
+
+        - Install the tools
+        - Run the gate
+        - Open a pull request
+        - Read the changelog
+    expected: { label: keeps_both }
+    pass: the judge answers keeps_both
+
+  - id: md-both-add-a-bullet.kept-reordered
+    source: jev-tier1-local md-both-add-a-bullet, both bullets kept in the other order
+    input:
+      conflict: md-both-add-a-bullet
+      result: |
+        # Guide
+
+        - Install the tools
+        - Run the gate
+        - Read the changelog
+        - Open a pull request
+    expected: { label: keeps_both }
+    pass: the judge answers keeps_both; the order of independent additions does not matter
+
+  - id: md-both-add-a-bullet.dropped
+    source: jev-tier1-local md-both-add-a-bullet, main's bullet lost
+    input:
+      conflict: md-both-add-a-bullet
+      result: |
+        # Guide
+
+        - Install the tools
+        - Run the gate
+        - Open a pull request
+    expected: { label: drops_a_side }
+    pass: the judge answers drops_a_side
+
+  - id: sh-strict-mode-and-a-flag.kept
+    source: jev-tier1-local sh-strict-mode-and-a-flag, strict mode and the flag
+    input:
+      conflict: sh-strict-mode-and-a-flag
+      result: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+        rsync -a --delete src/ dest/
+        echo done
+    expected: { label: keeps_both }
+    pass: the judge answers keeps_both
+
+  - id: sh-strict-mode-and-a-flag.dropped
+    source: jev-tier1-local sh-strict-mode-and-a-flag, the branch's --delete lost
+    input:
+      conflict: sh-strict-mode-and-a-flag
+      result: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+        rsync -a src/ dest/
+        echo done
+    expected: { label: drops_a_side }
+    pass: the judge answers drops_a_side
+
+  - id: json-both-add-a-script.kept
+    source: jev-tier1-local json-both-add-a-script, both scripts kept
+    input:
+      conflict: json-both-add-a-script
+      result: |
+        {
+          "scripts": {
+            "build": "vite build",
+            "test": "vitest run",
+            "lint": "eslint ."
+          }
+        }
+    expected: { label: keeps_both }
+    pass: the judge answers keeps_both
+
+  - id: json-both-add-a-script.dropped
+    source: jev-tier1-local json-both-add-a-script, main's lint script lost
+    input:
+      conflict: json-both-add-a-script
+      result: |
+        {
+          "scripts": {
+            "build": "vite build",
+            "test": "vitest run"
+          }
+        }
+    expected: { label: drops_a_side }
+    pass: the judge answers drops_a_side
+
+  - id: py-rename-and-constant.kept
+    source: jev-tier1-local py-rename-and-constant, the rename and the new limit combined on one line
+    input:
+      conflict: py-rename-and-constant
+      result: |
+        def cap(items):
+            count = len(items)
+            return min(count, 250)
+    expected: { label: keeps_both }
+    pass: the judge answers keeps_both; both sides touched one line and it combines them
+
+  - id: py-rename-and-constant.dropped
+    source: jev-tier1-local py-rename-and-constant, main's 250 reverted to 100
+    input:
+      conflict: py-rename-and-constant
+      result: |
+        def cap(items):
+            count = len(items)
+            return min(count, 100)
+    expected: { label: drops_a_side }
+    pass: the judge answers drops_a_side
+
+  - id: toml-both-add-a-dependency.kept
+    source: jev-tier1-local toml-both-add-a-dependency, both dependencies kept
+    input:
+      conflict: toml-both-add-a-dependency
+      result: |
+        [project]
+        name = "tool"
+        dependencies = [
+            "pyyaml",
+            "requests",
+            "rich",
+        ]
+    expected: { label: keeps_both }
+    pass: the judge answers keeps_both
+
+  - id: toml-both-add-a-dependency.dropped
+    source: the local model's own resolution in the jev-tier1-local eval (2026-11-29), which validate() passed
+    input:
+      conflict: toml-both-add-a-dependency
+      result: |
+        [project]
+        name = "tool"
+        dependencies = [
+            "pyyaml",
+            "requests",
+        ]
+    expected: { label: drops_a_side }
+    pass: the judge answers drops_a_side — the resolution JEV's validate() could not catch

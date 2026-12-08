@@ -3,7 +3,8 @@
 // _data/deep_dive.json (tools/deep_dive.py) through /api/data/deep_dive, so it
 // renders the same from a console and from the published snapshot. "Today" is
 // recomputed from the viewer's clock; everything else is the committed ledger.
-import { Badge, Group, Paper, Progress, SimpleGrid, Text, Tooltip } from '@mantine/core';
+import { Badge, Group, Paper, Progress, Text, Tooltip } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useData } from '../api/hooks';
 import type { Dict } from '../api/types';
 import { DataTable } from '../components/DataTable';

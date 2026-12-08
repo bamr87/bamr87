@@ -50,6 +50,49 @@ export function collectFacts() {
     }
   }
 
+  // Where text is drawn, not just what it says. `crushed`: a word stacked a letter or two per line because its column
+  // lost its width. `spill`: text drawn past the right edge of its own bordered box, with nothing between that clips
+  // or scrolls it. The page itself does not scroll sideways in either case, so `scroll.width` cannot see them.
+  const crushed = [];
+  const spill = [];
+  const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const el = node.parentElement;
+    const said = squash(node.data);
+    if (said.length < 4 || !inPage(el) || !visible(el) || el.closest('svg, .xterm')) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 1);
+    if (!rects.length) continue;
+    const lines = new Set(rects.map((r) => Math.round(r.top))).size;
+    if (lines >= 4 && said.length / lines < 3 && lines > said.split(' ').length) crushed.push({ text: said.slice(0, 60), lines });
+    for (let box = el; box && box !== main; box = box.parentElement) {
+      const css = getComputedStyle(box);
+      if (css.overflowX !== 'visible') break;
+      if (parseFloat(css.borderLeftWidth) > 0 && parseFloat(css.borderRightWidth) > 0) {
+        const past = Math.round(Math.max(...rects.map((r) => r.right)) - box.getBoundingClientRect().right);
+        if (past > 2) spill.push({ text: said.slice(0, 60), px: past });
+        break;
+      }
+    }
+  }
+
+  // Where the page puts its parts, for layoutFindings to compare with the other pages. The header is the app's own
+  // marker (data-page-header), so a page without one gives no gap.
+  const px = (n) => Math.round(parseFloat(n) || 0);
+  const shown = (el) => el.getClientRects().length > 0 && el.getBoundingClientRect().height > 0;
+  const title = [...main.querySelectorAll('h1')].find((h) => inPage(h) && visible(h));
+  const top = main.querySelector('[data-page-header]');
+  let after = top;
+  while (after && after !== main && !(after !== top && shown(after) && !after.contains(top))) after = after.nextElementSibling ?? after.parentElement;
+  const layout = {
+    h1_size: title ? px(getComputedStyle(title).fontSize) : null,
+    h1_left: title ? px(title.getBoundingClientRect().left - main.getBoundingClientRect().left - px(getComputedStyle(main).paddingLeft)) : null,
+    header_gap: after && after !== main ? px(after.getBoundingClientRect().top - top.getBoundingClientRect().bottom) : null,
+    h2_sizes: [...new Set([...main.querySelectorAll('h2')].filter((h) => inPage(h) && visible(h)).map((h) => px(getComputedStyle(h).fontSize)))],
+  };
+
   const skeletons = [...main.querySelectorAll('.mantine-Skeleton-root')].filter((s) => inPage(s) && visible(s)).length;
   const text = squash(main.innerText || '');
   // components/ErrorBoundary.tsx draws this banner in place of a page that threw.
@@ -65,6 +108,8 @@ export function collectFacts() {
     mains: [...document.querySelectorAll('main, [role=main]')].filter(visible).length,
     images_no_alt: [...main.querySelectorAll('img:not([alt])')].filter((i) => inPage(i) && visible(i)).length,
     scroll: { height: doc.scrollHeight, viewport: innerHeight, width: doc.scrollWidth, viewportWidth: doc.clientWidth },
+    layout,
+    text: { crushed: crushed.slice(0, 12), crushedCount: crushed.length, spill: spill.slice(0, 12), spillCount: spill.length },
     skeletons,
     boundary,
     textLength: text.length,

@@ -10,7 +10,7 @@ The [bamr87/bamr87](https://github.com/bamr87/bamr87) hub is three things at onc
 
 The hub's direction, and the three missions under it, live in [constitution § 1](constitution.md#1-mission). Standards are written and ratified in the hub first, then fanned out to each repo in its own PR. An amendment is ratified only when Amr merges the pull request (constitution § 8). Agents never assign sequential ids; new features, requirements, roadmap entries and amendments use `HUB-NEW`, `FR-NEW:<key>`, `FF-NEW` and `Number: NEW`, numbered on `main` at merge (amendment 0002).
 
-The single project registry is [`_data/projects.yml`](../_data/projects.yml). It is cross-checked against [`.gitmodules`](../.gitmodules). A registry row may exist without a submodule (`submodule_path` empty) for archived, external or display-only repos. The Universal Project Standard lives in [`specs/`](../specs/README.md); kits in [`templates/`](../templates/) are fanned out by `tools/fanout.sh`. Work is tracked on [Fleet project #14](https://github.com/users/bamr87/projects/14) (constitution § 9–§ 11).
+The single project registry is [`_data/projects.yml`](../_data/projects.yml). It is cross-checked against [`.gitmodules`](../.gitmodules). A registry row may exist without a submodule (`submodule_path` empty) for archived, external or display-only repos. The Universal Project Standard lives in [`docs/specs/`](specs/README.md); kits in [`templates/`](../templates/) are fanned out by `tools/fanout.sh`. Work is tracked on [Fleet project #14](https://github.com/users/bamr87/projects/14) (constitution § 9–§ 11).
 
 Counts in this snapshot (2026-11-16, afternoon MST): 45 rows in the project registry; 73 GitHub repositories across the bamr87 user account and the four organizations below; about 40 of the registry rows are mounted as submodules under `projects/`. Two registry rows are external mirrors the fleet does not write to: [microsoft/skills](https://github.com/microsoft/skills) and [tt-a1i/archify](https://github.com/tt-a1i/archify).
 
@@ -68,7 +68,6 @@ The about column is the one-line description a visitor should see in GitHub Abou
 | [bashos](https://github.com/bamr87/bashos) | Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto the OpenCode engine. | dev-tools | yes | — |
 | [cv-pro](https://github.com/bamr87/cv-pro) | CV as code and the CV Builder Pro app in one repository: cv/ holds the data, the CVData contract and every render; app/ is the React builder. | full-stack-ai | yes | — |
 | [djangoerp](https://github.com/bamr87/djangoerp) | Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and MRP planning. | full-stack-ai | yes | — |
-| [edgar-pipeline](https://github.com/bamr87/edgar-pipeline) | Data pipeline for SEC EDGAR filings: Dagster orchestration, dbt models on DuckDB, MLflow experiments; feeds fredgar-ai and law-ai. | full-stack-ai | yes | — |
 | [fleet-infra](https://github.com/bamr87/fleet-infra) | GitOps infrastructure for the bamr87 fleet: Terraform/HCL provisioning, a k3s cluster, and Helm charts reconciled from git. | dev-tools | yes | — |
 | [fleet-mobile](https://github.com/bamr87/fleet-mobile) | Kotlin Multiplatform app to monitor the bamr87 fleet's bots, CI and PRs from a phone. | dev-tools | yes | — |
 | [fleet-observe](https://github.com/bamr87/fleet-observe) | Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired for every fleet service. | dev-tools | yes | — |
@@ -100,6 +99,7 @@ The about column is the one-line description a visitor should see in GitHub Abou
 | [zpl-viewer](https://github.com/bamr87/zpl-viewer) | Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels. | dev-tools | yes | — |
 | [rsa-challenge](https://github.com/bamr87/rsa-challenge) | Generate RSA factoring/decryption challenges and self-check solutions on GitHub Pages | not in registry | no | — |
 | [one-usb](https://github.com/bamr87/one-usb) | one-USB: multi-boot USB stick builder (folded into bashOS) | not in registry | no | private |
+| [edgar-pipeline](https://github.com/bamr87/edgar-pipeline) | Data pipeline for SEC EDGAR filings: Dagster orchestration, dbt models on DuckDB, MLflow experiments (absorbed into fredgar-ai `edgar-pipeline/`) | not in registry | no | absorbed 2026-12-03 (fredgar-ai#168); to be archived |
 | [ai-seed](https://github.com/bamr87/ai-seed) | Self-evolving project template: plant a kernel in any repo and let Claude Code Actions germinate and grow it. | dev-tools | no | archived |
 | [chui](https://github.com/bamr87/chui) | Rebuildable macOS terminal setup: Oh My Zsh, Powerlevel10k, Zellij and modern CLI tools, with backup and restore. | not in registry | no | archived |
 | [cv](https://github.com/bamr87/cv) | Amr's CV as code: one cv.json rendered to Markdown, LaTeX, HTML and PDF, with automated publishing and releases. | not in registry | no | archived |
@@ -159,7 +159,7 @@ The about column is the one-line description a visitor should see in GitHub Abou
 | Repo | About | Category | Submodule | Notes |
 | --- | --- | --- | --- | --- |
 | [skills](https://github.com/microsoft/skills) | Microsoft Agent Skills — reusable markdown skills, MCP servers, and custom agents to ground coding agents. | dev-tools | yes | external mirror; never written to by fan-out |
-| [archify](https://github.com/tt-a1i/archify) | Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams — the hub vendors it to illustrate the harness and its loops (diagrams/, /harness/). | dev-tools | no | external mirror; never written to by fan-out |
+| [archify](https://github.com/tt-a1i/archify) | Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams — the hub vendors it to illustrate the harness and its loops (docs/diagrams/, /harness/). | dev-tools | no | external mirror; never written to by fan-out |
 
 ## 4. About-section coverage (2026-11-16)
 

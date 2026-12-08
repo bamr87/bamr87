@@ -4,8 +4,9 @@
 // to the page that explains it.
 import { Link } from 'react-router';
 import {
-  Anchor, Avatar, Badge, Button, Card, Group, SimpleGrid, Stack, Text, ThemeIcon, Title,
+  Anchor, Avatar, Badge, Button, Card, Group, Stack, Text, ThemeIcon, Title,
 } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import {
   IconArrowRight, IconBrandGithub, IconBrandLinkedin, IconFileCv, IconLink, IconMail, IconRobot, IconTopologyStar3, IconWorld,
   type Icon,

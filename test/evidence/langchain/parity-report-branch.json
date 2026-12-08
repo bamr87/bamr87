@@ -1,0 +1,37 @@
+{
+  "steps": [
+    {
+      "name": "asked",
+      "humans": [
+        "Without calling any tool, reply with exactly the word: one"
+      ],
+      "ai": "one"
+    },
+    {
+      "name": "edited",
+      "humans": [
+        "Without calling any tool, reply with exactly the word: two 2 / 2"
+      ],
+      "ai": "two",
+      "switcher": "2 / 2"
+    },
+    {
+      "name": "previous version",
+      "humans": [
+        "Without calling any tool, reply with exactly the word: one 1 / 2"
+      ],
+      "ai": "one",
+      "switcher": "1 / 2"
+    },
+    {
+      "name": "next version",
+      "humans": [
+        "Without calling any tool, reply with exactly the word: two 2 / 2"
+      ],
+      "ai": "two",
+      "switcher": "2 / 2"
+    }
+  ],
+  "ok": true,
+  "page_errors": []
+}
