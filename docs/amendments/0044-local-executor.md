@@ -1,12 +1,12 @@
 <!-- kit: governance v0.1.0 -->
-# NEW — A local executor: a runner on an enrolled node may execute a class of work on a pinned local model, with no credential, once its eval set passes
+# 0044 — A local executor: a runner on an enrolled node may execute a class of work on a pinned local model, with no credential, once its eval set passes
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0044
 - **Date:** 2026-12-08
 - **Proposed by:** agent (Claude Code), at the maintainer's request (2026-12-08: "I want to use the local llm instead of claude. the oauth only rule needs to be revised. the plan is to move all the harness and runs to the local server.")
 - **Ratified by:**
-- **Affects:** constitution § 10.9 (one sentence added), § 26.1 (two sentences added), § 30.3 (its last two sentences replaced), new § 30.6; § 11.8, § 12, § 13.3–§ 13.4, § 17, § 28 and § 29 by reference; roadmap `FF-NEW:agent-runs-on-the-local-node`; PRD and feature ids: none yet (the feature fragment lands with the first pull request that builds something). Follow-up, outside the constitution: `_data/fleet.yml` `ai_auth` and `harnesses.standard`, the `AGENTS.md` OAuth-only standing rule and its agent-roles table (ADR 0027, phase L1)
+- **Affects:** constitution § 10.9 (one sentence added), § 26.1 (two sentences added), § 30.3 (its last two sentences replaced), new § 30.6; § 11.8, § 12, § 13.3–§ 13.4, § 17, § 28 and § 29 by reference; roadmap `FF-0072`; PRD and feature ids: none yet (the feature fragment lands with the first pull request that builds something). Follow-up, outside the constitution: `_data/fleet.yml` `ai_auth` and `harnesses.standard`, the `AGENTS.md` OAuth-only standing rule and its agent-roles table (ADR 0027, phase L1)
 - **Supersedes:** none. It narrows [0032](../0032-claude-code-executes.md) (Claude Code is no longer the only executor) and [0033](../0033-onprem-compute.md) (a local model may be the model of a session), each only under the conditions of § 30.6
 - **Related:** [ADR 0027](../../adr/0027-freehand-in-the-harness.md) (the plan this rule serves), [ADR 0019](../../adr/0019-ai-providers-switchable-without-regression.md) and [ADR 0022](../../adr/0022-home-grown-local-coding-model.md), both merged on 2026-12-08, which each name this decision as their last step; [0011](../0011-eval-baseline-risk-tiers.md) (§ 13), [0020](../0020-ops-remote-write-path.md) (§ 11.8), [0027](../0027-local-first-ai.md) (§ 10.9), [0030](../0030-agentic-efficacy-contract.md) (§ 29); [docs/ONPREM-COMPUTE.md](../../ONPREM-COMPUTE.md)
 

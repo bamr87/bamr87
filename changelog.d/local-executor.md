@@ -1,3 +1,0 @@
-### Added
-
-- Proposed constitution § 30.6 / amendment `local-executor`: a runner on an enrolled node may execute a class of work on a pinned local model, in place of Claude Code, when the class's eval set passes on it in a recorded run, the runner is capped and runs in a container with no credential and no network beyond the model server, a separate filer opens its pull request, and it has a kill switch and an agent entry. It binds no class by itself: each binding is a gated change. § 10.9, § 26.1 and § 30.3 are amended to match. The plan it serves is ADR 0027 (FreeHand on the local model, every agent run on the x870e node).
