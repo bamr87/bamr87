@@ -1070,6 +1070,17 @@ def test_a_model_attempt_may_edit_and_stage_but_never_commit_push_or_reach_out()
     assert "--strict-mcp-config" in argv and argv[argv.index("--mcp-config") + 1] == headless.EMPTY_MCP
 
 
+def test_nothing_in_the_pull_requests_clone_runs_or_configures_the_attempt():
+    """`-p` skips the trust dialog, so a hook on the PR's branch (its .claude/settings.json) ran on the
+    operator's machine (2026-11-30: a clone's SessionEnd hook tried `ruby`). Only the user's settings
+    load, and no hook runs at all."""
+    import json
+    argv = cf.claude_argv("m", "resolve it", 0.25, 8)
+    assert argv[argv.index("--setting-sources") + 1] == "user", "project and local settings come from the clone"
+    assert json.loads(argv[argv.index("--settings") + 1]) == {"disableAllHooks": True}
+    assert argv.index("--settings") < argv.index("--model")
+
+
 def test_the_prompt_is_never_swallowed_by_a_variadic_option():
     argv = cf.claude_argv("m", "resolve it", 0.25, 8)
     assert argv[-1] == "resolve it" and argv[-3] == "--max-budget-usd", argv[-4:]

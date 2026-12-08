@@ -207,6 +207,55 @@ def last_run(repo: Path, cfg: dict) -> dict | None:
             "total": r.get("total"), "run": r.get("run")}
 
 
+EVIDENCE_PATH_KEYS = ("file", "screenshot", "screenshots", "dir")
+# What a page's own script returned: its keys are the page's, not the runner's.
+EVIDENCE_PAGE_KEYS = ("evals", "value")
+_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
+
+
+def evidence_path_errors(repo: Path, cfg: dict) -> list[str]:
+    """Every `file` / `screenshot(s)` / `dir` value in an evidence report.json must be
+    repo-relative: not absolute, and no `..` segment. A bundle written with
+    `--out` outside the checkout used to record `../../private/tmp/...` paths
+    that leak a machine-local directory and resolve to nothing once the
+    bundle is committed (bamr87/bamr87#979). A report that cannot be read is an
+    error too: it could be hiding one."""
+    root = repo / str(cfg.get("evidence_dir") or "test/evidence")
+    if not root.is_dir():
+        return []
+    errors: list[str] = []
+    for rep in sorted(root.rglob("report.json")):
+        try:
+            data = json.loads(rep.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            errors.append(f"{rep.relative_to(repo)}: unreadable ({type(exc).__name__}) — rerun the scenario or delete the bundle")
+            continue
+        bad: list[str] = []
+
+        def walk(o) -> None:
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    if k in EVIDENCE_PAGE_KEYS:
+                        continue
+                    if k in EVIDENCE_PATH_KEYS:
+                        for val in (v if isinstance(v, list) else [v]):
+                            if isinstance(val, str) and val and (
+                                    val.startswith(("/", "\\")) or _DRIVE_RE.match(val)
+                                    or ".." in re.split(r"[\\/]", val)):
+                                bad.append(val)
+                    walk(v)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(v)
+
+        walk(data)
+        if bad:
+            shown = ", ".join(sorted(set(bad))[:3])
+            errors.append(f"{rep.relative_to(repo)}: {len(bad)} evidence path(s) not repo-relative "
+                          f"(absolute or outside the repo), e.g. {shown} — record test/evidence/<id>/<file>")
+    return errors
+
+
 # --------------------------------------------------------------------------- #
 # validation + coverage for ONE repo
 # --------------------------------------------------------------------------- #
@@ -222,7 +271,9 @@ def analyze(repo: Path) -> dict:
         "scenarios": scenarios, "last_run": last_run(repo, cfg),
         "counts": {"features": 0, "implemented": 0, "covered": 0, "evidenced": 0, "verified": 0, "ui": 0, "ui_covered": 0, "ui_verified": 0, "dangling": 0},
     }
+    res["errors"].extend(evidence_path_errors(repo, cfg))
     if fmt in ("none", "prose"):
+        res["ok"] = not res["errors"]
         if fmt == "prose":
             res["warnings"].append(f"{res['index']} is prose only — convert to features/features.yml (features/v1) so coverage can be graded")
         return res

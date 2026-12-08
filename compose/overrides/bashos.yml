@@ -13,10 +13,15 @@ services:
     ports: !override
       - "127.0.0.1:${BASHOS_LANGGRAPH_PORT:-8116}:2024"
     networks:
+      - default
       - fleet-net
   phoenix:
     # superseded by the shared fleet-phoenix; reachable at its own hostname through the fleet-net alias
     profiles: [standalone]
+  bashos:
+    networks:
+      - default
+      - fleet-net
 
 networks:
   fleet-net:
