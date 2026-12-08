@@ -1032,6 +1032,11 @@ _fleet_up_one() {  # $1 slug, $2 dir, $3 base compose, $4 override
     return 1
   fi
   echo "  → ${slug}"
+  # The project's own networks get an upstream DNS server first where the
+  # engine needs one (tools/fleet_networks.py; a no-op on Docker).
+  ( cd "$ROOT" && "$PY" "${TOOLS}/fleet_networks.py" prepare -- -p "$slug" \
+      --project-directory "$dir" -f "$base" -f "$ovr" </dev/null 2>&1 ) | sed 's/^/      /' \
+    || echo "      (could not check its networks; compose creates them)"
   local out rc=0
   out="$( cd "$ROOT" && docker compose -p "$slug" --project-directory "$dir" \
             -f "$base" -f "$ovr" up -d 2>&1 )" || rc=$?
@@ -1092,6 +1097,11 @@ cmd_up() {
   echo "fleet core:"
   local pargs=()
   for pr in $profiles; do pargs+=(--profile "$pr"); done
+  # `fleet` itself must resolve outside names (devenv, console and every project
+  # that joins it reach the internet through it); on rootless Podman it gets an
+  # upstream DNS server only if it is created with one.
+  "$PY" "${TOOLS}/fleet_networks.py" prepare -- ${pargs[@]+"${pargs[@]}"} </dev/null 2>&1 | sed 's/^/  /' \
+    || echo "  (could not check the fleet network; compose creates it)"
   docker compose ${pargs[@]+"${pargs[@]}"} up -d 2>&1 | sed 's/^/  /'
 
   # 2. Per-project databases, idempotently. The init directory only runs on a
