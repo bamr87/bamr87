@@ -34,10 +34,10 @@ const LIVE_CONSOLE_PORT = 4001;
 
 // ---------------------------------------------------------------- the harness
 
-/** Playwright from the hub's one browser toolchain: verify/node_modules (fleet-verify.yml installs it there). */
+/** Playwright from the hub's one browser toolchain: test/verify/node_modules (fleet-verify.yml installs it there). */
 async function chromium() {
   const tries = [];
-  for (const base of [path.join(HUB, 'verify', 'package.json'), path.join(KIT, 'package.json')]) {
+  for (const base of [path.join(HUB, 'test', 'verify', 'package.json'), path.join(KIT, 'package.json')]) {
     try {
       return createRequire(base)('@playwright/test').chromium;
     } catch (e) {
@@ -45,8 +45,8 @@ async function chromium() {
     }
   }
   throw new Error('Playwright is not installed (' + tries.join('; ') + '). Install it the way the verify job does: ' +
-    'npm install --prefix verify --no-save --no-audit --no-fund --no-package-lock @playwright/test yaml && ' +
-    'verify/node_modules/.bin/playwright install chromium');
+    'npm install --prefix test/verify --no-save --no-audit --no-fund --no-package-lock @playwright/test yaml && ' +
+    'test/verify/node_modules/.bin/playwright install chromium');
 }
 
 function freePort() {
@@ -209,7 +209,7 @@ before(async () => {
   try {
     browser = await pw.launch();
   } catch (e) {
-    throw new Error('Chromium did not launch: verify/node_modules/.bin/playwright install --with-deps chromium. ' + e.message);
+    throw new Error('Chromium did not launch: test/verify/node_modules/.bin/playwright install --with-deps chromium. ' + e.message);
   }
 });
 

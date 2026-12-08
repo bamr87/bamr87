@@ -1,5 +1,5 @@
 # _data/references.yml — reference implementations the Universal Project
-# Standard (specs/) lifts from. Hand-edited. Each entry names the fleet repo
+# Standard (docs/specs/) lifts from. Hand-edited. Each entry names the fleet repo
 # and path that is the canonical example for a set of UPS requirement ids, so
 # an agent adopting a row goes to a proven implementation, not a blank page.
 # Rendered into CATALOG.md by tools/gen-catalog.py.

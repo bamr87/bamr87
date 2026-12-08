@@ -2,7 +2,7 @@
 """
 File: tools/evals.py
 Description: The eval runner (constitution § 13.1–13.2). Each agent role keeps
-             a versioned eval set at evals/<role>/cases.yml: real past tasks,
+             a versioned eval set at test/evals/<role>/cases.yml: real past tasks,
              each with an input, the expected output, a pass criterion and an
              optional LLM-judge rubric. This runner loads a set, hands every
              case to the role's ADAPTER and reports pass / fail per case. Any
@@ -70,7 +70,7 @@ import yaml
 from eval_runs import NoResult, claude_json, record_runs
 
 ROOT = Path(__file__).resolve().parent.parent
-EVALS_DIR = ROOT / "evals"
+EVALS_DIR = ROOT / "test" / "evals"
 FLEET_YML = ROOT / "_data" / "fleet.yml"
 SCHEMA = "evals/v1"
 #: constitution § 10.7: every AI dollar figure this runner prints carries it
@@ -1259,7 +1259,7 @@ def validate_jev_merge_judge(data: dict, cfg: dict) -> list[str]:
     try:
         conflicts = _judge_conflicts()
     except (OSError, ValueError, yaml.YAMLError) as exc:
-        return [f"evals/jev-tier1-local/cases.yml: {exc}"]
+        return [f"test/evals/jev-tier1-local/cases.yml: {exc}"]
     for case in data["cases"]:
         cid, inp, exp = case["id"], case["input"], case["expected"]
         if inp.get("conflict") not in conflicts:
@@ -1401,12 +1401,12 @@ def record_in_phoenix(res: RoleResult) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Run the agent eval sets under evals/ (constitution § 13).")
+    ap = argparse.ArgumentParser(description="Run the agent eval sets under test/evals/ (constitution § 13).")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list", help="list the roles that have an eval set")
     run = sub.add_parser("run", help="run one role's eval set, or --all")
     run.add_argument("role", nargs="?")
-    run.add_argument("--all", action="store_true", help="every role under evals/")
+    run.add_argument("--all", action="store_true", help="every role under test/evals/")
     run.add_argument("--json", action="store_true", help="one JSON object per role")
     run.add_argument("--dry-run", action="store_true", help="validate model-backed sets without calling a model")
     run.add_argument("--model", help="override the set's model (must be in ai_models.allowed)")

@@ -60,7 +60,7 @@ def instance(root: Path, block: dict | None = None, settings: dict | None = None
 
 
 def eval_set(root: Path, role: str, mode: str = "model", pin: str | None = "acme-big-1", cases: int = 3) -> Path:
-    return write(root, f"evals/{role}/cases.yml", yaml.safe_dump({
+    return write(root, f"test/evals/{role}/cases.yml", yaml.safe_dump({
         "schema": "evals/v1", "role": role, "mode": mode, **({"model": pin} if pin else {}),
         "cases": [{"id": f"c{i}"} for i in range(cases)]}))
 
@@ -158,7 +158,7 @@ class BindingTests(unittest.TestCase):
     def test_an_eval_set_pins_a_model(self):
         eval_set(self.root, "intake")
         eval_set(self.root, "classify", mode="deterministic", pin=None)
-        self.assertEqual(self.by("pin"), [("evals/intake/cases.yml", None, "acme-big-1")])
+        self.assertEqual(self.by("pin"), [("test/evals/intake/cases.yml", None, "acme-big-1")])
 
     def test_an_owned_repos_workflows_are_read_and_another_owners_never(self):
         write(self.root, "projects/site/.github/workflows/agent.yml", 'x: "--model acme-small-1"\n')
@@ -239,13 +239,13 @@ class EvalStateTests(unittest.TestCase):
         self.assertEqual(aimodels.eval_state(rows, fresh, "plat-mid-2")["state"], "proven")
 
     def test_a_set_is_hashed_with_the_inputs_it_takes_from_another(self):
-        judge = write(self.root, "evals/judge/cases.yml", "schema: evals/v1\nmode: model\ninputs_from: [review]\ncases: [{id: c0}]\n")
+        judge = write(self.root, "test/evals/judge/cases.yml", "schema: evals/v1\nmode: model\ninputs_from: [review]\ncases: [{id: c0}]\n")
         before = aimodels.set_hash(judge)
         eval_set(self.root, "review", pin="plat-mid-2")
         self.assertEqual(aimodels.set_hash(judge), before, "another set's pin is no input either")
         eval_set(self.root, "review", cases=4)
         self.assertNotEqual(aimodels.set_hash(judge), before)
-        (self.root / "evals/review/cases.yml").unlink()
+        (self.root / "test/evals/review/cases.yml").unlink()
         self.assertIsNone(aimodels.set_hash(judge))
         self.assertEqual(aimodels.eval_state([self.row(set=None)], {**self.sets["review"], "set": None}, "plat-mid-2")["state"], "stale")
 
@@ -442,7 +442,7 @@ class RecordTests(unittest.TestCase):
         return res
 
     def record(self, *results):
-        return evals.record_runs(list(results), self.cfg, path=self.path, evals_dir=self.root / "evals", today="2026-11-28")
+        return evals.record_runs(list(results), self.cfg, path=self.path, evals_dir=self.root / "test" / "evals", today="2026-11-28")
 
     def test_a_whole_run_is_recorded_as_the_reader_expects_it(self):
         notes = self.record(self.result())
@@ -506,12 +506,12 @@ class NeutralityTests(unittest.TestCase):
                          "every model-backed eval set is mapped to the agent it tests")
         ids = {a["id"] for a in aimodels.agents(HUB)}
         for role, spec in settings["ai_models"]["evals"].items():
-            self.assertTrue((HUB / "evals" / role / "cases.yml").is_file(), f"ai_models.evals.{role} names an eval set that exists")
+            self.assertTrue((HUB / "test" / "evals" / role / "cases.yml").is_file(), f"ai_models.evals.{role} names an eval set that exists")
             for agent in spec["agents"]:
                 self.assertIn(agent, ids, f"ai_models.evals.{role}: {agent} is an agent in _data/agents.yml")
 
     def test_the_judge_set_names_the_set_it_reads(self):
-        doc = yaml.safe_load((HUB / "evals" / "jev-merge-judge" / "cases.yml").read_text(encoding="utf-8"))
+        doc = yaml.safe_load((HUB / "test" / "evals" / "jev-merge-judge" / "cases.yml").read_text(encoding="utf-8"))
         self.assertEqual(doc["inputs_from"], ["jev-tier1-local"], "evals._judge_conflicts reads that set")
 
     def test_the_committed_runs_file_reads(self):

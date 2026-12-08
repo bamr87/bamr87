@@ -3,7 +3,8 @@
 // projects share a pattern and which do not. A project row opens its page.
 import { hasConsole } from '../api/backend';
 import { Link } from 'react-router';
-import { Anchor, Button, Group, Paper, SegmentedControl, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
+import { Anchor, Button, Group, Paper, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconSearch } from '@tabler/icons-react';
 import { useState } from 'react';
 import { api } from '../api/client';

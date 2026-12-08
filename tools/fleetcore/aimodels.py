@@ -57,7 +57,7 @@ RUNS_SCHEMA = "eval-runs/v1"
 RUNS_FILE = Path("_data") / "eval_runs.yml"
 AGENTS_FILE = Path("_data") / "agents.yml"
 SETTINGS_FILE = Path("_data") / "fleet.yml"
-EVALS_DIR = Path("evals")
+EVALS_DIR = Path("test/evals")
 WORKFLOW_DIR = Path(".github") / "workflows"
 MAX_BYTES = 1024 * 1024
 
@@ -431,7 +431,7 @@ def status_doc(instance: Path = HUB, framework: Path = HUB, now: dt.datetime | N
                                         f"a place that names {mid} cannot be told to one of them, and both count it"})
     for s in sets:
         if s["mode"] == "model" and not s["agents"]:
-            findings.append({"rule": "uncovered-set", "level": "note", "repo": read["hub"], "file": f"evals/{s['role']}/cases.yml", "line": None,
+            findings.append({"rule": "uncovered-set", "level": "note", "repo": read["hub"], "file": f"test/evals/{s['role']}/cases.yml", "line": None,
                              "message": f"the eval set {s['role']} is mapped to no agent in ai_models.evals, so it proves nothing about a switch"})
     covered = {a for s in sets if s["mode"] == "model" for a in s["agents"]}
     with_model = [a for a in roster if a["models"]]

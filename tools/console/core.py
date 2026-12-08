@@ -1966,7 +1966,7 @@ from core_jobs import (  # noqa: E402,F401
     _utc, _since, _mtime, _p90, collector_lag, JobManager, AUTO_HEALTH_TIMEOUT, health_refresh_reason, auto_health,
 )
 from core_config import (  # noqa: E402,F401
-    CRON_RX, VERSION_RX, VALUE_RX, SLUG_RX, _f, CONFIG_SECTIONS, CONFIG_FIELDS, EDITABLE, _dig, read_config,
+    CRON_RX, VERSION_RX, VALUE_RX, SLUG_RX, CONFIG_SECTIONS, CONFIG_FIELDS, EDITABLE, _dig, read_config,
     read_contract, _coerce, _flow_seq, _AMBIGUOUS_SCALAR_RX, _styled, update_config, update_contract,
     _top_level_block, _splice_block,
 )

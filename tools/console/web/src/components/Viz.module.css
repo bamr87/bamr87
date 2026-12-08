@@ -241,7 +241,7 @@
 
 .tlNote { padding-left: rem(6px); }
 
-@media (max-width: 36em) {
+@container page (max-width: 535px) {
   .tlRow { grid-template-columns: 1fr auto; }
   .tlTrack { grid-column: 1 / -1; }
   .tlHead { grid-template-columns: 1fr; }

@@ -4,7 +4,8 @@
 // dispatchable workflow carries a form typed from its own declared inputs.
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { Anchor, Badge, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Anchor, Badge, Group, Paper, Stack, Text } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useWorkflowHealth, useWorkflows } from '../api/hooks';
 import type { WfAction, Workflow, WorkflowAtlas } from '../api/types';
 import { DataTable } from '../components/DataTable';

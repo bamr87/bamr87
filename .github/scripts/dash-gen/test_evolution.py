@@ -82,9 +82,9 @@ CONF_FIX = {
         "name": "alpha", "nwo": "bamr87/alpha", "kinds": ["cli"], "tier": "active",
         "checked": 20, "passed": 17, "must_failed": 2, "should_failed": 1, "manual": 40,
         "failing": [
-            {"id": "UPS-REPO-16", "level": "SHOULD", "detail": "no CODEOWNERS", "spec": "specs/REPOSITORY.md"},
-            {"id": "UPS-REPO-14", "level": "MUST", "detail": "no SECURITY.md", "spec": "specs/REPOSITORY.md"},
-            {"id": "UPS-AGENT-03", "level": "MUST", "detail": "CLAUDE.md lacks the kit stamp", "spec": "specs/AGENT-CONTEXT.md"},
+            {"id": "UPS-REPO-16", "level": "SHOULD", "detail": "no CODEOWNERS", "spec": "docs/specs/REPOSITORY.md"},
+            {"id": "UPS-REPO-14", "level": "MUST", "detail": "no SECURITY.md", "spec": "docs/specs/REPOSITORY.md"},
+            {"id": "UPS-AGENT-03", "level": "MUST", "detail": "CLAUDE.md lacks the kit stamp", "spec": "docs/specs/AGENT-CONTEXT.md"},
         ],
     }],
 }
@@ -258,7 +258,7 @@ def test_brief() -> None:
     check("the conformance section is rendered with the snapshot provenance",
           "## Conformance gaps" in t5 and "_data/conformance.yml" in t5 and "UPS 1.0" in t5)
     check("MUST rows come before SHOULD rows", t5.index("UPS-AGENT-03") < t5.index("UPS-REPO-14") < t5.index("UPS-REPO-16"))
-    check("each failing row names its spec file", "`specs/AGENT-CONTEXT.md`" in t5 and "no SECURITY.md" in t5)
+    check("each failing row names its spec file", "`docs/specs/AGENT-CONTEXT.md`" in t5 and "no SECURITY.md" in t5)
     check("the section is declared the agent's own lane (unlike the triage signals)",
           "YOUR lane" in t5 and "_data/references.yml" in t5)
     check("the conformance section sits between signals and focus",
