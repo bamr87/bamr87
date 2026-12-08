@@ -117,6 +117,7 @@ export const NAV: NavSection[] = [
       { label: 'Toolbox', to: '/toolbox', icon: IconTools, hint: 'scripts, skills and kits the hub provides' },
       { label: 'Terminal', to: '/terminal', icon: IconTerminal2, hint: 'the terminal dash, in the page' },
       { label: 'Assist', to: '/assist', icon: IconSparkles, hint: 'ask the assistant; it reads the fleet through the MCP server, and docks beside any page from the header' },
+      { label: 'LangChain', to: '/langchain', icon: IconRobot, hint: 'the local LangChain agent: a LangGraph agent on the node\'s pinned model, $0 metered' },
     ],
   },
   {

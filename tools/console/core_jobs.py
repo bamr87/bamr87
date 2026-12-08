@@ -485,7 +485,7 @@ class JobManager:
             # parsed ONCE, here (tools/fleetcore/loopjob.py): the page and the
             # TUI render these fields rather than reading the raw lines
             out["loop"] = loop_job_fields(job.log_path)
-        if job.op == "assist":
+        if job.op in ("assist", "assist-local"):   # the same result/outcome files (assist_local.py)
             out["assist"] = core.assist_job_fields(job)
         return out
 

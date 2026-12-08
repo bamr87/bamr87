@@ -1,6 +1,6 @@
 # The Agents pages on the published site: every loop in one record, from the static snapshot.
 id: agents
-feature: HUB-NEW:orchestration-index
+feature: HUB-149
 title: "Every loop the hub runs has one record on the Agents page, on the published site too"
 description: "/agents on the public build answers 200 and lists every loop of the index (_data/fleet.yml orchestration.loops) with its kind, schedule, switches, agents and findings, from snapshot/orchestration.json; filtering to AI loops narrows the table; one loop's page (/agents/repo-scout) shows its overview, its agents and every setting with the path it lives at, from snapshot/orchestration/repo-scout.json. The Learning and Graph pages answer 200 and say they read a running console's lake and checkout. Nothing scrolls sideways at phone width."
 viewports: [desktop, mobile]

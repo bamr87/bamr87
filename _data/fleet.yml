@@ -205,8 +205,9 @@ branches:
 #     per UTC hour at 3, and the hub's chain already takes one slot in each
 #     of 05, 07 and (Mondays) 10.
 #
-# The daily chain is ordered by data flow: pulse publishes → build-dash
-# republishes the site → issue-pipeline reads the fresh triage snapshot.
+# The daily chain is ordered by data flow: pulse publishes the triage snapshot
+# (05:37) → issue-pipeline reads it (07:37) → build-dash republishes the site
+# once, after the morning's last data push (08:37).
 # --------------------------------------------------------------------------- #
 schedule:
   rotate_tokens: "7 2 * * 1"      # weekly credential rotation (see rotation:)
@@ -1066,9 +1067,15 @@ stars:
 # `--max-turns` bounds ITERATIONS, not spend, and the two are not the same
 # quantity: one turn against a large context can outspend thirty small ones.
 # Every Claude loop above therefore also carries `--max-budget-usd`, declared
-# here so one edit reaches all of them, and asserted against the workflows by
-# test_ai_budget.py — a cap that lives only in a `claude_args` string drifts
+# here so one edit reaches every CI call site, and asserted against the workflows
+# by test_ai_budget.py — a cap that lives only in a `claude_args` string drifts
 # from the one in this file the first time somebody edits one of them.
+#
+# Not every per-run cap lives here yet. The local and opt-in callers keep theirs
+# in their own block: weekly.agent.usd, pr_ai_review.usd (paired with its call
+# site below), pr_queue.agent.usd, stars.ai.budget_usd,
+# harness_refinement.stage_usd and assistant.budget_usd; ux_audit.budget sets the
+# fleet's UX-audit kit. A search for a cap should start here and end there.
 #
 # A cap is a CIRCUIT BREAKER, not a target. The `evolution.max_turns` comment
 # above records what a tight bound costs: two agents finished their work, were
@@ -1108,8 +1115,8 @@ budget:
   # `anthropics/claude-code-action` step AND every `claude-run` action step
   # (.github/actions/claude-run, local or `bamr87/bamr87/...@main`) in
   # .github/workflows/ must appear here and must pass the matching
-  # `--max-budget-usd` / `max-budget-usd:` — test_ai_budget.py (run by the
-  # drift gate) fails on a new call site that forgets one, which is the only
+  # `--max-budget-usd` / `max-budget-usd:` — test_ai_budget.py (run in
+  # python-tests.yml with the hub's other suites) fails on a new call site that forgets one, which is the only
   # reason this stays honest as loops are added. A reusable workflow's cap may come from its own `workflow_call`
   # input default; the test resolves `${{ inputs.<name> }}` to that default.
   call_sites:
@@ -1633,9 +1640,9 @@ harness:
     ci:bamr87:issue-pipeline:
       reads: [issue-pipeline, work-queue, registry]
     ci:bamr87:repo-evolution:
-      reads: [registry, conformance, work-queue]
+      reads: [registry, fleet-triage, conformance, work-queue]
     ci:bamr87:repo-scout:
-      reads: [registry]
+      reads: [fleet-config, registry, fleet-triage, conformance]
     ci:bamr87:fanout:
       reads: [registry]
     ci:bamr87:ai-lane:
@@ -1721,6 +1728,39 @@ harness:
       switch: {config: assistant.enabled}
       run_record: ai-ledger
       local_entry: tools/dash ops run assist question=<text> --confirm
+    local:console-assist-local:
+      # The console's LangChain agent (ADR 0024, tools/console/assist_local.py): a LangGraph agent on
+      # the node's pinned local model with the fleet MCP layer's read tools, one run per message from
+      # the `assist-local` operation; $0 metered (§ 30.4). Off until its eval set passes (§ 30.3).
+      declare:
+        kind: local-job
+        where: tools/console/assist_local.py
+        trigger: "on demand: a question a person asks the console's assist-local operation (Operations page, tools/dash ops, MCP console_run)"
+        runs: ["tools/console/assist_local.py (one LangGraph run per message, on the console's own Python)"]
+      reads: [registry, fleet-triage, work-queue, harness-health, harness-registry, lake, telemetry]
+      model_from: langchain.local_model
+      budget: {per_run_usd: 0.0}
+      switch: {config: langchain.enabled}
+      run_record: ai-ledger
+      local_entry: tools/dash ops run assist-local question=<text>
+    local:langgraph-server:
+      # The same agent served over LangGraph's API (ADR 0024): docker-compose.yml `langgraph` (profile
+      # langchain) runs `langgraph dev` on assist_local.make_graph, for the console's LangChain page in
+      # its server mode and any LangGraph client of 127.0.0.1:8120. One run per message on a thread,
+      # capped in the graph by langchain.max_turns; $0 metered. Its per-model-call records go to the
+      # service's state volume (FLEET_LLM_RUN_LOG=/state/runs.jsonl), not the AI ledger, which lives on
+      # the host: `run_record: none` says so, and the inventory reports the gap until the ledger reads them.
+      declare:
+        kind: local-job
+        where: tools/console/assist_local.py
+        trigger: "on demand: a message on the console's LangChain page in its LangGraph-server mode, or any LangGraph client of 127.0.0.1:8120"
+        runs: ["langgraph dev (the `langgraph` compose service, profile langchain) serving assist_local.make_graph"]
+      reads: [registry, fleet-triage, work-queue, harness-health, harness-registry, lake, telemetry]
+      model_from: langchain.local_model
+      budget: {per_run_usd: 0.0}
+      switch: {config: langchain.enabled}
+      run_record: none
+      local_entry: tools/dash up --profile langchain
 
 # --------------------------------------------------------------------------- #
 # Harness refinement — JEV capability three: recursive harness refinement after
@@ -1788,6 +1828,36 @@ assistant:
   # "look" lets a session read one, "act" lets the person on that page choose Look, Ask first or Act.
   # Only addresses the registries declare are admitted (frontend entry_url, _data/ports.yml dev ports).
   fleet_pages: "act"
+
+# --------------------------------------------------------------------------- #
+# LangChain in the harness (ADR 0024; templates/langchain, tools/console/assist_local.py).
+#
+# The console's `assist-local` operation: a LangGraph agent on the node's pinned
+# local model (ai_models.local, served by the node's Ollama, digest checked before
+# use) with the fleet MCP layer's read tools, narrowed to `tools`. The assistant's
+# $0 sibling where there is no `claude` CLI, as in the console container. It reads
+# only: no write tool, no job, no network beyond the node. One AI-ledger row per
+# message, cost_source local (§ 30.4).
+#
+# OFF until its eval set passes on the pinned model (constitution § 30.3): turning
+# it on is a gated change (§ 12.3). `max_turns` counts model calls; `timeout_s` is
+# enforced by the runner (the job runner only marks a job stalled);
+# `tool_output_chars` cuts each tool result, because the model's 32k context is
+# what every result spends. Unknown keys are refused (assist_local.config).
+# --------------------------------------------------------------------------- #
+langchain:
+  enabled: false
+  local_model: qwen3-8b-cc             # a name in ai_models.allowed.local (§ 30.3)
+  max_turns: 6
+  max_tokens: 2048
+  timeout_s: 240
+  tool_output_chars: 6000
+  tools: [console_overview, fleet_status, project_detail, harness_health, decision_queue, pr_queue, pr_detail,
+          loops, switches_list, spend_vs_budget, agent_activity, fleet_inbox, fleet_nodes, lake_recall, code_search]
+  # Tools whose calls wait for a person's decision (approve, edit or reject) on the LangGraph server —
+  # LangChain's HumanInTheLoopMiddleware, answered in the LangChain page's interrupt inbox. A subset of
+  # `tools`; none by default (every tool is read-only). The console job never gates: it cannot answer.
+  approve_tools: []
 
 # --------------------------------------------------------------------------- #
 # Orchestration — the one index of the hub's loops (docs/ORCHESTRATION.md;
@@ -1931,6 +2001,7 @@ orchestration:
     pr-queue-agent: {title: "PR queue agent — the queue's bulk actions, carried out after a confirm", kind: local, entry: tools/console/pr_queue.py, blocks: [pr_queue], agents: ["local:pr-queue-agent"], doc: docs/PR-QUEUE.md}
     harness-review: {title: "Harness review — the daily import and the weekly reflector", kind: local, entry: tools/install-harness-review.sh, blocks: [harness_refinement], agents: ["local:harness-review"], doc: docs/HARNESS-REFINEMENT.md}
     console-assist: {title: "Console assistant — questions answered over the fleet MCP server", kind: local, entry: tools/console/core.py, blocks: [assistant], agents: ["local:console-assist"], doc: docs/adr/0013-console-page-assistant.md}
+    console-assist-local: {title: "Local assistant — the LangChain agent on the node's pinned model, as a console job and on the LangGraph server", kind: local, entry: tools/console/assist_local.py, blocks: [langchain], agents: ["local:console-assist-local", "local:langgraph-server"], doc: docs/adr/0024-langchain-in-the-harness.md}
     workspace-sync: {title: "Workspace sync — keep this machine's checkouts current", kind: local, entry: tools/install-workspace-sync.sh, agents: ["local:workspace-sync"]}
 
 # --------------------------------------------------------------------------- #

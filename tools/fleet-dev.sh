@@ -53,10 +53,13 @@ cd "$ROOT"
 # Resolve a python that actually has PyYAML. `python3` on a stock macOS with
 # Homebrew is frequently a bare interpreter while /usr/bin/python3 carries it,
 # so probing beats assuming — this script is the fleet's front door and must
-# not die on a fresh checkout.
+# not die on a fresh checkout. Same candidates, same order, as tools/dash:
+# $PYTHON, python3, /usr/bin/python3 (FLEET_SYSTEM_PYTHON overrides it),
+# python, then the hub's venvs .venv-dashgen and .venv-console.
 resolve_py() {
   local cand
-  for cand in "${PYTHON:-}" python3 /usr/bin/python3 python; do
+  for cand in "${PYTHON:-}" python3 "${FLEET_SYSTEM_PYTHON:-/usr/bin/python3}" python \
+      "$ROOT/.venv-dashgen/bin/python" "$ROOT/.venv-console/bin/python"; do
     [[ -n "$cand" ]] || continue
     command -v "$cand" >/dev/null 2>&1 || continue
     "$cand" -c 'import yaml' >/dev/null 2>&1 && { echo "$cand"; return 0; }
@@ -65,7 +68,7 @@ resolve_py() {
 }
 if ! PY="$(resolve_py)"; then
   printf '\033[31mfleet-dev: no python with PyYAML found.\033[0m\n' >&2
-  printf '  fix: pip3 install --user pyyaml    (or run inside devenv)\n' >&2
+  printf '  fix: python3 -m pip install -r .github/scripts/dash-gen/requirements.txt    (or set PYTHON=, or run inside devenv)\n' >&2
   exit 2
 fi
 
