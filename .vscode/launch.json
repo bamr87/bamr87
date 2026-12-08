@@ -479,6 +479,30 @@
       "preLaunchTask": "Verify: install Playwright",
       "presentation": { "group": "2-site", "order": 6 }
     },
+    {
+      "name": "🎨 UX: audit every console page against the UX contract (headless, :5173)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ux audit",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "2-site", "order": 7 }
+    },
+    {
+      "name": "🎨 UX: the harness's own evals (precision and recall per check)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ux eval",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "2-site", "order": 8 }
+    },
+    {
+      "name": "🎨 UX: serve the console page live for a paired session (:5173 → console :4001)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ux serve",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "1-console", "order": 16 }
+    },
 
     // --------------------------------------------------------------- OBSERVE
     // The local stack's data: the lake (.dash-lake/fleet.sqlite), Phoenix
@@ -1296,6 +1320,14 @@
       "preLaunchTask": "Fleet: up core",
       "presentation": { "group": "6-verify", "order": 9 }
     },
+    {
+      "name": "🧪 Assist kit: DOM rules in a real browser ($0, own console on a free port, never :4001)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/test-assist-browser.sh",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "6-verify", "order": 10 }
+    },
 
     // -------------------------------------------------------------- PROJECTS
     // Compose-hosted submodules: `tools/dash dev up <p>` starts the project's
@@ -1671,12 +1703,12 @@
       "presentation": { "group": "9-ext", "order": 1 }
     },
     {
-      "name": "🧩 Ext: zpl-viewer",
+      "name": "🧩 Ext: label-studio",
       "type": "extensionHost",
       "request": "launch",
-      "args": ["--extensionDevelopmentPath=${workspaceFolder}/projects/zpl-viewer"],
-      "outFiles": ["${workspaceFolder}/projects/zpl-viewer/dist/**/*.js"],
-      "preLaunchTask": "devenv: compile zpl-viewer",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/projects/label-studio"],
+      "outFiles": ["${workspaceFolder}/projects/label-studio/out/**/*.js"],
+      "preLaunchTask": "devenv: compile label-studio",
       "presentation": { "group": "9-ext", "order": 2 }
     },
     {
@@ -1949,7 +1981,7 @@
       "id": "verifyScenario",
       "description": "Scenario id (verify/scenarios/)",
       "type": "pickString",
-      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches"],
+      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches", "console-ux-pass", "console-section-briefs"],
       "default": "home"
     },
     {
@@ -2036,10 +2068,10 @@
       "options": [
         "README", "SCHEMA", "ai-world-view.github.io", "bamr87.github.io", "bash-365-apex", "bash-365.com",
         "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "edgar-pipeline", "fleet-infra", "fleet-mobile",
-        "fleet-observe", "fredgar-ai", "githubai", "gitorio", "godotgo", "it-journey", "kvlite",
+        "fleet-observe", "fredgar-ai", "githubai", "gitorio", "godotgo", "it-journey", "kvlite", "label-studio",
         "law-ai", "lifehacker.dev", "netprobe", "ocrmd", "outbox", "ragio-ai", "recon-engine", "rewind-arcade",
         "schema-lang", "scripts", "sec-lab", "sensor-mesh", "skills", "vs-sonic-pi",
-        "year-of-ai.github.io", "zer0-cms", "zer0-id", "zer0-kernel", "zer0-mistakes", "zpl-viewer"
+        "year-of-ai.github.io", "zer0-cms", "zer0-id", "zer0-mistakes"
       ],
       "default": "scripts"
     },

@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PrAction, PrDecision, PrGroup, PrQueue, PrRow } from '../api/types';
 import {
-  PLAN_CAP, ageText, answerText, asView, byKey, filterRows, groupOffer, leftItems, offerFor, openQuestions, rowsOf, shortKey,
-  standingText, type Filters,
+  PLAN_CAP, ageText, answerText, asView, byKey, filterRows, greenDrafts, groupOffer, leftItems, offerFor, openQuestions, owedByAuthor,
+  readyCandidates, rowsOf, shortKey, standingText, type Filters,
 } from './prQueueView';
 
 function row(n: number, more: Partial<PrRow> = {}): PrRow {
@@ -137,5 +137,38 @@ describe('small things', () => {
     expect(standingText({ standing: { enabled: false, actions: ['ready'], per_hour: 200, why: 'off' } })).toBe('Standing approval is off: every apply waits for your confirm.');
     expect(standingText({ standing: { enabled: true, actions: ['ready', 'rerun'], per_hour: 200, why: 'on' } }))
       .toBe('Standing approval is on: an agent may apply ready, rerun without your confirm, at most 200 ops an hour, each one audited.');
+  });
+});
+
+describe('the author\'s group: green drafts and what they owe', () => {
+  const draftItems = (tasks: string[]) => ({
+    verdict: 'not-ready' as const, left: 1 + tasks.length, merge: null,
+    items: [
+      { key: 'ci', state: 'done' as const, text: '15 checks pass' },
+      { key: 'state', state: 'todo' as const, text: 'still a draft', who: 'author' as const, act: 'ready' },
+      { key: 'gate', state: 'held' as const, text: 'held for the maintainer', who: 'amr' as const },
+      ...tasks.map((t) => ({ key: 'tasks', state: 'todo' as const, text: t, who: 'author' as const })),
+    ],
+  });
+  const author = { who: 'author' as const, action: 'finish the draft, then mark it ready', why: 'a green draft that is not finished: its title says so' };
+  // #1057 on 2026-12-02: green, one unticked task; #1004: green, "[WIP]" in its title.
+  const tasked = row(1057, { draft: true, group: 'author', applies: ['ready'], next: { ...author, why: 'a green draft that is not finished: 1 task(s) in its description are unticked' }, readiness: draftItems(['1 unticked task(s) in the description: Manual verification completed']) });
+  const wip = row(1004, { draft: true, title: '[WIP] fix', group: 'author', applies: ['ready'], next: author, readiness: draftItems([]) });
+  const red = row(9, { draft: true, group: 'author', applies: ['ready'], checks: { ...row(9).checks, state: 'failing', failing: ['ci'] } });
+
+  it('keeps the drafts whose checks pass', () => {
+    expect(greenDrafts([tasked, wip, red, row(3)]).map((r) => r.number)).toEqual([1057, 1004]);
+  });
+
+  it('says what the author owes: the unticked tasks, else the reason the queue gave', () => {
+    expect(owedByAuthor(tasked)).toEqual(['1 unticked task(s) in the description: Manual verification completed']);
+    expect(owedByAuthor(wip)).toEqual(['a green draft that is not finished: its title says so']);
+    expect(owedByAuthor(row(3))).toEqual([]);
+  });
+
+  it('offers "mark ready" for a draft held by checklist items, never for one whose title says it is unfinished', () => {
+    expect(readyCandidates([tasked, wip, red]).map((r) => r.number)).toEqual([1057]);
+    const offer = offerFor('ready', readyCandidates([tasked, wip]).map((r) => r.key), doc([action('ready')]), byKey([tasked, wip]));
+    expect(offer).toMatchObject({ action: 'ready', keys: ['bamr87/app#1057'], label: 'Plan: mark 1 ready' });
   });
 });

@@ -68,8 +68,10 @@ function SectionForm({ s, path, editable }: { s: ConfigSection; path: string; ed
   return (
     <Stack gap="md">
       <PageHeader
-        crumbs={[{ label: 'Config', to: to.config() }, { label: `${s.key}:` }]}
-        title={<><Mono>{s.key}:</Mono> {s.title}</>}
+        // The heading is the block's name as a person says it; its fleet.yml key is a badge, not part of the title.
+        crumbs={[{ label: 'Config', to: to.config() }, { label: s.title.split(' — ')[0] }]}
+        title={s.title}
+        badges={<Mono>{`${s.key}:`}</Mono>}
         description={<>{s.blurb} <External href={gh.hubFile(s.doc)} size="sm">{s.doc}</External></>}
       />
       {!s.present ? <Banner tone="warn">There is no <Mono>{s.key}:</Mono> block in {path}.</Banner> : null}

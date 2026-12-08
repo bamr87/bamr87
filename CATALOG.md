@@ -83,7 +83,7 @@ Where each spec row was lifted from — go here for a proven implementation, not
 | AppShell with skip link and route states | `law-ai` · `frontend/components/shell/AppShell.tsx, frontend/app/(app)/` | UPS-FE-10, UPS-FE-11, UPS-FE-16 | Labelled landmarks, loading/error/not-found route files, roving tabindex hook. |
 | State set + HTTP client | `fredgar-ai` · `frontend/src/components/ui/states.tsx, frontend/src/lib/http.ts, frontend/src/lib/toast.tsx` | UPS-FE-17, UPS-FE-18, UPS-FE-20, UPS-BE-40, UPS-BE-41, UPS-BE-43 | Loading/Skeleton/Empty/Error + Query wrapper; ApiError with isAuth/isRateLimit; aria-live toaster. |
 | Token-literal leak test | `gitorio` · `app/src/theme.test.ts` | UPS-FE-01 | Asserts only the token file may contain colour literals. |
-| Webview token isolation | `zer0-cms` · `media/tokens.css, src/webview/shared/dom.ts` | UPS-FE-06, UPS-OPS-23 | Only file allowed to name --vscode-* (CI grep); strict CSP with nonce (see also zpl-viewer). |
+| Webview token isolation | `zer0-cms` · `media/tokens.css, src/webview/shared/dom.ts` | UPS-FE-06, UPS-OPS-23 | Only file allowed to name --vscode-* (CI grep); strict CSP with nonce (see also label-studio). |
 | Forms with validation | `cv-pro` · `app/src/components/ui/form.tsx, app/src/context/AuthContext.tsx` | UPS-FE-19, UPS-BE-51 | react-hook-form + zod wiring; Firebase auth behind a Protected route. |
 | Cross-repo data contract | `cv-pro` · `app/contract/cv.schema.json, app/scripts/contract-check.mjs` | UPS-BE-32 | Vendored JSON Schema from bamr87/cv with a contract gate on both sides. |
 | Server-rendered shell with meta block | `zer0-cms` · `apps/barodybroject/src/parodynews/templates/base.html` | UPS-FE-25, UPS-FE-06 | data-bs-theme auto, og meta block, i18n load; the TODO there is the feedback widget. |
@@ -94,7 +94,7 @@ Where each spec row was lifted from — go here for a proven implementation, not
 
 ## 4. Registries and data
 
-[`_data/projects.yml`](_data/projects.yml) is THE project registry (45 projects: 21 active, 2 archived, 16 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
+[`_data/projects.yml`](_data/projects.yml) is THE project registry (44 projects: 22 active, 1 archived, 15 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
 
 | File | Purpose | Rules |
 | --- | --- | --- |
@@ -178,8 +178,10 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`fleet-config.py`](tools/fleet-config.py) | Reads [`_data/fleet.yml`](../_data/fleet.yml), the fleet's central config. |
 | [`fleet-dev.sh`](tools/fleet-dev.sh) | **The fleet dev stack's entry point** (`dash dev`) — launch, debug and work on any submodule from the hub. |
 | [`fleet_activity.py`](tools/fleet_activity.py) | Purpose: thin, fire-and-forget emit wrapper for the FLEET ACTIVITY LOG. |
+| [`fleet_networks.py`](tools/fleet_networks.py) | Gives a compose project's networks an upstream DNS server where the engine needs one: on rootless Podman behind a loopback resolver (systemd-resolved's stub, as on the S… |
 | [`fleet_smoke.py`](tools/fleet_smoke.py) | **The monorepo smoke test** (`dash dev smoke`) — connects to every running fleet container and exercises it for real (HTTP GET, TCP connect, a `select` through the conta… |
 | [`fleet_snapshots.py`](tools/fleet_snapshots.py) | **The shrink guard of the weekly fleet snapshots** (#775). |
+| [`fleet_variables.py`](tools/fleet_variables.py) | The pure half of the canonical repository variables, which `fleet-config.py` re-exports: `variable_overrides:`, the comparison of the hub's live values with the declared… |
 | [`focus.py`](tools/focus.py) | **The checks a change owes** ([docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#the-checks-a-change-owes)): `python3 tools/focus.py` lists, and `--run [--keep-going]` runs,… |
 | [`frontend_registry.py`](tools/frontend_registry.py) | **The § 18 frontend registry**: `lint` validates every `_data/projects.yml` `frontend:` block (type, tier, framework, surfaces, token_version, entry_url, shell, enforce;… |
 | [`gen-catalog.py`](tools/gen-catalog.py) | Regenerates the root `CATALOG.md` — the master index of specs, kits, references, registries, tools, workflows, AI layer, docs, dash surfaces, diagrams — from disk + each… |
@@ -217,6 +219,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`setup.sh`](tools/setup.sh) | **Primary entrypoint** — cross-platform dev environment setup; on macOS its last step is `setup-terminal.sh` (`--skip-terminal` to opt out) |
 | [`sprint_record.py`](tools/sprint_record.py) | **The live expedite-sprint record** (constitution § 27.7): `lint` holds every `_data/sprints/<slug>.yml` (`sprint/v1`) to the standard — at most one active sprint, the t… |
 | [`stargazer.py`](tools/stargazer.py) | **The open-source radar** (`tools/dash stars`, daily `stargazer.yml`): reads the account's public GitHub stars and star lists, every fleet repo's topics, the repos risin… |
+| [`test-assist-browser.sh`](tools/test-assist-browser.sh) | The **assistant kit's DOM rules in a real browser**, at $0 (UPS-AST-42): bootstraps `.venv-assist` (the console's and the MCP layer's requirements) and Playwright + Chro… |
 | [`test_activity_contract.py`](tools/test_activity_contract.py) | Contract tests for the fleet activity replay's frozen contracts (P0, #618, HUB-072): |
 | [`test_adopt_release.py`](tools/test_adopt_release.py) | Tests for the release-pipeline kit (templates/release-pipeline/) and the tool that seeds it, tools/adopt-release.sh. |
 | [`test_architecture.py`](tools/test_architecture.py) | Tests for tools/architecture.py — the hub's structure contract (ADR 0016): each rule on a fixture tree built in a temp directory, the ledger writer, and the live tree it… |
@@ -240,7 +243,8 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_features_index.py`](tools/test_features_index.py) | Fixture tests for `features_index.py` — run by `run-all-tests.sh` |
 | [`test_fleet_ci_gate.py`](tools/test_fleet_ci_gate.py) | Fixture tests for UPS-QA-20 in tools/conformance.py: `ci.yml` is a thin caller of the ONE shared gate, bamr87/bamr87's standard-ci.yml. |
 | [`test_fleet_config.py`](tools/test_fleet_config.py) | Fixture tests for tools/fleet-config.py — the per-repo AI auth order (`ai_auth:`) and the per-workspace Anthropic API keys (`api_keys:`, `dash keys`). |
-| [`test_fleet_dev.py`](tools/test_fleet_dev.py) | Tests for `fleet-dev.sh` and `fleet_smoke.py`, each one something a local deploy of the fleet workspace found on 2026-11-17: `dash dev up zer0-cms` selected no service b… |
+| [`test_fleet_dev.py`](tools/test_fleet_dev.py) | Tests for `fleet-dev.sh` and `fleet_smoke.py`, each one something a local deploy of the fleet workspace found: on 2026-11-17 `dash dev up zer0-cms` selected no service b… |
+| [`test_fleet_networks.py`](tools/test_fleet_networks.py) | Tests for `fleet_networks.py`: which engines need an upstream DNS server, which networks a compose config's services join, and what is created, re-created, skipped (exte… |
 | [`test_fleet_snapshots.py`](tools/test_fleet_snapshots.py) | Fixture tests for tools/fleet_snapshots.py, the shrink guard of the weekly fleet-snapshots writer (bamr87/bamr87#775), and for the shape of the workflow that runs it. |
 | [`test_fleetcore.py`](tools/test_fleetcore.py) | Fixture tests for tools/fleetcore's shared contracts — keys v1, the theme, the console client. |
 | [`test_fleetcore_apps.py`](tools/test_fleetcore_apps.py) | Tests for tools/fleetcore/apps.py — the app portal's launcher: every registry frontend joined to its live address and its local dev stack's (ADR 0005). |
@@ -330,6 +334,7 @@ The control-plane automation; standards and the full table in [`.github/workflow
 | [`ai-lane.yml`](.github/workflows/ai-lane.yml) | ai-lane (reusable) | `workflow_call` | The fleet's AI lane (kit `ai-runner`): kill switch, bot guard, credential check, concurrency, the `claude-run` step, result assertion. |
 | [`ai-runner-contract.yml`](.github/workflows/ai-runner-contract.yml) | ai-runner-contract | PR, push `main` (runner, lane, kit paths) | The `claude-run` runner's contract tests (stubbed `claude`, no credential). |
 | [`api-keys.yml`](.github/workflows/api-keys.yml) | 🔑 API Key Watch | daily 06:47, dispatch | **The Anthropic API key watch.** Judges every deployed `ANTHROPIC_API_KEY` (ledger `_data/api_keys.yml`) against the 7-day policy with `CLAUDE_CONSOLE_TOKEN`, proves the… |
+| [`assist-browser.yml`](.github/workflows/assist-browser.yml) | Assist browser | PR (`templates/assistant/**`, `tools/console/page_bridge.py… | **The assistant kit's DOM rules in a real browser** (`tools/test-assist-browser.sh`, UPS-AST-42): a credential-free console on a loopback port, the kit's fixture in head… |
 | [`backlog-fanout.yml`](.github/workflows/backlog-fanout.yml) | backlog-fanout | daily 08:27, dispatch | **Backlog fan-out** (HUB-027): pending hub issues, unserved PRD requirements and unshipped catalog features become one idempotent `backlog/<item>` PR in each repo they a… |
 | [`build-dash.yml`](.github/workflows/build-dash.yml) | 🛰️ Build & Deploy Dash | daily 08:37, push `main` (site paths), PR (build only), dis… | Builds the public site, the Harness Console's page built static with its API snapshot and the machine API, and deploys it to Pages, the hub's only Pages surface. |
 | [`claude.yml`](.github/workflows/claude.yml) | Claude | `@claude` mention by an owner, member or collaborator | The agent-context kit's mention handler, kept so the hub meets its own UPS baseline (`claude_workflow`). |
@@ -399,6 +404,7 @@ Indexed by [`.claude/README.md`](.claude/README.md). Skills and commands are Cla
 | [`triage-attention`](.claude/skills/triage-attention/SKILL.md) | Read the Monitor board health data, explain why each repo needs attention, and propose the next concrete action per repo. |
 | [`update-registry`](.claude/skills/update-registry/SKILL.md) | Reconcile _data/projects.yml (the project registry) with .gitmodules and GitHub repo metadata. |
 | [`uplift`](.claude/skills/uplift/SKILL.md) | Find what one fleet repo improved that the others still lack, judge whether each change is general, and preview the hub issues that carry it to the rest of the fleet. |
+| [`ux-evolve`](.claude/skills/ux-evolve/SKILL.md) | Evolve a web UI's navigation, organization and UI/UX with a person watching, live: audit every page against the fleet's UX contract (specs/FRONTEND.contract.yml — norms… |
 | [`verify-feature`](.claude/skills/verify-feature/SKILL.md) | Verify a feature, change, or fix the way a USER experiences it — in the hub or in any fleet repo: read the feature index for context, run the app per verify/verify.yml,… |
 
 ### Commands
