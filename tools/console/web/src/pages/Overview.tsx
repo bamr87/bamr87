@@ -20,44 +20,14 @@ import { useRunner } from '../jobs/JobRunner';
 import { age, cronDays, cronHours, fmt, usd } from '../lib/format';
 import { SOURCE_HOME, to } from '../lib/links';
 import u from '../styles/utils.module.css';
+import { leverFor, leverKey } from './levers';
+import { STALE_DAYS, judgedAgo, signalVerdict } from './signals';
 
-/** A finding's severity band: the number stays in a tooltip, the band is what a row shows. */
+/** A finding's severity band: the number stays in a tooltip; the band is what a row shows. */
 const band = (sev: number): Tone => (sev >= 80 ? 'crit' : sev >= 60 ? 'warn' : 'info');
 const BAND_LABEL: Record<Tone, string> = { crit: 'critical', warn: 'warning', info: 'advisory', good: 'ok' };
 /** A finding's identity across sorts and groups (the index in a row key is not one). */
 const sig = (a: Attention) => `${a.kind}:${a.repo ?? 'fleet'}:${a.summary}`;
-
-/** What acting on a finding means: an operation, or the page that owns the lever. */
-export function leverFor(a: Attention): { op?: string; params?: Record<string, unknown>; page?: string; label: string } | null {
-  if (a.kind === 'coverage-gap' && /oauth/i.test(a.summary)) return { op: 'secrets-plan', label: 'Plan rotation' };
-  // A standard-gap finding is one lever's whole group: the kit upgrade is an
-  // operation, every other lever is worked from the rebuild plan.
-  if (a.kind === 'standard-gap') {
-    return a.lever === 'kit-upgrade'
-      ? { op: 'deploy-gaps', params: { upgrade: true }, label: 'Upgrade seeds (dry run)' }
-      : { page: `${to.harnesses()}?lever=${a.lever ?? ''}`, label: 'Open the rebuild plan' };
-  }
-  switch (a.kind) {
-    case 'coverage-gap': return { op: 'deploy-gaps', label: 'Deploy kit (dry run)' };
-    case 'kit-drift':
-    case 'auth-drift': return { op: 'deploy-gaps', params: { upgrade: true }, label: 'Upgrade seeds (dry run)' };
-    case 'harness-failing': return { op: 'remediate', label: 'Build fix queue' };
-    case 'budget-breach': return { page: to.config('harnesses'), label: 'Budget settings' };
-    case 'cost-trend': return { page: to.costs(), label: 'Open costs' };
-    case 'throughput-fleet':
-    case 'throughput-repo':
-    case 'schedule-collision': return { page: a.repo ? to.schedules(a.repo) : to.schedules(), label: 'Open schedules' };
-    default: return null;
-  }
-}
-
-/** One key per lever, so the findings one run (or one page) works sit together. */
-export function leverKey(a: Attention): string {
-  const l = leverFor(a);
-  if (!l) return `hand:${a.kind}`;
-  // Page levers group by what the button says (each row still opens its own plan); operations by what they run.
-  return l.op ? `op:${l.op}:${JSON.stringify(l.params ?? {})}` : `page:${l.label}`;
-}
 
 export function AttentionTable({ rows, showRepo = true, dense = false }: { rows: Attention[]; showRepo?: boolean; dense?: boolean }) {
   const { runOp } = useRunner();
@@ -250,11 +220,8 @@ function StatusStrip({ s, points }: { s: StateDoc; points: HistoryPoint[] }) {
   const ai = hr.trends?.ai_cost_usd ?? {};
   const mins = hr.trends?.actions_minutes ?? {};
   const breaches = [ai, mins].filter((x) => x.status === 'breach').length;
-  const sources = Object.entries(s.sources);
-  const dated = sources.filter(([, v]) => v.present && v.age_days != null).sort((a, b) => (b[1].age_days ?? 0) - (a[1].age_days ?? 0));
-  const oldest = dated[0];
-  const missing = sources.filter(([, v]) => !v.present).map(([k]) => k);
-  const oldestTone: Tone = missing.length ? 'crit' : !oldest ? 'info' : (oldest[1].age_days ?? 0) > 3 ? 'warn' : 'good';
+  const inputs = signalVerdict(s.sources, SOURCE_HOME);
+  const inputsPill = inputs.missing.length ? `${inputs.missing.length} missing` : inputs.stale.length ? `${inputs.stale.length} stale` : inputs.regenerated ? 'fresh' : 'no stamps';
   const healthTone: Tone = red ? 'crit' : amber ? 'warn' : 'good';
   const healthSegs: Segment[] = [
     { key: 'red', label: 'red', value: red, tone: 'crit', href: to.inbox() },
@@ -290,9 +257,20 @@ function StatusStrip({ s, points }: { s: StateDoc; points: HistoryPoint[] }) {
         <Text size="xs" c="dimmed">the projected month against the ceilings in fleet.yml</Text>
       </Cell>
       <Decisions />
-      <Cell title="Signals" anchor="#freshness" pill={<Status tone={oldestTone}>{missing.length ? `${missing.length} missing` : oldest ? `${age(oldest[1].age_days)} old` : 'no stamps'}</Status>}>
-        <Big>{oldest ? age(oldest[1].age_days) : '—'} <Small>oldest input{oldest ? `: ${oldest[0]}` : ''}</Small></Big>
-        <Text size="xs" c="dimmed">{dated.filter(([, v]) => (v.age_days ?? 0) <= 1).length} of {sources.length} refreshed within a day · snapshot {s.generated_at}</Text>
+      <Cell title="Signals" anchor="#freshness" pill={<Status tone={inputs.tone}>{inputsPill}</Status>}>
+        {inputs.stale.length ? (
+          <>
+            <Big>{age(inputs.stale[0].age)} <Small>old: {inputs.stale.length} of {inputs.regenerated} regenerated signals</Small></Big>
+            <Text size="xs" data-testid="signals-stale">{inputs.stale.map((x) => x.key).join(', ')}</Text>
+          </>
+        ) : (
+          <Big>{fmt(inputs.fresh, 0)} <Small>of {fmt(inputs.regenerated, 0)} regenerated within a day</Small></Big>
+        )}
+        <Text size="xs" c="dimmed">
+          {inputs.missing.length ? `missing: ${inputs.missing.join(', ')} · ` : ''}
+          {inputs.handKept.length ? `kept by hand: ${inputs.handKept.map((x) => `${x.key} ${age(x.age)}`).join(', ')} · ` : ''}
+          snapshot {s.generated_at}
+        </Text>
       </Cell>
     </SimpleGrid>
   );
@@ -509,13 +487,23 @@ function Health({ s }: { s: StateDoc }) {
   const wires = [...(s.health?.trip_wires ?? [])].sort((a, b) => Number(b.tripped) - Number(a.tripped));
   const tripped = wires.filter((w) => w.tripped).length;
   const score = Object.entries(s.health?.scorecard ?? {}) as [string, ScoreMetric][];
+  // A verdict judged days ago reads as today's unless it says so: the wires below were set on its inputs then.
+  const ago = judgedAgo(s.sources.harness_health?.age_days);
   return (
+    <Stack gap="sm">
+    {ago != null ? (
+      <Group gap="xs" wrap="wrap" data-testid="health-judged-ago">
+        <Status tone={ago > 7 ? 'crit' : 'warn'}>judged {age(ago)} ago</Status>
+        <Text size="xs" c="dimmed">The scorecard and the trip wires describe {s.health?.generated_at ?? 'an older snapshot'}, not today: recompute them from the committed signals, and refresh those first if they are stale too.</Text>
+        <RunButton op="harness" variant="light" size="compact-xs">Recompute health</RunButton>
+      </Group>
+    ) : null}
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
       <Paper p="md">
         <Stack gap={2}>
           <Group justify="space-between" gap={6} wrap="nowrap" mb={4}>
             <Anchor component={Link} to={to.health()} size="sm" fw={600}>Scorecard</Anchor>
-            <Text size="xs" c="dimmed">{s.health?.generated_at ?? 'not generated'}</Text>
+            <Text size="xs" c={ago != null ? 'orange' : 'dimmed'}>{s.health?.generated_at ?? 'not generated'}</Text>
           </Group>
           {score.length ? score.map(([k, m]) => {
             const meta = SCORE[k] ?? { label: k.replace(/_/g, ' '), unit: '' };
@@ -549,6 +537,7 @@ function Health({ s }: { s: StateDoc }) {
         </Stack>
       </Paper>
     </SimpleGrid>
+    </Stack>
   );
 }
 
@@ -577,7 +566,9 @@ function Crons({ s }: { s: StateDoc }) {
 function Freshness({ s }: { s: StateDoc }) {
   const rows = Object.entries(s.sources).map(([k, v]) => {
     const home = SOURCE_HOME[k];
-    const tone: Tone = !v.present ? 'crit' : v.age_days == null ? 'info' : v.age_days > 3 ? 'warn' : 'good';
+    // A signal no operation regenerates is kept by hand: its age is information, not a fault (signals.ts).
+    const kept = !home?.op;
+    const tone: Tone = !v.present ? 'crit' : v.age_days == null || kept ? 'info' : v.age_days > STALE_DAYS ? 'warn' : 'good';
     return {
       key: k,
       label: home ? <Anchor component={Link} to={home.page} ff="monospace" fz={12.5}>{k}</Anchor> : <Text ff="monospace" fz={12.5}>{k}</Text>,
@@ -585,7 +576,7 @@ function Freshness({ s }: { s: StateDoc }) {
       age_days: v.age_days,
       stamp: v.generated_at,
       tone,
-      action: home?.op ? <RunButton op={home.op} variant="subtle" size="compact-xs">refresh</RunButton> : null,
+      action: home?.op ? <RunButton op={home.op} variant="subtle" size="compact-xs">refresh</RunButton> : <Text size="xs" c="dimmed" data-testid="freshness-kept">kept by hand</Text>,
     };
   });
   return <FreshnessTimeline rows={rows} />;

@@ -1,0 +1,174 @@
+// The UX harness's tests: `node --test tools/console/ux/ux.test.mjs` (Node's own runner, no dependency). The rules on
+// plain objects, the contract held to the rules and to specs/FRONTEND.md, the walker's pure helpers, the
+// history, and the labelled evals at a perfect score. ../test_ux_harness.py runs this file in python-tests.
+import { strict as assert } from 'node:assert';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { DEFAULT_CONTRACT, dropRequest, isLoopback, loadContract, navFromSource, noise, ours, previousRun } from './audit.mjs';
+import { CASES, facts, score } from './evals.mjs';
+import { line, parseHistory, withChanges } from './history.mjs';
+import { isComponentName, nonComponentExports } from './hmr.mjs';
+import {
+  CHECKS, cell, evaluate, markdown, options, pageFindings, rank, sameChoiceLabels, signature, siteFindings, sourceFindings, tagNorms, tally, trend,
+} from './rules.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = join(HERE, '..', '..', '..');
+const ids = (fs) => fs.map((f) => f.id).sort();
+
+/** The contract as an object, read the way the dash reads it (python3 + PyYAML), or null where that is missing. */
+function contract() {
+  const py = spawnSync(process.env.PYTHON || 'python3', ['-c', 'import json,sys,yaml; json.dump(yaml.safe_load(open(sys.argv[1])), sys.stdout)', DEFAULT_CONTRACT], { encoding: 'utf8' });
+  return py.status === 0 ? JSON.parse(py.stdout) : null;
+}
+
+test('a page that says what the nav calls it, in one heading, reports nothing', () => {
+  const f = facts({ route: '/switches', h1: ['Switches'] });
+  assert.deepEqual(pageFindings(f, { label: 'Switches', section: 'Harnesses' }), []);
+});
+
+test('the heading checks: missing, several, another name, a code key, a skipped level', () => {
+  assert.deepEqual(ids(pageFindings(facts({ h1: [] }), { label: 'X' })), ['no-h1']);
+  assert.deepEqual(ids(pageFindings(facts({ h1: ['A', 'B'] }), { label: 'A' })), ['many-h1']);
+  assert.deepEqual(ids(pageFindings(facts({ h1: ['Fleet AI workflows'] }), { label: 'Inventory' })), ['title-mismatch']);
+  assert.deepEqual(ids(pageFindings(facts({ h1: ['harnesses: Harnesses'], crumbs: ['Config'] }), { label: 'Config' })), ['code-in-heading']);
+  const skip = facts({ h1: ['PR queue'], headings: [{ level: 1, text: 'PR queue' }, { level: 3, text: 'Ready' }] });
+  assert.deepEqual(ids(pageFindings(skip, { label: 'PR queue' })), ['heading-skip']);
+});
+
+test('a breadcrumb naming the nav page, or a copy section, excuses a heading in other words', () => {
+  assert.deepEqual(pageFindings(facts({ h1: ['Harnesses — the contract'], crumbs: ['Config', 'Harnesses'] }), { label: 'Config' }), []);
+  assert.deepEqual(pageFindings(facts({ h1: ["Let's Collaborate"] }), { label: 'Contact', section: 'Profile' }), []);
+});
+
+test('the contract sets the limits: a page long by its numbers is long, and not by the defaults', () => {
+  const tall = facts({ h1: ['Features'], scroll: { height: 954 * 7, viewport: 954 } });
+  assert.deepEqual(ids(pageFindings(tall, { label: 'Features' })), ['long-page']);
+  assert.deepEqual(pageFindings(tall, { label: 'Features' }, {}, options({ limits: { screens_info: 8, screens_warn: 12 } })), []);
+});
+
+test('two unnamed controls offering the same words collide; a control that names itself does not', () => {
+  const r = (group, name, groupLabel = '') => ({ group, name, groupLabel });
+  assert.deepEqual(sameChoiceLabels([r('a', 'Chart'), r('b', 'Chart'), r('a', 'Table')]), [{ name: 'Chart', groups: ['a', 'b'] }]);
+  assert.deepEqual(sameChoiceLabels([r('a', 'Chart', 'cost by day'), r('b', 'Chart', 'minutes by day')]), []);
+});
+
+test('the nav checks: a long section, a label used twice', () => {
+  const items = (n) => Array.from({ length: n }, (_, i) => ({ label: `P${i}`, to: `/p${i}` }));
+  assert.deepEqual(ids(siteFindings([{ label: 'Fleet', items: items(13) }])), ['section-size']);
+  assert.deepEqual(ids(siteFindings([{ label: 'A', items: [{ label: 'Jobs', to: '/a' }] }, { label: 'B', items: [{ label: 'Jobs', to: '/b' }] }])), ['duplicate-label']);
+});
+
+test('norms and stories: pass, warn under rollout, fail when it gates, unverified when no check ran', () => {
+  const c = {
+    norms: [
+      { id: 'N1', checks: ['no-h1'], rollout: 'warn' }, { id: 'N2', checks: ['overflow-x'] },
+      { id: 'N3', checks: ['hmr-reload'], rollout: 'warn' }, { id: 'N4', checks: ['slow'] },
+    ],
+    stories: [{ id: 'S1', norms: ['N1', 'N4'] }, { id: 'S2', norms: ['N2'] }, { id: 'S3', norms: ['N3'] }],
+  };
+  const found = [{ id: 'no-h1', page: '/a' }, { id: 'overflow-x', page: '/b' }];
+  const ev = evaluate(c, found, new Set(CHECKS.page));
+  assert.deepEqual(ev.norms.map((n) => [n.id, n.verdict]), [['N1', 'warn'], ['N2', 'fail'], ['N3', 'unverified'], ['N4', 'pass']]);
+  assert.deepEqual(ev.stories.map((s) => [s.id, s.verdict]), [['S1', 'warn'], ['S2', 'fail'], ['S3', 'unverified']]);
+  assert.deepEqual(tagNorms(found, c).map((f) => f.norms), [['N1'], ['N2']]);
+});
+
+test('the trend names what is new and what got fixed since the last run with the same key', () => {
+  const before = { at: 't0', signatures: ['no-h1@/a', 'dense@/costs'], counts: { total: 2 } };
+  const t = trend(before, [{ id: 'dense', page: '/costs' }, { id: 'slow', page: '/live' }]);
+  assert.deepEqual([t.new, t.fixed, t.delta.total], [['slow@/live'], ['no-h1@/a'], 0]);
+  assert.equal(trend(null, []), null);
+  const hist = `${JSON.stringify({ key: 'k1', at: '1' })}\n{torn\n${JSON.stringify({ key: 'k2', at: '2' })}\n${JSON.stringify({ key: 'k1', at: '3' })}\n`;
+  assert.equal(previousRun(hist, 'k1').at, '3');
+  assert.equal(previousRun(hist, 'k9'), null);
+  const runs = withChanges(parseHistory(hist));
+  assert.deepEqual(runs.map((r) => r.at), ['1', '2', '3']);
+});
+
+test('rank puts the worst first; tally and the report header count every category', () => {
+  const fs = [{ id: 'a', severity: 'info', category: 'ui', page: '/', title: 'A' }, { id: 'b', severity: 'crit', category: 'navigation', page: '/', title: 'B | b' },
+    { id: 'c', severity: 'warn', category: 'dev', page: 'src: x', title: 'C' }];
+  assert.deepEqual(rank(fs).map((f) => f.id), ['b', 'c', 'a']);
+  const t = tally(fs);
+  assert.deepEqual([t.total, t.crit, t.dev], [3, 1, 1]);
+  const md = markdown({ base: 'b', pages: [], viewport: { width: 1, height: 1 }, counts: t, findings: fs, generated: 'now', evaluation: null, trend: null });
+  assert.match(md, /\| crit \| navigation \| `\/` \| B \\\| b \|/);
+  assert.equal(signature(fs[0]), 'a@/');
+  // A backslash is escaped before the pipe, so a title cannot break out of its cell (CodeQL js/incomplete-sanitization).
+  assert.equal(cell('a\\|b\nc'), 'a\\\\\\|b c');
+  assert.deepEqual(ids(sourceFindings([{ file: 'pages/X.tsx', exports: ['helper'] }])), ['hmr-reload']);
+});
+
+test('the walker keeps the page\'s own requests and errors, and drops the environment\'s', () => {
+  const base = 'http://127.0.0.1:5173';
+  assert.equal(ours(`${base}/api/state`, base), true);
+  assert.equal(ours(`${base}/@vite/client`, base), false);
+  assert.equal(ours('http://127.0.0.1:4001/api/state', base), false);
+  assert.equal(dropRequest(`${base}/api/live/stream`, 'net::ERR_ABORTED', base), true);
+  assert.equal(dropRequest(`${base}/api/state`, 'net::ERR_CONNECTION_RESET', base), false);
+  assert.equal(noise('Failed to load resource', 'http://127.0.0.1:4100/', base), true);
+  assert.equal(noise('In HTML, div cannot be a descendant of p', `${base}/src/pages/Jobs.tsx`, base), false);
+});
+
+test('only a plain-http server on this machine counts as local, judged on the parsed host', () => {
+  for (const b of ['http://127.0.0.1:5173', 'http://localhost:4001', 'http://[::1]:5173']) assert.equal(isLoopback(b), true, b);
+  for (const b of ['http://127.0.0.1.evil.test', 'http://localhost@evil.test', 'http://127.0.0.1:5173@evil.test', 'https://127.0.0.1:5173', 'not a url']) {
+    assert.equal(isLoopback(b), false, b);
+  }
+});
+
+test('a contract path that does not exist is judged with the defaults, not an error', () => {
+  assert.deepEqual(loadContract('/nonexistent/FRONTEND.contract.yml'), {});
+  assert.deepEqual(loadContract(''), {});
+});
+
+test('the nav read from the console\'s source has every section and resolves the link helpers', () => {
+  const nav = navFromSource(readFileSync(join(REPO, 'tools', 'console', 'web', 'src', 'nav.ts'), 'utf8'));
+  assert.equal(nav.length, 9);
+  const all = nav.flatMap((s) => s.items);
+  assert.ok(all.length >= 40, `${all.length} items`);
+  assert.ok(all.every((i) => i.to.startsWith('/')));
+  assert.ok(all.some((i) => i.to === '/switches') && all.some((i) => i.to === '/'));
+});
+
+test('the hot-swap lint: helpers, hooks and ALL_CAPS constants reload the tab; components and types do not', () => {
+  assert.equal(isComponentName('StatTile'), true);
+  assert.equal(isComponentName('KIND_TEXT'), false);
+  assert.deepEqual(nonComponentExports('export const KIND_TEXT = 1;\nexport function RepoApp() {}\nexport type T = 1;'), ['KIND_TEXT']);
+});
+
+test('the contract names only checks the audit has, stories name only its norms, adopted ids are spec rows', (t) => {
+  const c = contract();
+  if (!c) return t.skip('python3 with PyYAML is not on this PATH');
+  const known = new Set([...CHECKS.page, ...CHECKS.site, ...CHECKS.source]);
+  const normIds = c.norms.map((n) => n.id);
+  assert.equal(new Set(normIds).size, normIds.length, 'norm ids are unique');
+  for (const n of c.norms) {
+    for (const check of n.checks) assert.ok(known.has(check), `${n.id} names ${check}, which the audit does not have`);
+    assert.ok(['adopted', 'proposed'].includes(n.status), `${n.id}: status ${n.status}`);
+    assert.equal(n.rollout, 'warn', `${n.id} gates: a contract change the § 33.7 rollout has not made`);
+  }
+  for (const s of c.stories) for (const id of s.norms) assert.ok(normIds.includes(id), `${s.id} names ${id}, not a norm`);
+  const spec = readFileSync(join(REPO, 'specs', 'FRONTEND.md'), 'utf8');
+  for (const n of c.norms.filter((x) => x.status === 'adopted')) assert.match(spec, new RegExp(`\\| ${n.id} \\|`), `${n.id} is not a row of FRONTEND.md`);
+  for (const n of c.norms.filter((x) => x.status === 'proposed')) assert.match(n.id, /^UX-/, `${n.id}: a proposed norm takes a UX-* id until it is a spec row`);
+  const every = new Set(c.norms.flatMap((n) => n.checks));
+  for (const check of known) assert.ok(every.has(check), `the audit's ${check} belongs to no norm`);
+});
+
+test('the labelled evals: every case, noise filter and lint row is right (precision and recall 1.0)', () => {
+  const s = score(JSON.parse(readFileSync(CASES, 'utf8')));
+  const wrong = [...s.cases, ...s.noise, ...s.hmr].filter((r) => !r.ok);
+  assert.deepEqual(wrong, []);
+  for (const [id, m] of Object.entries(s.checks)) assert.deepEqual([id, m.precision, m.recall], [id, 1, 1]);
+  assert.ok(s.total >= 25, `${s.total} labelled rows`);
+});
+
+test('a history line says what changed', () => {
+  const r = { at: '2026-12-02T04:16:40.000Z', base: 'b', viewport: 'desktop', routes: ['/jobs'], counts: { total: 3, crit: 0, warn: 1 }, norms: { A: 'pass', B: 'warn' }, new: ['x@/a'], fixed: [] };
+  assert.match(line(r), /norms 1 pass · 1 warn · 0 fail · 0 unverified {2}1 new, 0 fixed/);
+});

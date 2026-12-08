@@ -83,7 +83,7 @@ Where each spec row was lifted from — go here for a proven implementation, not
 | AppShell with skip link and route states | `law-ai` · `frontend/components/shell/AppShell.tsx, frontend/app/(app)/` | UPS-FE-10, UPS-FE-11, UPS-FE-16 | Labelled landmarks, loading/error/not-found route files, roving tabindex hook. |
 | State set + HTTP client | `fredgar-ai` · `frontend/src/components/ui/states.tsx, frontend/src/lib/http.ts, frontend/src/lib/toast.tsx` | UPS-FE-17, UPS-FE-18, UPS-FE-20, UPS-BE-40, UPS-BE-41, UPS-BE-43 | Loading/Skeleton/Empty/Error + Query wrapper; ApiError with isAuth/isRateLimit; aria-live toaster. |
 | Token-literal leak test | `gitorio` · `app/src/theme.test.ts` | UPS-FE-01 | Asserts only the token file may contain colour literals. |
-| Webview token isolation | `zer0-cms` · `media/tokens.css, src/webview/shared/dom.ts` | UPS-FE-06, UPS-OPS-23 | Only file allowed to name --vscode-* (CI grep); strict CSP with nonce (see also zpl-viewer). |
+| Webview token isolation | `zer0-cms` · `media/tokens.css, src/webview/shared/dom.ts` | UPS-FE-06, UPS-OPS-23 | Only file allowed to name --vscode-* (CI grep); strict CSP with nonce (see also label-studio). |
 | Forms with validation | `cv-pro` · `app/src/components/ui/form.tsx, app/src/context/AuthContext.tsx` | UPS-FE-19, UPS-BE-51 | react-hook-form + zod wiring; Firebase auth behind a Protected route. |
 | Cross-repo data contract | `cv-pro` · `app/contract/cv.schema.json, app/scripts/contract-check.mjs` | UPS-BE-32 | Vendored JSON Schema from bamr87/cv with a contract gate on both sides. |
 | Server-rendered shell with meta block | `zer0-cms` · `apps/barodybroject/src/parodynews/templates/base.html` | UPS-FE-25, UPS-FE-06 | data-bs-theme auto, og meta block, i18n load; the TODO there is the feedback widget. |
@@ -94,7 +94,7 @@ Where each spec row was lifted from — go here for a proven implementation, not
 
 ## 4. Registries and data
 
-[`_data/projects.yml`](_data/projects.yml) is THE project registry (45 projects: 21 active, 2 archived, 16 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
+[`_data/projects.yml`](_data/projects.yml) is THE project registry (44 projects: 22 active, 1 archived, 15 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
 
 | File | Purpose | Rules |
 | --- | --- | --- |
@@ -399,6 +399,7 @@ Indexed by [`.claude/README.md`](.claude/README.md). Skills and commands are Cla
 | [`triage-attention`](.claude/skills/triage-attention/SKILL.md) | Read the Monitor board health data, explain why each repo needs attention, and propose the next concrete action per repo. |
 | [`update-registry`](.claude/skills/update-registry/SKILL.md) | Reconcile _data/projects.yml (the project registry) with .gitmodules and GitHub repo metadata. |
 | [`uplift`](.claude/skills/uplift/SKILL.md) | Find what one fleet repo improved that the others still lack, judge whether each change is general, and preview the hub issues that carry it to the rest of the fleet. |
+| [`ux-evolve`](.claude/skills/ux-evolve/SKILL.md) | Evolve a web UI's navigation, organization and UI/UX with a person watching, live: audit every page against the fleet's UX contract (specs/FRONTEND.contract.yml — norms… |
 | [`verify-feature`](.claude/skills/verify-feature/SKILL.md) | Verify a feature, change, or fix the way a USER experiences it — in the hub or in any fleet repo: read the feature index for context, run the app per verify/verify.yml,… |
 
 ### Commands

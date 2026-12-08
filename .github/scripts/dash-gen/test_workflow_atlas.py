@@ -419,6 +419,9 @@ def test_classifier_taxonomy():
         ("Unable to resolve action `actions/checkout@v99`, unable to find version `v99`", "missing-ref", "config"),
         ("Dependabot encountered an error performing the update", "dependabot", "dependency"),
         ("npm error code EUSAGE", "deps-install", "dependency"),
+        ("npm error Missing: @typescript/native@7.1.0-dev.20261128.1 from lock file", "lockfile-sync", "defect"),
+        ("ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with \"frozen-lockfile\"", "lockfile-sync", "defect"),
+        ("✖ Reason: This Static Web App already has the maximum number of staging environments.", "quota", "capacity"),
         ("The runner has received a shutdown signal.", "infra", "transient"),
         ("__tests__/a.test.tsx(125,44): error TS2339: Property 'x' does not exist", "code", "defect"),
         ("version.rb (1.31.1) != manifest (1.31.0) — run ./scripts/bin/manifest and commit", "gate", "defect"),
@@ -435,6 +438,12 @@ def test_classifier_taxonomy():
         assert (c["cause"], c["class"]) == (cause, cls), (line, c)
         c = wa.classify_failure(f"2026-10-23T05:41:12.0Z {line}\n" + _log("Process completed with exit code 1."), "failure")
         assert (c["cause"], c["class"]) == (cause, cls), ("tail", line, c)
+    # npm prints EUSAGE before the lockfile lines: the lockfile is the cause (gitorio#199, 2026-12-01)
+    npm = _log("npm error code EUSAGE", "npm error Missing: @typescript/native@7.1.0 from lock file", "Process completed with exit code 1.")
+    assert wa.classify_failure(npm, "failure")["cause"] == "lockfile-sync"
+    swa = _log("✖ Reason: This Static Web App already has the maximum number of staging environments.",
+               "✖ Deployment failed with exit code 1", "Process completed with exit code 1.")
+    assert wa.classify_failure(swa, "failure")["class"] == "capacity"
     assert wa.classify_failure("", "timed_out")["cause"] == "timeout"
     assert wa.classify_failure("", "startup_failure")["class"] == "config"
     assert wa.classify_failure(_log("[simulate] 92 passed, 0 failed", "Process completed with exit code 1."),

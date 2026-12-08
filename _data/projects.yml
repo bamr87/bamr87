@@ -387,11 +387,14 @@
     entry_url: null
     shell: none
 
-- name: zpl-viewer
-  slug: zpl-viewer
-  submodule_path: projects/zpl-viewer
+- name: label-studio
+  slug: label-studio
+  # Transferred from bamr87/zpl-viewer to the bash-365 org and renamed on
+  # 2026-12-03; the extension is now bash-365.label-studio. The .gitmodules
+  # section keeps its old name so existing checkouts reuse their module dir.
+  submodule_path: projects/label-studio
   branch: main
-  repo_url: https://github.com/bamr87/zpl-viewer
+  repo_url: https://github.com/bash-365/label-studio
   description: "Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels."
   stack: [typescript, vscode]
   category: dev-tools
@@ -403,9 +406,9 @@
   release:
     engine: release-please
     type: node
-    registries: [npm, github]
+    registries: [github]
     status: pending
-    pr: https://github.com/bamr87/zpl-viewer/pull/2
+    pr: https://github.com/bash-365/label-studio/pull/2
   schema:
     status: none
   license: MIT
@@ -420,21 +423,19 @@
 
 - name: csv-vscoode
   slug: csv-vscoode
-  # Checkout retired 2026-10-20: an archived repo is shown on the dash, not
-  # carried in every clone (docs/CONSOLIDATION.md). Archive it on GitHub too.
+  # Not checked out since 2026-10-20 (docs/CONSOLIDATION.md). The repo stayed
+  # live and moved to the bash-365 org; re-adding the submodule is a separate PR.
   submodule_path: null
   branch: main
   repo_url: https://github.com/bash-365/csv-vscoode
-  description: CSV Grid Viewer — VS Code extension to view .csv files in a grid and sum selected cells.
+  description: "CSV Grid Editor: a VS Code extension that edits CSV and TSV files in a spreadsheet grid, with Excel-style filters, SQL queries and re-runnable pipelines."
   stack: [typescript, vscode]
   category: dev-tools
-  # Six commits total, one feature, last substantive work 2026-04, and the repo
-  # name is a typo. Complete and unmaintained rather than in progress.
-  status: archived
+  status: active
   featured: false
-  maintained: false
-  live_url: null
-  docs_url: null
+  maintained: true
+  live_url: https://apps.bash-365.com/csv-vscode/
+  docs_url: https://apps.bash-365.com/csv-vscode/guides/getting-started/
   schema:
     status: none
   license: MIT
@@ -1147,32 +1148,6 @@
     entry_url: null
     shell: none
 
-- name: zer0-kernel
-  slug: zer0-kernel
-  submodule_path: projects/zer0-kernel
-  branch: main
-  repo_url: https://github.com/bamr87/zer0-kernel
-  description: "A hobby operating-system kernel in C, booted with Multiboot2 on QEMU."
-  stack: [c, osdev, x86_64, qemu, multiboot2]
-  category: dev-tools
-  status: experiment
-  featured: false
-  maintained: true
-  auto_evolve: false   # within evolution.max_targets; its own evolve lane is wired (off)
-  live_url: null
-  docs_url: null
-  schema:
-    status: none
-  license: MIT
-  frontend:
-    type: none
-    tier: none
-    framework: none
-    surfaces: []
-    token_version: none
-    entry_url: null
-    shell: none
-
 - name: sensor-mesh
   slug: sensor-mesh
   submodule_path: projects/sensor-mesh
@@ -1279,12 +1254,13 @@
 
 # Registry-only (no submodule): shown on the dash, not drift-checked. amrchy is a
 # 248 MB personal fork; the two demo sites already live in zer0-CMS sites/.
+# zer0-kernel was absorbed into amrchy's zer0-kernel/ on 2026-12-03 (docs/CONSOLIDATION.md).
 - name: amrchy
   slug: amrchy
   branch: main
   repo_url: https://github.com/bamr87/amrchy
-  description: "Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup."
-  stack: [shell, arch-linux]
+  description: "Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup; also home to zer0-kernel, a hobby x86_64 kernel in freestanding C."
+  stack: [shell, arch-linux, c, osdev, x86_64, qemu, multiboot2]
   category: dev-tools
   status: maintenance
   featured: false
