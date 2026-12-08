@@ -48,3 +48,4 @@ Add an ADR in the same PR as the change it justifies.
 | 0022 | [A home-grown coding model on the x870e node: the fleet owns the yardstick, the harness, the data and the adapters, serves an open-weight base under them, and a class of work moves to it only on recorded parity](0022-home-grown-local-coding-model.md) | proposed |
 | 0023 | [The edge-only Mac: the Mac runs no standing containers, x870e holds every store, and one outbound link carries everything between them](0023-edge-only-mac.md) | accepted |
 | 0024 | [LangChain in the harness: one contract-bound adapter for the fleet, and a local-model agent the console runs](0024-langchain-in-the-harness.md) | proposed |
+| 0025 | [One orchestration plane: every loop in one record, one write path for its settings, and learning that advises before it steers](0025-one-orchestration-plane.md) | proposed |
