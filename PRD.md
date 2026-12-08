@@ -210,6 +210,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-158](features/features.yml) | A fleet node's systemd journal and its triage in the log plane | shipped | [`tools/observability/logstash/pipeline/30-journal-in.conf`](tools/observability/logstash/pipeline/30-journal-in.conf) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR165 |
 | [HUB-159](features/features.yml) | QA Lead: the completeness review of every major or frontend pull request | shipped | [`.github/workflows/qa-lead.yml`](.github/workflows/qa-lead.yml) · [`docs/qa-lead-prior-art.md`](docs/qa-lead-prior-art.md) | FR44 |
 | [HUB-160](features/features.yml) | One console layout, by the width a page has, and a visual audit that looks at every page whole | shipped | [`tools/console/web/src/components/Layout.tsx`](tools/console/web/src/components/Layout.tsx) · [`tools/console/ux/README.md`](tools/console/ux/README.md) | FR139 |
+| [HUB-161](features/features.yml) | Terraform is the infrastructure-as-code foundation for every non-exempt repo, with a three-cloud module interface | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/terraform-iac-foundation.md` | FR166 |
 
 **Requirement → feature trace**
 
@@ -414,6 +415,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR163 | HUB-155 |
 | FR164 | HUB-156 |
 | FR165 | HUB-158 |
+| FR166 | HUB-161 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -573,6 +575,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - FR163: The product must describe where the platform is hosted in a cloud, and how a person enters it from the main site, in one file that the infrastructure is created from: the machine and each hosted service with its own host and sign-in path; nothing may exist, be reachable from the internet, or be offered on the main site until its own switch is turned on, in that order; a service may be offered only when it signs people in itself with sign-up closed; no cloud account identifier or credential may be written in the repository; and creating or changing anything in the cloud must be a plan the maintainer reads and applies.
 - FR164: The product must let the model or provider behind a kind of AI work be switched easily and without regression: each kind of work is bound to one exact allowed model in one place; every other place that names a model is found and counted, so the count can be driven to zero; a model eval run can be recorded, and a switch is reported as ready only when it is one edit and every agent it moves has a recorded run of its whole eval set, with no failure, on the target model; an agent that no eval set covers, or that a set covers only in part, must never be reported as proven.
 - FR165: The log plane must accept a fleet node's systemd journal and its triage verdicts on one loopback input and route them through the single enrich pipeline into their own datasets, with retention taken from the contract.
+- FR166: Every non-exempt fleet repo must declare its infrastructure as Terraform (HCL) that stays OpenTofu-compatible, laid out under infra/ with provider-agnostic modules and roots for Google Cloud, AWS and Azure so the repo's deployable workload can be deployed to any of the three through the same module interface, with the provider chosen by variables or stack rather than by rewriting; platform standards must include remote state with locking per provider, no secrets in code or state outputs (each cloud's secret manager and OIDC workload identity federation, no long-lived keys), plan-by-default CI with apply only through an approved human-gated workflow, the ADR 0018 resource labels, budget alerts plus an explicit cost note, fmt/validate/tflint/checkov or equivalent CI checks, and constrained provider versions (constitution § 32; docs/amendments/proposed/terraform-iac-foundation.md). Content-only repos, forks, archived or retired repos, and repos with no deployable workload that declare the exemption are exempt. This requirement creates no cloud resources and authorizes no spend.
 
 **Non-functional**
 

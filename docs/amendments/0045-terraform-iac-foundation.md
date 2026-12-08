@@ -1,12 +1,12 @@
 <!-- kit: governance v0.1.0 -->
-# NEW — Terraform is the infrastructure-as-code foundation for every non-exempt repo, with a three-cloud module interface
+# 0045 — Terraform is the infrastructure-as-code foundation for every non-exempt repo, with a three-cloud module interface
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0045
 - **Date:** 2026-11-28
 - **Proposed by:** Grok Bot, at Amr's request on 2026-11-28: add a new constitutional amendment; the goal is to apply Terraform as the infrastructure as code foundation for each repo, with infra code in every repo that is compatible with the three main cloud providers Google, Amazon and Microsoft, and that follows the platform standards
 - **Ratified by:** (leave blank until merged)
-- **Affects:** constitution § 32 (new); AGENTS.md convention (pointer deferred: the always-on text is 7 characters under the 32,000 cap); feature `HUB-NEW:terraform-iac-foundation`; requirement `FR-NEW:terraform-iac-foundation`; a new UPS-REPO row for the IaC baseline (follow-up)
+- **Affects:** constitution § 32 (new); AGENTS.md convention (pointer deferred: the always-on text is 7 characters under the 32,000 cap); feature `HUB-161`; requirement `FR166`; a new UPS-REPO row for the IaC baseline (follow-up)
 - **Supersedes:** none (adds § 32; does not replace ADR 0003, ADR 0018, ADR 0020, or § 30)
 - **Related:** [ADR 0003](../../adr/0003-fleet-platform-nodes-iac-and-scale-out.md), [ADR 0018](../../adr/0018-clouds-as-fleet-targets.md), proposed [ADR 0020](../../adr/0020-platform-on-google-cloud.md) in [bamr87/bamr87#1008](https://github.com/bamr87/bamr87/pull/1008), [bamr87/bamr87#1006](https://github.com/bamr87/bamr87/pull/1006) (x870e as the workload node), [docs/PLATFORM.md](../../PLATFORM.md), [docs/CLOUDS.md](../../CLOUDS.md), [docs/HOSTING.md](../../HOSTING.md) (on #1008), 0016's warn-then-fail rollout pattern, constitution § 10.5, § 10.7, § 13.6, § 26 and § 30
 
@@ -49,7 +49,7 @@ A repo may nest environment directories under a provider root, or provider stack
 
 ## Consequences
 
-- **Hub, this PR.** Constitution § 32, this record, a feature fragment (`HUB-NEW:terraform-iac-foundation` / `FR-NEW:terraform-iac-foundation`), and a changelog fragment. AGENTS.md is not edited: on `main` its always-on text is 7 characters under the 32,000 cap, and [bamr87/bamr87#999](https://github.com/bamr87/bamr87/pull/999) failed CI by adding a convention line that took it to 32,408. A short pointer is follow-up, once cap room is cut to pay for it. This pull request stays a constitution change and does not add templates, checks or cloud resources.
+- **Hub, this PR.** Constitution § 32, this record, a feature fragment (`HUB-161` / `FR166`), and a changelog fragment. AGENTS.md is not edited: on `main` its always-on text is 7 characters under the 32,000 cap, and [bamr87/bamr87#999](https://github.com/bamr87/bamr87/pull/999) failed CI by adding a convention line that took it to 32,408. A short pointer is follow-up, once cap room is cut to pay for it. This pull request stays a constitution change and does not add templates, checks or cloud resources.
 - **Seed kit, follow-up (Claude Code, after ratification).** `templates/terraform/` (or `templates/tofu/`) with the standard layout, provider-agnostic module skeletons, `gcp/` / `aws/` / `azure/` roots, `dev` / `prod`, a `SCHEMA.md`, and CI snippets for `fmt`, `validate`, tflint and checkov or equivalent. This pull request does not add that directory.
 - **Standards, follow-up.** A new UPS-REPO row covers the `infra/` baseline, the three-provider interface, the platform standards and the exemption declaration. `_data/standards.yml` gains a `terraform` (or `opentofu`) artifact. Those numbers are not claimed here.
 - **Verification, follow-up.** `tools/conformance.py` and `dash audit` check that a non-exempt repo has the required layout (or a recorded exemption), that HCL formats and validates, and that plan-only CI exists. The fleet-pulse doctor can run the same check across the fleet, warn-only per repo until that repo's fan-out lands, then a hard failure (amendment 0016). A Fleet issue to add the doctor check is proposed as follow-up and is not filed by this pull request.

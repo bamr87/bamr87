@@ -4265,3 +4265,37 @@ features:
     - test/evidence/console-layout
     prd:
     - FR139
+  - id: HUB-161
+    title: Terraform is the infrastructure-as-code foundation for every non-exempt repo, with a three-cloud
+      module interface
+    description: Every non-exempt fleet repo must declare its infrastructure as Terraform (HCL) that stays
+      OpenTofu-compatible, in a standard infra/ layout whose modules deploy the repo's workload to Google
+      Cloud, AWS and Azure through the same interface, with the provider chosen by variables or stack. Platform
+      standards cover remote state with locking, no secrets in code or state outputs (OIDC workload identity
+      and each cloud's secret manager), plan-by-default CI with human-gated apply, ADR 0018 labels, budget
+      alerts and an explicit cost note, fmt/validate/tflint/checkov or equivalent, and pinned provider versions
+      (constitution § 32). The hub writes the standard in this pull request; the seed kit, the conformance
+      check and spoke fan-out are follow-up work executed by Claude Code after ratification. This feature
+      authorizes no cloud spend.
+    implemented: false
+    status: partial
+    surface: infra
+    link: docs/constitution.md
+    docs: docs/amendments/proposed/terraform-iac-foundation.md
+    tags:
+    - governance
+    - terraform
+    - opentofu
+    - infrastructure
+    - iac
+    - aws
+    - gcp
+    - azure
+    - standards
+    - portability
+    date: 2026-11-28
+    tests:
+    - na: standard and docs in this PR; the seed kit, conformance check and spoke fan-out are follow-up
+        work (constitution § 32)
+    prd:
+    - FR166
