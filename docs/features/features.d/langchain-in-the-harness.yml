@@ -1,0 +1,26 @@
+id: HUB-NEW
+slug: langchain-in-the-harness
+title: "LangChain in the harness: the fleet-langchain kit, the console's local-model agent and its LangChain page, and a LangGraph server"
+description: "templates/langchain is the fleet-langchain package: a LangChain chat model under the fleet's AI contract (Claude through the Claude Code CLI on the OAuth login, the node's pinned local model through Ollama with its digest checked, caps, a kill switch, one run record per call), consumed by dependency. The console runs a LangChain agent (create_agent, a LangGraph ReAct loop) on the pinned local model with the fleet MCP layer's read tools, $0 metered: the assist-local operation, and the same agent served by the `langgraph` compose service (profile langchain). The console's LangChain page (/langchain) talks to it either way: a console job per message with the conversation replayed from the console's records, or a streamed chat on @langchain/langgraph-sdk through the console's /api/langgraph proxy. Both agents are registered (local:console-assist-local, local:langgraph-server) and ship off until the eval set passes on the model (constitution § 30.3, ADR 0024)."
+implemented: true
+status: partial
+surface: ui
+link: /langchain
+docs: docs/adr/0024-langchain-in-the-harness.md
+tags: [ ai, langchain, langgraph, local-model, console, harness ]
+date: 2026-12-01
+tests:
+  - templates/langchain/test_langchain_kit.py
+  - templates/langchain/tests/test_claude_code.py
+  - templates/langchain/tests/test_chain.py
+  - tools/console/test_assist_local.py
+  - tools/console/test_langgraph_proxy.py
+scenarios:
+  - test/verify/scenarios/langchain.yml
+evidence:
+  - test/evidence/langchain
+prd: ["FR-NEW:langchain-contract"]
+prd_new:
+  - key: langchain-contract
+    kind: FR
+    text: "The hub must provide one LangChain adapter that holds every model call to the fleet's AI contract (an allowed model named in configuration, Claude through the repo's CLAUDE_AUTH_ORDER credential, a local model only on the node and at its pinned digest, a dollar, turn and token cap, a kill switch, one run record per call), and the Harness Console must offer a read-only agent on the node's pinned local model through it, registered as a harness agent and off until its eval set passes on that model."

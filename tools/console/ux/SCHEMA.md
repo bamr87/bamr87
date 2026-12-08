@@ -11,9 +11,10 @@ coverage: listed
 
 | entry | kind | purpose | rules |
 |---|---|---|---|
-| `README.md` | file | What the harness is, its three planes (audit, live, observe), how to run each, and how it is evaluated | required |
+| `README.md` | file | What the harness is, its three planes (audit, live, observe), the functional walk, how to run each, and how it is evaluated | required |
 | `audit.mjs` | file | The walker: opens every page the app's nav declares (the dev server's `src/nav.ts`, the console's source, or any site's nav links) in headless Chromium, collects facts, judges them against `docs/specs/FRONTEND.contract.yml`, scores norms and stories, writes `report.json` + `summary.md` under the user cache and appends the run to `history.jsonl`; navigates only, never clicks; `dropRequest` / `noise` keep the environment's failures out of the page's | required |
 | `collect.mjs` | file | The facts of one page, run inside it (headings, breadcrumbs, controls and their names, choice groups, landmarks, size, placeholders, the error banner); self-contained, no imports | required |
+| `walk.mjs` | file | The functional walk (`tools/dash ux walk`): every nav page, and with `--apps` every repo's `/apps/<id>`, used — each tab selected, each disclosure opened and closed, a filter typed into, never a control that acts, a dialog, the nav or the header — headless or `--headed`; a verdict per page, `report.json`, `summary.md` and `walk-history.jsonl`; the control `policy` is the seam a local-model explorer replaces | required |
 | `rules.mjs` | file | The judgement, pure: page, nav and source findings by check id, the contract's limits (`options`), each finding's norms (`tagNorms`), the verdict on every norm and story (`evaluate`), the run-to-run `trend`, ranking and the Markdown report | required |
 | `hmr.mjs` | file | The hot-swap lint: `.tsx` modules exporting anything but components (Fast Refresh reloads them whole, which ends a paired session) | required |
 | `history.mjs` | file | The run history from a terminal (`tools/dash ux history`): one line per run with what changed since the last run of the same key | required |

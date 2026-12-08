@@ -10,7 +10,7 @@ The hub keeps a dozen maps, each correct about its own subject: the registry, th
 | **CLI** | `tools/dash graph [summary \| find \| show \| impact \| lineage \| path \| check \| export]`, each with `--json` |
 | **MCP** | `fleet_graph` (`action`, `node`, `to`, `text`, `kind`, `depth`, `limit`); no console needed |
 | **API** | `GET /api/graph?action=…&node=…` · operation `graph-check` |
-| **Page** | none yet: the operation's log on the console's Operations page; a Graph page is the next phase |
+| **Page** | Harnesses → **Graph** (`/graph`): the summary, a search, one node with its edges, impact, lineage and the check; each loop's own page shows its impact and lineage in its Lineage tab ([ORCHESTRATION.md](ORCHESTRATION.md)). On a running console only |
 | **Tests** | `python3 tools/test_fleetcore_graph.py` (the model, the builders on a fixture checkout, the hub's own graph) · `python3 tools/test_fleetcore_mcp.py` · `python3 tools/console/test_console.py` |
 
 ## Ask it

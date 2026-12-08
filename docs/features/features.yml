@@ -869,7 +869,7 @@ features:
     implemented: false
     status: planned
     surface: infra
-    link: tools/aieo/
+    link: tools/conformance.py
     docs: docs/amendments/0013-ai-ready-foundation.md
     tags:
     - governance
@@ -896,8 +896,7 @@ features:
     - catalog
     - interop
     date: 2026-10-31
-    tests:
-    - .github/scripts/dash-gen/test_catalog_info.py
+    tests: []
     prd:
     - FR49
   - id: HUB-053
@@ -914,8 +913,7 @@ features:
     - console
     - campaigns
     date: 2026-10-31
-    tests:
-    - tools/test_campaigns.py
+    tests: []
     prd:
     - FR50
   - id: HUB-054
@@ -933,8 +931,7 @@ features:
     - cli
     - selectors
     date: 2026-10-31
-    tests:
-    - tools/test_target_selectors.py
+    tests: []
     prd:
     - FR51
   - id: HUB-055
@@ -953,7 +950,9 @@ features:
     - upgrade
     date: 2026-10-31
     tests:
-    - tools/test_fanout.py
+    - tools/test_fanout_upgrade.py
+    - tools/test_fanout_preflight.py
+    - tools/test_fanout_assist.py
     prd:
     - FR52
   - id: HUB-056
@@ -1393,7 +1392,7 @@ features:
     - tools/tui/test_app.py
     - tools/console/test_pages.py
     scenarios:
-    - loop-run
+    - test/verify/scenarios/loop-run.yml
     evidence:
     - test/evidence/loop-run
     prd:
@@ -3027,7 +3026,7 @@ features:
     status: partial
     surface: infra
     link: docs/constitution.md
-    docs: docs/amendments/proposed/mission-and-about-section.md
+    docs: docs/amendments/0034-mission-and-about-section.md
     tags:
     - governance
     - mission
@@ -3654,7 +3653,7 @@ features:
     status: partial
     surface: infra
     link: docs/constitution.md
-    docs: docs/amendments/proposed/vscode-and-claude-commands.md
+    docs: docs/amendments/0039-vscode-and-claude-commands.md
     tags:
     - governance
     - vscode
@@ -3684,7 +3683,7 @@ features:
     status: partial
     surface: infra
     link: docs/constitution.md
-    docs: docs/amendments/proposed/standard-ui-ux-toolkit.md
+    docs: docs/amendments/0041-standard-ui-ux-toolkit.md
     tags:
     - governance
     - frontend
@@ -3930,5 +3929,73 @@ features:
     - test/verify/scenarios/console-section-briefs.yml
     evidence:
     - test/evidence/console-section-briefs
+    prd:
+    - FR139
+  - id: HUB-149
+    title: 'Every loop in one record: the loop index, and the Agents, Learning and Graph pages'
+    description: '_data/fleet.yml `orchestration.loops` names every loop the hub runs once, by one id, and
+      tools/fleetcore/orchestration.py joins it to `schedule:`, `switches.loops`, _data/agents.yml, `budget.call_sites`,
+      `learning.loops`, `harness.agents` and each workflow''s own crons: one record per loop with every
+      setting and the path it lives at, and findings where two copies of a value disagree or the index misses
+      something (a test fails a loop that lands without an entry). The console''s Harnesses section gains
+      Agents (/agents, /agents/:id: overview, agents, settings, learning, lineage), Learning (ADR 0010''s
+      outcome-learning page, shadow only) and Graph (ADR 0010''s graph page); the Loops page''s list is
+      read from the index instead of being kept in core.py. Read-only, $0, from the checkout; the Agents
+      pages work on GitHub Pages. docs/ORCHESTRATION.md.'
+    implemented: true
+    status: partial
+    surface: ui
+    link: /agents
+    docs: docs/ORCHESTRATION.md
+    tags:
+    - orchestration
+    - agents
+    - loops
+    - learning
+    - graph
+    - console
+    - harness
+    - settings
+    date: 2026-12-03
+    tests:
+    - tools/test_fleetcore_orchestration.py
+    - tools/console/test_orchestration_api.py
+    - tools/console/test_pages.py
+    scenarios:
+    - test/verify/scenarios/agents.yml
+    evidence:
+    - test/evidence/agents
+    prd:
+    - FR92
+    - FR96
+    - FR97
+    - FR159
+  - id: HUB-150
+    title: 'The UX walk: every console page and every repo''s app used like a person browsing, headless
+      or headed on the desktop'
+    description: 'tools/dash ux walk (tools/console/ux/walk.mjs) opens every page the console''s nav declares
+      and, with --apps, every repo the app portal lists at /apps/<id>, and uses each one: selects every
+      tab, opens and closes every disclosure, types into a filter, re-reading the page after each action
+      because a re-render replaces what it marked. It never touches a plain button, a dialog, the nav or
+      the header, or a control whose name says it acts, so it changes nothing. Per page it reports whether
+      the page loaded, threw, showed an error or failed one of its own requests, and whether each control
+      responded; report.json, summary.md and a walk-history.jsonl line per run. Headless for a gate, --headed
+      on the desktop at a pace a person can follow with a badge naming the page and control. The control
+      policy is one function, the seam a local-model explorer replaces (roadmap local-llm-ui-explorer).
+      Proven by tools/console/ux/ux.test.mjs and its first runs on 2026-12-03: 88 pages, every one loaded
+      clean.'
+    implemented: true
+    status: shipped
+    surface: cli
+    link: tools/console/ux/walk.mjs
+    docs: docs/UX-HARNESS.md
+    tags:
+    - ux
+    - harness
+    - verification
+    - playwright
+    date: 2026-12-03
+    tests:
+    - tools/console/ux/ux.test.mjs
     prd:
     - FR139

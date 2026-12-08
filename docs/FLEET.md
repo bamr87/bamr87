@@ -68,7 +68,6 @@ The about column is the one-line description a visitor should see in GitHub Abou
 | [bashos](https://github.com/bamr87/bashos) | Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto the OpenCode engine. | dev-tools | yes | — |
 | [cv-pro](https://github.com/bamr87/cv-pro) | CV as code and the CV Builder Pro app in one repository: cv/ holds the data, the CVData contract and every render; app/ is the React builder. | full-stack-ai | yes | — |
 | [djangoerp](https://github.com/bamr87/djangoerp) | Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and MRP planning. | full-stack-ai | yes | — |
-| [edgar-pipeline](https://github.com/bamr87/edgar-pipeline) | Data pipeline for SEC EDGAR filings: Dagster orchestration, dbt models on DuckDB, MLflow experiments; feeds fredgar-ai and law-ai. | full-stack-ai | yes | — |
 | [fleet-infra](https://github.com/bamr87/fleet-infra) | GitOps infrastructure for the bamr87 fleet: Terraform/HCL provisioning, a k3s cluster, and Helm charts reconciled from git. | dev-tools | yes | — |
 | [fleet-mobile](https://github.com/bamr87/fleet-mobile) | Kotlin Multiplatform app to monitor the bamr87 fleet's bots, CI and PRs from a phone. | dev-tools | yes | — |
 | [fleet-observe](https://github.com/bamr87/fleet-observe) | Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired for every fleet service. | dev-tools | yes | — |
@@ -100,6 +99,7 @@ The about column is the one-line description a visitor should see in GitHub Abou
 | [zpl-viewer](https://github.com/bamr87/zpl-viewer) | Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels. | dev-tools | yes | — |
 | [rsa-challenge](https://github.com/bamr87/rsa-challenge) | Generate RSA factoring/decryption challenges and self-check solutions on GitHub Pages | not in registry | no | — |
 | [one-usb](https://github.com/bamr87/one-usb) | one-USB: multi-boot USB stick builder (folded into bashOS) | not in registry | no | private |
+| [edgar-pipeline](https://github.com/bamr87/edgar-pipeline) | Data pipeline for SEC EDGAR filings: Dagster orchestration, dbt models on DuckDB, MLflow experiments (absorbed into fredgar-ai `edgar-pipeline/`) | not in registry | no | absorbed 2026-12-03 (fredgar-ai#168); to be archived |
 | [ai-seed](https://github.com/bamr87/ai-seed) | Self-evolving project template: plant a kernel in any repo and let Claude Code Actions germinate and grow it. | dev-tools | no | archived |
 | [chui](https://github.com/bamr87/chui) | Rebuildable macOS terminal setup: Oh My Zsh, Powerlevel10k, Zellij and modern CLI tools, with backup and restore. | not in registry | no | archived |
 | [cv](https://github.com/bamr87/cv) | Amr's CV as code: one cv.json rendered to Markdown, LaTeX, HTML and PDF, with automated publishing and releases. | not in registry | no | archived |

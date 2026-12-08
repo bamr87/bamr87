@@ -165,6 +165,21 @@ The AI runner kit — the fleet's one model step and one lane shape, **consumed 
 
 What stays in the consumer repo, by design: `_data/ai.yml` (`model:`), `.claude/agents/*.md`, `scripts/ai/usage.rb` + `usage_report.rb` (metering, optional), `scripts/ai/api_call.rb|py` (API fallback, optional), `.prose-excludes`, and the repo's own verification harness (passed as `pre-run`/`post-run`). Reference implementation: [bamr87/lifehacker.dev](https://github.com/bamr87/lifehacker.dev) (`docs/AI-USAGE.md`, `scripts/ai/README.md`).
 
+## `langchain/`
+
+The LangChain kit — the `fleet-langchain` Python package, **consumed by dependency, not by copy** (`pip install "fleet-langchain[local] @ git+https://github.com/bamr87/bamr87@main#subdirectory=templates/langchain"`; the hub's console installs it from this directory). It is LangChain and LangGraph under the fleet's AI contract: Claude through the Claude Code CLI on the OAuth login (the fleet's only Claude auth since 2026-11-15, which `langchain-anthropic` cannot use), the node's pinned local model through Ollama with its digest checked, a dollar, turn and token cap on every call, and one run record per call in the AI ledger's field names. Decision: [ADR 0024](../docs/adr/0024-langchain-in-the-harness.md). See [`langchain/README.md`](langchain/README.md).
+
+| File | Purpose |
+| --- | --- |
+| `pyproject.toml` | The package: floors only; extras `local`, `api`, `agent`, `test` |
+| `fleet_langchain/contract.py` | The contract, stdlib only: allowed models, auth order and the API-key scrub, caps, the local digest pin, the tier plan, run records |
+| `fleet_langchain/fleet_models.json` | Snapshot of `_data/fleet.yml` `ai_models`; the code names no model (ADR 0019) |
+| `fleet_langchain/claude_code.py`, `local.py`, `chain.py` | The tiers as LangChain chat models, and `fleet_chat_model`, which joins them with `with_fallbacks` |
+| `fleet_langchain/__main__.py` | `python -m fleet_langchain doctor` and `ask`, the local entry point |
+| `test_langchain_kit.py` | The contract held to the hub (stdlib + PyYAML; `--write-models` regenerates the snapshot) |
+| `tests/` | The LangChain classes against a scripted Agent SDK, offline (`langchain-kit.yml`) |
+| `VERSION` | Kit provenance and changelog |
+
 ## `fleet-engines/`
 
 The fleet's pure engines as a package, `@bamr87/fleet-engines`, published by `publish-kits.yml` and **consumed by dependency** (not fanned out): the `fleet/v1` manifest parse + emit, workflow facts (which runner, which switch, which guards), the audit rulebook (the fleet's conventions as data), metrics, the harness scorecard + trip wires, the hub reader, and the `GithubClient` contract each console implements over its own fetch. Lifted from GitFactory so GitFactory and zer0-CMS run one implementation; tests and 39 real-fleet fixtures travel with it. See [`fleet-engines/README.md`](fleet-engines/README.md).

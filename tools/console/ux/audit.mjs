@@ -43,7 +43,7 @@ function arg(name, fallback) {
 const flag = (name) => process.argv.includes(name);
 
 /** playwright-core from this checkout if it has one, else from the harness's own install (`dash ux setup`). */
-async function playwright() {
+export async function playwright() {
   try {
     return await import('playwright-core');
   } catch {
@@ -68,7 +68,7 @@ export function loadContract(path) {
 }
 
 /** The nav as the running app declares it: a Vite dev server serves src/nav.ts as a module. */
-async function navFromApp(page) {
+export async function navFromApp(page) {
   return page.evaluate(async () => {
     const m = await import('/src/nav.ts');
     return m.NAV.map((s) => ({ label: s.label, items: s.items.map((i) => ({ label: i.label, to: i.to })) }));

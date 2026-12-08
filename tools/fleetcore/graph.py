@@ -58,7 +58,7 @@ KINDS = {
     "var": "a repository variable, by name",
     "secret": "a secret, by name only — never a value",
     "file": "a file in the hub checkout",
-    "source": "a data source an agent reads (fleet.yml harness.sources)",
+    "source": "a data source an agent reads (fleet.yml harness.sources, through _data/agents.yml)",
     "agent": "an AI agent (the inventory, _data/agents.yml)",
     "feature": "a user-facing feature (docs/features/features.yml)",
     "req": "a PRD requirement (FRn / NFRn)",
