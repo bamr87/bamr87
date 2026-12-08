@@ -114,7 +114,7 @@ Every row carries `readiness` ([ADR 0012](adr/0012-merge-readiness.md)): what is
 
 | Verdict | It means |
 | --- | --- |
-| `ready` | Nothing is left. `merge` says who merges it: `agent` (§ 12.2), or `maintainer` when the review gate, a hold label (`needs-human`, `human-review`, `do-not-merge`) or a squash-only repo keeps it with a person |
+| `ready` | Nothing is left. `merge` says who merges it: `agent` (§ 12.2), `second-read` (an agent, once a session that wrote none of it has read it, § 12.8), or `maintainer` when the review gate, a hold label (`needs-human`, `human-review`, `do-not-merge`) or a squash-only repo keeps it with a person |
 | `waiting` | Nothing is left to do, and something is still running or being computed |
 | `not-ready` | At least one item is `todo`; `left` counts them |
 
@@ -124,6 +124,7 @@ Every row carries `readiness` ([ADR 0012](adr/0012-merge-readiness.md)): what is
 | `base` | it merges into its base without a conflict | `todo` for a conflict (JEV, or the update-branch action); `wait` until GitHub has computed it |
 | `state` | it is marked ready for review | `todo` for a draft |
 | `gate`, `label` | no gate holds it; or it is gated and labelled | the gate is `held`, never `todo`; a gated pull request with no `needs-amr` label is a `todo` for the label action |
+| `second-read` | (absent) | `held` when `read_paths` or the `second-read` label asks for a second reader (§ 12.8) |
 | `hold`, `method` | (absent) | `held` for a hold label or a repo that allows no merge commit |
 | `loop` | (absent) | `held` for a pull request from a loop whose own document promises a person reviews it, by head prefix or label (`REVIEWED_LOOPS`: the evolution loop's `ai-evolution/` drafts, docs/EVOLUTION.md). It pushes with `FLEET_TOKEN`, so it looks like the maintainer's own |
 | `trace` | the description names what governs it (§ 28.4, by `tools/governance_trace_lint.py`'s rule), or is trace-exempt | `note`, because § 28.4 is warn-only until adoption; left out for Dependabot, release and bot pull requests |

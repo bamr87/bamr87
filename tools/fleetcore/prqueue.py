@@ -76,7 +76,7 @@ GATE_LABEL = "needs-amr"
 VERDICTS = ("ready", "waiting", "not-ready")
 VERDICT_TITLES = {"ready": "Ready to merge", "waiting": "Waiting", "not-ready": "Not ready to merge"}
 #: An item is `done`, `todo` (someone has work), `wait` (a machine is still working), `held` (the review
-#: gate: the maintainer's decision, never work for an agent) or `note` (a gap that blocks nothing yet).
+#: gate: the maintainer's decision, never work for an agent; or a second read, § 12.8) or `note` (a gap that blocks nothing yet).
 ITEM_STATES = ("done", "todo", "wait", "held", "note")
 #: A commit status of this name is the report's own and never one of the checks it reports on.
 READINESS_CONTEXT = "Merge readiness"

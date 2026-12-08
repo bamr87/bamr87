@@ -788,7 +788,7 @@ def plan_one(action: str, repo: str, number: int, params: dict, cfg: dict, di_cf
                              f"(API-equivalent, an estimate), on a clone of {live.get('headRefName')} at {sha[:12]}: "
                              + ("make " + ", ".join(c["name"] for c in failing[:4]) + " pass" if task == "fix-ci"
                                 else "address the requested changes")
-                             + "; its edit is pushed as one commit, then the pull request is labelled {pq.closeout.model_label(cfg['closeout'], repo)}"))
+                             + f"; its edit is pushed as one commit, then the pull request is labelled {pq.closeout.model_label(cfg['closeout'], repo)}"))
     else:
         raise ValueError(f"unknown action {action!r}")
     return item

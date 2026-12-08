@@ -351,6 +351,7 @@ class ApplyTests(Base):
         doc = self.plan("agent", ["o/app#7", "o/app#8"], {"task": "fix-ci"})
         self.assertEqual(doc["counts"]["do"], 1)
         self.assertEqual(doc["ceiling_usd"], 1.0)
+        self.assertTrue(doc["items"][0]["preview"].endswith("then the pull request is labelled second-read"), doc["items"][0]["preview"])
         self.assertEqual(doc["items"][0]["op"]["failing"][0]["run_id"], 12)
         called = []
         q.apply(doc["plan_id"], do_apply=True, root=self.root, runner=self.gh, out=self.out.append,

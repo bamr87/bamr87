@@ -105,8 +105,8 @@ READ_LABEL = "second-read"
 #: Settings another section still reserves for the maintainer (§ 12.3). A path cannot show which key of
 #: the file changed, so the second reader is told to look.
 RESERVED_RX = re.compile(r"^_data/fleet\.yml$", re.I)
-RESERVED = ("; the reader also checks that it changes no allowed model (§ 13.3), risk tier (§ 13.9), efficacy KPI, "
-            "threshold, source, exemption or `enforce` (§ 29.7, § 29.8) and no jevv promotion (§ 35.6): those stay the maintainer's")
+RESERVED = ("; still the maintainer's in it: allowed models (§ 13.3), risk tiers (§ 13.9), the efficacy contract "
+            "(§ 29.7, § 29.8), jevv promotion (§ 35.6)")
 #: The ratification job merges its own branch behind its own guard (§ 12.3); nobody else does.
 RATIFY_HEAD = "chore/jev-ratify"
 READY = "mergeable, checks SUCCESS, no gate label, no governing document"
