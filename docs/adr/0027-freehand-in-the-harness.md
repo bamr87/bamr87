@@ -3,7 +3,7 @@
 - **Status**: proposed
 - **Date**: 2026-12-08
 - **Deciders**: proposed by an agent at the maintainer's request (2026-12-08: "Build a plan to implement https://github.com/microsoft/FreeHand"); the maintainer accepts or rejects it in this PR's review
-- **Related**: [ADR 0002](0002-agent-step-specs-and-local-runner.md) (step specs, the local runner and its sandbox posture), [ADR 0004](0004-recursive-harness-refinement.md) (Harness²), [ADR 0009](0009-agentic-efficacy-model.md) (the efficacy KPIs), ADR 0019 (#1005, proposed: what a model switch takes), ADR 0024 (#1088, proposed: LangChain as a contract-bound kit), epic #632 ([the harness protocol](../prd/HARNESS-PROTOCOL.md)), #963 (OpenAI on the ChatGPT login), [docs/KILO.md](../KILO.md), [docs/HARNESS-OPS.md](../HARNESS-OPS.md#the-harness-standard), constitution § 10.5, § 10.8, § 10.9, § 13, § 17, § 26, § 29, § 30
+- **Related**: [ADR 0002](0002-agent-step-specs-and-local-runner.md) (step specs, the local runner and its sandbox posture), [ADR 0004](0004-recursive-harness-refinement.md) (Harness²), [ADR 0009](0009-agentic-efficacy-model.md) (the efficacy KPIs), ADR 0019 (#1005, proposed: what a model switch takes), [ADR 0024](0024-langchain-in-the-harness.md) (LangChain as a contract-bound kit), epic #632 ([the harness protocol](../prd/HARNESS-PROTOCOL.md)), #963 (OpenAI on the ChatGPT login), [docs/KILO.md](../KILO.md), [docs/HARNESS-OPS.md](../HARNESS-OPS.md#the-harness-standard), constitution § 10.5, § 10.8, § 10.9, § 13, § 17, § 26, § 29, § 30
 
 <!-- Accepted in and Completed are added by the post-merge ratify job when the maintainer merges this ADR's PR and when the maintainer closes the Tracking issue as completed (docs/adr/README.md#lifecycle). Never write them by hand. A PR that adds or changes an ADR is gated (constitution § 12.3). -->
 
@@ -48,7 +48,7 @@ Read on 2026-12-08 from the repository's docs on `main` and from the source of t
 | pi (`badlogic/pi-mono`) | What FreeHand says it was adapted from. Not surveyed further: FreeHand is the maintained descendant of the idea |
 | Kilo Code ([docs/KILO.md](../KILO.md)) | Already here as the maintainer's editor harness. The opposite design (many tools, routed agents); its measured seeded bug is reused below as a smoke case |
 | Codex CLI on the ChatGPT login (#963) | A second route under review for images and non-code review. Not a coding executor here (§ 26) |
-| LangChain kit (ADR 0024, #1088) | A model adapter bound to the fleet contract. Shows the shape a third-party piece takes here; not a coding harness |
+| LangChain kit ([ADR 0024](0024-langchain-in-the-harness.md)) | A model adapter bound to the fleet contract. Shows the shape a third-party piece takes here; not a coding harness |
 | HarnessRouter and UHP | A routing layer that could wrap FreeHand later. [The harness-protocol PRD](../prd/HARNESS-PROTOCOL.md) already keeps it as an optional adapter; a trial does not need it |
 
 ### Where FreeHand meets the fleet's rules
