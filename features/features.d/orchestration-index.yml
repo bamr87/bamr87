@@ -1,0 +1,24 @@
+id: HUB-NEW
+slug: orchestration-index
+title: "Every loop in one record: the loop index, and the Agents, Learning and Graph pages"
+description: "_data/fleet.yml `orchestration.loops` names every loop the hub runs once, by one id, and tools/fleetcore/orchestration.py joins it to `schedule:`, `switches.loops`, _data/agents.yml, `budget.call_sites`, `learning.loops`, `harness.agents` and each workflow's own crons: one record per loop with every setting and the path it lives at, and findings where two copies of a value disagree or the index misses something (a test fails a loop that lands without an entry). The console's Harnesses section gains Agents (/agents, /agents/:id: overview, agents, settings, learning, lineage), Learning (ADR 0010's outcome-learning page, shadow only) and Graph (ADR 0010's graph page); the Loops page's list is read from the index instead of being kept in core.py. Read-only, $0, from the checkout; the Agents pages work on GitHub Pages. docs/ORCHESTRATION.md."
+implemented: true
+status: partial
+surface: ui
+link: /agents
+docs: docs/ORCHESTRATION.md
+tags: [orchestration, agents, loops, learning, graph, console, harness, settings]
+date: 2026-12-03
+tests:
+  - tools/test_fleetcore_orchestration.py
+  - tools/console/test_orchestration_api.py
+  - tools/console/test_pages.py
+scenarios:
+  - verify/scenarios/agents.yml
+evidence:
+  - test/evidence/agents
+prd: ["FR92", "FR96", "FR97", "FR-NEW:orchestration-index"]
+prd_new:
+  - key: orchestration-index
+    kind: FR
+    text: "The hub must name every loop it runs once, by one id, in one index that every switch, schedule, agent, learning rule and dollar cap belongs to, and the console must show each loop as one record with every setting, the file and key it lives at, and where two copies of a value disagree."
