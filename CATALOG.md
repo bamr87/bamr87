@@ -178,6 +178,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`fleet-config.py`](tools/fleet-config.py) | Reads [`_data/fleet.yml`](../_data/fleet.yml), the fleet's central config. |
 | [`fleet-dev.sh`](tools/fleet-dev.sh) | **The fleet dev stack's entry point** (`dash dev`) — launch, debug and work on any submodule from the hub. |
 | [`fleet_activity.py`](tools/fleet_activity.py) | Purpose: thin, fire-and-forget emit wrapper for the FLEET ACTIVITY LOG. |
+| [`fleet_networks.py`](tools/fleet_networks.py) | Gives a compose project's networks an upstream DNS server where the engine needs one: on rootless Podman behind a loopback resolver (systemd-resolved's stub, as on the S… |
 | [`fleet_smoke.py`](tools/fleet_smoke.py) | **The monorepo smoke test** (`dash dev smoke`) — connects to every running fleet container and exercises it for real (HTTP GET, TCP connect, a `select` through the conta… |
 | [`fleet_snapshots.py`](tools/fleet_snapshots.py) | **The shrink guard of the weekly fleet snapshots** (#775). |
 | [`fleet_variables.py`](tools/fleet_variables.py) | The pure half of the canonical repository variables, which `fleet-config.py` re-exports: `variable_overrides:`, the comparison of the hub's live values with the declared… |
@@ -242,7 +243,8 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_features_index.py`](tools/test_features_index.py) | Fixture tests for `features_index.py` — run by `run-all-tests.sh` |
 | [`test_fleet_ci_gate.py`](tools/test_fleet_ci_gate.py) | Fixture tests for UPS-QA-20 in tools/conformance.py: `ci.yml` is a thin caller of the ONE shared gate, bamr87/bamr87's standard-ci.yml. |
 | [`test_fleet_config.py`](tools/test_fleet_config.py) | Fixture tests for tools/fleet-config.py — the per-repo AI auth order (`ai_auth:`) and the per-workspace Anthropic API keys (`api_keys:`, `dash keys`). |
-| [`test_fleet_dev.py`](tools/test_fleet_dev.py) | Tests for `fleet-dev.sh` and `fleet_smoke.py`, each one something a local deploy of the fleet workspace found on 2026-11-17: `dash dev up zer0-cms` selected no service b… |
+| [`test_fleet_dev.py`](tools/test_fleet_dev.py) | Tests for `fleet-dev.sh` and `fleet_smoke.py`, each one something a local deploy of the fleet workspace found: on 2026-11-17 `dash dev up zer0-cms` selected no service b… |
+| [`test_fleet_networks.py`](tools/test_fleet_networks.py) | Tests for `fleet_networks.py`: which engines need an upstream DNS server, which networks a compose config's services join, and what is created, re-created, skipped (exte… |
 | [`test_fleet_snapshots.py`](tools/test_fleet_snapshots.py) | Fixture tests for tools/fleet_snapshots.py, the shrink guard of the weekly fleet-snapshots writer (bamr87/bamr87#775), and for the shape of the workflow that runs it. |
 | [`test_fleetcore.py`](tools/test_fleetcore.py) | Fixture tests for tools/fleetcore's shared contracts — keys v1, the theme, the console client. |
 | [`test_fleetcore_apps.py`](tools/test_fleetcore_apps.py) | Tests for tools/fleetcore/apps.py — the app portal's launcher: every registry frontend joined to its live address and its local dev stack's (ADR 0005). |
