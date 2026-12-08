@@ -10,7 +10,7 @@ Every entry goes through [`tools/dash`](../tools/dash) (the command router, [doc
 
 | Plane | Entry | What it is |
 | --- | --- | --- |
-| **The shared core** | `tools/dash up` | compose project `fleet` from [`docker-compose.yml`](../docker-compose.yml): `devenv` (the workspace), `console` (:4001), `db`, `redis`; Phoenix, MkDocs, pgAdmin, MCP and the log planes behind profiles ([docs/CONTAINERS.md](../docs/CONTAINERS.md)) |
+| **The shared core** | `tools/dash up` | compose project `fleet` from [`docker-compose.yml`](../docker-compose.yml): `devenv` (the workspace), `console` (:4001), `db`, `redis`; Phoenix, MkDocs, pgAdmin, MCP, the log planes and the LangGraph server behind profiles ([docs/CONTAINERS.md](../docs/CONTAINERS.md)) |
 | **Per-project stacks** | `tools/dash dev up <project> [--debug]` | the submodule's own `docker-compose.yml` as its own compose project on `fleet-net`, ports from [`_data/ports.yml`](../_data/ports.yml) through the committed [`compose/overrides/`](../compose/overrides/) ([docs/FLEET-COMPOSE.md](../docs/FLEET-COMPOSE.md); drift check (m) gates the map) |
 
 The hub's own tools run **natively** where that is what they are built for: the console (`tools/dash console`, its own `.venv-console`), the TUI (`.venv-tui`), the MCP server (`.venv-mcp`), the generators and the gates (`python3` with PyYAML). Submodules with no compose file of their own run **inside `devenv`** by `docker compose exec`, on the workspace port block. Nothing installs on the host beyond those venvs, Node for the console's page, and Playwright for `verify`.
@@ -43,7 +43,7 @@ Ports are never invented here. The `/docker/` page (`tools/dash docker view`) jo
 
 | Source | Ports |
 | --- | --- |
-| `docker-compose.yml` (the hub) | **4000** site · **4001** console · **4002** MCP · **4003** tunnel metrics · **6006**/4317 Phoenix · **8001** MkDocs · 3000 Wiki.js · 5050 pgAdmin · 5432 Postgres · 6379 Redis · 9200 Elasticsearch · 5601 Kibana · 3001 Grafana · 9090 Prometheus · 4318 OTel · 6333 Qdrant |
+| `docker-compose.yml` (the hub) | **4000** site · **4001** console · **4002** MCP · **4003** tunnel metrics · **6006**/4317 Phoenix · **8001** MkDocs · **8120** LangGraph server (profile `langchain`) · 3000 Wiki.js · 5050 pgAdmin · 5432 Postgres · 6379 Redis · 9200 Elasticsearch · 5601 Kibana · 3001 Grafana · 9090 Prometheus · 4318 OTel · 6333 Qdrant |
 | this file (native debug) | **4004** the console under `debugpy` · **5173** the page's Vite dev server · 9222 Edge remote debugging |
 | `_data/fleet.yml` `containers.ports.workspace*` (what devenv publishes) | **4040–4049** Jekyll · **35760–35769** livereload · **5000–5001** Vite · 8000 MkDocs · 8080 gitnexus |
 | `_data/ports.yml` (compose-hosted projects) | 4010–4039 Jekyll · 5000–5199 frontends · 8100–8149 APIs · 5700–5749 debugpy · 5430–5469 / 6380–6399 per-project stores |

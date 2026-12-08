@@ -1122,7 +1122,7 @@ cmd_down() {
   # The core LAST: it owns the network every project above is attached to, and
   # docker will not remove a network that still has endpoints on it.
   echo "fleet core:"
-  docker compose --profile traces --profile docs --profile admin --profile elk \
+  docker compose --profile traces --profile docs --profile admin --profile elk --profile langchain \
     down ${volumes[@]+"${volumes[@]}"} 2>&1 | sed 's/^/  /'
 }
 
