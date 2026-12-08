@@ -205,8 +205,9 @@ branches:
 #     per UTC hour at 3, and the hub's chain already takes one slot in each
 #     of 05, 07 and (Mondays) 10.
 #
-# The daily chain is ordered by data flow: pulse publishes → build-dash
-# republishes the site → issue-pipeline reads the fresh triage snapshot.
+# The daily chain is ordered by data flow: pulse publishes the triage snapshot
+# (05:37) → issue-pipeline reads it (07:37) → build-dash republishes the site
+# once, after the morning's last data push (08:37).
 # --------------------------------------------------------------------------- #
 schedule:
   rotate_tokens: "7 2 * * 1"      # weekly credential rotation (see rotation:)
@@ -1066,9 +1067,15 @@ stars:
 # `--max-turns` bounds ITERATIONS, not spend, and the two are not the same
 # quantity: one turn against a large context can outspend thirty small ones.
 # Every Claude loop above therefore also carries `--max-budget-usd`, declared
-# here so one edit reaches all of them, and asserted against the workflows by
-# test_ai_budget.py — a cap that lives only in a `claude_args` string drifts
+# here so one edit reaches every CI call site, and asserted against the workflows
+# by test_ai_budget.py — a cap that lives only in a `claude_args` string drifts
 # from the one in this file the first time somebody edits one of them.
+#
+# Not every per-run cap lives here yet. The local and opt-in callers keep theirs
+# in their own block: weekly.agent.usd, pr_ai_review.usd (paired with its call
+# site below), pr_queue.agent.usd, stars.ai.budget_usd,
+# harness_refinement.stage_usd and assistant.budget_usd; ux_audit.budget sets the
+# fleet's UX-audit kit. A search for a cap should start here and end there.
 #
 # A cap is a CIRCUIT BREAKER, not a target. The `evolution.max_turns` comment
 # above records what a tight bound costs: two agents finished their work, were
@@ -1108,8 +1115,8 @@ budget:
   # `anthropics/claude-code-action` step AND every `claude-run` action step
   # (.github/actions/claude-run, local or `bamr87/bamr87/...@main`) in
   # .github/workflows/ must appear here and must pass the matching
-  # `--max-budget-usd` / `max-budget-usd:` — test_ai_budget.py (run by the
-  # drift gate) fails on a new call site that forgets one, which is the only
+  # `--max-budget-usd` / `max-budget-usd:` — test_ai_budget.py (run in
+  # python-tests.yml with the hub's other suites) fails on a new call site that forgets one, which is the only
   # reason this stays honest as loops are added. A reusable workflow's cap may come from its own `workflow_call`
   # input default; the test resolves `${{ inputs.<name> }}` to that default.
   call_sites:
@@ -1633,9 +1640,9 @@ harness:
     ci:bamr87:issue-pipeline:
       reads: [issue-pipeline, work-queue, registry]
     ci:bamr87:repo-evolution:
-      reads: [registry, conformance, work-queue]
+      reads: [registry, fleet-triage, conformance, work-queue]
     ci:bamr87:repo-scout:
-      reads: [registry]
+      reads: [fleet-config, registry, fleet-triage, conformance]
     ci:bamr87:fanout:
       reads: [registry]
     ci:bamr87:ai-lane:

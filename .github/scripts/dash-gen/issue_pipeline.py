@@ -117,7 +117,7 @@ DEFAULT_CONFIG = {
         "complete": {"max_prs": 4},
     },
     "evidence": {"enabled": True, "max_runs": 6, "ttl_days": 7,
-                 "timeout_minutes": 12, "screenshots": True},
+                 "timeout_minutes": 8, "screenshots": True},
     "readiness": {"min_score": 70},
     # Prerequisites: an open blocker keeps an issue off the T2 queue, and each
     # open dependent lifts its prerequisite (bounded) within its priority band.
