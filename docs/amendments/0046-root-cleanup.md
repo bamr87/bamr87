@@ -1,8 +1,8 @@
 <!-- kit: governance v0.1.0 -->
-# NEW — The hub's standard, feature index, changelog fragments, diagrams, scenarios and evals leave the repository root
+# 0046 — The hub's standard, feature index, changelog fragments, diagrams, scenarios and evals leave the repository root
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0046
 - **Date:** 2026-12-06
 - **Proposed by:** Claude Code, at Amr's request on 2026-12-06: clean the root; `specs`, `features` and `changelog.d` belong in `docs`, and `diagrams`, `evals` and `verify` need a new home
 - **Ratified by:**

@@ -40,6 +40,9 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - `pr-review.yml` posts QA Lead's review (constitution § 15.5): when a repo's `qa-lead.yml` run finishes, `pr_review.py` recomputes the completeness review from live GitHub and posts one review per head commit and result, `REQUEST_CHANGES` on a gap and `COMMENT` otherwise, never `APPROVE`, and only while the repo variable `QA_LEAD_ENABLED` is `true`. A repo without `qa-lead.yml` sees no change.
 - Proposed constitution § 30.6 / amendment `local-executor`: a runner on an enrolled node may execute a class of work on a pinned local model, in place of Claude Code, when the class's eval set passes on it in a recorded run, the runner is capped and runs in a container with no credential and no network beyond the model server, a separate filer opens its pull request, and it has a kill switch and an agent entry. It binds no class by itself: each binding is a gated change. § 10.9, § 26.1 and § 30.3 are amended to match. The plan it serves is ADR 0027 (FreeHand on the local model, every agent run on the x870e node).
 - Proposed constitution § 32 / amendment `terraform-iac-foundation`: every non-exempt fleet repo ships Terraform (OpenTofu-compatible) infrastructure as code with a three-provider (Google Cloud, AWS, Azure) module interface and the platform standards; this proposal authorizes no cloud spend.
+- `fleet-verify.yml`: optional `dir` input, the folder that holds the verify kit's `runner.mjs` and `mcp.json` (default `verify`, so existing callers are unaffected).
+- The settings models (ADR 0021 S1): twelve sections of `_data/fleet.yml` declared once in `tools/fleetcore/settings/`, one loader that says which file each value came from, and `tools/dash config validate`, `explain <key>` and `schema`. `schemas/settings/fleet.schema.json` is generated from them, gives VS Code completion on `fleet.yml`, and is held fresh by drift check (u).
+- `tools/architecture.py` counts the modules that read `_data/fleet.yml` past that loader; a new one fails the check.
 
 ### Changed
 
@@ -51,6 +54,9 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Proposed constitution § 23.6 / amendment `lifehacker-drafting-lines`: lifehacker.dev's three drafting lines (content factory, weekly epic, wire scout) run again from its own backlog, news sources and weekly digest until hub-originated intake lands. Every draft is a pull request a human merges, and its auto-merge stays held. `_data/fleet.yml` records the live state of its 18 variable-gated switches (13 on, 5 off) as of 2026-11-24.
 - Proposed constitution § 23.6 / amendment `lifehacker-auto-merge`: while lifehacker.dev's auto-merge switch is on, its auto-merge line may merge a bot's pull request, with a merge commit, when every changed file is content or generated data, every check is green and it carries no `needs-human` label. Turning the switch off returns every merge to a human. `_data/fleet.yml` records `lifehacker.dev/auto-merge` as on.
 - Proposed amendment `pr-queue-actions-stay-disabled` (#863, #905): completes amendment 0035 with option 3. The Harness Console PR queue's merge and close actions stay disabled (`pr_queue.merge.enabled` and `pr_queue.close.enabled` remain `false`), constitution § 11.2 says so, and 0035 is marked superseded. No switch, setting or code changes.
+- The Universal Project Standard moved from `specs/` to `docs/specs/` in this repository; `tools/conformance.py` and `fleet-conformance.yml` name and link the new path.
+- The console's Config page builds its sections and fields from the models instead of a hand-kept list. What it shows and accepts is unchanged.
+- `pydantic` is a declared dependency of dash-gen.
 
 ### Deprecated
 

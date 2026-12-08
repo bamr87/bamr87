@@ -4299,3 +4299,24 @@ features:
         work (constitution § 32)
     prd:
     - FR166
+  - id: HUB-162
+    title: 'Checked settings: validate fleet.yml, explain any setting, complete it in the editor'
+    description: Twelve sections of `_data/fleet.yml` are declared once as typed models in `tools/fleetcore/settings/`
+      (ADR 0021 S1). `tools/dash config validate` names every invalid value by its field path, `config explain
+      <key>` says what a setting means, where its value came from, its default and what it accepts, and
+      the JSON Schema generated from the models gives VS Code completion and feeds the console's Config
+      page. Sections without a model pass through unchecked.
+    implemented: true
+    status: partial
+    surface: cli
+    link: tools/fleetcore/settings/models.py
+    docs: docs/SETTINGS.md
+    tags:
+    - settings
+    - config
+    - cli
+    date: 2026-12-06
+    tests:
+    - tools/test_fleetcore_settings.py
+    prd:
+    - FR167
