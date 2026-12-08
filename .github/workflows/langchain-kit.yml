@@ -1,0 +1,49 @@
+name: langchain-kit
+
+# Pre-flight gate for the LangChain kit (templates/langchain, ADR 0024). The
+# package is consumed BY DEPENDENCY by the console's LangChain agent and by fleet
+# apps, so a regression reaches every consumer on its next install. The contract
+# half (stdlib) also runs in python-tests.yml; this job installs the package with
+# its test extra and runs the LangChain classes against a scripted Agent SDK: no
+# credential, no model, no network beyond the package index.
+
+on:
+  pull_request:
+    paths:
+      - "templates/langchain/**"
+      - "_data/fleet.yml"
+      - ".github/workflows/langchain-kit.yml"
+  push:
+    branches: [main]
+    paths:
+      - "templates/langchain/**"
+      - "_data/fleet.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: langchain-kit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kit:
+    name: langchain kit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the kit with its test extra
+        run: python -m pip install -e "templates/langchain[test]" pyyaml
+
+      - name: The contract held to _data/fleet.yml (stdlib)
+        run: python templates/langchain/test_langchain_kit.py
+
+      - name: The LangChain classes (scripted Agent SDK; offline)
+        working-directory: templates/langchain
+        run: python -m pytest -q -p no:cacheprovider

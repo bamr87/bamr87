@@ -259,7 +259,8 @@ def summarize_runs(rows: list[dict]) -> dict:
         "by_outcome": dict(Counter(r["outcome"] for r in rows).most_common()),
         "by_model": dict(Counter(r["model"] or "unknown" for r in rows).most_common()),
         "by_cost_source": dict(Counter(r["cost_source"] or "unknown" for r in rows).most_common()),
-        "cost_unreported": sum(1 for r in rows if r["cost_source"] not in ("reported", "no-spend")),
+        # `local` is a run on the node's pinned model: $0 metered, its cost known (the assist-local op, § 30.4)
+        "cost_unreported": sum(1 for r in rows if r["cost_source"] not in ("reported", "no-spend", "local")),
         "not_ok": not_ok, "not_ok_pct": _pct(not_ok, len(rows)),
         "budget_hits": sum(1 for r in rows if r["outcome"] == "budget_hit"),
         "turns": sum(turns) if turns else None,

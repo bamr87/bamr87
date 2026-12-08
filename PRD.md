@@ -101,7 +101,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-048](features/features.yml) | Eval baseline: per-role eval sets, pinned models, run tracing | planned | [`docs/constitution.md`](docs/constitution.md) · [`docs/amendments/0011-eval-baseline-risk-tiers.md`](docs/amendments/0011-eval-baseline-risk-tiers.md) | FR45 |
 | [HUB-049](features/features.yml) | Risk tiers: reversible/external/money tags gate agent actions | planned | [`docs/constitution.md`](docs/constitution.md) · [`docs/amendments/0011-eval-baseline-risk-tiers.md`](docs/amendments/0011-eval-baseline-risk-tiers.md) | FR46 |
 | [HUB-050](features/features.yml) | AI-ready foundation: API layer, MCP, agent docs and metadata in every repo | planned | [`docs/constitution.md`](docs/constitution.md) · [`docs/amendments/0013-ai-ready-foundation.md`](docs/amendments/0013-ai-ready-foundation.md) | FR47 |
-| [HUB-051](features/features.yml) | AIEO AI-readiness check: scores every repo's AI foundation | planned | `tools/aieo/` · [`docs/amendments/0013-ai-ready-foundation.md`](docs/amendments/0013-ai-ready-foundation.md) | FR48 |
+| [HUB-051](features/features.yml) | AIEO AI-readiness check: scores every repo's AI foundation | planned | [`tools/conformance.py`](tools/conformance.py) · [`docs/amendments/0013-ai-ready-foundation.md`](docs/amendments/0013-ai-ready-foundation.md) | FR48 |
 | [HUB-052](features/features.yml) | Backstage catalog-info.yaml export of the registry | planned | [`.github/scripts/dash-gen`](.github/scripts/dash-gen) · [`docs/DASH.md`](docs/DASH.md) | FR49 |
 | [HUB-053](features/features.yml) | Fan-out campaigns page: per-repo PR, CI and merge state per kit rollout | planned | [`tools/fanout.sh`](tools/fanout.sh) · [`docs/STANDARDS.md`](docs/STANDARDS.md) | FR50 |
 | [HUB-054](features/features.yml) | Tag selectors for --target | planned | [`tools/fanout.sh`](tools/fanout.sh) · [`docs/DASH.md`](docs/DASH.md) | FR51 |
@@ -171,7 +171,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-119](features/features.yml) | Fleet workflow model: every repo's workflows, linted, with check states you can trust | shipped | [`tools/fleetcore/workflows.py`](tools/fleetcore/workflows.py) · [`docs/WORKFLOW-ATLAS.md`](docs/WORKFLOW-ATLAS.md) | FR5, FR21 |
 | [HUB-120](features/features.yml) | Lake recall: past local sessions by keyword | shipped | [`.github/scripts/dash-gen/fleet_lake.py`](.github/scripts/dash-gen/fleet_lake.py) · [`docs/HARNESS-OPS.md`](docs/HARNESS-OPS.md) | FR26 |
 | [HUB-121](features/features.yml) | Merge readiness: what is left before a pull request merges, on the pull request and in the queue | partial | [`tools/fleetcore/prqueue.py`](tools/fleetcore/prqueue.py) · [`docs/adr/0012-merge-readiness.md`](docs/adr/0012-merge-readiness.md) | FR137 |
-| [HUB-122](features/features.yml) | Fleet-wide mission statements: one direction and three missions in constitution § 1 | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/mission-and-about-section.md` | FR138 |
+| [HUB-122](features/features.yml) | Fleet-wide mission statements: one direction and three missions in constitution § 1 | partial | [`docs/constitution.md`](docs/constitution.md) · [`docs/amendments/0034-mission-and-about-section.md`](docs/amendments/0034-mission-and-about-section.md) | FR138 |
 | [HUB-123](features/features.yml) | Telemetry query tools: prom_query, logs_search and traces_query, read-only and capped | shipped | [`tools/console/telemetry_query.py`](tools/console/telemetry_query.py) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR26 |
 | [HUB-124](features/features.yml) | The Voices editor: the fleet voice model edited in the console and filed back as a draft PR | shipped | [`tools/console/web/src/pages/Voices.tsx`](tools/console/web/src/pages/Voices.tsx) · [`tools/console/README.md`](tools/console/README.md) | TBD |
 | [HUB-125](features/features.yml) | The docked assistant: Claude Code beside every console page, able to see the page a person has open and, in the mode they choose, use it | shipped | route `/assist` · [`docs/adr/0013-console-page-assistant.md`](docs/adr/0013-console-page-assistant.md) | FR139 |
@@ -190,13 +190,20 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-138](features/features.yml) | Where every repo deploys, by provider, read from the repos | partial | [`tools/fleetcore/clouds.py`](tools/fleetcore/clouds.py) · [`docs/CLOUDS.md`](docs/CLOUDS.md) | FR151 |
 | [HUB-139](features/features.yml) | Another owner's console: the Harness Console shows the instance FLEET_HOME names | partial | [`tools/fleetcore/instance.py`](tools/fleetcore/instance.py) · `docs/HARNESS-OPS.md#another-owners-console` | FR152 |
 | [HUB-140](features/features.yml) | Fleet instances created from the framework and kept aligned with it | partial | [`tools/instance_kit.py`](tools/instance_kit.py) · [`templates/instance/README.md`](templates/instance/README.md) | FR153 |
-| [HUB-141](features/features.yml) | Every fleet repo ships VS Code tooling and aligned Claude Code slash commands that cross-reference | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/vscode-and-claude-commands.md` | FR154 |
-| [HUB-142](features/features.yml) | The fleet's standard UI/UX toolkit for new and reworked React/web surfaces | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/standard-ui-ux-toolkit.md` | FR155 |
+| [HUB-141](features/features.yml) | Every fleet repo ships VS Code tooling and aligned Claude Code slash commands that cross-reference | partial | [`docs/constitution.md`](docs/constitution.md) · [`docs/amendments/0039-vscode-and-claude-commands.md`](docs/amendments/0039-vscode-and-claude-commands.md) | FR154 |
+| [HUB-142](features/features.yml) | The fleet's standard UI/UX toolkit for new and reworked React/web surfaces | partial | [`docs/constitution.md`](docs/constitution.md) · [`docs/amendments/0041-standard-ui-ux-toolkit.md`](docs/amendments/0041-standard-ui-ux-toolkit.md) | FR155 |
 | [HUB-143](features/features.yml) | Local model tier: Kilo Code routes work to the node's pinned model under an Opus orchestrator, and JEV shadows tier 1 on it | partial | [`kilo.jsonc`](kilo.jsonc) · [`docs/KILO.md`](docs/KILO.md) | FR131 |
 | [HUB-144](features/features.yml) | PR queue as decisions: groups, one pull request in full, questions answered in the console, and the same tools for agents | partial | [`tools/console/web/src/pages/PrQueue.tsx`](tools/console/web/src/pages/PrQueue.tsx) · [`docs/PR-QUEUE.md`](docs/PR-QUEUE.md) | FR134, FR135, FR156, FR157, FR158, NFR34 |
 | [HUB-145](features/features.yml) | Evaluators in Phoenix: span, session and JEV-outcome annotations, eval runs as experiments, and a local-model merge-intent judge | partial | [`.github/scripts/dash-gen/phoenix_evals.py`](.github/scripts/dash-gen/phoenix_evals.py) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR131 |
 | [HUB-146](features/features.yml) | The console says what its signals, health verdict, switch map and green drafts are really waiting on, and names every page and control plainly | shipped | route `/overview` · [`tools/console/web/README.md`](tools/console/web/README.md) | FR139 |
 | [HUB-147](features/features.yml) | The UX harness: every page judged against the fleet's UX contract, its history, its own evals, and a live session an agent and a person share | shipped | [`tools/console/ux/README.md`](tools/console/ux/README.md) · [`docs/UX-HARNESS.md`](docs/UX-HARNESS.md) | FR139 |
+| [HUB-148](features/features.yml) | The assistant in every section: a brief per console page, the page's own questions in the dock, and Ask about… on a job, a pull request, a project and a workflow | shipped | route `/assist` · [`tools/console/README.md`](tools/console/README.md) | FR139 |
+| [HUB-149](features/features.yml) | Every loop in one record: the loop index, and the Agents, Learning and Graph pages | partial | route `/agents` · [`docs/ORCHESTRATION.md`](docs/ORCHESTRATION.md) | FR92, FR96, FR97, FR159 |
+| [HUB-150](features/features.yml) | The UX walk: every console page and every repo's app used like a person browsing, headless or headed on the desktop | shipped | [`tools/console/ux/walk.mjs`](tools/console/ux/walk.mjs) · [`docs/UX-HARNESS.md`](docs/UX-HARNESS.md) | FR139 |
+| [HUB-151](features/features.yml) | LangChain in the harness: the fleet-langchain kit, the console's local-model agent and its LangChain page, and a LangGraph server | partial | route `/langchain` · [`docs/adr/0024-langchain-in-the-harness.md`](docs/adr/0024-langchain-in-the-harness.md) | FR160 |
+| [HUB-152](features/features.yml) | jevv adapters: hub data mapped to the jevv-items/v1 contract with freshness checks | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR161 |
+| [HUB-153](features/features.yml) | jevv: an advisory value layer for JEV (time value of money, value vectors, velocity) | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR161, NFR35 |
+| [HUB-154](features/features.yml) | The jevv valuation library, vendored into the hub as a pinned snapshot with a parity check | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR162 |
 
 **Requirement → feature trace**
 
@@ -310,14 +317,14 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR90 | HUB-090 |
 | NFR18 | HUB-090 |
 | FR91 | HUB-091 |
-| FR92 | HUB-092, HUB-128 |
+| FR92 | HUB-092, HUB-128, HUB-149 |
 | NFR19 | HUB-092 |
 | FR93 | HUB-093 |
 | FR94 | HUB-093 |
 | FR95 | HUB-095 |
-| FR96 | HUB-096 |
+| FR96 | HUB-096, HUB-149 |
 | NFR20 | HUB-096, HUB-106 |
-| FR97 | HUB-097 |
+| FR97 | HUB-097, HUB-149 |
 | FR98 | HUB-098 |
 | FR99 | HUB-099 |
 | FR100 | HUB-100 |
@@ -371,7 +378,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR136 | HUB-118 |
 | FR137 | HUB-121, HUB-132 |
 | FR138 | HUB-122 |
-| FR139 | HUB-125, HUB-128, HUB-146, HUB-147 |
+| FR139 | HUB-125, HUB-128, HUB-146, HUB-147, HUB-148, HUB-150 |
 | FR140 | HUB-126 |
 | FR141 | HUB-127 |
 | FR142 | HUB-129 |
@@ -393,6 +400,11 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR157 | HUB-144 |
 | FR158 | HUB-144 |
 | NFR34 | HUB-144 |
+| FR159 | HUB-149 |
+| FR160 | HUB-151 |
+| FR161 | HUB-152, HUB-153 |
+| NFR35 | HUB-153 |
+| FR162 | HUB-154 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -545,6 +557,10 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - FR156: The PR queue must present the open pull requests grouped by the decision each group takes, with failing checks grouped by cause, must show one pull request in full (what is left before it merges, its failing checks, its review threads and AI review, its changed files with the gated ones marked), and must list the plans that wait for a confirm with who proposed each and why.
 - FR157: An agent or a person must be able to put a question with two to six options to the maintainer on a pull request as one comment; the maintainer answers it in the console or on GitHub, the answer is recorded in that comment and shown on the row, an open question holds the pull request for him, and no agent can answer it.
 - FR158: Every read and every proposal the PR queue page offers must be available to an agent through the MCP layer and tools/dash prs, in answers that fit an agent's context (the groups first, compact rows by page, one pull request in full on request).
+- FR159: The hub must name every loop it runs once, by one id, in one index that every switch, schedule, agent, learning rule and dollar cap belongs to, and the console must show each loop as one record with every setting, the file and key it lives at, and where two copies of a value disagree.
+- FR160: The hub must provide one LangChain adapter that holds every model call to the fleet's AI contract (an allowed model named in configuration, Claude through the repo's CLAUDE_AUTH_ORDER credential, a local model only on the node and at its pinned digest, a dollar, turn and token cap, a kill switch, one run record per call), and the Harness Console must offer a read-only agent on the node's pinned local model through it, registered as a harness agent and off until its eval set passes on that model.
+- FR161: The jevv value layer must produce ranked, explained recommendations only: it must have no path that writes the Fleet project, a label, the work queue, a budget, a kill switch or a pull request, and JEV's tier advice from it must stay shadow-only until Amr merges a gated promotion.
+- FR162: The hub's vendored copy of the jevv library must match the commit and tree hash recorded in its VENDOR.json, and a pull request that makes them disagree must fail a check; the hub must never import jevv from a projects/ submodule checkout.
 
 **Non-functional**
 
@@ -582,6 +598,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - NFR32: A self-hosted GitHub Actions runner on an on-premise node must never run a job from a fork's pull request: only schedule and workflow_dispatch workflows on the default branch target its labels and a drift check fails any workflow reachable from a fork-raisable event that does; the repository requires approval for fork pull-request workflows from all external contributors; the runner is ephemeral, runs as its own unprivileged user in a container or VM with no access to the maintainer's home, keys, Claude credentials or .env, has a kill switch, and stays off until the maintainer registers it (constitution § 30.5).
 - NFR33: The hub's own code must keep to a declared structure contract (import layers, a source-file line limit, no new sys.path changes, a size limit on committed data files) that is checked on every pull request, with existing exceptions recorded in a ledger that can only shrink.
 - NFR34: A PR-queue action is applied without the maintainer's confirm on its plan only when it is reversible, listed in pr_queue.standing.actions and pr_queue.standing.enabled is true; such an apply still re-plans from live GitHub, is capped per hour, and is recorded per op with the actor's label; a merge, a close, a spending action and an answer to a question always wait for the maintainer.
+- NFR35: The jevv path must make no model call, run no eval and call no paid API, and every dollar figure it shows must be labelled API-equivalent (estimate) unless it is metered spend.
 
 ## 6. Success metrics (proposed — not defined in sources)
 

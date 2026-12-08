@@ -18,7 +18,13 @@
 #   --enforce-admins   no admin bypass   --strict   head must be up to date
 #   --drop-classic     with --apply, delete the classic protection it replaces
 #   --owner X          owner for a bare name the registry does not know
-#   --apply            write the plan (needs admin: the maintainer's, § 4)
+#   --apply            write the plan (needs admin: the maintainer's, § 4).
+#                      From a terminal it asks for the repo's owner/name; under
+#                      CI, GITHUB_ACTIONS, CLAUDECODE or a non-terminal stdin it
+#                      prints the plan, writes nothing and exits 3
+#   --i-am-the-maintainer OWNER/NAME
+#                      with --apply, confirm without the prompt (must name the
+#                      target repo, else exit 3)
 #
 # A DRY RUN BY DEFAULT: without --apply it prints the plan and the audit and
 # writes nothing. The ruleset allows merge commits only (§ 12.2), never adds a
@@ -36,7 +42,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PY="${PYTHON:-python3}"
 
-[[ $# -ge 1 ]] || { sed -n '7,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[[ $# -ge 1 ]] || { sed -n '7,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
 for arg in "$@"; do
   if [[ "$arg" == "--check" ]]; then

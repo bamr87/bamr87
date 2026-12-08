@@ -13,7 +13,7 @@
 // the whole envelope, and later messages in it are sent under that yes. No
 // session can see or press anything inside this panel.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import {
   ActionIcon, Anchor, Box, Button, Collapse, CopyButton, Group, Loader, ScrollArea, SegmentedControl, Stack, Switch, Text, Textarea, Tooltip,
 } from '@mantine/core';
@@ -28,7 +28,8 @@ import { Markdown } from '../components/Markdown';
 import { Banner } from '../components/ui';
 import { to } from '../lib/links';
 import { useRunner } from '../jobs/JobRunner';
-import { conversationGone, decide, forgetJob, messageParams, newConversation, sent, setMode, setOpen, setPairing, useDock, type Mode } from './session';
+import { briefFor } from './briefs';
+import { conversationGone, decide, forgetJob, messageParams, newConversation, sent, setMode, setOpen, setPairing, takeDraft, useDock, type Mode } from './session';
 import classes from './AssistDock.module.css';
 
 const MODE_HELP: Record<Mode, string> = {
@@ -213,7 +214,8 @@ function shareLine(doc: AssistDoc | undefined, sessionError: string | null, shar
 }
 
 export function AssistDock() {
-  const { mode, session, sessionError, jobs, conversation } = useDock();
+  const { mode, session, sessionError, jobs, conversation, draft } = useDock();
+  const { pathname } = useLocation();
   const doc = useAssistDoc();
   const qc = useQueryClient();
   const { runOp } = useRunner();
@@ -234,6 +236,18 @@ export function AssistDock() {
   useEffect(() => {
     field.current?.focus();
   }, []);
+  // An "Ask about this" button's question lands in the field for the person to read and send; nothing is sent.
+  useEffect(() => {
+    if (draft === null) return;
+    const question = takeDraft();
+    if (question) {
+      setText(question);
+      field.current?.focus();
+    }
+  }, [draft]);
+  // The page's own questions (tools/console/assist_briefs.py): the session's prompt carries the same page's brief.
+  const brief = briefFor(pathname, a?.briefs);
+  const asks = brief?.asks.length ? brief.asks : SUGGESTIONS;
   // Follow the newest message, the way a chat does.
   useEffect(() => {
     viewport.current?.scrollTo({ top: viewport.current.scrollHeight });
@@ -325,6 +339,18 @@ export function AssistDock() {
           </div>
         ) : unavailable ? (
           <Stack className={classes.empty} gap="sm" data-testid="assist-unavailable">
+            {text.trim() ? (
+              // An "Ask about…" button drafted a question, and this console has no composer to put it in: it stays
+              // the person's to copy into a paired session or a console on the host, never lost and never sent.
+              <div className={classes.way} data-testid="assist-draft">
+                <Text size="sm" fw={600}>Your question</Text>
+                <Text size="xs" mt={4}>{text}</Text>
+                <Text size="xs" c="dimmed" mt={4}>This console cannot send it: ask it in a paired session or on a console on the host.</Text>
+                <CopyButton value={text}>
+                  {({ copied, copy }) => <Button mt={8} size="compact-sm" variant="default" onClick={copy}>{copied ? 'Copied' : 'Copy the question'}</Button>}
+                </CopyButton>
+              </div>
+            ) : null}
             {a?.unavailable_kind === 'no_cli' ? (
               <>
                 <Text size="sm" fw={600}>This console cannot start a session itself</Text>
@@ -354,8 +380,9 @@ export function AssistDock() {
         ) : (
           <Stack className={classes.empty} gap="sm">
             <Text size="sm">Ask about the fleet or about what is on this page. It reads the fleet's own data, cites it, and can show you where things are.</Text>
+            {brief ? <Text size="xs" c="dimmed" data-testid="assist-brief">{`It starts from what answers questions on ${brief.title} (${brief.section}).`}</Text> : null}
             <Stack gap={6}>
-              {SUGGESTIONS.map((s) => (
+              {asks.map((s) => (
                 <button key={s} type="button" className={classes.suggestion} onClick={() => { setText(s); field.current?.focus(); }}>{s}</button>
               ))}
             </Stack>

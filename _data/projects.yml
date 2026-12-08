@@ -309,6 +309,8 @@
   submodule_path: projects/fredgar-ai
   branch: main
   repo_url: https://github.com/bamr87/fredgar-ai   # formerly edgar-data-parse; dir renamed to match 2026-09-07
+  # Absorbed bamr87/edgar-pipeline with its history under edgar-pipeline/ on
+  # 2026-12-03 (fredgar-ai#168, docs/CONSOLIDATION.md).
   description: "Django + React app for exploring SEC EDGAR company data and FRED macro series, with AI-assisted summaries."
   stack: [django, python, react, typescript]
   category: full-stack-ai
@@ -387,11 +389,14 @@
     entry_url: null
     shell: none
 
-- name: zpl-viewer
-  slug: zpl-viewer
-  submodule_path: projects/zpl-viewer
+- name: label-studio
+  slug: label-studio
+  # Transferred from bamr87/zpl-viewer to the bash-365 org and renamed on
+  # 2026-12-03; the extension is now bash-365.label-studio. The .gitmodules
+  # section keeps its old name so existing checkouts reuse their module dir.
+  submodule_path: projects/label-studio
   branch: main
-  repo_url: https://github.com/bamr87/zpl-viewer
+  repo_url: https://github.com/bash-365/label-studio
   description: "Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels."
   stack: [typescript, vscode]
   category: dev-tools
@@ -403,9 +408,9 @@
   release:
     engine: release-please
     type: node
-    registries: [npm, github]
+    registries: [github]
     status: pending
-    pr: https://github.com/bamr87/zpl-viewer/pull/2
+    pr: https://github.com/bash-365/label-studio/pull/2
   schema:
     status: none
   license: MIT
@@ -1092,32 +1097,6 @@
     entry_url: null
     shell: none
 
-- name: edgar-pipeline
-  slug: edgar-pipeline
-  submodule_path: projects/edgar-pipeline
-  branch: main
-  repo_url: https://github.com/bamr87/edgar-pipeline
-  description: "Data pipeline for SEC EDGAR filings: Dagster orchestration, dbt models on DuckDB, MLflow experiments; feeds fredgar-ai and law-ai."
-  stack: [python, dagster, dbt, duckdb, mlflow]
-  category: full-stack-ai
-  status: experiment
-  featured: false
-  maintained: true
-  auto_evolve: false   # within evolution.max_targets; its own evolve lane is wired (off)
-  live_url: null
-  docs_url: null
-  schema:
-    status: none
-  license: MIT
-  frontend:
-    type: none
-    tier: none
-    framework: none
-    surfaces: []
-    token_version: none
-    entry_url: null
-    shell: none
-
 - name: recon-engine
   slug: recon-engine
   submodule_path: projects/recon-engine
@@ -1136,32 +1115,6 @@
     status: adopted
   license: MIT
   kinds: [lib]
-  frontend:
-    type: none
-    tier: none
-    framework: none
-    surfaces: []
-    token_version: none
-    entry_url: null
-    shell: none
-
-- name: zer0-kernel
-  slug: zer0-kernel
-  submodule_path: projects/zer0-kernel
-  branch: main
-  repo_url: https://github.com/bamr87/zer0-kernel
-  description: "A hobby operating-system kernel in C, booted with Multiboot2 on QEMU."
-  stack: [c, osdev, x86_64, qemu, multiboot2]
-  category: dev-tools
-  status: experiment
-  featured: false
-  maintained: true
-  auto_evolve: false   # within evolution.max_targets; its own evolve lane is wired (off)
-  live_url: null
-  docs_url: null
-  schema:
-    status: none
-  license: MIT
   frontend:
     type: none
     tier: none
@@ -1277,12 +1230,13 @@
 
 # Registry-only (no submodule): shown on the dash, not drift-checked. amrchy is a
 # 248 MB personal fork; the two demo sites already live in zer0-CMS sites/.
+# zer0-kernel was absorbed into amrchy's zer0-kernel/ on 2026-12-03 (docs/CONSOLIDATION.md).
 - name: amrchy
   slug: amrchy
   branch: main
   repo_url: https://github.com/bamr87/amrchy
-  description: "Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup."
-  stack: [shell, arch-linux]
+  description: "Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup; also home to zer0-kernel, a hobby x86_64 kernel in freestanding C."
+  stack: [shell, arch-linux, c, osdev, x86_64, qemu, multiboot2]
   category: dev-tools
   status: maintenance
   featured: false
