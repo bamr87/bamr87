@@ -1,6 +1,6 @@
 # Community kit
 
-The fleet's community-health files: the ONE pull-request template carrying the fleet Definition of Done, the issue forms, the label taxonomy as a file, CODEOWNERS, Dependabot, CONTRIBUTING, SECURITY and the Code of Conduct. It closes the `community` kit gap in [`specs/CONFORMANCE.md`](../../specs/CONFORMANCE.md) and seeds UPS-REPO-14/15/16/18/19, UPS-QA-41, UPS-AGENT-32 and UPS-WORK-03/09.
+The fleet's community-health files: the ONE pull-request template carrying the fleet Definition of Done, the issue forms, the label taxonomy as a file, CODEOWNERS, Dependabot, CONTRIBUTING, SECURITY and the Code of Conduct. It closes the `community` kit gap in [`docs/specs/CONFORMANCE.md`](../../docs/specs/CONFORMANCE.md) and seeds UPS-REPO-14/15/16/18/19, UPS-QA-41, UPS-AGENT-32 and UPS-WORK-03/09.
 
 ## Files
 

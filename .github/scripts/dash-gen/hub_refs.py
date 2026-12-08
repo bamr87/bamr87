@@ -365,7 +365,7 @@ def present_in_tree(root: Path, kind: str, target: str) -> bool:
 
 class TreeFacts:
     """What a checkout of the hub's default branch says about a target: is it
-    there, and does the changelog's `[Unreleased]` (or a changelog.d fragment
+    there, and does the changelog's `[Unreleased]` (or a docs/changelog.d fragment
     waiting to be compiled into it) name it."""
 
     def __init__(self, root: Path | str, tags: list[str] | None = None,
@@ -393,7 +393,7 @@ class TreeFacts:
                 parts.append(m.group(1) if m else "")
             except OSError:
                 pass
-            frag_dir = self.root / "changelog.d"
+            frag_dir = self.root / "docs" / "changelog.d"
             if frag_dir.is_dir():
                 for f in sorted(frag_dir.glob("*.md")):
                     if f.name not in ("README.md", "SCHEMA.md"):
@@ -434,7 +434,7 @@ def compute_fix(kind: str, target: str, ref: str, status: str, facts: TreeFacts 
         nxt = next_release(int(major.group(1)), tags) or f"the next v{major.group(1)}.Y.0"
         why = (f"{name} is on {DEFAULT_BRANCH} under [Unreleased], so that release carries it"
                if facts and facts.unreleased(target) else
-               f"{name} is on {DEFAULT_BRANCH} but not under [Unreleased]: add its changelog.d "
+               f"{name} is on {DEFAULT_BRANCH} but not under [Unreleased]: add its docs/changelog.d "
                "entry in the release PR")
         return [f"cut {nxt} and move {ref}", why, stopgap]
     if status == "file-missing-at-ref" and release:

@@ -6,7 +6,7 @@
 # build-dash.yml's PR build, whose paths cover every path here; it asserts
 # the public build's invariants, so this workflow no longer repeats it.
 # It also runs the UX harness's own tests and evals (tools/console/ux), which
-# judge the page against specs/FRONTEND.contract.yml, and then the audit itself:
+# judge the page against docs/specs/FRONTEND.contract.yml, and then the audit itself:
 # every page of the public build in three layouts (a desktop, beside the docked
 # assistant, a phone), with whole-page pictures in the `ux-gallery` artifact. The
 # norms are warn-only (constitution § 33.7), so a finding is in the job summary
@@ -29,7 +29,7 @@ on:
       - 'tools/console/site_docs.py'
       - 'tools/console/build-pages.sh'
       - 'tools/console/ux/**'
-      - 'specs/FRONTEND.contract.yml'
+      - 'docs/specs/FRONTEND.contract.yml'
       - '.github/workflows/console-web.yml'
   workflow_dispatch:
 
@@ -82,7 +82,7 @@ jobs:
         run: npm test
 
       # The UX harness (tools/console/ux): its rules, the contract held to them and to
-      # specs/FRONTEND.md, and its labelled evals at precision and recall 1.0 — so a rule
+      # docs/specs/FRONTEND.md, and its labelled evals at precision and recall 1.0 — so a rule
       # change that starts missing a real defect, or flagging a fixed one, fails here.
       # Its browser tests need the harness's Chromium, which the audit below uses too.
       - name: UX harness (rules, contract, evals)

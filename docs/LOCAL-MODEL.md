@@ -259,7 +259,7 @@ Finishes what is still open in phases P2 and P3 of [ONPREM-COMPUTE.md](ONPREM-CO
 
 **Scope**
 
-- `evals/code-<rung>/` for R1 to R4, mined from merged history by a miner that validates each task (fails before, passes after, stable across repeated runs).
+- `test/evals/code-<rung>/` for R1 to R4, mined from merged history by a miner that validates each task (fails before, passes after, stable across repeated runs).
 - The three time splits, with the test split dated after the candidate bases' release.
 - A sandboxed grader: a container, no network, no credential.
 - The ladder's adapter in `tools/evals.py`, and recorded runs as ADR 0019 keeps them. If pull request #1005 has not merged, this phase carries the minimal recorder itself.

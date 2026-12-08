@@ -2,10 +2,10 @@
 """
 File: tools/jev/number.py
 Description: ASSIGN AT MERGE. The compiler that turns the fragments a pull
-             request writes — `features/features.d/<slug>.yml`,
-             `changelog.d/<slug>.md`, `docs/amendments/proposed/<slug>.md`,
+             request writes — `docs/features/features.d/<slug>.yml`,
+             `docs/changelog.d/<slug>.md`, `docs/amendments/proposed/<slug>.md`,
              `_data/roadmap.d/<slug>.yml` — into the numbered, compiled files
-             on the default branch: `features/features.yml`, `CHANGELOG.md`,
+             on the default branch: `docs/features/features.yml`, `CHANGELOG.md`,
              `docs/amendments/NNNN-*.md`, `_data/roadmap.yml` (FF-NNNN) and
              the PRD's requirement list. A pull request never picks the next
              sequential number; it writes `HUB-NEW` / `FR-NEW:<key>` /
@@ -40,16 +40,16 @@ import yaml
 
 from .common import git
 
-FEATURES = "features/features.yml"
-FEATURES_D = "features/features.d"
+FEATURES = "docs/features/features.yml"
+FEATURES_D = "docs/features/features.d"
 CHANGELOG = "CHANGELOG.md"
-CHANGELOG_D = "changelog.d"
+CHANGELOG_D = "docs/changelog.d"
 AMENDMENTS = "docs/amendments"
 AMENDMENTS_PROPOSED = "docs/amendments/proposed"
 AMEND_INDEX = "docs/amendments/README.md"
 ROADMAP = "_data/roadmap.yml"
 ROADMAP_D = "_data/roadmap.d"
-SCENARIOS = "verify/scenarios"
+SCENARIOS = "test/verify/scenarios"
 PRD = "PRD.md"
 
 #: The placeholder a pull request writes instead of a number, and the shape of
@@ -591,7 +591,7 @@ def lint(repo: Path, base: str = "origin/main") -> list[str]:
 # request can compile its fragments without touching its own checkout.
 # The checker main runs, from this framework (not from the tree being checked).
 FEATURES_INDEX = Path(__file__).resolve().parents[1] / "features_index.py"
-VERIFY_COPY = ("features", CHANGELOG_D, CHANGELOG, PRD, AMENDMENTS, ROADMAP, ROADMAP_D, "verify")
+VERIFY_COPY = ("docs/features", CHANGELOG_D, CHANGELOG, PRD, AMENDMENTS, ROADMAP, ROADMAP_D, "test/verify")
 
 
 def verify(repo: Path) -> list[str]:

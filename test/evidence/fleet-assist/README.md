@@ -1,6 +1,6 @@
 # The fleet assistant kit — evidence
 
-> **Feature:** `HUB-NEW:fleet-assistant-baseline` (`features/features.d/fleet-assistant-baseline.yml`, [ADR 0014](../../../docs/adr/0014-fleet-assistant-baseline.md), [UPS-AST](../../../specs/ASSIST.md)) · **Kit:** [`templates/assistant/`](../../../templates/assistant/README.md) 0.1.0 · **Result:** PASS on the kit's fixture, by hand, on 2026-11-19. No fleet repo carries the payload yet, so there is no evidence from a real site.
+> **Feature:** `HUB-NEW:fleet-assistant-baseline` (`features/features.d/fleet-assistant-baseline.yml`, [ADR 0014](../../../docs/adr/0014-fleet-assistant-baseline.md), [UPS-AST](../../../docs/specs/ASSIST.md)) · **Kit:** [`templates/assistant/`](../../../templates/assistant/README.md) 0.1.0 · **Result:** PASS on the kit's fixture, by hand, on 2026-11-19. No fleet repo carries the payload yet, so there is no evidence from a real site.
 
 What a person can do after this change: on a page of a site that carries the kit's payload, open a small Assistant panel, share that page with the Harness Console on the same machine, and pair a Claude Code session with it by a single-use code. The session then reads the page, learns which repo and source file it came from, points at things and, in the mode the person picks, navigates, clicks and types. What they are protected from: no session can answer a dialog, read or fill a secret field, follow a link off the site, or use the page at all in Look mode.
 

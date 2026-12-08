@@ -96,7 +96,7 @@
       "pattern": "^(?!0{16}$)[0-9a-f]{16}$"
     },
     "pipeline_node": {
-      "description": "Node id in diagrams/pipeline-map/pipeline.json when the event maps onto one (FR17, FR18).",
+      "description": "Node id in docs/diagrams/pipeline-map/pipeline.json when the event maps onto one (FR17, FR18).",
       "type": "string",
       "maxLength": 128
     },

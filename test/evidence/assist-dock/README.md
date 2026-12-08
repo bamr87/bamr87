@@ -1,6 +1,6 @@
 # The docked assistant and the page bridge — evidence
 
-> **Feature:** `HUB-NEW:console-page-assistant` (`features/features.d/console-page-assistant.yml`, [ADR 0013](../../../docs/adr/0013-console-page-assistant.md)) · **Scenario:** [`verify/scenarios/assist-dock.yml`](../../../verify/scenarios/assist-dock.yml), **PASS** on the public build at two viewports (`report.json`) · **Console pass:** **PASS** by hand, on a console started from this branch, end to end on a scripted stand-in for the model at $0 · **Not verified:** an answer from the real model (it spends; that yes is the maintainer's) · 2026-11-18.
+> **Feature:** `HUB-NEW:console-page-assistant` (`features/features.d/console-page-assistant.yml`, [ADR 0013](../../../docs/adr/0013-console-page-assistant.md)) · **Scenario:** [`test/verify/scenarios/assist-dock.yml`](../../verify/scenarios/assist-dock.yml), **PASS** on the public build at two viewports (`report.json`) · **Console pass:** **PASS** by hand, on a console started from this branch, end to end on a scripted stand-in for the model at $0 · **Not verified:** an answer from the real model (it spends; that yes is the maintainer's) · 2026-11-18.
 
 What a person can do after this change: open the assistant beside any console page, ask about what is on it, have it point at things, and let it move around and use the page as far as the mode they pick allows, with each click asked first by default. What they are protected from: no session can answer one of this console's confirming dialogs, read or fill a secret field, or see the dock itself.
 

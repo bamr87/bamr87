@@ -1,0 +1,1498 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Generated from tools/fleetcore/settings/models.py. Never edit it: tools/dash config schema --write",
+  "$defs": {
+    "Agentic": {
+      "additionalProperties": true,
+      "properties": {
+        "shadow_days": {
+          "default": 14,
+          "description": "days a new agentic wire reports before it can count as tripped",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "parity_tolerance_pct": {
+          "default": 5.0,
+          "description": "a derived total further than this from its source is a gap",
+          "minimum": 0,
+          "type": "number",
+          "x-edit": "console",
+          "x-kind": "float"
+        },
+        "unknown_cost_max_pct": {
+          "default": 25.0,
+          "description": "agent runs whose cost can't be read, as a share of runs that spent",
+          "minimum": 0,
+          "type": "number",
+          "x-edit": "console",
+          "x-kind": "float"
+        }
+      },
+      "type": "object"
+    },
+    "AiAuth": {
+      "additionalProperties": true,
+      "description": "The fleet-wide DEFAULT order. Groups and per-repo overrides are structure, so they are edited in the file by PR; `ai-auth` below shows what every repo resolves to. Saving here changes only the contract — project it with `ai-auth-sync`.",
+      "properties": {
+        "variable": {
+          "default": "CLAUDE_AUTH_ORDER",
+          "description": "the repo variable that carries the order",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "methods": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "the secret each method uses (a name, never a value)",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "default": {
+          "enum": [
+            "oauth,api_key",
+            "api_key,oauth",
+            "oauth",
+            "api_key"
+          ],
+          "type": "string",
+          "default": "oauth,api_key",
+          "description": "tried in turn; the first present (and, for a key, accepted) wins",
+          "x-edit": "console",
+          "x-kind": "choice"
+        },
+        "groups": {
+          "additionalProperties": true,
+          "description": "orders for a set of repos or categories",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "repos": {
+          "additionalProperties": true,
+          "description": "orders for single repos",
+          "type": "object",
+          "x-edit": "file"
+        }
+      },
+      "title": "AI auth order — which Claude credential each repo tries first",
+      "type": "object",
+      "x-docs": "docs/AI-INTEGRATION.md"
+    },
+    "Autonomy": {
+      "additionalProperties": true,
+      "properties": {
+        "default": {
+          "enum": [
+            "auto",
+            "assisted"
+          ],
+          "type": "string",
+          "default": "auto",
+          "description": "what may proceed unattended",
+          "x-edit": "console",
+          "x-kind": "choice"
+        },
+        "never_merge": {
+          "const": true,
+          "default": true,
+          "description": "no tier may ever merge; not negotiable",
+          "type": "boolean",
+          "x-edit": "file"
+        },
+        "assisted_types": {
+          "description": "issue types a person must look at",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-edit": "file"
+        },
+        "assisted_sizes": {
+          "description": "sizes a person must look at",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-edit": "file"
+        },
+        "assisted_priorities": {
+          "description": "priorities a person must look at",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-edit": "file"
+        }
+      },
+      "type": "object"
+    },
+    "Baseline": {
+      "additionalProperties": true,
+      "properties": {
+        "require_mention_handler": {
+          "default": true,
+          "description": "a claude-code-action workflow answering @claude",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        },
+        "require_agent_context": {
+          "default": true,
+          "description": "CLAUDE.md / AGENTS.md / copilot-instructions / .cursorrules",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        },
+        "require_oauth_secret": {
+          "default": true,
+          "description": "CLAUDE_CODE_OAUTH_TOKEN present per the rotation ledger",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        }
+      },
+      "type": "object"
+    },
+    "Complete": {
+      "additionalProperties": true,
+      "properties": {
+        "max_prs": {
+          "default": 4,
+          "description": "pipeline PRs driven toward mergeable per run",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        }
+      },
+      "type": "object"
+    },
+    "Dependencies": {
+      "additionalProperties": true,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "an open blocker keeps an issue off the implement queue",
+          "type": "boolean",
+          "x-edit": "file"
+        },
+        "boost_cap": {
+          "default": 3,
+          "description": "the most an issue's open dependents may lift it",
+          "type": "integer",
+          "x-edit": "file"
+        },
+        "max_lookups": {
+          "default": 20,
+          "description": "blockers looked up per run",
+          "type": "integer",
+          "x-edit": "file"
+        }
+      },
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": true,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "build evidence bundles in the virtual environment",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        },
+        "max_runs": {
+          "default": 6,
+          "description": "evidence bundles built per run",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "ttl_days": {
+          "default": 7,
+          "description": "a bundle newer than this is reused",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "timeout_minutes": {
+          "default": 8,
+          "description": "per phase (clone/install/lint/test/build)",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "screenshots": {
+          "default": true,
+          "description": "capture a page screenshot for web stacks",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        }
+      },
+      "type": "object"
+    },
+    "Evolution": {
+      "additionalProperties": true,
+      "description": "One Opus agent and one draft PR per target. The model and the turn cap are not edited here: the step spec (tools/jev/steps/repo-evolution/evolve.yml) references evolution.model and evolution.max_turns, and the workflow carries both as literals that `python3 -m tools.jev steps check` holds equal, so a change is a pull request that moves fleet.yml and the workflow together.",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "run the weekly pass",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        },
+        "model": {
+          "default": "",
+          "description": "the evolve step's model, an exact id from ai_models.allowed",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "skip_when_open_pr": {
+          "default": true,
+          "description": "one open evolution PR per repo is the backpressure",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        },
+        "branch_prefix": {
+          "default": "ai-evolution",
+          "description": "PR branches; also how an open pass is recognised",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "marker": {
+          "default": "repo-evolution",
+          "description": "hidden dedupe marker in every PR body",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "label": {
+          "default": "ai-evolution",
+          "description": "created on demand in the target repo",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "max_targets": {
+          "default": 6,
+          "description": "repos evolved per run",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "max_parallel": {
+          "default": 2,
+          "description": "concurrent agents (one OAuth account's rate limit)",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "max_turns": {
+          "default": 120,
+          "description": "turns per repo",
+          "type": "integer",
+          "x-edit": "file"
+        },
+        "signals": {
+          "$ref": "#/$defs/EvolutionSignals"
+        }
+      },
+      "title": "Repo evolution — the weekly proactive loop",
+      "type": "object",
+      "x-docs": "docs/EVOLUTION.md"
+    },
+    "EvolutionSignals": {
+      "additionalProperties": true,
+      "properties": {
+        "max_issues": {
+          "default": 8,
+          "description": "issues quoted into each brief",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "max_prs": {
+          "default": 5,
+          "description": "PRs quoted into each brief",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        }
+      },
+      "type": "object"
+    },
+    "Harness": {
+      "additionalProperties": true,
+      "description": "The hub watching itself: pass/fail lines, the aggregate-drift alarms and the agentic layer's wires that `dash harness` computes offline from the committed signals. The agentic thresholds are a gated change (constitution § 29.8).",
+      "properties": {
+        "scorecard": {
+          "$ref": "#/$defs/Scorecard"
+        },
+        "trip_wires": {
+          "$ref": "#/$defs/TripWires"
+        },
+        "agentic": {
+          "$ref": "#/$defs/Agentic"
+        },
+        "efficacy": {
+          "additionalProperties": true,
+          "description": "the efficacy contract (constitution § 29), checked by tools/dash agents",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "sources": {
+          "additionalProperties": true,
+          "description": "the inputs agents read, and who writes each",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "agents": {
+          "additionalProperties": true,
+          "description": "per-agent KPIs and exemptions",
+          "type": "object",
+          "x-edit": "file"
+        }
+      },
+      "title": "Harness health — scorecard + trip wires",
+      "type": "object",
+      "x-docs": "docs/HARNESS.md"
+    },
+    "HarnessBudget": {
+      "additionalProperties": true,
+      "properties": {
+        "monthly_ai_usd": {
+          "default": 75,
+          "description": "projected monthly Claude CI spend ceiling",
+          "minimum": 0,
+          "type": "number",
+          "x-edit": "console",
+          "x-kind": "float"
+        },
+        "monthly_actions_minutes": {
+          "default": 120000,
+          "description": "projected monthly Actions minutes ceiling",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "trend_warn_pct": {
+          "default": 50,
+          "description": "week-over-week growth beyond this is flagged",
+          "minimum": 0,
+          "type": "number",
+          "x-edit": "console",
+          "x-kind": "float"
+        }
+      },
+      "type": "object"
+    },
+    "Harnesses": {
+      "additionalProperties": true,
+      "description": "What every owned repo must carry, how much scheduled agent work the fleet may commit to, and what the projected spend may grow to before somebody is told.",
+      "properties": {
+        "kit": {
+          "default": "agent-context",
+          "description": "the kit that seeds a missing harness",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "baseline": {
+          "$ref": "#/$defs/Baseline"
+        },
+        "exempt": {
+          "default": [],
+          "description": "repo names excused from the baseline",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-edit": "console",
+          "x-kind": "list"
+        },
+        "throughput": {
+          "$ref": "#/$defs/Throughput"
+        },
+        "budget": {
+          "$ref": "#/$defs/HarnessBudget"
+        },
+        "inventory": {
+          "$ref": "#/$defs/Inventory"
+        },
+        "attention_max": {
+          "default": 20,
+          "description": "findings surfaced per run",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "standard": {
+          "additionalProperties": true,
+          "description": "the harness standard, checked by tools/dash harnesses",
+          "type": "object",
+          "x-edit": "file"
+        }
+      },
+      "title": "Harnesses — the fleet deployment contract",
+      "type": "object",
+      "x-docs": "docs/HARNESS-OPS.md"
+    },
+    "Hub": {
+      "additionalProperties": true,
+      "description": "The instance's identity, read through fleetcore.identity. Changed only in the file, by PR.",
+      "properties": {
+        "repo": {
+          "default": "",
+          "description": "owner/repo of the control plane",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "shared": {
+          "default": "",
+          "description": "reusable workflows and community health files",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "default_branch": {
+          "default": "main",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "bot_name": {
+          "default": "",
+          "description": "who automated commits are by",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "bot_email": {
+          "default": "",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "site": {
+          "default": "",
+          "description": "the published site",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "owners": {
+          "description": "GitHub owners whose repos are the fleet",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-edit": "file"
+        }
+      },
+      "title": "Hub — who this instance is",
+      "type": "object",
+      "x-docs": "docs/adr/0011-one-framework-many-instances.md"
+    },
+    "Implement": {
+      "additionalProperties": true,
+      "properties": {
+        "max_issues": {
+          "default": 3,
+          "description": "draft PRs opened per run",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "max_cross_repo": {
+          "default": 2,
+          "description": "of those, how many land outside the hub",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        }
+      },
+      "type": "object"
+    },
+    "Intake": {
+      "additionalProperties": true,
+      "properties": {
+        "max_issues": {
+          "default": 8,
+          "description": "issues enriched per run, fleet-wide",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "max_per_repo": {
+          "default": 3,
+          "description": "…so one noisy backlog can't consume the run",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        }
+      },
+      "type": "object"
+    },
+    "Inventory": {
+      "additionalProperties": true,
+      "properties": {
+        "max_workflow_files": {
+          "default": 40,
+          "description": "workflow files parsed per repo",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "schedule_limit": {
+          "default": 120,
+          "description": "rows in the fleet schedule calendar",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        }
+      },
+      "type": "object"
+    },
+    "IssuePipeline": {
+      "additionalProperties": true,
+      "description": "Per-tier caps, the evidence budget, and the autonomy default. `never_merge` is deliberately absent: no tier may ever merge.",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "run the pipeline at all",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        },
+        "hub": {
+          "default": "",
+          "description": "owner/repo of the hub",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "branch_prefix": {
+          "default": "agent/issue",
+          "description": "branches the pipeline opens",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "tiers": {
+          "$ref": "#/$defs/Tiers"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "readiness": {
+          "$ref": "#/$defs/Readiness"
+        },
+        "dependencies": {
+          "$ref": "#/$defs/Dependencies"
+        },
+        "autonomy": {
+          "$ref": "#/$defs/Autonomy"
+        },
+        "owners": {
+          "additionalProperties": true,
+          "description": "who a human gap is assigned to",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "labels": {
+          "additionalProperties": true,
+          "description": "the pipeline's label taxonomy",
+          "type": "object",
+          "x-edit": "file"
+        }
+      },
+      "title": "Issue pipeline — the three tiers",
+      "type": "object",
+      "x-docs": "docs/ISSUE-PIPELINE.md"
+    },
+    "Logs": {
+      "additionalProperties": true,
+      "properties": {
+        "engine": {
+          "default": "elastic",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "stack_version": {
+          "default": "",
+          "description": "Elasticsearch, Logstash and Kibana version",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "profile": {
+          "default": "elk",
+          "description": "compose profile",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "elasticsearch": {
+          "default": "http://127.0.0.1:9200",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "kibana": {
+          "default": "http://127.0.0.1:5601",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "logstash_http": {
+          "default": "http://127.0.0.1:8088",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "logstash_journal": {
+          "default": "http://127.0.0.1:8090",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "namespace": {
+          "default": "default",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "datasets": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "data stream per kind of line",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "retention_days": {
+          "$ref": "#/$defs/RetentionDays"
+        },
+        "rollover": {
+          "$ref": "#/$defs/Rollover"
+        },
+        "disk_budget_gb": {
+          "default": 40,
+          "description": "`observe status` warns past this (ES stops writing at 95% disk)",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "redact": {
+          "description": "credential prefixes masked before anything is shipped",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-edit": "file"
+        },
+        "ship": {
+          "$ref": "#/$defs/Ship"
+        }
+      },
+      "type": "object"
+    },
+    "Observability": {
+      "additionalProperties": true,
+      "description": "Retention, disk budget and the portal's pinned dashboards. Changing retention or rollover here changes only the CONTRACT — re-render and re-install with `dash observe verify --write` then `dash observe up`, or the cluster keeps expiring on the old schedule.",
+      "properties": {
+        "logs": {
+          "$ref": "#/$defs/Logs"
+        },
+        "metrics": {
+          "additionalProperties": true,
+          "description": "Grafana and Prometheus",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "claude_code": {
+          "additionalProperties": true,
+          "description": "Claude Code's own telemetry",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "traces": {
+          "additionalProperties": true,
+          "description": "Phoenix and its evaluators",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "activity": {
+          "additionalProperties": true,
+          "description": "the fleet activity store",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "indexing": {
+          "additionalProperties": true,
+          "description": "the code index",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "portal": {
+          "$ref": "#/$defs/Portal"
+        }
+      },
+      "title": "Observability — the local planes and the code index",
+      "type": "object",
+      "x-docs": "docs/OBSERVABILITY.md"
+    },
+    "Portal": {
+      "additionalProperties": true,
+      "properties": {
+        "embed": {
+          "default": false,
+          "description": "embed Kibana + Grafana in the Observe tab, or link out only",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        },
+        "frame_src": {
+          "description": "origins the console may frame",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-edit": "file"
+        },
+        "dashboards": {
+          "additionalProperties": true,
+          "description": "the pinned dashboards",
+          "type": "object",
+          "x-edit": "file"
+        }
+      },
+      "type": "object"
+    },
+    "Readiness": {
+      "additionalProperties": true,
+      "properties": {
+        "min_score": {
+          "default": 70,
+          "description": "below this T1 must not pass an issue on",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        }
+      },
+      "type": "object"
+    },
+    "Remediation": {
+      "additionalProperties": true,
+      "description": "Blast radius and eligibility of the daily auto-fix loop. Raising max_candidates without raising the doctor's --max-turns loses the whole day's queue.",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "the local planner's switch; CI's is vars.FLEET_PULSE_ENABLED",
+          "type": "boolean",
+          "x-edit": "file"
+        },
+        "model": {
+          "default": "",
+          "description": "the doctor's model, an exact id from ai_models.allowed",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "max_turns": {
+          "default": 0,
+          "description": "the doctor's turn cap, repeated in fleet-pulse.yml",
+          "type": "integer",
+          "x-edit": "file"
+        },
+        "max_candidates": {
+          "default": 6,
+          "description": "candidates acted on per run",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "max_cross_repo": {
+          "default": 3,
+          "description": "of those, how many may become submodule PRs",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "min_runs": {
+          "default": 3,
+          "description": "ignore workflows with fewer runs in the window",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "min_priority": {
+          "default": 10.0,
+          "description": "unflagged workflows at/above this are eligible",
+          "minimum": 0,
+          "type": "number",
+          "x-edit": "console",
+          "x-kind": "float"
+        },
+        "slow_avg_min": {
+          "default": 10,
+          "description": "avg minutes/run that counts as long-running",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "slow_p95_min": {
+          "default": 20,
+          "description": "p95 minutes/run that counts as long-running",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "window_days": {
+          "default": 14,
+          "description": "analytics window",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "supersede_on_success": {
+          "default": true,
+          "description": "latest green run drops a failing/flaky flag",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        },
+        "interactive_dispatch_pct": {
+          "default": 60,
+          "description": "≥ this % hand-dispatched ⇒ cost signals don't apply",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "productive_schedule_pct": {
+          "default": 90,
+          "description": "≥ this % scheduled, all green, no waste ⇒ cost signals don't apply",
+          "type": "integer",
+          "x-edit": "file"
+        },
+        "stale_after_days": {
+          "default": 7,
+          "description": "latest run older than this sorts below live candidates (0 = off)",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "min_cost_waste_min": {
+          "default": 15,
+          "description": "wasted job-min below this ⇒ high-cost-low-value / cancel-heavy don't queue (0 = off)",
+          "minimum": 0,
+          "type": "number",
+          "x-edit": "console",
+          "x-kind": "float"
+        },
+        "fallback_max_waste_pct": {
+          "default": 5,
+          "description": "a workflow wasting less than this share is not queued on priority alone (0 = off)",
+          "type": "number",
+          "x-edit": "file"
+        },
+        "billing_block_issue": {
+          "default": 268,
+          "description": "the hub issue that records a billing block",
+          "type": "integer",
+          "x-edit": "file"
+        },
+        "severity": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "description": "rank of each flag, over the reader's own table",
+          "type": "object",
+          "x-edit": "file"
+        }
+      },
+      "title": "Remediation — the doctor's guardrails",
+      "type": "object",
+      "x-docs": "docs/DAILY-ANALYSIS.md"
+    },
+    "RetentionDays": {
+      "additionalProperties": true,
+      "properties": {
+        "actions": {
+          "default": 90,
+          "description": "days of GitHub Actions log lines",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "container": {
+          "default": 14,
+          "description": "days of raw container stdout",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "app": {
+          "default": 30,
+          "description": "days of UPS-OPS-10 structured lines",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "claude": {
+          "default": 90,
+          "description": "days of Claude Code events",
+          "type": "integer",
+          "x-edit": "file"
+        },
+        "journal": {
+          "default": 14,
+          "description": "days of a node's raw journal lines",
+          "type": "integer",
+          "x-edit": "file"
+        },
+        "triage": {
+          "default": 90,
+          "description": "days of journal triage verdicts and alerts",
+          "type": "integer",
+          "x-edit": "file"
+        }
+      },
+      "type": "object"
+    },
+    "Rollover": {
+      "additionalProperties": true,
+      "properties": {
+        "max_primary_shard_size": {
+          "default": "10gb",
+          "description": "roll an index over at this size",
+          "pattern": "^[0-9][0-9A-Za-z.+\\-]{0,31}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "version"
+        },
+        "max_age": {
+          "default": "1d",
+          "description": "…or this age, whichever comes first",
+          "pattern": "^[0-9][0-9A-Za-z.+\\-]{0,31}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "version"
+        }
+      },
+      "type": "object"
+    },
+    "Rotation": {
+      "additionalProperties": true,
+      "description": "The weekly credential loop. `hub_first` is not offered here — the file calls it non-negotiable, and it is the rule that keeps a bad credential an incident rather than an outage.",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "run the weekly pass",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        },
+        "hub_first": {
+          "const": true,
+          "default": true,
+          "description": "the hub is written and verified first; not negotiable",
+          "type": "boolean",
+          "x-edit": "file"
+        },
+        "only_stale": {
+          "default": true,
+          "description": "rewrite only what is missing or past max_age_days",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        },
+        "max_repos": {
+          "default": 0,
+          "description": "0 = no cap (fleet-wide consistency is the point)",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "max_failures": {
+          "default": 5,
+          "description": "abort the remaining writes past this many failures",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "fail_on_unreachable": {
+          "default": false,
+          "description": "treat a repo the token cannot see as fatal",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        },
+        "issue": {
+          "additionalProperties": true,
+          "description": "the one issue opened when a credential needs a person",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "variables": {
+          "$ref": "#/$defs/RotationVariables"
+        },
+        "ledger": {
+          "default": "_data/token_rotation.yml",
+          "description": "the values-free record of each run",
+          "type": "string",
+          "x-edit": "file"
+        }
+      },
+      "title": "Token rotation",
+      "type": "object",
+      "x-docs": "docs/TOKEN-ROTATION.md"
+    },
+    "RotationVariables": {
+      "additionalProperties": true,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "propagate canonical repo variables in the same pass",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        },
+        "source": {
+          "default": "hub",
+          "description": "whose live value wins",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "warn_on_fallback": {
+          "default": true,
+          "description": "say so when the hub lacks a declared variable",
+          "type": "boolean",
+          "x-edit": "console",
+          "x-kind": "bool"
+        }
+      },
+      "type": "object"
+    },
+    "Schedule": {
+      "additionalProperties": {
+        "pattern": "^[\\d*/,\\-]{1,24}( +[\\dA-Za-z*/,\\-]{1,24}){4}$",
+        "type": "string",
+        "x-kind": "cron"
+      },
+      "description": "Cron cadence of each control-plane loop. Editing here changes the CONTRACT — the workflow's own `on: schedule:` is what GitHub obeys, so change both.",
+      "properties": {
+        "fleet_pulse": {
+          "default": "",
+          "description": "gather → publish → remediate",
+          "pattern": "^[\\d*/,\\-]{1,24}( +[\\dA-Za-z*/,\\-]{1,24}){4}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "cron"
+        },
+        "build_dash": {
+          "default": "",
+          "description": "republish the Pages site after the data lands",
+          "pattern": "^[\\d*/,\\-]{1,24}( +[\\dA-Za-z*/,\\-]{1,24}){4}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "cron"
+        },
+        "issue_pipeline": {
+          "default": "",
+          "description": "intake → implement → complete",
+          "pattern": "^[\\d*/,\\-]{1,24}( +[\\dA-Za-z*/,\\-]{1,24}){4}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "cron"
+        },
+        "reconcile_registry": {
+          "default": "",
+          "description": "registry ↔ GitHub reconciliation",
+          "pattern": "^[\\d*/,\\-]{1,24}( +[\\dA-Za-z*/,\\-]{1,24}){4}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "cron"
+        },
+        "update_submodules": {
+          "default": "",
+          "description": "daily submodule pointer bump (published directly)",
+          "pattern": "^[\\d*/,\\-]{1,24}( +[\\dA-Za-z*/,\\-]{1,24}){4}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "cron"
+        },
+        "rotate_tokens": {
+          "default": "",
+          "description": "weekly credential rotation",
+          "pattern": "^[\\d*/,\\-]{1,24}( +[\\dA-Za-z*/,\\-]{1,24}){4}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "cron"
+        },
+        "repo_evolution": {
+          "default": "",
+          "description": "weekly proactive per-repo improvement pass",
+          "pattern": "^[\\d*/,\\-]{1,24}( +[\\dA-Za-z*/,\\-]{1,24}){4}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "cron"
+        },
+        "repo_scout": {
+          "default": "",
+          "description": "daily proactive issue proposals — a sample of repos a day",
+          "pattern": "^[\\d*/,\\-]{1,24}( +[\\dA-Za-z*/,\\-]{1,24}){4}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "cron"
+        },
+        "weekly_closeout": {
+          "default": "",
+          "description": "Friday 13:17 Denver — close out open PRs, branches and clones",
+          "pattern": "^[\\d*/,\\-]{1,24}( +[\\dA-Za-z*/,\\-]{1,24}){4}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "cron"
+        },
+        "weekly_gather": {
+          "default": "",
+          "description": "Saturday 10:17 Denver — draft next week's plan",
+          "pattern": "^[\\d*/,\\-]{1,24}( +[\\dA-Za-z*/,\\-]{1,24}){4}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "cron"
+        },
+        "weekly_finalize": {
+          "default": "",
+          "description": "Sunday 16:17 Denver — week-ahead brief",
+          "pattern": "^[\\d*/,\\-]{1,24}( +[\\dA-Za-z*/,\\-]{1,24}){4}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "cron"
+        }
+      },
+      "title": "Schedule (UTC)",
+      "type": "object",
+      "x-docs": "docs/DAILY-ANALYSIS.md"
+    },
+    "Scorecard": {
+      "additionalProperties": true,
+      "properties": {
+        "completion_rate_min_pct": {
+          "default": 80,
+          "description": "fleet workflow success rate floor",
+          "minimum": 0,
+          "type": "number",
+          "x-edit": "console",
+          "x-kind": "float"
+        },
+        "effectiveness_min_pct": {
+          "default": 70,
+          "description": "minutes ending in success, as a share of all minutes",
+          "minimum": 0,
+          "type": "number",
+          "x-edit": "console",
+          "x-kind": "float"
+        }
+      },
+      "type": "object"
+    },
+    "Ship": {
+      "additionalProperties": true,
+      "properties": {
+        "source": {
+          "default": "lake",
+          "description": "where shipped documents are read from",
+          "type": "string",
+          "x-edit": "file"
+        },
+        "batch": {
+          "default": 500,
+          "description": "documents per bulk POST to Logstash",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "logs": {
+          "default": "all",
+          "description": "which runs to ship",
+          "enum": [
+            "all",
+            "ai",
+            "none"
+          ],
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "choice"
+        },
+        "heap": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "JVM heap per service",
+          "type": "object",
+          "x-edit": "file"
+        }
+      },
+      "type": "object"
+    },
+    "Throughput": {
+      "additionalProperties": true,
+      "properties": {
+        "max_scheduled_ai_per_day_fleet": {
+          "default": 30,
+          "description": "estimated cron-driven AI runs/day, fleet-wide",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "max_scheduled_ai_per_day_repo": {
+          "default": 8,
+          "description": "the same per repo",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "max_ai_crons_per_utc_hour": {
+          "default": 3,
+          "description": "AI crons sharing one UTC hour",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        }
+      },
+      "type": "object"
+    },
+    "Tiers": {
+      "additionalProperties": true,
+      "properties": {
+        "intake": {
+          "$ref": "#/$defs/Intake"
+        },
+        "implement": {
+          "$ref": "#/$defs/Implement"
+        },
+        "complete": {
+          "$ref": "#/$defs/Complete"
+        }
+      },
+      "type": "object"
+    },
+    "Toolchain": {
+      "additionalProperties": true,
+      "description": "Language versions reusable CI falls back to (caller input → repo vars.* → these).",
+      "properties": {
+        "node": {
+          "default": "",
+          "description": "Node major used by the reusable workflows",
+          "pattern": "^[0-9][0-9A-Za-z.+\\-]{0,31}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "version"
+        },
+        "python": {
+          "default": "",
+          "description": "Python version",
+          "pattern": "^[0-9][0-9A-Za-z.+\\-]{0,31}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "version"
+        },
+        "ruby": {
+          "default": "",
+          "description": "Ruby version",
+          "pattern": "^[0-9][0-9A-Za-z.+\\-]{0,31}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "version"
+        }
+      },
+      "title": "Toolchain",
+      "type": "object",
+      "x-docs": "docs/DASH.md"
+    },
+    "TripWires": {
+      "additionalProperties": true,
+      "properties": {
+        "stale_data_days": {
+          "default": 3,
+          "description": "a signal older than this is an alarm",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "conformance_stale_days": {
+          "default": 14,
+          "description": "conformance.yml older than this is an alarm",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "pass_rate_floor_pct": {
+          "default": 75,
+          "description": "fleet-wide quality regression",
+          "minimum": 0,
+          "type": "number",
+          "x-edit": "console",
+          "x-kind": "float"
+        },
+        "waste_ceiling_pct": {
+          "default": 30,
+          "description": "non-success minutes / total minutes",
+          "minimum": 0,
+          "type": "number",
+          "x-edit": "console",
+          "x-kind": "float"
+        },
+        "cost_spike_multiplier": {
+          "default": 3.0,
+          "description": "× the fleet MEDIAN run time = runaway",
+          "minimum": 0,
+          "type": "number",
+          "x-edit": "console",
+          "x-kind": "float"
+        },
+        "cost_spike_min_runs": {
+          "default": 3,
+          "description": "ignore workflows with fewer runs",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "cost_spike_min_avg_min": {
+          "default": 5.0,
+          "description": "…and anything cheaper than this on average",
+          "minimum": 0,
+          "type": "number",
+          "x-edit": "console",
+          "x-kind": "float"
+        },
+        "standing_failures_max": {
+          "default": 30,
+          "description": "red-workflow backlog the doctor can't drain",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "credential_grace_days": {
+          "default": 15,
+          "description": "past max_age + this, a credential is an alarm",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        }
+      },
+      "type": "object"
+    },
+    "Variables": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "The FALLBACK values (bamr87/bamr87's live settings are authoritative). Project them with `dash config sync --apply` or the weekly rotation.",
+      "properties": {
+        "NODE_VERSION": {
+          "default": "",
+          "description": "vars.NODE_VERSION",
+          "pattern": "^[A-Za-z0-9._/@:+\\- ]{1,120}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "value"
+        },
+        "PYTHON_VERSION": {
+          "default": "",
+          "description": "vars.PYTHON_VERSION",
+          "pattern": "^[A-Za-z0-9._/@:+\\- ]{1,120}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "value"
+        },
+        "RUBY_VERSION": {
+          "default": "",
+          "description": "vars.RUBY_VERSION",
+          "pattern": "^[A-Za-z0-9._/@:+\\- ]{1,120}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "value"
+        },
+        "FLEET_HUB": {
+          "default": "",
+          "description": "owner/repo of the hub",
+          "pattern": "^[A-Za-z0-9._/@:+\\- ]{1,120}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "value"
+        }
+      },
+      "title": "Canonical repository variables",
+      "type": "object",
+      "x-docs": "docs/TOKEN-ROTATION.md"
+    }
+  },
+  "additionalProperties": true,
+  "description": "`_data/fleet.yml`: the control plane's settings. A section not listed here is not validated yet.",
+  "properties": {
+    "toolchain": {
+      "$ref": "#/$defs/Toolchain"
+    },
+    "schedule": {
+      "$ref": "#/$defs/Schedule"
+    },
+    "remediation": {
+      "$ref": "#/$defs/Remediation"
+    },
+    "issue_pipeline": {
+      "$ref": "#/$defs/IssuePipeline"
+    },
+    "evolution": {
+      "$ref": "#/$defs/Evolution"
+    },
+    "harness": {
+      "$ref": "#/$defs/Harness"
+    },
+    "harnesses": {
+      "$ref": "#/$defs/Harnesses"
+    },
+    "observability": {
+      "$ref": "#/$defs/Observability"
+    },
+    "ai_auth": {
+      "$ref": "#/$defs/AiAuth"
+    },
+    "rotation": {
+      "$ref": "#/$defs/Rotation"
+    },
+    "variables": {
+      "$ref": "#/$defs/Variables"
+    },
+    "hub": {
+      "$ref": "#/$defs/Hub"
+    }
+  },
+  "type": "object"
+}

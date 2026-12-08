@@ -80,8 +80,8 @@ DEFAULTS: dict = {
                        "**/*.html", "**/*.css", "**/*.scss", "**/*.sass", "**/*.jsx", "**/*.tsx",
                        "**/*.vue", "**/*.svelte", "tools/console/web/**", "_config.yml"],
     # § 15.1 interim heuristics: any one flags the pull request as major ("when in doubt, major")
-    "major_paths": ["docs/constitution.md", "docs/amendments/**", "docs/adr/**", "specs/**",
-                    "features/features.yml", "features/features.d/**", ".github/actions/**",
+    "major_paths": ["docs/constitution.md", "docs/amendments/**", "docs/adr/**", "specs/**", "docs/specs/**",
+                    "features/features.yml", "features/features.d/**", "docs/features/features.yml", "docs/features/features.d/**", ".github/actions/**",
                     "_data/fleet.yml", "tools/dash"],
     "dependency_files": ["requirements*.txt", "pyproject.toml", "package.json", "Gemfile", "*.gemspec",
                          "go.mod", "Cargo.toml", ".tool-versions", ".nvmrc", ".python-version"],
@@ -96,6 +96,10 @@ DEFAULTS: dict = {
 TEST_RX = re.compile(r"(^|/)(tests?|__tests__|spec)/|(^|/)test_[^/]+\.py$|_test\.(py|go|rb|js|ts)$|"
                      r"\.(test|spec)\.[jt]sx?$|_spec\.rb$|\.bats$")
 DOC_RX = re.compile(r"\.md$|(^|/)docs/")
+#: The feature index: the hub keeps it under docs/, a fleet repo at its root. A change there is not a docs change.
+FEATURE_DIRS = ("features/", "docs/features/")
+#: Where a repo says how it is verified: the hub, then a fleet repo.
+VERIFY_FILES = ("test/verify/verify.yml", "verify/verify.yml")
 IMAGE_RX = re.compile(r"\.(png|jpe?g|gif|webp|svg|webm|mp4|mov)$", re.I)
 RUN_LINK_RX = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/actions/runs/(\d+)")
 HEADING_RX = re.compile(r"^#{2,4}\s*(.+?)\s*#*\s*$")
@@ -287,9 +291,9 @@ def checklist(facts: dict, cls: dict, cfg: dict) -> list[dict]:
                                               f"and no `{cfg['skip_evidence_label']}` with a reason"))
 
     # template (§ 15.7): docs, and the feature index
-    docs = [f for f in files if DOC_RX.search(f)]
+    docs = [f for f in files if DOC_RX.search(f) and not f.startswith("docs/features/")]
     ticked = bool(re.search(r"[-*]\s*\[[xX]\]\s*Documentation updated", body))
-    feats = [f for f in files if f.startswith("features/")]
+    feats = [f for f in files if f.startswith(FEATURE_DIRS)]
     plain = COMMENT_RX.sub("", body)
     feat_said = bool(re.search(r"(?im)^.*feature (index|entry|fragment).*(n/?a|none|not|no )\S*.{8,}$", plain)
                      or FEATURE_ID_RX.search(plain))
@@ -370,15 +374,20 @@ def facts_of(gh, number: int) -> dict:
 
 
 def frontend_paths_of(gh, ref: str) -> list[str]:
-    """The repo's own `frontend_paths:` from verify/verify.yml on the BASE branch (§ 15.3)."""
+    """The repo's own `frontend_paths:` from its verify.yml on the BASE branch (§ 15.3)."""
     if yaml is None or not ref:
         return []
-    try:
-        meta = gh.get(f"contents/verify/verify.yml?ref={ref}") or {}
-        import base64  # noqa: PLC0415
-        doc = yaml.safe_load(base64.b64decode(meta.get("content") or "").decode("utf-8", "replace")) or {}
-    except (RuntimeError, ValueError, yaml.YAMLError, AttributeError):
-        return []
+    import base64  # noqa: PLC0415
+    doc = None
+    for path in VERIFY_FILES:
+        try:
+            meta = gh.get(f"contents/{path}?ref={ref}") or {}
+            doc = yaml.safe_load(base64.b64decode(meta.get("content") or "").decode("utf-8", "replace"))
+        except (RuntimeError, ValueError, yaml.YAMLError, AttributeError):
+            continue
+        if doc:
+            break
+    doc = doc or {}
     paths = doc.get("frontend_paths") if isinstance(doc, dict) else None
     return [str(p) for p in paths] if isinstance(paths, list) else []
 
@@ -627,7 +636,7 @@ def cmd_local(args) -> int:
 
 
 def cmd_facts(args) -> int:
-    """The facts QA Lead grades, as JSON: how an eval case (evals/qa-lead) is recorded from a real PR."""
+    """The facts QA Lead grades, as JSON: how an eval case (test/evals/qa-lead) is recorded from a real PR."""
     import pr_review as P  # noqa: PLC0415
     print(json.dumps(facts_of(P.Gh(args.repo), args.pr), indent=2))
     return 0

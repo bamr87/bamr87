@@ -1,4 +1,4 @@
-# Prettier on the files a pull request changes (specs/QUALITY.md UPS-QA-01).
+# Prettier on the files a pull request changes (docs/specs/QUALITY.md UPS-QA-01).
 #
 # The pre-commit hook formats a file only where the committer has hooks
 # installed. Agents that commit through the API or from CI never run it, so their

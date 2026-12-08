@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | **Status** | Proposed plan. Nothing on any machine changes until Amr approves each deploy step (constitution § 10.5). Decided on 2026-11-28 (Amr: "use X870E"): the machine is the hub's workload node, named `x870e`, in forge's place. It is in `_data/fleet.yml` `nodes:` with `enabled: false` |
-| **Feature** | `HUB-NEW:onprem-compute` ([`features/features.d/onprem-compute.yml`](../features/features.d/onprem-compute.yml)), numbered at merge |
+| **Feature** | `HUB-NEW:onprem-compute` ([`docs/features/features.d/onprem-compute.yml`](../features/features.d/onprem-compute.yml)), numbered at merge |
 | **Requirements** | Existing: FR64 (node placement and deploy steps), FR56 and FR65 (local loop runs), FR130 (the weekend routine), FR131 (the console's weekly lanes). Proposed in the feature fragment: `FR-NEW:onprem-session-host`, `FR-NEW:onprem-local-inference`, `NFR-NEW:onprem-runner-isolation` |
 | **Amendment** | Proposed constitution § 30, [`docs/amendments/proposed/onprem-compute.md`](amendments/proposed/onprem-compute.md); Amr ratifies it by merging |
 | **Builds on** | [PLATFORM.md](PLATFORM.md) and [ADR 0003](adr/0003-fleet-platform-nodes-iac-and-scale-out.md) (nodes), [FORGE-HOST.md](FORGE-HOST.md), [WEEKLY.md](WEEKLY.md) and [WEEKLY-CLOSEOUT.md](WEEKLY-CLOSEOUT.md) (the weekend), [JEV.md](JEV.md) (local runs and tiers), [AI-INTEGRATION.md](AI-INTEGRATION.md) (auth and cost) |

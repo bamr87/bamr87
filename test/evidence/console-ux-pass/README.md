@@ -1,8 +1,8 @@
 # Console UX pass and the UX harness — evidence
 
-> **Features:** `HUB-NEW:console-ux-pass` and `HUB-NEW:ux-harness` (`features/features.d/`) · **Scenario:** [`verify/scenarios/console-ux-pass.yml`](../../../verify/scenarios/console-ux-pass.yml) for the public build, run by `verify.yml` on the pull request (not run locally) · **Console pass:** before and after screenshots from a running console, and the UX harness's audit of all 48 nav pages before and after · **Not verified:** the scenario on the public build (CI runs it); a model's answer (nothing here calls one) · 2026-12-02.
+> **Features:** `HUB-NEW:console-ux-pass` and `HUB-NEW:ux-harness` (`features/features.d/`) · **Scenario:** [`test/verify/scenarios/console-ux-pass.yml`](../../verify/scenarios/console-ux-pass.yml) for the public build, run by `verify.yml` on the pull request (not run locally) · **Console pass:** before and after screenshots from a running console, and the UX harness's audit of all 48 nav pages before and after · **Not verified:** the scenario on the public build (CI runs it); a model's answer (nothing here calls one) · 2026-12-02.
 
-What changed for a person: the console now says what its signals, its health verdict, its switch map and the PR queue's green drafts are really waiting on, and its pages and controls name themselves plainly. What changed for an agent: a UX harness it can call (`ux_audit`, `ux_hmr`, `ux_history`, `ux_dev`) that judges every page against [`specs/FRONTEND.contract.yml`](../../../specs/FRONTEND.contract.yml) and lets it improve a page while a person watches.
+What changed for a person: the console now says what its signals, its health verdict, its switch map and the PR queue's green drafts are really waiting on, and its pages and controls name themselves plainly. What changed for an agent: a UX harness it can call (`ux_audit`, `ux_hmr`, `ux_history`, `ux_dev`) that judges every page against [`docs/specs/FRONTEND.contract.yml`](../../../docs/specs/FRONTEND.contract.yml) and lets it improve a page while a person watches.
 
 ## How it was run
 

@@ -62,7 +62,7 @@ Every place a model is named, other than the allowlist and the class lines:
 | `setting` | any other key of `_data/fleet.yml` whose whole value is an allowed model | edits it |
 | `workflow`, `action`, `generator`, `step`, `tool`, `kit` | `.github/workflows/`, `.github/actions/`, `.github/scripts/`, `tools/jev/steps/`, `tools/`, `templates/`, and a coding tool's `*.jsonc` at the root | edits it |
 | `fleet-workflow` | `.github/workflows/` of every owned repo checked out under the instance | edits it, in that repo |
-| `pin` | the `model:` an eval set under `evals/` is held to | moves when the set is re-run |
+| `pin` | the `model:` an eval set under `test/evals/` is held to | moves when the set is re-run |
 | `table` | a file listed in `ai_models.scan.tables`: one row per model, such as a price | gains a row |
 
 A model is matched as a whole token, a comment line is ignored, and tests, fixtures, archived kit versions and hidden directories are left out: they are not what runs. A repo that is not checked out is named under `NOT read`, never counted as having none.

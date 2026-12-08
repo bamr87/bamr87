@@ -13,7 +13,7 @@
 # side through the console's real MCP layer. No model, no secret, $0.
 #
 # Its own job, not a step in python-tests (no time headroom there). The
-# Playwright install is fleet-verify.yml's (verify/node_modules), not a second
+# Playwright install is fleet-verify.yml's (test/verify/node_modules), not a second
 # browser toolchain. FastAPI, the mcp package and Chromium are installed here,
 # and a missing one FAILS the test — it never skips.
 #
@@ -66,8 +66,8 @@ jobs:
           set -euo pipefail
           python -m pip install --quiet --upgrade pip
           python -m pip install --quiet --upgrade -r tools/console/requirements.txt -r tools/console/requirements-mcp.txt
-          npm install --prefix verify --no-save --no-audit --no-fund --no-package-lock @playwright/test yaml
-          verify/node_modules/.bin/playwright install --with-deps chromium
+          npm install --prefix test/verify --no-save --no-audit --no-fund --no-package-lock @playwright/test yaml
+          test/verify/node_modules/.bin/playwright install --with-deps chromium
 
       - name: The kit's rules in a real browser
         env:

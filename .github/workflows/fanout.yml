@@ -37,7 +37,7 @@ name: fanout
 #                defaults to `gaps` from the committed features index.
 #   pr-review    the fleet's one PR comment (constitution § 19): the stub that
 #                calls the hub's reusable pr-review.yml.
-#   feedback     the universal page-feedback widget (specs/FEEDBACK.md). On a
+#   feedback     the universal page-feedback widget (docs/specs/FEEDBACK.md). On a
 #                real run it also creates the labels the taxonomy applies — the
 #                one write a kit makes outside its own PR, because GitHub
 #                silently drops an unknown label from a prefilled issue URL.

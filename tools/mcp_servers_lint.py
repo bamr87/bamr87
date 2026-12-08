@@ -40,7 +40,7 @@ ENV_REF_RE = re.compile(r"^\$\{(?:env:)?[A-Z][A-Z0-9_]*\}$")
 
 DEFAULT_CONFIG_PATHS = (
     ".mcp.json",
-    "verify/mcp.json",
+    "test/verify/mcp.json",
     "templates/verify/mcp.json",
 )
 

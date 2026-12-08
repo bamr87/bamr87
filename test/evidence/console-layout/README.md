@@ -1,6 +1,6 @@
 # One console layout, and the audit that looks at it — evidence
 
-> **Feature:** `HUB-NEW:console-layout` (`features/features.d/console-layout.yml`) · **Scenario:** [`verify/scenarios/console-layout.yml`](../../../verify/scenarios/console-layout.yml), passed on the public build on 2026-12-07, desktop and phone (`report.json`, `*-overview-narrow.png`).
+> **Feature:** `HUB-NEW:console-layout` (`features/features.d/console-layout.yml`) · **Scenario:** [`verify/scenarios/console-layout.yml`](../../verify/scenarios/console-layout.yml), passed on the public build on 2026-12-07, desktop and phone (`report.json`, `*-overview-narrow.png`).
 
 ## What went wrong
 
