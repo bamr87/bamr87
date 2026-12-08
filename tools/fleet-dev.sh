@@ -9,11 +9,15 @@
 # Version:       1.0.0
 # Usage:
 #   tools/fleet-dev.sh up [project...|--all]     start (default: hub)
+#   tools/fleet-dev.sh up --group G [project...] a collection from _data/fleet.yml containers.groups
 #   tools/fleet-dev.sh up <project> --debug      ...with the repo's debugpy layer
 #   tools/fleet-dev.sh up <project> --profile P  ...plus a compose profile (zer0-cms: imagegen)
-#   tools/fleet-dev.sh down [project...|--all]   stop
+#   tools/fleet-dev.sh up <project> --wait S     ...wait up to S seconds for it to answer (default 300)
+#   tools/fleet-dev.sh up <project> --no-wait    ...return once the containers are created
+#   tools/fleet-dev.sh down [project...|--group G|--all]   stop
 #   tools/fleet-dev.sh build <project> [svc...]  build images
-#   tools/fleet-dev.sh ps [project...]           what is running, with URLs
+#   tools/fleet-dev.sh ps [project...|--group G] what is running, with URLs
+#   tools/fleet-dev.sh groups                    the collections and their projects
 #   tools/fleet-dev.sh logs <project> [svc]      follow logs (--once: the last 200 lines, then exit)
 #   tools/fleet-dev.sh exec <project> <svc> ...  run a command in a service
 #   tools/fleet-dev.sh config <project>          resolved compose for one project
@@ -51,10 +55,13 @@ cd "$ROOT"
 # Resolve a python that actually has PyYAML. `python3` on a stock macOS with
 # Homebrew is frequently a bare interpreter while /usr/bin/python3 carries it,
 # so probing beats assuming — this script is the fleet's front door and must
-# not die on a fresh checkout.
+# not die on a fresh checkout. Same candidates, same order, as tools/dash:
+# $PYTHON, python3, /usr/bin/python3 (FLEET_SYSTEM_PYTHON overrides it),
+# python, then the hub's venvs .venv-dashgen and .venv-console.
 resolve_py() {
   local cand
-  for cand in "${PYTHON:-}" python3 /usr/bin/python3 python; do
+  for cand in "${PYTHON:-}" python3 "${FLEET_SYSTEM_PYTHON:-/usr/bin/python3}" python \
+      "$ROOT/.venv-dashgen/bin/python" "$ROOT/.venv-console/bin/python"; do
     [[ -n "$cand" ]] || continue
     command -v "$cand" >/dev/null 2>&1 || continue
     "$cand" -c 'import yaml' >/dev/null 2>&1 && { echo "$cand"; return 0; }
@@ -63,7 +70,7 @@ resolve_py() {
 }
 if ! PY="$(resolve_py)"; then
   printf '\033[31mfleet-dev: no python with PyYAML found.\033[0m\n' >&2
-  printf '  fix: pip3 install --user pyyaml    (or run inside devenv)\n' >&2
+  printf '  fix: python3 -m pip install -r .github/scripts/dash-gen/requirements.txt    (or set PYTHON=, or run inside devenv)\n' >&2
   exit 2
 fi
 
@@ -72,6 +79,8 @@ NETWORK="fleet-net"
 DEBUG=0
 EXTRA=()
 PROFILES=()
+# Seconds `up` waits for a project's allocated services to answer; 0 = don't.
+WAIT="${FLEET_UP_WAIT:-300}"
 
 c_ok()   { printf '\033[32m%s\033[0m\n' "$*"; }
 c_warn() { printf '\033[33m%s\033[0m\n' "$*"; }
@@ -103,6 +112,20 @@ elif what == "profiles":
     # The compose profiles `up` activates for this project (see compose_args).
     for prof in (projects.get(sys.argv[2]) or {}).get("profiles") or []:
         print(prof)
+elif what in ("group", "groups"):
+    # Collections are _data/fleet.yml `containers.groups`, the same list
+    # `tools/dash up --group` reads, so a group is defined once for both.
+    fleet = yaml.safe_load(open(os.path.join(root, "_data/fleet.yml"))) or {}
+    groups = (fleet.get("containers") or {}).get("groups") or {}
+    if what == "groups":
+        for name, members in groups.items():
+            print(f"{name}\t{' '.join(members or [])}")
+    elif sys.argv[2] in groups:
+        for member in groups[sys.argv[2]] or []:
+            print(member)
+    else:
+        print(f"fleet-dev: no such group '{sys.argv[2]}' (have: {', '.join(sorted(groups)) or 'none'})", file=sys.stderr)
+        sys.exit(1)
 elif what == "list":
     for name, spec in projects.items():
         spec = spec or {}
@@ -137,12 +160,43 @@ ensure_env() {
 }
 
 # `fleet-net` is external so it outlives any one compose project and a
-# submodule started from its own directory can join the hub's Phoenix.
+# submodule started from its own directory can join the hub's Phoenix. It is
+# created with an upstream DNS server where the engine needs one (rootless
+# Podman behind a loopback resolver; tools/fleet_networks.py says why).
 ensure_network() {
   if ! docker network inspect "$NETWORK" >/dev/null 2>&1; then
     c_dim "  creating network $NETWORK"
-    docker network create "$NETWORK" >/dev/null
   fi
+  "$PY" "$ROOT/tools/fleet_networks.py" ensure "$NETWORK" </dev/null 2>&1 | sed 's/^/  /' >&2 \
+    || c_warn "  could not make sure $NETWORK exists; compose names it if a project needs it"
+}
+
+# A project's OWN networks (`<project>_default` and any it declares), created
+# before compose does so they get the same upstream DNS. Without it, a container
+# on rootless Podman resolves its sibling services and nothing else: it-journey's
+# Jekyll could not reach rubygems.org. A no-op on Docker.
+prepare_networks() {
+  local p="$1"
+  compose_args_or_die "$p"
+  "$PY" "$ROOT/tools/fleet_networks.py" prepare -- "${ARGS[@]}" </dev/null 2>&1 | sed 's/^/  /' \
+    || c_warn "  $p: could not check its networks; compose will create them"
+}
+
+# Hold until the project's allocated services answer (tools/fleet_smoke.py wait),
+# for at most $2 seconds. Only the services this start selected: a stopped
+# container of a service behind a profile nobody activated (mkdocs after an
+# earlier `--profile docs`) is not this start failing, and neither is one left out
+# of `up law-ai -- backend`. Compose's own `config --services` ignores names, so
+# fleet_smoke.py works that set out from the config with every profile on.
+wait_ready() {
+  local p="$1" timeout="$2" label="$1" svcs model=""
+  [[ "$p" == "hub" ]] && label="fleet-hub"
+  svcs="$(dc "$p" config --services </dev/null 2>/dev/null | tr '\n' ',')" || svcs=""
+  if [[ -n "$svcs" && ${#EXTRA[@]} -gt 0 ]]; then
+    model="$(dc "$p" --profile '*' config --format json </dev/null 2>/dev/null)" || model=""
+  fi
+  "$PY" "$ROOT/tools/fleet_smoke.py" wait --project "$p" --label "$label" --timeout "$timeout" \
+    ${svcs:+--services "$svcs"} ${model:+"--up-args=${EXTRA[*]}"} <<<"$model"
 }
 
 # The shared trace store, on the network the projects are on. `fleet-hub`
@@ -291,32 +345,58 @@ pg_preflight() {
   done <<<"$out"
 }
 
+# The names a command acts on, read in full BEFORE anything runs: a command in
+# the loop that reads stdin (`docker compose exec` forwards it even with -T)
+# would otherwise swallow the rest of the list, silently.
+read_targets() {
+  local p
+  TARGETS=()
+  while IFS= read -r p; do TARGETS+=("$p"); done < <(targets "$@")
+}
+
 cmd_up() {
   ensure_env; ensure_network
-  local failed=0
-  while IFS= read -r p; do
+  local failed=0 started=() p
+  read_targets "$@"
+  for p in ${TARGETS[@]+"${TARGETS[@]}"}; do
     c_ok "→ up $p"
     [[ "$p" == "hub" ]] || ensure_shared
-    pg_preflight "$p"
-    if dc "$p" up -d ${EXTRA[@]+"${EXTRA[@]}"}; then print_urls "$p"; else c_err "  $p failed"; failed=1; fi
-  done < <(targets "$@")
+    pg_preflight "$p" </dev/null
+    prepare_networks "$p"
+    if dc "$p" up -d ${EXTRA[@]+"${EXTRA[@]}"} </dev/null; then print_urls "$p"; started+=("$p"); else c_err "  $p failed"; failed=1; fi
+  done
+  # Wait after starting everything, against ONE deadline, so several projects
+  # come up in parallel and the total is the slowest one, not the sum.
+  if [[ "$WAIT" != "0" ]]; then
+    local deadline left
+    deadline=$(( $(date +%s) + WAIT ))
+    for p in ${started[@]+"${started[@]}"}; do
+      left=$(( deadline - $(date +%s) ))
+      (( left > 0 )) || left=1
+      wait_ready "$p" "$left" || { c_err "  $p did not come up"; failed=1; }
+    done
+  fi
   return $failed
 }
 
 cmd_down() {
   ensure_env
-  while IFS= read -r p; do
+  local p
+  read_targets "$@"
+  for p in ${TARGETS[@]+"${TARGETS[@]}"}; do
     c_ok "→ down $p"
-    dc "$p" down ${EXTRA[@]+"${EXTRA[@]}"} || c_warn "  $p: nothing to stop"
-  done < <(targets "$@")
+    dc "$p" down ${EXTRA[@]+"${EXTRA[@]}"} </dev/null || c_warn "  $p: nothing to stop"
+  done
 }
 
 cmd_ps() {
   ensure_env
-  while IFS= read -r p; do
+  local p
+  read_targets "$@"
+  for p in ${TARGETS[@]+"${TARGETS[@]}"}; do
     printf '\n\033[1m%s\033[0m\n' "$p"
-    dc "$p" ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}' 2>/dev/null || true
-  done < <(targets "$@")
+    dc "$p" ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}' </dev/null 2>/dev/null || true
+  done
 }
 
 cmd_build()  { ensure_env; local p="${1:?project}"; shift; dc "$p" build "$@"; }
@@ -360,26 +440,85 @@ cmd_list() {
   c_dim "  ! = submodule not checked out    host=devenv → docker compose exec devenv"
 }
 
-usage() { sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+# The collections `--group` takes. A member that is not a checked-out,
+# compose-hosted project is marked, because `--group` skips it.
+cmd_groups() {
+  local compose; compose="$(reg_query compose-projects)"
+  printf '%-12s %s\n' GROUP PROJECTS
+  while IFS=$'\t' read -r name members; do
+    local shown=() m path
+    for m in $members; do
+      path="$(reg_query compose-path "$m")"
+      if ! grep -qx "$m" <<<"$compose"; then shown+=("$m(not compose-hosted)")
+      elif [[ ! -f "$ROOT/$path" ]]; then shown+=("$m!")
+      else shown+=("$m"); fi
+    done
+    printf '%-12s %s\n' "$name" "${shown[*]-}"
+  done < <(reg_query groups)
+  c_dim "  ! = submodule not checked out    groups live in _data/fleet.yml containers.groups"
+}
+
+# The header, down to its closing rule: a fixed line range dropped the last
+# commands whenever a usage line was added above them.
+usage() { sed -n '2,/^# ====*$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 main() {
   local cmd="${1:-help}"; shift || true
+  # `exec` hands everything after the project and service to the container's
+  # command, flags and `--` included (`dash dev exec law-ai backend pytest --wait 5`).
+  if [[ "$cmd" == "exec" ]]; then cmd_exec "$@"; return; fi
   # Pass anything after `--` straight through to docker compose.
   EXTRA=()
   PROFILES=()
   DEBUG=0
-  local args=()
-  local seen=0 want_profile=0
+  local args=() groups=()
+  local seen=0 want_profile=0 want_group=0 want_wait=0 wait_set=0
   for a in "$@"; do
     if [[ $seen -eq 1 ]]; then EXTRA+=("$a")
     elif [[ $want_profile -eq 1 ]]; then PROFILES+=("$a"); want_profile=0
+    elif [[ $want_group -eq 1 ]]; then groups+=("$a"); want_group=0
+    elif [[ $want_wait -eq 1 ]]; then WAIT="$a"; want_wait=0; wait_set=1
     elif [[ "$a" == "--" ]]; then seen=1
     elif [[ "$a" == "--debug" ]]; then DEBUG=1
     elif [[ "$a" == "--profile" ]]; then want_profile=1
     elif [[ "$a" == --profile=* ]]; then PROFILES+=("${a#--profile=}")
+    elif [[ "$a" == "--group" ]]; then want_group=1
+    elif [[ "$a" == --group=* ]]; then groups+=("${a#--group=}")
+    elif [[ "$cmd" == "up" && "$a" == "--no-wait" ]]; then WAIT=0; wait_set=1
+    elif [[ "$cmd" == "up" && "$a" == "--wait" ]]; then want_wait=1
+    elif [[ "$cmd" == "up" && "$a" == --wait=* ]]; then WAIT="${a#--wait=}"; wait_set=1
     else args+=("$a"); fi
   done
   [[ $want_profile -eq 0 ]] || die "--profile needs a name"
+  [[ $want_group -eq 0 ]] || die "--group needs a name (try: tools/dash dev groups)"
+
+  # A collection is its projects, named on the command line in its place.
+  # Resolved here, in the main shell: `targets` runs in a subshell, where an
+  # unknown group could not stop the command, and an empty list means the hub.
+  # A member that is not checked out is skipped here, by name: reaching compose
+  # with it ends the script, and `down --group` left the members after it running.
+  if [[ ${#groups[@]} -gt 0 ]]; then
+    case "$cmd" in up|down|ps) ;; *) die "--group works with up, down and ps (not $cmd)" ;; esac
+    local g m members path
+    for g in "${groups[@]}"; do
+      members="$(reg_query group "$g")" || exit 1   # reg_query named the groups there are
+      [[ -n "$members" ]] || die "group '$g' has no projects"
+      while IFS= read -r m; do
+        [[ " ${args[*]-} " == *" $m "* ]] && continue
+        path="$(reg_query compose-path "$m")"
+        if [[ -n "$path" && -f "$ROOT/$path" ]]; then args+=("$m")
+        else c_warn "  $m: not checked out (git submodule update --init projects/$m), skipped" >&2; fi
+      done <<<"$members"
+    done
+    [[ ${#args[@]} -gt 0 ]] || die "no project of --group ${groups[*]} is checked out"
+  fi
+  if [[ "$cmd" == "up" ]]; then
+    [[ $want_wait -eq 0 ]] || die "--wait needs a number of seconds"
+    [[ "$WAIT" =~ ^[0-9]+$ ]] || die "--wait (or FLEET_UP_WAIT) takes whole seconds, not '$WAIT'"
+    # A debug stack waits for its debugger before it serves (fredgar-ai runs
+    # `debugpy --wait-for-client`), and VS Code attaches only after this returns.
+    if [[ "$DEBUG" == "1" && $wait_set -eq 0 ]]; then WAIT=0; fi
+  fi
   set -- ${args[@]+"${args[@]}"}
 
   case "$cmd" in
@@ -394,6 +533,7 @@ main() {
     smoke)  cmd_smoke "$@" ;;
     db-upgrade) cmd_db_upgrade "$@" ;;
     list)   cmd_list ;;
+    groups) cmd_groups ;;
     help|-h|--help) usage ;;
     *) die "unknown command '$cmd' (try: help)" ;;
   esac
