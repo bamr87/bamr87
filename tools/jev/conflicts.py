@@ -34,6 +34,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import urllib.request
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -43,8 +44,8 @@ import yaml
 from . import classify as cls
 from . import headless
 from . import sprints as sp
-from .common import JevConfig, JevError, finite_usd, git, git_bytes, gh, gh_json, hub_repo, load_config, \
-    load_fleet, registry_repos, run
+from .common import JevConfig, JevError, LocalPin, finite_usd, git, git_bytes, gh, gh_json, hub_repo, \
+    load_config, load_fleet, registry_repos, run
 from .ledger import Ledger, Resolution, budget_state
 
 #: The review-gate label (constitution § 12.4).
@@ -63,6 +64,9 @@ MODEL_ALLOWED_TOOLS: tuple[str, ...] = (
     "Read", "Edit", "Write", "Glob", "Grep",
     "Bash(git add:*)", "Bash(git diff:*)", "Bash(git status:*)", "Bash(git show:*)", "Bash(git log:*)",
 )
+#: The `--settings` document of every model attempt: no hook runs, from the PR's clone or anywhere else
+#: (claude_argv). Compact JSON, one argv value.
+NO_HOOKS_SETTINGS = json.dumps({"disableAllHooks": True}, separators=(",", ":"))
 #: A conflict-marker line as git writes one at the default conflict-marker-size.
 MARKER_RX = re.compile(r"^(<{7}|={7}|>{7})( |$)")
 
@@ -210,6 +214,8 @@ class Workspace:
     pr: PullRequest
     conflicted: list[cls.ConflictFile] = field(default_factory=list)
     merge_failed: bool = False
+    #: the Claude session id of the last model run here (its Phoenix `session.id`), "" before one
+    session: str = ""
 
     def cleanup(self) -> None:
         shutil.rmtree(self.path, ignore_errors=True)
@@ -418,8 +424,9 @@ def append_kind(repo_path: Path, rel: str) -> str:
 #: (constitution § 5): main's copy is the answer, as for a main-only file. Only
 #: where the repo compiles them — a release-please CHANGELOG.md is not this.
 COMPILED_FROM_FRAGMENTS: dict[str, str] = {
+    "docs/features/features.yml": "docs/features/features.d",
     "features/features.yml": "features/features.d",
-    "CHANGELOG.md": "changelog.d",
+    "CHANGELOG.md": "docs/changelog.d",
 }
 
 
@@ -512,6 +519,16 @@ def claude_argv(model: str, prompt: str, max_usd: float, max_turns: int) -> list
     ONE comma-joined value and comes before `--model`, so the positional
     prompt always follows a single-value option and is never read as one more
     tool name.
+
+    The attempt runs in a clone of the pull request's own branch, so nothing
+    in that clone may run: `--setting-sources user` leaves its
+    `.claude/settings.json` and `settings.local.json` unread (their hooks,
+    permissions and env), and `--settings` with `disableAllHooks` turns off
+    every hook that is left, the operator's included — as the loop runner's
+    settings document does (headless.py). `-p` skips the workspace trust
+    dialog, so before this a SessionStart or Stop hook on the PR's branch ran
+    on the operator's machine (seen 2026-11-30: a clone's SessionEnd hook
+    tried to run `ruby`).
     """
     cap = finite_usd(max_usd, "the --max-budget-usd cap of a JEV conflicts attempt")
     return ["claude", "-p", "--output-format", "json",
@@ -521,6 +538,8 @@ def claude_argv(model: str, prompt: str, max_usd: float, max_turns: int) -> list
             "--permission-mode", "dontAsk",
             "--permission-prompts", "none",
             "--strict-mcp-config", "--mcp-config", headless.EMPTY_MCP,
+            "--setting-sources", "user",
+            "--settings", NO_HOOKS_SETTINGS,
             "--disable-slash-commands",
             "--no-session-persistence",
             "--model", model,
@@ -584,7 +603,18 @@ def resolve_with_model(cfg: JevConfig, ws: Workspace, triage: cls.Triage, tier: 
     policy = cfg.tier(tier)
     if not policy.model:
         return False, 0.0, "", f"no model configured for {tier}"
-    probe = runner(["claude", "--version"], cwd=ws.path, timeout=60)
+    # A local tier (§ 30.3) talks to the node's pinned model through the same
+    # capped argv, in an environment built from scratch: no credential, no
+    # inherited ANTHROPIC_*/CLAUDE_CODE_* setting, the Ollama endpoint added.
+    # Its spend is $0 metered whatever the CLI's list-price estimate says.
+    local = policy.provider == "local"
+    kw: dict = {}
+    if local:
+        pin = cfg.pin(tier)
+        if pin is None:
+            return False, 0.0, policy.model, f"{tier}: {policy.model} has no pin in ai_models.local"
+        kw = {"env": local_env(pin), "inherit_env": False}
+    probe = runner(["claude", "--version"], cwd=ws.path, timeout=60, **kw)
     if probe.code == 127:
         return False, 0.0, policy.model, "the `claude` CLI is not installed"
     version = headless.parse_version(probe.out)
@@ -592,21 +622,204 @@ def resolve_with_model(cfg: JevConfig, ws: Workspace, triage: cls.Triage, tier: 
         return False, 0.0, policy.model, (f"the `claude` CLI is {headless.version_str(version) or 'unreadable'}; "
                                           f"this tier needs {headless.version_str(headless.MIN_CLI)} or later")
     argv = claude_argv(policy.model, _prompt(ws, triage), policy.max_usd, policy.max_turns)
-    res = runner(argv, cwd=ws.path, timeout=1800)
+    res = runner(argv, cwd=ws.path, timeout=1800, **kw)
     usd, detail, denied = 0.0, "", ""
+    ws.session = ""
     try:
         payload = json.loads(res.out or "{}")
         if not isinstance(payload, dict):
             raise TypeError("the CLI payload is not an object")
+        # The CLI's session id is the `session.id` its OTel spans carry in Phoenix: the ledger row
+        # keeps it, and `dash observe evaluate` joins the row's outcome onto that session.
+        ws.session = str(payload.get("session_id") or "")
         usd = float(payload.get("total_cost_usd") or 0.0)
         detail = str(payload.get("subtype") or payload.get("result") or "")[:200]
+        if not res.ok or payload.get("is_error"):
+            # A failed run can still say `subtype: success` (the conversation ended; the run did not):
+            # five shadow rows on 2026-11-30 read "shadow of tier1: success" and said nothing else.
+            # The ledger gets the exit code and what the CLI said went wrong.
+            errors = payload.get("errors")
+            said = "; ".join(map(str, errors)) if isinstance(errors, list) and errors else payload.get("result")
+            detail = f"{detail or 'error'} (exit {res.code}): {str(said or res.err).strip()}"[:200]
         denied = _denials(payload)
     except (ValueError, TypeError):
         usd, detail = policy.max_usd, "unparseable CLI output; charged at the tier cap"
+    if local:
+        usd = 0.0
     if res.code == 127:
         return False, 0.0, policy.model, "the `claude` CLI is not installed"
     detail = detail or ("ok" if res.ok else res.err.strip()[:200])
+    if res.ok:
+        staged = stage_resolved(ws)
+        if staged:
+            detail = f"{detail}; staged by JEV: {', '.join(staged)}"
     return res.ok, usd, policy.model, f"{detail}; {denied}" if denied else detail
+
+
+def stage_resolved(ws: Workspace) -> list[str]:
+    """`git add` every conflicted file the model left free of conflict markers
+    but unstaged, after any model tier. Deterministic work a script does (JEV's
+    tier 0 principle): in the jev-tier1-local eval set the local model wrote
+    correct resolutions and then forgot the `git add` the prompt asks for, and
+    run side by side on the same cases hosted Haiku did the same (2026-11-30),
+    so a correct resolution failed validation and climbed to a dearer tier.
+    A file that still has a marker is left
+    unstaged, and validate() judges everything staged here exactly as it judges
+    a model's own `git add`. Returns the paths it staged."""
+    unmerged = set(git(["diff", "--name-only", "--diff-filter=U"], cwd=ws.path).out.split())
+    staged: list[str] = []
+    for f in ws.conflicted:
+        path = ws.path / f.path
+        if f.path not in unmerged or not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if any(MARKER_RX.match(line) for line in text.splitlines()):
+            continue
+        if git(["add", "--", f.path], cwd=ws.path).ok:
+            staged.append(f.path)
+    return staged
+
+
+#: What a local tier's environment never carries over from the parent: every
+#: credential the loop runner keeps from an agent, and every setting that would
+#: point the CLI somewhere else or change its limits.
+_LOCAL_DROP_PREFIXES = ("ANTHROPIC_", "CLAUDE_CODE_", "OTEL_")
+
+
+def local_env(pin: LocalPin, environ: dict | None = None) -> dict[str, str]:
+    """The WHOLE environment of a local-tier `claude -p` (run with
+    inherit_env=False): the parent's minus every credential in
+    headless.SECRET_ENV and every ANTHROPIC_*/CLAUDE_CODE_*/OTEL_* variable,
+    plus the pinned endpoint and the context limits that keep Claude Code from
+    assuming a 1M window and a 32k output reserve for an unknown model (with
+    those defaults a multi-turn session never fit a 32k window and every
+    attempt ended "Autocompact is thrashing")."""
+    src = os.environ if environ is None else environ
+    env = {k: v for k, v in src.items()
+           if k not in headless.SECRET_ENV and not k.startswith(_LOCAL_DROP_PREFIXES)}
+    env.update({
+        "ANTHROPIC_BASE_URL": pin.endpoint,
+        "ANTHROPIC_AUTH_TOKEN": "ollama",          # Ollama ignores it; the CLI needs one
+        "CLAUDE_CODE_MAX_CONTEXT_TOKENS": str(pin.context),
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(pin.output),
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+        "DISABLE_AUTOUPDATER": "1",
+    })
+    return env
+
+
+def local_pin_problem(pin: LocalPin, fetch=None) -> str | None:
+    """Why the node's served model is not the pinned one, or None when it is.
+
+    § 30.3 pins a local model by exact tag AND digest: the served manifest
+    digest must equal `digest`, and the weights blob its Modelfile names must
+    equal `weights`. Read from Ollama's own API on the pinned loopback
+    endpoint; `fetch(path, body)` is a seam tests replace."""
+    def _http(path: str, body: dict | None) -> dict:
+        req = urllib.request.Request(pin.endpoint + path, method="POST" if body is not None else "GET",
+                                     data=json.dumps(body).encode() if body is not None else None,
+                                     headers={"content-type": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310 - loopback endpoint from the pin
+            return json.loads(resp.read() or b"{}")
+
+    get = fetch or _http
+    try:
+        tags = get("/api/tags", None)
+        show = get("/api/show", {"model": pin.tag})
+    except (OSError, ValueError) as exc:
+        return f"the local model endpoint {pin.endpoint} did not answer ({exc})"
+    served = next((m for m in (tags.get("models") or []) if m.get("name") == pin.tag), None)
+    if served is None:
+        return f"{pin.tag} is not served at {pin.endpoint} (rebuild it from its Modelfile)"
+    if "sha256:" + str(served.get("digest") or "") != pin.digest:
+        return f"{pin.tag} is served with digest sha256:{str(served.get('digest'))[:12]}…, not the pinned {pin.digest[:19]}…"
+    weights = pin.weights.replace("sha256:", "sha256-")
+    if weights not in str(show.get("modelfile") or ""):
+        return f"{pin.tag}'s weights are not the pinned {pin.weights[:19]}…"
+    return None
+
+
+def _reset_trial_merge(ws: Workspace, pr: PullRequest, *, clean: bool = False) -> None:
+    """Back to the trial merge every tier starts from: abort, re-check-out the
+    head and merge the base in again. `clean` also removes untracked files, so
+    nothing a shadow created can ride along into the next tier's commit."""
+    git(["merge", "--abort"], cwd=ws.path)
+    git(["checkout", "-B", pr.head, f"origin/{pr.head}"], cwd=ws.path)
+    if clean:
+        remove_untracked(ws.path)
+    git(["merge", "--no-ff", f"origin/{pr.base}", "-m", f"Merge branch '{pr.base}' into {pr.head}"], cwd=ws.path)
+
+
+def remove_untracked(repo_path: Path) -> list[str]:
+    """What `git clean -f` would remove, done here: `clean` is not one of the
+    git commands JEV issues (common._GIT_ALLOWED fails closed), and calling it
+    raised JevError after every shadow attempt on the fleet's real pull
+    requests (2026-11-30), which in resolve() would have aborted the very tier
+    the shadow ran beside. Only paths git itself lists as untracked and not
+    ignored are touched; each is unlinked without following a link, and one
+    whose directory resolves outside the clone is left alone. Empty
+    directories stay: git neither lists nor commits them. Returns the paths."""
+    out = git_bytes(["ls-files", "-z", "--others", "--exclude-standard"], cwd=repo_path)
+    if not out:
+        return []
+    root = repo_path.resolve()
+    removed: list[str] = []
+    for raw in out.split(b"\0"):
+        if not raw:
+            continue
+        rel = os.fsdecode(raw)
+        target = repo_path / rel
+        parent = target.parent.resolve()
+        if parent != root and root not in parent.parents:
+            continue
+        if target.is_symlink() or target.is_file():
+            target.unlink()
+            removed.append(rel)
+    return removed
+
+
+def shadow_attempt(cfg: JevConfig, ws: Workspace, pr: PullRequest, triage: cls.Triage, shadow: str,
+                   baseline, led: Ledger, *, dry_run: bool = False, runner=run, fetch=None) -> str:
+    """Run a shadow tier beside the tier it shadows, on the same trial merge.
+
+    It resolves, is validated exactly as a real tier is, and is recorded —
+    outcome `shadow-pass` or `shadow-fail`, cost_source `local`, $0 — then the
+    tree goes back to the trial merge, untracked files included. It never
+    commits, never pushes, and is never an attempt (Ledger.attempts counts
+    resolved and failed only), so the real tier sees exactly what it would have
+    seen without it. A shadow that cannot run (a runner, a missing or
+    mismatched pin, a dry run) writes no row: a run that attempts nothing
+    writes nothing. Returns one note for the resolution's reason."""
+    target = cfg.shadow_tiers.get(shadow, "?")
+    if on_runner():
+        return f"{shadow}: not run on a runner (a node-local tier)"
+    pin = cfg.pin(shadow)
+    if pin is None:
+        return f"{shadow}: not run — its model has no ai_models.local pin"
+    if dry_run:
+        return f"{shadow}: would shadow {target} with {pin.tag} ($0, local)"
+    problem = local_pin_problem(pin, fetch)
+    if problem:
+        return f"{shadow}: not run — {problem}"
+    prior = ws.session
+    done, _usd, model, detail = resolve_with_model(cfg, ws, triage, shadow, runner=runner)
+    good, problems = False, []
+    if done:
+        if baseline is not None:
+            baseline.waived.clear()
+        good, problems = validate(ws.path, [f.path for f in ws.conflicted], baseline)
+    outcome = "shadow-pass" if done and good else "shadow-fail"
+    why = detail if not done else ("validated" if good else "validation failed — " + "; ".join(problems))
+    led.append(Resolution(repo=pr.repo, pr=pr.number, tier=shadow, outcome=outcome, model=model,
+                          cost_usd=0.0, cost_source="local", files=triage.file_count,
+                          lines=triage.line_count, reason=f"shadow of {target}: {why}"[:400],
+                          session=ws.session))
+    _reset_trial_merge(ws, pr, clean=True)
+    ws.session = prior  # the shadow's session is its row's; a later escalation must not inherit it
+    return f"{shadow}: {outcome} ({why[:120]})"
 
 
 def _merge_parents(repo_path: Path) -> list[str]:
@@ -978,6 +1191,10 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
                 done, detail = resolve_tier0(ws)
                 cost, used_model = 0.0, ""
             else:
+                # Shadows first: they spend nothing, so a spent ceiling does not stop the
+                # data they collect, and they reset the tree to the trial merge afterwards.
+                for shadow in cfg.shadows_of(tier):
+                    notes.append(shadow_attempt(cfg, ws, pr, triage, shadow, baseline, led, dry_run=dry_run))
                 if not budget.affords(cfg.tier(tier).max_usd):
                     notes.append(f"{tier}: skipped, ${cfg.tier(tier).max_usd:g} would cross the "
                                  f"${budget.ceiling_usd:.2f} ceiling")
@@ -1021,7 +1238,7 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
                                   model=model, cost_usd=round(spent, 4),
                                   cost_source="reported" if spent else "no-spend",
                                   files=triage.file_count, lines=triage.line_count,
-                                  reason="; ".join(notes)[:400])
+                                  reason="; ".join(notes)[:400], session=ws.session)
             message = (f"merge: resolve conflicts with {pr.base} ({tier})\n\n"
                        f"Resolved by JEV ({tier}) and validated by the repository's own checks.\n"
                        f"{triage.reason}\n")
@@ -1038,7 +1255,7 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
                              cost_usd=round(spent, 4),
                              cost_source="reported" if spent else "no-spend",
                              files=triage.file_count, lines=triage.line_count,
-                             reason="; ".join(notes)[:400])
+                             reason="; ".join(notes)[:400], session=ws.session if tier != cls.TIER0 else "")
             led.append(res)
             return res
 
@@ -1049,7 +1266,8 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
         res = Resolution(repo=pr.repo, pr=pr.number, tier=cls.TIER3, outcome="escalated",
                          model=model, cost_usd=round(spent, 4),
                          cost_source="reported" if spent else "no-spend",
-                         files=triage.file_count, lines=triage.line_count, reason=triage.reason)
+                         files=triage.file_count, lines=triage.line_count, reason=triage.reason,
+                         session=ws.session)
         if not dry_run:
             led.append(res)
         return res

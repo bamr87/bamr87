@@ -216,6 +216,40 @@ class PathTests(ArchitectureCase):
         self.assertProblem("changes sys.path 1x now; the ledger still allows 2")
 
 
+class SettingsReaderTests(ArchitectureCase):
+    """A module outside the loader that names the settings file itself (ADR 0021)."""
+
+    HELD = "layer_exceptions: []\nsettings:\n  file: fleet.yml\n  loaders:\n    - tools/fleetcore/settings"
+
+    def setUp(self):
+        super().setUp()
+        self.t.contract(**{"layer_exceptions: []": self.HELD})
+
+    def test_counts_paths_and_not_prose(self):
+        tree = ast.parse(textwrap.dedent("""\
+            \'\'\'Reads _data/fleet.yml and says so.\'\'\'
+            a = ROOT / "_data" / "fleet.yml"
+            b = "_data/fleet.yml"
+            c = "see _data/fleet.yml budget:"
+            d = "not-fleet.yml"
+            """))
+        self.assertEqual(arch.count_settings_paths(tree, "fleet.yml"), 2)
+
+    def test_a_new_reader_fails_and_the_loader_and_tests_do_not(self):
+        for rel in ("tools/fleetcore/settings/load.py", "tools/test_voices.py"):
+            self.t.write(rel, "F = '_data/fleet.yml'\n")
+        self.assertEqual(self.t.problems(), [])
+        self.t.write("tools/voices.py", "F = '_data/fleet.yml'\n")
+        self.assertProblem("tools/voices.py names _data/fleet.yml (1x) and is not in the ledger. Read the value through")
+
+    def test_a_reader_that_moved_leaves_the_ledger(self):
+        self.t.contract(**{"layer_exceptions: []": self.HELD, "sys_path: {}": "sys_path: {}\n  settings_readers:\n    tools/voices.py: 1"})
+        self.t.write("tools/voices.py", "F = '_data/fleet.yml'\n")
+        self.assertEqual(self.t.problems(), [])
+        self.t.write("tools/voices.py", "F = None\n")
+        self.assertProblem("names _data/fleet.yml 0x now; the ledger still allows 1")
+
+
 class DataTests(ArchitectureCase):
     def test_a_committed_data_file_past_the_limit_fails(self):
         self.t.write("_data/snapshot.yml", "x" * 1024)
@@ -235,10 +269,10 @@ class LedgerTests(ArchitectureCase):
         self.t.write("tools/big.py", self.big(101))
         self.t.write("tools/voices.py", "import sys\nsys.path.insert(0, 'x')\n")
         ledger, refused = self.plan()
-        self.assertEqual(ledger, {"sizes": {}, "sys_path": {}})
+        self.assertEqual(ledger, {"sizes": {}, "sys_path": {}, "settings_readers": {}})
         self.assertEqual(len(refused), 2)
         ledger, refused = self.plan(accept_new=True)
-        self.assertEqual(ledger, {"sizes": {"tools/big.py": 110}, "sys_path": {"tools/voices.py": 1}})
+        self.assertEqual(ledger, {"sizes": {"tools/big.py": 110}, "sys_path": {"tools/voices.py": 1}, "settings_readers": {}})
         self.assertEqual(refused, [])
 
     def test_it_lowers_and_drops_and_never_raises(self):

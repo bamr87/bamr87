@@ -15,6 +15,10 @@ name: 🐍 Python Tests
 # The console requirements are installed (not just PyYAML) so the tests that
 # self-skip without fastapi / ruamel.yaml (the DNS-rebinding TestClient check,
 # the round-trip YAML edits) actually run here; they pull in dash-gen's too.
+# So are the MCP layer's (requirements-mcp.txt): without the `mcp` package
+# tools/console/test_mcp_layer.py printed "skip" and exited 0 on every run, so
+# its tests had never run here. Both MCP test files now fail in CI on a
+# missing package instead of skipping (bamr87/bamr87#1048).
 #
 # Kept as its own workflow, separate from drift-check.yml (the gate), so a
 # test edit and a gate edit never collide.
@@ -53,9 +57,11 @@ name: 🐍 Python Tests
 #
 # DOCS-ONLY PRS
 # -------------
-# The `changes` job skips the shards on a PR that touches only docs/, changelog.d/
-# or features/features.d/. A read trace of all 93 test files (2026-11-05) found
-# tests read only the three docs its case statement names, and none of the rest.
+# The `changes` job skips the shards on a PR that touches only docs/ (changelog and
+# feature fragments included). A read trace of all 93 test files (2026-11-05) found
+# tests read only three of the docs, and none of the rest. docs/specs/,
+# docs/diagrams/ and docs/features/features.yml hold what the tools read, not
+# prose, so its case statement names them beside those three and they always run.
 # Markdown outside docs/ and _data/ are NOT skippable: 17 files read prompts and
 # templates, and 54 read _data/. It reads the merge commit with git, so it spends
 # no API quota, and it fails open. drift-check.yml and markdown-oneline.yml still
@@ -63,7 +69,7 @@ name: 🐍 Python Tests
 #
 # DOCS-ONLY PUSHES
 # ----------------
-# The same three directories, as a `paths:` filter on the push trigger, so a
+# The same rule, as a `paths:` filter on the push trigger, so a
 # docs-only push to main starts no run at all. Not starting matters more than
 # the minutes: a push that starts a run joins the concurrency group and cancels
 # the run before it. On 2026-11-20 four code merges landed in six minutes and
@@ -79,7 +85,7 @@ name: 🐍 Python Tests
 #
 # Triggers: every PR, every push to main, and nightly. The console's
 # dependencies float (UPS-QA-40: always-latest, no pins, no lockfiles — the
-# hub-only lockfile exception in specs/QUALITY.contract.yml covers only a
+# hub-only lockfile exception in docs/specs/QUALITY.contract.yml covers only a
 # reusable workflow's runtime under .github/, which tools/console is not), so
 # an upstream release can break main with no PR in flight: the httpx→httpx2
 # move silently disabled the DNS-rebinding test that way. The push and nightly
@@ -109,15 +115,16 @@ on:
   push:
     branches: [main]
     # DOCS-ONLY PUSHES (header): order matters; a later line overrides an
-    # earlier one, so the three docs tests read come back after `!docs/**`.
+    # earlier one, so the docs tests and tools read come back after `!docs/**`.
     paths:
       - '**'
       - '!docs/**'
-      - '!changelog.d/**'
-      - '!features/features.d/**'
       - 'docs/JEV.md'
       - 'docs/FRONTEND-PLATFORM.md'
       - 'docs/SCHEMA-FRAMEWORK.md'
+      - 'docs/specs/**'
+      - 'docs/diagrams/**'
+      - 'docs/features/features.yml'
   schedule:
     - cron: '17 9 * * *'  # nightly 09:17 UTC (_data/fleet.yml schedule.python_tests)
   workflow_dispatch:
@@ -153,8 +160,8 @@ jobs:
             run=false
             while IFS= read -r f; do
               case "$f" in
-                docs/JEV.md|docs/FRONTEND-PLATFORM.md|docs/SCHEMA-FRAMEWORK.md) run=true ;;
-                docs/*|changelog.d/*|features/features.d/*) ;;
+                docs/JEV.md|docs/FRONTEND-PLATFORM.md|docs/SCHEMA-FRAMEWORK.md|docs/specs/*|docs/diagrams/*|docs/features/features.yml) run=true ;;
+                docs/*) ;;
                 *) run=true ;;
               esac
             done <<< "$files"
@@ -189,7 +196,7 @@ jobs:
       - name: Install test deps
         run: |
           python -m pip install --upgrade pip
-          pip install pyyaml coverage jsonschema -r tools/console/requirements.txt
+          pip install pyyaml coverage jsonschema -r tools/console/requirements.txt -r tools/console/requirements-mcp.txt
 
       # Always-latest means every run may resolve different versions. Record
       # them (not a lockfile: nothing reads this back) so a drift break is a diff.

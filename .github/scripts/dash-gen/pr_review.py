@@ -47,12 +47,16 @@ MARKER = "<!-- fleet:pr-review -->"
 STATE_RX = re.compile(r"<!-- fleet:pr-review-state (\{.*?\}) -->")
 SELF_NAME = "PR review"
 AI_REVIEW_WORKFLOW = ".github/workflows/pr-ai-review.yml"   # § 19.7: its review is posted from here (ai_review_of)
+QA_LEAD_WORKFLOW = ".github/workflows/qa-lead.yml"          # § 15.5: QA Lead's review is posted from here (qa_lead_of)
 PR_EVENTS = ("pull_request", "pull_request_target")
 FAILED = ("failure", "timed_out", "startup_failure")
 HELD = ("action_required",)
 MAX_RUNS = 6            # failed workflows detailed in one comment
 MAX_JOBS = 4            # failed jobs detailed per workflow
 MAX_EXCERPT_LINES = 14
+#: Lines that may separate two errors of one run: npm prints a bare `npm error` between its lines, and
+#: that line is generic, so a strictly contiguous run ended there and the cause above it was lost.
+RUN_GAP = 2
 MAX_LINE = 220
 MAX_BODY = 30_000       # GitHub's limit is 65,536; the AI region (MAX_AI_REGION) comes on top
 LOG_TAIL_LINES = 160    # what the AI analysis reads of a failed step
@@ -90,7 +94,8 @@ NEXT_STEP = {
     "config": "Check the repo setting or secret this names. A re-run won't help until that changes.",
     "transient": "Re-run the failed jobs.",
     "dependency": "Check the upstream package or Dependabot's own log, then re-run.",
-    "capacity": "It clears by itself when the limit resets. Re-run after that.",
+    "capacity": "Re-run once the limit resets, or once what holds the quota is freed (a hosting plan's preview "
+                "environments free when their pull requests close).",
 }
 
 TS_RX = re.compile(r"^\ufeff?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z ?")
@@ -103,6 +108,8 @@ ERROR_RX = re.compile(r"^##\[error\](.*)$")
 TRACE_RX = re.compile(r"^Traceback \(most recent call last\):")
 EXC_RX = re.compile(r"^(?:[A-Za-z_][\w.]*\.)?[A-Z]\w*(?:Error|Exception|Failure|Exit|Interrupt|Warning)\b.*")
 DETAIL_RX = re.compile(r"(?i)\b(?:found|expected|but|got|duplicate|missing|invalid|unknown|cannot|can't|not found|no such)\b")
+#: A tool's own "why" line inside an error run (the Azure SWA CLI: `✖ Reason: … maximum number of staging environments`).
+REASON_RX = re.compile(r"(?i)\breason:\s")
 SIGNAL_RX = re.compile(r"(?i)(?:^\s*(?:✗|✖|×|FAIL\b|FAILED\b|FAILURE\b|ERROR\b|E\s{2,}\S|npm (?:ERR!|error)\b|fatal:)"
                        r"|\b(?:error|failure|failed|denied|refused|exceeded|timed out)\b\s*[:!-]"
                        r"|:\d+(?::\d+)?:?\s+(?:error|fatal)\b|\bcommand not found\b|\bis too (?:long|short|large)\b)")
@@ -270,14 +277,25 @@ def explain(log: str, step: dict | None, annotations: list[str]) -> tuple[str, l
         return (f"{head} {detail.strip()}".strip() if detail else head), block
     hits = [i for i, line in enumerate(lines) if SIGNAL_RX.search(line) and not GENERIC_RX.match(line)]
     if hits:
-        first = hits[-1]
-        while first > 0 and first - 1 in hits and hits[-1] - first < MAX_EXCERPT_LINES - 1:
-            first -= 1
-        excerpt = [line for line in lines[max(0, first - 2):hits[-1] + 3] if not _is_group_edge(line)]
-        # The first line of the last run of errors: tools end a failure with a
-        # pointer to a log file, and the cause is above it.
-        reason = next((a for a in specific), None) or ERROR_RX.sub(r"\1", lines[first]).strip()
-        return reason, excerpt[-MAX_EXCERPT_LINES:]
+        # The first line of the last run of errors: tools end a failure with a pointer to a log file or a
+        # generic hint (`Run ldd … to check for missing shared libraries`), and the cause is above it. The
+        # run may have short gaps and has no length cap: npm's EUSAGE block is ~55 lines, and capping the
+        # walk at the excerpt's size left its reason as a bare `npm error`.
+        hit, last = set(hits), hits[-1]
+        first = last
+        while (prev := next((first - k for k in range(1, RUN_GAP + 2) if first - k in hit), None)) is not None:
+            first = prev
+        run = lines[first:last + 1]
+        head = ERROR_RX.sub(r"\1", lines[first]).strip()
+        detail = next((line for line in run[1:] if REASON_RX.search(line)), "") or (
+            "" if DETAIL_RX.search(head) else next((line for line in run[1:] if DETAIL_RX.search(line)), ""))
+        reason = next((a for a in specific), None) or (f"{head} — {detail.strip()}" if detail else head)
+        excerpt = [line for line in lines[max(0, first - 2):last + 3] if not _is_group_edge(line)]
+        if len(excerpt) > MAX_EXCERPT_LINES:  # keep the run's head and its detail, then its end
+            keep = [line for line in lines[max(0, first - 2):first + 1] if not _is_group_edge(line)]
+            keep += [detail] if detail and detail not in keep else []
+            excerpt = keep + ["…"] + excerpt[-(MAX_EXCERPT_LINES - len(keep) - 1):]
+        return reason, excerpt
     if specific:
         return specific[0], [line for line in lines if not _is_group_edge(line)][-MAX_EXCERPT_LINES:]
     tail = [line for line in lines if not _is_group_edge(line) and not GENERIC_RX.match(line)]
@@ -755,11 +773,30 @@ def ai_review_of(gh: Gh, run: dict, dry_run: bool, trigger: str, self_url: str, 
         return f"AI review not posted: {scrub(str(e))[:160]}"
 
 
+def qa_lead_of(gh: Gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print) -> str:
+    """When the workflow that finished is QA Lead (§ 15.5, qa-lead.yml), post its review. QA Lead
+    recomputes the review here from live GitHub with this branch's rules (qa_lead.post), so a pull
+    request that edits its own copy of QA Lead cannot grade itself. The switch is read here too: the
+    run that finished used the pull request's copy of the workflow, which can drop its own check.
+    Any other run costs nothing."""
+    if str(run.get("path") or "").split("@")[0] != QA_LEAD_WORKFLOW:
+        return ""
+    if not dry_run and os.environ.get("QA_LEAD_ENABLED") != "true":
+        return "QA Lead: switched off (vars.QA_LEAD_ENABLED), nothing posted"
+    import qa_lead  # noqa: PLC0415 — it imports this module
+    try:
+        return qa_lead.post(gh, run, dry_run, trigger, self_url, say)
+    except RuntimeError as e:
+        # An API error: the marker keeps a re-run of this pass from posting it twice.
+        return f"QA Lead review not posted: {scrub(str(e))[:160]}"
+
+
 def report(gh: Gh, run_id: str, dry_run: bool, trigger: str, self_url: str, say=print) -> str:
     """Bring the PR's comment in line with its head commit. Returns what it did."""
     run = gh.get(f"actions/runs/{run_id}") or {}
     return "; ".join(x for x in (_report(gh, run, dry_run, trigger, self_url, say),
-                                 ai_review_of(gh, run, dry_run, trigger, self_url, say)) if x)
+                                 ai_review_of(gh, run, dry_run, trigger, self_url, say),
+                                 qa_lead_of(gh, run, dry_run, trigger, self_url, say)) if x)
 
 
 def _report(gh: Gh, run: dict, dry_run: bool, trigger: str, self_url: str, say) -> str:

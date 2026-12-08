@@ -77,6 +77,7 @@ _HERE = str(Path(__file__).resolve().parent)
 if _HERE not in sys.path:  # the console imports its siblings by bare name
     sys.path.insert(0, _HERE)
 import subscription  # noqa: E402  (sibling module; the console runs with its own dir on sys.path)
+import assist_local  # noqa: E402  (the assist-local op: PyYAML at import, LangChain only in its job — ADR 0024)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOLS = REPO_ROOT / "tools"
@@ -88,6 +89,7 @@ if str(TOOLS) not in sys.path:  # tools/fleetcore, the core every surface shares
 from fleetcore import assistlog  # noqa: E402  (the assistant's records, read back: page audit + ledger)
 from fleetcore import instance as finstance  # noqa: E402  (ADR 0011: whose fleet this console shows)
 from fleetcore import yamlio  # noqa: E402
+from fleetcore import orchestration as forchestration  # noqa: E402  (the loop index: LOOPS)
 INSTANCE = finstance.root()   # whose fleet this shows (ADR 0011): FLEET_HOME, else this checkout (REPO_ROOT)
 DATA = INSTANCE / "_data"
 JOB_DIR = Path(os.environ.get("DASH_CONSOLE_JOBS") or (Path(tempfile.gettempdir()) / "dash-console"))
@@ -316,57 +318,19 @@ def describe_cron(cron: str) -> str:
         return cron
 
 
-# The scheduled loops the control plane runs, tied to fleet.yml `schedule:`
-# keys and to the committed outputs each one refreshes (freshness = liveness).
-LOOPS = [
-    {"id": "fleet_pulse", "title": "Fleet pulse — the daily loop", "workflow": "fleet-pulse",
-     "schedule_key": "fleet_pulse", "doc": "docs/DAILY-ANALYSIS.md",
-     "outputs": ["actions_usage", "ai_usage", "fleet_triage", "harness_registry", "harness_health"],
-     "local_ops": ["triage", "actions", "ai-usage", "harnesses", "harness", "remediate", "refine-plan"]},
-    {"id": "issue_pipeline", "title": "Issue pipeline — intake → implement → complete", "workflow": "issue-pipeline",
-     "schedule_key": "issue_pipeline", "doc": "docs/ISSUE-PIPELINE.md",
-     "outputs": ["issue_pipeline"], "local_ops": ["issues", "evidence"]},
-    {"id": "jev_conflicts", "title": "Merge conflicts — JEV's tiers (script, then a capped model, then a human)",
-     "workflow": "jev-conflicts", "schedule_key": "jev_conflicts", "doc": "docs/JEV.md",
-     "outputs": [], "local_ops": ["conflicts", "conflicts-resolve"]},
-    {"id": "fleet_pm", "title": "PM review — issues, pull requests, roadmap and releases", "workflow": "fleet-pm",
-     "schedule_key": "fleet_pm", "doc": "docs/PM.md", "outputs": [], "local_ops": ["pm"]},
-    {"id": "token_rotation", "title": "Token rotation — credentials", "workflow": "token-rotation",
-     "schedule_key": "rotate_tokens", "doc": "docs/TOKEN-ROTATION.md",
-     "outputs": ["token_rotation"], "local_ops": ["secrets-audit", "secrets-plan", "ai-auth", "keys-status",
-                                                   "secrets-push", "ai-auth-sync", "keys-rotate",
-                                                   "secrets-rotate"]},
-    {"id": "repo_evolution", "title": "Repo evolution — proactive improvement", "workflow": "repo-evolution",
-     "schedule_key": "repo_evolution", "doc": "docs/EVOLUTION.md",
-     "outputs": [], "local_ops": ["targets", "refine-plan"]},
-    {"id": "repo_scout", "title": "Repo scout — daily issue proposals", "workflow": "repo-scout",
-     "schedule_key": "repo_scout", "doc": "docs/SCOUT.md",
-     "outputs": [], "local_ops": ["scout", "refine-plan"]},
-    {"id": "weekly_closeout", "title": "Weekly close-out — Friday cleanup of open work", "workflow": "weekly-closeout",
-     "schedule_key": "weekly_closeout", "doc": "docs/WEEKLY-CLOSEOUT.md",
-     "outputs": [], "local_ops": ["triage", "decisions-refresh"]},
-    {"id": "weekly_gather", "title": "Weekly gather — Saturday draft of next week's plan", "workflow": "weekly-gather",
-     "schedule_key": "weekly_gather", "doc": "docs/WEEKLY-CLOSEOUT.md",
-     "outputs": [], "local_ops": ["decisions"]},
-    {"id": "weekly_finalize", "title": "Weekly finalize — Sunday week-ahead brief", "workflow": "weekly-finalize",
-     "schedule_key": "weekly_finalize", "doc": "docs/WEEKLY-CLOSEOUT.md",
-     "outputs": [], "local_ops": ["decisions"]},
-    {"id": "harness_fanout", "title": "Harness fan-out — mass deploy / update", "workflow": "fanout",
-     "schedule_key": None, "doc": "docs/HARNESS-OPS.md",
-     "outputs": [], "local_ops": ["gaps", "deploy-gaps"]},
-    {"id": "reconcile_registry", "title": "Registry reconciliation", "workflow": "reconcile-registry",
-     "schedule_key": "reconcile_registry", "doc": "docs/DASH.md", "outputs": [], "local_ops": ["reconcile"]},
-    {"id": "update_submodules", "title": "Submodule pointer bump", "workflow": "update-submodules",
-     "schedule_key": "update_submodules", "doc": "docs/SUBMODULES.md", "outputs": [], "local_ops": []},
-    {"id": "build_dash", "title": "Build & deploy the dash (Pages)", "workflow": "build-dash",
-     "schedule_key": "build_dash", "doc": "docs/DASH.md", "outputs": [], "local_ops": []},
-    {"id": "stargazer", "title": "Stargazer — the open-source radar: stars, trending, like the fleet",
-     "workflow": "stargazer", "schedule_key": "stargazer", "doc": "docs/STARGAZER.md",
-     "outputs": ["stars"], "local_ops": ["stars-refresh", "stars-review", "stars-metrics"]},
-    {"id": "backlog_fanout", "title": "Backlog fan-out — pending items → fleet PRs (dry run by default)",
-     "workflow": "backlog-fanout", "schedule_key": "backlog_fanout", "doc": "docs/BACKLOG-FANOUT.md",
-     "outputs": [], "local_ops": []},
-]
+# The loops the Loops page, the TUI and `tools/dash ops` show, tied to fleet.yml
+# `schedule:` keys and to the committed outputs each one refreshes (freshness =
+# liveness): the `orchestration.loops` entries with a `console:` block, read from
+# the one index (fleetcore.orchestration; docs/ORCHESTRATION.md), never kept here.
+# An index that does not load leaves the console running with no loops and says so:
+# the reason in the log, LOOPS_ERROR in /api/state (the Loops page) and `dash ops loops`.
+LOOPS_UNREADABLE = ("the loop index in _data/fleet.yml did not load; the console's log has the reason, and so does "
+                    "`python3 -m fleetcore.orchestration --check`, run from tools/")
+try:
+    LOOPS, LOOPS_ERROR = forchestration.console_loops(REPO_ROOT), None
+except forchestration.ConfigError as _exc:
+    sys.stderr.write(f"[console] the loop index did not load: {_exc}\n")
+    LOOPS, LOOPS_ERROR = [], LOOPS_UNREADABLE
 
 
 # The agent steps a loop runs that ALSO run on this machine: every step spec
@@ -515,6 +479,7 @@ def load_state(now: dt.datetime | None = None) -> dict:
         },
         "subscription": _subscription_block(fleet, ai, now),
         "loops": loop_cards(fleet, sources),
+        "loops_error": LOOPS_ERROR,
         "git": git_info(),
     }
 
@@ -848,7 +813,7 @@ def _conflicts_resolve(params: dict) -> list[str]:
 
 # The PR queue's `who` values (tools/fleetcore/prqueue.py WHO; test_console.py holds the two equal).
 PRQ_WHO = ("amr", "agent", "loop", "author")
-PRQ_PLAN_RX = re.compile(r"^[0-9a-f]{16}$")
+PRQ_PLAN_RX, PRQ_ACTOR_RX = re.compile(r"^[0-9a-f]{16}$"), re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._@/-]{0,63}$")
 
 
 def _prs_queue(params: dict) -> list[str]:
@@ -859,12 +824,13 @@ def _prs_queue(params: dict) -> list[str]:
 
 
 def _prs_apply(params: dict, op: str) -> list[str]:
-    """`tools/dash prs apply --plan-id <id>`: the plan a person previewed, re-planned from live GitHub and
-    refused when it moved; `--expect-op` keeps an agent plan off prs-act and the rest off prs-agent."""
-    plan_id = str(params.get("plan_id") or "").strip()
-    if not PRQ_PLAN_RX.fullmatch(plan_id):
-        raise ValueError("plan_id must be the 16-hex id a plan returned (POST /api/prs/plan, or tools/dash prs plan)")
-    return [DASH, "prs", "apply", "--plan-id", plan_id, "--expect-op", op] + (["--apply"] if _flag(params, "apply") else [])
+    """`tools/dash prs apply --plan-id <id>`: the plan a person previewed, re-planned from live GitHub and refused when
+    it moved; `--expect-op` keeps an agent plan off prs-act. `standing` + `actor`: an agent, checked by the engine."""
+    plan_id, actor = str(params.get("plan_id") or "").strip(), str(params.get("actor") or "").strip()
+    if not PRQ_PLAN_RX.fullmatch(plan_id) or (actor or _flag(params, "standing")) and not PRQ_ACTOR_RX.fullmatch(actor):
+        raise ValueError("plan_id must be the 16-hex id a plan returned (POST /api/prs/plan, or tools/dash prs plan); actor a short label")
+    return ([DASH, "prs", "apply", "--plan-id", plan_id, "--expect-op", op] + (["--apply"] if _flag(params, "apply") else [])
+            + (["--standing"] if _flag(params, "standing") else []) + (["--actor", actor] if actor else []))
 
 
 # The loop switches (constitution § 17; tools/console/switches.py): a flip is previewed by
@@ -1355,7 +1321,7 @@ def _assist(params: dict) -> list[str]:
     prompt = (template.replace("{{PAGE}}", page_rules.strip() or "No page is attached to this session: you "
                                "cannot see or change what the person has open, only what they told you above.")
               .replace("{{HISTORY}}", history or "This is the first message of the conversation.")
-              .replace("{{CONTEXT}}", context).replace("{{QUESTION}}", question))
+              .replace("{{CONTEXT}}", context).replace("{{SECTION}}", section_of(context)).replace("{{QUESTION}}", question))
     d = _assist_dir()
     ask_id = uuid.uuid4().hex[:12]
     prompt_file, result_file, outcome_file, mcp_file = (d / f"{ask_id}.prompt.txt", d / f"{ask_id}.result.json",
@@ -1435,6 +1401,9 @@ OPS: dict[str, dict] = {
     "targets": dict(title="Plan the repo-evolution pass (offline)", group="plan",
                     argv=lambda p: [DASH_GEN, "targets", "--no-dedupe"], needs_token=False,
                     desc="Select auto_evolve opt-ins and write their briefs (no GitHub dedupe)."),
+    "games": dict(title="Show the game rotation (offline)", group="plan",
+                  argv=lambda p: [DASH_GEN, "games"], needs_token=False,
+                  desc="Every game in the fleet (_data/games.yml) and which one each game repository's repo-evolution pass takes this week and the weeks after."),
     "scout": dict(title="Plan today's repo-scout sample (offline)", group="plan",
                   argv=lambda p: [DASH_GEN, "scout", "--offline"], needs_token=False,
                   desc="Today's rotation over the owned, non-archived registry repos + their briefs (no backpressure check without GitHub)."),
@@ -1559,6 +1528,11 @@ OPS: dict[str, dict] = {
                            argv=lambda p: [DASH_GEN, "observe", "verify"], needs_token=False,
                            desc="Offline diff of _data/fleet.yml `observability:` against the committed "
                                 "tools/observability files, and resolves every pinned dashboard id."),
+    "observe-evaluate": dict(title="Observe: run the evaluators in Phoenix", group="observe", needs_token=False,
+                             argv=lambda p: [DASH_GEN, "phoenix", "evaluate", "--since", _days({"days": p.get("days", 1)})
+                                             + "d"] + (["--dry-run"] if _flag(p, "dry_run") else []),
+                             desc="dash-gen phoenix evaluate — span, session and JEV-outcome annotations in Phoenix "
+                                  "(local, $0; at most 30 days). Dry run writes nothing.", params=["days", "dry_run"]),
     # content — the content atlas (docs/CONTENT-ATLAS.md). sync/report write only
     # to the lake; `content-file` with apply opens issues in a site's repo.
     "content-sync": dict(title="Content: extract the content sites into the atlas", group="content", exclusive="lake",
@@ -1756,9 +1730,9 @@ OPS: dict[str, dict] = {
                          "pull request's op once: mark ready, update branch (a base merge, never a force-push), "
                          "re-run cancelled or failed checks one at a time, post or edit the next-action comment, "
                          "add needs-amr; close and merge only while pr_queue.close / pr_queue.merge are enabled "
-                         "(off until an amendment says a merge the maintainer confirms here is his own). Without "
-                         "apply it only says whether the preview still matches. A GitHub write, so it asks first.",
-                    params=["plan_id", "apply"]),
+                         "(§ 11.2: both stay off); ask, or the maintainer's decide. Without apply it only says whether the "
+                         "preview still matches. A GitHub write, so it asks first; `standing` + `actor`: an agent, reversible only.",
+                    params=["plan_id", "apply", "standing", "actor"]),
     "prs-agent": dict(title="PR queue: a capped local Claude Code session per pull request", group="plan",
                       argv=lambda p: _prs_apply(p, "prs-agent"), needs_token=True, needs="claude", exclusive="prs",
                       agent="local:pr-queue-agent",
@@ -1852,6 +1826,10 @@ OPS: dict[str, dict] = {
                         "read that page and, as far as assistant.page_access and the dock's mode allow, navigate, "
                         "click and type in it — never inside a confirming dialog, never in a secret field.",
                    params=["question", "context", "conversation", "page"]),
+    "assist-local": dict(title="Ask the local assistant (LangChain on the node's pinned model; $0 metered)",
+                         group="refine", argv=lambda p: assist_local.argv(p, JOB_DIR), needs_token=False,
+                         gate=assist_local.unavailable, exclusive="assist", agent=assist_local.AGENT,
+                         stall_s=300, desc=assist_local.DESC, params=["question", "context", "conversation"]),
 }
 
 
@@ -1875,7 +1853,7 @@ def docker_unavailable() -> str | None:
         reason = "no docker CLI in this process"
     elif run_quiet(["docker", "compose", "version"], timeout=10)[0] != 0:
         reason = "the docker CLI here has no compose plugin"
-    elif run_quiet(["docker", "info", "--format", "{{.ServerVersion}}"], timeout=10)[0] != 0:
+    elif run_quiet(["docker", "ps", "--quiet"], timeout=10)[0] != 0:   # Docker and Podman alike
         reason = "no Docker daemon is reachable (this container is not given the socket)"
     _DOCKER_CHECK.update(at=now, reason=reason)
     return reason
@@ -1988,7 +1966,7 @@ from core_jobs import (  # noqa: E402,F401
     _utc, _since, _mtime, _p90, collector_lag, JobManager, AUTO_HEALTH_TIMEOUT, health_refresh_reason, auto_health,
 )
 from core_config import (  # noqa: E402,F401
-    CRON_RX, VERSION_RX, VALUE_RX, SLUG_RX, _f, CONFIG_SECTIONS, CONFIG_FIELDS, EDITABLE, _dig, read_config,
+    CRON_RX, VERSION_RX, VALUE_RX, SLUG_RX, CONFIG_SECTIONS, CONFIG_FIELDS, EDITABLE, _dig, read_config,
     read_contract, _coerce, _flow_seq, _AMBIGUOUS_SCALAR_RX, _styled, update_config, update_contract,
     _top_level_block, _splice_block,
 )
@@ -2000,5 +1978,5 @@ from core_refine import (  # noqa: E402,F401,F811
     _argv_value, _ACTIVITY_RX, assist_activity, assist_job_fields, _rel, _runs_dir, _refine_dir, _load_json,
     _jsonable, refine_surface_hub, refine_fleet_surface, refine_plans, refine_library, refine_evidence_list,
     refine_reviews, REVIEW_FILE_RX, MAX_TEXT_CHARS, refine_review_file, refine_evidence_doc, refine_evidence_file,
-    refine_library_add, refine_doc, assist_doc, page_audit_path, assist_agent, _shown, assist_activity_doc,
+    refine_library_add, refine_doc, assist_doc, page_audit_path, assist_agent, _shown, assist_activity_doc, section_of,
 )

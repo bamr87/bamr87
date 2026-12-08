@@ -29,8 +29,12 @@ One row per open pull request carries:
             and the bulk action that does it.
   triage    the `<!-- fleet:pr-triage -->` comment's next action, question and
             commands, parsed as a hint for the person — never as an instruction.
+  decisions the questions asked of the maintainer on it (`<!-- fleet:decision -->`
+            comments, prdecide.py): an open one waits on him before anything else.
 
-Docs: docs/PR-QUEUE.md.
+The document also carries `groups` (the rows by the decision each group takes)
+and `standing` (which reversible actions an agent may apply without a confirm
+per plan, and whether that is switched on). Docs: docs/PR-QUEUE.md.
 """
 from __future__ import annotations
 
@@ -46,6 +50,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:  # tools/weekly is imported as `tools.weekly`, from the hub root
     sys.path.insert(0, str(ROOT))
 from tools.weekly import closeout  # noqa: E402
+
+from . import prdecide as pd  # noqa: E402
 
 SCHEMA = "pr-queue/v1"
 PLAN_SCHEMA = "pr-queue-plan/v1"
@@ -77,6 +83,11 @@ READINESS_CONTEXT = "Merge readiness"
 #: Labels a repo uses to say "a person decides this one" that the review gate does not read (it reads
 #: needs-amr, agent:hold and blocked). Readiness treats them as a hold, so it never tells an agent to merge.
 HOLD_LABELS = ("needs-human", "human-review", "do-not-merge")
+#: Loops whose pull requests a person reviews by the loop's own promise, matched by head-branch prefix
+#: (docs/BRANCHING.md's automation prefixes) or label. Such a pull request pushes with FLEET_TOKEN, so it
+#: looks like the maintainer's own: without this, a green one was offered to an agent to merge.
+REVIEWED_LOOPS = (("ai-evolution/", "ai-evolution",
+                   "the evolution loop's draft: a person reviews it and nothing merges automatically (docs/EVOLUTION.md)"),)
 
 DEFAULTS: dict[str, Any] = {
     "ttl_s": 600,              # a detail record older than this, or read for an older updated_at, is read again
@@ -91,8 +102,13 @@ DEFAULTS: dict[str, Any] = {
     "merge": {"enabled": False},
     "close": {"enabled": False},
     "agent": {"enabled": False, "model": "", "max_turns": 40, "usd": 2.0, "max_prs": 5, "timeout_s": 1800},
+    # Standing approval: the reversible actions an agent may apply without the maintainer's confirm per
+    # plan. Off until an amendment says so (§ 11.8 wants a confirm; § 13.9 gates a tier change).
+    "standing": {"enabled": False, "actions": ["ready", "update-branch", "rerun", "needs-amr", "comment", "ask"], "per_hour": 200},
     "repo_rules": {},
 }
+#: A draft that says it is not finished: an agent never marks one of these ready.
+UNFINISHED_TITLE = re.compile(r"\bwip\b|\bdraft\b|\bdo not merge\b|\bdnm\b|\bnot ready\b", re.I)
 #: What makes a pull request an AI-harness change: the files an agent reads as its instructions or runs as.
 HARNESS_PATHS = [
     r"(^|/)\.claude/",
@@ -138,6 +154,13 @@ def config(fleet: dict) -> dict:
     rules = cfg.get("repo_rules")
     cfg["repo_rules"] = {str(k).lower(): v for k, v in rules.items() if isinstance(v, dict)} if isinstance(rules, dict) else {}
     cfg["harness_paths"] = list(dict.fromkeys([*HARNESS_PATHS, *_listed(cfg.get("harness_paths"))]))
+    st = cfg["standing"] if isinstance(cfg.get("standing"), dict) else {}
+    try:
+        per_hour = min(200, max(1, int(st.get("per_hour", 200))))  # § 11.5: at most 200 ops an hour
+    except (TypeError, ValueError):
+        per_hour = 200
+    cfg["standing"] = {"enabled": st.get("enabled") is True, "per_hour": per_hour,
+                       "actions": [a for a in _listed(st.get("actions")) if a in REVERSIBLE]}
     for key, lo, hi in (("ttl_s", 30, 86400), ("budget_s", 1, 120), ("refresh_budget_s", 1, 120), ("detail_batch", 1, 20),
                         ("concurrency", 1, 16), ("max_targets", 1, 50), ("batch_min_repos", 2, 50), ("rerun_wait_s", 0, 3600)):
         try:
@@ -292,7 +315,20 @@ TASK_RX = re.compile(r"^[ \t]*[-*+][ \t]+\[([ xX])\][ \t]+(\S.*?)[ \t]*$", re.M)
 OPTION_TASKS = frozenset({"bug fix", "new feature", "breaking change", "documentation update",
                           "maintenance or refactor", "test improvement"})
 CI_TASK_RX = re.compile(r"\bci is green\b|\btests? pass(es)?\b|\bchecks? (pass|are green)\b", re.I)
+#: A task that is nothing but a claim the checks prove: it starts with the claim (the community template's
+#: "CI is green: tests, lint, build and the conformance check") and names nothing CI cannot see. "Manual tests
+#: pass on a phone" or "Tests pass locally" stay the author's work however green the checks are.
+CI_PROOF_RX = re.compile(r"^(?:ci (?:is green|passes)|all checks (?:pass(?:es)?|are green)|checks? (?:pass(?:es)?|are green)"
+                         r"|tests? pass(?:es)?)\b", re.I)
+NOT_CI_RX = re.compile(r"\b(?:manual(?:ly)?|locally|by hand|on (?:a|my|the) (?:phone|device|laptop|mac)|device|staging"
+                       r"|production|smoke|e2e|in (?:a|the) browser)\b", re.I)
 _TASK_TEXT = re.compile(r"[*_`]")
+
+
+def is_ci_claim(text: str) -> bool:
+    """Whether an open task only claims what every passing check on the head commit proves."""
+    text = str(text or "").strip()
+    return bool(CI_PROOF_RX.match(text)) and not NOT_CI_RX.search(text)
 _MERGE_WORD = re.compile(r"\bmerges?\b", re.I)
 _CONFLICT_WORD = re.compile(r"\bconflicts?\b|\brebase\b|\bupdate (the )?branch\b", re.I)
 _FAILING_WORD = re.compile(r"\bfailing\b|\bfix (the |its )?(ci|checks?)\b|\bred checks?\b", re.I)
@@ -309,7 +345,18 @@ def tasks_of(body: str | None) -> dict | None:
     options = [t for t in opened if t.lower().rstrip(".") in OPTION_TASKS]
     work = [t for t in opened if t.lower().rstrip(".") not in OPTION_TASKS]
     return {"total": len(found), "done": len(found) - len(opened), "open": len(work), "options": len(options),
-            "items": [t[:100] for t in work[:5]], "ci_open": any(CI_TASK_RX.search(t) for t in work)}
+            "items": [t[:100] for t in work[:5]], "ci_open": any(CI_TASK_RX.search(t) for t in work),
+            "ci_items": sum(1 for t in work if is_ci_claim(t))}
+
+
+def ci_claims(tasks: dict) -> int:
+    """How many of the open tasks only claim that CI is green or the tests pass (`is_ci_claim`). A detail
+    cached before `ci_items` existed counts them in its first items, which hold every open task when there
+    are five or fewer."""
+    n = tasks.get("ci_items")
+    if isinstance(n, int):
+        return n
+    return sum(1 for t in tasks.get("items") or [] if is_ci_claim(str(t)))
 
 
 def label_of(gate: dict, labels: Iterable[str], detail: dict) -> dict:
@@ -373,6 +420,52 @@ def _names(names: Iterable[str], limit: int = 3) -> str:
     return ", ".join(names[:limit]) + (f" and {len(names) - limit} more" if len(names) > limit else "")
 
 
+def reviewed_loop(r: dict) -> str | None:
+    """Why a person reviews this pull request by its loop's own promise (REVIEWED_LOOPS), or None."""
+    head, labels = str(r.get("head") or ""), {str(x).lower() for x in r.get("labels") or []}
+    for prefix, label, why in REVIEWED_LOOPS:
+        if head.startswith(prefix) or label in labels:
+            return why
+    return None
+
+
+#: What the one who moves a readiness item does, by the item's key, when it is the first thing left.
+SETTLE_ACTIONS = {"threads": "answer the open review threads (fix or reply, then resolve)",
+                  "tasks": "tick or remove the unticked tasks in the description",
+                  "review": "address the requested changes"}
+
+
+def settle_next(r: dict) -> dict:
+    """`next_of` reads the checks, the base and the gate; readiness also reads the review threads, the
+    task list, the hold labels, the loop a pull request came from and the merge method. An agent is
+    offered the merge only when readiness agrees that nothing is left and the merge is an agent's.
+    Otherwise the first item left says who moves it. On 2026-12-01 rows with open review threads,
+    unticked tasks or an evolution-loop head sat in the agent-merge group while readiness said
+    "not ready", and a merge plan would have taken them."""
+    nxt = r.get("next") or {}
+    if not (nxt.get("who") == "agent" and nxt.get("act") == "merge"):
+        return nxt
+    rd = r.get("readiness") or {}
+    if rd.get("verdict") == "ready" and rd.get("merge") == "agent":
+        return nxt
+    items = rd.get("items") or []
+    todo = next((i for i in items if i.get("state") == "todo"), None)
+    if todo:
+        out = {"who": todo.get("who") or "author", "action": SETTLE_ACTIONS.get(str(todo.get("key")), "finish what is left"),
+               "why": str(todo.get("text") or "readiness has an item left")}
+        return {**out, "act": todo["act"]} if todo.get("act") else out
+    held = next((i for i in items if i.get("state") == "held"), None)
+    if held or rd.get("merge") == "maintainer":
+        return {"who": "amr", "action": "review and merge it", "act": "merge",
+                "why": str((held or {}).get("text") or "the merge is the maintainer's")}
+    wait = next((i for i in items if i.get("state") == "wait"), None)
+    if wait:
+        return {"who": "loop", "action": "wait", "why": str(wait.get("text"))}
+    # No verdict to agree with (a row built without its readiness): no agent merges what was not checked.
+    return {"who": "loop", "action": "read its merge readiness", "why": "the row carries no readiness verdict",
+            "command": f"tools/dash prs ready --pr {r.get('key')}"}
+
+
 def readiness_of(r: dict, detail: dict) -> dict:
     """What is left before this pull request merges, as an ordered list of items and one verdict.
 
@@ -432,6 +525,10 @@ def readiness_of(r: dict, detail: dict) -> dict:
     if held_by:
         add("hold", "held", f"carries the {', '.join(held_by)} label: a person decides", "amr")
         by_maintainer = True
+    loop = reviewed_loop(r)
+    if loop and not gate.get("gated"):
+        add("loop", "held", loop, "amr")
+        by_maintainer = True
     if not gate.get("gated") and r.get("merge_method") in ("squash", "rebase"):
         add("method", "held", f"the repo allows only a {r['merge_method']} merge, and § 12.2 gives an agent a merge commit", "amr")
         by_maintainer = True
@@ -444,11 +541,21 @@ def readiness_of(r: dict, detail: dict) -> dict:
             add("trace", "note", "the description has no `Governed by:` line naming an amendment or a requirement (§ 28.4, warn-only)")
     tasks = r.get("tasks")
     if tasks:
-        if tasks.get("open"):
-            add("tasks", "todo", f"{tasks['open']} unticked task(s) in the description: " + "; ".join(tasks.get("items") or [])[:240], "author")
+        # An unticked "CI is green" or "tests pass" is a claim the checks prove or refute: when every check
+        # on the head commit passes it is not work left (the community kit's template carries one, and a
+        # loop that opens a pull request cannot know the result yet). `tasks-contradict` still flags it.
+        # Only `green` proves it: checks that were all skipped proved nothing.
+        proven = min(ci_claims(tasks), int(tasks.get("open") or 0)) if state == "green" else 0
+        left = int(tasks.get("open") or 0) - proven
+        if left > 0:
+            work = [str(t) for t in tasks.get("items") or [] if not (proven and is_ci_claim(str(t)))]
+            listed = "; ".join(work)[:240] if work else "the open ones are past the first five the queue keeps"
+            add("tasks", "todo", f"{left} unticked task(s) in the description: {listed}", "author")
         else:
+            aside = [f"{tasks['options']} unticked template option(s)"] if tasks.get("options") else []
+            aside += [f"{proven} unticked CI claim(s) the passing checks prove"] if proven else []
             add("tasks", "done", f"every task in the description is ticked ({tasks.get('done')} of {tasks.get('total')}"
-                + (f", {tasks['options']} unticked template option(s) aside)" if tasks.get("options") else ")"))
+                + (", " + " and ".join(aside) + " aside)" if aside else ")"))
     threads = int(r.get("review_threads") or 0)
     if threads:
         add("threads", "todo", f"{threads} unresolved review thread(s)", "author")
@@ -461,6 +568,12 @@ def readiness_of(r: dict, detail: dict) -> dict:
         add("review", "done", "approved")
     else:
         add("review", "note", "no review is recorded on it")
+    for d in r.get("decisions") or []:
+        if d.get("open"):
+            add("decision", "todo", f"a question waits for the maintainer's answer: {d.get('question')}"
+                + (f" ({d['problem']})" if d.get("problem") else ""), "amr", "decide")
+        else:
+            add("decision", "done", f"answered {(d.get('decided') or {}).get('choice')}: {d.get('question')}")
     todo = [i for i in items if i["state"] == "todo"]
     waiting = [i for i in items if i["state"] == "wait"]
     verdict = "not-ready" if todo else "waiting" if waiting else "ready"
@@ -569,7 +682,8 @@ def agent_merge_of(rec: dict, detail: dict, cfg: dict, collapsed: list[dict]) ->
         else {"ok": False, "why": verdict[1]}
 
 
-def next_of(rec: dict, detail: dict, checks: dict, gate: dict, agent_merge: dict, cfg: dict, now: datetime) -> dict:
+def next_of(rec: dict, detail: dict, checks: dict, gate: dict, agent_merge: dict, cfg: dict, now: datetime,
+            decisions: Iterable[dict] = ()) -> dict:
     """Who moves the pull request next, what they do and why, and the bulk action that does it (`act`)."""
     ref = f"{rec.get('repo')}#{rec.get('number')}"
 
@@ -579,6 +693,11 @@ def next_of(rec: dict, detail: dict, checks: dict, gate: dict, agent_merge: dict
     if not detail.get("read"):
         return nxt("loop", "read its checks and files", "the queue has not read this pull request's detail yet",
                    command="tools/dash prs refresh")
+    waiting = [d for d in decisions if d.get("open")]
+    if waiting:  # a question asked of the maintainer comes before anything else: someone is stopped on it
+        more = f" (and {len(waiting) - 1} more)" if len(waiting) > 1 else ""
+        return nxt("amr", "answer: " + str(waiting[0].get("question") or "a question") + more,
+                   f"asked by {waiting[0].get('asked_by') or 'an agent'}; the pull request waits on the answer", "decide")
     e = rec.get("enrich") or {}
     mergeable = detail.get("mergeable") or e.get("mergeable")
     state = detail.get("merge_state") or e.get("merge_state")
@@ -591,8 +710,15 @@ def next_of(rec: dict, detail: dict, checks: dict, gate: dict, agent_merge: dict
         if checks["state"] == "failing":
             return nxt("agent", "fix the failing checks", "failing: " + ", ".join(checks["failing"][:3]), "agent")
         if checks["state"] in ("green", "skipped") and mergeable != "CONFLICTING":
-            return nxt("amr", "mark it ready for review", "a draft whose checks pass", "ready",
-                       f"gh pr ready {rec.get('number')} --repo {rec.get('repo')}")
+            # Marking a finished draft ready is clerical, so it is an agent's; a draft that says it is not
+            # finished stays with its author, and nobody marks it ready for them.
+            tasks = detail.get("tasks") if isinstance(detail.get("tasks"), dict) else {}
+            unfinished = ("its title says so" if UNFINISHED_TITLE.search(str(rec.get("title") or ""))
+                          else f"{tasks['open']} task(s) in its description are unticked" if tasks.get("open") else "")
+            if unfinished:
+                return nxt("author", "finish the draft, then mark it ready", f"a green draft that is not finished: {unfinished}")
+            return nxt("agent", "mark it ready for review", "a draft whose checks pass and whose description leaves nothing open",
+                       "ready", f"gh pr ready {rec.get('number')} --repo {rec.get('repo')}")
         return nxt("author", "finish the draft", "a draft in progress")
     if mergeable == "CONFLICTING":
         return nxt("loop", "resolve the conflict (JEV)", "conflicts with its base (§ 12.7)", None,
@@ -643,6 +769,7 @@ def row(rec: dict, detail: dict | None, cfg: dict, now: datetime, batch_heads: s
         checks["unread"] = True
     gate = gate_of(rec, detail, cfg, index_kinds)
     agent_merge = agent_merge_of(rec, detail, cfg, collapsed)
+    decisions = [d for d in detail.get("decisions") or [] if isinstance(d, dict) and d.get("id")]
     triage = parse_triage((detail.get("triage") or {}).get("body"))
     if triage:
         triage.update({k: v for k, v in (("url", (detail.get("triage") or {}).get("url")),
@@ -660,9 +787,9 @@ def row(rec: dict, detail: dict | None, cfg: dict, now: datetime, batch_heads: s
         "kinds": kinds_of(rec, detail, cfg, batch_heads, index_kinds),
         "batch": rec.get("head") if rec.get("head") in batch_heads else None,
         "gate": gate, "merge_method": merge_method(detail.get("repo")), "agent_merge": agent_merge,
-        "next": next_of(rec, detail, checks, gate, agent_merge, cfg, now),
+        "next": next_of(rec, detail, checks, gate, agent_merge, cfg, now, decisions),
         "triage": triage, "read": bool(detail.get("read")), "read_at": detail.get("read_at"),
-        "review_threads": detail.get("unresolved_threads"),
+        "review_threads": detail.get("unresolved_threads"), "decisions": decisions or None,
     }
     tasks = detail.get("tasks") if isinstance(detail.get("tasks"), dict) else None
     label = label_of(gate, out["labels"], detail)
@@ -670,6 +797,8 @@ def row(rec: dict, detail: dict | None, cfg: dict, now: datetime, batch_heads: s
     out.update(tasks=tasks, label=label, comment=comment,
                flags=flags_of(label, comment, tasks, checks["state"], out["read"]))
     out["readiness"] = readiness_of(out, detail)
+    out["next"] = settle_next(out)   # an agent's merge only when readiness says nothing is left
+    out["group"] = pd.group_of(out)
     return {k: v for k, v in out.items() if v is not None}
 
 
@@ -695,6 +824,9 @@ def build(records: Iterable[dict], details: dict[str, dict], cfg: dict, now: dat
     for r in rows:  # what each bulk action would do here, by the last read; the plan asks GitHub again
         r["applies"] = [a for a in ACTIONS if applies(a, r, cfg)[0]]
     rows.sort(key=lambda r: (WHO.index(r["next"]["who"]), not r["gate"]["gated"], str(r["repo"]).lower(), -int(r["number"])))
+    standing = standing_view(cfg)
+    active = standing["actions"] if standing["enabled"] else []
+    grouped = pd.groups(rows, active)
     batches = []
     for head, repos in sorted(heads.items(), key=lambda kv: (-len(kv[1]), kv[0])):
         members = [r for r in rows if r.get("head") == head]
@@ -719,26 +851,36 @@ def build(records: Iterable[dict], details: dict[str, dict], cfg: dict, now: dat
                   "total": sum((r.get("tasks") or {}).get("total", 0) for r in rows)},
         "repos_without_gate_label": len({r["repo"] for r in rows if (r.get("label") or {}).get("repo_has_label") is False}),
         "readiness": {v: sum(r["readiness"]["verdict"] == v for r in rows) for v in VERDICTS},
+        "decisions": {"open": sum(len(pd.open_decisions(r)) for r in rows),
+                      "total": sum(len(r.get("decisions") or []) for r in rows)},
+        "groups": {g["id"]: g["count"] for g in grouped},
     }
     return {"schema": SCHEMA, "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "rows": rows, "batches": batches,
-            "counts": counts, "actions": actions_view(cfg)}
+            "groups": grouped, "hygiene": pd.hygiene(rows, active), "counts": counts, "standing": standing,
+            "actions": actions_view(cfg)}
 
 
 # --------------------------------------------------------------------------- #
 # The bulk actions: what each one does, and which rows it applies to
 # --------------------------------------------------------------------------- #
 ACTIONS: dict[str, dict[str, Any]] = {
-    "ready": {"title": "Mark ready for review", "op": "prs-act", "writes": "the draft state",
+    "ready": {"title": "Mark ready for review", "op": "prs-act", "writes": "the draft state", "reversible": True,
               "governed": "§ 11.1 (draft state of a pull request)"},
     "update-branch": {"title": "Update branch from base", "op": "prs-act", "writes": "a merge commit of the base onto the head branch",
-                      "governed": "§ 12.7 (a base merge with a merge commit, never a rebase or force-push)"},
+                      "reversible": True, "governed": "§ 12.7 (a base merge with a merge commit, never a rebase or force-push)"},
     "rerun": {"title": "Re-run cancelled or failed checks", "op": "prs-act", "writes": "workflow re-runs, one at a time per pull request",
-              "governed": "the console's GitHub page (re-run) · § 11.8"},
-    "comment": {"title": "Post or update the next-action comment", "op": "prs-act",
+              "reversible": True, "governed": "the console's GitHub page (re-run) · § 11.8"},
+    "comment": {"title": "Post or update the next-action comment", "op": "prs-act", "reversible": True,
                 "writes": "one comment per pull request, edited in place by its marker",
                 "governed": "§ 11.8 · § 19.2 (one comment, found by its marker)"},
-    "needs-amr": {"title": "Add needs-amr", "op": "prs-act", "writes": "the needs-amr label",
+    "needs-amr": {"title": "Add needs-amr", "op": "prs-act", "writes": "the needs-amr label", "reversible": True,
                   "governed": "§ 11.1 (labels) · § 12.4 (the gate mechanism)"},
+    "ask": {"title": "Ask the maintainer a question", "op": "prs-act", "reversible": True,
+            "writes": "one comment per question, with its options, found again by its marker",
+            "governed": "§ 11.8 · § 19.2 (one comment per marker) · § 19.4 (signed)"},
+    "decide": {"title": "Answer a question", "op": "prs-act", "maintainer": True,
+               "writes": "the question's comment, edited in place with the answer",
+               "governed": "§ 11.8: the answer is the maintainer's own, so it is never applied by an agent or under standing approval"},
     "agent": {"title": "Dispatch a capped local Claude Code session", "op": "prs-agent", "spend": True,
               "writes": "one commit pushed to each pull request's branch, then needs-amr",
               "governed": "§ 10.9 (local first) · § 29 (registered agent local:pr-queue-agent) · § 12.7's gate on a model's change"},
@@ -750,6 +892,34 @@ ACTIONS: dict[str, dict[str, Any]] = {
                           "behind pr_queue.merge.enabled until an amendment says a merge the maintainer confirms in the "
                           "console is his own", "switch": "merge"},
 }
+
+
+#: The actions an agent could be allowed to apply without a confirm per plan: each can be undone, and none
+#: merges, closes, spends or answers for the maintainer.
+REVERSIBLE = tuple(a for a, meta in ACTIONS.items() if meta.get("reversible"))
+
+
+def standing_ok(action: str, cfg: dict) -> tuple[bool, str]:
+    """Whether an agent may apply `action` without the maintainer's confirm on the plan (standing approval)."""
+    meta = ACTIONS.get(action)
+    if meta is None:
+        return False, f"unknown action {action!r}"
+    if not meta.get("reversible"):
+        return False, (f"{action} is never applied under standing approval: "
+                       + ("the answer is the maintainer's own" if meta.get("maintainer") else "it waits for the maintainer's confirm"))
+    st = cfg["standing"]
+    if not st["enabled"]:
+        return False, ("standing approval is off: _data/fleet.yml pr_queue.standing.enabled is false "
+                       "(a ratified amendment turns it on: § 11.8 asks for a confirm, § 13.9 gates a tier change)")
+    if action not in st["actions"]:
+        return False, f"{action} is not in _data/fleet.yml pr_queue.standing.actions"
+    return True, "a reversible action under standing approval: applied with an audit record (§ 13.6, medium)"
+
+
+def standing_view(cfg: dict) -> dict:
+    st = cfg["standing"]
+    return {"enabled": st["enabled"], "actions": list(st["actions"]), "per_hour": st["per_hour"],
+            "why": "on" if st["enabled"] else standing_ok(st["actions"][0] if st["actions"] else "ready", cfg)[1]}
 
 
 def action_enabled(action: str, cfg: dict) -> tuple[bool, str]:
@@ -769,7 +939,8 @@ def actions_view(cfg: dict) -> list[dict]:
     for aid, meta in ACTIONS.items():
         ok, why = action_enabled(aid, cfg)
         out.append({"id": aid, "title": meta["title"], "op": meta["op"], "writes": meta["writes"],
-                    "governed": meta["governed"], "enabled": ok, "why": why, "spend": bool(meta.get("spend"))})
+                    "governed": meta["governed"], "enabled": ok, "why": why, "spend": bool(meta.get("spend")),
+                    "reversible": bool(meta.get("reversible")), "standing": standing_ok(aid, cfg)[0]})
     return out
 
 
@@ -785,7 +956,11 @@ def applies(action: str, r: dict, cfg: dict) -> tuple[bool, str]:
             return False, "conflicts with its base: JEV resolves it (tools/dash conflicts resolve)"
         if r.get("merge_state") == "BEHIND":
             return True, "behind its base"
-        return False, f"merge state {r.get('merge_state') or 'unknown'}, not BEHIND"
+        # GitHub says BEHIND only where protection requires an up-to-date branch. A failing pull request
+        # may only lack its base's fix, so it is a candidate; the plan reads how far behind it is.
+        if checks.get("state") == "failing":
+            return True, "failing checks: a base merge brings the base's fixes (the plan reads how far behind it is)"
+        return False, f"merge state {r.get('merge_state') or 'unknown'}: not behind as far as the last read says"
     if action == "rerun":
         if checks.get("cancelled") or checks.get("failing"):
             return True, f"{len(checks.get('cancelled') or [])} cancelled, {len(checks.get('failing') or [])} failing"
@@ -801,6 +976,10 @@ def applies(action: str, r: dict, cfg: dict) -> tuple[bool, str]:
         if checks.get("state") == "failing" or r.get("review") == "CHANGES_REQUESTED":
             return True, "failing checks" if checks.get("state") == "failing" else "changes requested"
         return False, "no failing check and no change requested"
+    if action == "ask":
+        return True, "posts the question as one comment"
+    if action == "decide":
+        return (True, "an open question") if pd.open_decisions(r) else (False, "no open question on it")
     if action == "close":
         return True, "closes it with the reason you give"
     if action == "merge":

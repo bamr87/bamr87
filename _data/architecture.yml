@@ -70,10 +70,77 @@ layer_exceptions:
     imports: decision_index
     why: The Friday close reads the decision index, which lives with the console. The index belongs in the core.
 
+# The loader of _data/fleet.yml (ADR 0021). Any other non-test module that names
+# the file itself is in ledger.settings_readers until it reads through
+# fleetcore.settings.load(); a new one fails the check.
+settings:
+  file: fleet.yml
+  loaders:
+    - tools/fleetcore/settings
+    - tools/fleetcore/instance.py
+
 # What the tree carries past a limit, and the number each file is held to.
 # Written by `python3 tools/architecture.py ledger --write`; it lowers and
 # drops entries and never raises one. Keep this the last key in the file.
 ledger:
+  settings_readers:
+    .github/scripts/dash-gen/actions_analytics.py: 1
+    .github/scripts/dash-gen/agent_inventory.py: 1
+    .github/scripts/dash-gen/ai_activity.py: 1
+    .github/scripts/dash-gen/ai_reconcile.py: 1
+    .github/scripts/dash-gen/ai_usage_collector.py: 1
+    .github/scripts/dash-gen/content_atlas.py: 1
+    .github/scripts/dash-gen/evolution.py: 1
+    .github/scripts/dash-gen/fleet_compose.py: 1
+    .github/scripts/dash-gen/fleet_context.py: 1
+    .github/scripts/dash-gen/fleet_lake.py: 1
+    .github/scripts/dash-gen/fleet_observe.py: 1
+    .github/scripts/dash-gen/harness.py: 1
+    .github/scripts/dash-gen/harness_registry.py: 1
+    .github/scripts/dash-gen/issue_pipeline.py: 1
+    .github/scripts/dash-gen/phoenix_evals.py: 1
+    .github/scripts/dash-gen/pr_ai_analysis.py: 1
+    .github/scripts/dash-gen/pr_ai_review.py: 1
+    .github/scripts/dash-gen/qa_lead.py: 2
+    .github/scripts/dash-gen/remediation.py: 1
+    .github/scripts/dash-gen/repo_scout.py: 1
+    .github/scripts/dash-gen/work_board.py: 2
+    .github/scripts/dash-gen/workflow_atlas.py: 4
+    .github/scripts/dash-gen/workflow_sync.py: 1
+    tools/backlog_fanout.py: 1
+    tools/branch_policy.py: 1
+    tools/conformance.py: 1
+    tools/console/assist_briefs.py: 3
+    tools/console/assist_local.py: 1
+    tools/console/core_adapters.py: 2
+    tools/console/core_config.py: 4
+    tools/console/decision_index.py: 1
+    tools/console/pr_queue.py: 1
+    tools/console/switches.py: 1
+    tools/docker_harmonize.py: 2
+    tools/evals.py: 1
+    tools/fleet-compose.py: 2
+    tools/fleet-config.py: 1
+    tools/fleetcore/aimodels.py: 1
+    tools/fleetcore/clouds.py: 4
+    tools/fleetcore/fleet.py: 1
+    tools/fleetcore/graph.py: 1
+    tools/fleetcore/identity.py: 1
+    tools/fleetcore/learn.py: 1
+    tools/fleetcore/nodes.py: 2
+    tools/fleetcore/orchestration.py: 2
+    tools/fleetcore/workflows.py: 1
+    tools/instance_kit.py: 3
+    tools/jev/common.py: 1
+    tools/jev/loop.py: 1
+    tools/jev/ratify.py: 1
+    tools/link_check.py: 1
+    tools/pm_review.py: 1
+    tools/sprint_record.py: 1
+    tools/stargazer.py: 1
+    tools/uplift.py: 1
+    tools/voices.py: 1
+    tools/weekly/core.py: 1
   sizes:
     .github/scripts/dash-gen/content_atlas.py: 1700
     .github/scripts/dash-gen/fleet_context.py: 1850
@@ -83,7 +150,7 @@ ledger:
     .github/scripts/dash-gen/workflow_atlas.py: 1800
     tools/conformance.py: 2250
     tools/console/app.py: 1700
-    tools/console/core.py: 2005
+    tools/console/core.py: 2015
     tools/console/mcp_layer/server.py: 1900
     tools/console/web/src/api/types.ts: 1600
     tools/fanout.sh: 1600

@@ -9,7 +9,8 @@
 // context and the OAuth secret) and the kit deploy, which is a dry run unless
 // you tick apply.
 import { useSearchParams } from 'react-router';
-import { Anchor, Checkbox, Code, Group, Paper, SegmentedControl, SimpleGrid, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Anchor, Checkbox, Code, Group, Paper, SegmentedControl, Stack, Table, Text, TextInput } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconSearch } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useStateDoc } from '../api/hooks';

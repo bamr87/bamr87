@@ -1,0 +1,69 @@
+# The fleet's games: every repository that holds games, and the games in it.
+#
+# The weekly repo-evolution loop (docs/EVOLUTION.md) improves one repository
+# per pass. For the repositories listed here it improves one GAME per pass
+# instead, taking each repository's games in turn, one per ISO week, so every
+# game in the fleet comes round (docs/GAME-EVOLUTION.md). The planner reads
+# this file and writes the week's game into that repository's brief:
+#
+#   tools/dash gen games              this week's game per repository, and the weeks after
+#   tools/dash gen games --check      the registry is well formed (the drift a checkout shows only warns)
+#   tools/dash gen games --refresh    rewrite each `games:` list from its checked-out submodule
+#
+# A repository takes part only while it is also opted in to the loop
+# (`auto_evolve: true` in _data/projects.yml); this file says HOW a game there
+# is found, read and verified, never WHETHER the loop runs.
+#
+# Per repository:
+#   project   its name in _data/projects.yml
+#   kind      what kind of game it holds (godot | arcade | shell): a label for people
+#   discover  optional glob inside the repository; each match's DIRECTORY is a game
+#             (how --check and --refresh find games in a checkout). The planner
+#             itself never globs: CI plans from a hub checkout with no submodules.
+#   path      where one game lives; {game} is its name
+#   gate      the command that must pass before a pass on that game is reported
+#   docs      what the agent reads first, in order; the game's own documents win
+#             over the brief's general goals. Paths that do not exist are skipped.
+#   games     the games, in rotation order
+schema: games/v1
+
+repos:
+  # Godot 4 sample games on one shared framework. A game that carries its own
+  # CONTRIBUTING.md (rules, recipes, where it should go next) is read from
+  # there; the rest fall back to the README and the workspace's authoring guide.
+  - project: godotgo
+    kind: godot
+    discover: "games/*/project.godot"
+    path: "games/{game}"
+    gate: "tools/verify.sh {game}"
+    docs:
+      - "games/{game}/CONTRIBUTING.md"
+      - "games/{game}/README.md"
+      - "docs/authoring-games.md"
+    games: [cascade, leap, orb-run, shift, swarm, shellkeep]
+
+  # Browser recreations: one TypeScript module per game behind one engine
+  # contract. The build is the only gate; a game with a headless bot
+  # (tools/play-<game>.mjs) is also played by it.
+  - project: rewind-arcade
+    kind: arcade
+    discover: "arcade/src/games/*/index.ts"
+    path: "arcade/src/games/{game}"
+    gate: "npm run build --prefix arcade"
+    docs:
+      - "arcade/AGENTS.md"
+      - "arcade/README.md"
+      - "arcade/tools/play-{game}.mjs"
+    games: [asteroids, banana-barrage, blockfall, breakout, crate-shift, flak-shack, gridlock, jezzball, lode-digger, minesweeper, patience, pellet-panic, pong, rockfall, rogues-hour, silo-sentinel, skifree, snake, touchdown]
+
+  # The repository is the game: the filesystem dungeon, and the browser
+  # trainer generated from the same content.
+  - project: bashcrawl
+    kind: shell
+    path: "."
+    gate: "make validate-contracts && make test"
+    docs:
+      - "AGENTS.md"
+      - "docs/contributing.md"
+      - "docs/gameplay.md"
+    games: [bashcrawl]

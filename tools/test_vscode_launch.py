@@ -41,7 +41,7 @@ ENV_PREFIX = re.compile(r"^(?:[A-Z_][A-Z0-9_]*=\S*\s+)+")
 # entry point, or compose against the hub's own services. A picker of gates
 # is allowed as a whole because each of its options is checked on its own.
 LAUNCH_FRONT_DOORS = (
-    "tools/dash", "tools/dash-gen", "tools/check-drift.sh", "tools/console/build-pages.sh",
+    "tools/dash", "tools/dash-gen", "tools/check-drift.sh", "tools/console/build-pages.sh", "tools/test-assist-browser.sh",
     "docker compose", ".venv-console/bin/python", "python3 ", "for ", "${input:gateCommand}",
 )
 TASK_FRONT_DOORS = (
@@ -211,6 +211,12 @@ class Pickers(unittest.TestCase):
         several = inputs(LAUNCH)["fleetProjects"]["default"].split()
         self.assertTrue(set(several) <= compose_hosted(), f"fleetProjects default {several} names a non-registry project")
 
+    def test_fleet_group_picker_equals_container_groups(self):
+        picker = inputs(LAUNCH)["fleetGroup"]
+        groups = (load_yaml("_data/fleet.yml").get("containers") or {}).get("groups") or {}
+        self.assertEqual(picker["options"], list(groups), "fleetGroup ≠ _data/fleet.yml containers.groups")
+        self.assertIn(picker["default"], picker["options"])
+
     def test_submodule_pickers_equal_gitmodules(self):
         want = gitmodule_dirs()
         for label, doc in (("launch", LAUNCH), ("tasks", TASKS)):
@@ -227,7 +233,7 @@ class Pickers(unittest.TestCase):
         self.assertIn(picker["default"], picker["options"])
 
     def test_verify_scenario_picker_equals_scenarios_dir(self):
-        want = {p.stem for p in (ROOT / "verify" / "scenarios").glob("*.yml")}
+        want = {p.stem for p in (ROOT / "test" / "verify" / "scenarios").glob("*.yml")}
         self.assertEqual(set(inputs(LAUNCH)["verifyScenario"]["options"]), want)
 
     def test_hub_profile_picker_is_a_subset_of_compose_profiles(self):

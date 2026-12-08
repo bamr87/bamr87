@@ -92,7 +92,7 @@ def test_argv_shapes_are_exact_and_never_shell():
     # loop-run needs a loop with a local: spec, and its step named when the loop has several (fanout's kits)
     first = (core.agent_steps() or [{"loop": "", "step": ""}])[0]
     for op_id in core.OPS:
-        if op_id in ("tests", "refine-evidence", "assist", "evidence", "voices-pr"):   # need an item / a question / an
+        if op_id in ("tests", "refine-evidence", "assist", "assist-local", "evidence", "voices-pr"):   # need an item / a question / an
             # issue / a staged plan (their own tests: below, and test_ops_cli.py for evidence)
             continue
         # a dev-stack op takes a project from the port registry, not any name
@@ -121,6 +121,18 @@ def test_pr_queue_ops_apply_a_plan_by_id_and_ask_first():
         except ValueError:
             continue
         raise AssertionError(f"accepted {bad}")
+    # Standing approval: the flag and who is acting reach the engine, which decides; a standing apply
+    # with no actor, or an actor that is not a label, never becomes an argv.
+    argv, remote = core.build_argv("prs-act", {"plan_id": "0123456789abcdef", "apply": True, "standing": True, "actor": "claude-code"})
+    assert argv[-4:] == ["--apply", "--standing", "--actor", "claude-code"] and remote is True
+    assert core.build_argv("prs-act", {"plan_id": "0123456789abcdef", "apply": True, "actor": "amr"})[0][-3:] == ["--apply", "--actor", "amr"]
+    for bad in ({"standing": True}, {"standing": True, "actor": "two words"}, {"actor": "--apply"}, {"actor": "x" * 65}):
+        try:
+            core.build_argv("prs-act", {"plan_id": "0123456789abcdef", "apply": True, **bad})
+        except ValueError:
+            continue
+        raise AssertionError(f"accepted {bad}")
+    assert {"standing", "actor"} <= set(core.OPS["prs-act"]["params"])
     assert core.build_argv("prs", {"who": "amr"})[0][-2:] == ["--who", "amr"]
     try:
         core.build_argv("prs", {"who": "everyone"})
@@ -310,7 +322,7 @@ def test_decisions_route_serves_the_queue_and_never_the_token():
 def test_nodes_route_is_the_shared_status_document_and_never_probes_an_off_node():
     """Over HTTP: /api/nodes is fleetcore.nodes.status_doc — the same keys
     `tools/dash node status --json` prints and the MCP's fleet_nodes returns.
-    The committed model ships forge disabled, so no argv may name it (no ssh,
+    The committed model ships x870e disabled, so no argv may name it (no ssh,
     no docker -H); a node that does not answer is `unknown` with a 200, never a
     5xx; polls inside the TTL share one answer; the snapshot probes nothing."""
     try:
@@ -462,6 +474,26 @@ def test_pr_queue_routes_read_plan_and_never_apply():
         assert client.get("/api/prs/plan/0123456789abcdef").status_code == 404
         assert client.get("/api/prs/plan/../../etc").status_code in (400, 404)
         assert client.get("/api/prs/result/zz").status_code == 400
+        # The agent's view, the groups and standing approval, which is off until an amendment says otherwise.
+        compact = client.get("/api/prs", params={"refresh": "never", "view": "compact", "group": "decide", "offset": 5}).json()
+        assert (compact["view"], compact["offset"], compact["groups"], compact["hygiene"]) == ("compact", 5, [], []), compact
+        assert compact["standing"]["enabled"] is False and compact["switches"]["standing"] is False
+        acts = {a["id"]: a for a in doc["actions"]}
+        assert acts["ask"]["reversible"] and not acts["decide"]["reversible"] and not any(a["standing"] for a in doc["actions"])
+        assert client.get("/api/prs", params={"refresh": "never", "group": "everything"}).status_code == 400
+        assert client.get("/api/prs", params={"refresh": "never", "view": "huge"}).status_code == 422
+        # One pull request in full: only a fleet repo, by a well-formed reference, and refused before any read.
+        assert client.get("/api/prs/detail", params={"pr": "stranger/elsewhere#1"}).status_code == 400
+        assert client.get("/api/prs/detail", params={"pr": "not a ref"}).status_code == 400
+        assert client.get("/api/prs/detail").status_code == 422
+        # The plans: nothing waits, nothing was applied, and the state is one of three.
+        plans = client.get("/api/prs/plans").json()
+        assert (plans["schema"], plans["plans"], plans["counts"]) == ("pr-queue-plans/v1", [], {"pending": 0, "applied": 0, "stale": 0}), plans
+        assert plans["standing"]["enabled"] is False and plans["audit"] == []
+        assert client.get("/api/prs/plans", params={"state": "everything"}).status_code == 422
+        # A question needs its options, and who proposes a plan is a short label.
+        assert client.post("/api/prs/plan", json={"action": "ask", "prs": ["o/a#1"], "params": {"question": "Flag?"}}).status_code == 400
+        assert client.post("/api/prs/plan", json={"action": "ready", "prs": ["o/a#1"], "by": "x" * 65}).status_code == 422
     routes = {getattr(r, "path", "") for r in console_app.app.routes}
     assert not any(p.startswith("/api/prs") and ("apply" in p or "merge" in p) for p in routes), routes
 
@@ -897,7 +929,7 @@ def test_the_apps_route_serves_the_launcher():
     assert r.status_code == 200, r.text
     doc = r.json()
     assert doc["schema"] == "fleet-launcher/v1" and doc["summary"]["apps"] == len(doc["apps"]) > 0
-    assert [v["id"] for v in doc["viewports"]] == list(core.load_yaml(core.REPO_ROOT / "verify" / "verify.yml")["viewports"])
+    assert [v["id"] for v in doc["viewports"]] == list(core.load_yaml(core.REPO_ROOT / "test" / "verify" / "verify.yml")["viewports"])
     # Addresses only: nothing in the document says what a port answered.
     assert not ({"ok", "status_code", "reachable", "frameable"} & {k for a in doc["apps"] for t in a["targets"] for k in t})
 
@@ -1794,6 +1826,8 @@ def test_http_refuses_a_rebound_host():
     # which the guard correctly refuses.
     client = TestClient(console_app.app, base_url="http://127.0.0.1:4001")
     assert client.get("/api/health").status_code == 200
+    code = client.get("/api/health").json()["code"]  # code_state.py: is this process serving what is on disk?
+    assert code["schema"] == "code-state/v1" and isinstance(code["stale"], bool) and code["started_at"]
     for host in ("evil.attacker.com", "rebind.example"):
         for call in (lambda: client.get("/api/state", headers={"Host": host}),
                      lambda: client.post("/api/jobs", json={"op": "status"}, headers={"Host": host})):
@@ -2930,6 +2964,10 @@ def test_assist_op_is_a_capped_read_only_mcp_session_behind_the_spend_gate():
     assert prompt_file.is_relative_to(core.JOB_DIR) and prompt_file.is_file()
     prompt = prompt_file.read_text(encoding="utf-8")
     assert "Which repos are red, and why?" in prompt and "page /overview" in prompt and "{{" not in prompt
+    # the brief of the page it was asked from (assist_briefs.py): where to start, before the question
+    assert "# THIS SECTION\n\nThe person is on Overview:" in prompt and "`console_overview`" in prompt
+    assert prompt.index("# THIS SECTION") < prompt.index("# THE QUESTION")
+    assert {"prs", "switches", "overview"} <= {b["id"] for b in core.assist_doc()["briefs"]}
     mcp = json.loads(Path(tail[tail.index("--mcp-config") + 1]).read_text(encoding="utf-8"))
     assert list(mcp["mcpServers"]) == ["fleet"] and mcp["mcpServers"]["fleet"]["command"].endswith("tools/console/mcp.sh")
     assert "token" not in json.dumps(mcp).lower(), "the token reaches the MCP server by the environment, never a file"

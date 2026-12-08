@@ -36,7 +36,7 @@
 #   kinds          optional  Universal Project Standard stack kinds this repo is held
 #                            to (site|app|api|lib|cli|ext|content); when absent,
 #                            tools/conformance.py detects them from the tree
-#   spec           optional  UPS adoption (specs/CONFORMANCE.md). Sub-keys:
+#   spec           optional  UPS adoption (docs/specs/CONFORMANCE.md). Sub-keys:
 #                            version: "1.0" | status: none|pending|adopted |
 #                            audited: ISO date of the last passing audit
 #   tier           optional  standardization tier override (active|experiment|
@@ -309,6 +309,8 @@
   submodule_path: projects/fredgar-ai
   branch: main
   repo_url: https://github.com/bamr87/fredgar-ai   # formerly edgar-data-parse; dir renamed to match 2026-09-07
+  # Absorbed bamr87/edgar-pipeline with its history under edgar-pipeline/ on
+  # 2026-12-03 (fredgar-ai#168, docs/CONSOLIDATION.md).
   description: "Django + React app for exploring SEC EDGAR company data and FRED macro series, with AI-assisted summaries."
   stack: [django, python, react, typescript]
   category: full-stack-ai
@@ -387,11 +389,14 @@
     entry_url: null
     shell: none
 
-- name: zpl-viewer
-  slug: zpl-viewer
-  submodule_path: projects/zpl-viewer
+- name: label-studio
+  slug: label-studio
+  # Transferred from bamr87/zpl-viewer to the bash-365 org and renamed on
+  # 2026-12-03; the extension is now bash-365.label-studio. The .gitmodules
+  # section keeps its old name so existing checkouts reuse their module dir.
+  submodule_path: projects/label-studio
   branch: main
-  repo_url: https://github.com/bamr87/zpl-viewer
+  repo_url: https://github.com/bash-365/label-studio
   description: "Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels."
   stack: [typescript, vscode]
   category: dev-tools
@@ -403,9 +408,9 @@
   release:
     engine: release-please
     type: node
-    registries: [npm, github]
+    registries: [github]
     status: pending
-    pr: https://github.com/bamr87/zpl-viewer/pull/2
+    pr: https://github.com/bash-365/label-studio/pull/2
   schema:
     status: none
   license: MIT
@@ -420,21 +425,19 @@
 
 - name: csv-vscoode
   slug: csv-vscoode
-  # Checkout retired 2026-10-20: an archived repo is shown on the dash, not
-  # carried in every clone (docs/CONSOLIDATION.md). Archive it on GitHub too.
+  # Not checked out since 2026-10-20 (docs/CONSOLIDATION.md). The repo stayed
+  # live and moved to the bash-365 org; re-adding the submodule is a separate PR.
   submodule_path: null
   branch: main
   repo_url: https://github.com/bash-365/csv-vscoode
-  description: CSV Grid Viewer — VS Code extension to view .csv files in a grid and sum selected cells.
+  description: "CSV Grid Editor: a VS Code extension that edits CSV and TSV files in a spreadsheet grid, with Excel-style filters, SQL queries and re-runnable pipelines."
   stack: [typescript, vscode]
   category: dev-tools
-  # Six commits total, one feature, last substantive work 2026-04, and the repo
-  # name is a typo. Complete and unmaintained rather than in progress.
-  status: archived
+  status: active
   featured: false
-  maintained: false
-  live_url: null
-  docs_url: null
+  maintained: true
+  live_url: https://apps.bash-365.com/csv-vscode/
+  docs_url: https://apps.bash-365.com/csv-vscode/guides/getting-started/
   schema:
     status: none
   license: MIT
@@ -448,6 +451,7 @@
   stack: [bash, python]
   category: dev-tools
   status: maintenance
+  auto_evolve: true    # one game per pass, in weekly rotation (_data/games.yml, docs/GAME-EVOLUTION.md)
   featured: false
   maintained: true
   live_url: https://bamr87.github.io/bashcrawl/
@@ -658,6 +662,7 @@
   stack: [react, typescript, vite, canvas]
   category: dev-tools
   status: active
+  auto_evolve: true    # one game per pass, in weekly rotation (_data/games.yml, docs/GAME-EVOLUTION.md)
   featured: false
   maintained: true
   live_url: https://bamr87.github.io/rewind-arcade/
@@ -737,7 +742,7 @@
   submodule_path: null      # third-party skill, vendored into .claude/skills/archify (not a bamr87 repo)
   branch: main
   repo_url: https://github.com/tt-a1i/archify
-  description: Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams — the hub vendors it to illustrate the harness and its loops (diagrams/, /harness/).
+  description: Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams — the hub vendors it to illustrate the harness and its loops (docs/diagrams/, /harness/).
   stack: [javascript, agents, diagrams]
   category: dev-tools
   status: maintenance
@@ -820,6 +825,7 @@
   stack: [gdscript, godot, docker]
   category: dev-tools
   status: experiment
+  auto_evolve: true    # one game per pass, in weekly rotation (_data/games.yml, docs/GAME-EVOLUTION.md)
   featured: false
   maintained: true
   live_url: null
@@ -1094,32 +1100,6 @@
     entry_url: null
     shell: none
 
-- name: edgar-pipeline
-  slug: edgar-pipeline
-  submodule_path: projects/edgar-pipeline
-  branch: main
-  repo_url: https://github.com/bamr87/edgar-pipeline
-  description: "Data pipeline for SEC EDGAR filings: Dagster orchestration, dbt models on DuckDB, MLflow experiments; feeds fredgar-ai and law-ai."
-  stack: [python, dagster, dbt, duckdb, mlflow]
-  category: full-stack-ai
-  status: experiment
-  featured: false
-  maintained: true
-  auto_evolve: false   # within evolution.max_targets; its own evolve lane is wired (off)
-  live_url: null
-  docs_url: null
-  schema:
-    status: none
-  license: MIT
-  frontend:
-    type: none
-    tier: none
-    framework: none
-    surfaces: []
-    token_version: none
-    entry_url: null
-    shell: none
-
 - name: recon-engine
   slug: recon-engine
   submodule_path: projects/recon-engine
@@ -1138,32 +1118,6 @@
     status: adopted
   license: MIT
   kinds: [lib]
-  frontend:
-    type: none
-    tier: none
-    framework: none
-    surfaces: []
-    token_version: none
-    entry_url: null
-    shell: none
-
-- name: zer0-kernel
-  slug: zer0-kernel
-  submodule_path: projects/zer0-kernel
-  branch: main
-  repo_url: https://github.com/bamr87/zer0-kernel
-  description: "A hobby operating-system kernel in C, booted with Multiboot2 on QEMU."
-  stack: [c, osdev, x86_64, qemu, multiboot2]
-  category: dev-tools
-  status: experiment
-  featured: false
-  maintained: true
-  auto_evolve: false   # within evolution.max_targets; its own evolve lane is wired (off)
-  live_url: null
-  docs_url: null
-  schema:
-    status: none
-  license: MIT
   frontend:
     type: none
     tier: none
@@ -1279,12 +1233,13 @@
 
 # Registry-only (no submodule): shown on the dash, not drift-checked. amrchy is a
 # 248 MB personal fork; the two demo sites already live in zer0-CMS sites/.
+# zer0-kernel was absorbed into amrchy's zer0-kernel/ on 2026-12-03 (docs/CONSOLIDATION.md).
 - name: amrchy
   slug: amrchy
   branch: main
   repo_url: https://github.com/bamr87/amrchy
-  description: "Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup."
-  stack: [shell, arch-linux]
+  description: "Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup; also home to zer0-kernel, a hobby x86_64 kernel in freestanding C."
+  stack: [shell, arch-linux, c, osdev, x86_64, qemu, multiboot2]
   category: dev-tools
   status: maintenance
   featured: false

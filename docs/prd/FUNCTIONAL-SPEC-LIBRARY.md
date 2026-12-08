@@ -1,7 +1,7 @@
 # PRD — Shared functional specification library
 
 > **Status: Draft / proposed.** Design only; nothing here is implemented. Accepted when the maintainer merges this PR. The resolver, the gate and the spec page land in later PRs.
-> Features: `HUB-NEW` slugs `functional-spec-library`, `spec-manifest`, `spec-resolver` and `spec-override-ratification` in [`features/features.d/`](../../features/features.d/). Numbers are assigned at merge ([amendment 0002](../amendments/0002-conflict-free-numbering.md)).
+> Features: `HUB-NEW` slugs `functional-spec-library`, `spec-manifest`, `spec-resolver` and `spec-override-ratification` in [`features/features.d/`](../features/features.d/). Numbers are assigned at merge ([amendment 0002](../amendments/0002-conflict-free-numbering.md)).
 > Requirements: `FR-NEW:functional-spec-library`, `FR-NEW:spec-manifest`, `FR-NEW:spec-resolver`, `FR-NEW:spec-library-gate`, `FR-NEW:spec-docs-parity`, `FR-NEW:spec-override-ratification`, `NFR-NEW:spec-resolver-ssot`, declared on those fragments and numbered at merge.
 > Roadmap: `FF-NEW:functional-spec-library` in [`_data/roadmap.d/functional-spec-library.yml`](../../_data/roadmap.d/functional-spec-library.yml).
 > Library spec ids use the `FEAT-NNN` format. That series is not in the compiler yet, so this PR does not pick a `FEAT` number; content specs will be `FEAT-NEW` fragments numbered at merge.
@@ -29,7 +29,7 @@ A repo needs one place to say which shared functional specs it has adopted, whic
 - Implementing the resolver, the workflow, the site route, the `FEAT` compiler series, or the first content specs in this PR.
 - Replacing the Universal Project Standard (`specs/`, `UPS-<AREA>-NN`), the spec-driven change packages (`specs/NNN-slug/{spec,plan,tasks}.md`), the feature catalog (`HUB-NNN`), or constitution amendments.
 - Vendoring a copy of the library into each repo, or introducing a shared package build. Each repo still builds itself. It shares the resolved spec set.
-- Waiving a UPS `MUST` through this manifest. UPS conformance is unchanged: a `MUST` stays unwaivable ([`specs/CONFORMANCE.md`](../../specs/CONFORMANCE.md)).
+- Waiving a UPS `MUST` through this manifest. UPS conformance is unchanged: a `MUST` stays unwaivable ([`docs/specs/CONFORMANCE.md`](../specs/CONFORMANCE.md)).
 - Hand-assigning `FEAT-NNN`, `HUB-NNN`, `FRn` or `FF-NNNN` in a pull request.
 - Changing workflows, repository settings, secrets or branch protection.
 - Merging a relaxation by an agent, or applying a relaxation from an open pull request.
@@ -38,7 +38,7 @@ A repo needs one place to say which shared functional specs it has adopted, whic
 
 | Existing piece | What it already owns | What this library adds |
 | --- | --- | --- |
-| Universal Project Standard, [`specs/`](../../specs/README.md) and [`_data/specs.yml`](../../_data/specs.yml) | How a repo is built: layout, CI, docs, operations. Row ids are `UPS-<AREA>-NN`. [`tools/conformance.py`](../../tools/conformance.py) (`dash spec`, reusable `fleet-conformance.yml`) audits them. | Product behaviour (what the software must do for a user). A `FEAT` may cite a UPS row. It does not copy the row and it does not change UPS conformance. |
+| Universal Project Standard, [`specs/`](../specs/README.md) and [`_data/specs.yml`](../../_data/specs.yml) | How a repo is built: layout, CI, docs, operations. Row ids are `UPS-<AREA>-NN`. [`tools/conformance.py`](../../tools/conformance.py) (`dash spec`, reusable `fleet-conformance.yml`) audits them. | Product behaviour (what the software must do for a user). A `FEAT` may cite a UPS row. It does not copy the row and it does not change UPS conformance. |
 | Spec-driven kit and [`.github/workflows/spec-gate.yml`](../../.github/workflows/spec-gate.yml) | One change's package `specs/NNN-slug/{spec,plan,tasks}.md` plus `BACKLOG.md`, checked by `spec_validator.py` and `backlog_lint.py` (UPS-WORK-07, [`docs/SPEC-DRIVEN.md`](../SPEC-DRIVEN.md)). The repo consumes the kit by reference. | Whether the repo has adopted the shared functional specs and covered the required ones. The new gate runs beside spec-gate. It does not take over UPS-WORK-07, and this PR does not edit `spec-gate.yml` (that file is a versioned public interface). |
 | Feature catalog and [`tools/governance_lint.py`](../../tools/governance_lint.py) | `features/features.yml` rows (`HUB-NNN`) link to PRD requirements (`FRn` / `NFRn`). The PRD feature block is generated. [`tools/features_index.py`](../../tools/features_index.py) grades tests, scenarios and evidence. | The same link shape for library specs: every `FEAT` carries `prd:` pointing at the requirement it serves. Coverage of a required `FEAT` is read from that link, not from a second catalog. |
 | JEV, [`tools/jev/number.py`](../../tools/jev/number.py) | `HUB-NNN`, `FRn`, `NFRn`, `FF-NNNN` and amendment numbers are assigned on `main` from fragments. A pull request writes `HUB-NEW`, `FR-NEW:<key>`, `FF-NEW`. | The system features in this PR are those fragments. The `FEAT-NNN` series is specified as the same kind of fragment (`FEAT-NEW`) and joins the compiler in the implementation PR, before any content spec is numbered. |
@@ -57,11 +57,11 @@ Two id spaces stay distinct on purpose.
 | `HUB-NNN` | A user-facing capability of this hub | `features/features.d/<slug>.yml` with `id: HUB-NEW`, numbered at merge | `prd:` → `FRn` / `NFRn` |
 | `FRn` / `NFRn` | A product requirement | The feature fragment's `prd_new:`, numbered at merge into [`PRD.md`](../../PRD.md) | The feature rows that serve it |
 | `FEAT-NNN` | One generic functional spec in the shared library | A future `library/functional.d/<slug>.yml` with `id: FEAT-NEW`, numbered at merge by the same compiler once the series exists | The entry's `prd:` field, a `FRn` or `NFRn` |
-| `UPS-<AREA>-NN` | A project-standard row | [`specs/`](../../specs/README.md) and [`_data/specs.yml`](../../_data/specs.yml); retired, never reused | Conformance, not this manifest |
+| `UPS-<AREA>-NN` | A project-standard row | [`specs/`](../specs/README.md) and [`_data/specs.yml`](../../_data/specs.yml); retired, never reused | Conformance, not this manifest |
 
 The catalog entries this PR adds are the four `HUB-NEW` slugs in the header. They describe the library system. They are not the first content specs, and they are not `FEAT` numbers. Picking `FEAT-001` (or the next free `HUB` number) in this pull request would race any other open pull request, which is the failure [amendment 0002](../amendments/0002-conflict-free-numbering.md) removed.
 
-A library entry's meaning is immutable once numbered. A semantic change retires the id and adds a new one, the same rule `specs/SCHEMA.md` already gives UPS rows. Retiring or redefining a spec that states a standard or a principle is an amendment under § 8, ratified only by the maintainer's merge.
+A library entry's meaning is immutable once numbered. A semantic change retires the id and adds a new one, the same rule `docs/specs/SCHEMA.md` already gives UPS rows. Retiring or redefining a spec that states a standard or a principle is an amendment under § 8, ratified only by the maintainer's merge.
 
 ### 4.1 Catalog link for this PR
 
@@ -92,7 +92,7 @@ A content spec is one YAML mapping per file:
 | `title` | Short name of the behaviour. |
 | `summary` | One paragraph: what the adopting product must do. |
 | `severity` | `required` or `advisory`. The library default. |
-| `applies` | Stack kinds from [`specs/STACKS.md`](../../specs/STACKS.md) and `.github/sdlc.yml` `kinds:` (`all`, or `site`, `app`, `api`, `lib`, `cli`, and the other kinds that file already lists). |
+| `applies` | Stack kinds from [`docs/specs/STACKS.md`](../specs/STACKS.md) and `.github/sdlc.yml` `kinds:` (`all`, or `site`, `app`, `api`, `lib`, `cli`, and the other kinds that file already lists). |
 | `overlay` | Absent on a core spec. A kind name on a framework-specific spec. |
 | `prd` | One or more requirement ids this spec serves. A new requirement is `prd_new` on the fragment, same as a feature fragment. |
 | `status` | `active` or `retired`. A retired id stays in the library so old manifests still resolve, and it never returns to `required`. |

@@ -100,7 +100,7 @@
           "step": "screenshot",
           "arg": "front-door",
           "ok": true,
-          "file": "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/desktop-front-door.png",
+          "file": "test/evidence/site-front-door/desktop-front-door.png",
           "ms": 35
         },
         {
@@ -162,7 +162,7 @@
           "step": "screenshot",
           "arg": "site-app-window",
           "ok": true,
-          "file": "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/desktop-site-app-window.png",
+          "file": "test/evidence/site-front-door/desktop-site-app-window.png",
           "ms": 64
         },
         {
@@ -205,7 +205,7 @@
           "step": "screenshot",
           "arg": "repo-app-window",
           "ok": true,
-          "file": "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/desktop-repo-app-window.png",
+          "file": "test/evidence/site-front-door/desktop-repo-app-window.png",
           "ms": 60
         },
         {
@@ -257,7 +257,7 @@
           "step": "screenshot",
           "arg": "profile",
           "ok": true,
-          "file": "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/desktop-profile.png",
+          "file": "test/evidence/site-front-door/desktop-profile.png",
           "ms": 65
         },
         {
@@ -311,7 +311,7 @@
           "step": "screenshot",
           "arg": "classic-console-home",
           "ok": true,
-          "file": "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/desktop-classic-console-home.png",
+          "file": "test/evidence/site-front-door/desktop-classic-console-home.png",
           "ms": 42
         },
         {
@@ -379,7 +379,7 @@
           "step": "screenshot",
           "arg": "palette",
           "ok": true,
-          "file": "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/desktop-palette.png",
+          "file": "test/evidence/site-front-door/desktop-palette.png",
           "ms": 89
         },
         {
@@ -403,12 +403,12 @@
       ],
       "console_errors": [],
       "screenshots": [
-        "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/desktop-front-door.png",
-        "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/desktop-site-app-window.png",
-        "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/desktop-repo-app-window.png",
-        "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/desktop-profile.png",
-        "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/desktop-classic-console-home.png",
-        "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/desktop-palette.png"
+        "test/evidence/site-front-door/desktop-front-door.png",
+        "test/evidence/site-front-door/desktop-site-app-window.png",
+        "test/evidence/site-front-door/desktop-repo-app-window.png",
+        "test/evidence/site-front-door/desktop-profile.png",
+        "test/evidence/site-front-door/desktop-classic-console-home.png",
+        "test/evidence/site-front-door/desktop-palette.png"
       ],
       "evals": {
         "identity_is_the_sites": {
@@ -537,7 +537,7 @@
           "step": "screenshot",
           "arg": "front-door",
           "ok": true,
-          "file": "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/mobile-front-door.png",
+          "file": "test/evidence/site-front-door/mobile-front-door.png",
           "ms": 15
         },
         {
@@ -599,7 +599,7 @@
           "step": "screenshot",
           "arg": "site-app-window",
           "ok": true,
-          "file": "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/mobile-site-app-window.png",
+          "file": "test/evidence/site-front-door/mobile-site-app-window.png",
           "ms": 80
         },
         {
@@ -642,7 +642,7 @@
           "step": "screenshot",
           "arg": "repo-app-window",
           "ok": true,
-          "file": "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/mobile-repo-app-window.png",
+          "file": "test/evidence/site-front-door/mobile-repo-app-window.png",
           "ms": 46
         },
         {
@@ -694,7 +694,7 @@
           "step": "screenshot",
           "arg": "profile",
           "ok": true,
-          "file": "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/mobile-profile.png",
+          "file": "test/evidence/site-front-door/mobile-profile.png",
           "ms": 60
         },
         {
@@ -748,7 +748,7 @@
           "step": "screenshot",
           "arg": "classic-console-home",
           "ok": true,
-          "file": "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/mobile-classic-console-home.png",
+          "file": "test/evidence/site-front-door/mobile-classic-console-home.png",
           "ms": 22
         },
         {
@@ -816,7 +816,7 @@
           "step": "screenshot",
           "arg": "palette",
           "ok": true,
-          "file": "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/mobile-palette.png",
+          "file": "test/evidence/site-front-door/mobile-palette.png",
           "ms": 61
         },
         {
@@ -840,12 +840,12 @@
       ],
       "console_errors": [],
       "screenshots": [
-        "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/mobile-front-door.png",
-        "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/mobile-site-app-window.png",
-        "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/mobile-repo-app-window.png",
-        "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/mobile-profile.png",
-        "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/mobile-classic-console-home.png",
-        "../../../../../../private/tmp/claude-501/-Users-bamr87-bamr87-projects-bash-365-com--claude-worktrees-brave-elion-1a2aef/0ab58c02-a374-4ce3-95ab-2be2408213d3/scratchpad/evidence/site-front-door/mobile-palette.png"
+        "test/evidence/site-front-door/mobile-front-door.png",
+        "test/evidence/site-front-door/mobile-site-app-window.png",
+        "test/evidence/site-front-door/mobile-repo-app-window.png",
+        "test/evidence/site-front-door/mobile-profile.png",
+        "test/evidence/site-front-door/mobile-classic-console-home.png",
+        "test/evidence/site-front-door/mobile-palette.png"
       ],
       "evals": {
         "identity_is_the_sites": {

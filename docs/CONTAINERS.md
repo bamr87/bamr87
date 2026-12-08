@@ -43,7 +43,7 @@ tools/dash up                          # the shared core: devenv, console, db, r
 tools/dash up it-journey law-ai        # …plus those projects
 tools/dash up --group jekyll           # …plus a group from _data/fleet.yml
 tools/dash up --all [--force]          # …everything registered, capped by max_projects
-tools/dash up --profile traces         # …and an optional hub service (traces|docs|admin|elk)
+tools/dash up --profile traces         # …and an optional hub service (traces|docs|admin|elk|langchain)
 tools/dash ps                          # what is running fleet-wide, and who is on the network
 tools/dash down                        # stop the core
 tools/dash down --all [-v]             # stop every project too; -v also drops volumes
@@ -89,7 +89,7 @@ Provisioning is generated into `tools/fleet/db-init/` and mounted at `/docker-en
 | `35730-35759` | livereload sidecars |
 | `4040-4069`, `5000-5019`, `35760-35789` | the **workspace** block — projects with no compose file |
 
-Below `4010` is the hub: `4000` dash, `4001` console, `3000` wiki, `5050` pgAdmin, `5432` Postgres, `6379` Redis, `6006`/`4317` Phoenix, `8001` MkDocs, `9200`/`5601`/`3001` the log plane.
+Below `4010` is the hub: `4000` dash, `4001` console, `3000` wiki, `5050` pgAdmin, `5432` Postgres, `6379` Redis, `6006`/`4317` Phoenix, `8001` MkDocs, `9200`/`5601`/`3001` the log plane, and `8120` the LangGraph server (profile `langchain`, ADR 0024; registered in `_data/ports.yml` in the `api` band).
 
 **Livereload is allocated from its own range**, offset by the project's position in its kind's range rather than counted from the bottom. Counting restarts at the low end for every project, so all six Jekyll sites get the same livereload port and only the first binds — the generator's own validator caught exactly that. It matters beyond tidiness: Jekyll embeds the livereload port in the page it serves, so a port remapped into the middle of a site's block leaves the site looking fine while reload is quietly dead.
 
@@ -111,6 +111,25 @@ A project's own internal networks are preserved; `fleet` is added alongside. The
 4. `tools/dash up <name>`.
 
 Optionally add it to a group in `_data/fleet.yml` `containers.groups`; a test asserts every group member is a real submodule, because a typo there silently drops a project from `--group`.
+
+## Podman
+
+The hub runs on rootless Podman as well as Docker (the Steam Deck node has no Docker). Podman's `podman compose` hands the compose files to the real `docker-compose` binary over the Podman socket, so the files need no Podman dialect, with one exception: user namespaces.
+
+Rootless Podman maps container uid 0 to your uid and container uid 1000 (`vscode`) to a subordinate uid. Under that default `devenv`, `console` and `tui` cannot write the `/workspace` bind mount, and git refuses it as "dubious ownership". Two `.env` keys fix it, and both are no-ops under Docker:
+
+```bash
+FLEET_USERNS_MODE=keep-id                          # vscode runs as your own uid
+DOCKER_SOCK=/run/user/1000/podman/podman.sock      # the socket tui mounts
+```
+
+A named volume is seeded with the uid mapping it was created under, so after changing `FLEET_USERNS_MODE` remove the `fleet_*` volumes once (`podman volume rm …`) and let compose recreate them.
+
+**Outside DNS on every network.** Rootless Podman resolves names through aardvark-dns, one forwarder per network, whose upstream is the host's nameserver. When that is a loopback stub (systemd-resolved's `127.0.0.53`, as on the SteamOS node), a container cannot reach it, so a network created without `--dns` resolves service names and nothing else: on 2026-12-03 it-journey's Jekyll failed `bundle install` because rubygems.org did not resolve, while djangoerp, which needs nothing outside, looked healthy. `tools/fleet_networks.py` fixes it before every `up`, from both `tools/dash up` and `tools/dash dev up`: on rootless Podman with pasta it creates the project's networks itself with `--dns 169.254.1.1` (pasta's forwarder) and the labels compose adopts, re-creates an empty one that lacks it, and names the fix for one that still has containers attached (stop the project, which removes the network, and start it again). On Docker and rootful Podman it does nothing. `FLEET_NETWORK_DNS` overrides the probe with an address, or `off`. `podman network inspect <name> --format '{{json .NetworkDNSServers}}'` shows what a network has.
+
+The host also needs a `docker` command for the repo's `docker compose` tasks, launch entries and `tools/dash`: a two-line `~/.local/bin/docker` that runs `exec podman "$@"` is enough (`compose_warning_logs = false` under `[engine]` in `~/.config/containers/containers.conf` silences the per-call provider banner).
+
+**VS Code as a Flatpak.** Extensions run inside the sandbox, which has no engine and a private `/tmp`. Point the extensions at wrapper scripts that run the host's binaries through `flatpak-spawn --host` (`containers.containerCommand`, `dev.containers.dockerPath`, `dev.containers.dockerComposePath`, and `dev.containers.dockerSocketPath` for the socket), and give the app a `TMPDIR` the host can read, because Dev Containers builds its features context there: `flatpak override --user --env=TMPDIR=$HOME/.var/app/com.visualstudio.code/cache/tmp com.visualstudio.code`. These are machine settings, kept in user settings rather than `.vscode/`.
 
 ## What is deliberately not done
 

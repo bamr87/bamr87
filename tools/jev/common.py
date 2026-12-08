@@ -626,6 +626,22 @@ class TierPolicy:
     max_lines: int = 0
     max_usd: float = 0.0
     max_turns: int = 0
+    #: `anthropic` (the default) or `local`: a model served on an enrolled
+    #: node, pinned in `ai_models.local` (constitution § 30.3).
+    provider: str = "anthropic"
+
+
+@dataclass(frozen=True)
+class LocalPin:
+    """One `ai_models.local` entry: the exact tag and digests a local tier may run."""
+
+    model: str
+    tag: str
+    digest: str
+    weights: str
+    endpoint: str
+    context: int
+    output: int
 
 
 @dataclass
@@ -658,6 +674,19 @@ class JevConfig:
     #: `budget.sprints` (tools/jev/sprints.py): an expedite sprint's PRs climb
     #: past tier 0 only inside its ceiling, and its switch stops them outright.
     sprints: list = field(default_factory=list)
+    #: `jev.shadow_tiers`: shadow tier -> the tier it runs beside. A shadow is
+    #: validated and recorded, never pushed and never counted as an attempt.
+    shadow_tiers: dict[str, str] = field(default_factory=dict)
+    #: `ai_models.local`, for the tiers whose provider is `local`.
+    local_pins: dict[str, LocalPin] = field(default_factory=dict)
+
+    def shadows_of(self, tier: str) -> list[str]:
+        """The shadow tiers that run beside `tier`, in config order."""
+        return [s for s, target in self.shadow_tiers.items() if target == tier]
+
+    def pin(self, tier: str) -> LocalPin | None:
+        policy = self.tier(tier)
+        return self.local_pins.get(policy.model) if policy.provider == "local" else None
 
     def tier(self, name: str) -> TierPolicy:
         return self.tiers.get(name, TierPolicy(name))
@@ -723,7 +752,24 @@ def load_config(fleet: dict | None = None) -> JevConfig:
             max_lines=int(spec.get("max_lines") or 0),
             max_usd=max_usd,
             max_turns=int(spec.get("max_turns") or 0),
+            provider=str(spec.get("provider") or "anthropic"),
         )
+    local_pins = load_local_pins(data)
+    for policy in tiers.values():
+        if policy.provider not in ("anthropic", "local"):
+            raise JevError(f"_data/fleet.yml jev.tiers.{policy.name}.provider must be anthropic or local, "
+                           f"not {policy.provider!r}")
+        if policy.provider == "local" and policy.model not in local_pins:
+            raise JevError(f"_data/fleet.yml jev.tiers.{policy.name}.model {policy.model!r} is not pinned in "
+                           "ai_models.local and listed in ai_models.allowed.local (constitution § 30.3)")
+    shadow_tiers = {str(k): str(v) for k, v in (jev.get("shadow_tiers") or {}).items()}
+    for shadow, target in shadow_tiers.items():
+        if shadow not in tiers or target not in tiers:
+            raise JevError(f"_data/fleet.yml jev.shadow_tiers: {shadow} -> {target} names a tier that "
+                           "jev.tiers does not define")
+        if shadow in (jev.get("auto_tiers") or []):
+            raise JevError(f"_data/fleet.yml jev.shadow_tiers: {shadow} is also in auto_tiers — a shadow never "
+                           "takes a turn on the ladder")
     pct = budget.get("scheduled_stop_pct", 80)
     if isinstance(pct, bool) or not isinstance(pct, int) or not 0 < pct <= 100:
         raise JevError(f"_data/fleet.yml budget.jev.scheduled_stop_pct must be an integer in 1..100, not {pct!r} "
@@ -747,7 +793,44 @@ def load_config(fleet: dict | None = None) -> JevConfig:
         auto_tiers=[str(t) for t in (jev.get("auto_tiers") or ["tier0", "tier1", "tier2"])],
         ci_tiers=[str(t) for t in (jev.get("ci_tiers") or ["tier0"])],
         sprints=sprint_rules.load_sprints(data),
+        shadow_tiers=shadow_tiers,
+        local_pins=local_pins,
     )
+
+
+_SHA256 = re.compile(r"^sha256:[0-9a-f]{64}$")
+
+
+def load_local_pins(fleet: dict) -> dict[str, LocalPin]:
+    """`ai_models.local`, held to § 30.3: only ids listed in `allowed.local`,
+    each with its exact tag, manifest and weights digests, endpoint and limits.
+    A pin missing any of them is refused at load, never defaulted."""
+    models = fleet.get("ai_models") or {}
+    allowed = set((models.get("allowed") or {}).get("local") or [])
+    raw = models.get("local") or {}
+    pins: dict[str, LocalPin] = {}
+    for model, spec in raw.items():
+        spec = spec or {}
+        where = f"_data/fleet.yml ai_models.local.{model}"
+        if model not in allowed:
+            raise JevError(f"{where} is pinned but not listed in ai_models.allowed.local (§ 30.3)")
+        for key in ("digest", "weights"):
+            if not _SHA256.match(str(spec.get(key) or "")):
+                raise JevError(f"{where}.{key} must be sha256:<64 hex>, not {spec.get(key)!r}")
+        endpoint = str(spec.get("endpoint") or "")
+        if not endpoint.startswith(("http://127.0.0.1:", "http://localhost:")):
+            raise JevError(f"{where}.endpoint must be the node's loopback (§ 30.1), not {endpoint!r}")
+        try:
+            context, output = int(spec["context"]), int(spec["output"])
+        except (KeyError, TypeError, ValueError):
+            raise JevError(f"{where} needs integer context and output limits") from None
+        pins[str(model)] = LocalPin(model=str(model), tag=str(spec.get("tag") or f"{model}:latest"),
+                                    digest=str(spec["digest"]), weights=str(spec["weights"]),
+                                    endpoint=endpoint.rstrip("/"), context=context, output=output)
+    missing = sorted(allowed - set(pins))
+    if missing:
+        raise JevError(f"_data/fleet.yml ai_models.allowed.local lists {missing} with no pin in ai_models.local")
+    return pins
 
 
 def registry_repos(path: Path | None = None) -> list[str]:

@@ -111,4 +111,4 @@ Releases are cut by hand from `main` until a release automation is adopted for t
 
 - [`CHANGELOG.md`](../CHANGELOG.md): what changed in each version of the interface.
 - [`RELEASES.md`](RELEASES.md): the release-please pipeline that member repos use for their own versions.
-- [`specs/QUALITY.md`](../specs/QUALITY.md): UPS-QA-20, the thin-caller rule these workflows serve.
+- [`docs/specs/QUALITY.md`](specs/QUALITY.md): UPS-QA-20, the thin-caller rule these workflows serve.

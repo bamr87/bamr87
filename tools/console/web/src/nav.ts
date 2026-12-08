@@ -7,7 +7,7 @@ import {
   IconActivity, IconAppWindow, IconApps, IconBox, IconDeviceDesktop, IconBrandGithub, IconBrandDocker, IconBriefcase, IconCalendarTime, IconChartBar, IconCoin,
   IconFileText, IconGauge, IconGitBranch, IconGitPullRequest, IconHeartbeat, IconHome, IconInbox, IconKey, IconLayoutBoardSplit, IconLayoutGrid, IconLayoutKanban, IconListCheck, IconMicroscope, IconListDetails, IconLogs,
   IconMail, IconMicrophone, IconPencil, IconPlayerPlay, IconPlugConnected, IconReceipt, IconRepeat, IconRoute, IconRoadSign, IconSearch, IconServer2, IconSettings,
-  IconTerminal2, IconToggleRight, IconTool, IconTools, IconTopologyStar3, IconUser, IconFlask, IconSparkles, IconBolt, IconStar, type Icon,
+  IconTerminal2, IconToggleRight, IconTool, IconTools, IconTopologyStar3, IconUser, IconFlask, IconSparkles, IconBolt, IconStar, IconRobot, IconSchool, IconAffiliate, type Icon,
 } from '@tabler/icons-react';
 
 import { BASENAME } from './api/backend';
@@ -69,6 +69,7 @@ export const NAV: NavSection[] = [
   {
     label: 'Harnesses',
     items: [
+      { label: 'Agents', to: '/agents', icon: IconRobot, hint: 'every loop: schedule, switches, agents, caps and every setting, in one record' },
       { label: 'Inventory', to: '/harnesses', icon: IconTopologyStar3, exact: true, hint: 'every AI workflow, graded against the harness standard' },
       { label: 'Health', to: '/harnesses/health', icon: IconHeartbeat, hint: 'trip wires and the six-layer scorecard' },
       { label: 'Schedules', to: '/schedules', icon: IconCalendarTime, hint: 'crons, caps and collisions' },
@@ -79,6 +80,8 @@ export const NAV: NavSection[] = [
       { label: 'Sprints', to: '/sprints', icon: IconBolt, hint: 'the live expedite-sprint record: gates, phase, spend vs cap, trip wires, retro' },
       { label: 'Deep dive', to: '/deep-dive', icon: IconMicroscope, hint: 'one repo a day, every repo once per cycle' },
       { label: 'Refine', to: '/refine', icon: IconFlask, hint: 'the harness itself: surface check, Propose–Probe–Compose plans, evidence, the experience library, the review queue' },
+      { label: 'Learning', to: '/learning', icon: IconSchool, hint: 'outcome learning, shadow only: what became of each loop’s output, landing estimates, the plan and the replay test' },
+      { label: 'Graph', to: '/graph', icon: IconAffiliate, hint: 'the fleet graph: search a node, its edges, what it impacts and what it depends on, and the parity check' },
     ],
   },
   {
@@ -114,6 +117,7 @@ export const NAV: NavSection[] = [
       { label: 'Toolbox', to: '/toolbox', icon: IconTools, hint: 'scripts, skills and kits the hub provides' },
       { label: 'Terminal', to: '/terminal', icon: IconTerminal2, hint: 'the terminal dash, in the page' },
       { label: 'Assist', to: '/assist', icon: IconSparkles, hint: 'ask the assistant; it reads the fleet through the MCP server, and docks beside any page from the header' },
+      { label: 'LangChain', to: '/langchain', icon: IconRobot, hint: 'the local LangChain agent: a LangGraph agent on the node\'s pinned model, $0 metered' },
     ],
   },
   {

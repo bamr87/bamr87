@@ -154,8 +154,8 @@ def test_prices_tokens_when_the_payload_carries_no_cost() -> None:
                '"outputTokens":1000000,"cacheReadInputTokens":1000000,'
                '"cacheCreationInputTokens":1000000}}}')
     priced = col.price_records(list(col.iter_usage_records(log_line(payload))))
-    # 1 MTok each at $2 in / $10 out, cache write 1.25x in, cache read 0.1x in
-    assert priced["cost_usd"] == 14.7, priced
+    # 1 MTok each at $2 in / $10 out, cache write 1.25x in, cache read 0.05x in (Sonnet 5.5's rate)
+    assert priced["cost_usd"] == 14.6, priced
     assert priced["cost_source"] == "tokens"
     assert priced["cost_basis"] == "token-rates"
     assert priced["cache_write_tokens"] == 1000000

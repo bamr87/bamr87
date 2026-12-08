@@ -4,7 +4,7 @@ File: tools/gen-dash-cli-doc.py
 Description: Generate the dash CLI reference — the AUTO:dash-cli span in
              docs/DASH.md — from `tools/dash help`, the one place the
              commands are defined. The span used to be a hand-copied list
-             that had fallen a dozen commands behind the CLI (specs/DOCS.md
+             that had fallen a dozen commands behind the CLI (docs/specs/DOCS.md
              UPS-DOC-05: reference derivable from source is generated).
 Author: bamr87
 Created: 2026-10-22

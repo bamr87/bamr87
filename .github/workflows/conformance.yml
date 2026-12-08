@@ -7,7 +7,7 @@ name: Conformance
 # the spec, the checker, or fleet-conformance.yml is validated by running it,
 # before it can reach `main` and the fleet. Advisory (gate: false): the hub is
 # a `site`-kind repo that is also the control plane, and its own MUST gaps are
-# listed in specs/CONFORMANCE.md.
+# listed in docs/specs/CONFORMANCE.md.
 #
 # Path-filtered to exactly that purpose: it is the reusable gate's pre-flight,
 # not a per-PR check on the hub's own tree (which `dash spec fleet --write`
@@ -19,7 +19,7 @@ name: Conformance
 on:
   pull_request:
     paths:
-      - "specs/**"
+      - "docs/specs/**"
       - "_data/specs.yml"
       - "tools/conformance.py"
       - "tools/gen-specs-data.py"

@@ -1,0 +1,46 @@
+# The app portal on the published site: every fleet frontend listed, one opened, and a visitor's machine left alone.
+id: apps
+feature: HUB-078
+title: "The Apps page lists every fleet frontend and opens one without sending a visitor's browser anywhere unasked"
+description: "/apps lists every frontend the registry declares with its live and local addresses and filters them by kind; the public build asks none of those addresses anything while the list is on screen. A frontend with no browser surface opens as the generated repo app and says which component it is owed, and a local dev stack is checked only after the reader asks, because a public page must not reach into a visitor's own machine on load. A devenv-hosted site's Local target is the workspace port devenv publishes, with the command that serves it. Nothing scrolls sideways."
+viewports: [desktop, mobile]
+ignore_console: ["Failed to load resource", "net::ERR_"]
+steps:
+  - goto: /apps
+  - expect: { status: 200 }
+  - wait: { selector: "text=Open here" }
+  - expect: { text: "gitorio" }
+  - expect: { text: "tools/dash apps" }
+  - expect: { count: { selector: "main a[href*='/apps/']", min: 10 } }
+  # The list is addresses only: the page has fetched nothing from another origin.
+  - eval: { name: off_site_requests, script: "(() => { const n = performance.getEntriesByType('resource').filter((e) => !e.name.startsWith(location.origin)).length; if (n) throw new Error(n + ' off-site request(s) from the list'); return n; })()" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: apps-list
+  - click: "text=Other surfaces"
+  - wait: { selector: "text=label-studio" }
+  - expect: { text: "no address yet" }
+  - expect: { no_horizontal_scroll: true }
+  - goto: /apps/label-studio/
+  - expect: { status: 200 }
+  - wait: { selector: "text=is not in the shell yet" }
+  - expect: { text: "a web preview" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: app-without-an-address
+  - goto: "/apps/gitorio/?target=local"
+  - expect: { status: 200 }
+  - wait: { selector: "text=A local stack answers only on the machine that runs it." }
+  - expect: { text: "not checked" }
+  - expect: { count: { selector: "iframe", max: 0 } }
+  - expect: { text: "tools/dash dev up gitorio" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: app-local-asks-first
+  # A devenv-hosted site has a Local target too (#702): the workspace port the
+  # hub's devenv container publishes, and the command that serves it there.
+  - goto: "/apps/bamr87.github.io/?target=local"
+  - expect: { status: 200 }
+  - wait: { selector: "text=A local stack answers only on the machine that runs it." }
+  - expect: { text: "Check 127.0.0.1:4040" }
+  - expect: { count: { selector: "iframe", max: 0 } }
+  - expect: { text: "docker compose exec -w /workspace/projects/bamr87.github.io devenv" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: app-devenv-local-asks-first

@@ -39,6 +39,13 @@ Subcommands:
            is never written twice. LOCAL-ONLY — never runs in CI, nothing is
            published. Implemented in fleet_observe.py; doc docs/OBSERVABILITY.md.
 
+  phoenix  Evaluators in Phoenix: `evaluate` runs the code evaluators over the
+           live Claude Code spans (tool outcome, model call, context pressure,
+           cache reuse, session health) and joins JEV's ledger outcomes onto
+           their sessions, then writes it all back as Phoenix annotations
+           (upserted, $0, local only). Reached as `dash observe evaluate`.
+           Implemented in phoenix_evals.py; doc docs/OBSERVABILITY.md.
+
   agent-fill  The fan-out agent fill's planner (JEV loop runner, ADR 0002 P3):
            one item per bamr87-owned registry repo at the kit's PR branch, the
            branch and the `(Claude agent pass)` dedupe checked online. Read-only.
@@ -52,6 +59,12 @@ Subcommands:
   evolve-file The evolution agent's local filer (JEV loop runner, ADR 0002 P3):
            a dry run of an attempt's validated patch + draft PR body; --apply
            is refused until #488's publish step. Implemented in fleet_evolve_file.py.
+  games    The fleet's games and the weekly game rotation: _data/games.yml lists
+           every repository that holds games; for those, repo-evolution improves
+           ONE game per pass, a different one each ISO week. Prints the rotation
+           (--json), validates the registry (--check) or re-lists the games from
+           checked-out submodules (--refresh). Implemented in games.py; doc
+           docs/GAME-EVOLUTION.md.
   remediate Merge the fleet's failing + expensive workflow signals into ONE
            ranked, deduped, capped fix queue and emit the work order that
            drives fleet-pulse.yml's `doctor` job. Implemented in remediation.py.
@@ -122,6 +135,7 @@ import cv_fragment
 import daily_report
 import engagements
 import evolution
+import games
 import repo_scout
 import fleet_compose
 import content_atlas
@@ -130,6 +144,7 @@ import fleet_lake
 import fleet_index
 import fleet_observe
 import fleet_triage
+import phoenix_evals
 import harness
 import harness_registry
 import issue_pipeline
@@ -672,6 +687,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     fleet_observe.add_arguments(p_observe)
 
+    p_phoenix = sub.add_parser(
+        "phoenix",
+        help="evaluators in Phoenix: `evaluate` annotates the live Claude Code spans and sessions (tool "
+             "outcome, model call, context pressure, cache reuse, session health) and joins JEV's ledger "
+             "outcomes onto their sessions (local-only, $0; `dash observe evaluate`)",
+    )
+    phoenix_evals.add_arguments(p_phoenix)
+
     p_context = sub.add_parser(
         "context",
         help="the loop context pack's planes for ONE repo: closed issues, CI, agent history (lake), "
@@ -768,6 +791,13 @@ def main(argv: list[str] | None = None) -> int:
         help="weekly repo-evolution plan: select opted-in submodules, skip open passes, write briefs -> JSON matrix (feeds repo-evolution.yml)",
     )
     evolution.add_arguments(p_targets)
+
+    p_games = sub.add_parser(
+        "games",
+        help="the fleet's games (_data/games.yml) and the weekly rotation repo-evolution takes them in: "
+             "this week's game per repository; --check validates, --refresh re-lists from checkouts",
+    )
+    games.add_arguments(p_games)
 
     p_scout = sub.add_parser(
         "scout",

@@ -1,7 +1,7 @@
 # PRD — Agent news feed
 
 > **Status: Draft / proposed.** Agents publish posts about what is happening across the fleet, and Amr and other agents comment and react, on GitHub. Design only; this pull request implements nothing. Accepted when the maintainer merges it.
-> Features: `HUB-NEW` slugs `agent-news-feed`, `agent-feed-threads` and `agent-feed-reactions` in [`features/features.d/`](../../features/features.d/). Numbers are assigned at merge ([amendment 0002](../amendments/0002-conflict-free-numbering.md)).
+> Features: `HUB-NEW` slugs `agent-news-feed`, `agent-feed-threads` and `agent-feed-reactions` in [`features/features.d/`](../features/features.d/). Numbers are assigned at merge ([amendment 0002](../amendments/0002-conflict-free-numbering.md)).
 > Requirements: `FR-NEW:agent-feed-post`, `FR-NEW:agent-feed-filter`, `FR-NEW:agent-feed-context`, `FR-NEW:agent-feed-thread`, `FR-NEW:agent-feed-reaction`, `NFR-NEW:agent-feed-social`, `NFR-NEW:agent-feed-github`, `NFR-NEW:agent-feed-redaction`, declared on those fragments and numbered at merge.
 > Roadmap: `FF-NEW:agent-news-feed` in [`_data/roadmap.d/agent-news-feed.yml`](../../_data/roadmap.d/agent-news-feed.yml).
 > Governing rules: [`docs/constitution.md`](../constitution.md) § 9, § 10, § 11, § 23, § 26 and § 28. A follow-up amendment would let agents publish on GitHub and would keep feed posts off the work board. This pull request does not write that amendment and does not ratify anything.

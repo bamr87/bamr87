@@ -37,8 +37,9 @@ import { ProjectPage } from './pages/ProjectPage';
 import { AppWorkspace, Apps } from './pages/Apps';
 import { Desktop } from './pages/Desktop';
 import { Inbox } from './pages/Inbox';
-import { PrQueue } from './pages/PrQueue';
-import { Stars } from './pages/Stars';
+// The PR queue runs on a console only (the public build shows a notice), so its views load with the route.
+const PrQueue = lazy(() => import('./pages/PrQueue').then((m) => ({ default: m.PrQueue })));
+const Stars = lazy(() => import('./pages/Stars').then((m) => ({ default: m.Stars })));  // its star map is heavy and it is rarely the first page
 import { Containers } from './pages/Containers';
 import { Nodes } from './pages/Nodes';
 import { Inventory } from './pages/Inventory';
@@ -46,7 +47,13 @@ import { HealthPage } from './pages/HealthPage';
 import { Schedules } from './pages/Schedules';
 import { Refine } from './pages/Refine';
 import { Assist } from './pages/Assist';
+import { LangChain } from './pages/LangChain';
 import { Loops, LoopPage } from './pages/Loops';
+// The loop index, outcome learning and the fleet graph load with their routes (the main chunk stays under its limit).
+const Agents = lazy(() => import('./pages/Agents').then((m) => ({ default: m.Agents })));
+const AgentPage = lazy(() => import('./pages/AgentPage').then((m) => ({ default: m.AgentPage })));
+const Learning = lazy(() => import('./pages/Learning').then((m) => ({ default: m.Learning })));
+const Graph = lazy(() => import('./pages/Graph').then((m) => ({ default: m.Graph })));
 import { Workflows } from './pages/Workflows';
 import { ActionPage, WorkflowPage } from './pages/WorkflowPage';
 import { Costs } from './pages/Costs';
@@ -113,13 +120,15 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="apps" element={<Apps />} />
                   <Route path="apps/:id" element={<AppWorkspace />} />
                   <Route path="inbox" element={<Inbox />} />
-                  <Route path="prs" element={<PrQueue />} />
-                  <Route path="stars" element={<Stars />} />
+                  <Route path="prs" element={<Suspense fallback={null}><PrQueue /></Suspense>} />
+                  <Route path="stars" element={<Suspense fallback={null}><Stars /></Suspense>} />
                   <Route path="containers" element={<Containers />} />
                   <Route path="nodes" element={<Nodes />} />
                   <Route path="github" element={<GithubPage />} />
                   <Route path="github/:owner/:repo" element={<GithubRepoPage />} />
                   <Route path="gh-projects" element={<GhProjects />} />
+                  <Route path="agents" element={<Suspense fallback={null}><Agents /></Suspense>} />
+                  <Route path="agents/:id" element={<Suspense fallback={null}><AgentPage /></Suspense>} />
                   <Route path="harnesses" element={<Inventory />} />
                   <Route path="harnesses/health" element={<HealthPage />} />
                   <Route path="schedules" element={<Schedules />} />
@@ -132,7 +141,10 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="work" element={<Work />} />
                   <Route path="sprints" element={<Sprints />} />
                   <Route path="refine" element={<Refine />} />
+                  <Route path="learning" element={<Suspense fallback={null}><Learning /></Suspense>} />
+                  <Route path="graph" element={<Suspense fallback={null}><Graph /></Suspense>} />
                   <Route path="assist" element={<Assist />} />
+                  <Route path="langchain" element={<LangChain />} />
                   <Route path="deep-dive" element={<DeepDive />} />
                   <Route path="costs" element={<Costs />} />
                   <Route path="activity" element={<Activity />} />

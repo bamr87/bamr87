@@ -28,6 +28,7 @@
 #   docker compose --profile docs up -d      # + MkDocs (:8001) and Wiki.js (:3000)
 #   docker compose --profile elk up -d       # + the log/metrics planes (:5601, :3001)
 #   docker compose --profile admin up -d     # + pgAdmin (:5050)
+#   docker compose --profile langchain up -d # + the LangGraph server (:8120) for the LangChain page
 #   docker compose exec devenv bash          # a shell in the workspace
 #
 # Environment:
@@ -75,6 +76,13 @@ services:
       <<: *fleet-labels
       com.bamr87.fleet.stack: workspace
     logging: *fleet-logging
+    # Rootless Podman maps container uid 1000 (vscode) to a host subuid, so the
+    # /workspace bind mount is read-only to it and git calls it "dubious
+    # ownership". FLEET_USERNS_MODE=keep-id (.env, Podman only) maps it to your
+    # own uid. Empty — the Docker default — leaves Docker untouched. Named
+    # volumes seed with the mapping they are created under: switching modes
+    # means removing the fleet_* volumes once (docs/CONTAINERS.md#podman).
+    userns_mode: ${FLEET_USERNS_MODE:-}
     build:
       context: .
       dockerfile: .devcontainer/Dockerfile
@@ -83,6 +91,11 @@ services:
       - node-modules:/workspace/projects/cv-pro/app/node_modules
       - venv-docs:/workspace/.venv-docs
       - venv-readme:/workspace/projects/README/.venv
+      # The console page's Linux node_modules, shared with `console`, so
+      # `tools/dash serve` here neither writes Linux-native binaries into the
+      # host tree nor hits the empty mount point `console` leaves there (which
+      # rootless Podman creates unwritable).
+      - console-web-modules:/workspace/tools/console/web/node_modules
       - bundle-gems:/home/vscode/.bundle-gems
     working_dir: /workspace
     ports:
@@ -144,7 +157,8 @@ services:
       - QDRANT_URL=http://qdrant:6333
       - PROMETHEUS_URL=http://prometheus:9090
       - OTEL_COLLECTOR_URL=http://otel-collector:13133     # health_check extension
-      - OLLAMA_URL=http://host.docker.internal:11434
+      - STARS_OTLP_ENDPOINT=http://otel-collector:4318     # the stars radar's OTLP push (see console)
+      - OLLAMA_URL=${FLEET_OLLAMA_URL:-http://host.docker.internal:11434}   # Podman node: http://ollama:11434
     extra_hosts:
       - "host.docker.internal:host-gateway"
     stdin_open: true
@@ -172,6 +186,7 @@ services:
       <<: *fleet-labels
       com.bamr87.fleet.stack: python
     logging: *fleet-logging
+    userns_mode: ${FLEET_USERNS_MODE:-}   # Podman: keep-id (see devenv)
     build:
       context: .
       dockerfile: .devcontainer/Dockerfile
@@ -253,7 +268,12 @@ services:
       - QDRANT_URL=http://qdrant:6333
       - PROMETHEUS_URL=http://prometheus:9090
       - OTEL_COLLECTOR_URL=http://otel-collector:13133     # health_check extension
-      - OLLAMA_URL=http://host.docker.internal:11434
+      # The stars radar's OTLP push (`stars-metrics`, docs/STARGAZER.md): the
+      # contract's 127.0.0.1:4318 is this container's loopback, so the job
+      # failed with "no collector" while the collector was up.
+      - STARS_OTLP_ENDPOINT=http://otel-collector:4318
+      - OLLAMA_URL=${FLEET_OLLAMA_URL:-http://host.docker.internal:11434}   # Podman node: http://ollama:11434
+      - LANGGRAPH_URL=http://langgraph:2024   # the LangChain page's server mode (/api/langgraph; profile langchain)
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
@@ -392,6 +412,7 @@ services:
     logging:
       driver: none
     profiles: [tui]
+    userns_mode: ${FLEET_USERNS_MODE:-}   # Podman: keep-id (see devenv)
     build:
       context: .
       dockerfile: .devcontainer/Dockerfile
@@ -399,7 +420,8 @@ services:
       - .:/workspace:cached
       - venv-tui:/workspace/.venv-tui
       - console-run:/home/vscode/.dash-run
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Rootless Podman: DOCKER_SOCK=$XDG_RUNTIME_DIR/podman/podman.sock
+      - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:ro
       - ${TUI_SSH_DIR:-~/.ssh}:/home/vscode/.ssh:ro
     group_add:
       - "${DOCKER_GID:-0}"
@@ -430,6 +452,64 @@ services:
     stdin_open: true
     tty: true
     command: tools/tui/run.sh
+
+  # --------------------------------------------------------------------------
+  # LangGraph server - the console's LangChain agent over LangGraph's API (ADR 0024)
+  #
+  # `langgraph dev` serving the `fleet` graph (tools/console/langgraph.json ->
+  # assist_local.make_graph): LangChain's create_agent on the node's pinned
+  # local model (Ollama, its digest checked) with the fleet MCP layer's read
+  # tools, every run capped by _data/fleet.yml langchain.max_turns. Threads
+  # persist in its state volume. The console's LangChain page reaches it
+  # through the console (/api/langgraph -> LANGGRAPH_URL), so the browser never
+  # does; its loopback port is for LangGraph's own clients. It builds no graph
+  # while langchain.enabled is false. Opt-in: `tools/dash up --profile langchain`.
+  # No depends_on: bringing it up never touches a running console.
+  # --------------------------------------------------------------------------
+  langgraph:
+    labels:
+      <<: *fleet-labels
+      com.bamr87.fleet.stack: python
+    logging: *fleet-logging
+    profiles: [langchain]
+    image: python:3.14-slim
+    working_dir: /state
+    volumes:
+      - .:/workspace:ro
+      - venv-langgraph:/venv
+      - langgraph-state:/state
+    environment:
+      - DASH_CONSOLE_URL=http://console:4001
+      - DASH_CONSOLE_HOST_HEADER=127.0.0.1:4001
+      - OLLAMA_URL=${FLEET_OLLAMA_URL:-http://host.docker.internal:11434}   # Podman node: http://ollama:11434
+      - PYTHONPATH=/workspace/tools/console
+      - FLEET_LLM_RUN_LOG=/state/runs.jsonl
+      - LANGSMITH_TRACING=false
+      - PYTHONDONTWRITEBYTECODE=1
+      - PIP_DISABLE_PIP_VERSION_CHECK=1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Always-latest like the console: the kit (copied out of the read-only mount to build) and the server are
+    # installed fresh on every start; the venv is rebuilt only when the image's Python changes (as mcp's is).
+    command:
+      - sh
+      - -c
+      - >-
+        v="$$(python -V)"; [ "$$(cat /venv/.py 2>/dev/null)" = "$$v" ] || { rm -rf /venv/* /venv/.py; python -m venv /venv && echo "$$v" > /venv/.py; };
+        rm -rf /tmp/kit && cp -r /workspace/templates/langchain /tmp/kit;
+        /venv/bin/pip install -q --upgrade "/tmp/kit[agent]" "langgraph-cli[inmem]" pyyaml uvicorn;
+        exec /venv/bin/langgraph dev --host 0.0.0.0 --port 2024 --no-browser --no-reload --allow-blocking --config /workspace/tools/console/langgraph.json
+    ports:
+      - "127.0.0.1:${BAMR87_LANGGRAPH_PORT:-8120}:2024"
+    networks:
+      - fleet
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:2024/ok', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 240s
 
   # --------------------------------------------------------------------------
   # Phoenix - LLM observability (Arize Phoenix): traces of every agent run
@@ -536,9 +616,10 @@ services:
   # --------------------------------------------------------------------------
   # Logstash - the ONE normalization and redaction point
   #
-  # Both ingest paths land here — Filebeat on 5044 (container stdout) and
-  # `dash observe ship` on 8088 (Actions run logs replayed from the lake) —
-  # and both are routed into a single `enrich` pipeline that does the ECS
+  # Every ingest path lands here — Filebeat on 5044 (container stdout),
+  # `dash observe ship` on 8088 (Actions run logs replayed from the lake), a
+  # node's journal on 8090 (twindash triage) and the collector on 8089 — and all
+  # are routed into a single `enrich` pipeline that does the ECS
   # mapping, the secret redaction and the data-stream routing. Redacting per
   # input instead would work right up until someone adds a third input.
   # --------------------------------------------------------------------------
@@ -551,6 +632,7 @@ services:
     ports:
       - "127.0.0.1:${LOGSTASH_BEATS_PORT:-5044}:5044"      # beats input (Filebeat)
       - "127.0.0.1:${LOGSTASH_HTTP_PORT:-8088}:8088"       # http input (dash observe ship)
+      - "127.0.0.1:${LOGSTASH_JOURNAL_PORT:-8090}:8090"    # http input (a node's journal + triage: twindash triage)
       - "127.0.0.1:${BAMR87_LOGSTASH_9600_PORT:-9600}:9600"                              # node/pipeline API — the healthcheck target
     volumes:
       - ./tools/observability/logstash/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
@@ -622,15 +704,19 @@ services:
   # alone are unreachable from the host and autodiscover is the only way in.
   # It is the broadest grant in this compose file — read-only, loopback stack,
   # local bench only.
+  #
+  # Rootless Podman has neither path: set DOCKER_SOCK to the Podman socket and
+  # CONTAINER_LOG_ROOT to its overlay-containers directory (.env.example,
+  # docs/OBSERVABILITY.md#rootless-podman). Unset, both are Docker's.
   # --------------------------------------------------------------------------
   filebeat:
     image: elastic/filebeat:${ELASTIC_VERSION:-9.5.3}
-    user: root # needs to read /var/lib/docker/containers
+    user: root # needs to read the container log root
     command: ['filebeat', '-e', '--strict.perms=false']
     volumes:
       - ./tools/observability/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:ro
+      - ${CONTAINER_LOG_ROOT:-/var/lib/docker/containers}:/var/lib/docker/containers:ro
       - filebeat-data:/usr/share/filebeat/data
     depends_on:
       logstash:
@@ -980,6 +1066,10 @@ volumes:
   console-web-modules:
     driver: local
   venv-tui:
+    driver: local
+  venv-langgraph:
+    driver: local
+  langgraph-state:
     driver: local
   venv-mcp:
     driver: local

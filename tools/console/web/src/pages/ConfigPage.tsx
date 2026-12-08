@@ -4,23 +4,28 @@
 // shows the git diff; the commit and the PR stay with you. A key the file
 // does not declare is read-only: the console never invents contract structure.
 import { hasConsole } from '../api/backend';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
-  Anchor, Button, Checkbox, Grid, Group, NavLink, NumberInput, Paper, ScrollArea, Select, Stack, Table, Text, TextInput,
+  Anchor, Box, Button, Checkbox, Group, NavLink, NumberInput, Paper, Select, Stack, Text, TextInput,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
 import { put } from '../api/client';
 import { useCaps, useConfig, useStateDoc } from '../api/hooks';
 import type { ConfigField, ConfigSection } from '../api/types';
+import { SimpleGrid, SplitPage } from '../components/Layout';
 import { Banner, LocalOnly, External, Load, Mono, PageHeader, Section, Status } from '../components/ui';
 import { LogView } from '../jobs/JobLog';
 import { RunButton } from '../jobs/RunButton';
 import { gh, to } from '../lib/links';
 import u from '../styles/utils.module.css';
+import classes from './ConfigPage.module.css';
 
 type Values = Record<string, unknown>;
+
+/** A block's name without its gloss: "Remediation — the doctor's guardrails" is "Remediation". */
+const shortTitle = (s: ConfigSection) => s.title.split(' — ')[0];
 
 function initial(s: ConfigSection): Values {
   return Object.fromEntries(s.fields.filter((f) => f.present).map((f) => [f.key, f.kind === 'list' ? ((f.value as string[]) ?? []).join(',') : f.value]));
@@ -67,22 +72,17 @@ function SectionForm({ s, path, editable }: { s: ConfigSection; path: string; ed
 
   return (
     <Stack gap="md">
-      <PageHeader
-        crumbs={[{ label: 'Config', to: to.config() }, { label: `${s.key}:` }]}
-        title={<><Mono>{s.key}:</Mono> {s.title}</>}
-        description={<>{s.blurb} <External href={gh.hubFile(s.doc)} size="sm">{s.doc}</External></>}
-      />
       {!s.present ? <Banner tone="warn">There is no <Mono>{s.key}:</Mono> block in {path}.</Banner> : null}
       <Paper p="md">
         <Stack gap={0}>
           {s.fields.map((f) => (
-            <Group key={f.key} justify="space-between" align="center" wrap="wrap" gap="xs" py={9} className={u.rule}>
-              <div className={u.flexFillWide}>
+            <div key={f.key} className={classes.field}>
+              <div>
                 <Text ff="monospace" fz={12.5} className={u.anywhere}>{f.path}{dirty.includes(f.key) ? <Text span c="var(--warning)"> ●</Text> : null}</Text>
                 <Text size="xs" c="dimmed">{f.help}</Text>
               </div>
               <FieldInput f={f} value={values[f.key]} onChange={(v) => setValues((x) => ({ ...x, [f.key]: v }))} />
-            </Group>
+            </div>
           ))}
         </Stack>
         <Group gap="xs" mt="md">
@@ -110,46 +110,56 @@ export function ConfigPage() {
         const current = c.sections.find((s) => s.key === (section ?? 'harnesses')) ?? c.sections[0];
         const editable = caps.data?.config_editing !== false;
         return (
-          <Grid gap="lg">
-            <Grid.Col span={{ base: 12, md: 3 }}>
-              <Select hiddenFrom="md" label="Block" data={c.sections.map((x) => ({ value: x.key, label: `${x.key}: ${x.title}` }))}
-                value={current?.key ?? null} onChange={(v) => v && navigate(to.config(v))} allowDeselect={false} mb="sm" />
-              <Paper p={6} visibleFrom="md">
-                <Text size="xs" fw={700} c="dimmed" tt="uppercase" px={8} pt={6}>{c.path}</Text>
-                <ScrollArea.Autosize mah="70vh">
+          <>
+            {current ? (
+              <PageHeader
+                // The heading is the block's name as a person says it; its fleet.yml key is a badge, not part of the title.
+                crumbs={[{ label: 'Config', to: to.config() }, { label: shortTitle(current) }]}
+                title={current.title}
+                badges={<Mono>{`${current.key}:`}</Mono>}
+                description={<>{current.blurb} <External href={gh.hubFile(current.doc)} size="sm">{current.doc}</External></>}
+              />
+            ) : null}
+            <SplitPage
+              picker={<Select label="Block" data={c.sections.map((x) => ({ value: x.key, label: `${x.key}: ${x.title}` }))}
+                value={current?.key ?? null} onChange={(v) => v && navigate(to.config(v))} allowDeselect={false} />}
+              rail={(
+                <Paper p={6}>
+                  <Box px={10} py={6}><Mono dim>{c.path}</Mono></Box>
                   {c.sections.map((s) => (
-                    <NavLink key={s.key} component={Link} to={to.config(s.key)} active={s.key === current?.key}
-                      label={<Mono>{s.key}:</Mono>} description={s.title} rightSection={s.present ? null : <Status tone="warn">absent</Status>} styles={{ root: { borderRadius: 6 } }} />
+                    <NavLink key={s.key} component={Link} to={to.config(s.key)} active={s.key === current?.key} py={6}
+                      label={shortTitle(s)} description={<Mono>{s.key}</Mono>} rightSection={s.present ? null : <Status tone="warn">absent</Status>} />
                   ))}
-                </ScrollArea.Autosize>
-              </Paper>
-              <Paper p="md" mt="md" visibleFrom="md">
-                <Text fw={600} size="sm" mb={4}>The working tree</Text>
-                <Text size="xs" c="dimmed" mb="sm">Saved edits land in {c.path} and nowhere else. The drift gate and the fixture tests verify a contract change; they run on the PR.</Text>
-                <Stack gap={6}>
-                  <RunButton op="tests">Fixture tests</RunButton>
-                  <RunButton op="drift">Drift gate</RunButton>
-                  <RunButton op="config-show">dash config show</RunButton>
-                </Stack>
-              </Paper>
-              <Paper p="md" mt="md" visibleFrom="md">
-                <Text fw={600} size="sm" mb={4}>Read-only here</Text>
-                <Table verticalSpacing={2}>
-                  <Table.Tbody>
-                    {Object.entries(state.data?.contract.hub ?? {}).map(([k, v]) => (
-                      <Table.Tr key={k}><Table.Td><Mono dim>{k}</Mono></Table.Td><Table.Td className="wrap-anywhere"><Text size="xs">{String(v)}</Text></Table.Td></Table.Tr>
-                    ))}
-                  </Table.Tbody>
-                </Table>
-                <Text size="xs" c="dimmed" mt="xs">Also read-only: the dependency policy, the token contract (Credentials), and every policy key fleet.yml calls non-negotiable — rotation.hub_first, issue_pipeline.autonomy.never_merge. Those change in an editor, with the comment that explains why.</Text>
-              </Paper>
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, md: 9 }}>
-              {!hasConsole() ? <LocalOnly what={<>Editing <Mono>_data/fleet.yml</Mono> writes the hub's working tree</>} />
-                : !editable ? <Banner tone="warn">ruamel.yaml is missing — editing is disabled (pip install ruamel.yaml).</Banner> : null}
-              {current ? <SectionForm s={current} path={c.path} editable={editable} /> : <Banner tone="warn">No sections.</Banner>}
-            </Grid.Col>
-          </Grid>
+                </Paper>
+              )}
+            >
+              <Stack gap="md">
+                {!hasConsole() ? <LocalOnly what={<>Editing <Mono>_data/fleet.yml</Mono> writes the hub's working tree</>} />
+                  : !editable ? <Banner tone="warn">ruamel.yaml is missing — editing is disabled (pip install ruamel.yaml).</Banner> : null}
+                {current ? <SectionForm s={current} path={c.path} editable={editable} /> : <Banner tone="warn">No sections.</Banner>}
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                  <Paper p="md">
+                    <Text fw={600} size="sm" mb={4}>The working tree</Text>
+                    <Text size="xs" c="dimmed" mb="sm">Saved edits land in {c.path} and nowhere else. The drift gate and the fixture tests verify a contract change; they run on the PR.</Text>
+                    <Group gap="xs">
+                      <RunButton op="tests">Fixture tests</RunButton>
+                      <RunButton op="drift">Drift gate</RunButton>
+                      <RunButton op="config-show">dash config show</RunButton>
+                    </Group>
+                  </Paper>
+                  <Paper p="md">
+                    <Text fw={600} size="sm" mb="xs">Read-only here</Text>
+                    <dl className={classes.facts}>
+                      {Object.entries(state.data?.contract.hub ?? {}).map(([k, v]) => (
+                        <Fragment key={k}><dt><Mono dim>{k}</Mono></dt><Text component="dd" size="xs">{String(v).split(',').join(', ')}</Text></Fragment>
+                      ))}
+                    </dl>
+                    <Text size="xs" c="dimmed" mt="sm" className={u.anywhere}>Also read-only: the dependency policy, the token contract (Credentials), and every policy key fleet.yml calls non-negotiable — rotation.hub_first, issue_pipeline.autonomy.never_merge. Those change in an editor, with the comment that explains why.</Text>
+                  </Paper>
+                </SimpleGrid>
+              </Stack>
+            </SplitPage>
+          </>
         );
       }}
     </Load>

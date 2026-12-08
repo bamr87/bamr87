@@ -71,7 +71,7 @@ export function Markdown({ source, foreign }: { source: string; foreign?: { base
   };
 
   return (
-    <Typography className="md">
+    <Typography>
       {/* eslint-disable-next-line react/no-danger -- sanitized above */}
       <div onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />
     </Typography>

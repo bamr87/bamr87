@@ -28,6 +28,7 @@ sys.path.insert(0, str(HERE))
 TMP = tempfile.mkdtemp(prefix="prqueue-test-")
 os.environ["DASH_PRQUEUE_DIR"] = str(Path(TMP) / "prqueue")
 os.environ["DASH_DECISIONS_INDEX"] = str(Path(TMP) / "decisions" / "index.json")
+import pr_detail  # noqa: E402
 import pr_queue as q  # noqa: E402
 import decision_index as di  # noqa: E402
 
@@ -65,6 +66,7 @@ class FakeGH:
                       "created_at": "2026-11-14T00:00:00Z"}]
         self.comments: dict[tuple, list] = {}
         self.labels = {"o/app": {"needs-amr"}, "o/squashy": set()}
+        self.behind: dict[str, int | None] = {}   # repo -> what the compare API says; absent is 0
         self.calls: list[list[str]] = []
         self.writes: list[list[str]] = []
 
@@ -80,6 +82,9 @@ class FakeGH:
             return ok(json.dumps(self.facts[a[2][6:]]))
         if a[:2] == ["gh", "api"] and "/actions/runs?" in a[2]:
             return ok(json.dumps(self.runs))
+        if a[:2] == ["gh", "api"] and "/compare/" in a[2] and "-X" not in a:
+            n = self.behind.get(a[2][6:].split("/compare/")[0], 0)
+            return fail("HTTP 404: No common ancestor") if n is None else ok(json.dumps({"behind_by": n}))
         if a[:2] == ["gh", "api"] and a[2].endswith("/comments") and "-X" not in a:
             repo, n = a[2][6:].split("/issues/")[0], int(a[2].split("/issues/")[1].split("/")[0])
             return ok("\n".join(json.dumps(c) for c in self.comments.get((repo, n), [])))
@@ -193,6 +198,42 @@ class PlanTests(Base):
         self.gh.prs[("o/app", 7)] = live(7, author={"login": "dependabot", "is_bot": True}, title="Bump x from 1.0.0 to 1.0.1")
         item = self.plan("merge", ["o/app#7"])["items"][0]
         self.assertEqual(item["op"]["argv"][-2:], ["--add-label", "dep:merge-approved"])
+
+    def test_update_branch_reads_how_far_behind_not_the_merge_state(self):
+        """2026-12-01: law-ai#275 and gitorio#195 were 2 and 5 commits behind main, failing, and read UNSTABLE,
+        so the queue refused them as "not BEHIND"; GitHub's update-branch call then took both."""
+        red = [{"name": "ci", "status": "COMPLETED", "conclusion": "FAILURE", "completedAt": "2026-11-14T01:00:00Z"}]
+        self.gh.prs[("o/app", 9)] = live(9, mergeStateStatus="UNSTABLE", statusCheckRollup=red)
+        self.gh.behind["o/app"] = 2
+        item = self.plan("update-branch", ["o/app#9"])["items"][0]
+        self.assertTrue(item["do"], item.get("skip"))
+        self.assertEqual(item["op"]["argv"], ["gh", "api", "-X", "PUT", "repos/o/app/pulls/9/update-branch",
+                                              "-f", f"expected_head_sha={SHA}"])
+        self.assertEqual(item["against"], {"behind": True})
+        self.assertIn("2 commit(s) of main it lacks", item["preview"])
+        self.assertEqual(self.gh.writes, [], "planning writes nothing")
+
+    def test_update_branch_skips_what_is_up_to_date_unreadable_or_conflicting(self):
+        doc = self.plan("update-branch", ["o/app#7"])
+        self.assertEqual(doc["items"][0]["skip"], "up to date with main")
+        self.gh.behind["o/app"] = None
+        self.assertIn("could not be read", self.plan("update-branch", ["o/app#7"])["items"][0]["skip"])
+        self.gh.prs[("o/app", 7)] = live(7, mergeStateStatus="BEHIND")   # GitHub's own word still counts
+        self.assertTrue(self.plan("update-branch", ["o/app#7"])["items"][0]["do"])
+        self.gh.prs[("o/app", 7)] = live(7, mergeable="CONFLICTING", mergeStateStatus="DIRTY")
+        self.gh.behind["o/app"] = 3
+        self.assertIn("JEV resolves it", self.plan("update-branch", ["o/app#7"])["items"][0]["skip"])
+        self.gh.prs[("o/app", 7)] = live(7, mergeStateStatus="BEHIND", baseRefName="")   # BEHIND, but no base read
+        self.assertEqual(self.plan("update-branch", ["o/app#7"])["items"][0]["skip"], "its base branch could not be read")
+
+    def test_a_base_that_moves_again_keeps_the_update_plan(self):
+        self.gh.prs[("o/app", 9)] = live(9, mergeStateStatus="UNSTABLE")
+        self.gh.behind["o/app"] = 2
+        first = self.plan("update-branch", ["o/app#9"])["plan_id"]
+        self.gh.behind["o/app"] = 7
+        self.assertEqual(self.plan("update-branch", ["o/app#9"])["plan_id"], first, "more base commits: same op, same plan")
+        self.gh.behind["o/app"] = 0
+        self.assertNotEqual(self.plan("update-branch", ["o/app#9"])["plan_id"], first, "updated since: a new plan")
 
     def test_rerun_plans_the_latest_red_run_per_workflow(self):
         item = self.plan("rerun", ["o/app#7"], {"wait": False})["items"][0]
@@ -381,7 +422,8 @@ class DetailTests(unittest.TestCase):
 
     def test_the_task_list_is_kept_and_the_description_is_not(self):
         d = q.detail_record(copy.deepcopy(self.NODE), 1.0)
-        self.assertEqual(d["tasks"], {"total": 3, "done": 1, "open": 1, "options": 1, "items": ["CI is green"], "ci_open": True})
+        self.assertEqual(d["tasks"], {"total": 3, "done": 1, "open": 1, "options": 1, "items": ["CI is green"], "ci_open": True,
+                                      "ci_items": 1})
         self.assertEqual(d["head_at"], "2026-11-15T09:00:00Z")
         self.assertNotIn("Private words", json.dumps(d))
 
@@ -479,6 +521,295 @@ class LiveRowTests(unittest.TestCase):
             q.queue(Path(TMP), refresh="never", filters={"verdict": "maybe"})
 
 
+ASK = {"question": "Flag or not?", "options": ["Behind a flag", "On for everyone"], "suggested": "A", "asked_by": "claude-code"}
+
+
+class OwnState(Base):
+    """A test whose plans, results and audit record are its own (the suite shares one state folder)."""
+
+    def setUp(self):
+        super().setUp()
+        before = os.environ["DASH_PRQUEUE_DIR"]
+        os.environ["DASH_PRQUEUE_DIR"] = str(Path(TMP) / f"state-{self.id().rsplit('.', 1)[-1]}")
+        self.addCleanup(os.environ.__setitem__, "DASH_PRQUEUE_DIR", before)
+
+    def standing(self, pid, actor="claude-code", **kw):
+        return q.apply(pid, do_apply=True, root=self.root, runner=self.gh, out=self.out.append, actor=actor, standing=True, **kw)
+
+
+class DecisionTests(OwnState):
+    """A question for the maintainer: asked once as a comment, answered in place, and only by him."""
+
+    def comment(self, body, cid=501):
+        return {"id": cid, "updated_at": "2026-11-14T00:00:00Z", "body": body}
+
+    def asked(self):
+        return q.pd.ask_body(q.pd.check_ask(ASK), time.strftime("%Y-%m-%d", time.gmtime()))
+
+    def test_ask_posts_one_comment_and_is_never_asked_twice(self):
+        doc = self.plan("ask", ["o/app#7"], ASK)
+        item = doc["items"][0]
+        self.assertTrue(item["do"], item)
+        self.assertEqual((item["op"]["method"], item["op"]["endpoint"]), ("POST", "repos/o/app/issues/7/comments"))
+        d = q.pd.parse(item["op"]["body"])
+        self.assertEqual((d["id"], d["question"], d["asked_by"], d["suggested"]), ("flag-or-not", "Flag or not?", "claude-code", "A"))
+        self.assertEqual(self.gh.writes, [])
+        self.apply(doc["plan_id"])
+        self.assertEqual(self.gh.writes[-1][:5], ["gh", "api", "-X", "POST", "repos/o/app/issues/7/comments"])
+        self.gh.comments[("o/app", 7)] = [self.comment(item["op"]["body"])]
+        again = self.plan("ask", ["o/app#7"], {**ASK, "context": "asked again in other words"})
+        self.assertEqual(again["items"][0]["skip"], "this question is already asked on it")
+
+    def test_what_an_ask_needs(self):
+        for bad in ({}, {"question": "Flag?"}, {"question": "Flag?", "options": ["only one"]}, {**ASK, "nonsense": 1}):
+            with self.assertRaises(ValueError):
+                self.plan("ask", ["o/app#7"], bad)
+        self.assertEqual(self.gh.calls, [], "refused before any GitHub read")
+
+    def test_decide_edits_the_question_in_place(self):
+        self.gh.comments[("o/app", 7)] = [self.comment("an unrelated comment", 500), self.comment(self.asked(), 777)]
+        doc = self.plan("decide", ["o/app#7"], {"id": "flag-or-not", "choice": "b", "note": "Ship it."})
+        item = doc["items"][0]
+        self.assertEqual((item["op"]["method"], item["op"]["endpoint"]), ("PATCH", "repos/o/app/issues/comments/777"))
+        answered = q.pd.parse(item["op"]["body"])
+        self.assertEqual((answered["decided"]["choice"], answered["decided"]["by"], answered["decided"]["note"]),
+                         ("B", "the maintainer", "Ship it."))
+        self.assertIn("answers B (On for everyone)", item["preview"])
+        self.apply(doc["plan_id"])
+        self.assertEqual(self.gh.writes[-1][:5], ["gh", "api", "-X", "PATCH", "repos/o/app/issues/comments/777"])
+        (line,) = q.audit_lines(self.root)
+        self.assertEqual((line["action"], line["actor"], line["standing"]), ("decide", "the maintainer", False))
+
+    def test_an_agent_never_answers_whatever_the_switch_says(self):
+        self.fleet({"standing": {"enabled": True, "actions": ["ready", "decide"]}})
+        self.gh.comments[("o/app", 7)] = [self.comment(self.asked(), 777)]
+        doc = self.plan("decide", ["o/app#7"], {"id": "flag-or-not", "choice": "A"})
+        self.assertFalse(doc["standing"]["ok"])
+        with self.assertRaises(q.Refused) as ctx:
+            self.standing(doc["plan_id"])
+        self.assertIn("the maintainer's own", str(ctx.exception))
+        self.assertEqual(self.gh.writes, [])
+
+    def test_decide_skips_what_it_cannot_answer_and_warns_when_it_changes_one(self):
+        self.assertIn("no question with the id", self.plan("decide", ["o/app#7"], {"id": "flag-or-not", "choice": "A"})["items"][0]["skip"])
+        self.gh.comments[("o/app", 7)] = [self.comment(self.asked(), 777)]
+        self.assertIn("not one of its options", self.plan("decide", ["o/app#7"], {"id": "flag-or-not", "choice": "D"})["items"][0]["skip"])
+        today = time.strftime("%Y-%m-%d", time.gmtime())
+        self.gh.comments[("o/app", 7)] = [self.comment(q.pd.answer_body(self.asked(), "B", "Ship it.", "the maintainer", today), 777)]
+        same = self.plan("decide", ["o/app#7"], {"id": "flag-or-not", "choice": "B", "note": "Ship it."})
+        self.assertEqual(same["items"][0]["skip"], "already answered B")
+        changed = self.plan("decide", ["o/app#7"], {"id": "flag-or-not", "choice": "A"})["items"][0]
+        self.assertTrue(changed["do"])
+        self.assertEqual(changed["warnings"], ["this changes an answer already given (B)"])
+        for bad in ({"choice": "A"}, {"id": "flag-or-not"}, {"id": "flag-or-not", "choice": "AB"}):
+            with self.assertRaises(ValueError):
+                self.plan("decide", ["o/app#7"], bad)
+
+    def test_the_detail_read_keeps_each_question_once_with_its_latest_state(self):
+        node = copy.deepcopy(DetailTests.NODE)
+        asked = self.asked()
+        node["comments"] = {"nodes": [
+            {"databaseId": 1, "url": "u1", "updatedAt": "t1", "author": {"login": "bamr87"}, "body": asked},
+            {"databaseId": 2, "url": "u2", "updatedAt": "t2", "author": {"login": "bamr87"},
+             "body": q.pd.answer_body(asked, "A", None, "the maintainer", "2026-11-16")},
+            {"databaseId": 3, "url": "u3", "updatedAt": "t3", "author": {"login": "bamr87"}, "body": "no marker"}]}
+        d = q.detail_record(node, 1.0)
+        (one,) = d["decisions"]
+        self.assertEqual((one["id"], one["comment_id"], one["url"], one["open"], one["decided"]["choice"]),
+                         ("flag-or-not", 2, "u2", False, "A"))
+        self.assertTrue(q.CACHE_SCHEMA.endswith("/v4"), "a cache read before the questions is read again")
+
+
+class StandingTests(OwnState):
+    """Standing approval: an agent applying a reversible action without the maintainer's confirm on the plan."""
+
+    def test_off_by_default_so_an_agent_apply_is_refused_and_writes_nothing(self):
+        doc = self.plan("ready", ["o/app#8"])
+        self.assertFalse(doc["standing"]["ok"])
+        with self.assertRaises(q.Refused) as ctx:
+            self.standing(doc["plan_id"])
+        self.assertIn("pr_queue.standing.enabled is false", str(ctx.exception))
+        self.assertEqual(self.gh.writes, [])
+        self.assertEqual(q.audit_lines(self.root), [])
+        self.apply(doc["plan_id"])  # the maintainer's own confirm is unaffected
+        self.assertEqual(self.gh.writes, [["gh", "pr", "ready", "8", "--repo", "o/app"]])
+        (line,) = q.audit_lines(self.root)
+        self.assertEqual((line["actor"], line["standing"]), ("the maintainer", False))
+
+    def test_on_a_reversible_action_is_applied_and_audited(self):
+        self.fleet({"standing": {"enabled": True}})
+        doc = self.plan("ready", ["o/app#8", "o/app#7"])
+        self.assertTrue(doc["standing"]["ok"])
+        res = self.standing(doc["plan_id"])
+        self.assertEqual(self.gh.writes, [["gh", "pr", "ready", "8", "--repo", "o/app"]])
+        self.assertEqual((res["actor"], res["standing"], res["ok"], res["failed"]), ("claude-code", True, 1, 0))
+        (line,) = q.audit_lines(self.root)
+        self.assertEqual((line["key"], line["action"], line["actor"], line["standing"], line["ok"], line["plan_id"], line["head_sha"]),
+                         ("o/app#8", "ready", "claude-code", True, True, doc["plan_id"], SHA))
+        self.assertEqual(q.stored_result(doc["plan_id"], self.root)["actor"], "claude-code")
+        self.assertEqual(q.audit_path(self.root).stat().st_mode & 0o777, 0o600)
+        self.assertIn("standing approval, applied by claude-code", "\n".join(self.out))
+
+    def test_never_a_merge_a_close_or_the_agent_dispatch(self):
+        self.fleet({"standing": {"enabled": True, "actions": ["ready", "merge", "close", "agent"]},
+                    "merge": {"enabled": True}, "close": {"enabled": True}, "agent": {"enabled": True, "model": "m"}})
+        for action, params in (("merge", None), ("close", {"reason": "superseded by #9"}), ("agent", {"task": "fix-ci"})):
+            doc = self.plan(action, ["o/app#7"], params)
+            self.assertFalse(doc["standing"]["ok"], action)
+            with self.assertRaises(q.Refused) as ctx:
+                self.standing(doc["plan_id"])
+            self.assertIn("never applied under standing approval", str(ctx.exception))
+        self.assertEqual(self.gh.writes, [])
+
+    def test_it_needs_an_actor_and_a_listed_action(self):
+        self.fleet({"standing": {"enabled": True, "actions": ["needs-amr"]}})
+        pid = self.plan("ready", ["o/app#8"])["plan_id"]
+        for actor, why in (("", "--actor"), ("two words", "actor: a short label"), ("claude-code", "not in")):
+            with self.assertRaises(q.Refused) as ctx:
+                self.standing(pid, actor=actor)
+            self.assertIn(why, str(ctx.exception))
+        self.assertEqual(self.gh.writes, [])
+
+    def test_a_plan_that_moved_is_refused_for_an_agent_too(self):
+        self.fleet({"standing": {"enabled": True}})
+        pid = self.plan("ready", ["o/app#8"])["plan_id"]
+        self.gh.prs[("o/app", 8)] = live(8, isDraft=True, headRefOid="b" * 40)
+        with self.assertRaises(q.Refused) as ctx:
+            self.standing(pid)
+        self.assertEqual(ctx.exception.code, 4)
+        self.assertEqual(self.gh.writes, [])
+
+    def test_the_hourly_cap_counts_ops_from_the_audit_record(self):
+        self.fleet({"standing": {"enabled": True, "per_hour": 1}})
+        self.standing(self.plan("ready", ["o/app#8"])["plan_id"], clock=lambda: 1_800_000_000.0)
+        second = self.plan("needs-amr", ["o/app#7"])["plan_id"]
+        with self.assertRaises(q.Refused) as ctx:
+            self.standing(second, clock=lambda: 1_800_000_600.0)
+        self.assertIn("capped at 1 ops an hour", str(ctx.exception))
+        self.assertEqual(len(self.gh.writes), 1)
+        self.apply(second)  # the maintainer's confirm is not under the agents' cap
+        self.assertEqual(len(self.gh.writes), 2)
+        self.assertEqual(q.standing_ops(self.root, 1_800_000_600.0), 1, "only standing ops count")
+        self.assertEqual(q.standing_ops(self.root, 1_800_004_000.0), 0, "and only for an hour")
+
+    def test_github_writes_off_refuses_a_standing_apply_too(self):
+        self.fleet({"standing": {"enabled": True}})
+        pid = self.plan("ready", ["o/app#8"])["plan_id"]
+        os.environ["DASH_CONSOLE_GITHUB_WRITES"] = "off"
+        self.addCleanup(os.environ.pop, "DASH_CONSOLE_GITHUB_WRITES", None)
+        with self.assertRaises(q.Refused):
+            self.standing(pid)
+        self.assertEqual(self.gh.writes, [])
+
+
+class PlansTests(OwnState):
+    def test_who_proposes_is_a_label_and_not_part_of_the_plans_id(self):
+        plain = self.plan("ready", ["o/app#8"])
+        named = q.plan("ready", ["o/app#8"], None, root=self.root, runner=self.gh, by="grok:fleet-ops", rationale="19 green\ndrafts are finished")
+        self.assertEqual(plain["plan_id"], named["plan_id"])
+        self.assertEqual((named["proposed_by"], named["rationale"]), ("grok:fleet-ops", "19 green drafts are finished"))
+        self.assertNotIn("proposed_by", plain)
+        for bad in ({"by": "two words"}, {"rationale": "x" * 501}):
+            with self.assertRaises(ValueError):
+                q.plan("ready", ["o/app#8"], None, root=self.root, runner=self.gh, **bad)
+
+    def test_plans_lists_what_waits_who_proposed_it_and_what_was_applied(self):
+        waiting = q.plan("ready", ["o/app#8"], None, root=self.root, runner=self.gh, by="grok:fleet-ops", rationale="finished drafts")
+        applied = self.plan("needs-amr", ["o/app#7"])
+        nothing = self.plan("ready", ["o/app#7"])  # nothing to do: never shown as waiting
+        self.apply(applied["plan_id"])
+        doc = pr_detail.plans(self.root)
+        self.assertEqual(doc["counts"], {"pending": 1, "applied": 1, "stale": 1})
+        (p,) = doc["plans"]
+        self.assertEqual((p["plan_id"], p["proposed_by"], p["rationale"], p["state"], p["keys"], p["standing"]["ok"]),
+                         (waiting["plan_id"], "grok:fleet-ops", "finished drafts", "pending", ["o/app#8"], False))
+        (done,) = pr_detail.plans(self.root, state="applied")["plans"]
+        self.assertEqual((done["plan_id"], done["result"]["actor"], done["result"]["standing"], done["result"]["ok"]),
+                         (applied["plan_id"], "the maintainer", False, 1))
+        self.assertEqual(doc["audit"][0]["key"], "o/app#7")
+        self.assertEqual((doc["standing"]["enabled"], doc["standing_used"]), (False, 0))
+        self.assertEqual({x["plan_id"] for x in pr_detail.plans(self.root, state="all")["plans"]},
+                         {waiting["plan_id"], applied["plan_id"], nothing["plan_id"]})
+        later = pr_detail.plans(self.root, now=lambda: time.time() + 8 * 86400)
+        self.assertEqual((later["counts"]["pending"], later["plans"]), (0, []), "a plan nobody confirmed for a week is stale")
+        text = pr_detail.render_plans(doc)
+        self.assertIn("1 waiting for a confirm", text)
+        self.assertIn("proposed by grok:fleet-ops", text)
+        with self.assertRaises(ValueError):
+            pr_detail.plans(self.root, state="everything")
+
+
+class PrDetailTests(unittest.TestCase):
+    """One pull request in full: one live query, text from GitHub as redacted data, the gated files first."""
+
+    def rich(self):
+        secret = "ghp_" + "a" * 36
+        return LiveRowTests.node(
+            self, additions=30, deletions=2, body=f"Fixes it.\n<!-- a hidden note -->\ntoken {secret}\n\nGoverned by: FR12\n",
+            files={"totalCount": 2, "nodes": [{"path": "docs/a.md", "changeType": "MODIFIED"},
+                                              {"path": ".github/workflows/ci.yml", "changeType": "MODIFIED"}]},
+            fileStats={"nodes": [{"path": "docs/a.md", "additions": 5, "deletions": 1, "changeType": "MODIFIED"},
+                                 {"path": ".github/workflows/ci.yml", "additions": 25, "deletions": 1, "changeType": "MODIFIED"}]},
+            threads={"nodes": [
+                {"isResolved": True, "isOutdated": False, "path": "docs/a.md", "line": 3,
+                 "comments": {"nodes": [{"author": {"login": "amr"}, "body": "done", "url": "t1", "createdAt": "2026-11-13T00:00:00Z"}]}},
+                {"isResolved": False, "isOutdated": False, "path": ".github/workflows/ci.yml", "line": 9,
+                 "comments": {"nodes": [{"author": {"login": "github-actions"}, "body": "**Warning** pin the action",
+                                         "url": "t2", "createdAt": "2026-11-13T00:00:00Z"}]}}]},
+            reviewList={"nodes": [
+                {"author": {"login": "github-actions"}, "state": "COMMENTED", "submittedAt": "2026-11-13T00:05:00Z", "url": "r1",
+                 "body": f"<!-- fleet:ai-review sha={SHA} -->\n## AI review\nOne warning.", "commit": {"oid": SHA}},
+                {"author": {"login": "github-actions"}, "state": "COMMENTED", "submittedAt": "2026-11-13T00:06:00Z", "url": "r2",
+                 "body": "", "commit": {"oid": SHA}}]},
+            comments={"nodes": [{"databaseId": 1, "url": "c1", "updatedAt": "2026-11-13T00:07:00Z", "author": {"login": "github-actions"},
+                                 "body": "<!-- fleet:pr-review -->\n## 1 check failed\nwhy it failed"}]})
+
+    def test_the_query_is_well_formed_and_aliases_what_the_detail_fields_already_ask_for(self):
+        query = pr_detail.RICH_Q
+        self.assertEqual(query.count("{"), query.count("}"))
+        self.assertEqual(query.count("("), query.count(")"))
+        self.assertIn(q.DETAIL_FIELDS, query)
+        for alias in ("fileStats: files(", "threads: reviewThreads(", "reviewList: reviews("):
+            self.assertIn(alias, query)  # the same field twice with other arguments is a GraphQL error
+
+    def test_one_live_read_gives_the_row_the_files_the_threads_and_the_reviews(self):
+        seen = []
+        doc = pr_detail.detail("o/app", 7, root=Path(TMP), runner=LiveRowTests.runner(self, self.rich(), seen), now=lambda: 1794873600.0)
+        self.assertEqual(len(seen), 1)
+        self.assertEqual((doc["schema"], doc["key"], doc["state"]), ("pr-detail/v1", "o/app#7", "OPEN"))
+        self.assertEqual(doc["size"], {"additions": 30, "deletions": 2, "files": 2})
+        self.assertEqual(doc["files"][0], {"path": ".github/workflows/ci.yml", "additions": 25, "deletions": 1, "change": "MODIFIED",
+                                           "gated": "the review gate holds (§ 12.3)"})
+        self.assertNotIn("gated", doc["files"][1])
+        self.assertEqual((doc["threads_open"], doc["threads"][0]["resolved"], doc["threads"][0]["path"]), (1, False, ".github/workflows/ci.yml"))
+        self.assertEqual(len(doc["reviews"]), 1, "the empty wrapper around inline comments is left out")
+        self.assertEqual((doc["ai_review"]["kind"], doc["ai_review"]["on_head"]), ("ai-review", True))
+        self.assertTrue(doc["ai_review"]["body"].startswith("## AI review"))
+        self.assertTrue(doc["summary"]["body"].startswith("## 1 check failed"))
+        self.assertEqual(doc["row"]["key"], "o/app#7")
+        self.assertTrue(doc["row"]["gate"]["gated"])
+        self.assertIn("readiness", doc["row"])
+        self.assertEqual(doc["commands"]["checkout"], "gh pr checkout 7 --repo o/app")
+        flat = json.dumps(doc)
+        self.assertNotIn("ghp_", flat)
+        self.assertNotIn("hidden note", flat)
+        self.assertNotIn("fleet:ai-review", flat)
+        text = pr_detail.render_detail(doc)
+        self.assertIn("gated files (1):", text)
+        self.assertIn("open review threads (1):", text)
+
+    def test_an_ai_review_of_an_earlier_commit_says_so_and_a_missing_one_is_none(self):
+        node = self.rich()
+        node["reviewList"]["nodes"][0]["body"] = "<!-- fleet:ai-review sha=" + "c" * 40 + " -->\n## AI review\nOld."
+        doc = pr_detail.detail("o/app", 7, root=Path(TMP), runner=LiveRowTests.runner(self, node))
+        self.assertFalse(doc["ai_review"]["on_head"])
+        bare = LiveRowTests.node(self)
+        doc = pr_detail.detail("o/app", 7, root=Path(TMP), runner=LiveRowTests.runner(self, bare))
+        self.assertEqual((doc["ai_review"], doc["summary"], doc["files"], doc["threads"]), (None, None, [], []))
+        with self.assertRaises(LookupError):
+            pr_detail.detail("o/app", 7, root=Path(TMP), runner=LiveRowTests.runner(self, None))
+
+
 class CliTests(unittest.TestCase):
     def test_actions_lists_the_switches(self):
         import contextlib
@@ -488,6 +819,30 @@ class CliTests(unittest.TestCase):
             self.assertEqual(q.main(["actions"]), 0)
         self.assertIn("merge", buf.getvalue())
         self.assertIn("OFF", buf.getvalue())
+
+    def test_flags_alone_mean_the_queue_and_the_plans_and_standing_flags_parse(self):
+        import contextlib
+        import io
+        seen = {}
+
+        def fake_queue(root, **kw):
+            seen.update(kw)
+            raise ValueError("stop before any read")
+
+        out, err = io.StringIO(), io.StringIO()
+        real = q.queue
+        q.queue = fake_queue
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                self.assertEqual(q.main(["--group", "fix-checks", "--refresh", "never", "--compact", "--json", "--offset", "5"]), 2)
+        finally:
+            q.queue = real
+        self.assertEqual((seen["filters"]["group"], seen["refresh"], seen["view"], seen["offset"]), ("fix-checks", "never", "compact", 5))
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(q.main(["plans", "--state", "applied"]), 0)
+            # A standing apply names its actor; a plan that does not exist is refused before anything else.
+            self.assertEqual(q.main(["apply", "--plan-id", "0" * 16, "--apply", "--standing", "--actor", "claude-code"]), 2)
+        self.assertIn("no stored plan", err.getvalue())
 
 
 if __name__ == "__main__":

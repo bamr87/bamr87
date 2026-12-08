@@ -45,8 +45,17 @@ checks:
       - CLAUDE.md
       - .claude/**
       - .mcp.json
+  - id: settings
+    title: Settings models, their generated schema and _data/fleet.yml agree
+    run: python3 tools/test_fleetcore_settings.py
+    paths:
+      - _data/fleet.yml
+      - schemas/settings/**
+      - tools/fleetcore/settings/**
+      - tools/fleetcore/instance.py
+      - .github/workflows/**
   - id: architecture
-    title: Structure contract (layers, sizes, sys.path, data files)
+    title: Structure contract (layers, sizes, sys.path, data files, settings readers)
     run: python3 tools/architecture.py check
     paths:
       - tools/**
@@ -114,12 +123,12 @@ checks:
       - .gitmodules
       - _data/ports.yml
       - docker-compose.yml
-      - verify/scenarios/**
+      - test/verify/scenarios/**
   - id: specs
-    title: _data/specs.yml matches specs/
+    title: _data/specs.yml matches docs/specs/
     run: python3 tools/gen-specs-data.py --check
     paths:
-      - specs/**
+      - docs/specs/**
       - _data/specs.yml
   - id: governance
     title: Constitution, amendments, PRD and the feature catalog agree
@@ -129,19 +138,19 @@ checks:
       - docs/amendments/**
       - docs/adr/**
       - PRD.md
-      - features/**
+      - docs/features/**
   - id: features
     title: The feature index is well formed
     run: tools/dash features check .
     paths:
-      - features/**
-      - verify/**
+      - docs/features/**
+      - test/verify/**
   - id: fragments
     title: Pending fragments compile into a valid index (what jev-number.yml verifies on main)
     run: python3 -m tools.jev number verify
     paths:
-      - features/features.d/**
-      - changelog.d/**
+      - docs/features/features.d/**
+      - docs/changelog.d/**
       - _data/roadmap.d/**
       - docs/amendments/proposed/**
   - id: diagrams
@@ -149,7 +158,7 @@ checks:
     run: tools/render-diagrams.sh --check
     needs: node
     paths:
-      - diagrams/*.json
+      - docs/diagrams/*.json
   - id: console
     title: The console's server-side core, on an interpreter that has FastAPI (it skips the route half without it)
     run: python3 tools/console/test_console.py
@@ -163,6 +172,16 @@ checks:
     paths:
       - tools/jev/loop*.py
       - tools/jev/steps/**
+  - id: assist-browser
+    title: The assistant kit's DOM rules in a real browser (own console, never :4001)
+    run: tools/test-assist-browser.sh
+    needs: test/verify/node_modules/.bin/playwright
+    paths:
+      - templates/assistant/**
+      - tools/console/page_bridge.py
+      - tools/console/app.py
+      - tools/console/mcp_layer/**
+      - tools/test-assist-browser.sh
   - id: pages
     title: The public site's routes and snapshot agree
     run: python3 tools/console/test_pages.py

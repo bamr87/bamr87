@@ -12,6 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@langchain/core": "*",
+    "@langchain/langgraph-sdk": "*",
     "@mantine/charts": "*",
     "@mantine/core": "*",
     "@mantine/hooks": "*",
@@ -25,6 +27,8 @@
     "@xterm/addon-web-links": "*",
     "@xterm/xterm": "*",
     "dompurify": "*",
+    "highlight.js": "*",
+    "katex": "*",
     "marked": "*",
     "react": "*",
     "react-dom": "*",

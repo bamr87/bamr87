@@ -6,7 +6,7 @@
 | --- | --- |
 | **Policy** | `_data/fleet.yml` `branches:` (the prefixes, the merge method, the protection's shape) |
 | **Tool** | [`tools/branch_policy.py`](../tools/branch_policy.py) (`classify`, `protect`, `check`), wrapped by [`tools/protect-branch.sh`](../tools/protect-branch.sh) and `tools/dash protect` |
-| **Standard** | [UPS-QA-35](../specs/QUALITY.md) (names), [UPS-QA-36](../specs/QUALITY.md) (the ruleset), [UPS-QA-24](../specs/QUALITY.md) (the CI gate), [UPS-QA-34](../specs/QUALITY.md) (submodules) |
+| **Standard** | [UPS-QA-35](specs/QUALITY.md) (names), [UPS-QA-36](specs/QUALITY.md) (the ruleset), [UPS-QA-24](specs/QUALITY.md) (the CI gate), [UPS-QA-34](specs/QUALITY.md) (submodules) |
 | **Rules it serves** | [constitution § 12](constitution.md) (merge authority and the review gate), § 4 (who changes branch protection) |
 | **Decision** | [ADR 0015](adr/0015-branch-model-and-fleet-ruleset.md) |
 | **Tests** | `python3 tools/test_branch_policy.py` (offline; `gh api` is a fake) |
@@ -61,6 +61,8 @@ tools/dash protect bamr87/zer0-mistakes --checks 'ci / ci' --apply
 ```bash
 tools/dash protect --all --check
 ```
+
+`--apply` writes only after the maintainer confirms. Run from a terminal, it prints the plan and then asks for the repo's `owner/name`; anything else writes nothing. If any of `CI`, `GITHUB_ACTIONS` or `CLAUDECODE` is set, or stdin is not a terminal, there is no prompt: the plan is printed, nothing is written and the exit code is 3, the hub's "needs confirmation" code. `--i-am-the-maintainer <owner/name>` confirms without the prompt. It must name the target repo; a mismatch is also exit 3 with no writes. So an agent or a CI job that reaches `protect --apply`, by any of `tools/dash protect`, `tools/protect-branch.sh` or `tools/branch_policy.py`, gets a plan, never a write (constitution § 4, bamr87/bamr87#981). A plan without `--apply`, and `--check`, are unaffected. With `--all --apply`, each repo asks in turn.
 
 `--check` is read-only and exits 1 on an error finding. It reads what GitHub enforces on the branch from every source (`GET repos/{repo}/rules/branches/{branch}`) and the classic protection beside it, and reports: a linear-history rule from any source, a ruleset that allows only squash or rebase, the repo setting that turns merge commits off, a required approval, a required check that has not reported on the default branch, a missing fleet ruleset, and no required check at all.
 

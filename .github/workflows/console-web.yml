@@ -5,6 +5,12 @@
 # (build-pages.sh: base /bamr87/, VITE_STATIC=1, plus the API snapshot) is
 # build-dash.yml's PR build, whose paths cover every path here; it asserts
 # the public build's invariants, so this workflow no longer repeats it.
+# It also runs the UX harness's own tests and evals (tools/console/ux), which
+# judge the page against docs/specs/FRONTEND.contract.yml, and then the audit itself:
+# every page of the public build in three layouts (a desktop, beside the docked
+# assistant, a phone), with whole-page pictures in the `ux-gallery` artifact. The
+# norms are warn-only (constitution § 33.7), so a finding is in the job summary
+# and fails nothing; an audit that could not run fails.
 #
 # The page installs at LATEST (fleet dependency policy: `*` ranges, no
 # lockfile), so a new major of Mantine, React Router or Vite can break it with
@@ -22,6 +28,8 @@ on:
       - 'tools/console/snapshot.py'
       - 'tools/console/site_docs.py'
       - 'tools/console/build-pages.sh'
+      - 'tools/console/ux/**'
+      - 'docs/specs/FRONTEND.contract.yml'
       - '.github/workflows/console-web.yml'
   workflow_dispatch:
 
@@ -35,12 +43,15 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: tools/console/web
     steps:
       - uses: actions/checkout@v7
+
+      # Python with the hub's requirements: the audit reads the contract and the public build renders its snapshot.
+      - uses: ./.github/actions/setup/dash-gen
 
       - uses: actions/setup-node@v7
         with:
@@ -69,3 +80,40 @@ jobs:
       # every test stubs fetch.
       - name: Unit tests
         run: npm test
+
+      # The UX harness (tools/console/ux): its rules, the contract held to them and to
+      # docs/specs/FRONTEND.md, and its labelled evals at precision and recall 1.0 — so a rule
+      # change that starts missing a real defect, or flagging a fixed one, fails here.
+      # Its browser tests need the harness's Chromium, which the audit below uses too.
+      - name: UX harness (rules, contract, evals)
+        working-directory: .
+        env:
+          FLEET_UX_HOME: ${{ runner.temp }}/ux
+        run: |
+          tools/dash ux setup
+          node --test tools/console/ux/ux.test.mjs
+          node tools/console/ux/evals.mjs
+
+      - name: UX audit of every page, in three layouts (warn-only)
+        working-directory: .
+        env:
+          FLEET_UX_HOME: ${{ runner.temp }}/ux
+          CONSOLE_BASE: /
+          SITE_URL: http://127.0.0.1:4000
+          CONSOLE_SKIP_INSTALL: '1'
+          OUT: ${{ runner.temp }}/site
+        run: |
+          tools/console/build-pages.sh
+          python3 -m http.server 4000 --bind 127.0.0.1 -d "$OUT" >/dev/null 2>&1 &
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:4000/
+          code=0
+          tools/dash ux audit --base http://127.0.0.1:4000 --viewport all --shots --no-history --out "$RUNNER_TEMP/gallery" || code=$?
+          [ "$code" -lt 2 ] || { echo "::error::the UX audit could not run"; exit 1; }
+          cat "$RUNNER_TEMP/gallery/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the pictures (gallery.html)
+        uses: actions/upload-artifact@v7
+        with:
+          name: ux-gallery
+          path: ${{ runner.temp }}/gallery
+          retention-days: 7

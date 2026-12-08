@@ -269,8 +269,8 @@ def test_the_fix_follows_the_hubs_own_state():
         fix = hub_refs.compute_fix("workflow", ".github/workflows/standard-ci.yml", "v2",
                                    "file-missing-at-ref", facts)
         assert fix[0] == "cut v2.1.0 and move v2" and "changelog.d" in fix[1], fix
-        # a changelog.d fragment waiting to be compiled counts as [Unreleased]
-        write(root, "changelog.d/new-gate.md", "- `new-gate.yml`: added\n")
+        # a docs/changelog.d fragment waiting to be compiled counts as [Unreleased]
+        write(root, "docs/changelog.d/new-gate.md", "- `new-gate.yml`: added\n")
         write(root, ".github/workflows/new-gate.yml", "on: workflow_call\n")
         facts2 = hub_refs.TreeFacts(root, tags=facts.tags)
         assert "[Unreleased]" in hub_refs.compute_fix("workflow", ".github/workflows/new-gate.yml", "v2",

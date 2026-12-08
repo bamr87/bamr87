@@ -53,11 +53,14 @@ from fastapi.responses import FileResponse, StreamingResponse, HTMLResponse, JSO
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+import code_state
 import core
+import langgraph_proxy  # /api/langgraph/*: the LangChain page's door to the LangGraph server (ADR 0024)
 import decision_index
 import gh_projects as gp
 import github_link as ghl
 import page_bridge
+import pr_api
 import pr_queue
 import site_docs
 import switches
@@ -65,6 +68,7 @@ import tui_bridge
 import live
 import claude_telemetry
 import telemetry_query
+import orchestration_api  # /api/orchestration: the loop index, one record per loop (docs/ORCHESTRATION.md)
 
 # The core both surfaces share (tools/fleetcore): the fleet views the TUI
 # renders, the keys v1 table, and the bashOS palette.
@@ -412,7 +416,7 @@ class GithubAuth(BaseModel):
 @app.get("/api/health")
 def health() -> dict:
     return {"ok": True, "repo_root": str(core.REPO_ROOT), "jobs": len(jobs.order),
-            "instance": str(core.INSTANCE)}
+            "instance": str(core.INSTANCE), "code": code_state.document()}  # `code.stale`: restart to load the checkout
 
 
 @app.get("/api/instance")
@@ -764,6 +768,15 @@ def refine_library_add(req: LibraryEntry) -> dict:
         return core.refine_library_add(req.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/langchain", dependencies=[Depends(require_token)])
+def langchain() -> dict:
+    """The LangChain page (ADR 0024): the local agent's switch, settings, model pin, kit and recent runs."""
+    return core.assist_local.status_doc()
+
+
+langgraph_proxy.add_routes(app, require_token)  # /api/langgraph/*
 
 
 @app.get("/api/assist", dependencies=[Depends(require_token)])
@@ -1392,6 +1405,9 @@ def apps_view() -> dict:
     return fapps.apps_view(core.INSTANCE)
 
 
+orchestration_api.add_routes(app, require_token)  # /api/orchestration, /api/orchestration/{loop}
+
+
 @app.get("/api/graph", dependencies=[Depends(require_token)])
 def graph_view(action: str = Query(default="summary", pattern=r"^[a-z]{1,10}$"),
                node: str = Query(default="", max_length=200), to: str = Query(default="", max_length=200),
@@ -1500,18 +1516,20 @@ def prs(repo: str = Query(default="", max_length=140), kind: str = Query(default
         batch: str = Query(default="", max_length=200), check: str = Query(default="", pattern=r"^[a-z_]{0,20}$"),
         flag: str = Query(default="", pattern=r"^[a-z-]{0,24}$"), verdict: str = Query(default="", pattern=r"^[a-z-]{0,12}$"),
         refresh: str = Query(default="auto", pattern=r"^[a-z]{1,10}$"), budget: float = Query(default=0, ge=0, le=60),
-        limit: int = Query(default=500, ge=0, le=1000)) -> dict:
+        limit: int = Query(default=500, ge=0, le=1000), offset: int = Query(default=0, ge=0, le=10000),
+        group: str = Query(default="", pattern=r"^[a-z-]{0,16}$"), view: str = Query(default="full", pattern=r"^(full|compact)$")) -> dict:
     """The PR queue (pr_queue.py over fleetcore.prqueue; docs/PR-QUEUE.md): every open pull request of the
     hub and the registry repos with its checks collapsed per check, the review gate, the merge method and
     who moves it next, plus the fan-out batches and the bulk actions with their switches. Each row also
     says where the page disagrees with that reading (`flags`: a gated pull request with no needs-amr label,
-    a next-action comment the facts contradict or none at all, unticked tasks); `flag` filters on one. Read-only;
-    never part of the public snapshot (the index can hold a private repo's titles)."""
+    a next-action comment the facts contradict or none at all, unticked tasks); `flag` filters on one. `groups`
+    is the queue by the decision each group takes and `group` filters on one; `view=compact` is the agent's
+    view (a few hundred characters a row, paged by `offset`). Read-only; never part of the public snapshot."""
     try:
-        return pr_queue.queue(core.INSTANCE, refresh=refresh, budget_s=budget or None, limit=limit,
+        return pr_queue.queue(core.INSTANCE, refresh=refresh, budget_s=budget or None, limit=limit, offset=offset, view=view,
                               token=lambda: ghl.token_source()[1],
                               filters={"repo": repo, "kind": kind, "who": who, "gate": gate, "batch": batch, "check": check,
-                                       "flag": flag, "verdict": verdict})
+                                       "flag": flag, "verdict": verdict, "group": group})
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -1520,6 +1538,8 @@ class PrPlanRequest(BaseModel):
     action: str = Field(pattern=r"^[a-z-]{2,20}$")
     prs: list[str] = Field(min_length=1, max_length=50)
     params: dict = Field(default_factory=dict)
+    by: str = Field("", max_length=64)          # who proposes it (an agent's label); shown to whoever confirms
+    rationale: str = Field("", max_length=500)  # why, shown with the plan
 
 
 @app.post("/api/prs/plan", dependencies=[Depends(require_token)])
@@ -1529,7 +1549,7 @@ def prs_plan(req: PrPlanRequest) -> dict:
     only the plan file (.fleet/prqueue/plans/); the `prs-act` / `prs-agent` operation applies it by
     that id after the confirm, and refuses it if a pull request moved since."""
     try:
-        return pr_queue.plan(req.action, req.prs, req.params, root=core.INSTANCE)
+        return pr_queue.plan(req.action, req.prs, req.params, root=core.INSTANCE, by=req.by, rationale=req.rationale)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -1544,6 +1564,9 @@ def prs_plan_get(plan_id: str) -> dict:
     if doc is None:
         raise HTTPException(status_code=404, detail="no such plan")
     return doc
+
+
+pr_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/prs/detail, /api/prs/plans
 
 
 class SwitchPreview(BaseModel):
@@ -1619,9 +1642,9 @@ _DIAGRAM_RX = re.compile(r"^[a-z0-9-]+\.[a-z]+\.html$")
 
 @app.get("/diagrams/{name}", include_in_schema=False)
 def diagram(name: str) -> Response:
-    """diagrams/<name>.<type>.html — the Harness health page embeds them, as
+    """docs/diagrams/<name>.<type>.html — the Harness health page embeds them, as
     the public build does from its own copy (build-pages.sh)."""
-    path = core.REPO_ROOT / "diagrams" / name
+    path = core.REPO_ROOT / "docs" / "diagrams" / name
     if not _DIAGRAM_RX.match(name) or not path.is_file():
         raise HTTPException(status_code=404, detail="no such diagram")
     return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-cache"})

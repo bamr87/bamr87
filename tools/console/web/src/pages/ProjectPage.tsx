@@ -4,7 +4,8 @@
 // workflows in the local lake, its content site — and the operations that can
 // be pointed at it.
 import { Link, useParams, useSearchParams } from 'react-router';
-import { Anchor, Badge, Group, Paper, SimpleGrid, Stack, Table, Tabs, Text } from '@mantine/core';
+import { Anchor, Badge, Group, Paper, Stack, Table, Tabs, Text } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useApps, useContent, useProject } from '../api/hooks';
 import type { Dict, HarnessRepo, InboxItem, LakeLine, LakeRun, ProjectDetail, ScheduleEntry } from '../api/types';
 import { DataTable } from '../components/DataTable';
@@ -17,6 +18,7 @@ import { duration, fmt, parseList, usd } from '../lib/format';
 import { gh, to } from '../lib/links';
 import { AttentionTable } from './Overview';
 import { RepoManager } from '../github/RepoManager';
+import { AskAgent } from '../components/AskAgent';
 import u from '../styles/utils.module.css';
 
 /** A `merge` row (FF-0036) is the fix, not a fault: no alarm tone, and its badge says it is the way out. */
@@ -191,7 +193,7 @@ function RegistryFacts({ d }: { d: ProjectDetail }) {
         {rows.map(([k, v]) => (
           <Table.Tr key={k}>
             <Table.Td w={180}><Mono dim>{k}</Mono></Table.Td>
-            <Table.Td className="wrap-anywhere">
+            <Table.Td className={u.anywhere}>
               {typeof v === 'string' && /^https?:\/\//.test(v) ? <External href={v} size="sm">{v}</External>
                 : Array.isArray(v) ? <Text size="sm">{v.map(String).join(', ')}</Text>
                   : typeof v === 'object' ? <Mono>{JSON.stringify(v)}</Mono>
@@ -300,6 +302,7 @@ export function ProjectPage() {
         description={row?.description}
         actions={row ? (
           <>
+            <AskAgent question={`What needs attention in ${name} right now, and what is the one next step for each?`} label="Ask about this project" />
             {app ? <Anchor component={Link} to={to.app(app.id)} size="sm">open in the console</Anchor> : null}
             <External href={row.repo_url} size="sm">repository</External>
             {row.live_url ? <External href={row.live_url} size="sm">live site</External> : null}

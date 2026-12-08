@@ -77,11 +77,18 @@ def _host_ports(svc: dict) -> list[str]:
     return out
 
 
+def _default(value: str) -> str:
+    """A `${VAR:-default}` value as compose resolves it with VAR unset — the
+    Docker default the contract holds; a node overrides it from .env."""
+    m = re.fullmatch(r"\$\{[A-Z0-9_]+:-([^}]*)\}", value.strip())
+    return m.group(1) if m else value
+
+
 def _env(svc: dict) -> dict:
     raw = svc.get("environment") or []
     if isinstance(raw, dict):
-        return {k: str(v) for k, v in raw.items()}
-    return dict(item.split("=", 1) for item in raw if "=" in item)
+        return {k: _default(str(v)) for k, v in raw.items()}
+    return {k: _default(v) for k, v in (item.split("=", 1) for item in raw if "=" in item)}
 
 
 # --------------------------------------------------------------------------- #
@@ -137,7 +144,9 @@ def test_every_elk_service_follows_the_house_conventions():
 
 def test_every_elk_service_has_a_named_volume_or_is_stateless():
     for name, svc in ELK.items():
-        named = [v for v in (svc.get("volumes") or []) if not v.startswith((".", "/"))]
+        # A bind mount starts with a path, or with `${VAR:-/path}` when a node
+        # (rootless Podman) points it somewhere else; neither is a named volume.
+        named = [v for v in (svc.get("volumes") or []) if not v.startswith((".", "/", "${"))]
         assert named, f"{name} has no named volume — its state dies with the container"
         for spec in named:
             vol = spec.split(":", 1)[0]
@@ -375,7 +384,9 @@ def test_kilo_indexing_agrees_with_the_contract_and_includes_submodules():
     submodule working trees by walking the worktree — so the config must not
     exclude projects/, and status must be able to name every declared path.
     """
-    cfg = json.loads((REPO_ROOT / "kilo.jsonc").read_text())["indexing"]
+    # JSONC, as Kilo reads it: whole-line comments and trailing commas (tools/test_vscode_launch.py jsonc).
+    text = re.sub(r"^\s*//.*$", "", (REPO_ROOT / "kilo.jsonc").read_text(), flags=re.M)
+    cfg = json.loads(re.sub(r",(\s*[}\]])", r"\1", text))["indexing"]
     contract = CONTRACT["indexing"]
     assert cfg["enabled"] is True
     assert cfg["provider"] == contract["provider"]
@@ -596,15 +607,49 @@ def test_events_reach_elasticsearch_only_through_the_enrich_pipeline():
     assert any(p["path.config"].endswith("20-otlp-in.conf") for p in pipes), "otlp-in is not registered"
 
 
-def test_claude_free_text_attributes_are_redacted_for_every_prefix():
+def test_a_nodes_journal_reaches_elasticsearch_only_through_the_enrich_pipeline():
+    """The redaction invariant, for the fourth input: twindash triage posts a
+    node's journal and its verdicts to journal-in, on the contract's port,
+    published on loopback only, and journal-in hands everything to enrich."""
+    port = CONTRACT["logs"]["logstash_journal"].rsplit(":", 1)[1]
+    conf = (CONFIG / "logstash" / "pipeline" / "30-journal-in.conf").read_text()
+    assert f"port => {port}" in conf, f"the contract says :{port}, journal-in listens elsewhere"
+    assert 'send_to => ["enrich"]' in conf, "journal-in must hand off to enrich"
+    assert "elasticsearch" not in conf.split("output", 1)[1], "journal-in bypasses redaction"
+    for dataset in ("journal", "triage"):
+        assert f'"{dataset}"' in conf and CONTRACT["logs"]["datasets"][dataset] == f"fleet.{dataset}"
+    pipes = yaml.safe_load((CONFIG / "logstash" / "pipelines.yml").read_text())
+    assert any(p["path.config"].endswith("30-journal-in.conf") for p in pipes), "journal-in is not registered"
+    ports = [str(x) for x in ELK["logstash"]["ports"]]
+    assert any(x.startswith("127.0.0.1:") and x.endswith(f":{port}") for x in ports), \
+        f"journal-in :{port} is not published on loopback: {ports}"
+
+
+def assert_redacted(namespace, fields):
     conf = (CONFIG / "logstash" / "pipeline" / "90-enrich-out.conf").read_text()
-    for field in ("tool_parameters", "tool_input", "error", "prompt", "prompt_text", "response"):
-        rows = [l for l in conf.splitlines() if f'"[claude][{field}]"' in l]
-        assert rows, f"claude.{field} is never redacted"
+    for field in fields:
+        rows = [l for l in conf.splitlines() if f'"[{namespace}][{field}]"' in l]
+        assert rows, f"{namespace}.{field} is never redacted"
         for prefix in CONTRACT["logs"]["redact"]:
             stem = prefix.rstrip("_-")
             assert any(stem in r or (stem.startswith("gh") and "gh[pous]_" in r) for r in rows), \
-                f"claude.{field} is not redacted for {prefix}"
+                f"{namespace}.{field} is not redacted for {prefix}"
+
+
+def test_claude_free_text_attributes_are_redacted_for_every_prefix():
+    assert_redacted("claude", ("tool_parameters", "tool_input", "error", "prompt", "prompt_text", "response"))
+
+
+def test_journal_and_triage_text_is_redacted_for_every_prefix():
+    """A token in a journal line is also in its template, and a verdict quotes
+    the line. Every mapped text field counts, except the ones the node's agent
+    picks from a fixed list or computes (a hash, a rule or model name)."""
+    computed = {"fingerprint", "fp", "source", "rule", "category", "verdict", "verdict_model"}
+    _, templates = fo.render_all(CONTRACT)
+    for dataset in ("journal", "triage"):
+        props = templates[fo.index_template_name(dataset, CONTRACT)]["template"]["mappings"]["properties"]
+        text = {k for k, v in props[dataset]["properties"].items() if v["type"] in ("keyword", "match_only_text")}
+        assert_redacted(dataset, sorted(text - computed))
 
 
 def test_traces_go_to_phoenix_as_openinference_under_the_contract_project():
@@ -622,6 +667,31 @@ def test_traces_go_to_phoenix_as_openinference_under_the_contract_project():
     for kind, span in (("LLM", "claude_code.llm_request"), ("TOOL", "claude_code.tool"),
                        ("AGENT", "claude_code.interaction")):
         assert f'"{kind}") where name == "{span}"' in stmts, f"{span} is not mapped to {kind}"
+
+
+def test_a_local_models_cost_never_reaches_the_api_equivalent_totals():
+    """Constitution § 30.4: Claude Code prices the node's Ollama model too ($0.79 in half an hour on
+    2026-11-30), and every consumer sums these signals as Anthropic spend. The collector, the one
+    ingress, removes a non-`claude-` model's cost from all three signals and keeps its tokens."""
+    pipes = COLLECTOR["service"]["pipelines"]
+    procs = COLLECTOR["processors"]
+    local = 'not IsMatch(attributes["model"], "^claude-")'
+    assert "filter/local-cost" in pipes["metrics"]["processors"], "metrics keep the local model's cost"
+    dropped = " ".join(procs["filter/local-cost"]["metrics"]["datapoint"])
+    assert 'metric.name == "claude_code.cost.usage"' in dropped and local in dropped
+    assert "token" not in dropped, "the local model's tokens are its real work: keep them"
+    assert "transform/local-cost" in pipes["logs"]["processors"], "events keep the local model's cost"
+    logs = " ".join(procs["transform/local-cost"]["log_statements"][0]["statements"])
+    for field in ('attributes["cost_usd"], 0.0', 'attributes["cost_usd_micros"], 0', 'attributes["cost_source"], "local"'):
+        assert field in logs, f"{field} is not set for a local model's events"
+    assert "transform/local-cost" in pipes["traces"]["processors"], "spans keep the local model's cost"
+    spans = " ".join(procs["transform/local-cost"]["trace_statements"][0]["statements"])
+    assert f'set(attributes["cost_usd"], 0.0) where attributes["cost_usd"] != nil and attributes["model"] != nil and {local}' in spans
+    mapping = " ".join(procs["transform/openinference"]["trace_statements"][0]["statements"])
+    assert f'set(attributes["llm.provider"], "local") where name == "claude_code.llm_request" and attributes["model"] != nil and {local}' in mapping
+    for name in ("metrics", "logs", "traces"):
+        order = pipes[name]["processors"]
+        assert order[0] == "memory_limiter" and order[-1] == "batch", order
 
 
 def test_the_grafana_prometheus_panels_use_the_pinned_datasource():

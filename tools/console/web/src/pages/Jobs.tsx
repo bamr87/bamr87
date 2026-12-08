@@ -15,7 +15,8 @@
 import { hasConsole } from '../api/backend';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useState } from 'react';
-import { Anchor, Badge, Button, Code, Group, Paper, SegmentedControl, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
+import { Anchor, Badge, Button, Code, Group, Paper, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
@@ -30,6 +31,8 @@ import { useRunner } from '../jobs/JobRunner';
 import { JobDiagnostics, JobStatus } from '../jobs/JobStatus';
 import { LoopRunSummary } from '../jobs/LoopRunSummary';
 import { AssistAnswer } from '../jobs/AssistAnswer';
+import { AskAgent } from '../components/AskAgent';
+import { jobQuestion } from '../assist/briefs';
 import { duration, includesText, seconds, when } from '../lib/format';
 import { to } from '../lib/links';
 import u from '../styles/utils.module.css';
@@ -153,7 +156,7 @@ export function Jobs() {
               </SimpleGrid>
               <Paper p="sm" mb="md">
                 <Group gap="sm" wrap="wrap" justify="space-between">
-                  <Group gap="sm" wrap="wrap">
+                  <Group gap="sm" wrap="wrap" miw={0}>
                     <SegmentedControl size="xs" value={view} onChange={(v) => setView(v as 'runs' | 'ops')}
                       data={[{ label: `Runs (${list.length})`, value: 'runs' }, { label: 'By operation', value: 'ops' }]} />
                     <SegmentedControl size="xs" value={status} onChange={(v) => setStatus(v as StatusFilter)} data={STATUS_FILTERS} />
@@ -186,7 +189,7 @@ export function Jobs() {
                   columns={[
                     // the reasons a live job may be slow sit under its state, where the eye already is
                     { key: 'status', header: 'status', sort: (j) => j.state ?? j.status, render: (j) => <Stack gap={4} align="flex-start"><JobStatus status={j.status} state={j.state} /><JobDiagnostics items={j.diagnostics} compact /></Stack> },
-                    { key: 'op', header: 'operation', sort: (j) => j.title, render: (j) => <div><Text size="sm" fw={600}>{j.title}{j.remote_write ? <Badge ml={6} size="xs" color="yellow" variant="light">remote</Badge> : null}</Text><Code fz={11} className={u.anywhere}>{shortArgv(j)}</Code></div> },
+                    { key: 'op', header: 'operation', sort: (j) => j.title, render: (j) => <div><Text component="div" size="sm" fw={600}>{j.title}{j.remote_write ? <Badge ml={6} size="xs" color="yellow" variant="light">remote</Badge> : null}</Text><Code fz={11} className={u.anywhere}>{shortArgv(j)}</Code></div> },
                     { key: 'group', header: 'group', sort: (j) => j.group ?? '', render: (j) => (j.group ? <Badge size="xs" variant="outline">{j.group}</Badge> : null) },
                     { key: 'started', header: 'started', sort: stamp, render: (j) => <Text size="xs" c="dimmed">{when(j.started ?? j.created)}</Text> },
                     { key: 'age', header: 'age', num: true, sort: (j) => ageOf(j) ?? 0, render: (j) => <Text span size="xs" title="since it was sent">{seconds(ageOf(j))}</Text> },
@@ -249,6 +252,7 @@ export function JobPage() {
           <>
             <Anchor component={Link} to={to.op(j.op)} size="sm">About {j.op}</Anchor>
             {j.status === 'running' ? <Button size="xs" color="red" variant="light" leftSection={<IconPlayerStop size={14} />} onClick={() => void cancel(j.id)}>Cancel</Button> : null}
+            {tail?.done && j.op !== 'assist' ? <AskAgent question={jobQuestion(j.id, j.op, j.status)} label="Explain this job" /> : null}
             {tail?.done ? (
               <Button size="xs" variant="default" leftSection={<IconRepeat size={14} />} onClick={async () => { const n = await runOp(j.op, j.params ?? {}); if (n) navigate(to.job(n.id)); }}>
                 Run again

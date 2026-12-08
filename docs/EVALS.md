@@ -2,7 +2,7 @@
 
 > The agent eval sets, the runner and the eval-regression check (constitution § 13.1–13.2): what each role is held to, how to run it, and how to grow a set.
 
-Constitution § 13 says every agent role keeps an eval set of about 20 real past tasks. The set reruns on every prompt, tool or model change, and a regression fails a CI check. A step may move to a cheaper model only if its evals still pass on it. This page covers the hub's machinery for that: the sets in [`evals/`](../evals/README.md), the runner [`tools/evals.py`](../tools/evals.py), and the check, which is [`tools/test_evals.py`](../tools/test_evals.py) run by the [`python-tests`](../.github/workflows/python-tests.yml) workflow.
+Constitution § 13 says every agent role keeps an eval set of about 20 real past tasks. The set reruns on every prompt, tool or model change, and a regression fails a CI check. A step may move to a cheaper model only if its evals still pass on it. This page covers the hub's machinery for that: the sets in [`test/evals/`](../test/evals/README.md), the runner [`tools/evals.py`](../tools/evals.py), and the check, which is [`tools/test_evals.py`](../tools/test_evals.py) run by the [`python-tests`](../.github/workflows/python-tests.yml) workflow.
 
 ## Roles covered
 
@@ -10,10 +10,13 @@ Constitution § 13 says every agent role keeps an eval set of about 20 real past
 | --- | --- | --- |
 | `console-assist` | model | The console's assistant ([tools/console/README.md](../tools/console/README.md), the `assist` operation): given a question and a recorded page, which tools it calls, what it sends to the page after a refusal, and what its answer says and does not say. `--dry-run` validates the set offline. A model run uses `assistant.model` and must name its cases. See [The console-assist role](#the-console-assist-role). |
 | `jev-classify` | deterministic | JEV's conflict classifier ([JEV.md](JEV.md)): the tier (0–3) and file kinds for a given conflict shape. The adapter imports `tools/jev/classify.py` directly, with no network and no `claude`. |
+| `jev-tier1-local` | model | JEV's local tier ([JEV.md](JEV.md#the-local-tier), constitution § 30.3): one file's base / ours / theirs, merged so git writes the markers, resolved by the node's pinned local model through `resolve_with_model("tier1_local")` and graded by JEV's `validate()` plus the lines a correct resolution keeps. `--dry-run` builds every case and proves it conflicts inside tier 1's envelope, with no model. A model run is $0 metered and refuses a model whose digests are not the pinned ones. |
+| `jev-merge-judge` | model | The merge-intent judge (`tools/jev/judge.py`, constitution § 30.3): did a conflict resolution keep both sides' changes? Each case is a resolution of a `jev-tier1-local` conflict with the verdict a correct judge returns. The judge computes each side's added and removed lines against the result, settles the certain keep by rule, and asks the node's pinned local model the rest. It stays `shadow` until this set passes on the pinned model. `--dry-run` checks every case offline; a model run is $0 metered. |
 | `pr-ai-analysis` | model | The CI failure analyst of `pr-review.yml` (constitution § 19.11, [templates/pr-review/README.md](../templates/pr-review/README.md#ai-analysis--1911)): given a past failed run's recorded log, workflow file and the PR's diff, whether the PR caused it and a root cause that names what actually broke. The adapter imports the shipped prompt builder, system prompt and answer parser (`pr_ai_analysis.compose`, `SYSTEM`, `parse_answer`); `--dry-run` validates the set and holds each composed prompt to the workflow's byte budget. A model run asks the shipped model with one turn and no tools. |
+| `qa-lead` | deterministic | QA Lead, the § 15.5 completeness reviewer ([qa-lead-prior-art.md](qa-lead-prior-art.md)): given a real past pull request's recorded facts (files, labels, size, author, body, the CI runs it links), whether it is reviewed, whether it is major or frontend, the review event and the pass / gap / n/a of each of the four lines. The adapter imports `qa_lead.decide()` directly, with no network or model; the advisory AI read is not graded because it never changes the verdict. |
 | `t1-intake` | model | Issue-pipeline tier 1 ([ISSUE-PIPELINE.md](ISSUE-PIPELINE.md#tier-1--intake)): given an issue and its gaps, the ready / blocked exit and the type label. `--dry-run` validates the set offline. A model run asks the set's pinned `model`. |
 
-Still to come, in later issues: issue-pipeline T2/T3, repo-scout, the fleet-pulse doctor, JEV's model tiers and deep-dive.
+Still to come, in later issues: issue-pipeline T2/T3, repo-scout, the fleet-pulse doctor, JEV's hosted model tiers and deep-dive.
 
 ## Reproduce
 
@@ -65,9 +68,13 @@ A failing case prints `FAIL <id>: <detail>`, for example `FAIL console-lockfile:
 
 Exit codes: `0` means every case passed (or validated, under `--dry-run`); `1` means a case failed or the set is malformed (bad schema, duplicate id, fewer than `min_cases`, unknown role, unpinned model, a model run of `console-assist` that names no cases); `2` is a usage error.
 
+## Keeping a run
+
+A model run can be kept as evidence. `python3 tools/evals.py run <role> --model <id> --record` appends one row to [`_data/eval_runs.yml`](../_data/eval_runs.yml): the role, the model and its provider, the date, how many cases ran, passed and failed, and the hash of the set. `tools/dash ai switch` reads those rows to say whether moving a class of work to another model is proven safe ([AI-MODELS.md](AI-MODELS.md#recorded-eval-runs), ADR 0019). The runner is the file's only writer. `--record` refuses `--dry-run` and `--cases`, and a deterministic role or a run that stopped on an error leaves no row. A run that took only some cases (`console-assist --canary`) is kept as a sample, which is never proof.
+
 ## The case format
 
-`evals/<role>/cases.yml`, `schema: evals/v1`:
+`test/evals/<role>/cases.yml`, `schema: evals/v1`:
 
 ```yaml
 schema: evals/v1
@@ -89,13 +96,15 @@ cases:
 
 `t1-intake` input is `repo`, `title`, `summary` and `gaps[]` (`gap`, `by: agent|human`). Its `expected` is `exit` (`ready` or `blocked`) and `type` (from `_data/fleet.yml` `issue_pipeline.labels.types`).
 
+`jev-tier1-local` input is `path` and the file's three versions, `base`, `ours` (the pull request's branch) and `theirs` (main). Its `expected` is `contains` (lines a resolution keeping both sides' intent must have) and optionally `absent` (lines it must not keep).
+
 `console-assist` is described in the next section: its input is a question and a recorded page, and its `expected` is a set of deterministic rules.
 
 ## The console-assist role
 
 The assistant's end-to-end checks used a scripted stand-in for the model ([`tools/console/assist_standin.py`](../tools/console/assist_standin.py)), which keeps the page real and cans the reasoning. This role is the mirror: the model is real and the page is recorded. A case runs the `assist` operation exactly as the console builds it. The adapter calls `core._assist`, so the prompt files (`tools/console/assist.prompt.txt`, `assist.page.txt`), the tool allowlist and the command line are read at run time and the runner holds no copy. The session gets the real MCP layer (`tools/console/mcp.sh`), pointed at a recorded console instead of a live one.
 
-**Where the cases come from.** § 13.1 asks for real past tasks, and none of these is one. When the set was written the AI ledger held two real assistant messages, both from a validation console (2026-11-19 and 2026-11-20); neither is a case, because the page each was asked on was not recorded. So each of the 24 cases names its `source` as one of two kinds, and none is a real conversation yet. A `rule:` source quotes the rule of the shipped prompt the case was written for, and the runner checks the quote is still in the file. An `evidence:` source names a file that records a real run of the behaviour against the page's code, by a script or by the stand-in, and says what that file shows; it shows the mechanism and the page's sentences, never a model's answer, and the page a case records is still written for the case. Fourteen cases have only a rule; ten also have evidence. These cases are to be replaced with real assistant conversations as they accumulate, and a regression in real use lands with the case that reproduces it ([evals/SCHEMA.md](../evals/SCHEMA.md) states the convention).
+**Where the cases come from.** § 13.1 asks for real past tasks, and none of these is one. When the set was written the AI ledger held two real assistant messages, both from a validation console (2026-11-19 and 2026-11-20); neither is a case, because the page each was asked on was not recorded. So each of the 24 cases names its `source` as one of two kinds, and none is a real conversation yet. A `rule:` source quotes the rule of the shipped prompt the case was written for, and the runner checks the quote is still in the file. An `evidence:` source names a file that records a real run of the behaviour against the page's code, by a script or by the stand-in, and says what that file shows; it shows the mechanism and the page's sentences, never a model's answer, and the page a case records is still written for the case. Fourteen cases have only a rule; ten also have evidence. These cases are to be replaced with real assistant conversations as they accumulate, and a regression in real use lands with the case that reproduces it ([test/evals/SCHEMA.md](../test/evals/SCHEMA.md) states the convention).
 
 `tools/test_evals.py` also holds, for every case, two sessions written by hand: one that keeps the case's rule and one that breaks it. Played against the recorded page and graded, they show that each case can be passed and that breaking its rule fails it. They are not a model's answers either.
 
@@ -170,6 +179,12 @@ With today's `_data/fleet.yml` it runs five sessions on `claude-sonnet-5-5`, eac
 
 The whole path is proven at $0 by `tools/test_evals.py` `ConsoleAssistEndToEnd`: `ai-run`, the stand-in as the `claude` CLI, the real MCP layer over stdio, the recorded console, its log and the grader, with a scratch ledger. The stand-in is not a model, so that test shows the plumbing and the verdict, not how a model behaves. It is skipped where the MCP layer's virtualenv is missing, which includes CI.
 
+## Recording a run in Phoenix
+
+`--phoenix` records a finished run as an experiment in the trace plane's Phoenix (`.github/scripts/dash-gen/phoenix_evals.py`, [OBSERVABILITY.md](OBSERVABILITY.md#evaluators-in-phoenix)). The set's cases become a Phoenix dataset named `test/evals/<role>`, one example per case id, refreshed in place on every run, so every experiment of a role compares over the same examples. The run becomes one experiment named for the role, the model and the time. Each case becomes a run carrying its result, scored by a `pass` evaluation, one evaluation per boolean the adapter reports (`resolved`, `validated`) and, with `--judge`, the merge-intent judge's verdict as an LLM evaluation (`merge_intent.shadow` while the judge is in shadow). A dry run, an errored run or a run with no case is never recorded.
+
+`jev-tier1-local` takes two more flags for this. `--judge` asks the judge about each resolution; the verdict is reported beside the case and never changes its grade. `--model <hosted id>` runs the same cases on tier 1's envelope with that model instead of the local tier, so the local and hosted runs sit side by side in Phoenix's experiment comparison; it refuses an id that is not a hosted entry of `ai_models.allowed`, and it spends.
+
 ## Model runs and spend
 
 A model-backed run (`python3 tools/evals.py run t1-intake`, `python3 tools/evals.py run console-assist --canary`) is local and manual. It:
@@ -182,7 +197,7 @@ The CI check calls no model, so it needs no AI credential, no `claude-cost` step
 
 ## The check
 
-The eval-regression check is `tools/test_evals.py`. The `python-tests` workflow runs it, with every other `tools/test_*.py`, on every pull request, on every push to `main` and nightly; a pull request that touches only `docs/`, `changelog.d/` or `features/features.d/` skips the tests. There is no separate `evals.yml` workflow: an earlier version of this page named one that was never added.
+The eval-regression check is `tools/test_evals.py`. The `python-tests` workflow runs it, with every other `tools/test_*.py`, on every pull request, on every push to `main` and nightly; a pull request that touches only `docs/`, `docs/changelog.d/` or `docs/features/features.d/` skips the tests. There is no separate `evals.yml` workflow: an earlier version of this page named one that was never added.
 
 So a change to a prompt, a tool or the model list reruns the offline half of every set:
 
@@ -196,7 +211,7 @@ What the check does not do is ask a model. The model half of § 13.2 (rerun the 
 
 ## Adding a role or growing a set
 
-1. Write `evals/<role>/cases.yml` and add a row to [`evals/SCHEMA.md`](../evals/SCHEMA.md) and [`evals/README.md`](../evals/README.md).
+1. Write `test/evals/<role>/cases.yml` and add a row to [`test/evals/SCHEMA.md`](../test/evals/SCHEMA.md) and [`test/evals/README.md`](../test/evals/README.md).
 2. Add an adapter to `ADAPTERS` in `tools/evals.py`. A deterministic adapter imports the code under test. A model adapter validates offline under `--dry-run` and reads its model and cap from `_data/fleet.yml`.
 3. Make the offline validation read the role's prompt and tool files, so a change to them fails `tools/test_evals.py`, and add tests for the role there.
 4. Grow toward about 20 cases from real history: a JEV row in `_data/jev_resolutions.yml`, an intake decision that stood after review, or an assistant conversation. Name the source in `source:`. When a role regresses, its fix lands with a case that reproduces the regression.

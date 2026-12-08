@@ -7,9 +7,10 @@
 // file alone. There is no database copy; git is the store and the PR the review.
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ActionIcon, Accordion, Badge, Button, Grid, Group, List, NavLink, Paper, Select, SimpleGrid, Stack, Switch, Table, Tabs, TagsInput, Text,
+  ActionIcon, Accordion, Badge, Button, Group, List, NavLink, Paper, Select, Stack, Switch, Table, Tabs, TagsInput, Text,
   TextInput, Textarea,
 } from '@mantine/core';
+import { SimpleGrid, SplitPage } from '../components/Layout';
 import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
@@ -272,7 +273,7 @@ function Editor({ doc }: { doc: VoicesDoc }) {
   const site = draft.sites[where];
   const setSite = (s: VoiceSite) => setDraft({ ...draft, sites: { ...draft.sites, [where]: s } });
   return (
-    <Stack gap="md">
+    <>
       <PageHeader
         title="Voices"
         badges={<>
@@ -285,56 +286,57 @@ function Editor({ doc }: { doc: VoicesDoc }) {
           <Button size="xs" variant="default" onClick={() => void qc.invalidateQueries({ queryKey: ['voices'] })}>Reload the file</Button>
         </>}
       />
-      {readOnly ? <LocalOnly what={<>Editing the voice model files a draft PR from the hub's checkout</>} /> : null}
-      {doc.drift.differs ? (
-        <Banner tone="warn" title={`The loaded file differs from ${doc.drift.ref}`}>
-          <Text size="sm">{doc.drift.changes.length
-            ? <>Changed here and not on main: {doc.drift.changes.map((c) => <Mono key={c}>{c} </Mono>)}. </>
-            : <>The data is the same; only comments or layout differ. </>}A filed edit replaces main's file with the previewed bytes, these differences included — pull main first if they are not yours.</Text>
-        </Banner>
-      ) : null}
-      {!doc.drift.available ? <Banner tone="info">{doc.drift.ref} could not be read here, so drift is unknown; a preview diffs against the working tree.</Banner> : null}
-      {doc.errors.length ? (
-        <Banner tone="crit" title={`tools/voices.py check: ${doc.errors.length} error(s) in the file as loaded`}>
-          <List size="sm">{doc.errors.map((e) => <List.Item key={e}><Mono>{e}</Mono></List.Item>)}</List>
-        </Banner>
-      ) : null}
-      <Grid gap="lg">
-        <Grid.Col span={{ base: 12, md: 3 }}>
-          <Paper p={6}>
-            <Text size="xs" fw={700} c="dimmed" tt="uppercase" px={8} pt={6}>Layers</Text>
-            <NavLink component="button" label="Defaults" description="every site, every persona" active={where === 'defaults'} onClick={() => setWhere('defaults')} />
-            {sites.map((s) => (
-              <NavLink key={s} component="button" label={<Mono>{s}</Mono>} description={`${Object.keys(draft.sites[s]?.personas ?? {}).length} personas · ${(draft.sites[s]?.assignment ?? []).length} rules`}
-                active={where === s} onClick={() => setWhere(s)} />
-            ))}
-          </Paper>
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 9 }}>
-          {where === 'defaults' || !site ? (
-            <Paper p="md">
-              <Text fw={600} mb="xs">Defaults</Text>
-              <ProfileForm p={draft.defaults ?? {}} enums={doc.enums} readOnly={readOnly} onChange={(next) => setDraft({ ...draft, defaults: next })} />
+      <Stack gap="md">
+        {readOnly ? <LocalOnly what={<>Editing the voice model files a draft PR from the hub's checkout</>} /> : null}
+        {doc.drift.differs ? (
+          <Banner tone="warn" title={`The loaded file differs from ${doc.drift.ref}`}>
+            <Text size="sm">{doc.drift.changes.length
+              ? <>Changed here and not on main: {doc.drift.changes.map((c) => <Mono key={c}>{c} </Mono>)}. </>
+              : <>The data is the same; only comments or layout differ. </>}A filed edit replaces main's file with the previewed bytes, these differences included — pull main first if they are not yours.</Text>
+          </Banner>
+        ) : null}
+        {!doc.drift.available ? <Banner tone="info">{doc.drift.ref} could not be read here, so drift is unknown; a preview diffs against the working tree.</Banner> : null}
+        {doc.errors.length ? (
+          <Banner tone="crit" title={`tools/voices.py check: ${doc.errors.length} error(s) in the file as loaded`}>
+            <List size="sm">{doc.errors.map((e) => <List.Item key={e}><Mono>{e}</Mono></List.Item>)}</List>
+          </Banner>
+        ) : null}
+        <SplitPage
+          rail={(
+            <Paper p={6}>
+              <Text size="xs" fw={700} c="dimmed" tt="uppercase" px={8} pt={6}>Layers</Text>
+              <NavLink component="button" label="Defaults" description="every site, every persona" active={where === 'defaults'} onClick={() => setWhere('defaults')} />
+              {sites.map((s) => (
+                <NavLink key={s} component="button" label={<Mono>{s}</Mono>} description={`${Object.keys(draft.sites[s]?.personas ?? {}).length} personas · ${(draft.sites[s]?.assignment ?? []).length} rules`}
+                  active={where === s} onClick={() => setWhere(s)} />
+              ))}
             </Paper>
-          ) : (
-            <Tabs defaultValue="personas" keepMounted={false}>
-              <Tabs.List mb="md">
-                <Tabs.Tab value="personas">Personas</Tabs.Tab>
-                <Tabs.Tab value="profile">Site profile</Tabs.Tab>
-                <Tabs.Tab value="assignment">Assignment</Tabs.Tab>
-              </Tabs.List>
-              <Tabs.Panel value="personas"><Personas site={site} enums={doc.enums} readOnly={readOnly} onChange={setSite} /></Tabs.Panel>
-              <Tabs.Panel value="profile">
-                <Paper p="md"><ProfileForm p={site.profile ?? {}} enums={doc.enums} readOnly={readOnly} onChange={(next) => setSite({ ...site, profile: next })} /></Paper>
-              </Tabs.Panel>
-              <Tabs.Panel value="assignment"><Rules site={site} enums={doc.enums} readOnly={readOnly} onChange={setSite} /></Tabs.Panel>
-            </Tabs>
           )}
-        </Grid.Col>
-      </Grid>
-      <FileIt draft={draft} dirty={dirty} readOnly={readOnly} />
-      {!sites.length ? <Empty>No sites in the file yet.</Empty> : null}
-    </Stack>
+        >
+            {where === 'defaults' || !site ? (
+              <Paper p="md">
+                <Text fw={600} mb="xs">Defaults</Text>
+                <ProfileForm p={draft.defaults ?? {}} enums={doc.enums} readOnly={readOnly} onChange={(next) => setDraft({ ...draft, defaults: next })} />
+              </Paper>
+            ) : (
+              <Tabs defaultValue="personas" keepMounted={false}>
+                <Tabs.List mb="md">
+                  <Tabs.Tab value="personas">Personas</Tabs.Tab>
+                  <Tabs.Tab value="profile">Site profile</Tabs.Tab>
+                  <Tabs.Tab value="assignment">Assignment</Tabs.Tab>
+                </Tabs.List>
+                <Tabs.Panel value="personas"><Personas site={site} enums={doc.enums} readOnly={readOnly} onChange={setSite} /></Tabs.Panel>
+                <Tabs.Panel value="profile">
+                  <Paper p="md"><ProfileForm p={site.profile ?? {}} enums={doc.enums} readOnly={readOnly} onChange={(next) => setSite({ ...site, profile: next })} /></Paper>
+                </Tabs.Panel>
+                <Tabs.Panel value="assignment"><Rules site={site} enums={doc.enums} readOnly={readOnly} onChange={setSite} /></Tabs.Panel>
+              </Tabs>
+            )}
+        </SplitPage>
+        <FileIt draft={draft} dirty={dirty} readOnly={readOnly} />
+        {!sites.length ? <Empty>No sites in the file yet.</Empty> : null}
+      </Stack>
+    </>
   );
 }
 

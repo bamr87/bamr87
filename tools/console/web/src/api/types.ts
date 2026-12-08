@@ -269,7 +269,10 @@ export interface StateDoc {
   };
   subscription?: SubscriptionModel;
   loops: Loop[];
-  git: { available?: boolean; branch?: string; head?: string; dirty_count?: number };
+  /** Why `loops` is empty: the loop index did not load. */
+  loops_error?: string | null;
+  /** `dirty`: the working tree's changed paths (`git status --porcelain`), when the console read them. */
+  git: { available?: boolean; branch?: string; head?: string; dirty?: string[]; dirty_count?: number };
 }
 
 export interface Capabilities {
@@ -410,6 +413,37 @@ export interface AssistJob {
   page: boolean;
   /** What the session did so far, newest last. */
   activity: AssistActivity[];
+}
+
+/** The LangChain page (`/api/langchain`, tools/console/assist_local.py status_doc, ADR 0024). */
+export interface LangChainDoc {
+  schema: string;
+  agent: string;
+  op: string;
+  source: string;
+  local: boolean;
+  enabled: boolean;
+  unavailable: string | null;
+  cost_label: string;
+  max_question_chars: number;
+  history_turns: number;
+  config: {
+    local_model: string; max_turns: number; max_tokens: number; timeout_s: number; tool_output_chars: number; tools: string[];
+    /** The tools whose calls stop for a person's decision (`langchain.approve_tools`; empty by default). */
+    approve_tools?: string[];
+  } | null;
+  config_error: string | null;
+  model: {
+    name: string; tag: string | null; digest: string; context: number | null; url: string | null; serving: boolean | null; reason: string | null;
+    /** Ollama's /api/show capabilities (`completion`, `tools`, `thinking`, `vision`…), null when it could not be read. */
+    capabilities?: string[] | null;
+    /** True when the model reads images: the chat then takes image and PDF attachments. */
+    vision?: boolean;
+  } | null;
+  kit: { installed: boolean; missing: string[]; version?: string } | null;
+  runs: { summary: { messages: number; not_ok: number; turns: number | null }; recent: { at: string; outcome: string; turns: number | null; duration_s: number | null; model: string | null; session_id: string | null }[] } | null;
+  /** The LangGraph server: its loopback URL for LangGraph's own clients, and a Studio link (null in a published build). */
+  server?: { public_url: string | null; studio_url: string | null };
 }
 
 export interface JobTail {
@@ -1205,6 +1239,18 @@ export interface AssistDoc {
   local: boolean;
   /** The page bridge: the fleet.yml ceiling on what a session may do to an open page, and its two tiers of tools. */
   page: { access: 'off' | 'look' | 'act'; look: string[]; act: string[]; modes: string[]; approval_s: number };
+  /** Each console page's brief (tools/console/assist_briefs.py): the dock offers its questions; the prompt gets the rest. */
+  briefs?: AssistBrief[];
+}
+
+/** What the dock knows of one console page's brief: never the prompt text, only where it applies and its questions. */
+export interface AssistBrief {
+  id: string;
+  section: string;
+  title: string;
+  /** Path prefixes on whole segments; the longest match wins (assist_briefs.brief_for). */
+  paths: string[];
+  asks: string[];
 }
 
 // --- How the assistant is observed (tools/fleetcore/assistlog.py, /api/assist/activity) ---
@@ -1477,41 +1523,8 @@ export interface GhProjectItemsDoc {
   budget: GhProjectsBudget;
   hint: string | null;
 }
-// The PR queue (/api/prs; tools/fleetcore/prqueue.py, docs/PR-QUEUE.md).
-export type PrWho = 'amr' | 'agent' | 'loop' | 'author';
-export type PrCheckState = 'failing' | 'action_required' | 'cancelled' | 'pending' | 'green' | 'skipped' | 'none';
-export interface PrCheckRun {
-  name: string; workflow?: string; kind: 'check' | 'status'; state: PrCheckState; conclusion?: string; status?: string;
-  url?: string; run_id?: number; superseded?: number; at?: string;
-}
-export interface PrRow {
-  key: string; repo: string; number: number; title: string; url: string; author: string; bot: boolean; draft: boolean;
-  private: boolean; labels: string[]; age_days?: number; idle_days?: number; head?: string; base?: string; head_sha?: string;
-  mergeable?: string; merge_state?: string; review?: string; files?: number;
-  checks: { state: PrCheckState; rollup?: string | null; total: number; superseded: number; failing: string[]; cancelled: string[];
-    pending: string[]; action_required: string[]; green: number; skipped: number; false_red: boolean; unread?: boolean };
-  check_runs: PrCheckRun[];
-  kinds: string[]; batch?: string;
-  gate: { gated: boolean; reason: string };
-  merge_method?: string | null;
-  agent_merge: { ok: boolean; why: string };
-  next: { who: PrWho; action: string; why: string; act?: string; command?: string };
-  triage?: { next_action?: string; question?: string; commands?: string[]; who_hint?: string; url?: string; updated_at?: string };
-  read: boolean; review_threads?: number; applies: string[];
-}
-export interface PrAction { id: string; title: string; op: string; writes: string; governed: string; enabled: boolean; why: string; spend: boolean }
-export interface PrBatch { head: string; count: number; repos: number; green: number; gated: number; draft: number; keys: string[] }
-export interface PrQueue {
-  schema: string; generated_at: string; status: string; complete: boolean; rows: PrRow[]; batches: PrBatch[];
-  counts: { total: number; who: Record<PrWho, number>; kinds: Dict<number>; gated: number; ungated: number; checks: Dict<number>;
-    false_red: number; agent_mergeable: number; unread: number; triaged: number };
-  actions: PrAction[];
-  index: { status?: string; source?: string; age_s?: number | null; read_at?: string | null; ttl_s?: number };
-  detail: { wanted: number; read: number; stale: number; ttl_s: number };
-  elapsed_s: number; budget_s: number; matched: number; outside_registry: string[];
-  warnings: string[]; errors: { stage?: string; kind?: string; message?: string }[]; hint?: string | null;
-  switches: { merge: boolean; close: boolean; agent: boolean; github_writes: boolean };
-}
+// The PR queue's documents are api/prTypes.ts (/api/prs; tools/fleetcore/prqueue.py, docs/PR-QUEUE.md).
+export * from './prTypes';
 
 // --- The open-source radar (tools/fleetcore/stars.py, docs/STARGAZER.md) ------
 export interface StarMatch { project: string; score: number; shared: string[] }
@@ -1553,13 +1566,4 @@ export interface StarsDoc {
   groups?: StarGroup[];
   ai?: { reviewed: number; stale: number; verdicts: Dict<number>; updated_at: string | null; groups_at: string | null;
     groups_current: boolean; models: string[]; cost_label: string };
-}
-export interface PrPlanItem {
-  key: string; repo: string; number: number; title?: string; url?: string; head_sha?: string; do: boolean; skip?: string;
-  preview?: string; warnings: string[]; next?: PrRow['next']; gate?: PrRow['gate'];
-}
-export interface PrPlan {
-  schema: string; plan_id: string; action: string; title: string; op: string; params: Dict<unknown>; created_at: string;
-  enabled: boolean; why: string; governed: string; writes: string; items: PrPlanItem[]; counts: { do: number; skip: number };
-  ceiling_usd?: number; cost_label?: string; warning?: string;
 }
