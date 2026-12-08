@@ -47,6 +47,7 @@ import { HealthPage } from './pages/HealthPage';
 import { Schedules } from './pages/Schedules';
 import { Refine } from './pages/Refine';
 import { Assist } from './pages/Assist';
+import { LangChain } from './pages/LangChain';
 import { Loops, LoopPage } from './pages/Loops';
 // The loop index, outcome learning and the fleet graph load with their routes (the main chunk stays under its limit).
 const Agents = lazy(() => import('./pages/Agents').then((m) => ({ default: m.Agents })));
@@ -143,6 +144,7 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="learning" element={<Suspense fallback={null}><Learning /></Suspense>} />
                   <Route path="graph" element={<Suspense fallback={null}><Graph /></Suspense>} />
                   <Route path="assist" element={<Assist />} />
+                  <Route path="langchain" element={<LangChain />} />
                   <Route path="deep-dive" element={<DeepDive />} />
                   <Route path="costs" element={<Costs />} />
                   <Route path="activity" element={<Activity />} />
