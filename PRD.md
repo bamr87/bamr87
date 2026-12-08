@@ -206,6 +206,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-154](features/features.yml) | The jevv valuation library, vendored into the hub as a pinned snapshot with a parity check | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR162 |
 | [HUB-155](features/features.yml) | The platform hosted on Google Cloud and entered through the main site, as code | partial | [`infra/gcp/README.md`](infra/gcp/README.md) · [`docs/HOSTING.md`](docs/HOSTING.md) | FR163 |
 | [HUB-156](features/features.yml) | Switching an AI model or provider: how easy it is and whether it is proven safe | partial | [`tools/fleetcore/aimodels.py`](tools/fleetcore/aimodels.py) · [`docs/AI-MODELS.md`](docs/AI-MODELS.md) | FR164 |
+| [HUB-157](features/features.yml) | Every game in the fleet takes a turn in the weekly evolution loop | shipped | [`.github/scripts/dash-gen/games.py`](.github/scripts/dash-gen/games.py) · [`docs/GAME-EVOLUTION.md`](docs/GAME-EVOLUTION.md) | TBD |
 
 **Requirement → feature trace**
 
@@ -217,7 +218,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR1 | HUB-008, HUB-018 |
 | FR6 | HUB-009, HUB-010, HUB-019, HUB-023, HUB-027, HUB-028, HUB-033 |
 | NFR3 | HUB-011, HUB-012 |
-| TBD | HUB-014, HUB-021, HUB-020, HUB-124 |
+| TBD | HUB-014, HUB-021, HUB-020, HUB-124, HUB-157 |
 | FR7 | HUB-024, HUB-072, HUB-082, HUB-088 |
 | FR8 | HUB-024 |
 | FR9 | HUB-024 |
