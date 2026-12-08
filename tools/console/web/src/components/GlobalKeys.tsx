@@ -6,7 +6,8 @@
 import { clearSnapshotCache } from '../api/static';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { Group, Kbd, SimpleGrid, Text } from '@mantine/core';
+import { Group, Kbd, Text } from '@mantine/core';
+import { SimpleGrid } from './Layout';
 import { modals } from '@mantine/modals';
 import { spotlight } from '@mantine/spotlight';
 import { useQueryClient } from '@tanstack/react-query';

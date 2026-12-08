@@ -82,6 +82,21 @@ A Linux node on rootless Podman has neither Docker path, and before this section
 
 A container started outside compose, such as the node's Ollama Quadlet (`infra/ollama/`), needs both halves itself: the `com.bamr87.fleet.*` labels and `LogDriver=k8s-file`. A Quadlet logs to journald by default, so with the labels alone there is no `ctr.log` for Filebeat to read and the container stays absent from the log plane.
 
+### A node's systemd journal, and its triage
+
+Containers are half of what a fleet node logs. The host itself — kernel, systemd, sshd, sudo, the GPU driver, the desktop session — writes to the systemd journal, which no container label reaches. A node agent posts it to Logstash's `journal-in` (`observability.logs.logstash_journal`, `127.0.0.1:8090`, loopback only) as JSON arrays, one event per element, and `journal-in` routes each document on its `dataset` field before handing it to `enrich` like every other input:
+
+| `dataset` | Data stream | One document per | Fields beyond `message` and `host.name` |
+| --- | --- | --- | --- |
+| `journal` | `logs-fleet.journal-default` (14 days) | journal line | `journal.priority` (syslog 0–7, mapped to `log.level`), `journal.identifier`, `journal.unit`, `journal.container`, `journal.fingerprint`, `journal.template` |
+| `triage` | `logs-fleet.triage-default` (90 days) | rule alert or model verdict about a pattern | `event.kind` (`alert` · `verdict`), `event.severity` (`critical` and `high` become `log.level` `error`, `warn` stays `warn`), `triage.id`, `triage.source`, `triage.rule`, `triage.category`, `triage.fp`, `triage.key`, `triage.title`, `triage.ident`, `triage.template`, `triage.verdict`, `triage.verdict_reason`, `triage.verdict_model`, `triage.confidence`, `triage.explanation`, `triage.action` |
+
+Each document also carries its own time, as `@timestamp` or `ts` (ISO 8601): without one, lines buffered during an outage are stamped when they arrive. `journal.priority` may be a number or the string `journalctl -o json` prints. Any other `dataset` value is filed under `journal` with the tag `_dataset_unknown`.
+
+`journal.template` is the line with its numbers, ids, addresses and times folded, and `journal.fingerprint` hashes it with the identifier, so every occurrence of one problem is a single term query; `triage.fp` is the same hash, which joins a verdict to the lines it is about. Kibana's **Hosts** dashboard (`fleet-hosts`) shows the two together: triage first, then the journal's errors and warnings.
+
+The agent on x870e is `twindash triage`, a systemd user unit. It follows the journal from a saved cursor, counts patterns per minute in its own SQLite file, alerts on deterministic rules (hardware and kernel errors, OOM kills, ssh brute force and new login sources, sudo failures, crash and restart loops, dead tunnels, journal floods) and asks a local model on Ollama for a verdict on every new or alerting pattern. It does not depend on this stack: it alerts on its own, and while Logstash is down it buffers what it would ship and drops the oldest beyond its buffer — the journal is what explains an outage of this stack, so it cannot be the only place the journal goes. Shipping is turned on in the node's machine file with `[triage.elk] url = "http://127.0.0.1:8090"`.
+
 ### One dataset per source, the repo as a field
 
 | Data stream | What lands in it | Retention |
@@ -89,8 +104,10 @@ A container started outside compose, such as the node's Ollama Quadlet (`infra/o
 | `logs-fleet.actions-default` | GitHub Actions run logs, replayed from the lake | 90 days |
 | `logs-fleet.app-default` | Container lines that parsed as UPS-OPS-10 JSON (they carry `level` **and** `msg`) | 30 days |
 | `logs-fleet.container-default` | Everything else a container printed | 14 days |
+| `logs-fleet.journal-default` | A fleet node's systemd journal, a pattern fingerprint per line | 14 days |
+| `logs-fleet.triage-default` | Rule alerts and model verdicts about those patterns | 90 days |
 
-Forty repos × three sources would be 120 data streams to template, alias and expire. This is three, with `fleet.repo` as a keyword field — Kibana filters on it and ILM never has to know it exists. The app/container split is deliberate too: structured and unstructured output get different retention, so the difference stays *visible* instead of being averaged into one index.
+Forty repos × three sources would be 120 data streams to template, alias and expire. This is one per source, with `fleet.repo` as a keyword field — Kibana filters on it and ILM never has to know it exists. The app/container split is deliberate too: structured and unstructured output get different retention, so the difference stays *visible* instead of being averaged into one index.
 
 ## Claude Code's own telemetry — native OpenTelemetry
 
@@ -189,7 +206,7 @@ The outcome join needs the session id. JEV now records the CLI's `session_id` on
 
 The first run, over 12 hours of this node's spans on 2026-11-30, rated ten sessions `failing`. All ten were the local model's, with 3 to 5 compactions in 7 to 19 requests: the autocompact thrash behind the local tier's real-PR failures, now visible per session instead of only in a ledger reason.
 
-**The merge-intent judge** (`tools/jev/judge.py`) is the one LLM evaluator, a role of the node's pinned local model (constitution § 30.3). A program first computes what it can know for certain: each line either side added, whether the result has it verbatim and if not its closest line, and each line either side removed, whether it is still there and whether the other side changed it too. When every added line is present and every removed line is gone, a rule answers `keeps_both` with no model call. Otherwise the model reads the four versions, the diffs and that evidence, writes its reasoning first and answers one yes/no per side, and the label is derived from the two answers. Asked for a label directly, the model committed to it before it looked: it once wrote that the result was missing an import and still answered `keeps_both`. Its eval set, `evals/jev-merge-judge` (18 cases), passed 18 of 18 on 2026-11-30, the same on two runs; until a gated pull request moves `judge.status` to `active`, its verdicts are recorded as `merge_intent.shadow`.
+**The merge-intent judge** (`tools/jev/judge.py`) is the one LLM evaluator, a role of the node's pinned local model (constitution § 30.3). A program first computes what it can know for certain: each line either side added, whether the result has it verbatim and if not its closest line, and each line either side removed, whether it is still there and whether the other side changed it too. When every added line is present and every removed line is gone, a rule answers `keeps_both` with no model call. Otherwise the model reads the four versions, the diffs and that evidence, writes its reasoning first and answers one yes/no per side, and the label is derived from the two answers. Asked for a label directly, the model committed to it before it looked: it once wrote that the result was missing an import and still answered `keeps_both`. Its eval set, `test/evals/jev-merge-judge` (18 cases), passed 18 of 18 on 2026-11-30, the same on two runs; until a gated pull request moves `judge.status` to `active`, its verdicts are recorded as `merge_intent.shadow`.
 
 ## The field contract
 
@@ -209,11 +226,11 @@ Documents are ECS where ECS has a field and `fleet.*` where it does not.
 
 ### Redaction, and the leak that shaped it
 
-GitHub masks secrets in its own logs. Nothing masks a local container's, and nothing masks a `--dry-run` preview written to disk. Redaction is therefore applied in **two** places on purpose: in the shipper as it builds each document, and in the one shared Logstash `enrich` pipeline both inputs pass through. Redacting per input instead would work right up until someone adds a third.
+GitHub masks secrets in its own logs. Nothing masks a local container's, and nothing masks a `--dry-run` preview written to disk. Redaction is therefore applied in **two** places on purpose: in the shipper as it builds each document, and in the one shared Logstash `enrich` pipeline every input passes through. Redacting per input instead would work right up until someone adds another.
 
 The pipeline **drops the verbatim copies before it redacts**, and that ordering is not cosmetic. Logstash's http input, in ECS-compatibility mode, stores the *whole raw request body* in `event.original`. On the first live document through this stack, the indexed result showed a correctly masked `message` sitting next to an unmasked copy of the same GitHub token — redaction looked like it was working. `event.original`, `log.original` and the http input's transport metadata are now removed first, and a contract test asserts the ordering.
 
-Free-text fields other than `message` are redacted too: a stack trace in `error.message` is exactly where a token ends up.
+Free-text fields other than `message` are redacted too: a stack trace in `error.message` is exactly where a token ends up, and a journal line's text is repeated in `journal.template` and quoted in the `triage.*` fields. The filter knows token prefixes only, so a password typed into a `sudo` command line is not masked.
 
 ## Retention and disk
 

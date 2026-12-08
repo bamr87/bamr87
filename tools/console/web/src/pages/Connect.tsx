@@ -13,8 +13,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import {
-  Anchor, Avatar, Button, Checkbox, Code, Group, List, Paper, PasswordInput, SimpleGrid, Stack, Text, TextInput, Title,
+  Anchor, Avatar, Button, Checkbox, Code, Group, List, Paper, PasswordInput, Stack, Text, TextInput, Title,
 } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { notifications } from '@mantine/notifications';
 import { IconBrandGithub, IconPlugConnected, IconServer } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -47,8 +48,8 @@ function GithubCard() {
     notifications.show({ message: 'GitHub token removed from this browser' });
   };
   return (
-    <Paper p="lg">
-      <Group gap="sm" mb="xs"><IconBrandGithub size={20} /><Title order={2} fz={16}>GitHub, from this browser</Title></Group>
+    <Paper p="md">
+      <Group gap="sm" mb="xs"><IconBrandGithub size={20} /><Title order={2} fz={15}>GitHub, from this browser</Title></Group>
       {s?.connected ? (
         <Stack gap="sm">
           <Group gap="sm">
@@ -119,8 +120,8 @@ function ConsoleCard() {
     window.location.reload();
   };
   return (
-    <Paper p="lg">
-      <Group gap="sm" mb="xs"><IconServer size={20} /><Title order={2} fz={16}>A running console</Title></Group>
+    <Paper p="md">
+      <Group gap="sm" mb="xs"><IconServer size={20} /><Title order={2} fz={15}>A running console</Title></Group>
       <form onSubmit={(e) => { e.preventDefault(); void connect(); }}>
         <Stack gap="sm">
           <Text size="sm">Point this page at a Harness Console and it becomes that console: run any operation with a live log, edit <Mono>_data/fleet.yml</Mono>, manage credentials, read the data lake and open the terminal dash. Start the console with a token — it refuses a page from another origin without one:</Text>
@@ -151,7 +152,7 @@ export function Connect() {
     return (
       <>
         <PageHeader title="Connect" description="This page is connected to a console. Every page reads and acts through it." />
-        <Paper p="lg" maw={720}>
+        <Paper p="md" maw={720}>
           <Stack gap="sm">
             <Status tone="good">connected to <Mono>{consoleOrigin()}</Mono></Status>
             <Group gap="xs">

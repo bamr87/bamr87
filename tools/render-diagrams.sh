@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# render-diagrams.sh — validate and deliver every diagram in diagrams/ with the
+# render-diagrams.sh — validate and deliver every diagram in docs/diagrams/ with the
 # vendored archify skill (.claude/skills/archify). Sources are typed JSON IR
-# (diagrams/<name>.<type>.json); outputs are self-contained HTML beside them,
+# (docs/diagrams/<name>.<type>.json); outputs are self-contained HTML beside them,
 # copied into the public site by tools/console/build-pages.sh (and served by the
 # console at /diagrams/<name>.<type>.html), embedded on the Harness health page.
 #
@@ -11,7 +11,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ARCHIFY="$ROOT/.claude/skills/archify/bin/archify.mjs"
-DIAGRAMS="$ROOT/diagrams"
+DIAGRAMS="$ROOT/docs/diagrams"
 MODE="${1:-deliver}"
 
 if ! command -v node >/dev/null 2>&1; then
@@ -34,7 +34,7 @@ for src in "$DIAGRAMS"/*.json; do
       ;;
     *)
       if node "$ARCHIFY" deliver "$type" "$src" "$out" --quality showcase --json >/dev/null; then
-        echo "ok    $name -> diagrams/$name.html"
+        echo "ok    $name -> docs/diagrams/$name.html"
       else
         echo "FAIL  $name (deliver)"; status=1
       fi

@@ -6,7 +6,8 @@
 // Every number links to the page that explains it; the caveats are a footnote.
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Anchor, Badge, Button, Group, Paper, SegmentedControl, SimpleGrid, Skeleton, Stack, Text, Tooltip } from '@mantine/core';
+import { Anchor, Badge, Button, Group, Paper, SegmentedControl, Skeleton, Stack, Text, Tooltip } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useDecisionCounts, useJobs, useNodes, useStateDoc } from '../api/hooks';
 import { STATIC } from '../api/backend';
 import type { Attention, Dict, HarnessRepo, HistoryPoint, ScheduleEntry, ScoreMetric, StateDoc, Trend } from '../api/types';

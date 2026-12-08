@@ -2,7 +2,8 @@
 // is extracted into, and Phoenix the agent runs are exported to. Repos in the
 // lake open their project; runs open on GitHub, with their trace id.
 import { Link } from 'react-router';
-import { Anchor, Checkbox, Code, Group, NumberInput, Paper, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
+import { Anchor, Checkbox, Code, Group, NumberInput, Paper, Stack, Text, TextInput } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useState } from 'react';
 import { useCaps, useLake, useLakeRuns } from '../api/hooks';
 import type { Dict } from '../api/types';

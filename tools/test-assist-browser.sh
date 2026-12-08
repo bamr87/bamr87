@@ -13,7 +13,7 @@
 #     tools/console/requirements.txt + requirements-mcp.txt at latest; or the
 #     Python in FLEET_ASSIST_PYTHON, used as it is;
 #   - Playwright and Chromium the way the verify job installs them, into
-#     verify/node_modules (the hub's one browser toolchain).
+#     test/verify/node_modules (the hub's one browser toolchain).
 # FLEET_ASSIST_SKIP_INSTALL=1 skips both (offline, already installed);
 # FLEET_ASSIST_WITH_DEPS=1 adds Chromium's system libraries (CI).
 #
@@ -47,11 +47,11 @@ fi
 
 if [[ "$SKIP" != "1" ]]; then
   # Always-latest fleet policy: install, never ci; no lockfiles (fleet-verify.yml does the same).
-  npm install --prefix "$ROOT/verify" --no-save --no-audit --no-fund --no-package-lock @playwright/test yaml
+  npm install --prefix "$ROOT/test/verify" --no-save --no-audit --no-fund --no-package-lock @playwright/test yaml
   if [[ "${FLEET_ASSIST_WITH_DEPS:-0}" == "1" ]]; then
-    "$ROOT/verify/node_modules/.bin/playwright" install --with-deps chromium
+    "$ROOT/test/verify/node_modules/.bin/playwright" install --with-deps chromium
   else
-    "$ROOT/verify/node_modules/.bin/playwright" install chromium
+    "$ROOT/test/verify/node_modules/.bin/playwright" install chromium
   fi
 fi
 

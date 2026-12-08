@@ -228,7 +228,7 @@
 
     // ---------------------------------------------------------------- VERIFY
     {
-      // verify/runner.mjs needs @playwright/test + yaml at the repo root and a
+      // test/verify/runner.mjs needs @playwright/test + yaml at the repo root and a
       // Chromium. No package.json here on purpose (fleet policy: no lockfiles),
       // so the install is --no-save; node_modules/ is gitignored.
       "label": "Verify: install Playwright",
@@ -380,7 +380,7 @@
     },
     {
       "label": "Gate: specs data",
-      "detail": "python3 tools/gen-specs-data.py --check — _data/specs.yml matches specs/",
+      "detail": "python3 tools/gen-specs-data.py --check — _data/specs.yml matches docs/specs/",
       "type": "shell",
       "command": "python3 tools/gen-specs-data.py --check",
       "options": { "cwd": "${workspaceFolder}" },

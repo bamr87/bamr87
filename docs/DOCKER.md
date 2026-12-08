@@ -127,4 +127,4 @@ It also reports two gaps nothing else covers: repos carrying Docker files with n
 
 ## See also
 
-[`docs/FLEET-COMPOSE.md`](FLEET-COMPOSE.md) (launching everything at once) · [`docs/SMOKE.md`](SMOKE.md) (the recording this view reads) · [`specs/REPOSITORY.md`](../specs/REPOSITORY.md) UPS-REPO-31/34–39 · [`docs/DEPENDENCIES.md`](DEPENDENCIES.md)
+[`docs/FLEET-COMPOSE.md`](FLEET-COMPOSE.md) (launching everything at once) · [`docs/SMOKE.md`](SMOKE.md) (the recording this view reads) · [`docs/specs/REPOSITORY.md`](specs/REPOSITORY.md) UPS-REPO-31/34–39 · [`docs/DEPENDENCIES.md`](DEPENDENCIES.md)

@@ -46,7 +46,7 @@ WEB_BANDS = ("frontend", "workspace_node", "jekyll", "workspace", "docs", "api")
 # _data/ports.yml `bands:`, mirroring _data/fleet.yml containers.ports.workspace*.
 WORKSPACE_BANDS = ("workspace_node", "workspace")
 LOCAL_HOST = "127.0.0.1"
-# The verify kit's device matrix (verify/verify.yml `viewports:`) when the
+# The verify kit's device matrix (test/verify/verify.yml `viewports:`) when the
 # file is absent: the portal's presets and a scenario's viewports are one list.
 DEFAULT_VIEWPORTS = {"desktop": {"width": 1280, "height": 800}, "tablet": {"width": 768, "height": 1024},
                      "mobile": {"width": 390, "height": 844}}
@@ -224,7 +224,7 @@ def repos(registry: list[dict], ports: dict | None = None) -> list[dict]:
 
 def viewports(root: Path) -> list[dict]:
     """The device matrix, from the verify kit so the portal and a scenario agree."""
-    doc = _load(root / "verify" / "verify.yml") or {}
+    doc = _load(root / "test" / "verify" / "verify.yml") or {}
     raw = doc.get("viewports") if isinstance(doc, dict) else None
     raw = raw if isinstance(raw, dict) and raw else DEFAULT_VIEWPORTS
     out = []

@@ -170,7 +170,7 @@ Seeded from today's desktop and hardened with what the hub TUI learned:
   - A markdown/doc reader (replaces `glow`).
   - Forms that replace `gum choose/input/confirm/filter`.
 - **`run_standalone(app)`**: a single-app shell, so every app also runs alone (`tools/dash tui` stays a one-liner).
-- **CLI kit**: a Typer app built from `command v1` records, with `--json`, exit codes 0/1/2, no prompts under `CI=true`, `NO_COLOR` honoured. That is the UPS `cli` row in `specs/STACKS.md`, implemented once.
+- **CLI kit**: a Typer app built from `command v1` records, with `--json`, exit codes 0/1/2, no prompts under `CI=true`, `NO_COLOR` honoured. That is the UPS `cli` row in `docs/specs/STACKS.md`, implemented once.
 - **Testing kit**: Pilot fixtures, snapshot helpers, markup-safety and teardown assertions, `keys v1` conformance assertions, and the mutation-check recipe PR #304 used.
 
 ### 3.5 JavaScript runtime — `@bamr87/bashos`
@@ -239,7 +239,7 @@ Phases 1 → 2 → 4 → 5 run in that order. Phase 3 can run beside Phase 2, an
 - **Remaining:**
   - Decision 4 (wtd) and decision 7 (optional scope).
   - Drafts of `app v1`, `command v1`, `theme v1` and `keys v1` (the last from §6.1); `terminal-protocol v1` promoted.
-  - A draft `specs/TERMINAL.md`, and a `terminal:` block in `_data/fleet.yml` (default theme, keymap version).
+  - A draft `docs/specs/TERMINAL.md`, and a `terminal:` block in `_data/fleet.yml` (default theme, keymap version).
   - `NPM_TOKEN` reaches `bamr87/bashos`: its contract in `_data/fleet.yml` is `scope: hub` today, so widen it before `dash secrets sync` can provision it.
 - **Before Phase 1:** put `agent:hold` on, and set `auto_evolve: false` for, bashos and bashcrawl, so the issue pipeline and the evolution loop don't open PRs against code that is moving.
 
@@ -314,8 +314,8 @@ Phases 1 → 2 → 4 → 5 run in that order. Phase 3 can run beside Phase 2, an
 ### Phase 6 — Govern · S, then continuous
 
 - **Deliverables:**
-  - `specs/TERMINAL.md` checks in `tools/conformance.py` (`dash spec`), with `_data/specs.yml` regenerated.
-  - A `tui` capability row in `specs/STACKS.md`.
+  - `docs/specs/TERMINAL.md` checks in `tools/conformance.py` (`dash spec`), with `_data/specs.yml` regenerated.
+  - A `tui` capability row in `docs/specs/STACKS.md`.
   - An "adopt bashOS" lane in the evolution-loop briefs.
   - `fanout.sh --kit bashos-app` to scaffold new apps.
 - **Gate:**
@@ -432,7 +432,7 @@ The hub TUI and wtd avoid this, using single keys, but they disagree with each o
 ## 7. Fleet integration
 
 - **Registry:** chui, raising-eliza, outbox and retro-pi are registered (2026-10-01). bashos's description changes to the framework framing when Phase 1 lands.
-- **Standards:** `specs/TERMINAL.md` adds UPS-TERM requirements:
+- **Standards:** `docs/specs/TERMINAL.md` adds UPS-TERM requirements:
   - `keys v1` conformance and theme tokens;
   - `--json`, and no prompts under `CI=true`;
   - `NO_COLOR` plus an ASCII fallback for dumb terminals and telnet;

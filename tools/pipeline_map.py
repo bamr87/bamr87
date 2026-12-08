@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pipeline_map.py — the data layer of the harness pipeline map (HUB-025, HUB-026).
 
-Joins the pipeline definition (diagrams/pipeline-map/pipeline.json), activity-log
+Joins the pipeline definition (docs/diagrams/pipeline-map/pipeline.json), activity-log
 events (fleet_event rows, schema from docs/prd/FLEET-ACTIVITY-LOG.md) and job /
 GitHub Actions run status into one JSON view model the Harness Console renders:
 nodes with a derived status (running | idle | failed | unknown), a drill-down
@@ -14,7 +14,7 @@ or GH_TOKEN from the environment; the token is never printed or written.
 Usage:
   python3 tools/pipeline_map.py [--events FILE] [--refresh-runs] [--repo owner/name] [--now ISO]
 With no --events the activity log is treated as unavailable (every log-derived
-status is "unknown"); diagrams/pipeline-map/events.example.json is EXAMPLE data.
+status is "unknown"); docs/diagrams/pipeline-map/events.example.json is EXAMPLE data.
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-PIPELINE = ROOT / "diagrams" / "pipeline-map" / "pipeline.json"
+PIPELINE = ROOT / "docs" / "diagrams" / "pipeline-map" / "pipeline.json"
 WORKFLOWS = ROOT / ".github" / "workflows"
 RUNNING_STALE = timedelta(hours=6)   # a start with no finish older than this is not "running"
 FAILED_WINDOW = timedelta(hours=24)  # a failure newer than this marks the node failed

@@ -9,8 +9,9 @@
 // the embeds on a window that actually contains it.
 import { Link, useSearchParams } from 'react-router';
 import {
-  Anchor, Checkbox, Code, Group, NumberInput, Paper, SegmentedControl, SimpleGrid, Stack, Text, TextInput, useComputedColorScheme,
+  Anchor, Checkbox, Code, Group, NumberInput, Paper, SegmentedControl, Stack, Text, TextInput, useComputedColorScheme,
 } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useState } from 'react';
 import { useObservability } from '../api/hooks';
 import type { Dict } from '../api/types';

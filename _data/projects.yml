@@ -36,7 +36,7 @@
 #   kinds          optional  Universal Project Standard stack kinds this repo is held
 #                            to (site|app|api|lib|cli|ext|content); when absent,
 #                            tools/conformance.py detects them from the tree
-#   spec           optional  UPS adoption (specs/CONFORMANCE.md). Sub-keys:
+#   spec           optional  UPS adoption (docs/specs/CONFORMANCE.md). Sub-keys:
 #                            version: "1.0" | status: none|pending|adopted |
 #                            audited: ISO date of the last passing audit
 #   tier           optional  standardization tier override (active|experiment|
@@ -451,6 +451,7 @@
   stack: [bash, python]
   category: dev-tools
   status: maintenance
+  auto_evolve: true    # one game per pass, in weekly rotation (_data/games.yml, docs/GAME-EVOLUTION.md)
   featured: false
   maintained: true
   live_url: https://bamr87.github.io/bashcrawl/
@@ -661,6 +662,7 @@
   stack: [react, typescript, vite, canvas]
   category: dev-tools
   status: active
+  auto_evolve: true    # one game per pass, in weekly rotation (_data/games.yml, docs/GAME-EVOLUTION.md)
   featured: false
   maintained: true
   live_url: https://bamr87.github.io/rewind-arcade/
@@ -740,7 +742,7 @@
   submodule_path: null      # third-party skill, vendored into .claude/skills/archify (not a bamr87 repo)
   branch: main
   repo_url: https://github.com/tt-a1i/archify
-  description: Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams — the hub vendors it to illustrate the harness and its loops (diagrams/, /harness/).
+  description: Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams — the hub vendors it to illustrate the harness and its loops (docs/diagrams/, /harness/).
   stack: [javascript, agents, diagrams]
   category: dev-tools
   status: maintenance
@@ -823,6 +825,7 @@
   stack: [gdscript, godot, docker]
   category: dev-tools
   status: experiment
+  auto_evolve: true    # one game per pass, in weekly rotation (_data/games.yml, docs/GAME-EVOLUTION.md)
   featured: false
   maintained: true
   live_url: null

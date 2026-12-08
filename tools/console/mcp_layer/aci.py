@@ -255,7 +255,7 @@ PARAMS: dict[str, dict[str, str]] = {
     "ux_audit": {
         "routes": "Comma-separated in-app paths to audit instead of every nav page, e.g. `/costs,/config`. Empty walks the whole nav (2–3 minutes).",
         "base": "The page to audit: a `tools/dash ux serve` dev server (default http://127.0.0.1:5173, or FLEET_UX_BASE) or a console's URL on loopback.",
-        "viewport": "desktop = 1335×954; mobile = 390×844, where sideways scrolling and crowded headers show.",
+        "viewport": "desktop = 1335×954; assistant = the same with the docked assistant's 400px taken from the page; mobile = 390×844, where sideways scrolling and crowded headers show; all = each page in the three.",
         "severity": "Keep findings at this severity or worse: crit, warn or info. Empty keeps every finding.",
         "limit": "At most this many findings, worst first (1–100, default 40); `more` counts the rest.",
     },
