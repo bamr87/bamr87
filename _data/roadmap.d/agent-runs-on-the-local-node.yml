@@ -76,7 +76,7 @@ risks:
   - "One GPU serves one stream; queue throughput is unknown until L4 measures it, and a person waiting on a mention waits longer than today."
   - "The node becomes the one place everything runs: once a class is sole, nothing takes it over while the node is down."
   - "No eval set exists for the doctor, repository evolution, the scout, the implement tier, the weekly lanes or pull request review; review and design have no automatic grader (decision D2)."
-  - "Decisions D1 to D5 in ADR 0027 are the maintainer's and open; ADR 0019 (#1005) and ADR 0022 (#1028) each carry a line this plan changes."
+  - "Decisions D1 to D5 in ADR 0027 are the maintainer's and open; ADR 0019 and ADR 0022 (both merged 2026-12-08) each put the executor amendment last; this plan brings it forward."
 source: scout
 created: 2026-12-08
 issue_url: null
