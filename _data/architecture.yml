@@ -109,7 +109,8 @@ ledger:
     tools/backlog_fanout.py: 1
     tools/branch_policy.py: 1
     tools/conformance.py: 1
-    tools/console/assist_briefs.py: 2
+    tools/console/assist_briefs.py: 3
+    tools/console/assist_local.py: 1
     tools/console/core_adapters.py: 2
     tools/console/core_config.py: 4
     tools/console/decision_index.py: 1
@@ -125,6 +126,7 @@ ledger:
     tools/fleetcore/identity.py: 1
     tools/fleetcore/learn.py: 1
     tools/fleetcore/nodes.py: 2
+    tools/fleetcore/orchestration.py: 2
     tools/fleetcore/workflows.py: 1
     tools/instance_kit.py: 3
     tools/jev/common.py: 1
