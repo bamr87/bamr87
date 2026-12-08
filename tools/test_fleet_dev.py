@@ -255,5 +255,223 @@ class SmokeCheck(unittest.TestCase):
         self.assertIn("nothing from the registry is running", out)
 
 
+class SmokeWait(unittest.TestCase):
+    """`wait`, which `dash dev up` runs: on 2026-12-03 `up it-journey` exited 0
+    and printed its URL while Jekyll was failing `bundle install` inside."""
+
+    REG = {"projects": {
+        "it-journey": {"host": "compose", "services": {"jekyll": {"port": 4010, "band": "jekyll"}}},
+        "djangoerp": {"host": "compose", "exclude": ["worker"], "services": {
+            "web": {"port": 8111, "band": "api"},
+            "db": {"port": 5433, "band": "database"},
+            "worker": {"port": 8199, "band": "api"}}},
+        "bamr87": {"host": "hub", "services": {
+            "dash": {"port": 4000, "band": "hub", "served_by": "devenv"},
+            "console": {"port": 4001, "band": "hub"},
+            "mkdocs": {"port": 8001, "band": "docs"}}},
+    }}
+
+    def wait(self, project, frames, answering=(), timeout=60, label=None, services=None, counts=None):
+        """Run cmd_wait against a sequence of `docker ps` snapshots (the last one
+        repeats) and a set of ports that answer, on a fake clock. `counts` is the
+        restart count of every container at each poll."""
+        saved = {n: getattr(fs, n) for n in ("containers", "answers", "last_logs", "restart_counts")}
+        frames = list(frames)
+        counts = iter(counts or ())
+        fs.restart_counts = lambda names: dict.fromkeys(names, next(counts, 0))
+        now = [0.0]
+        fs.containers = lambda: frames.pop(0) if len(frames) > 1 else frames[0]
+        fs.answers = lambda alloc: alloc["port"] in answering
+        fs.last_logs = lambda container, lines=15: "Could not fetch specs from https://rubygems.org/"
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                rc = fs.cmd_wait(self.REG, types.SimpleNamespace(project=project, label=label, timeout=timeout,
+                                                                 services=services),
+                                 clock=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + s))
+        finally:
+            for name, fn in saved.items():
+                setattr(fs, name, fn)
+        return rc, out.getvalue()
+
+    def test_a_service_that_answers_passes(self):
+        rc, out = self.wait("it-journey", [{"it-journey": {"jekyll": fact("it-journey-jekyll-1")}}], answering={4010})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("✓ jekyll: answering on 127.0.0.1:4010", out)
+
+    def test_a_container_that_exits_fails_fast_with_its_logs(self):
+        frames = [{"it-journey": {"jekyll": fact("it-journey-jekyll-1")}},
+                  {"it-journey": {"jekyll": fact("it-journey-jekyll-1", state="exited")}}]
+        rc, out = self.wait("it-journey", frames, timeout=600)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("✗ jekyll", out)
+        self.assertIn("rubygems.org", out)
+        self.assertNotIn("after 600s", out, "an exited container must not wait for the timeout")
+
+    def test_a_service_still_silent_at_the_timeout_fails_and_says_where_to_look(self):
+        rc, out = self.wait("it-journey", [{"it-journey": {"jekyll": fact("it-journey-jekyll-1")}}], timeout=10)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("not answering on 127.0.0.1:4010 after 10s", out)
+        self.assertIn("tools/dash dev logs it-journey jekyll", out)
+
+    def test_excluded_and_uncreated_services_are_not_waited_for(self):
+        live = {"djangoerp": {"web": fact("djangoerp-web-1")}}
+        rc, out = self.wait("djangoerp", [live], answering={8111})
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("worker", out)
+        self.assertIn("- db: no container", out)
+
+    def test_an_unhealthy_container_is_not_ready_even_if_its_port_answers(self):
+        frames = [{"it-journey": {"jekyll": fact("it-journey-jekyll-1", health="unhealthy")}}]
+        rc, out = self.wait("it-journey", frames, answering={4010}, timeout=6)
+        self.assertEqual(rc, 1, out)
+
+    def test_a_stopped_container_this_start_did_not_select_is_not_a_failure(self):
+        # mkdocs left exited by an earlier `--profile docs`; this `up` selected
+        # only the console (review, 2026-12-03: a plain `dash up` exited 1).
+        live = {"fleet": {"console": fact("fleet-console-1"), "mkdocs": fact("fleet-mkdocs-1", state="exited")}}
+        rc, out = self.wait("hub", [live], answering={4001}, label="fleet", services="console,devenv,db")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("mkdocs", out)
+
+    def test_a_container_still_starting_its_healthcheck_is_not_ready(self):
+        # A published port accepts TCP before the server behind it listens.
+        frames = [{"djangoerp": {"web": fact("djangoerp-web-1"), "db": fact("djangoerp-db-1", health="health: starting")}}]
+        rc, out = self.wait("djangoerp", frames, answering={8111, 5433}, timeout=10)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("✗ db: not answering", out)
+
+    def test_a_crash_loop_fails_after_the_grace_not_the_timeout(self):
+        frames = [{"it-journey": {"jekyll": fact("it-journey-jekyll-1", state="restarting")}}]
+        rc, out = self.wait("it-journey", frames, timeout=600)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("keeps restarting", out)
+        self.assertNotIn("after 600s", out)
+
+    def test_a_brief_running_does_not_reset_the_crash_loop_timer(self):
+        # A loop that runs a few seconds before it dies (a failing bundle install).
+        up, down = ({"it-journey": {"jekyll": fact("it-journey-jekyll-1", state=s)}} for s in ("running", "restarting"))
+        rc, out = self.wait("it-journey", [down, up, up] * 200, timeout=600)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("keeps restarting (30s)", out)
+
+    def test_podmans_crash_loop_is_seen_by_its_restart_count(self):
+        # Podman 6.0.2 never says `restarting`: the container reads `running`
+        # (or, for a moment, `exited`) while its restart count climbs.
+        up, gone = ({"it-journey": {"jekyll": fact("it-journey-jekyll-1", state=s)}} for s in ("running", "exited"))
+        rc, out = self.wait("it-journey", [up, up, gone] * 200, timeout=600, counts=range(0, 600))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("keeps restarting (30s)", out)
+
+    def test_one_restart_on_the_way_up_is_not_a_crash_loop(self):
+        # A web service that died once waiting for its database, then served.
+        up, gone = ({"it-journey": {"jekyll": fact("it-journey-jekyll-1", state=s)}} for s in ("running", "exited"))
+        rc, out = self.wait("it-journey", [gone, up], answering={4010}, counts=[0] + [1] * 50)
+        self.assertEqual(rc, 0, out)
+
+    def test_an_old_restart_count_is_not_a_restart(self):
+        frames = [{"it-journey": {"jekyll": fact("it-journey-jekyll-1")}}]
+        rc, out = self.wait("it-journey", frames, answering={4010}, counts=[7] * 50)
+        self.assertEqual(rc, 0, out)
+
+    def test_podmans_pending_healthcheck_reads_as_starting(self):
+        # The Status strings `podman ps` (6.0.2) and `docker ps` print.
+        for status, health in (("Up 2 seconds (starting)", "health: starting"),
+                               ("Up 2 seconds (health: starting)", "health: starting"),
+                               ("Up 12 seconds (healthy)", "healthy"),
+                               ("Up 3 minutes (unhealthy)", "unhealthy"),
+                               ("Up 3 minutes", None), ("Exited (1) 2 seconds ago", None)):
+            with self.subTest(status=status):
+                self.assertEqual(fs.health_of(status), health)
+        saved, fs.sh = fs.sh, lambda args, **kw: (0, "djangoerp\tdb\tdjangoerp-db-1\trunning\tUp 2 seconds (starting)\tpostgres", "")
+        try:
+            self.assertIn(fs.containers()["djangoerp"]["db"]["health"], fs.NOT_READY_HEALTH)
+        finally:
+            fs.sh = saved
+
+    MODEL = {"services": {
+        "backend": {"depends_on": {"db": {}, "vllm": {"required": False}}}, "db": {},
+        "frontend": {"depends_on": {"backend": {}}},
+        "vllm": {"profiles": ["gpu"], "depends_on": {"weights": {}}}, "weights": {"profiles": ["gpu"]}}}
+
+    def test_names_after_the_dashes_narrow_what_is_waited_for(self):
+        default = {"backend", "db", "frontend"}
+        for words, want in (("--build backend", {"backend", "db"}),
+                            ("--no-deps backend", {"backend"}),
+                            ("--build", default),
+                            ("vllm", {"vllm", "weights"})):
+            with self.subTest(words=words):
+                self.assertEqual(fs.selected(self.MODEL, default, words.split()), want)
+        self.assertEqual(fs.selected(None, default, ["backend"]), default)
+
+    def test_the_hub_waits_on_its_own_services_not_devenvs(self):
+        rc, out = self.wait("hub", [{"fleet-hub": {"console": fact("fleet-hub-console-1")}}],
+                            answering={4001}, label="fleet-hub")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("dash", out.replace("dash dev", ""))
+
+
+class ArgParsing(unittest.TestCase):
+    """What the review on 2026-12-03 found the parser swallowing. No checkout."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="fleet-args-")
+        self.log = os.path.join(self.tmp, "argv.log")
+        stub = os.path.join(self.tmp, "docker")
+        with open(stub, "w", encoding="utf-8") as fh:
+            fh.write('#!/bin/sh\nprintf "%s\\n" "$*" >> "$FLEET_DEV_TEST_LOG"\nexit 0\n')
+        os.chmod(stub, os.stat(stub).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+    def run_dev(self, *args, **env_extra):
+        env = dict(os.environ, PATH=self.tmp + os.pathsep + os.environ["PATH"],
+                   FLEET_DEV_TEST_LOG=self.log, PYTHON=sys.executable, **env_extra)
+        proc = subprocess.run(["bash", os.path.join(HERE, "fleet-dev.sh"), *args],
+                              capture_output=True, text=True, env=env, timeout=120)
+        calls = []
+        if os.path.exists(self.log):
+            with open(self.log, encoding="utf-8") as fh:
+                calls = [line.split() for line in fh.read().splitlines() if line.startswith("compose ")]
+        return proc, calls
+
+    def test_exec_passes_every_argument_to_the_container(self):
+        proc, calls = self.run_dev("exec", "hub", "db", "pytest", "--wait", "5", "--", "-k", "x")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(calls[-1][-8:], ["exec", "db", "pytest", "--wait", "5", "--", "-k", "x"])
+
+    def test_up_waits_only_for_the_service_named_after_the_dashes(self):
+        # `up hub -- console` with a mkdocs left exited by an earlier start: the
+        # wait read `config --services`, which ignores the name, and exited 1.
+        with open(os.path.join(self.tmp, "docker"), "w", encoding="utf-8") as fh:
+            fh.write("""#!/bin/sh
+case " $* " in
+  *" config --services "*) printf 'console\\nmkdocs\\n' ;;
+  *" config --format json "*) echo '{"services": {"console": {}, "mkdocs": {}}}' ;;
+  *" ps -a --format "*) for p in fleet fleet-hub; do
+      printf "$p\\tmkdocs\\t$p-mkdocs-1\\texited\\tExited (1) 2 days ago\\timg\\n"; done ;;
+esac
+exit 0
+""")
+        proc, _ = self.run_dev("up", "hub", "--wait", "5", "--", "console")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("console: no container", proc.stdout)
+        proc, _ = self.run_dev("up", "hub", "--wait", "5")
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("✗ mkdocs", proc.stdout)
+
+    def test_help_lists_every_command(self):
+        proc, _ = self.run_dev("help")
+        for cmd in ("up", "down", "build", "ps", "logs", "exec", "config", "db-upgrade", "smoke", "ports", "list"):
+            self.assertIn(f"tools/fleet-dev.sh {cmd} ", proc.stdout)
+        self.assertNotIn("WHY A DRIVER", proc.stdout)
+
+    def test_a_bad_fleet_up_wait_breaks_only_up(self):
+        proc, _ = self.run_dev("list", FLEET_UP_WAIT="5m")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        proc, calls = self.run_dev("up", "hub", FLEET_UP_WAIT="5m")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("whole seconds", proc.stderr)
+        self.assertFalse([c for c in calls if "up" in c], "compose ran despite the refusal")
+
+
 if __name__ == "__main__":
     unittest.main()

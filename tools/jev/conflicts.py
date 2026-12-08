@@ -64,6 +64,9 @@ MODEL_ALLOWED_TOOLS: tuple[str, ...] = (
     "Read", "Edit", "Write", "Glob", "Grep",
     "Bash(git add:*)", "Bash(git diff:*)", "Bash(git status:*)", "Bash(git show:*)", "Bash(git log:*)",
 )
+#: The `--settings` document of every model attempt: no hook runs, from the PR's clone or anywhere else
+#: (claude_argv). Compact JSON, one argv value.
+NO_HOOKS_SETTINGS = json.dumps({"disableAllHooks": True}, separators=(",", ":"))
 #: A conflict-marker line as git writes one at the default conflict-marker-size.
 MARKER_RX = re.compile(r"^(<{7}|={7}|>{7})( |$)")
 
@@ -515,6 +518,16 @@ def claude_argv(model: str, prompt: str, max_usd: float, max_turns: int) -> list
     ONE comma-joined value and comes before `--model`, so the positional
     prompt always follows a single-value option and is never read as one more
     tool name.
+
+    The attempt runs in a clone of the pull request's own branch, so nothing
+    in that clone may run: `--setting-sources user` leaves its
+    `.claude/settings.json` and `settings.local.json` unread (their hooks,
+    permissions and env), and `--settings` with `disableAllHooks` turns off
+    every hook that is left, the operator's included — as the loop runner's
+    settings document does (headless.py). `-p` skips the workspace trust
+    dialog, so before this a SessionStart or Stop hook on the PR's branch ran
+    on the operator's machine (seen 2026-11-30: a clone's SessionEnd hook
+    tried to run `ruby`).
     """
     cap = finite_usd(max_usd, "the --max-budget-usd cap of a JEV conflicts attempt")
     return ["claude", "-p", "--output-format", "json",
@@ -524,6 +537,8 @@ def claude_argv(model: str, prompt: str, max_usd: float, max_turns: int) -> list
             "--permission-mode", "dontAsk",
             "--permission-prompts", "none",
             "--strict-mcp-config", "--mcp-config", headless.EMPTY_MCP,
+            "--setting-sources", "user",
+            "--settings", NO_HOOKS_SETTINGS,
             "--disable-slash-commands",
             "--no-session-persistence",
             "--model", model,

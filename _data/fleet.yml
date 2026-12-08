@@ -3196,6 +3196,8 @@ rotation:
     enabled: true
     source: hub             # hub's live value wins; `variables:` below is the fallback
     warn_on_fallback: true  # say so when the hub lacks a declared variable
+    # Always reported, not configurable: a hub value that won over a different
+    # declared one (ledger `hub_disagrees_with_declared`, reason `variables-disagree`).
 
   # Values-free record of what happened, published like every other generated
   # signal. Names, ages, and outcomes only — never a credential. Variables are
@@ -3210,8 +3212,20 @@ rotation:
 # (bamr87/bamr87's own repository variables) — the same split the token contract
 # above uses, where the contract is in version control and the values are in the
 # hub. `token-rotation.yml` reads the hub's live values weekly and propagates
-# them; `dash config sync --apply` does the same on demand. A name declared here
-# but absent from the hub falls back to the value below, and the run says so.
+# them. `dash config sync --apply` writes the values declared HERE, on demand. A
+# name declared here but absent from the hub falls back to the value below, and
+# the run says so.
+#
+# CHANGING A VALUE HERE CHANGES NOTHING until the hub's variable holds it. Where
+# the hub already holds the name, its value wins, and the weekly pass carries it
+# to the fleet. PR #971 declared the PR switches below "true" on 2026-11-23, and
+# five days later pr-ai-review.yml was still skipped on the hub's variable. In the
+# PR that changes a value, preview, then after merge set the hub:
+#   tools/dash config sync --repo bamr87/bamr87           # dry run: what the hub holds, what it lacks
+#   tools/dash config sync --repo bamr87/bamr87 --apply   # the maintainer sets the hub
+# Both commands, and the weekly run (its log, its summary, the ledger's
+# `hub_disagrees_with_declared`, the tracking issue), name every variable the hub
+# holds at another value (docs/TOKEN-ROTATION.md#changing-a-declared-variable).
 #
 # This is what makes a per-repo workflow able to say `${{ vars.NODE_VERSION }}`
 # instead of hardcoding a version that then drifts across 40 repos.

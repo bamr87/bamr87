@@ -7,4 +7,4 @@ The hub's own agent-verification harness (kit: `templates/verify/`, standard: [`
 - `runner.mjs` — rendered copy of the kit's Playwright runner (machine seed; change `templates/verify/runner.mjs` instead).
 - `mcp.json` — the Playwright MCP server the verification agent drives the site with.
 
-Outputs land in `test/evidence/`. Run it with `tools/dash verify`.
+Outputs land in `test/evidence/`. Run it with `tools/dash verify`. `report.json` records every screenshot path repo-relative (`test/evidence/<id>/<file>`), even when `--out` writes the bundle to a scratchpad outside the checkout; `tools/features_index.py check` fails a bundle with an absolute or `../` path.

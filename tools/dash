@@ -99,7 +99,7 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash run <tool> [args]${c_off} run a scripts/ submodule tool (forkme, stashme, ...)
   ${c_bold}dash new <name> [args]${c_off}  scaffold a new project and register it
   ${c_bold}dash adopt-release <repo>${c_off} scaffold the release-please pipeline (--all for active repos)
-  ${c_bold}dash protect <repo>${c_off}    plan the fleet ruleset on a repo's default branch: merge commits only, the CI gate (--apply writes it; --check audits; --all; docs/BRANCHING.md)
+  ${c_bold}dash protect <repo>${c_off}    plan the fleet ruleset on a repo's default branch: merge commits only, the CI gate (--apply writes it after the maintainer types the repo's owner/name; under CI, an agent or a non-terminal stdin it exits 3 and writes nothing; --check audits; --all; docs/BRANCHING.md)
   ${c_bold}dash evolve${c_off}            how to evolve the monorepo itself (the local /loops:evolution hub loop; the CI pass was retired)
   ${c_bold}dash evolve --repo <name>${c_off}  run the repo-evolution loop on one opted-in submodule now (draft PR in its own repo)
   ${c_bold}dash evolve --all${c_off}      run the weekly repo-evolution loop on every auto_evolve submodule now
@@ -996,6 +996,11 @@ _fleet_up_one() {  # $1 slug, $2 dir, $3 base compose, $4 override
     return 1
   fi
   echo "  → ${slug}"
+  # The project's own networks get an upstream DNS server first where the
+  # engine needs one (tools/fleet_networks.py; a no-op on Docker).
+  ( cd "$ROOT" && "$PY" "${TOOLS}/fleet_networks.py" prepare -- -p "$slug" \
+      --project-directory "$dir" -f "$base" -f "$ovr" </dev/null 2>&1 ) | sed 's/^/      /' \
+    || echo "      (could not check its networks; compose creates them)"
   local out rc=0
   out="$( cd "$ROOT" && docker compose -p "$slug" --project-directory "$dir" \
             -f "$base" -f "$ovr" up -d 2>&1 )" || rc=$?
@@ -1056,6 +1061,11 @@ cmd_up() {
   echo "fleet core:"
   local pargs=()
   for pr in $profiles; do pargs+=(--profile "$pr"); done
+  # `fleet` itself must resolve outside names (devenv, console and every project
+  # that joins it reach the internet through it); on rootless Podman it gets an
+  # upstream DNS server only if it is created with one.
+  "$PY" "${TOOLS}/fleet_networks.py" prepare -- ${pargs[@]+"${pargs[@]}"} </dev/null 2>&1 | sed 's/^/  /' \
+    || echo "  (could not check the fleet network; compose creates it)"
   docker compose ${pargs[@]+"${pargs[@]}"} up -d 2>&1 | sed 's/^/  /'
 
   # 2. Per-project databases, idempotently. The init directory only runs on a

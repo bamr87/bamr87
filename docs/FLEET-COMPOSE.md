@@ -12,6 +12,8 @@ tools/dash dev up hub                   # devenv + console + phoenix + shared la
 tools/dash dev up law-ai                # one project, its whole stack
 tools/dash dev up law-ai --debug        # ...with the repo's own debugpy layer
 tools/dash dev up zer0-cms --profile imagegen   # ...plus a compose profile the project keeps opt-in
+tools/dash dev up law-ai --wait 600     # ...waiting up to 600s for it to answer (default 300)
+tools/dash dev up law-ai --no-wait      # ...returning once the containers exist
 tools/dash dev up --all                 # every checked-out project at once
 tools/dash dev ps --all                 # what is running, with URLs
 tools/dash dev ports                    # the allocation table
@@ -19,6 +21,8 @@ tools/dash dev down --all
 ```
 
 In VS Code: the **0-fleet** launch group wraps all of the above, and **7-projects** has real `debugpy` attach configurations ([.vscode/README.md](../.vscode/README.md)).
+
+**`up` waits until the project answers.** `docker compose up -d` returns when the containers exist, not when they serve, so on 2026-12-03 `dash dev up it-journey` exited 0 and printed its URL while Jekyll was failing inside. Now `up` starts every named project first, then runs `tools/fleet_smoke.py wait` on each against one shared deadline, `--wait` seconds (default 300, or `FLEET_UP_WAIT`): every allocated service in `_data/ports.yml` that this start selected (not the `exclude:`d ones, not those a person starts inside devenv, not one behind a profile nobody activated, whose old stopped container is not this start failing, and, after `up law-ai -- backend`, only `backend` and what it depends on) must answer on its port, over HTTP for the web bands and TCP for the rest, with its healthcheck no longer `starting`. A container that exits and stays down fails within seconds with its last log lines, one that restarts again 30 seconds or more after its first restart fails the same way (however long it ran in between; Podman shows no `restarting` state, so the restart count is read too), and one still silent at the deadline fails with the `logs` command to read; any of these makes `up` exit 1. `--debug` skips the wait unless `--wait` is given, because a debug stack such as fredgar-ai's (`debugpy --wait-for-client`) serves only after the debugger attaches, which VS Code does after `up` returns. Before each `up`, the project's networks get outside DNS where rootless Podman needs it ([CONTAINERS.md](CONTAINERS.md#podman)).
 
 ---
 
