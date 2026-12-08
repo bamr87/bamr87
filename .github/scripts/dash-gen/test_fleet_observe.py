@@ -229,6 +229,22 @@ def test_actions_template_maps_the_fields_the_dashboards_query():
     assert props["ci"]["properties"]["run_id"]["type"] == "long"
 
 
+def test_journal_and_triage_templates_map_what_the_hosts_dashboard_queries():
+    """journal.priority is compared numerically (`<= 4`) and triage.confidence
+    is a fraction: left to dynamic mapping, the first document decides — a
+    priority shipped as text, or a confidence of 1, would map them wrong for
+    the life of the backing index."""
+    _, templates = fo.render_all(CONTRACT)
+    journal = templates[fo.index_template_name("journal", CONTRACT)]["template"]["mappings"]["properties"]
+    assert journal["journal"]["properties"]["priority"]["type"] == "byte"
+    assert journal["journal"]["properties"]["fingerprint"]["type"] == "keyword"
+    triage = templates[fo.index_template_name("triage", CONTRACT)]["template"]["mappings"]["properties"]
+    assert triage["triage"]["properties"]["confidence"]["type"] == "float"
+    assert triage["triage"]["properties"]["fp"]["type"] == "keyword", "joins journal.fingerprint"
+    ids = {o["id"] for o in fo.kibana_saved_objects(CONTRACT)}
+    assert {"fleet-journal", "fleet-triage", "host-triage", "host-journal-problems", "fleet-hosts"} <= ids
+
+
 def test_missing_contract_block_still_renders_something_valid():
     empty = fo.load_contract(REPO_ROOT / "does-not-exist.yml")
     assert empty["logs"]["datasets"], "fallbacks exist so an offline render degrades, not crashes"

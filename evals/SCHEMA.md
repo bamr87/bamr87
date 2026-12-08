@@ -14,6 +14,7 @@ coverage: listed
 - `source` is the real task a case came from: an issue, a pull request, a ledger row, a conversation. A role with no history yet may hold a case written for one stated rule of its prompt instead, on three conditions: `source` says so and quotes the rule, the set's header says that its cases were written this way and are to be replaced (the runner reports how many there are), and a real task replaces the case once one exists. `console-assist` is the first such role: it was written when its model had answered two messages, neither on a page that was recorded.
 - A ranked set (retrieval) names `top_k` and `min_pass`: a case passes inside the first `top_k` results and the set passes at `min_pass` cases. Both are fixed before the first run; only the maintainer changes one afterwards, and the set's header says when and why.
 - A model-backed set names its `model`, an id in `_data/fleet.yml` `ai_models.allowed`, or, where the role's own configuration pins one, `model_from` naming that key.
+- A set whose cases point at another set's inputs names that set in `inputs_from`, so a recorded run goes stale when either file changes (`fleetcore.aimodels.set_hash`).
 
 ## Structure
 

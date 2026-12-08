@@ -204,6 +204,10 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-152](features/features.yml) | jevv adapters: hub data mapped to the jevv-items/v1 contract with freshness checks | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR161 |
 | [HUB-153](features/features.yml) | jevv: an advisory value layer for JEV (time value of money, value vectors, velocity) | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR161, NFR35 |
 | [HUB-154](features/features.yml) | The jevv valuation library, vendored into the hub as a pinned snapshot with a parity check | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR162 |
+| [HUB-155](features/features.yml) | The platform hosted on Google Cloud and entered through the main site, as code | partial | [`infra/gcp/README.md`](infra/gcp/README.md) · [`docs/HOSTING.md`](docs/HOSTING.md) | FR163 |
+| [HUB-156](features/features.yml) | Switching an AI model or provider: how easy it is and whether it is proven safe | partial | [`tools/fleetcore/aimodels.py`](tools/fleetcore/aimodels.py) · [`docs/AI-MODELS.md`](docs/AI-MODELS.md) | FR164 |
+| [HUB-157](features/features.yml) | Every game in the fleet takes a turn in the weekly evolution loop | shipped | [`.github/scripts/dash-gen/games.py`](.github/scripts/dash-gen/games.py) · [`docs/GAME-EVOLUTION.md`](docs/GAME-EVOLUTION.md) | TBD |
+| [HUB-158](features/features.yml) | A fleet node's systemd journal and its triage in the log plane | shipped | [`tools/observability/logstash/pipeline/30-journal-in.conf`](tools/observability/logstash/pipeline/30-journal-in.conf) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR165 |
 
 **Requirement → feature trace**
 
@@ -215,7 +219,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR1 | HUB-008, HUB-018 |
 | FR6 | HUB-009, HUB-010, HUB-019, HUB-023, HUB-027, HUB-028, HUB-033 |
 | NFR3 | HUB-011, HUB-012 |
-| TBD | HUB-014, HUB-021, HUB-020, HUB-124 |
+| TBD | HUB-014, HUB-021, HUB-020, HUB-124, HUB-157 |
 | FR7 | HUB-024, HUB-072, HUB-082, HUB-088 |
 | FR8 | HUB-024 |
 | FR9 | HUB-024 |
@@ -405,6 +409,9 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR161 | HUB-152, HUB-153 |
 | NFR35 | HUB-153 |
 | FR162 | HUB-154 |
+| FR163 | HUB-155 |
+| FR164 | HUB-156 |
+| FR165 | HUB-158 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -561,6 +568,9 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - FR160: The hub must provide one LangChain adapter that holds every model call to the fleet's AI contract (an allowed model named in configuration, Claude through the repo's CLAUDE_AUTH_ORDER credential, a local model only on the node and at its pinned digest, a dollar, turn and token cap, a kill switch, one run record per call), and the Harness Console must offer a read-only agent on the node's pinned local model through it, registered as a harness agent and off until its eval set passes on that model.
 - FR161: The jevv value layer must produce ranked, explained recommendations only: it must have no path that writes the Fleet project, a label, the work queue, a budget, a kill switch or a pull request, and JEV's tier advice from it must stay shadow-only until Amr merges a gated promotion.
 - FR162: The hub's vendored copy of the jevv library must match the commit and tree hash recorded in its VENDOR.json, and a pull request that makes them disagree must fail a check; the hub must never import jevv from a projects/ submodule checkout.
+- FR163: The product must describe where the platform is hosted in a cloud, and how a person enters it from the main site, in one file that the infrastructure is created from: the machine and each hosted service with its own host and sign-in path; nothing may exist, be reachable from the internet, or be offered on the main site until its own switch is turned on, in that order; a service may be offered only when it signs people in itself with sign-up closed; no cloud account identifier or credential may be written in the repository; and creating or changing anything in the cloud must be a plan the maintainer reads and applies.
+- FR164: The product must let the model or provider behind a kind of AI work be switched easily and without regression: each kind of work is bound to one exact allowed model in one place; every other place that names a model is found and counted, so the count can be driven to zero; a model eval run can be recorded, and a switch is reported as ready only when it is one edit and every agent it moves has a recorded run of its whole eval set, with no failure, on the target model; an agent that no eval set covers, or that a set covers only in part, must never be reported as proven.
+- FR165: The log plane must accept a fleet node's systemd journal and its triage verdicts on one loopback input and route them through the single enrich pipeline into their own datasets, with retention taken from the contract.
 
 **Non-functional**
 
