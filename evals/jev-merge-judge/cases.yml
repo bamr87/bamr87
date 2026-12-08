@@ -19,6 +19,7 @@ schema: evals/v1
 role: jev-merge-judge
 mode: model
 target: tools/jev/judge.py judge_merge (observability.traces.evaluators.judge)
+inputs_from: [jev-tier1-local]   # the conflicts each case points at; part of this set's hash
 min_cases: 18
 cases:
   - id: py-both-add-an-import.kept

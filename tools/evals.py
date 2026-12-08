@@ -38,6 +38,7 @@ Usage: python3 tools/evals.py list
        python3 tools/evals.py run <role> [--json] [--dry-run] [--model ID]
        python3 tools/evals.py run --all [--json] [--dry-run]
        python3 tools/evals.py run <role> --cases <path>   # an alternate cases file
+       python3 tools/evals.py run <role> --model ID --record   # SPENDS; adds the run to _data/eval_runs.yml
        python3 tools/evals.py run console-assist --canary [--out DIR]   # SPENDS
        python3 tools/evals.py run console-assist --all-cases            # SPENDS
        python3 tools/evals.py run console-assist --case <id> [--case …] # SPENDS
@@ -63,6 +64,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import yaml
+
+from eval_runs import NoResult, claude_json, record_runs
 
 ROOT = Path(__file__).resolve().parent.parent
 EVALS_DIR = ROOT / "evals"
@@ -277,14 +280,13 @@ Gaps:
 Reply with ONE line of JSON and nothing else: {{"exit": "ready|blocked", "type": "<type>"}}"""
 
 
+def _stopped(case_id: str, why, data: dict, res: RoleResult) -> str:
+    return f"stopped at {case_id}: {why}; {len(data['cases']) - len(res.cases)} case(s) have no result"
+
+
 def _ask_model(prompt: str, model: str, cap: float) -> tuple[dict, float]:
-    proc = subprocess.run(
-        ["claude", "-p", prompt, "--model", model, "--max-turns", "1",
-         "--max-budget-usd", f"{cap:.2f}", "--output-format", "json"],
-        capture_output=True, text=True, timeout=300, check=False)
-    if proc.returncode != 0:
-        raise RuntimeError(f"claude exited {proc.returncode}: {proc.stderr.strip()[:200]}")
-    envelope = json.loads(proc.stdout)
+    envelope = claude_json(["claude", "-p", prompt, "--model", model, "--max-turns", "1",
+                             "--max-budget-usd", f"{cap:.2f}", "--output-format", "json"])
     cost = float(envelope.get("total_cost_usd") or 0)
     text = str(envelope.get("result") or "").strip()
     start, end = text.find("{"), text.rfind("}")
@@ -325,7 +327,10 @@ def run_t1_intake(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
                                       summary=inp["summary"], gaps=gaps)
         try:
             actual, cost = _ask_model(prompt, model, remaining)
-        except (RuntimeError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
+        except NoResult as exc:
+            res.errors.append(_stopped(case["id"], exc, data, res))
+            return
+        except (RuntimeError, ValueError) as exc:
             res.cases.append(CaseResult(case["id"], False, exp, detail=str(exc)))
             continue
         res.cost_usd += cost
@@ -1031,17 +1036,16 @@ def run_pr_ai_analysis(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
         material = analysis_material(case)
         ids = [int(r["plan"]["id"]) for r in material["runs"]]
         try:
-            proc = subprocess.run(
+            envelope = claude_json(
                 ["claude", "-p", analysis.compose(material), "--append-system-prompt", analysis.SYSTEM,
                  "--model", model, "--max-turns", "1", "--permission-mode", "default",
-                 "--max-budget-usd", f"{remaining:.2f}", "--output-format", "json"],
-                capture_output=True, text=True, timeout=300, check=False)
-            if proc.returncode != 0:
-                raise RuntimeError(f"claude exited {proc.returncode}: {proc.stderr.strip()[:200]}")
-            envelope = json.loads(proc.stdout)
+                 "--max-budget-usd", f"{remaining:.2f}", "--output-format", "json"])
             res.cost_usd += float(envelope.get("total_cost_usd") or 0)
             parsed = analysis.parse_answer(str(envelope.get("result") or ""), ids)
-        except (RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+        except NoResult as exc:
+            res.errors.append(_stopped(case["id"], exc, data, res))
+            return
+        except (RuntimeError, ValueError) as exc:
             res.cases.append(CaseResult(case["id"], False, case["expected"], detail=str(exc)[:300]))
             continue
         entry = parsed.get(ids[0])
@@ -1190,6 +1194,11 @@ def run_jev_tier1_local(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool
                               conflicted=conflicted, merge_failed=True)
             ok, usd, _model, detail = cf.resolve_with_model(jcfg, ws, jcls.classify(conflicted), tier)
             res.cost_usd += usd
+            if not ok:  # did the model fail, or was there none to ask? a hosted call that cost nothing never reached one
+                gone = cf.local_pin_problem(jcfg.pin(LOCAL_TIER)) if tier == LOCAL_TIER else "" if usd else detail
+                if gone:
+                    res.errors.append(_stopped(case["id"], gone, data, res))
+                    return
             good, problems = cf.validate(repo, [rel], None) if ok else (False, [detail])
             text = (repo / rel).read_text(encoding="utf-8") if (repo / rel).is_file() else ""
             lost = [s for s in exp.get("contains") or [] if s not in text]
@@ -1264,7 +1273,8 @@ def validate_jev_merge_judge(data: dict, cfg: dict) -> list[str]:
     return errs
 
 
-def run_jev_merge_judge(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, **_) -> None:
+def run_jev_merge_judge(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, model: str | None = None,
+                        **_) -> None:
     from tools.jev.judge import judge_merge
     errs = validate_jev_merge_judge(data, cfg)
     if errs:
@@ -1275,13 +1285,17 @@ def run_jev_merge_judge(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool
             res.cases.append(CaseResult(case["id"], True, case["expected"], detail="well formed (dry run)"))
         return
     judge_cfg = _judge_or_error(cfg, res)
+    if model and model != judge_cfg.model:
+        res.errors.append(f"the judge runs only on its pinned model ({judge_cfg.model}, evaluators.judge): "
+                          f"--model {model} would test and record that one instead")
+        return
     conflicts = _judge_conflicts()
     res.model = judge_cfg.model
     for case in data["cases"]:
         src, exp = conflicts[case["input"]["conflict"]], case["expected"]
         v = judge_merge(judge_cfg, src["path"], src["base"], src["ours"], src["theirs"], case["input"]["result"])
-        if v.error and v.error.startswith("not judged"):
-            res.errors.append(v.error)
+        if v.error and v.error.startswith(("not judged", "the judge call failed")):
+            res.errors.append(_stopped(case["id"], v.error, data, res))
             return
         res.cases.append(CaseResult(case["id"], v.label == exp["label"], exp,
                                     {"label": v.label, "decided_by": v.decided_by},
@@ -1364,6 +1378,8 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--dry-run", action="store_true", help="validate model-backed sets without calling a model")
     run.add_argument("--model", help="override the set's model (must be in ai_models.allowed)")
     run.add_argument("--cases", type=Path, help="an alternate cases file for the role")
+    run.add_argument("--record", action="store_true",
+                     help="add each model run to _data/eval_runs.yml: the evidence `tools/dash ai switch` reads")
     spends = run.add_argument_group("console-assist model runs (each case is one capped session: this spends)")
     spends.add_argument("--canary", action="store_true", help="run the cases marked `canary: true` (about five)")
     spends.add_argument("--all-cases", action="store_true", help="run every case of the set")
@@ -1383,6 +1399,8 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("name one role, or pass --all")
     if args.all and args.cases:
         ap.error("--cases needs a single role")
+    if args.record and (args.cases or args.dry_run):
+        ap.error("--record keeps a real run of the role's own set: drop --cases and --dry-run")
     if sum([args.canary, args.all_cases, bool(args.case)]) > 1:
         ap.error("--canary, --all-cases and --case choose the cases of one run: pass one of them")
     select = "canary" if args.canary else "all" if args.all_cases else (args.case or None)
@@ -1405,6 +1423,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(payload[0] if len(payload) == 1 and not args.all else payload, indent=2))
     else:
         print("\n".join(render_text(r) for r in results))
+    if args.record:
+        # After the result, and to stderr under --json so the JSON stays one document.
+        for line in record_runs(results, cfg):
+            print(f"  {line}", file=sys.stderr if args.json else sys.stdout)
     return 0 if all(r.ok for r in results) else 1
 
 
