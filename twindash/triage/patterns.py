@@ -22,11 +22,16 @@ PCI = re.compile(r"\b[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7]\b")
 IP4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 IP6 = re.compile(r"(?<![\w:.])(?=[0-9a-fA-F]*:[0-9a-fA-F]*:)[0-9a-fA-F:]{3,}(?:%[\w.-]+)?(?![\w:])")
 HEX = re.compile(r"\b(?:0x[0-9a-fA-F]+|(?=[0-9a-fA-F]*[a-fA-F])[0-9a-fA-F]{8,}|\d{16,})\b")
-TOKEN = re.compile(r"(?<![\w/])(?=[\w+=-]*\d)(?=[\w+=-]*[A-Za-z])[\w+=-]{24,}")
+# random ids: 20+ chars mixing upper, lower and digits (Elasticsearch index uuids are 22); paths and words rarely do
+TOKEN = re.compile(r"(?<![\w+=-])(?=[\w+=-]*\d)(?=[\w+=-]*[a-z])(?=[\w+=-]*[A-Z])[\w+=-]{20,}")
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
 KEEP = re.compile(r"(?:\bport[ =:]|\bstatus[ =:]|\bcode[ =:]|\bexit code |\bsignal |\berrno[ =:]|\bHTTP/\d\.\d\"? |\bsig=|\berror )$", re.I)
 RUNS = re.compile(r"<n>(?:[.:,_/-]<n>)+")
 SPACE = re.compile(r"\s+")
+# podman events list every label of the container, in a different order each time: keep what identifies it
+PODMAN_EVENT = re.compile(r"^(?P<head>.*?\b(?:container|pod) [a-z_]+ [0-9a-f]{12,64}) \((?P<body>.*)\)$")
+EVENT_KEEP = ("image", "name", "health_status")
+AUTO_NAME = re.compile(r"[a-z]+_[a-z]+")   # podman run without --name: adjective_scientist
 
 UNITS = [
     (re.compile(r"^[0-9a-f]{64}-[0-9a-f]+\.(service|timer)$"), r"healthcheck.\1"),   # podman's transient health checks
@@ -49,6 +54,9 @@ def _num(m: re.Match) -> str:
 
 def template(msg: str) -> str:
     s = ANSI.sub("", msg)
+    if (m := PODMAN_EVENT.match(s)):
+        kv = dict(part.split("=", 1) for part in m.group("body").split(", ") if "=" in part)
+        s = m.group("head") + " (" + ", ".join(f"{k}={kv[k]}" for k in EVENT_KEEP if k in kv) + ")"
     s = UUID.sub("<uuid>", s)
     s = STAMP.sub("<ts>", s)
     s = CLOCK.sub("<time>", s)
@@ -70,6 +78,8 @@ def unit_name(unit: str) -> str:
 
 
 def container_name(name: str) -> str:
+    if AUTO_NAME.fullmatch(name):
+        return "podman-run"   # one source for all unnamed one-off containers
     return re.sub(r"[0-9a-f]{12,}|\d+", "<n>", name)
 
 

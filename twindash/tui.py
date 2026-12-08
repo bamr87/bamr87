@@ -106,6 +106,8 @@ def fmt(unit: str, v, decimals: int | None = None) -> str:
         return sign + (f"{a / 1000:.2f}GHz" if a >= 1000 else d(a, 0) + "MHz")
     if unit in ("ops", "reqps", "pps"):
         return sign + human(a) + {"ops": "/s", "reqps": " req/s", "pps": " p/s"}[unit]
+    if unit == "currencyUSD":
+        return sign + "$" + (human(a) if a >= 1000 else d(a, 2))
     if unit == "dtdurations":
         dd, h, m = int(a // 86400), int(a % 86400 // 3600), int(a % 3600 // 60)
         return f"{dd}d {h}h" if dd else f"{h}h {m}m"

@@ -307,6 +307,15 @@ Prometheus rule fires ─► Alertmanager ─┬─► push / digest (humans)
 
 ---
 
+### 10.3 Built (2026-12-06): journal triage
+
+The log side of 10.2 exists as `twindash triage` (README § Journal triage): deterministic log rules for the §3–§8
+signals that live in the journal (GPU resets, disk/NVMe errors, OOM, ssh/sudo, crash and restart loops, floods),
+a local-LLM verdict per new or alerting pattern, `events.jsonl`, desktop + Mac notifications (decision 1: Mac + box
+desktop, no external service) and an on-demand Ollama that pauses for games (decision 7, for the log side: on the
+box, local model, no spend). Still open from this plan: Alertmanager for the metric rules, the external heartbeat
+beyond the Mac poller's "box not answering" notice, the MCP server and the action policy.
+
 ## 11. Phases
 
 1. **This week**

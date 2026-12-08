@@ -102,13 +102,20 @@ def prometheus_yml(cfg: dict) -> str:
              "the twindash exporter: containers, apps, GPUs, network, checks"),
             ("node", f"{cfg['node_exporter']['listen']}:{cfg['node_exporter']['port']}", pr["scrape"], "node_exporter"),
             ("prometheus", f"127.0.0.1:{pr['port']}", pr["scrape_other"], "this Prometheus")]
-    jobs += [(e["job"], e["target"], e.get("scrape", pr["scrape_other"]), e.get("note", "")) for e in pr["extra"]]
+    jobs += [(e["job"], e["target"], e.get("scrape", pr["scrape_other"]), e.get("note", ""), e) for e in pr["extra"]]
     out = [f"# twindash Prometheus for {m['name']} — generated from {Path(cfg['_path']).name}",
            "global:", f"  scrape_interval: {pr['scrape_other']}", "  evaluation_interval: 30s",
            "  external_labels:", f"    host: {m['name']}", "", "scrape_configs:"]
-    for job, target, every, note in jobs:
+    for job, target, every, note, *more in jobs:
         out += [f"  - job_name: {job}" + (f"     # {note}" if note else ""), f"    scrape_interval: {every}",
                 f'    static_configs: [{{ targets: ["{target}"] }}]']
+        e = more[0] if more else {}
+        if e.get("path"):                 # e.g. /federate, with params {"match[]" = [...]}: series from another Prometheus
+            out.append(f"    metrics_path: {e['path']}")
+        if e.get("params"):
+            out.append(f"    params: {json.dumps(e['params'])}")
+        if e.get("honor_labels"):
+            out.append("    honor_labels: true")
     return "\n".join(out) + "\n"
 
 

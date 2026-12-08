@@ -104,6 +104,7 @@ class Col:
     wide: int = 0              # terminal: only shown when the panel is at least this many columns wide
     bar: bool = False          # a 0-100 value drawn as a bar (Grafana: gauge cell), coloured by `steps`
     steps: list[tuple[float, str]] = field(default_factory=lambda: list(PCT))
+    link: str = ""             # a row field holding a URL: Grafana makes the cell a link to it, the terminal leaves it out
 
     def __post_init__(self) -> None:
         if self.header is None:

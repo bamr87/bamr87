@@ -17,6 +17,8 @@ Metrics (<p> = machine.prefix), all stdlib, no root:
                     loopback service and per process off the machine, connections by scope, every LAN-facing listener
                     with its firewall verdict, LAN neighbours, failed connects and established resets
   <p>_check_level   the health verdicts (0 ok, 1 warn, 2 crit), the same lines the checks feed carries
+  <p>_agents_*      AI agents ([agents]): agent processes, sessions by state, hook events and tool calls (Agents Observe),
+                    the local LLM's loaded models
   <p>_journal_lines_total, <p>_steam_*, <p>_exporter_*
 node_exporter covers the rest of the host (per-core CPU, PSI, disk I/O, filesystems, interfaces, tcp/udp, conntrack).
 """
@@ -28,9 +30,11 @@ import os
 import sys
 import threading
 import time
+from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from .collectors.agents import Agents
 from .collectors.apps import Probes
 from .collectors.containers import Inventory, JournalTail
 from .collectors.crashes import Crashes
@@ -43,7 +47,8 @@ from .collectors.storage import Storage
 from .util import CRIT, OK, WARN, gib, level, log_error, mem, rate, read, temps, hwmon
 
 FEEDS = ("checks", "containers", "gpus", "gpu_procs", "interfaces", "latency", "listeners", "connections",
-         "loopback", "tcp", "journal", "filesystems", "disks", "space", "games", "crashes")
+         "loopback", "tcp", "journal", "filesystems", "disks", "space", "games", "crashes",
+         "agent_sessions", "agent_events", "agent_procs", "agent_judgments")
 
 
 class Registry:
@@ -127,6 +132,10 @@ class Exporter:
         if cfg["crashes"].get("enabled"):
             self.crashes = Crashes(cfg)
             self.crashes.start()
+        self.agents = None
+        if cfg["agents"].get("enabled"):
+            self.agents = Agents(cfg)
+            self.agents.start()
         self.storage = None
         if cfg["storage"].get("enabled"):
             self.storage = Storage(cfg)
@@ -332,6 +341,10 @@ class Exporter:
             lv, text = self.crashes.verdict()
             out.append(("crashes", "crashes", lv, text))
 
+        if self.agents:
+            lv, text = self.agents.summary()
+            out.append(("agents", "agents", lv, text))
+
         if self.cfg["host"].get("units", True):
             failed = self.host.failed
             if failed is None:
@@ -458,6 +471,25 @@ class Exporter:
             body["note"] = self.crashes.verdict()[1]
             body["error"] = self.crashes.error or None
 
+    def feed_agent_sessions(self, body: dict) -> None:
+        if self.agents:
+            body["rows"] = self.agents.session_rows()
+            body["note"] = self.agents.summary()[1]
+            body["error"] = self.agents.error or None
+
+    def feed_agent_events(self, body: dict) -> None:
+        if self.agents:
+            body["rows"] = self.agents.stream()
+
+    def feed_agent_procs(self, body: dict) -> None:
+        if self.agents:
+            body["rows"] = self.agents.proc_rows()
+            body["models"] = self.agents.models
+
+    def feed_agent_judgments(self, body: dict) -> None:
+        if self.agents:
+            body["rows"] = list(self.agents.judgments)
+
     def feed_games(self, body: dict) -> None:
         if self.storage:
             with self.storage.lock:
@@ -559,6 +591,8 @@ class Exporter:
                 totals = dict(self.crashes.totals)
             for prog, n in totals.items():
                 r.add("crashes_total", n, {"process": prog}, "processes that died with a core-dumping signal (systemd-coredump)")
+        if self.agents:
+            self.agent_metrics(r)
         if self.journal:
             with self.journal.lock:
                 counts = dict(self.journal.counts)
@@ -568,6 +602,34 @@ class Exporter:
             r.add("exporter_collector_errors_total", n, {"collector": name}, "samples a collector failed (errors.log)")
         r.add("exporter_scrape_timestamp_seconds", h.get("at") if h else None)
         return r.render()
+
+    def agent_metrics(self, r: Registry) -> None:
+        a = self.agents
+        with a.lock:
+            procs = list(a.procs)
+        kinds = sorted({p["kind"] for p in procs} | {"cli", "vscode", "headless"})
+        for k in kinds:
+            mine = [p for p in procs if p["kind"] == k]
+            lb = {"kind": k}
+            r.add("agents_processes", len(mine), lb, "agent processes ([agents].processes) by kind: cli, vscode, headless")
+            r.add("agents_process_cpu_percent", sum(p["cpu"] or 0 for p in mine), lb, "their CPU, % of one core")
+            r.add("agents_process_memory_bytes", sum(p["memory"] for p in mine), lb, "their resident memory")
+        if a.a["observe"]:
+            r.add("agents_observe_up", 1 if a.observe_up else 0, help_="Agents Observe's API answered the last poll")
+            states = Counter(row["state"] for row in a.session_rows())
+            for st in ("working", "needs you", "waiting", "idle", "ended"):
+                r.add("agents_sessions", states.get(st, 0), {"state": st}, "sessions with activity in [agents].window, by state")
+            r.add("agents_tools_running", sum(row["running"] for row in a.session_rows()), help_="tool calls started, not finished")
+            for (event, host), n in list(a.events.items()):
+                r.add("agents_events_total", n, {"event": event, "host": host}, "hook events since the exporter started")
+            for (tool, host), n in list(a.tools.items()):
+                r.add("agents_tool_calls_total", n, {"tool": tool, "host": host}, "tool calls (PreToolUse) by tool; MCP tools by server")
+            for (tool, host), n in list(a.failures.items()):
+                r.add("agents_tool_failures_total", n, {"tool": tool, "host": host}, "tool calls that failed (PostToolUseFailure)")
+        if a.a["ollama"]:
+            r.add("agents_llm_models_loaded", len(a.models), help_="models Ollama has loaded")
+            for m in a.models:
+                r.add("agents_llm_vram_bytes", m["vram"], {"model": m["model"]}, "VRAM a loaded model holds")
 
     def storage_metrics(self, r: Registry) -> None:
         st = self.storage

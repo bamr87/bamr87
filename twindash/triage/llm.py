@@ -12,6 +12,7 @@ import subprocess
 import time
 
 from ..collectors.steam import steam
+from ..otlp import OFF, Span
 from ..util import http, jget
 
 VERDICTS = ["noise", "benign", "degraded", "suspicious", "critical"]
@@ -48,11 +49,42 @@ and the likely cause. action: one concrete next step for this machine (a command
 Never suggest weakening security (chmod 666, disabling auth or the firewall)."""
 
 
+def llm_attrs(body: dict, url: str) -> dict:
+    """OpenInference attributes of an Ollama /api/chat request."""
+    a = {"llm.provider": "ollama", "llm.system": "ollama", "llm.model_name": body["model"], "url.full": f"{url}/api/chat",
+         "llm.invocation_parameters": json.dumps({**body["options"], "keep_alive": body["keep_alive"],
+                                                  "think": body.get("think"), "format": "json schema (verdict)"}),
+         "input.value": json.dumps(body["messages"], ensure_ascii=False), "input.mime_type": "application/json"}
+    for i, msg in enumerate(body["messages"]):
+        a[f"llm.input_messages.{i}.message.role"] = msg["role"]
+        a[f"llm.input_messages.{i}.message.content"] = msg["content"]
+    return a
+
+
+def llm_result(out: dict) -> dict:
+    """…and of its answer: the message, token counts and Ollama's own timings (nanoseconds → seconds)."""
+    content = (out.get("message") or {}).get("content", "")
+    p, c = out.get("prompt_eval_count"), out.get("eval_count")
+    a = {"output.value": content, "output.mime_type": "application/json",
+         "llm.output_messages.0.message.role": "assistant", "llm.output_messages.0.message.content": content,
+         "llm.token_count.prompt": p, "llm.token_count.completion": c,
+         "llm.token_count.total": p + c if p is not None and c is not None else None}
+    for k in ("total_duration", "load_duration", "prompt_eval_duration", "eval_duration"):
+        if out.get(k) is not None:
+            a[f"ollama.{k.replace('_duration', '')}_seconds"] = round(out[k] / 1e9, 3)
+    if c and out.get("eval_duration"):
+        a["ollama.tokens_per_second"] = round(c / (out["eval_duration"] / 1e9), 1)
+    return a
+
+
 class LLM:
-    def __init__(self, t: dict, machine: str) -> None:
+    def __init__(self, t: dict, machine: str, store=None) -> None:
         self.c = t["llm"]
         self.machine = machine
-        self.started_unit = False
+        self.store = store
+        # a daemon restart must not forget that triage started the unit, or it would never stop it again
+        self.started_unit = bool(store and store.get("ollama_started") == "1" and subprocess.run(
+            ["systemctl", "--user", "is-active", "--quiet", self.c["unit"]]).returncode == 0)
         self.last_work = time.time()
         self.calls: list[float] = []
         self.state = "idle"          # why it can or can't run right now, for status
@@ -93,6 +125,8 @@ class LLM:
             self.state = f"could not start {self.c['unit']}: {r.stderr.strip()[:200]}"
             return False
         self.started_unit = True
+        if self.store:
+            self.store.put("ollama_started", "1")
         for _ in range(60):
             if self.up():
                 self.state = "ready"
@@ -110,10 +144,13 @@ class LLM:
             return   # someone (maybe not us) has a model loaded; keep_alive will unload it, then we stop
         subprocess.run(["systemctl", "--user", "stop", self.c["unit"]], capture_output=True, timeout=60)
         self.started_unit = False
+        if self.store:
+            self.store.put("ollama_started", "")
         self.state = f"stopped {self.c['unit']} after {self.c['stop_idle'] // 60:.0f} idle min"
 
     # ---- judge ---------------------------------------------------------------------------------------------
-    def judge(self, prompt: str) -> dict:
+    def judge(self, prompt: str, span: Span = OFF) -> dict:
+        """One verdict. `span` (the judgment's trace) gets a child LLM span: messages, parameters, tokens, timings."""
         body = {"model": self.c["model"], "stream": False, "format": SCHEMA, "keep_alive": self.c["keep_alive"],
                 "options": {"temperature": 0, "num_ctx": int(self.c["num_ctx"])},
                 "messages": [{"role": "system", "content": SYSTEM.format(machine=self.machine)},
@@ -123,14 +160,16 @@ class LLM:
         self.calls.append(time.time())
         self.last_work = time.time()
         t = time.monotonic()
-        st, raw, _ = http(f"{self.c['url']}/api/chat", timeout=float(self.c["timeout"]), body=body)
-        if st != 200:
-            if st == 400 and b"think" in raw and "think" in body:   # a model without thinking support
-                body.pop("think")
-                st, raw, _ = http(f"{self.c['url']}/api/chat", timeout=float(self.c["timeout"]), body=body)
+        with span.child("ollama.chat", "LLM", llm_attrs(body, self.c["url"])) as s:
+            st, raw, _ = http(f"{self.c['url']}/api/chat", timeout=float(self.c["timeout"]), body=body)
             if st != 200:
-                raise RuntimeError(f"ollama {st}: {raw[:200].decode(errors='replace')}")
-        out = json.loads(raw)
+                if st == 400 and b"think" in raw and "think" in body:   # a model without thinking support
+                    body.pop("think")
+                    st, raw, _ = http(f"{self.c['url']}/api/chat", timeout=float(self.c["timeout"]), body=body)
+                if st != 200:
+                    raise RuntimeError(f"ollama {st}: {raw[:200].decode(errors='replace')}")
+            out = json.loads(raw)
+            s.set(llm_result(out))
         v = json.loads(out["message"]["content"])
         conf = float(v.get("confidence") or 0)
         v["confidence"] = round(conf / 100 if conf > 1 else conf, 2)   # some models answer in percent anyway
@@ -139,5 +178,6 @@ class LLM:
         v["title"] = str(v.get("title") or "")[:120]
         v["seconds"] = round(time.monotonic() - t, 1)
         v["model"] = self.c["model"]
+        v["tokens"] = [out.get("prompt_eval_count"), out.get("eval_count")]
         self.last_work = time.time()
         return v

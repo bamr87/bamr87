@@ -98,6 +98,20 @@ DEFAULTS: dict = {
         "storm": [10, 3600],              # crit
     },
     "steam": {"enabled": False, "libraries": ["~/.local/share/Steam/steamapps"]},
+    "agents": {                           # the agents board: what the AI agents here are doing, live
+        "enabled": False,
+        "processes": ["claude"],          # process names counted as agents (Claude Code: the CLI and the VS Code extension's)
+        "observe": "",                    # Agents Observe API for the hook event stream, e.g. http://127.0.0.1:4981/api
+        "dashboard": "",                  # links: Agents Observe as the viewer's browser reaches it, e.g. http://localhost:14981
+        "phoenix": "",                    # links: Phoenix as the viewer's browser reaches it (triage judgments' traces)
+        "ollama": "",                     # Ollama API: the models loaded, e.g. http://127.0.0.1:11434
+        "triage": True,                   # the triage daemon's recent LLM judgments ([triage] listen/port)
+        "otel": False,                    # Claude Code's own OTel metrics (claude_code_*) are in this Prometheus: chart them
+        "hosts": {},                      # path prefix → host, for sessions other machines send, e.g. {"/Users/" = "mac"}
+        "every": 3.0,                     # seconds between polls
+        "window": 3600,                   # sessions with activity this recent are listed
+        "keep": 300,                      # stream rows kept
+    },
     "terminal": {
         "socket": "twindash",             # its own tmux server; the machine's other tmux is untouched
         "session": "twindash",

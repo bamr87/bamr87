@@ -29,7 +29,7 @@ DEFAULTS: dict = {
     "enabled": True,
     "db": "~/.local/share/twindash/triage/triage.db",
     "events": "~/.local/share/twindash/events.jsonl",   # one JSON line per alert, verdict and daemon event
-    "listen": "127.0.0.1", "port": 9107,     # /metrics and /api/{status,alerts,patterns}
+    "listen": "127.0.0.1", "port": 9107,     # /metrics and /api/{status,alerts,patterns,verdicts}
     "backfill": "-1h",                        # first run only: journal read before following it, all counted as known
     "notify": "high",                         # alerts at this severity and worse go out at once …
     "digest": "warn",                         # … these wait for the next digest
@@ -56,6 +56,9 @@ DEFAULTS: dict = {
         "confidence": {"suspicious": 0.6, "critical": 0.5},   # below these a verdict is recorded but doesn't alert
     },
     "elk": {"url": "", "min_priority": 6, "batch": 500, "every": 5.0, "buffer": 20000},   # Logstash http input; "" = off
+    # each judgment as an OpenInference trace (pattern → the Ollama call: messages, tokens, timings) over OTLP/HTTP,
+    # e.g. Phoenix's http://127.0.0.1:6006/v1/traces; "" = off. The pattern's fingerprint is the trace's session.id.
+    "trace": {"url": "", "project": "twindash-triage"},
     "rules": {},                              # [triage.rules.<name>]: overrides of rules.RULES, or new rules (same keys)
 }
 

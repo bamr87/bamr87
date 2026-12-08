@@ -132,7 +132,11 @@ def live(p: Live, ids: Ids) -> dict:
     names = live_names(p.cols)
     cols = [{"selector": c.key, "text": n, "type": "number" if c.unit or c.bar or c.key in ("level", "app_level") else "string"}
             for c, n in zip(p.cols, names)]
-    overrides = []
+    # link targets: fetched as hidden fields (an excluded field would be gone before the data link reads it)
+    links = list(dict.fromkeys(c.link for c in p.cols if c.link))
+    cols += [{"selector": k, "text": f"_{k}", "type": "string"} for k in links]
+    overrides = [{"matcher": {"id": "byName", "options": f"_{k}"}, "properties": [{"id": "custom.hidden", "value": True}]}
+                 for k in links]
     for c, n in zip(p.cols, names):
         props: list[dict] = []
         if c.unit:
@@ -146,6 +150,8 @@ def live(p: Live, ids: Ids) -> dict:
                       {"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "basic", "valueDisplayMode": "text"}}]
         if c.width:
             props.append({"id": "custom.width", "value": c.width})
+        if c.link:
+            props.append({"id": "links", "value": [{"title": "open", "url": f'${{__data.fields["_{c.link}"]}}', "targetBlank": True}]})
         if props:
             overrides.append({"matcher": {"id": "byName", "options": n}, "properties": props})
     target = {"refId": "A", "datasource": ids.live, "type": "json", "source": "url", "format": "table",
@@ -153,7 +159,7 @@ def live(p: Live, ids: Ids) -> dict:
               "root_selector": "rows", "columns": cols, "filters": []}
     # the backend parser returns fields in key order: put them back in the board's order
     return {"type": "table", "datasource": ids.live, "targets": [target],
-            "transformations": [{"id": "organize", "options": {"indexByName": {n: i for i, n in enumerate(names)}}}],
+            "transformations": [{"id": "organize", "options": {"indexByName": {n: i for i, n in enumerate(names + [f"_{k}" for k in links])}}}],
             "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": True},
                                          "decimals": 1}, "overrides": overrides},
             "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}}}

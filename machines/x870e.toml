@@ -24,6 +24,9 @@ extra = [
   { job = "fleet-prometheus", target = "127.0.0.1:9090" },
   { job = "fleet-grafana", target = "127.0.0.1:3001" },
   { job = "qdrant", target = "127.0.0.1:6333" },
+  { job = "triage", target = "127.0.0.1:9107", scrape = "15s", note = "twindash triage: patterns, alerts, local LLM calls" },
+  # Claude Code's own OTel metrics (tokens, cost, sessions): the fleet collector exports them to the fleet Prometheus
+  { job = "claude-code", target = "127.0.0.1:9090", path = "/federate", params = { "match[]" = ['{__name__=~"claude_code_.*"}'] }, honor_labels = true, scrape = "30s" },
 ]
 
 [grafana]
@@ -208,3 +211,45 @@ requires = "~/.local/bin/amdgpu_top"
 name = "net live"
 panes = ["@btop-net", "/usr/bin/nethogs -C -d 2"]
 titles = ["btop net: eno1 download over upload (b/n cycle interfaces)", "nethogs: bandwidth per program (m units, s/r sort)"]
+
+# ---- triage: journal patterns, alert rules, local-LLM verdicts (twindash triage; defaults in triage/__init__.py) ----
+[triage]
+notify = "high"                     # high + critical go out at once (desktop + the Mac's xe-alerts poller); warn → digest
+context = """
+Owner's LAN: 192.168.4.0/22 and fd54:ee0b:8209:8::/64; the owner's Mac reaches the box over ssh (also IPv6 link-local
+fe80::/10), with port forwards (`xe tunnel`, a launchd tunnel for the fleet ports) and Cursor/VS Code remote sessions.
+ssh, sudo or logins from anywhere else are unexpected.
+GPU: AMD (amdgpu driver, ROCm; tools rocm-smi, amdgpu_top) — never NVIDIA. Ollama (LLMs) and Steam games share it.
+SteamOS: read-only root, sudo needs the owner's password; software lives in ~/.local, Flatpak, rootless Podman.
+Containers: rootless Podman. Compose project "fleet" = the owner's dev stack (postgres, redis, ELK, otel collector,
+phoenix, an MCP server, console); "twindash" = this monitoring (prometheus, grafana, node_exporter). Containers named
+*test* or amrchy-ci-* are the owner's tests and are recreated often.
+Known harmless here: KDE Connect "Host timed out without sending any identity" from ::1 (an editor's remote session
+probing ports over ssh); pasta "Couldn't connect flow socket" / "Dropping datagram with no flow" (homeassistant
+container networking); overlayfs index/xino fallback notices when containers start; udev "chown … ::scrolllock/…
+failed" for any keyboard LED (::scrolllock, ::numlock, ::capslock, …) from SteamOS's Steam Deck LED rule when
+the Bluetooth keyboard reconnects; Kibana/Elasticsearch security notices (no TLS, generated encryption keys) on
+this loopback-only dev stack; podman health-check start/stop
+lines; core dumps of /tmp/.mount_twindash-coretest/python3 (deliberate tests of crash detection).
+"""
+
+[triage.llm]
+model = "qwen2.5:14b"
+ollama = "on-demand"                # ollama.service doesn't start at boot (VRAM for games): triage starts it for work
+games = "pause"
+
+[triage.elk]
+url = "http://127.0.0.1:8090"   # Logstash journal-in (hub PR #1135); ships journal lines + triage verdicts
+min_priority = 6                 # notice and worse (0-6); info floods stay local
+
+[triage.trace]
+url = "http://127.0.0.1:6006/v1/traces"   # each judgment → Phoenix (fleet-phoenix-1), project twindash-triage
+
+[agents]
+enabled = true
+observe = "http://127.0.0.1:4981/api"     # agents-observe.service (podman, loopback): Claude Code hooks from xe and the Mac
+dashboard = "http://localhost:14981"     # links, as the Mac's browser reaches it through `xe tunnel` (box port + 10000)
+phoenix = "http://localhost:16006"
+ollama = "http://127.0.0.1:11434"
+otel = true                              # claude_code_* (job claude-code above)
+hosts = { "/Users/" = "mac" }

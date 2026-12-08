@@ -13,7 +13,7 @@ machines/<name>.toml ──► collectors ──► exporter :9105 ──┬─�
                                                                                   └──► tui.py (terminal)
 ```
 
-* **boards.py** defines the boards once (overview, machine, storage, gpu, containers, network), shaped by the machine file:
+* **boards.py** defines the boards once (overview, machine, storage, gpu, containers, network, agents), shaped by the machine file:
   GPU rows only with GPUs, a row per application kind that has probes, the uplink by name, mounts and disks from
   `[host]`.
 * **grafana.py** turns each board into a Grafana dashboard; **tui.py** draws the same board in a terminal by
@@ -43,7 +43,7 @@ twindash tunnel x870e status
 ```
 
 Terminal keys: `1-9` / Tab / ← → boards · `j k` scroll · space/`b` page · `[ ]` time range (5m … 30d) ·
-`r` refresh · `q` quit. In the tmux session F1-F6 are the boards and F7+ the native tools.
+`r` refresh · `q` quit. In the tmux session F1-F7 are the boards and F8+ the native tools.
 
 On the machine: `twindash up|down|status|logs [svc|exporter]|purge`, `twindash health` (verdicts, exit status = the
 worst), `twindash exporter --feed containers` (one feed as JSON), `twindash board network --once --width 160`.
@@ -66,8 +66,37 @@ Copy `machines/example.toml` to `machines/<name>.toml`. Everything not in it com
 | `[net]` | ICMP targets, lookup name, firewall (firewalld or none), port names |
 | `[journal]` | priority, identifiers / regex to leave out |
 | `[steam]` | for gaming machines: the client and running games |
+| `[agents]` | the agents board: agent `processes` by name, the [Agents Observe](https://github.com/simple10/agents-observe) API (`observe`) for Claude Code's hook events, `ollama`, triage judgments, `otel` = chart `claude_code_*` (federate them into this Prometheus), `dashboard` / `phoenix` = link targets as the viewer's browser reaches them, `hosts` = path prefix → host for sessions other machines send |
 | `[terminal]` | default range, refresh, btop config and loader, `[[terminal.native]]` windows (`@btop`, `@btop-gpu`, `@btop-net` or any command; `requires` a path) |
 | `boards` | which boards, in which order, in both UIs |
+
+## Journal triage
+
+`twindash triage` (`twindash/triage/`, its own systemd user unit `twindash-triage.service`) reads the whole journal
+continuously, folds every line into a **pattern** (numbers, ids, addresses and times replaced; a fingerprint per
+program + pattern) and counts patterns per minute in SQLite (`~/.local/share/twindash/triage/triage.db`). Two judges:
+
+* **rules** (`triage/rules.py`) — the alert parameters: hardware and kernel errors, OOM kills, ssh brute force and new
+  login sources (critical from a public address), sudo failures, account and sudo-run firewall/ssh changes, crash,
+  restart and container crash loops, dead ssh tunnels, journal floods. Each has `levels` (count → severity) within a
+  `window`; override or add rules in `[triage.rules.<name>]`.
+* **a local LLM** (`triage/llm.py`, Ollama, default `qwen2.5:14b`) — a verdict (noise · benign · degraded · suspicious
+  · critical) with the likely cause and one next step for every new warning-or-worse pattern, every rule hit and
+  every flood; the backlog gets at most half the hourly budget. Ollama is started on demand and stopped after 30
+  idle minutes; while a Steam game runs nothing is sent (the rules still alert).
+  With `[triage.trace].url` set (Phoenix: `http://127.0.0.1:6006/v1/traces`) every judgment is an OpenInference
+  trace — the pattern in, the verdict out, the Ollama call with its messages, tokens and timings — sent by
+  `otlp.py` (stdlib OTLP/protobuf); the agents board links each verdict to it.
+
+High and critical alerts go out at once (desktop notification, `~/.local/share/twindash/events.jsonl`, and the Mac's
+`xe-alerts` poller from bashos `chui/`); warnings arrive as a digest every 6 h. With `[triage.elk].url` set, the
+journal and the verdicts are also shipped to the fleet's Logstash `journal-in` (bamr87 hub, `docs/OBSERVABILITY.md`).
+
+```sh
+twindash triage top --since 2h      # the journal grouped into patterns, with verdicts (works without the daemon)
+twindash triage status | alerts | patterns | show FP | judge FP | mute FP [--days N] REASON | selftest [--llm]
+twindash triage install             # (re)write and restart the unit; `twindash deploy MACHINE --sync-only` first
+```
 
 ## The pilot: x870e
 

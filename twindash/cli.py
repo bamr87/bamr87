@@ -16,6 +16,7 @@ On the machine (the deployed machine.toml, or --config PATH):
   twindash board [BOARD] [--once [--width N] [--plain]]             one board in this terminal
   twindash health                                                   the verdicts; exit status = the worst
   twindash btop [gpu|net]                                           btop with the machine's profiles
+  twindash triage [top|status|alerts|show|selftest|install|...]   journal patterns, alert rules, LLM verdicts
 """
 from __future__ import annotations
 
@@ -240,6 +241,9 @@ def main(argv: list[str] | None = None) -> int:
         return session.btop(cfg, rest)
     if cmd == "health":
         return health(cfg)
+    if cmd == "triage":
+        from .triage import cli as triage_cli
+        return triage_cli.main(cfg, rest)
     print(f"unknown command {cmd!r}\n", file=sys.stderr)
     return usage()
 

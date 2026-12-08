@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS patterns (
   first_seen REAL, last_seen REAL, total INTEGER, samples TEXT,
   verdict TEXT, confidence REAL, category TEXT, title TEXT, explanation TEXT, action TEXT,
   verdict_at REAL, verdict_model TEXT, verdict_total INTEGER, verdict_reason TEXT,
-  muted_until REAL, mute_reason TEXT);
+  muted_until REAL, mute_reason TEXT, verdict_trace TEXT);
 CREATE TABLE IF NOT EXISTS minutes (fp TEXT, minute INTEGER, n INTEGER, PRIMARY KEY (fp, minute)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS minutes_by_minute ON minutes (minute);
 CREATE TABLE IF NOT EXISTS alerts (
@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS seen (kind TEXT, value TEXT, first_seen REAL, PRIMARY
 CREATE TABLE IF NOT EXISTS state (k TEXT PRIMARY KEY, v TEXT);
 """
 VERDICT = ("verdict", "confidence", "category", "title", "explanation", "action", "verdict_at", "verdict_model",
-           "verdict_total", "verdict_reason")
+           "verdict_total", "verdict_reason", "verdict_trace")
+ADDED = {"patterns": {"verdict_trace": "TEXT"}}   # columns newer than a database: added on open
 
 
 class Store:
@@ -41,6 +42,11 @@ class Store:
             self.db.execute("PRAGMA journal_mode=WAL")
             self.db.execute("PRAGMA synchronous=NORMAL")
             self.db.executescript(SCHEMA)
+            for table, cols in ADDED.items():
+                have = {r[1] for r in self.db.execute(f"PRAGMA table_info({table})")}
+                for col, kind in cols.items():
+                    if col not in have:
+                        self.db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {kind}")
         self.db.row_factory = sqlite3.Row
         self.lock = threading.Lock()
 
@@ -119,6 +125,13 @@ class Store:
                 "GROUP BY m.fp ORDER BY n DESC", (int(since // 60),)).fetchall()
         return [dict(r) for r in rows]
 
+    def verdicts(self, since: float, limit: int = 100) -> list[dict]:
+        """Patterns judged since a time, newest verdict first."""
+        with self.lock:
+            rows = self.db.execute("SELECT * FROM patterns WHERE verdict_at >= ? ORDER BY verdict_at DESC LIMIT ?",
+                                   (since, limit)).fetchall()
+        return [dict(r) for r in rows]
+
     # ---- alerts -----------------------------------------------------------------------------------------------
     def add_alert(self, a: dict) -> int:
         with self.lock, self.db:
@@ -176,4 +189,7 @@ class Store:
         with self.lock, self.db:
             self.db.execute("DELETE FROM minutes WHERE minute < ?", (int((now - keep_days * 86400) // 60),))
             self.db.execute("DELETE FROM patterns WHERE last_seen < ?", (now - 90 * 86400,))
+            # one-off chatter (a test container's output, a single info line): not worth keeping past 3 days
+            self.db.execute("DELETE FROM patterns WHERE priority >= 5 AND total <= 2 AND verdict IS NULL "
+                            "AND last_seen < ?", (now - 3 * 86400,))
             self.db.execute("DELETE FROM alerts WHERE ts < ?", (now - 365 * 86400,))

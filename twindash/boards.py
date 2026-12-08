@@ -7,7 +7,7 @@ import re
 
 from .spec import LEVELS, PCT, RI, TEMP, YELLOW, Board, Col
 
-ORDER = ["overview", "machine", "storage", "gpu", "containers", "network"]
+ORDER = ["overview", "machine", "storage", "gpu", "containers", "network", "agents"]
 DOT = {"0": ("●", "green"), "1": ("●", YELLOW), "2": ("●", "red"), "-1": ("○", "text")}
 FULL = [(85.0, YELLOW), (95.0, "red")]
 DAY = 86400
@@ -627,8 +627,105 @@ def network(c: Ctx) -> Board | None:
     return b
 
 
+# ---- agents: what the AI agents are doing right now, and what it costs -------------------------------------------
+STATE = {"working": ("working", "green"), "needs you": ("needs you", YELLOW), "waiting": ("waiting", "blue"),
+         "idle": ("idle", "text"), "ended": ("ended", "text")}
+EVENT = {"prompt": ("prompt", "blue"), "permission": ("permission", YELLOW), "denied": ("denied", "orange"),
+         "notification": ("notification", YELLOW), "question": ("question", YELLOW), "stop failed": ("stop failed", "red"),
+         "subagent": ("subagent", "purple"), "subagent done": ("subagent done", "purple")}
+STATUS = {"running": ("running", "blue"), "ok": ("ok", "green"), "failed": ("failed", "red")}
+VERDICT = {"noise": ("noise", "text"), "benign": ("benign", "green"), "degraded": ("degraded", YELLOW),
+           "suspicious": ("suspicious", "orange"), "critical": ("critical", "red")}
+
+
+def agents(c: Ctx) -> Board | None:
+    a = c.cfg["agents"]
+    if not a["enabled"]:
+        return None
+    b = c.board("agents", "agents", refresh="5s", time_from="now-3h")
+    m = c.m
+    tokens = "claude_code_token_usage_tokens_total"
+    cc = "[2m]"   # Claude Code's series come federated every 30 s: $__rate_interval (≈4× this Prometheus's 5 s) is too short
+    b.row("now")
+    b.stat("agents", f"sum({m('agents_processes')})", decimals=0, desc="Claude Code processes on the machine: "
+           "the CLI, the VS Code extension's, headless runs")
+    if a["observe"]:
+        b.stat("working", f'{m("agents_sessions")}{{state="working"}}', decimals=0,
+               desc="sessions with a tool running or activity in the last 2 minutes (Agents Observe)")
+        b.stat("needs you", f'{m("agents_sessions")}{{state="needs you"}}', decimals=0, steps=[(1, YELLOW)],
+               desc="sessions whose last event asks their person something: a permission, a notification, a question")
+        b.stat("calls / min", f"60 * sum(rate({m('agents_tool_calls_total')}{RI})) or vector(0)", decimals=1,
+               desc="tool calls per minute, all sessions")
+        b.stat("failed, 1h", f"sum(increase({m('agents_tool_failures_total')}[1h])) or vector(0)", decimals=0,
+               steps=[(1, YELLOW), (20, "red")], desc="tool calls that failed in the last hour")
+    if a["otel"]:
+        b.stat("out tok/min", f'60 * sum(rate({tokens}{{type="output"}}{cc})) or vector(0)', decimals=0,
+               desc="output tokens per minute: Claude Code's own OTel metrics, every machine that exports to the collector")
+        b.stat("cost 24h", "sum(increase(claude_code_cost_usage_USD_total[24h])) or vector(0)", "currencyUSD",
+               decimals=2, desc="Claude Code's cost estimate (API list prices; a subscription is billed differently)")
+    if a["ollama"]:
+        b.stat("LLM VRAM", f"sum({m('agents_llm_vram_bytes')}) or vector(0)", "bytes", graph=False,
+               mappings={"0": ("idle", "text")}, desc="VRAM the models Ollama has loaded hold")
+    stats = b.rows[-1].panels   # one line of stats, however many the machine file turned on
+    for i, s in enumerate(stats):
+        s.w = 24 // len(stats) + (1 if i < 24 % len(stats) else 0)
+
+    if a["observe"]:
+        b.row("sessions · the stream")
+        b.live("sessions, the ones that need you first", "agent_sessions",
+               [Col(key="level", header="", map=DOT, width=30), Col(key="state", map=STATE, width=90),
+                Col(key="host", width=70, wide=100), Col(key="project", width=130), Col(key="session", link="url", width=90),
+                Col(key="prompts", width=70, wide=120), Col(key="tools", width=60), Col(key="running", header="now", width=50),
+                Col(key="events", width=70, wide=140), Col(key="last", width=60), Col(key="doing", header="last event")],
+               w=24, h=8, desc="Agents Observe's sessions with activity in the last hour; the session opens in its dashboard")
+        b.live("every prompt, tool call, subagent and stop, newest first", "agent_events",
+               [Col(key="level", header="", map=DOT, width=30), Col(key="time", width=80),
+                Col(key="host", width=60, wide=120), Col(key="project", width=110, wide=90),
+                Col(key="session", link="url", width=80, wide=140), Col(key="agent", width=90, wide=160),
+                Col(key="event", map=EVENT, width=110), Col(key="tool", width=90), Col(key="what", header="given"),
+                Col(key="status", map=STATUS, width=70), Col(key="seconds", header="took", unit="s", width=80),
+                Col(key="result", header="came back", wide=150)],
+               w=24, h=16, desc="the hook events Claude Code reports: what each tool call was given and what came back "
+                                "(full payloads: the session link)")
+
+    b.row("rates")
+    if a["observe"]:
+        b.ts("hook events / min", [(f"60 * sum by (event) (rate({m('agents_events_total')}{RI})) > 0", "{{event}}")],
+             w=8, stack=True, legend="right")
+        b.ts("tool calls / min", [(f"60 * sum by (tool) (rate({m('agents_tool_calls_total')}{RI})) > 0", "{{tool}}"),
+                                  (f"60 * sum(rate({m('agents_tool_failures_total')}{RI})) > 0", "failed")],
+             w=8, stack=True, legend="right", **right("failed"))
+    if a["otel"]:
+        b.ts("tokens / min", [(f"60 * sum by (type) (rate({tokens}{cc})) > 0", "{{type}}")], w=8, stack=True,
+             legend="right", desc="input, output, cache read, cache creation (Claude Code OTel)")
+        b.ts("cost / hour by model", [(f"3600 * sum by (model) (rate(claude_code_cost_usage_USD_total{cc})) > 0", "{{model}}")],
+             "currencyUSD", w=8, stack=True, legend="right")
+    b.ts("agent CPU", [(f"{m('agents_process_cpu_percent')} > 0", "{{kind}}")], "percent", w=8, stack=True,
+         desc="% of one core, all agent processes of a kind")
+    b.ts("agent memory", [(m("agents_process_memory_bytes"), "{{kind}}")], "bytes", w=8, stack=True)
+
+    b.row("processes · the local LLM")
+    b.live("agent processes", "agent_procs",
+           [Col(key="pid", width=70), Col(key="kind", width=80), Col(key="project", width=160),
+            Col(key="cpu", unit="percent", width=70), Col(key="memory", unit="bytes", width=80), Col(key="age", width=60),
+            Col(key="args", header="arguments", wide=110)], w=12, h=9)
+    if a["triage"]:
+        b.live("triage judgments by the local LLM, last day", "agent_judgments",
+               [Col(key="time", width=90), Col(key="verdict", map=VERDICT, link="url", width=90),
+                Col(key="confidence", header="conf", width=50), Col(key="ident", header="source", width=120),
+                Col(key="title", header="what it said")],
+               w=12, h=9, desc="each verdict opens its trace in Phoenix: the prompt, the model's answer, tokens, timings")
+    if a["ollama"]:
+        b.ts("local LLM", [(f"{m('agents_llm_vram_bytes')}", "{{model}} VRAM"),
+                           (f"60 * sum(rate({m('triage_llm_calls_total')}{RI}))", "triage calls / min")],
+             "bytes", w=12, h=7, **right("triage.*", "short"), desc="models Ollama holds in VRAM, and triage's calls to it")
+        b.ts("local LLM tokens / min", [(f"60 * sum by (kind) (rate({m('triage_llm_tokens_total')}{RI}))", "{{kind}}")],
+             w=12, h=7, stack=True)
+    return b
+
+
 BUILDERS = {"overview": overview, "machine": machine, "storage": storage, "gpu": gpu, "containers": containers,
-            "network": network}
+            "network": network, "agents": agents}
 
 
 def build(cfg: dict) -> list[Board]:
