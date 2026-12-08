@@ -531,7 +531,7 @@ evolution:
   # Blast radius per run. Deliberately small: every target is one Opus agent
   # and one pull request somebody has to read. Opt-ins beyond `max_targets`
   # are reported and dropped, never silently truncated.
-  max_targets: 6                  # repos evolved per run
+  max_targets: 9                  # repos evolved per run (6 + the three game repositories of _data/games.yml)
   max_parallel: 2                 # concurrent agents — the three Claude loops share one OAuth account's rate limit
   # Per repo (one repo per matrix job): orient (README, CLAUDE.md, tree), read
   # the listed issues/PRs that touch the change, edit, verify with the repo's
@@ -1923,7 +1923,7 @@ orchestration:
       blocks: [evolution]
       learning: [repo-evolution]
       doc: docs/EVOLUTION.md
-      console: {id: repo_evolution, outputs: [], ops: [targets, refine-plan]}
+      console: {id: repo_evolution, outputs: [], ops: [targets, games, refine-plan]}
     repo-scout:
       title: "Repo scout — daily issue proposals"
       kind: scheduled

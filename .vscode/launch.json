@@ -1952,6 +1952,8 @@
         "issues",
         "reconcile",
         "targets --no-dedupe",
+        "games",
+        "games --check",
         "scout",
         "estimate",
         "ledger",
