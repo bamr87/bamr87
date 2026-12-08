@@ -1,0 +1,23 @@
+{
+  "schema": "fleet-models/v1",
+  "source": "bamr87/bamr87 _data/fleet.yml ai_models (constitution § 13.3, § 30.3); regenerate with: python3 templates/langchain/test_langchain_kit.py --write-models",
+  "allowed": {
+    "anthropic": [
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5"
+    ],
+    "local": [
+      "qwen3-8b-cc"
+    ]
+  },
+  "local": {
+    "qwen3-8b-cc": {
+      "tag": "qwen3-8b-cc:latest",
+      "digest": "sha256:832ec0a2bf635292efd0e049165dfbaaddd50e0e5b209c4e1c150239c8d0eeac",
+      "endpoint": "http://127.0.0.1:11434",
+      "context": 32768,
+      "output": 8192
+    }
+  }
+}

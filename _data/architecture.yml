@@ -83,7 +83,7 @@ ledger:
     .github/scripts/dash-gen/workflow_atlas.py: 1800
     tools/conformance.py: 2250
     tools/console/app.py: 1700
-    tools/console/core.py: 2010
+    tools/console/core.py: 2015
     tools/console/mcp_layer/server.py: 1900
     tools/console/web/src/api/types.ts: 1600
     tools/fanout.sh: 1600

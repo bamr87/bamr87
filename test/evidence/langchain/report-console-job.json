@@ -1,0 +1,40 @@
+{
+  "base": "http://127.0.0.1:4018",
+  "started": "2026-12-02T05:40:54.652Z",
+  "steps": [
+    {
+      "name": "overview",
+      "at": "2026-12-02T05:40:55.787Z",
+      "switch_on": false,
+      "serving": true
+    },
+    {
+      "name": "answer 1",
+      "at": "2026-12-02T05:41:02.353Z",
+      "question": "Which loops are switched off right now?",
+      "outcome_ok": true,
+      "chars": 671,
+      "url": "http://127.0.0.1:4018/langchain?c=a2aa557802334bef&via=job"
+    },
+    {
+      "name": "answer 2",
+      "at": "2026-12-02T05:41:04.905Z",
+      "question": "Of those, which one runs daily?",
+      "outcome_ok": true,
+      "chars": 307,
+      "url": "http://127.0.0.1:4018/langchain?c=a2aa557802334bef&via=job"
+    },
+    {
+      "name": "follow-up",
+      "at": "2026-12-02T05:41:04.905Z",
+      "mentions_loop": true
+    },
+    {
+      "name": "mobile",
+      "at": "2026-12-02T05:41:07.895Z",
+      "horizontal_scroll": false
+    }
+  ],
+  "console_errors": [],
+  "finished": "2026-12-02T05:41:07.959Z"
+}
