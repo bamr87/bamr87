@@ -3,7 +3,8 @@
 // sets in _data/editorial.yml. A site opens its page; the page is where
 // suggestions are approved and directives filed.
 import { hasConsole } from '../api/backend';
-import { Group, Paper, SimpleGrid, Text } from '@mantine/core';
+import { Group, Paper, Text } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useContent } from '../api/hooks';
 import type { Dict } from '../api/types';
 import { DataTable } from '../components/DataTable';

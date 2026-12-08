@@ -4,7 +4,8 @@
 // Prometheus (Claude Code OTel), running jobs with a live log tail, spend vs
 // budget, the harness scorecard and deep-dive progress. Spec:
 // tools/console/docs/realtime-bot-dashboard-spec.md.
-import { Anchor, Badge, Group, Paper, Progress, SimpleGrid, Stack, Table, Text } from '@mantine/core';
+import { Anchor, Badge, Group, Paper, Progress, Stack, Table, Text } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useLive } from '../api/live';
@@ -75,7 +76,7 @@ export function Live() {
         {err(s) ? <Banner tone="crit">{err(s)}</Banner> : null}
         {s.collector === 'missing' || s.collector === 'stale' ? <Banner tone="warn" title={`Collector ${s.collector}`}>Run <Mono>python3 tools/console/live_collector.py</Mono> on the host.</Banner> : null}
         {(s.sessions ?? []).length === 0 ? <Empty>No Claude processes.</Empty> : (
-          <Paper p="xs"><Table verticalSpacing={4} striped>
+          <Paper p="md"><Table.ScrollContainer minWidth={760}><Table verticalSpacing={4} striped>
             <Table.Thead><Table.Tr><Table.Th>State</Table.Th><Table.Th>Origin</Table.Th><Table.Th>PID</Table.Th><Table.Th>CPU %</Table.Th><Table.Th>RSS MB</Table.Th><Table.Th>Age</Table.Th><Table.Th>cwd</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>{(s.sessions as Row[]).map((x) => (
               <Table.Tr key={x.pid}>
@@ -84,7 +85,7 @@ export function Live() {
                 <Table.Td data-num>{x.pid}</Table.Td><Table.Td data-num>{n(x.cpu, 1)}</Table.Td><Table.Td data-num>{n(x.rss_mb, 0)}</Table.Td>
                 <Table.Td>{age(x.age_s)}</Table.Td><Table.Td><Mono dim>{x.cwd ?? '—'}</Mono></Table.Td>
               </Table.Tr>))}</Table.Tbody>
-          </Table></Paper>
+          </Table></Table.ScrollContainer></Paper>
         )}
       </Section>
 

@@ -255,6 +255,9 @@ async function main() {
     const routes = routesFor(nav, { only, apps, never });
     if (!routes.length) throw new Error('no page to walk: every route asked for is one the contract says never to open');
 
+    // Leave the visit that read the nav: a frame it opened could throw after the first page's listeners were on,
+    // and that page was failed for it (about one run in five, 2026-12-07).
+    await page.goto('about:blank');
     for (const [n, item] of routes.entries()) {
       const rec = { route: item.to, label: item.label, section: item.section, pageErrors: [], consoleErrors: [], failed: [], blocked: [], controls: [] };
       current = rec;

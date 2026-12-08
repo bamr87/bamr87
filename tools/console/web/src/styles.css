@@ -2,7 +2,8 @@
    from the CSS-variables resolver in src/theme.ts; component styles live in
    CSS modules beside their components and in theme.components. */
 html, body { background: var(--page); color: var(--ink); }
-body { margin: 0; }
+/* A long name with no space in it (a fleet.yml key in a tile's note) breaks before it leaves its card. */
+body { margin: 0; overflow-wrap: break-word; }
 a { color: var(--accent); }
 main:focus { outline: none; }
 
