@@ -6,7 +6,7 @@ The decision record is [ADR 0020](adr/0020-platform-on-google-cloud.md). This pa
 
 ## The model in one paragraph
 
-The platform (bashOS, the Harness Console, zer0-CMS and each repo's application) is hosted on **Google Cloud**, first on **one machine that is a fleet node**: a virtual machine on Debian with bashOS, running the same compose stacks as any node. **The main site is the way in**: bash-365.com carries a sign-in page that links to each hosted service's own sign-in. A service signs people in on its own host, so it is linked and never framed. One file, [`_data/hosting.yml`](../_data/hosting.yml), says what is hosted, and four switches in it, all shipped off, decide what exists and what the internet can reach. Three are the platform's. The fourth, `dev.enabled`, is for a smaller **development instance** beside it, which is never public.
+The platform (bashOS, the Harness Console, zer0-CMS and each repo's application) is hosted on **Google Cloud**, first on **one machine that is a fleet node**: a virtual machine on Debian with bashOS, running the same compose stacks as any node. **The main site is the way in**: bash-365.com carries a sign-in page that links to each hosted service's own sign-in. A service signs people in on its own host, so it is linked and never framed. One file, [`_data/hosting.yml`](../_data/hosting.yml), says what is hosted, and four switches in it decide what exists and what the internet can reach. Three are the platform's and ship off. The fourth, `dev.enabled`, is for a smaller **development instance** beside it, which is never public; it ships on because the maintainer asked for the instance. No switch creates anything until you apply a plan.
 
 ```text
    a visitor                     bash-365.com  (the main site, Azure Static Web Apps)
@@ -28,14 +28,14 @@ The platform (bashOS, the Harness Console, zer0-CMS and each repo's application)
 
 ## The four switches
 
-All four are in `_data/hosting.yml` and all four ship `false`. Flipping one is a pull request, then a plan you read and apply. The first three are the platform's and are flipped in order; `dev.enabled` is on its own and waits for none of them.
+All four are in `_data/hosting.yml`. Flipping one is a pull request, then a plan you read and apply. The first three are the platform's: they ship `false` and are flipped in order. `dev.enabled` is on its own and ships `true`, because the maintainer asked for a development instance on 2026-11-28. It still creates nothing until `infra/gcp/deploy.sh dev --apply`.
 
 | Switch | While it is `false` | Flip it when |
 | --- | --- | --- |
 | `node.enabled` | `infra/gcp/node` plans nothing; no machine exists and nothing is billed | the landing zone is applied and you are ready for a machine that costs money every hour |
 | `node.public` | no rule lets the internet reach ports 80 and 443; the machine is reached only by SSH through the tunnel | a service on the machine answers, has its own sign-in with sign-up closed, and its DNS record exists |
 | `services.<name>.enabled` | the main site's sign-in page does not offer the service | nothing is left in the service's `needs` and `node.public` is true |
-| `dev.enabled` | `infra/gcp/deploy.sh dev` plans nothing; no development instance exists and none is billed | the landing zone is applied and you want a machine to review a service on |
+| `dev.enabled` | `infra/gcp/deploy.sh dev` plans nothing; no development instance exists and none is billed | it ships `true`; set it `false` and apply to remove the instance |
 
 `tools/test_hosting.py` holds the order: `node.public` needs `node.enabled`, and a service cannot be enabled while it still owes something or while the front door is shut.
 
@@ -65,14 +65,13 @@ python3 tools/test_hosting.py              # the rules, offline
 
 ## A development instance
 
-`_data/hosting.yml` `dev:` describes a second, smaller machine for review and validation. Its switch, `dev.enabled`, ships `false` like every other: a billed machine is opted into. It is the same module as the platform's machine with its own state, and three rules that `tools/test_hosting.py` holds:
+`_data/hosting.yml` `dev:` describes a second, smaller machine for review and validation. Its switch, `dev.enabled`, ships `true` at the maintainer's request (2026-11-28), and nothing exists or is billed until `deploy.sh dev --apply`. It is the same module as the platform's machine with its own state, and three rules that `tools/test_hosting.py` holds:
 
 - **Never public.** `dev.public` is always false. It is reached through the identity-aware tunnel and shows up on your own `127.0.0.1`.
 - **Nothing durable.** No data disk, no snapshots, no backups bucket and no deletion protection, so `infra/gcp/deploy.sh dev --destroy` and then `--apply` removes all of it.
 - **No client data.** It runs a service's development stack with made-up content. Sign-in codes are printed to the app's log because it has no email sender.
 
 ```bash
-# after dev.enabled is set true in _data/hosting.yml
 infra/gcp/deploy.sh dev              # plan, then: infra/gcp/deploy.sh dev --apply
 infra/gcp/dev/up.sh                  # zer0-CMS's own `docker compose --profile content`, on the machine
 infra/gcp/dev/up.sh --tunnel         # forward it, then open http://127.0.0.1:8000/studio/

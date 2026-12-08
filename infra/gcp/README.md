@@ -26,7 +26,7 @@ infra/gcp/deploy.sh node                   # plans nothing while node.enabled is
 
 ## A development instance
 
-For review and validation, beside the platform's machine and before it: `_data/hosting.yml` `dev:` is the same machine module with its own state. It is never public, it has nothing durable, and one apply removes it. `dev.enabled` ships `false`: set it true first, or the plan is empty.
+For review and validation, beside the platform's machine and before it: `_data/hosting.yml` `dev:` is the same machine module with its own state. It is never public, it has nothing durable, and one apply removes it. `dev.enabled` ships `true` because the maintainer asked for the instance (2026-11-28); nothing exists until `deploy.sh dev --apply`.
 
 ```bash
 infra/gcp/deploy.sh foundation && infra/gcp/deploy.sh foundation --apply   # once per project

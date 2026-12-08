@@ -2,10 +2,9 @@
 # ============================================================================
 # infra/gcp/dev/up.sh — bring zer0-CMS's development stack up on the
 # development instance (_data/hosting.yml `dev:`), and say how to open it.
-# Run by the maintainer once `dev.enabled` is true there and
-# `infra/gcp/deploy.sh dev --apply` has created the machine. It reaches the
-# machine only through the identity-aware tunnel, as you; nothing is opened to
-# the internet.
+# Run by the maintainer after `infra/gcp/deploy.sh dev --apply` created the
+# machine. It reaches the machine only through the identity-aware tunnel, as
+# you; nothing is opened to the internet.
 #
 #   gcloud auth login                    # once, as yourself
 #   export GCP_PROJECT_ID=<the project>

@@ -12,20 +12,18 @@
 #
 # and the main site's sign-in page lists the services that are `enabled`.
 #
-# FOUR SWITCHES, all shipped off. Flipping one is a deploy step the maintainer
-# takes (constitution § 10.5). Three are the platform's, flipped in this order:
+# FOUR SWITCHES. Flipping one is a deploy step the maintainer takes
+# (constitution § 10.5). Three are the platform's, all shipped off and flipped in
+# this order:
 #
 #   node.enabled      false: infra/gcp/node plans nothing; no machine exists
 #   node.public       false: no rule lets the internet reach ports 80 and 443
 #   services.*.enabled  false: the main site does not offer that service
 #
-# The fourth is on its own and waits for none of them:
-#
-#   dev.enabled       false: `infra/gcp/deploy.sh dev` plans nothing; no
-#                     development instance exists and none is billed
-#
-# A switch creates nothing by itself: a machine exists only after
-# `infra/gcp/deploy.sh <node|dev> --apply`, and it is billed from then on.
+# The fourth, `dev.enabled`, ships ON: the maintainer asked for a development
+# instance for review and validation on 2026-11-28. Like the others it creates
+# nothing by itself: the machine exists, and is billed, only after
+# `infra/gcp/deploy.sh dev --apply`, and `dev --destroy` removes it.
 #
 # node.enabled is ONE-WAY once it is applied. Setting it back to false makes the
 # next plan fail, on purpose: the data disk and the backups bucket refuse to be
@@ -76,12 +74,12 @@ node:
 #                   deletion protection, so one apply removes all of it
 #   no client data  it runs a service's DEVELOPMENT stack, with made-up content
 #
-# `enabled` is its create switch, and it ships false: a billed machine is opted
-# into. Set it true, plan and apply to create the machine; set it false (or use
-# `deploy.sh dev --destroy`) and apply to remove it.
+# `enabled` is its create switch. It ships true because the maintainer asked for
+# the instance (2026-11-28), and nothing exists until `deploy.sh dev --apply`.
+# Set it false and apply to remove the machine.
 dev:
   name: gcp-dev
-  enabled: false
+  enabled: true
   public: false
   durable: false
   os: debian-13

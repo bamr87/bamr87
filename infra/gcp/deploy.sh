@@ -12,8 +12,9 @@
 #   infra/gcp/deploy.sh foundation --apply         # change it, from that plan
 #   infra/gcp/deploy.sh node                       # the machine (plans nothing
 #                                                  # while node.enabled is false)
-#   infra/gcp/deploy.sh dev                        # the development instance (plans
-#                                                  # nothing while dev.enabled is false)
+#   infra/gcp/deploy.sh dev                        # the development instance
+#                                                  # (dev.enabled ships on; only
+#                                                  # --apply creates it)
 #   infra/gcp/deploy.sh dev --destroy              # plan removing it; then --apply
 #
 # What is created is decided by _data/hosting.yml, which each module reads
