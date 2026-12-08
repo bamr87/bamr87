@@ -377,6 +377,9 @@ def loop_rows() -> list[dict]:
 
 
 def cmd_loops(args) -> int:
+    if core.LOOPS_ERROR:
+        print(f"[ops] {core.LOOPS_ERROR}", file=sys.stderr)
+        return EXIT_UNAVAILABLE
     rows = loop_rows()
     if args.json:
         print(json.dumps(rows, indent=1))

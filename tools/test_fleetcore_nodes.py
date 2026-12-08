@@ -386,7 +386,9 @@ def test_status_doc_has_one_shape_and_never_probes_a_disabled_node():
     assert all(set(x) == NODE_KEYS for x in doc["nodes"]), [set(x) ^ NODE_KEYS for x in doc["nodes"]]
     assert all(x["status"] in n.STATES for x in doc["nodes"])
     assert not [a for a in p.argvs() if a.startswith("ssh") or " -H " in a], p.argvs()
-    assert p.argvs() == ["docker ps -a --format {{json .}}", "docker info --format {{json .}}"], p.argvs()
+    # Docker Desktop is asked whether it sleeps before each engine read (host.desktop_asleep).
+    asked = "docker desktop status --format json"
+    assert p.argvs() == [asked, "docker ps -a --format {{json .}}", asked, "docker info --format {{json .}}"], p.argvs()
     assert all(t == 3 for _, t in p.calls), "every probe carries the time limit it was given"
     forge = nodes["forge"]
     assert (forge["status"], forge["enabled"], forge["probed"], forge["reachable"]) == ("off", False, False, None)

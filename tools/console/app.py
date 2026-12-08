@@ -55,6 +55,7 @@ from starlette.concurrency import run_in_threadpool
 
 import code_state
 import core
+import langgraph_proxy  # /api/langgraph/*: the LangChain page's door to the LangGraph server (ADR 0024)
 import decision_index
 import gh_projects as gp
 import github_link as ghl
@@ -67,6 +68,7 @@ import tui_bridge
 import live
 import claude_telemetry
 import telemetry_query
+import orchestration_api  # /api/orchestration: the loop index, one record per loop (docs/ORCHESTRATION.md)
 
 # The core both surfaces share (tools/fleetcore): the fleet views the TUI
 # renders, the keys v1 table, and the bashOS palette.
@@ -768,6 +770,15 @@ def refine_library_add(req: LibraryEntry) -> dict:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+@app.get("/api/langchain", dependencies=[Depends(require_token)])
+def langchain() -> dict:
+    """The LangChain page (ADR 0024): the local agent's switch, settings, model pin, kit and recent runs."""
+    return core.assist_local.status_doc()
+
+
+langgraph_proxy.add_routes(app, require_token)  # /api/langgraph/*
+
+
 @app.get("/api/assist", dependencies=[Depends(require_token)])
 def assist() -> dict:
     """The in-page assistant: its configuration (_data/fleet.yml assistant:), the tools a session gets,
@@ -1392,6 +1403,9 @@ def apps_view() -> dict:
     from. Addresses only: whether one answers is the browser's to find out,
     because a frame loads from where the reader sits, not from this process."""
     return fapps.apps_view(core.INSTANCE)
+
+
+orchestration_api.add_routes(app, require_token)  # /api/orchestration, /api/orchestration/{loop}
 
 
 @app.get("/api/graph", dependencies=[Depends(require_token)])

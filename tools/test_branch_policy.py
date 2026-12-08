@@ -75,9 +75,14 @@ def repo_table(slug="bamr87/app", *, merge_commit=True, rulesets=(), effective=(
     return t
 
 
-def run(argv, table):
+def maintainer(typed="bamr87/app", env=None, tty=True):
+    """A caller: by default the maintainer at a terminal, in a clean env, typing the target's slug."""
+    return bp.Caller(env=dict(env or {}), isatty=lambda: tty, ask=lambda _q: typed)
+
+
+def run(argv, table, caller=None):
     fake = FakeGh(table)
-    rc = bp.main(argv, runner=fake)
+    rc = bp.main(argv, runner=fake, caller=caller or maintainer())
     return rc, fake
 
 
@@ -268,6 +273,67 @@ def test_json_plan():
     out = _capture(lambda: bp.main(["protect", "bamr87/app", "--checks", "ci / ci", "--json"], runner=fake))
     doc = json.loads(out)
     assert doc["checks"] == ["ci / ci"] and doc["changes"] and doc["refusals"] == [] and doc["approvals"] == 0
+
+
+# --------------------------------------------------------------------------- #
+# protect --apply: only the maintainer writes (constitution § 4, bamr87/bamr87#981)
+# --------------------------------------------------------------------------- #
+APPLY = ["protect", "bamr87/app", "--checks", "ci / ci", "--apply"]
+AGENT_CALLERS = {
+    "CI=1": maintainer(env={"CI": "1"}),
+    "GITHUB_ACTIONS=true": maintainer(env={"GITHUB_ACTIONS": "true"}),
+    "CLAUDECODE=1": maintainer(env={"CLAUDECODE": "1"}),
+    "non-TTY stdin": maintainer(tty=False),
+}
+
+
+def _run_out(argv, table, caller):
+    holder = {}
+    out = _capture(lambda: holder.update(zip(("rc", "fake"), run(argv, table, caller))))
+    return holder["rc"], holder["fake"], out
+
+
+def test_apply_is_refused_from_an_agent_or_ci_and_still_plans():
+    for label, caller in AGENT_CALLERS.items():
+        rc, fake, out = _run_out(APPLY, repo_table(), caller)
+        assert rc == 3 and fake.writes() == [], (label, rc, fake.writes())
+        assert "→ create ruleset" in out, (label, out)
+
+
+def test_apply_drop_classic_is_refused_from_an_agent_or_ci_and_still_plans():
+    for label, caller in AGENT_CALLERS.items():
+        rc, fake, out = _run_out(APPLY + ["--drop-classic"], repo_table(classic=OLD_SCRIPT), caller)
+        assert rc == 3 and fake.writes() == [], (label, rc, fake.writes())
+        assert "→ create ruleset" in out and "delete the classic protection" in out, (label, out)
+
+
+def test_apply_needs_the_matching_slug():
+    rc, fake = run(APPLY, repo_table(), maintainer(typed="bamr87/app"))
+    assert rc == 0 and fake.writes() == [("POST", "repos/bamr87/app/rulesets")], fake.writes()
+    rc, fake = run(APPLY, repo_table(), maintainer(typed="bamr87/other"))
+    assert rc == 3 and fake.writes() == [], "a mismatched typed slug wrote"
+    rc, fake = run(APPLY, repo_table(), maintainer(typed=""))
+    assert rc == 3 and fake.writes() == [], "an empty answer wrote"
+
+
+def test_i_am_the_maintainer_flag():
+    flagged = APPLY + ["--i-am-the-maintainer", "bamr87/app"]
+    for label, caller in AGENT_CALLERS.items():
+        rc, fake = run(flagged, repo_table(), caller)
+        assert rc == 0 and fake.writes() == [("POST", "repos/bamr87/app/rulesets")], (label, fake.writes())
+    rc, fake = run(APPLY + ["--i-am-the-maintainer", "bamr87/other"], repo_table(), maintainer())
+    assert rc == 3 and fake.writes() == [], "a mismatched flag wrote"
+
+
+def test_plan_and_check_are_unaffected_by_the_guard():
+    ci = maintainer(env={"CI": "1"}, tty=False)
+    rc, fake, out = _run_out(["protect", "bamr87/app", "--checks", "ci / ci"], repo_table(), ci)
+    assert rc == 0 and fake.writes() == [] and "→ create ruleset" in out, out
+    rc, fake, out = _run_out(["check", "bamr87/app"], repo_table(classic=OLD_SCRIPT), ci)
+    assert rc == 1 and fake.writes() == [] and "bamr87/app@main" in out, out
+    # A refusal by policy is still exit 1, before the guard is asked anything.
+    rc, fake = run(["protect", "bamr87/app", "--checks", "CI / ci", "--apply"], repo_table(), ci)
+    assert rc == 1 and fake.writes() == []
 
 
 # --------------------------------------------------------------------------- #

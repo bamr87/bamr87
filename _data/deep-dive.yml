@@ -8,7 +8,7 @@ label: deep-dive
 cycle: 1
 cycle_start: '2026-10-30'
 cycle_days: 42
-refreshed_at: '2026-12-06T12:24:16Z'
+refreshed_at: '2026-12-07T12:27:11Z'
 repos:
 - day: 1
   repo: it-journey
@@ -76,8 +76,8 @@ repos:
 - day: 3
   repo: bamr87.github.io
   scheduled: '2026-11-01'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-12-03'
   cycle: 1
   issues:
   - https://github.com/bamr87/bamr87.github.io/issues/49
@@ -91,15 +91,16 @@ repos:
   - https://github.com/bamr87/bamr87.github.io/issues/84
   - https://github.com/bamr87/bamr87.github.io/issues/83
   - https://github.com/bamr87/bamr87.github.io/issues/82
+  - https://github.com/bamr87/bamr87.github.io/issues/85
   prs:
   - https://github.com/bamr87/bamr87.github.io/pull/54
   - https://github.com/bamr87/bamr87.github.io/pull/92
   - https://github.com/bamr87/bamr87.github.io/pull/90
   open_issues: 10
-  open_prs: 2
-  findings: ''
-  score: null
-  next_focus: ''
+  open_prs: 0
+  findings: 'Catch-up for day 3 (scheduled 2026-11-01; the 11-01 pass filed #47-#49 but never recorded). UPS conformance 54/64 (4 MUST failing, all already tracked in #48/#74/#81). P1: the nightly features-index generator fails open; a rate-limited run (no FEATURES_GITHUB_TOKEN secret, so unauthenticated) committed an empty /about/features/ (be36b5e) that the next deploy will publish (#82). Settings for Amr: PVR off though SECURITY.md points to it, main unprotected (#83). GA loads before cookie consent (#84, owner''s call). Daily timestamp-only [skip ci] commits to main (#85). PRD: 8/10 features prd TBD (#86). UI: live site fast and axe-clean on 12 pages; /search/ and /pages/ start under the navbar with no h1 (#91); no custom 404 (FR #87). FRs #87-#89; PRs #90 (FR3-FR5 planned) and #92 (descriptions, byline).'
+  score: 68.0
+  next_focus: 'Amr: #83 settings and the #84 consent call. Fix #82 before merging anything to main (restores /about/features/). Then #85 (PR-based regen), #91, #86; old site-audit backlog #21/#22/#27-#30 is still open from October.'
 - day: 4
   repo: fredgar-ai
   scheduled: '2026-11-02'
@@ -131,8 +132,8 @@ repos:
 - day: 5
   repo: zer0-mistakes
   scheduled: '2026-11-03'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-12-04'
   cycle: 1
   issues:
   - https://github.com/bamr87/zer0-mistakes/issues/597
@@ -142,21 +143,21 @@ repos:
   - https://github.com/bamr87/zer0-mistakes/issues/593
   - https://github.com/bamr87/zer0-mistakes/issues/592
   - https://github.com/bamr87/zer0-mistakes/issues/591
-  - https://github.com/bamr87/zer0-mistakes/issues/673
-  - https://github.com/bamr87/zer0-mistakes/issues/672
-  - https://github.com/bamr87/zer0-mistakes/issues/671
-  - https://github.com/bamr87/zer0-mistakes/issues/670
-  - https://github.com/bamr87/zer0-mistakes/issues/669
-  - https://github.com/bamr87/zer0-mistakes/issues/668
   - https://github.com/bamr87/zer0-mistakes/issues/667
+  - https://github.com/bamr87/zer0-mistakes/issues/668
+  - https://github.com/bamr87/zer0-mistakes/issues/669
+  - https://github.com/bamr87/zer0-mistakes/issues/670
+  - https://github.com/bamr87/zer0-mistakes/issues/671
+  - https://github.com/bamr87/zer0-mistakes/issues/672
+  - https://github.com/bamr87/zer0-mistakes/issues/673
   prs:
-  - https://github.com/bamr87/zer0-mistakes/pull/675
   - https://github.com/bamr87/zer0-mistakes/pull/674
+  - https://github.com/bamr87/zer0-mistakes/pull/675
   open_issues: 10
   open_prs: 0
-  findings: ''
-  score: null
-  next_focus: ''
+  findings: 'Catch-up for day 5 (scheduled 2026-11-03; a 2026-11-04 pass filed #591-#597 but never recorded). UPS conformance (site, active) 43/66, 15 MUST failing (#671; pinning already #595). main CI red since 2026-11-27 (Visual Snapshots on #651), fix #653 open and mergeable, and the red badge shows on the live landing page. Needs Amr (#672): main has no ruleset while auto-merge and Dependabot auto-merge lanes run; 20 open Dependabot alerts incl. 1 critical/3 high (websocket-* in studio/) waiting behind red CI; PVR and secret scanning on. Governance (#670): ZER0-089 collision (#596 vs shipped Fleet Assist), 73/89 features prd: TBD, PRD Feature 11-14 statuses stale (i18n shipped as ZER0-078). UI: French pages link to /fr/ which 404s, nav untranslated (#667); home still has two h1s after #593 (#669); site.description carries literal quotes into the <title>/og/JSON-LD (#668, fixed in PR #674 with AGENTS.md title). FR #673 llms.txt; PR #675 plans ZER0-090/091/092 (PRD Feature 15-17).'
+  score: 63.0
+  next_focus: 'Merge #653 first (turns main CI green, unblocks Dependabot #661-#663/#666). Amr: #672 ruleset and Dependabot auto-merge policy. Then #674/#675 (docs), #667 French home, #669 h1, #670 PRD traceability, #671 conformance checklist; existing a11y backlog #654-#658, #646, #466, #407.'
 - day: 6
   repo: djangoerp
   scheduled: '2026-11-04'
@@ -382,7 +383,7 @@ repos:
   - https://github.com/bamr87/lifehacker.dev/issues/819
   prs:
   - https://github.com/bamr87/lifehacker.dev/pull/820
-  open_issues: 2
+  open_issues: 1
   open_prs: 0
   findings: 'Harness gate PASS; conformance 49/64 (10 MUST fail). Filed 4: placeholder verify scenario/no UI scenarios, missing issue+PR templates, lockfile deviations absent from sdlc.yml, fleet refs on @main. Already tracked: #803 #804 #808 #783 #801. Docs PR traces LHD-002 to NFR2.'
   score: 72.0
@@ -749,8 +750,8 @@ repos:
 - day: 34
   repo: edgar-pipeline
   scheduled: '2026-12-02'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-12-02'
   cycle: 1
   issues:
   - https://github.com/bamr87/edgar-pipeline/issues/22
@@ -768,25 +769,118 @@ repos:
   - https://github.com/bamr87/edgar-pipeline/pull/23
   open_issues: 10
   open_prs: 1
-  findings: ''
-  score: null
-  next_focus: ''
+  findings: 'Foundation-stage Python package (config.py only: User-Agent fail-fast + CIK validation; 19 tests pass locally; CI and conformance on main green, last run 2026-11-18). Already open: scout #10 docs index (UPS-DOC-03), #11 EDGP-008 status drift, #12 EDGP-002 fetcher (cross-linked to #18/#19). UPS check (experiment tier): 48/70, 18 MUST failing; 11 are not-applicable FE/FB/verify rows because sdlc.yml declares kinds [app] with no frontend (#17, needs Amr; 45/56 as lib). New: security settings (needs Amr): PVR off though SECURITY.md points to it, main unprotected/no rulesets, CodeQL not configured (#13); evolve.yml calls ai-lane.yml@main + manifest uses_tokens drift (#14); no ruff/pytest config (#15); release-please promised but absent, version in two places (#16); build-vs-adopt ADR vs edgartools/sec-edgar-downloader/secedgar/SEC bulk zips before EDGP-002 (#18); rate cap at the 10 req/s ceiling, not configurable, tautological test (#19). Features #20 bulk backfill FR7, #21 provenance
+    FR8, #22 filing-text feed for law-ai FR9 (PR23, also marks EDGP-008 shipped). PR24 adds docs/DATA-SOURCES.md.'
+  score: 64.0
+  next_focus: 'Amr decides #13 settings and #17 kind classification; accept ADR #18 and re-scope #12 before any fetcher is built; then #19 configurable rate, #15 ruff/pytest, #14 pin + manifest, #16 release-please; land #10 docs index; re-run conformance expecting only real failures.'
 - day: 35
   repo: zer0-kernel
   scheduled: '2026-12-03'
-  status: pending
+  status: skipped
   last_processed: null
   cycle: 1
   issues: []
   prs: []
   open_issues: 0
   open_prs: 0
-  findings: ''
+  findings: 'Skipped: bamr87/zer0-kernel was archived on 2026-12-03 (~00:19 MST); its description says it moved into bamr87/amrchy under zer0-kernel/ with full history, but that move is still an open PR (amrchy#42, not merged), so the code currently lives only in the archived repo. Archived repos are read-only (no issues/PRs possible) and are excluded from the rotation.'
   score: null
-  next_focus: ''
+  next_focus: Drop zer0-kernel from the rotation (archived). Once amrchy#42 is merged, cover the kernel as part of a bamr87/amrchy deep dive (kernel CI under the monorepo, PRD/feature catalog carried over).
 - day: 36
   repo: sensor-mesh
   scheduled: '2026-12-04'
+  status: skipped
+  last_processed: null
+  cycle: 1
+  issues: []
+  prs: []
+  open_issues: 0
+  open_prs: 0
+  findings: 'Skipped: bamr87/sensor-mesh was archived (archived: true; repo updated_at 2026-12-03T17:29Z = 10:29 MST Dec 3, last push 2026-11-20). Archived repos are read-only (no issues/PRs) and the rotation excludes them (deep_dive.py lists non-archived repos only); this row was scheduled before the archive. No successor repo is named in its description or README.'
+  score: null
+  next_focus: Drop sensor-mesh from the rotation at rollover (archived). If it is unarchived or absorbed elsewhere, cover it there.
+- day: 37
+  repo: fleet-mobile
+  scheduled: '2026-12-05'
+  status: done
+  last_processed: '2026-12-05'
+  cycle: 1
+  issues:
+  - https://github.com/bamr87/fleet-mobile/issues/15
+  - https://github.com/bamr87/fleet-mobile/issues/16
+  - https://github.com/bamr87/fleet-mobile/issues/17
+  - https://github.com/bamr87/fleet-mobile/issues/18
+  - https://github.com/bamr87/fleet-mobile/issues/19
+  - https://github.com/bamr87/fleet-mobile/issues/20
+  - https://github.com/bamr87/fleet-mobile/issues/21
+  - https://github.com/bamr87/fleet-mobile/issues/22
+  - https://github.com/bamr87/fleet-mobile/issues/23
+  - https://github.com/bamr87/fleet-mobile/issues/24
+  - https://github.com/bamr87/fleet-mobile/issues/25
+  - https://github.com/bamr87/fleet-mobile/issues/26
+  - https://github.com/bamr87/fleet-mobile/issues/27
+  prs:
+  - https://github.com/bamr87/fleet-mobile/pull/28
+  - https://github.com/bamr87/fleet-mobile/pull/29
+  open_issues: 13
+  open_prs: 2
+  findings: 'Foundation-stage KMP repo: one shared module (FleetStatus.kt, RepoStatus + needsAttention) with 9 JVM tests; no Android/iOS module and no UI yet. GitHub shows Python as primary (11.3 KB vendored tools/unwrap-prose.py vs 4.2 KB Kotlin) (#18). CI/Conformance/markdown green on main (last push run 2026-11-18); evolve lane idles (switch off). UPS check (app, tier active vs sdlc experiment): 47/70, 17 MUST failing: real gaps are evolve.yml ai-lane.yml@main pin (#15), release-please promised but absent (#16), docs index (scout #14, already open); the rest are web-only FE/FB/verify rows plus a UPS-QA-10 false negative on Kotlin commonTest (#19, needs Amr). Kotlin plugin pinned 2.2.20 while Gradle floats and Dependabot only watches actions (#17). Security (needs Amr, #20): PVR off though SECURITY.md routes to it; main unprotected/no rulesets; secret scanning + push protection on. fleet.manifest.yml uses_tokens still lists ANTHROPIC_API_KEY after OAuth-only #9 (#21). FR3 data source undefined
+    (hub snapshot vs GitHub API, rate limits, auth) -> ADR (#22). UX spec for FMOB-004 (#23). Mission names bot runs but no FR did: FRs #24 bot-run view, #25 zer0-id sign-in, #26 offline snapshot, #27 deep links (build-vs-adopt: GitHub Mobile already does review/Actions); PR #28 plans FR7-FR10/FMOB-009..012 and marks FMOB-008 shipped; PR #29 README status/scope + AGENTS.md commands/layout.'
+  score: 55.0
+  next_focus: 'Amr: #20 settings, #19 deviations vs hub checker profile for mobile. Merge docs PRs #28/#29 and scout #14. Then #22 data-source ADR before any FMOB-003 code, #15 pin, #17 Dependabot gradle + version catalog, #16 release-please, #18 .gitattributes, #21 manifest. #1 frontend platform stays blocked on bamr87#554.'
+- day: 38
+  repo: schema-lang
+  scheduled: '2026-12-06'
+  status: done
+  last_processed: '2026-12-06'
+  cycle: 1
+  issues:
+  - https://github.com/bamr87/schema-lang/issues/22
+  - https://github.com/bamr87/schema-lang/issues/23
+  - https://github.com/bamr87/schema-lang/issues/24
+  - https://github.com/bamr87/schema-lang/issues/25
+  - https://github.com/bamr87/schema-lang/issues/26
+  - https://github.com/bamr87/schema-lang/issues/27
+  - https://github.com/bamr87/schema-lang/issues/16
+  prs:
+  - https://github.com/bamr87/schema-lang/pull/28
+  - https://github.com/bamr87/schema-lang/pull/29
+  open_issues: 7
+  open_prs: 2
+  findings: 'Phase-1 Rust crate (lexer.rs with spans/escapes/typed errors + CLI with --spans, exit codes; 14 tests pass locally; zero deps; 0.2.0 released, release PR #18 for 0.3.0 open). Governance lint ok. Architecture: the DSL is not yet mapped to the Pyramid Schema v0.1 it must emit (kinds file/dir/pattern, rules required/generated/terminal, coverage): examples use ''require'', and the extension differs across PRD (.schema), README (SCHEMA.blueprint) and tests (.sl); digit-leading identifiers lex as Ident (#22, feeds scout #20 grammar and #21 parser). CLI has no ''--'' end-of-options (#23). Testing: no property/snapshot/fuzz tests before the parser lands (#26). UPS check: 3 MUST failing; UPS-QA-10 is a false positive (checker ignores .rs tests; added to hub bamr87#1002), and the pins are already #14/#19. SHOULD: no SCHEMA.md pyramid (fixed by PR #28), no pre-commit or launch.json; WARN release-type rust vs sdlc simple (#27, needs Amr). Cargo.lock: scout #16 would delete it, but Cargo
+    guidance is to commit it for binaries; commented and flagged for Amr. Catalog drift: SLANG-001 linked Cargo.toml, SLANG-008 implemented:true but planned (fixed in PR #29). FRs: #24 --format json (FR7/SLANG-009), #25 snippet diagnostics + error codes via ADR, build-vs-adopt ariadne/miette/codespan-reporting (FR8/SLANG-010); PR #29 plans both. PR #28 adds root SCHEMA.md (schema_lint PASS) + README status.'
+  score: 66.0
+  next_focus: 'Amr: #16 Cargo.lock waiver vs hub rule, #27 release-type deviation. Merge #28/#29. Settle #22 (DSL-to-Pyramid-Schema ADR + extension) before #20 grammar and #21 parser; then #25 diagnostics ADR, #26 tests, #14/#19 pins, #23. Hub: bamr87#1002 Rust/Go test detection.'
+- day: 39
+  repo: recon-engine
+  scheduled: '2026-12-07'
+  status: done
+  last_processed: '2026-12-07'
+  cycle: 1
+  issues:
+  - https://github.com/bamr87/recon-engine/issues/12
+  - https://github.com/bamr87/recon-engine/issues/13
+  - https://github.com/bamr87/recon-engine/issues/14
+  - https://github.com/bamr87/recon-engine/issues/15
+  - https://github.com/bamr87/recon-engine/issues/16
+  - https://github.com/bamr87/recon-engine/issues/17
+  - https://github.com/bamr87/recon-engine/issues/18
+  - https://github.com/bamr87/recon-engine/issues/19
+  - https://github.com/bamr87/recon-engine/issues/20
+  - https://github.com/bamr87/recon-engine/issues/21
+  - https://github.com/bamr87/recon-engine/issues/22
+  prs:
+  - https://github.com/bamr87/recon-engine/pull/23
+  - https://github.com/bamr87/recon-engine/pull/24
+  open_issues: 11
+  open_prs: 2
+  findings: 'Public Python lib, main @ 255a638 (0.1.0, build step 1 of SPEC §6 shipped 2026-11-18 via #8). Core is stdlib-only, exact Decimal (rounding trapped), immutable validated schemas; 67 tests pass locally with 100% coverage (188/188 stmts); ruff check clean; CI/release green on main (last push run 2026-11-18). Already open: scout #11 ruff format fails on vendored unwrap-prose.py (CI runs pytest only). Design: cycle-count gains/losses unrepresentable (quantity >= 0 + one sign per event type) blocks the Ghost bucket (#12); two-sided and all-zero GL lines pass silently, public Residual unvalidated (#13); calendar-month-only periods (no 4-4-5/13-period) and no currency check (#14). UPS (last run 2026-11-18): 50/56, 3 MUST failing: docs index stale (fixed by PR #24), conformance.yml @main pin, fleet labels absent; SHOULD pre-commit/launch.json/SPEC.md location (#15, UPS-DOC-04 deviation is Amr''s call). Security (needs Amr, #16): PVR off though SECURITY.md routes to it, main unprotected/no
+    rulesets, CodeQL not configured; secret scanning + push protection on, 0 Dependabot alerts. Docs drift: RECON-001/007 still planned after shipping (fixed in PR #23); constitution §1 + SPEC §1.1 still say specification stage (needs an amendment, #17). Testing: no property/golden tests (#18). Build-vs-adopt ADR for steps 2-6 (Splink, benford_py, statsmodels, OCEL/pm4py, ERPNext Stock-and-Account-Value report) (#19). FRs #20 RECON-008 linkage with match confidence (SPEC §5.1 promised, no build step owns it), #21 RECON-009 evidence export, #22 RECON-010 open synthetic sample dataset; PR #23 plans them.'
+  score: 68.0
+  next_focus: 'Amr: #16 settings, #15 UPS-DOC-04 (move SPEC.md or deviation), ratify the #17 amendment when drafted. Merge #23/#24, then #11. Settle #12 (signed adjustments ADR) and #14 (period/currency) before build step 2 (RECON-002); #19 ADR before steps 4-5; #18 property + golden tests; #13 validation; place RECON-008 in the build order.'
+- day: 40
+  repo: one-usb
+  scheduled: '2026-12-08'
   status: pending
   last_processed: null
   cycle: 1
@@ -797,37 +891,9 @@ repos:
   findings: ''
   score: null
   next_focus: ''
-- day: 37
-  repo: fleet-mobile
-  scheduled: '2026-12-05'
-  status: pending
-  last_processed: null
-  cycle: 1
-  issues:
-  - https://github.com/bamr87/fleet-mobile/issues/27
-  - https://github.com/bamr87/fleet-mobile/issues/26
-  - https://github.com/bamr87/fleet-mobile/issues/25
-  - https://github.com/bamr87/fleet-mobile/issues/24
-  - https://github.com/bamr87/fleet-mobile/issues/23
-  - https://github.com/bamr87/fleet-mobile/issues/22
-  - https://github.com/bamr87/fleet-mobile/issues/21
-  - https://github.com/bamr87/fleet-mobile/issues/20
-  - https://github.com/bamr87/fleet-mobile/issues/19
-  - https://github.com/bamr87/fleet-mobile/issues/18
-  - https://github.com/bamr87/fleet-mobile/issues/17
-  - https://github.com/bamr87/fleet-mobile/issues/16
-  - https://github.com/bamr87/fleet-mobile/issues/15
-  prs:
-  - https://github.com/bamr87/fleet-mobile/pull/29
-  - https://github.com/bamr87/fleet-mobile/pull/28
-  open_issues: 13
-  open_prs: 2
-  findings: ''
-  score: null
-  next_focus: ''
-- day: 38
-  repo: schema-lang
-  scheduled: '2026-12-06'
+- day: 41
+  repo: ryuoctl
+  scheduled: '2026-12-09'
   status: pending
   last_processed: null
   cycle: 1
