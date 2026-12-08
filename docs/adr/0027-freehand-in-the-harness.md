@@ -1,9 +1,9 @@
-# ADR 0027 — FreeHand in the harness: its idea tried on Claude Code first, the tool measured in a container, and no fleet call site until an eval set decides
+# ADR 0027 — FreeHand on the local model: every agent run moves to the x870e node, a class of work leaves Claude when its eval set passes locally, and the rules that assumed a Claude login are revised
 
 - **Status**: proposed
 - **Date**: 2026-12-08
-- **Deciders**: proposed by an agent at the maintainer's request (2026-12-08: "Build a plan to implement https://github.com/microsoft/FreeHand"); the maintainer accepts or rejects it in this PR's review
-- **Related**: [ADR 0002](0002-agent-step-specs-and-local-runner.md) (step specs, the local runner and its sandbox posture), [ADR 0004](0004-recursive-harness-refinement.md) (Harness²), [ADR 0009](0009-agentic-efficacy-model.md) (the efficacy KPIs), ADR 0019 (#1005, proposed: what a model switch takes), [ADR 0024](0024-langchain-in-the-harness.md) (LangChain as a contract-bound kit), epic #632 ([the harness protocol](../prd/HARNESS-PROTOCOL.md)), #963 (OpenAI on the ChatGPT login), [docs/KILO.md](../KILO.md), [docs/HARNESS-OPS.md](../HARNESS-OPS.md#the-harness-standard), constitution § 10.5, § 10.8, § 10.9, § 13, § 17, § 26, § 29, § 30
+- **Deciders**: proposed by an agent at the maintainer's request (2026-12-08: "Build a plan to implement https://github.com/microsoft/FreeHand"), and redirected by him the same day ("I want to use the local llm instead of claude. the oauth only rule needs to be revised. the plan is to move all the harness and runs to the local server."); the maintainer accepts or rejects it in this PR's review
+- **Related**: the proposed amendment `local-executor` in this pull request ([amendment log](../amendments/README.md)); [ADR 0002](0002-agent-step-specs-and-local-runner.md) (step specs, the local runner, its sandbox posture), [ADR 0003](0003-fleet-platform-nodes-iac-and-scale-out.md) (nodes), [ADR 0009](0009-agentic-efficacy-model.md) (the efficacy KPIs), ADR 0019 (#1005, proposed: what a model switch takes), ADR 0022 (#1028, proposed: a home-grown coding model on the node, and the eval ladder), [ADR 0023](0023-edge-only-mac.md) (the edge-only Mac), [ADR 0024](0024-langchain-in-the-harness.md) (the LangChain adapter and its `local` tier), epic #632 ([the harness protocol](../prd/HARNESS-PROTOCOL.md)); [docs/ONPREM-COMPUTE.md](../ONPREM-COMPUTE.md), [infra/ollama/](../../infra/ollama/README.md), [docs/JEV.md](../JEV.md), [docs/KILO.md](../KILO.md), [docs/AI-INTEGRATION.md](../AI-INTEGRATION.md), [docs/HARNESS-OPS.md](../HARNESS-OPS.md#the-harness-standard); constitution § 10.5, § 10.8, § 10.9, § 11.8, § 12.3, § 13, § 17, § 26, § 28, § 29, § 30
 
 <!-- Accepted in and Completed are added by the post-merge ratify job when the maintainer merges this ADR's PR and when the maintainer closes the Tracking issue as completed (docs/adr/README.md#lifecycle). Never write them by hand. A PR that adds or changes an ADR is gated (constitution § 12.3). -->
 
@@ -11,107 +11,148 @@
 
 ### Needs assessment
 
-**Who needs what.** The maintainer asked for a plan to implement [microsoft/FreeHand](https://github.com/microsoft/FreeHand), an agent harness released on 2026-12-01 whose paper ([arXiv 2612.02442](https://arxiv.org/abs/2612.02442)) reports higher scores at about half the cost of the first-party harnesses, Claude Code included. The fleet's efficacy contract already names the number that claim is about: accepted outcomes per dollar (ADR 0009). So the question for the hub is whether FreeHand, or the idea behind it, raises that number on the fleet's own work, inside the fleet's own rules.
+**Who needs what.** The maintainer asked for a plan to implement [microsoft/FreeHand](https://github.com/microsoft/FreeHand), an agent harness released on 2026-12-01, and then set its direction: the local model instead of Claude, every harness and run on the local server, and the OAuth-only rule revised. The first version of this record, earlier in this pull request, proposed FreeHand on `claude-opus-5-5` with a metered key and set the local model aside. The direction reverses that: no Claude credential is involved, and Claude becomes the incumbent each class of work leaves, not the model FreeHand is tried on.
 
-**Evidence from the hub that the idea is worth a test.**
+**What "every harness and run" is today.** `_data/agents.yml` registers 147 agents across 42 repositories: 129 agent steps in GitHub Actions (50 scheduled, 38 event-driven, 41 mention handlers), 9 scheduled local jobs, 5 loop steps and 4 JEV tiers. The hub owns 31 of them. By model, 72 name `claude-sonnet-5-5`, 10 `claude-opus-5-5`, 3 `claude-haiku-5-5`, 1 names both Haiku and Sonnet, 3 already name the local `qwen3-8b-cc`, and 58 name none.
 
-- Harness surface has cost the fleet before. In bamr87/bamr87#89 a prompt and its tool allowlist drifted apart: 12 of 26 turns were denied and every scheduled run spent $0.55 API-equivalent (estimate) for nothing (ADR 0002).
-- A smaller toolbox fixed a real failure. With Kilo's 22 tools the local model sent an edit's arguments to `bash`; with six tools it stopped doing so ([docs/KILO.md](../KILO.md)).
-- ADR 0019 (proposed) plans a runner seam, a second provider in shadow and an executor decision, and epic #632 wants a new harness to be one adapter (US4). Neither has a concrete second harness to be tested against.
+**Evidence for the move.**
 
-**Evidence against expecting much.** FreeHand's own abstract says "with lower-tier models the first-party harnesses win again", and its usage guide lists Claude Sonnet 5.5 among the lower-tier examples. Most fleet agent steps run on `claude-sonnet-5-5` or `claude-haiku-5-5` (repo-scout, the JEV tiers); the Opus doctor of `fleet-pulse.yml` and interactive sessions are the only places its reported gain would apply. The benchmark figures are the authors' own and nobody else has reproduced them yet.
+- Every Claude agent shares one subscription window. The standing rule "a spent Claude usage window is capacity, not a defect" exists because scheduled agents run into it.
+- One credential, `CLAUDE_CODE_OAUTH_TOKEN`, is written into every fleet repository by the rotation loop (`harnesses.baseline.require_oauth_secret`). A run on the local model needs no credential at all.
+- The node is there. Ollama serves a pinned model on the x870e's GPU, on loopback, at about 88 tokens a second ([infra/ollama/](../../infra/ollama/README.md), measured 2026-11-29). Three registered agents already run on it: JEV's local tier in shadow, the console's `assist-local`, and the LangGraph server.
+- FreeHand suits a small window. Its system prompt is seven lines and it has one tool. The pinned model's window is 32,768 tokens, of which Claude Code's system prompt takes about 12,000 and Kilo Code's about 18,000.
+- A smaller toolbox has already fixed a real failure here. With Kilo's 22 tools the local model sent an edit's arguments to `bash`; with six it stopped ([docs/KILO.md](../KILO.md)).
 
-**If nothing is decided.** Nothing breaks. The fleet keeps one executor, and the cost of its harness surface stays unmeasured.
+**Evidence against expecting it to be quick.**
 
-### What FreeHand is
+- The pinned model is an 8B model. The hub's only evidence of it doing agent work is the eight conflict cases of `jev-tier1-local`, and [docs/KILO.md](../KILO.md) bounds its local worker to about three files and 200 lines.
+- FreeHand's own paper ([arXiv 2612.02442](https://arxiv.org/abs/2612.02442)) reports its gain on frontier models and says "with lower-tier models the first-party harnesses win again". On a small model FreeHand may do worse than the local harness the fleet already has. That is measured before anything moves (phase L3).
+- One GPU serves one stream (`OLLAMA_NUM_PARALLEL=1`). Every run in the fleet would queue behind every other.
+- Six eval sets exist. Their five model sets cover issue intake, the CI failure analyst, the console assistant, the merge judge and tier-1 conflicts. Nothing yet grades the doctor, repository evolution, the scout, the implement tier, the weekly lanes or pull request review, and review and design have no automatic grader at all.
+- FreeHand is alpha: four releases in its first six days.
+
+**If nothing is decided.** Nothing breaks. The fleet stays on the subscription, and the node keeps serving three agents.
+
+### Two moves, not one
+
+The direction holds two moves that can be made separately.
+
+- **Place**: where a run happens. Today that is a GitHub-hosted runner or the Mac. The target is the node.
+- **Model**: what answers. Today that is Claude on the subscription login. The target is the pinned local model.
+
+Place depends on neither FreeHand nor an eval: § 30.2 already lets a Claude Code session run on an enrolled node. Model does depend on evidence. § 13.4 moves a step to a cheaper model only if its evals still pass, and § 30.3 says the same of a local one. This record keeps § 13.4 as it is. It is the one rule here the direction did not ask to change, and it is what keeps the move from lowering the quality of what lands.
+
+### What FreeHand is, on a local model
 
 Read on 2026-12-08 from the repository's docs on `main` and from the source of the `freehand-ai` 0.1.3 wheel on PyPI (unpacked and read, never installed or run). Where the two disagree, the source is what is stated here.
 
 | | Fact |
 | --- | --- |
-| Design | One tool, `bash`. A seven-line system prompt (`prompt.md`, about 200 words). The model edits its own transcript file to manage its context. After every turn the framework appends one line: turn, context size, tokens, cost, elapsed time. Automatic compaction exists and is off by default |
-| Maturity | MIT, Microsoft. `Development Status :: 3 - Alpha`. Four releases in six days (0.1.0 on 2026-12-01, 0.1.3 on 2026-12-06). About 20,000 lines of Python; three runtime dependencies (`prompt_toolkit`, `rich`, `anthropic`). macOS and Linux |
-| Headless | `freehand -p TASK`, with `--json` for one event a line (`session`, `model_call`, `text`, `tool_start`, `tool_end`, `context_edit`, …, `result`). The `result` event carries `status`, `summary`, `model` and `usage` (`model_calls`, `tool_calls`, `input_tokens`, `cached_tokens`, `cache_write_tokens`, `output_tokens`, `cost_usd`). Exit 0, 1 (error or a usage limit), 2 (could not start), 130 |
-| Caps | `max_turns` (headless default 1000) and `max_cost_usd` (default none) are keys of a session's `config.json`. In 0.1.3 no flag sets either, and the global settings copied into a new session (`USER_SETTINGS` in `session.py`) do not include them. A run stopped by either cap exits 0, with `status` `stopped_max_turns` or `stopped_max_cost`. A model whose price FreeHand does not know accrues a cost of 0, so `max_cost_usd` never trips on it |
-| Safety | "No sandbox and no approval prompt": every command runs with the caller's permissions, in headless mode too. Environment variables, keys included, reach every command unless `shell_environment_policy` filters them. A `pre_bash` hook can refuse a command; hooks, MCP servers and settings come only from the person's own `config.json`, never from a repository |
-| Context | In a trusted folder the first message carries every `AGENTS.md` from the repository root down (or `CLAUDE.md`) and one line per skill under `.agents/skills/` and `.freehand/skills/`. Headless never asks about trust: an untrusted folder runs without them. Trust is a key in `config.json` |
-| Auth | Default: its own ChatGPT-plan sign-in. Claude models need `ANTHROPIC_API_KEY` (or a Bedrock, Foundry or Vertex credential); its usage guide says "Claude subscriptions cannot be used" |
-| Records | A lossless call trace per session (`freehand trace --verify` rebuilds every request against its hash), session export, `freehand stats`. No telemetry and no OpenTelemetry |
-| Container use | Its own guide: `python:3.12-slim`, the project at `/work`, a named volume for `FREEHAND_HOME`, never the home directory, `~/.ssh` or the Docker socket. Its Harbor adapter runs the whole runtime inside a task container from a prepared session directory (`prompt.md`, `config.json`, `task.md`, then `run.sh`) and reads cost from `.state/meta.json` |
+| Design | One tool, `bash`. A seven-line system prompt. The model edits its own transcript file to manage its context. After every turn the framework appends one line: turn, context size, tokens, cost, elapsed time |
+| Maturity | MIT, Microsoft. `Development Status :: 3 - Alpha`. 0.1.0 on 2026-12-01, 0.1.3 on 2026-12-06. About 20,000 lines of Python, three runtime dependencies. macOS and Linux |
+| Local route | Provider `openai-chat` with an `api_base`: requests go to `{api_base}/chat/completions` with `tools` and streaming. It ships a connection preset for Ollama (`http://localhost:11434/v1`, `auth: none`) and sends an `Authorization` header only when a key is configured. The model must support tool calls |
+| Headless | `freehand -p TASK`, with `--json` for one event a line, ending in a `result` event with `status`, `summary`, `model` and `usage` (model calls, tool calls, input and output tokens, cost). Its benchmark adapter runs the whole runtime from a prepared session directory (`prompt.md`, `config.json`, `task.md`, then `run.sh`) and reads progress from `.state/meta.json` |
+| Caps | `max_turns` (headless default 1000) and `max_cost_usd` are keys of a session's `config.json`; in 0.1.3 no flag sets either, and a fresh `freehand -p` run can be given neither. A dollar cap caps nothing on a $0 model. There is no token cap. A run stopped by a cap exits 0, with the reason in `status` |
+| Cost | A model whose price FreeHand does not know accrues a cost of 0 and is marked `cost_known: false`. `pricing_per_token` is a session key, so the caller can state the price as zero |
+| Context | With `context_window` set, automatic compaction (off by default) starts at the window less `reserve_tokens`. The defaults reserve 16,384 tokens and keep the last 20,000, which do not fit a 32,768 window: they are set per model in `compaction.model_overrides` |
+| Agent context | In a trusted folder the first message carries every `AGENTS.md` from the repository root down. The hub's is about 32 KB, roughly 8,000 tokens, a quarter of the pinned window. Headless never asks about trust: an untrusted folder runs without it |
+| Safety | "No sandbox and no approval prompt": every command runs with the caller's permissions. A `pre_bash` hook can refuse a command; hooks and settings come only from `FREEHAND_HOME`, never from a repository. With a local model the run needs no internet and holds no credential |
 
 ### Prior-art survey
 
 | Candidate | Fit |
 | --- | --- |
-| FreeHand | The subject. Small, MIT, and the only one here built on the one-tool premise. Alpha, and it meets four fleet rules badly (next table) |
-| Claude Code with a reduced tool set | The JEV engine already passes `--tools` and `--allowedTools` from the step spec (`tools/jev/headless.py`). Tests the one-tool idea on the OAuth login, with the dollar cap and the sandbox the fleet already has. No new harness |
-| pi (`badlogic/pi-mono`) | What FreeHand says it was adapted from. Not surveyed further: FreeHand is the maintained descendant of the idea |
-| Kilo Code ([docs/KILO.md](../KILO.md)) | Already here as the maintainer's editor harness. The opposite design (many tools, routed agents); its measured seeded bug is reused below as a smoke case |
-| Codex CLI on the ChatGPT login (#963) | A second route under review for images and non-code review. Not a coding executor here (§ 26) |
-| LangChain kit ([ADR 0024](0024-langchain-in-the-harness.md)) | A model adapter bound to the fleet contract. Shows the shape a third-party piece takes here; not a coding harness |
-| HarnessRouter and UHP | A routing layer that could wrap FreeHand later. [The harness-protocol PRD](../prd/HARNESS-PROTOCOL.md) already keeps it as an optional adapter; a trial does not need it |
+| FreeHand | The subject, and by the maintainer's direction the first tried. Small, MIT, and the only one here built for one tool and almost no prompt |
+| The Claude Code CLI on the local endpoint | The incumbent: JEV's `tier1_local` runs this way in shadow, with `ANTHROPIC_BASE_URL` at Ollama. It has the fleet's flags (a tool allowlist, a turn cap). It spends about 12,000 tokens of the window on its prompt, needed overrides to stop it assuming a 1M window ("Autocompact is thrashing"), and depends on Anthropic's CLI accepting another endpoint. The arm FreeHand has to beat |
+| The LangChain adapter ([ADR 0024](0024-langchain-in-the-harness.md)) | Already the fleet's route for model calls that are not agent sessions: its `local` tier checks the served digest, and `assist-local` is a read-tool agent on it. It has no shell by design. It keeps the work that needs no tool loop |
+| Kilo Code ([docs/KILO.md](../KILO.md)) | The maintainer's editor harness: a local worker under a hosted orchestrator and validator. A hybrid, so not a way off Claude |
+| OpenCode | A candidate runner in ADR 0022; bashOS already runs on it. Next to try if FreeHand fails gate G1 |
+| A self-hosted Actions runner on the node | Moves place without changing how a step starts. § 30.5 allows one only for `schedule` and `workflow_dispatch` workflows on the default branch, behind fences, and the fleet's repositories are public. Not a route for event-driven steps |
+| HarnessRouter and UHP | A routing layer that could wrap FreeHand later; [the harness-protocol PRD](../prd/HARNESS-PROTOCOL.md) keeps it as an optional adapter |
 
-### Where FreeHand meets the fleet's rules
+### Where the direction meets the fleet's rules
 
-| Fleet rule | FreeHand 0.1.3 | What follows |
-| --- | --- | --- |
-| Claude auth is OAuth only: `ai_auth.default: oauth`, the API key off since 2026-11-15 | Claude needs an API key | Every Claude call through FreeHand is metered spend outside the subscription. A fleet call site would need a gated `ai_auth` lane; until then it is a trial with its own key and ceiling, never summed with API-equivalent figures (§ 10.7) |
-| Every headless call carries a dollar cap and a turn cap (the harness standard's `budget-cap`, `turn-cap`) | A fresh `freehand -p` run can be given neither, and a capped stop exits 0 | Never a bare `freehand -p`. Runs use the session-directory mode, where the caller writes `config.json`, under an outer wall-clock timeout, and the outcome is read from `result.status` |
-| The local agent's Bash runs in a sandbox with no network (ADR 0002's posture); nothing on the Mac changes (§ 10.5, ADR 0023) | No sandbox, and the model call needs the network | Container only, on the workload node or a throwaway runner. No home directory, SSH agent, Docker socket or `FLEET_TOKEN`; `shell_environment_policy` at `inherit: core`; egress to the model host only |
-| Pinned models from `ai_models.allowed` (§ 13.3) | Reported on GPT-6-astra, Claude Opus 5.5 and Gemini 4 Carbon | The trial runs `claude-opus-5-5` only. Adding a model or a provider is ADR 0019's gated change |
-| Claude Code is the executor (§ 26) | — | FreeHand opens no fleet PR under this ADR. Anything past shadow needs an amendment, which is direction and not proposed here |
-| One run record per model call, never $0 for an unknown cost (§ 29.2) | `usage` carries tokens and a cost from a built-in price table; an unknown price reads 0 | The adapter writes the fleet record, names the price table as `cost_source`, and refuses a model FreeHand cannot price |
-| An eval set per role (§ 13.1), rerun on change (§ 13.2) | — | A new set, shared by every arm below |
-| Dependencies are always latest | Alpha, releasing every other day | No pin. Each recorded run states the FreeHand version, and the adapter refuses a `--json` `schema` it does not know |
+| Rule | Where it lives | What it says today | What it becomes | Changed by |
+| --- | --- | --- | --- | --- |
+| Who executes | Constitution § 26.1, § 10.9 | Every software change "is executed by Claude Code"; AI work runs "in a local Claude Code session" | A local executor may execute a class of work, under the conditions below | Amendment `local-executor`, in this pull request |
+| A local model in a session | Constitution § 30.3 | It "never becomes the default model of a session. Claude Code with an allowed Anthropic model stays the executor for implementation and review" | It is the model of a session, and an executor, only under a new § 30.6: pinned, eval passed and recorded, capped, in a container with no credential, proposing through a filer, switched and registered | The same amendment |
+| Claude auth is OAuth only | The `AGENTS.md` standing rule; `_data/fleet.yml` `ai_auth`; the `claude-auth` and `claude-run` actions; `ai-lane.yml` | Every model call takes a Claude credential in the repository's `CLAUDE_AUTH_ORDER`, default `oauth`, the API key disabled since 2026-11-15 | A call takes its credential from its route. A local route carries none. A Claude route follows `CLAUDE_AUTH_ORDER` as now, and stays OAuth only until the last one is gone | Phase L1, a gated change |
+| Every repository holds the OAuth secret | `harnesses.baseline.require_oauth_secret: true` | A repository without `CLAUDE_CODE_OAUTH_TOKEN` is a coverage gap | Asked only of a repository that still has an agent on a Claude route | L1 for the rule; L7 for each removal |
+| The `auth-ordered`, `budget-cap` and `turn-cap` controls | `harnesses.standard.controls`, their detectors in `harness_registry.py`, `test_ai_budget.py` | Written as Claude Code's flags: `CLAUDE_AUTH_ORDER`, `--max-budget-usd`, `--max-turns` | Written as what they hold: a credential by route; a ceiling in dollars on a Claude route and in turns, tokens and wall-clock time on a $0 route; a turn cap wherever the runner takes it | L1 |
+| The routes | `harnesses.standard.routes` | No local route: a local harness is not a fleet route | A local route is listed, and becomes standard when its runner passes gate G1 | L1 lists it; G1 decides |
+
+Unchanged, and relied on: § 13.3 (a pin by tag and digest), § 13.4 (cheaper only if green), § 30.2 (work that prefers the node falls back or waits, and says which), § 30.4 (local runs are $0 metered, carry the cost source `local`, and state their energy), § 30.5 (the runner fences), § 10.5 and ADR 0023 (nothing new on the Mac), § 12 (the same gates and review for every pull request).
 
 ## Decision
 
-1. **The idea is tested before the tool.** FreeHand's portable claim is that a frontier model does better with one tool and almost no instructions. Claude Code can be run that way from the existing engine, on the existing login, cap and sandbox. That arm costs no new credential and no new harness, so it runs first, and its result bounds what FreeHand itself could add.
-2. **FreeHand runs only in a container, only capped, and only on `claude-opus-5-5`.** The container follows the third row above. A run is started from a session directory the caller prepares, with `max_cost_usd`, `max_turns` and the workspace's trust written by the caller, a `pre_bash` policy hook, and an outer timeout. The outcome is `result.status`, never the exit code.
-3. **One eval set decides.** `evals/harness-bakeoff/` holds about 20 real past fleet tasks (§ 13.1), each a repository state, a task and a grading command, in the shape `jev-tier1-local` already uses for conflicts. Every arm runs the whole set. Each run records pass rate, cost and its source, turns, wall clock and tool errors, with the harness version.
-4. **No fleet call site before the gate.** Until gate G1 passes, FreeHand has no entry in `harnesses.standard.routes`, no workflow, no loop step, no schedule and no fleet secret. The trial key is the maintainer's, lives in FreeHand's own store inside the container volume, and is not a fleet credential (the Kilo precedent).
-5. **If it is adopted, it arrives through the seams already planned.** The adapter is built on ADR 0019's runner seam and epic #632's contract (US4), so FreeHand cannot arrive with weaker caps or records than Claude Code. It is not a second engine beside `tools/jev/headless.py`.
-6. **Not decided here.** A second provider or model, FreeHand as the executor of any implementation work (§ 26), FreeHand on the local model, and a bashOS engine change, which is that repository's own decision.
+1. **Place and model move separately.** Every run moves to the node as soon as its deploy step allows, on whatever model it uses today. A class of work then moves to the local model on its own evidence.
+2. **FreeHand runs the local agent sessions, and only those.** Work that needs no tool loop (deciding, labelling, a bounded analysis) goes through the single-call `local` tier ADR 0024 already built. FreeHand takes the work that needs a shell and a working tree.
+3. **FreeHand runs in a container on the node, with no credential and no network beyond the model server.** A run starts from a session directory the fleet's runner prepares. The runner writes `config.json`: the provider and endpoint, the pinned model, `max_turns`, the context window and compaction settings, a price of zero, a filtered shell environment and an untrusted folder. It checks the served digest against the pin first, holds a token and a wall-clock ceiling from outside, and reads the outcome from `result.status`, never from the exit code.
+4. **FreeHand cannot give a tool allowlist, and that is declared.** Its one tool is a shell, so the container is what bounds a run: an unprivileged user, the work tree as the only writable mount, no home directory, no SSH agent, no container socket.
+5. **The runner proposes; a filer files.** The container holds no GitHub credential. A run's output is a diff and a result. A separate filer, outside the container, opens the pull request on the OPS remote-write path (§ 11.8), and the pull request says which model and runner wrote it and meets the same gates and review as any other.
+6. **A class moves on its eval set, in three steps.** Shadow: the local attempt is recorded and never used, as JEV's local tier is today. First: the local attempt is used when it passes its checks, and the hosted tier above it takes what fails. Sole: the hosted tier is removed, and a failed attempt waits for a person. Each step is a gated change that carries the recorded runs. The classes are the rungs of ADR 0022's ladder, and where its parity rule exists for a rung, that rule decides.
+7. **Event-driven steps leave Actions; Actions does not arrive on the node.** A poller on the node reads what a step would have reacted to, applies the trusted-author rule, and queues the task. GitHub Actions keeps the deterministic work: tests, the drift gate, the site build.
+8. **One GPU, one queue.** Runs take a lease on the model server and wait their turn. A run that waited says so in its record.
+9. **The rules change in two layers.** The constitutional layer is the amendment in this pull request. It binds no class by itself: it makes each later move a one-line change with evidence, not another amendment. The harness-standard layer, the OAuth-only rule included, is phase L1, and it changes in the same pull request as the detectors that grade it.
+10. **The base model is chosen by the ladder.** FreeHand is first tried on the pinned `qwen3-8b-cc`, because it and its eval sets exist. A stronger base is ADR 0022's choice; a new pin re-runs every eval set the old one held.
+11. **Not decided here.** What the maintainer runs in his own interactive sessions; training (ADR 0022); a second hosted provider (ADR 0019); bashOS's engine, which is that repository's decision.
 
 ### Phases
 
 | Phase | What | Done when | Needs from the maintainer |
 | --- | --- | --- | --- |
-| F0 Record | This ADR. After acceptance, one epic with a sub-issue per phase below | The PR is merged | The merge; a yes to file the epic (§ 11) |
-| F1 The idea on Claude Code | The `harness-bakeoff` set and its graders. Arm A: each task as the fleet runs it today. Arm B: the same model, cap and sandbox with the tool set reduced to Bash and the appended instructions cut to the task | `tools/test_evals.py` validates the set offline; one whole recorded run per arm | Nothing new: subscription usage inside `budget.local_usd` |
-| F2 The sandbox | A `freehand` compose profile placed on the workload node: an image from `_data/fleet.yml` `images:`, `freehand-ai` from PyPI, a volume for `FREEHAND_HOME`, a throwaway clone as the workspace, egress to the model host only. A runner that prepares the session directory and reads the result. `docs/FREEHAND.md`, with the seeded bug of [docs/KILO.md](../KILO.md) measured | `freehand doctor` passes in the container; a run with `max_cost_usd` set stops at it and is reported as stopped; a denied command is refused by the hook; nothing outside the workspace volume changes | A deploy yes for the node (§ 10.5, § 30.1); a metered Anthropic key with a workspace spend limit |
-| F3 Arm C | FreeHand with `claude-opus-5-5` on the whole set, once with the hub's `AGENTS.md` and skills loaded and once without | One whole recorded run per variant; metered cost reported beside, never summed with, arms A and B | The trial ceiling (proposed: $2 a task, $40 in all, metered) |
-| G1 The gate | Read the three arms | The verdict is recorded in this ADR as a phase line: adopt for a named class of step, borrow only, or stop | The verdict |
-| F4 The adapter | Only after "adopt": the executor adapter on ADR 0019's seam; `harnesses.standard.routes.freehand` and detectors for caps carried in `config.json` (`harness_registry.py` `CONTROL_CHECKS`); `vars.FREEHAND_ENABLED`, off unless `true`; the `_data/agents.yml` entry; fleet ledger records; an F5 entry in `.vscode/launch.json` | `tools/dash harnesses` grades the route with no gap; drift check (p) is green; the `harness-bakeoff` set passes through the adapter | A gated `ai_auth` lane for the metered key; the gated `harnesses.standard` change |
-| F5 One step in shadow | One propose-only Opus step run beside Claude Code for 14 days; `tools/dash learn` compares where each one's output lands. It files nothing | The shadow record covers 14 days | The step; an amendment before FreeHand's output is ever filed |
+| L0 Record and rule | This ADR and the amendment `local-executor` (constitution § 10.9, § 26.1, § 30.3, new § 30.6). After the merge, one epic with a sub-issue per phase below | The pull request is merged | The merge, which accepts the plan and ratifies the amendment; a yes to file the epic (§ 11) |
+| L1 The standard learns a local route | One gated pull request: `ai_auth` by route, with a `local` method that names no secret; `require_oauth_secret` asked only where a Claude route remains; `auth-ordered`, `budget-cap` and `turn-cap` restated, with their detectors and `test_ai_budget.py`; the local route listed, not yet standard; the `AGENTS.md` standing rule, its agent-roles table and [docs/AI-INTEGRATION.md](../AI-INTEGRATION.md) rewritten to match | `tools/dash harnesses` grades every Claude route exactly as before, held by a golden test, and grades a local fixture with no gap; `tools/check-drift.sh` is green | The merge (§ 12.3) |
+| L2 FreeHand on the node | A `freehand` container profile on the node: an image built from the PyPI release with its version recorded, the `fleet` network, egress to `ollama` only, an unprivileged user, no secret. The runner of decision 3. A kill switch, off unless `true`; the `_data/agents.yml` entry; run records with the cost source `local`; `docs/FREEHAND.md`; an F5 entry in `.vscode/launch.json` | In the container: a tool-calling round trip against the pinned model; a run stopped at its turn, token or time ceiling is reported as stopped, never as passed; a command that reaches for the network fails; nothing outside the work tree changes; a wrong digest is refused; the switch stops it | A deploy yes for the node (§ 10.5, § 30.1) |
+| L3 The first measurement | `jev-tier1-local` on the same pinned model through two runners: the Claude Code CLI on the local endpoint, as JEV runs it today, and FreeHand. `t1-intake`, `pr-ai-analysis` and `console-assist` on the local model through ADR 0024's adapter. Each run records the runner and its version, the model's digest, pass or fail, turns, tokens, wall clock and energy | One whole recorded run per arm | Nothing: $0 metered |
+| G1 The runner | Read L3 | The verdict is recorded in this ADR as a phase line: FreeHand is the local runner, or the incumbent stays and OpenCode is tried next | The verdict |
+| L4 Every run on the node | [ONPREM-COMPUTE.md](../ONPREM-COMPUTE.md#9-rollout)'s session-host phases, widened: systemd timers for the local jobs, the loop steps and the JEV sweeps; the hub's scheduled agent steps run from their local entry points on the node, and their workflow steps are switched off; a local entry point for each step that lacks one (efficacy rule R6 has 75 open); the queue of decision 8 | Each moved agent's inventory entry names the node as its trigger and its hosted step is off | Each deploy; each switch |
+| L5 Classes move to the local model | Per class, the three steps of decision 6. The order is deciding and explaining (single call), then repair (FreeHand). The eval set for a class that has none is written first | A gated pull request per step, carrying the recorded runs; the pin's `evals` list names the set | Each merge |
+| L6 Events without Actions | The poller and the filer of decisions 5 and 7, in one repository first; then a kit change that turns the seeded workflows' agent steps off, fanned out as pull requests | The first repository's event-driven and mention steps are answered from the node for 14 days, with latency and outcomes recorded | The first repository; the fan-out |
+| L7 Implementation, and the credential leaves | Scoped implementation through FreeHand under § 30.6, on the base ADR 0022's ladder picks. A repository with no Claude route left stops receiving `CLAUDE_CODE_OAUTH_TOKEN` from the rotation loop, and the audit lists its secret as removable | Per class and per repository | Each binding; each secret removal, which is a repository setting and his alone |
 
-**Proposed thresholds for G1** (the maintainer's to change). *Adopt* for a class of step when arm C's pass rate on the whole set is not below arm A's and its cost per passed task is at least 25% lower, on comparable figures. *Borrow only* when arm B reaches at least half of arm C's gain over arm A: the change then goes into the tunable half of the step specs through `tools/dash refine`, with the evals rerun (§ 13.2), and FreeHand stops at F3. *Stop* otherwise, and the set stays as the fleet's harness benchmark.
+**Proposed threshold for G1** (the maintainer's to change). FreeHand becomes the local runner when, on `jev-tier1-local` and the same pinned model, it passes at least as many cases as the incumbent, every stop at a ceiling is reported as a stop, and each control of § 30.6 is shown by a test or declared as missing. Eight cases cannot show parity. They can show a runner that does not work, which is what this gate is for; a class's own move is decided on its own set.
+
+### Decisions that are the maintainer's
+
+| | Question | Options |
+| --- | --- | --- |
+| D1 | What runs a class before its eval set passes locally? | (a) Claude Code on the node, with the local attempt first and Claude above it: nothing stops and nothing lands worse (recommended). (b) Switched off until it passes: Claude leaves at once, and the doctor, repository evolution, the implement tier and the weekly lanes stop meanwhile |
+| D2 | Review, design and the close-out have no automatic grader. How do they move? | (a) They stay on Claude until a sample the maintainer grades says otherwise (recommended). (b) They move on his word. (c) They stop |
+| D3 | Which base is FreeHand first measured on? | (a) The pinned 8B model now, and ADR 0022's ladder picks the larger base (recommended). (b) A larger base pinned before L3 |
+| D4 | Who reviews what a local executor wrote? | § 30.6 as drafted says never the model that wrote it. That leaves a second pinned model, Claude, or the maintainer |
+| D5 | Does the amendment ride in this pull request? | It does: one merge accepts the plan and ratifies the rule. It can be split out on request |
 
 ## Consequences
 
 **Positive**
 
-- The fleet gets a harness benchmark of its own tasks whatever the verdict. ADR 0019's second provider and epic #632's first adapter can be judged on the same set.
-- The cheapest arm runs first. If a reduced tool set on Claude Code gets most of the gain, the fleet keeps one executor, one login and one sandbox.
-- FreeHand's four hard edges (auth, caps, sandbox, exit code) are met before anything scheduled can reach it.
+- A run on the local model holds no credential and needs no internet, so the container is a tighter boundary than any hosted agent step has today.
+- Local runs are $0 metered and stop drawing on the subscription window. Hosted runner minutes fall as agent steps leave Actions.
+- `CLAUDE_CODE_OAUTH_TOKEN` leaves each repository whose agents have all moved: one secret fewer in up to 42 places, and less for the rotation loop to do.
+- FreeHand gives the pinned window back: its prompt is a few hundred tokens where the incumbent's is about 12,000.
+- The harness standard stops being written in one vendor's flags, which is what ADR 0019 and epic #632 need from it too.
 
 **Negative**
 
-- Real metered spend for the first time since 2026-11-15, small and capped, with its own key to provision and later revoke.
-- A third-party alpha tool whose prepared-session-directory mode is used by its own benchmark adapter but is not promised as an interface. The runner may need rework at any release.
-- Building about 20 graded tasks is most of F1's work, and a set that small can only show a large difference.
-- The container is the only safety boundary. A mistake in its mounts or egress exposes whatever it can reach.
+- The quality risk is real. Nothing in the hub's records says the pinned 8B model can do scoped implementation, and FreeHand's own result predicts it does worse than a first-party harness on a small model. Decision 6 is what contains that risk; it does not remove the wait.
+- One stream at about 88 tokens a second is at most about 7.6 million generated tokens a day if the card never idled, before prompt evaluation. The queue's real throughput is unknown until L4 measures it, and a person waiting on a mention will wait longer than they do now.
+- The node becomes the place everything runs. § 30.2 still holds, so when it is down, work waits and says so; once a class is sole, nothing takes it over.
+- A third-party alpha tool, used through a session-directory mode its own benchmark adapter uses but its docs do not promise. The runner may need rework at any release, and the fleet's rule is no version pin.
+- Polling is slower than an event, and the poller and filer are new machinery to own.
+- If this is ratified first, ADR 0019 (#1005) and ADR 0022 (#1028), both still proposed, each carry a line saying who executes is unchanged. Their own pull requests would need that line updated; this record brings forward what they name as their last step.
 
 ## Alternatives considered
 
-- **Adopt FreeHand as a fleet route now** — it would break the OAuth-only rule, run uncapped unless wrapped, and run unsandboxed. Each is a standing rule that came from an incident.
-- **Use FreeHand's ChatGPT-plan sign-in to avoid metered spend** — no OpenAI model is in `ai_models.allowed`, which is ADR 0019's decision. FreeHand keeps its own OAuth client, so it would also be a second refresher beside #963's one-writer design.
-- **Give FreeHand the Claude subscription token** — FreeHand does not support it and says so. That login is Claude Code's.
-- **Run it on the node's local model at $0** — FreeHand's own result says weaker models do worse with it, the model's price is unknown to it so the dollar cap would cap nothing, and § 30.3 keeps a local model from being a session's default. A later arm at most.
-- **Write a one-tool loop in-house** — arm B tests the idea with no new loop. A new loop is more harness to own, which is the cost this ADR sets out to measure.
-- **Only use it as the maintainer's interactive tool** — allowed today inside a container, with no ADR, as Kilo is. It answers nothing about the fleet; F2 provides the container either way.
-- **Wait for 1.0** — costs nothing to revisit. F1 does not depend on FreeHand at all, so it is worth doing now.
-- **Ask upstream for `--max-cost-usd` and `--max-turns`** — worth doing, and it would retire the session-directory workaround. It is a write to someone else's repository, so it is the maintainer's to send.
+- **Keep the first version: FreeHand on `claude-opus-5-5` with a metered key** — superseded by the maintainer's direction. It also needed the one thing the fleet switched off on 2026-11-15, an Anthropic API key.
+- **Keep the Claude Code CLI as the local runner and skip FreeHand** — it works today and has the fleet's flags. It is the incumbent arm in L3, and it stays if FreeHand does not beat it. It costs a third of the window and keeps the local route dependent on Anthropic's CLI.
+- **Give the LangChain agent a shell** — ADR 0024 keeps it read-only by design. A shell tool there would be a new agent loop written in-house, which is more harness to own than adopting one.
+- **Put a self-hosted runner on the node and leave every workflow as it is** — the least work. § 30.5 forbids it for anything a fork can trigger, and 79 of the 129 agent steps are event-driven or mention handlers.
+- **Switch every Claude agent off now** — the direction taken literally, and option (b) of D1. Everything above bounded repair would stop until a local model can do it.
+- **A hosted open-weight model through a gateway** — stronger models at once, but it is a new metered key and not the local server.
+- **Pin a larger base first and adopt FreeHand later** — the measurement in L3 is cheap and says whether the runner or the base is the limit, which decides what to spend effort on next.
+- **Leave the executor amendment until last, as ADR 0019 and ADR 0022 order it** — their order was written before the direction. The amendment as drafted binds nothing until a class's evidence exists, so ratifying it first costs nothing and removes a second constitutional change later.
+- **Ask upstream for `--max-turns` and a token cap** — worth doing, and it would retire the session-directory workaround. It is a write to someone else's repository, so it is the maintainer's to send.
 
 ## Supersedes / Superseded by
 

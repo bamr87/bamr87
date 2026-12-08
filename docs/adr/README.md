@@ -45,4 +45,4 @@ Add an ADR in the same PR as the change it justifies.
 | 0021 | [One settings framework: every setting declared once as a typed model, and the console's Settings built from it](0021-one-settings-framework.md) | accepted |
 | 0023 | [The edge-only Mac: the Mac runs no standing containers, x870e holds every store, and one outbound link carries everything between them](0023-edge-only-mac.md) | accepted |
 | 0024 | [LangChain in the harness: one contract-bound adapter for the fleet, and a local-model agent the console runs](0024-langchain-in-the-harness.md) | proposed |
-| 0027 | [FreeHand in the harness: its idea tried on Claude Code first, the tool measured in a container, and no fleet call site until an eval set decides](0027-freehand-in-the-harness.md) | proposed |
+| 0027 | [FreeHand on the local model: every agent run moves to the x870e node, a class of work leaves Claude when its eval set passes locally, and the rules that assumed a Claude login are revised](0027-freehand-in-the-harness.md) | proposed |
