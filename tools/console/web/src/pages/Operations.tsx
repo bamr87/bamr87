@@ -3,7 +3,8 @@
 // and the jobs it has run. Nothing outside this list can be run from here.
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Anchor, Badge, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Anchor, Badge, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconSearch } from '@tabler/icons-react';
 import { useJobs, useOps, useStateDoc } from '../api/hooks';
 import type { Op } from '../api/types';

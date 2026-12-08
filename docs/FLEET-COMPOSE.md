@@ -152,5 +152,5 @@ hub-published GHCR base images (a runtime dependency on a private registry, for 
 
 - [`_data/ports.yml`](../_data/ports.yml) — the allocation
 - [`compose/SCHEMA.md`](../compose/SCHEMA.md) — what lives in `compose/`
-- [`specs/REPOSITORY.md`](../specs/REPOSITORY.md) — UPS-REPO-30/34/35/36
+- [`docs/specs/REPOSITORY.md`](specs/REPOSITORY.md) — UPS-REPO-30/34/35/36
 - [`SUBMODULES.md`](SUBMODULES.md) — committing inside a submodule

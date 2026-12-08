@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pipeline_map as pm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-FIX = json.loads((ROOT / "diagrams/pipeline-map/events.example.json").read_text())
+FIX = json.loads((ROOT / "docs/diagrams/pipeline-map/events.example.json").read_text())
 PIPE = json.loads(pm.PIPELINE.read_text())
 NOW = datetime(2026, 10, 25, 20, 0, tzinfo=timezone.utc)
 BOTS = ["Fleet Ops", "Platform Architect", "Bashcrawl & Games", "Law AI Lead", "Sites", "Tools", "Content & Comms"]

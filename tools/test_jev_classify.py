@@ -39,6 +39,8 @@ def test_kind_of_puts_the_dangerous_rules_first():
 def test_kind_of_reads_the_fragment_generated_and_union_globs():
     assert c.kind_of("features/features.d/thing.yml") == c.FRAGMENT
     assert c.kind_of("changelog.d/thing.md") == c.FRAGMENT
+    assert c.kind_of("docs/changelog.d/thing.md") == c.FRAGMENT
+    assert c.kind_of("docs/features/features.d/thing.yml") == c.FRAGMENT
     assert c.kind_of("docs/amendments/proposed/thing.md") == c.FRAGMENT
     assert c.kind_of("CATALOG.md") == c.GENERATED
     assert c.kind_of("_data/x.yml", generated=["_data/x.yml"]) == c.GENERATED

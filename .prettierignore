@@ -67,4 +67,4 @@ projects/*/
 # and the diagrams it compiles (JSON sources are frozen by `archify deliver`'s
 # receipt; the HTML is generated). See docs/HARNESS.md.
 .claude/skills/archify/
-diagrams/
+docs/diagrams/

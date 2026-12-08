@@ -1,0 +1,29 @@
+/* One field: what it is, then its control. Every control starts on the same line. */
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: rem(6px) var(--mantine-spacing-lg);
+  align-items: center;
+  padding-block: rem(10px);
+  border-bottom: rem(1px) solid var(--grid);
+
+  &:first-child { padding-top: 0; }
+}
+
+@container page (min-width: 536px) {
+  .field { grid-template-columns: minmax(0, 1fr) rem(240px); }
+}
+
+/* Key and value pairs: the keys keep their width, the values wrap. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: rem(6px) var(--mantine-spacing-md);
+  align-items: baseline;
+  margin: 0;
+
+  & dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}

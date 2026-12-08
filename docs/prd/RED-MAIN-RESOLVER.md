@@ -1,7 +1,7 @@
 # PRD — Red-main resolver
 
 > **Status: Draft / proposed.** A harness command and a loop that find every red default branch in the fleet, name what blocks each one, resolve what the fleet's rules let an agent resolve, tell the maintainer exactly what is left, and re-read each branch to say whether it ended green. Design only. This pull request implements nothing: no workflow, schedule, script, setting or secret. Accepted when the maintainer merges it.
-> Features: `HUB-NEW` slugs `red-main-resolver` and `red-main-workflow-review` (the CI review loop, § 20) in [`features/features.d/`](../../features/features.d/). Numbers are assigned at merge ([amendment 0002](../amendments/0002-conflict-free-numbering.md)).
+> Features: `HUB-NEW` slugs `red-main-resolver` and `red-main-workflow-review` (the CI review loop, § 20) in [`features/features.d/`](../features/features.d/). Numbers are assigned at merge ([amendment 0002](../amendments/0002-conflict-free-numbering.md)).
 > Requirements: `FR-NEW:red-main-detect`, `FR-NEW:red-main-classify`, `FR-NEW:red-main-resolve`, `FR-NEW:red-main-report`, `FR-NEW:red-main-ci-review` and `NFR-NEW:red-main-guardrails`, declared on those fragments and numbered at merge. The resolver also serves `FR42` (agent merge only of a mergeable pull request).
 > Governing rules: [`docs/constitution.md`](../constitution.md) § 10, § 11, § 12 ([amendment 0009](../amendments/0009-agent-merge-review-gate.md)), § 13, § 17, § 19, § 26, § 28 and § 29. No constitution section is opened here. One follow-up amendment is named in § 17 and is not written in this pull request.
 

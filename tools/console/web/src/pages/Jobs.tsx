@@ -15,7 +15,8 @@
 import { hasConsole } from '../api/backend';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useState } from 'react';
-import { Anchor, Badge, Button, Code, Group, Paper, SegmentedControl, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
+import { Anchor, Badge, Button, Code, Group, Paper, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
@@ -155,7 +156,7 @@ export function Jobs() {
               </SimpleGrid>
               <Paper p="sm" mb="md">
                 <Group gap="sm" wrap="wrap" justify="space-between">
-                  <Group gap="sm" wrap="wrap">
+                  <Group gap="sm" wrap="wrap" miw={0}>
                     <SegmentedControl size="xs" value={view} onChange={(v) => setView(v as 'runs' | 'ops')}
                       data={[{ label: `Runs (${list.length})`, value: 'runs' }, { label: 'By operation', value: 'ops' }]} />
                     <SegmentedControl size="xs" value={status} onChange={(v) => setStatus(v as StatusFilter)} data={STATUS_FILTERS} />

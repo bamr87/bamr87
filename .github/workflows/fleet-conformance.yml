@@ -1,7 +1,7 @@
 name: fleet-conformance
 
 # Reusable Universal Project Standard (UPS) gate — the in-repo half of the
-# spec in bamr87/bamr87 specs/. A member repo adopts it with the short caller in
+# spec in bamr87/bamr87 docs/specs/. A member repo adopts it with the short caller in
 # templates/conformance/conformance.yml (artifact `conformance` in
 # fanout.yml kit standardize / tools/fanout.sh). It checks out the hub beside the
 # caller's tree and runs tools/conformance.py, so the rules are versioned once
@@ -95,7 +95,7 @@ jobs:
             cat conformance.txt
             echo '```'
             echo
-            echo "Spec: [bamr87/bamr87 specs/](https://github.com/bamr87/bamr87/tree/${{ inputs.hub-ref }}/specs) · rows without a machine check are counted as manual."
+            echo "Spec: [bamr87/bamr87 docs/specs/](https://github.com/bamr87/bamr87/tree/${{ inputs.hub-ref }}/docs/specs) · rows without a machine check are counted as manual."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload report

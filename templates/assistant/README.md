@@ -1,6 +1,6 @@
 # templates/assistant — the fleet assistant kit
 
-> `<fleet-assist>`: one component that lets an assistant session see the page a person has open, in any stack, and use it as far as that person allows. Spec: [`specs/ASSIST.md`](../../specs/ASSIST.md) (UPS-AST). Decision: [ADR 0014](../../docs/adr/0014-fleet-assistant-baseline.md).
+> `<fleet-assist>`: one component that lets an assistant session see the page a person has open, in any stack, and use it as far as that person allows. Spec: [`docs/specs/ASSIST.md`](../../docs/specs/ASSIST.md) (UPS-AST). Decision: [ADR 0014](../../docs/adr/0014-fleet-assistant-baseline.md).
 
 | File | Purpose |
 | --- | --- |

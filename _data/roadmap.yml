@@ -3138,3 +3138,156 @@
   source: manual
   created: 2026-11-29
   issue_url: null
+
+- id: FF-0071
+  title: Show what the always-on agent text spends its character cap on, by section, in `tools/dash refine
+    surface census`
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: S
+  category: enhancement
+  problem: 'The always-on context chain (CLAUDE.md and AGENTS.md) is capped at 32,000 characters (`_data/fleet.yml`
+    `harness_refinement.always_on_max_chars`), and on 2026-12-08 the chain sat 5 characters under it:
+    in pull request #1139 a one-line addition to the agent-roles table of AGENTS.md was refused and had
+    to be deferred to a later change. The check says "cut to pay for an add" and the census prints one
+    total, so nothing shows which section holds the characters or which already has a doc or a skill that
+    says the same thing. Every later standing rule meets the same refusal.'
+  proposal: 'A `--sections` view of the existing `tools/dash refine surface census` (tools/jev/surface.py),
+    deterministic and with no model call. For each always-on file it lists every `##` section, and each
+    table row or list item past a size threshold, with its characters and share of the cap, then the headroom
+    left. Each row also states a fact a person can act on: the docs and skills the section already links
+    to, so a section that restates a linked document is visible as a candidate to shrink to its pointer.
+    `--add N` answers whether N more characters fit. When the chain is over the cap, the `surface check`
+    error names the three largest sections with their sizes. The same data is in `census --json` under
+    `always_on.sections`.'
+  acceptance:
+  - '`tools/dash refine surface census --sections` lists every `##` section of CLAUDE.md and AGENTS.md
+    with characters and percent of the cap, and the rows sum to the always-on total the census already
+    reports.'
+  - The headroom is printed, and `--add N` exits non-zero when N characters do not fit.
+  - Each section row names the docs/ files and skills it links to; a section with none says so.
+  - The over-cap error from `tools/dash refine surface check` names the three largest sections and their
+    sizes.
+  - '`census --json` carries the same rows under `always_on.sections`, and `tools/test_jev_surface.py`
+    holds the sums and the error text on a fixture.'
+  - docs/HARNESS-REFINEMENT.md documents the view; no new dash subcommand is added.
+  scope:
+    in:
+    - the sections view, the headroom and `--add`, the over-cap message, the JSON field, tests and docs
+    out:
+    - raising `always_on_max_chars`
+    - moving text into a skill automatically, or a model's judgment of what to cut (a person or a refinement
+      step decides)
+    - 'a slimmed agent context for small-window local runners (pull request #1139 plans those to run without
+      AGENTS.md)'
+  risks:
+  - Characters stand in for tokens; the view shows relative size, not an exact context cost.
+  - 'A linked doc is not proof a section is redundant: the row reports the link and leaves the judgment
+    to the author.'
+  - The chain is joined with a two-character separator; the rows must count it or they will not add up
+    to the total.
+  source: scout
+  created: 2026-12-08
+  issue_url: null
+
+- id: FF-0072
+  title: Move every agent run to the x870e node and, class by class, onto the pinned local model (FreeHand
+    runner, a local route in the harness standard, events without Actions)
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P1
+  effort: XL
+  category: infra
+  problem: Every Claude agent in the fleet draws on one subscription window and one credential, CLAUDE_CODE_OAUTH_TOKEN,
+    which the rotation loop writes into every fleet repository. Of the 147 agents in _data/agents.yml,
+    129 are steps in GitHub Actions and three run on the node's local model. On 2026-12-08 the maintainer
+    directed that the harness and its runs move to the local server and the local model, and that the
+    OAuth-only rule be revised; his goal is to delegate work to the node, sub-contract requests to it,
+    and use its capacity efficiently and continuously. Today the node has no one way to be handed a task
+    and nothing that keeps it busy, and the harness standard, `ai_auth` and constitution § 26.1 and §
+    30.3 assume a Claude login, so a local run has no standard route, cannot execute a class of work,
+    and cannot answer an event without Actions.
+  proposal: 'Carry out ADR 0027 (docs/adr/0027-freehand-in-the-harness.md) and the proposed amendment
+    `local-executor` (constitution § 30.6) as one epic with a sub-issue per phase. Place and model move
+    separately: a run moves to the node on the model it uses today, and a class of work moves to the local
+    model only when its eval set passes there (§ 13.4, unchanged). L1: the harness standard learns a local
+    route (`ai_auth` by route with a `local` method that names no secret, `require_oauth_secret` asked
+    only where a Claude route remains, the `auth-ordered`, `budget-cap` and `turn-cap` controls restated
+    with their detectors). L2: a FreeHand runner in a container on the node, with no credential and no
+    network beyond Ollama, started from a session directory, with turn, token and wall-clock ceilings
+    held from outside and run records at cost source `local`; with it, one queue and one hand-off operation
+    (from tools/dash, the console and the fleet MCP server) through which a session, a loop step, the
+    console or the poller sub-contracts a task and gets back a diff, the check''s result and the run record.
+    L3 and gate G1: FreeHand measured against the Claude Code CLI on the same pinned model, and the runner
+    chosen. L4: every run on the node (systemd timers, local entry points), the queue ordering work by
+    lane (a person waiting, an event, a schedule, fill) and spending idle time on shadow attempts and
+    eval runs, with its busy share, wait by lane and accepted outcomes per kilowatt-hour reported. L5:
+    classes move in three gated steps (shadow, first, sole). L6: a poller and a separate filer on the
+    node answer event-driven and mention steps, so they leave Actions without a self-hosted runner. L7:
+    scoped implementation under § 30.6, and CLAUDE_CODE_OAUTH_TOKEN leaves each repository with no Claude
+    route left.'
+  acceptance:
+  - 'L0: the maintainer''s merge accepts ADR 0027 and ratifies amendment `local-executor`; the epic and
+    its sub-issues are filed after his yes (§ 11), and this entry''s issue_url names the epic.'
+  - 'L1: `tools/dash harnesses` grades every Claude route exactly as before, held by a golden test, and
+    grades a local fixture with no gap; `tools/check-drift.sh` is green; the AGENTS.md standing rule,
+    its agent-roles table and docs/AI-INTEGRATION.md match `_data/fleet.yml`.'
+  - 'L2: in the container a tool-calling round trip against the pinned model succeeds; a run stopped at
+    its turn, token or time ceiling is recorded as stopped, never as passed; a command that reaches for
+    the network fails; nothing outside the work tree changes; a wrong model digest is refused; the kill
+    switch stops it; the runner is in _data/agents.yml; a task handed to the node from a session comes
+    back with its diff, its check''s result and its record.'
+  - 'L3 and G1: one whole recorded run per arm (runner and version, model digest, pass or fail, turns,
+    tokens, wall clock, energy), and the verdict is recorded in ADR 0027 as a phase line: FreeHand is
+    the local runner, or the incumbent stays and OpenCode is tried next.'
+  - 'L4: each moved agent''s inventory entry names the node as its trigger and its hosted step is off;
+    a run that waited for the model server says so in its record; when no task is waiting the queue runs
+    fill work in units short enough that a waiting person''s task starts at the next boundary, and it
+    reports the card''s busy share, the wait by lane and accepted outcomes per kilowatt-hour.'
+  - 'L5: each step of each class (shadow, first, sole) is a gated pull request carrying the recorded runs,
+    and the pin''s `evals` list names the class''s set; a class with no eval set gets one first.'
+  - 'L6: in the first repository, event-driven and mention steps are answered from the node for 14 days
+    with latency and outcomes recorded; the run''s container holds no GitHub credential, and the filer
+    opens the pull request on the § 11.8 path, naming the model and runner.'
+  - 'L7: a repository with no Claude route left no longer receives CLAUDE_CODE_OAUTH_TOKEN from the rotation
+    loop, and the audit lists its secret as removable.'
+  - Every step that changes the node is an approved deploy, and nothing new runs on the Mac (§ 10.5, ADR
+    0023).
+  scope:
+    in:
+    - the harness standard, `ai_auth` and their detectors; the FreeHand container profile and runner;
+      the queue and the hand-off operation; the poller and filer; the kit change that turns seeded agent
+      steps off, fanned out as pull requests
+    - local entry points for the agent steps that lack one (efficacy rule R6)
+    - eval sets for classes that have none, written before the class moves
+    out:
+    - 'docs/ONPREM-COMPUTE.md phases P1 to P5 as already planned under HUB-116 (bring-up, enrolment, the
+      installers'' --systemd mode, the weekly lanes'' local adapter): L4 builds on them'
+    - training a model and choosing a larger base (ADR 0022); a second hosted provider (ADR 0019)
+    - a self-hosted Actions runner on the node (§ 30.5 is unchanged)
+    - what the maintainer runs in his own interactive sessions; bashOS's engine
+    - any change to § 13.4, or binding a class without its recorded eval runs
+    - asking upstream FreeHand for --max-turns and a token cap (a write to another repository, the maintainer's
+      to send)
+  risks:
+  - 'Quality: nothing in the hub''s records says the pinned 8B model can do scoped implementation, and
+    FreeHand''s own paper reports that first-party harnesses win on lower-tier models; G1 may keep the
+    incumbent runner.'
+  - FreeHand is alpha and has no flag for max_turns or a token cap; the runner relies on a session-directory
+    mode its docs do not promise, and a capped run exits 0, so the outcome is read from result.status.
+  - One GPU serves one stream; queue throughput is unknown until L4 measures it, and a person waiting
+    on a mention waits longer than today.
+  - 'The node becomes the one place everything runs: once a class is sole, nothing takes it over while
+    the node is down.'
+  - No eval set exists for the doctor, repository evolution, the scout, the implement tier, the weekly
+    lanes or pull request review; review and design have no automatic grader (decision D2).
+  - 'By decisions D1 and D2 in ADR 0027 (decided 2026-12-08), Claude stays above a class until its eval
+    set passes locally, and review, design and the close-out stay on Claude until a graded sample: the
+    subscription is not fully left until then. ADR 0019 and ADR 0022 (both merged 2026-12-08) each put
+    the executor amendment last; this plan brings it forward.'
+  source: scout
+  created: 2026-12-08
+  issue_url: null

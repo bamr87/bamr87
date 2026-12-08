@@ -15,6 +15,7 @@ import { repoName } from '../lib/format';
 import { toneColor, type Tone } from '../theme';
 import { usePageTitle } from './pageTitle';
 import u from '../styles/utils.module.css';
+import layout from './Layout.module.css';
 
 export type { Tone } from '../theme';
 const GLYPH: Record<Tone, string> = { good: '✓', warn: '⚠', crit: '✖', info: '●' };
@@ -76,7 +77,7 @@ export function StatTile({
     <Stack gap={4}>
       <Text component="div" size="sm" c="dimmed">{label}</Text>
       <Group gap={8} align="baseline">
-        <Text component="div" fz={26} fw={600} lh={1.1} c={tone === 'crit' ? 'var(--critical)' : undefined}>{value}</Text>
+        <Text component="div" fz={26} fw={600} lh={1.1} className={u.anywhere} c={tone === 'crit' ? 'var(--critical)' : undefined}>{value}</Text>
       </Group>
       {meter}
       {sub ? <Text component="div" size="xs" c="dimmed">{sub}</Text> : null}
@@ -101,7 +102,7 @@ export function PageHeader({
 }: { title: ReactNode; description?: ReactNode; crumbs?: Crumb[]; actions?: ReactNode; badges?: ReactNode }) {
   usePageTitle(typeof title === 'string' ? title : undefined);
   return (
-    <Stack gap={6} mb="lg">
+    <Stack gap={6} mb="lg" className={layout.header} data-page-header>
       {crumbs?.length ? (
         <Breadcrumbs separatorMargin={6} fz="sm">
           {crumbs.map((c, i) =>
@@ -125,7 +126,7 @@ export function Section({
   title, description, actions, children, mt = 'xl',
 }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; mt?: string | number }) {
   return (
-    <Box mt={mt}>
+    <Box mt={mt} className={layout.section}>
       <Group justify="space-between" align="flex-end" mb={description ? 4 : 8} wrap="wrap" gap="xs">
         <Title order={2} fz={15}>{title}</Title>
         {actions ? <Group gap="xs" wrap="wrap">{actions}</Group> : null}
@@ -167,8 +168,10 @@ export function RepoLink({ name, nwo }: { name?: string | null; nwo?: string | n
   );
 }
 
+/** Code in running text. A short name (an id, a key) stays on one line, so a table cannot crush it to a letter per line; a path or a command may break anywhere. */
 export function Mono({ children, dim }: { children: ReactNode; dim?: boolean }) {
-  return <Text span ff="monospace" fz={12.5} c={dim ? 'dimmed' : undefined} className={u.anywhere}>{children}</Text>;
+  const name = typeof children === 'string' && /^\S{1,24}$/.test(children);
+  return <Text span ff="monospace" fz={12.5} c={dim ? 'dimmed' : undefined} className={name ? u.nowrap : u.anywhere}>{children}</Text>;
 }
 
 function Retry({ q }: { q: UseQueryResult<unknown> }) {

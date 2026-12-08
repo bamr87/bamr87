@@ -1,6 +1,6 @@
 # templates/feedback — the universal feedback widget kit
 
-> `<fleet-feedback>`: one component that gives any page, in any stack, an "Improve this page" button which files a prefilled GitHub issue carrying page context, environment, and the console errors that led up to the report. Spec: [`specs/FEEDBACK.md`](../../specs/FEEDBACK.md) (UPS-FB).
+> `<fleet-feedback>`: one component that gives any page, in any stack, an "Improve this page" button which files a prefilled GitHub issue carrying page context, environment, and the console errors that led up to the report. Spec: [`docs/specs/FEEDBACK.md`](../../docs/specs/FEEDBACK.md) (UPS-FB).
 
 | File | Purpose |
 | --- | --- |

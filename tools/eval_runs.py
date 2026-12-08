@@ -13,7 +13,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-EVALS_DIR = ROOT / "evals"
+EVALS_DIR = ROOT / "test" / "evals"
 #: The recorded model runs: what `tools/dash ai switch` reads as proof that a role passes on a
 #: model (ADR 0019, docs/AI-MODELS.md). This runner is its only writer.
 RUNS_YML = ROOT / "_data" / "eval_runs.yml"

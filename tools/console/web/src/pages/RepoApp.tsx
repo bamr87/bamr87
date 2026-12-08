@@ -11,7 +11,8 @@
 // saying which component it is owed.
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ActionIcon, Anchor, Badge, Code, CopyButton, Group, SimpleGrid, Stack, Tabs, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Anchor, Badge, Code, CopyButton, Group, Stack, Tabs, Text, Tooltip } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconCopy } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
 import { useData, useProject, useProjectReadme } from '../api/hooks';

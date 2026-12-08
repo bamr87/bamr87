@@ -3,6 +3,22 @@
   "about": "Labelled pages for the UX audit's own evaluation (../evals.mjs): each case is the facts collect.mjs read off a real console page on 2026-12-02, or a minimal stand-in for one, with the checks that must fire (`expect`) and those that must not (`forbid`). Before/after pairs are the fixes made that day; the forbid-only cases are the false positives the first version reported. Precision and recall per check are scored over the whole set.",
   "cases": [
     {
+      "id": "config-keys-stacked",
+      "note": "the Config page until 2026-12-07: a lost class stacked six keys a letter per line and pushed two values out of their card, while the page was 2.4 screens tall and did not scroll sideways",
+      "item": { "label": "Config", "section": "Settings" },
+      "facts": { "route": "/config", "h1": ["Harnesses — the fleet deployment contract"], "crumbs": ["Config", "Harnesses"], "scroll": { "height": 2321, "viewport": 954, "width": 1335, "viewportWidth": 1335 }, "text": { "crushed": [{ "text": "default_branch", "lines": 14 }], "crushedCount": 6, "spill": [{ "text": "bamr87,bash-365,year-of-ai,ai-world-view", "px": 46 }], "spillCount": 2 } },
+      "expect": ["crushed-text", "text-spill"],
+      "forbid": ["overflow-x", "long-page"]
+    },
+    {
+      "id": "config-keys-fixed",
+      "note": "after: the keys keep their width and the values wrap",
+      "item": { "label": "Config", "section": "Settings" },
+      "facts": { "route": "/config", "h1": ["Harnesses — the fleet deployment contract"], "crumbs": ["Config", "Harnesses"], "text": { "crushed": [], "crushedCount": 0, "spill": [], "spillCount": 0 } },
+      "expect": [],
+      "forbid": ["crushed-text", "text-spill"]
+    },
+    {
       "id": "config-key-in-heading",
       "note": "the Config page before the fix: its heading opened with the fleet.yml key",
       "item": { "label": "Config", "section": "Settings" },

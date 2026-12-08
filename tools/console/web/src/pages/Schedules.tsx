@@ -1,7 +1,8 @@
 // When the fleet's agents fire: throughput vs the caps, AI crons by UTC hour
 // (collisions marked), and the whole fleet calendar. A cron opens its project.
 import { useSearchParams } from 'react-router';
-import { Checkbox, Group, Paper, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
+import { Checkbox, Group, Paper, Stack, Text, TextInput } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconSearch } from '@tabler/icons-react';
 import { useStateDoc } from '../api/hooks';
 import { ColumnChart } from '../components/Charts';

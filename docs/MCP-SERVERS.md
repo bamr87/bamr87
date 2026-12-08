@@ -13,7 +13,7 @@ Hub highlights:
 | Kind | Where | Notes |
 | --- | --- | --- |
 | Agent client config | [`.mcp.json`](../.mcp.json) | `github`, `memory`, `sequentialthinking`, `context7`, `playwright`, `fleet` |
-| Verify kit client | [`verify/mcp.json`](../verify/mcp.json) | Playwright only |
+| Verify kit client | [`verify/mcp.json`](../test/verify/mcp.json) | Playwright only |
 | Console MCP server | `tools/console/mcp_layer/` | stdio + HTTP `:4002`; `tools/dash mcp` |
 | Compose | profiles `mcp`, `mcp-tunnel` | Opt-in sidecar + cloudflared quick tunnel |
 | Legacy | `tools/fleetcore/mcp_server.py` | Delegates to mcp_layer |
