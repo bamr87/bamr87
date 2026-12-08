@@ -425,7 +425,8 @@ def row_of_node(node: dict, repo: str, number: int, *, root: Path = ROOT, now: C
 
 def render_ready(r: dict) -> str:
     rd = r["readiness"]
-    who = {"maintainer": "the maintainer merges it", "agent": "an agent may merge it (§ 12.2)"}.get(rd.get("merge") or "", "")
+    who = {"maintainer": "the maintainer merges it", "agent": "an agent may merge it (§ 12.2)",
+           "second-read": "an agent may merge it after a second read (§ 12.8)"}.get(rd.get("merge") or "", "")
     head = f"{r['key']} @ {str(r.get('head_sha') or '')[:9]}: {pq.VERDICT_TITLES[rd['verdict']]}"
     head += f" ({rd['left']} left)" if rd["left"] else ""
     out = [head + (f" · {who}" if who else "")]
@@ -734,6 +735,8 @@ def plan_one(action: str, repo: str, number: int, params: dict, cfg: dict, di_cf
         never = {str(x).lower() for x in cfg["closeout"]["never_merge"]}
         if repo.lower() in never:
             return _skip(item, "this repo's own rules keep every merge with the maintainer, outside any agent (merge it on GitHub)")
+        if row["gate"].get("second_read"):
+            return _skip(item, "it needs a second read first (§ 12.8), which no bulk action does")
         if live.get("isDraft"):
             return _skip(item, "a draft: mark it ready first")
         if live.get("mergeable") != "MERGEABLE":
@@ -785,7 +788,7 @@ def plan_one(action: str, repo: str, number: int, params: dict, cfg: dict, di_cf
                              f"(API-equivalent, an estimate), on a clone of {live.get('headRefName')} at {sha[:12]}: "
                              + ("make " + ", ".join(c["name"] for c in failing[:4]) + " pass" if task == "fix-ci"
                                 else "address the requested changes")
-                             + "; its edit is pushed as one commit, then the pull request is labelled needs-amr"))
+                             + "; its edit is pushed as one commit, then the pull request is labelled {pq.closeout.model_label(cfg['closeout'], repo)}"))
     else:
         raise ValueError(f"unknown action {action!r}")
     return item
@@ -1130,7 +1133,7 @@ def run_agent(item: dict, cfg: dict, root: Path, runner: Callable = run) -> tupl
         return False, f"push refused (the branch moved, or protection holds it); nothing changed ({cost})"
     # The queue creates no label, so a repo without second-read gets the stricter needs-amr.
     marked = "and it could not be labelled: read it before any merge"
-    for label in (pq.closeout.READ_LABEL, pq.GATE_LABEL):
+    for label in dict.fromkeys((pq.closeout.model_label(cfg["closeout"], repo), pq.GATE_LABEL)):
         if runner(["gh", "pr", "edit", str(item["number"]), "--repo", repo, "--add-label", label], timeout=60).returncode == 0:
             marked = f"labelled {label}"
             break

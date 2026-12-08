@@ -193,6 +193,13 @@ class PlanTests(Base):
         self.assertIn("own rules", doc["items"][0]["skip"])
         self.assertIn("not green", doc["items"][1]["skip"])
 
+    def test_merge_plan_skips_what_needs_a_second_read(self):
+        self.fleet({"merge": {"enabled": True}})
+        self.gh.prs[("o/app", 9)] = live(9, files=[{"path": ".github/workflows/ci.yml", "changeType": "MODIFIED"}])
+        self.gh.prs[("o/app", 10)] = live(10, labels=[{"name": "second-read"}])
+        doc = self.plan("merge", ["o/app#9", "o/app#10"])
+        self.assertEqual([(i["do"], "second read" in i["skip"]) for i in doc["items"]], [(False, True), (False, True)])
+
     def test_gitorio_dependabot_goes_through_its_label(self):
         self.fleet({"repo_rules": {"o/app": {"dependabot_merge_label": "dep:merge-approved"}}})
         self.gh.prs[("o/app", 7)] = live(7, author={"login": "dependabot", "is_bot": True}, title="Bump x from 1.0.0 to 1.0.1")

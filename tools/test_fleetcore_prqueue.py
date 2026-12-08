@@ -110,7 +110,8 @@ class GateTests(unittest.TestCase):
             self.assertEqual((row["gate"]["gated"], row["gate"]["second_read"], row["label"]["state"]), (False, True, "not-needed"))
             self.assertEqual((row["agent_merge"]["ok"], row["next"]["who"], row["next"].get("act")), (False, "agent", None))
             self.assertIn("§ 12.8", row["next"]["why"])
-            self.assertIn("second-read", [i["key"] for i in row["readiness"]["items"]])
+            self.assertEqual((row["readiness"]["verdict"], row["readiness"]["merge"], row["group"]), ("ready", "second-read", "second-read"))
+            self.assertFalse(pq.applies("merge", row, CFG)[0])
 
     def test_gate_label_never_merge_and_unread(self):
         self.assertTrue(pq.gate_of(rec(labels=["needs-amr"]), detail(), CFG)["gated"])
@@ -338,6 +339,14 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual((loop["readiness"]["merge"], self.states(loop["readiness"])["loop"]), ("maintainer", "held"))
         self.assertIn("docs/EVOLUTION.md", loop["next"]["why"])
         self.assertIsNone(pq.reviewed_loop(rec(head="docs/evolution-notes")), "only the loop's own prefix or label")
+
+    def test_a_second_read_row_is_held_by_everything_that_holds_a_merge(self):
+        files = [{"path": "docs/adr/0001-x.md", "change": "MODIFIED"}]
+        for r in (rec(labels=["human-review"]), rec(labels=["do-not-merge"]), rec(head="ai-evolution/20261130-1")):
+            got = self.row(r, detail(files=files, trace={"ok": True}))
+            self.assertEqual((got["next"]["who"], got["group"], got["readiness"]["merge"]), ("amr", "decide", "maintainer"), got["next"])
+        threads = self.row(d=detail(files=files, trace={"ok": True}, unresolved_threads=3))
+        self.assertEqual((threads["next"]["who"], threads["group"]), ("author", "author"))
 
     def test_settle_waits_on_a_wait_item_and_never_merges_unchecked(self):
         merge = {"who": "agent", "action": "merge it", "act": "merge", "why": "ok"}

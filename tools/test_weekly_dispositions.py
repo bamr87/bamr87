@@ -296,7 +296,8 @@ class Gate(unittest.TestCase):
 
     def test_every_gated_path_holds_it(self):
         for path in ("docs/constitution.md", "CONSTITUTION.md", "projects/x/docs/constitution.md", "docs/amendments/proposed/x.md",
-                     "docs/amendments/0043-x.md", "docs/amendments/README.md", "tools/jev/ratify.py", ".github/workflows/jev-number.yml"):
+                     "docs/amendments/0043-x.md", "docs/amendments/README.md", "tools/jev/ratify.py", ".github/workflows/jev-number.yml",
+                     "tools/jev/steps/scout.yml"):
             got = self.verdict(files=changed("README.md", path))
             self.assertEqual((got[0], path in got[1]), ("amr", True), path)
 
@@ -324,7 +325,22 @@ class Gate(unittest.TestCase):
         got = self.verdict(labels=[{"name": "Second-Read"}])
         self.assertEqual((got[0], closeout.READ_LABEL in got[1]), ("read", True))
 
+    def test_a_repo_whose_constitution_keeps_the_old_gate_keeps_it(self):
+        cfg = closeout.config({"weekly": {"closeout": {"own_gate_repos": "O/Own"}}})
+        ask = lambda repo, **kw: closeout.gate_verdict(live(**kw), cfg, GATE, WHO, repo, FACTS)  # noqa: E731
+        for kw in ({"files": changed(".github/workflows/deploy.yml")}, {"labels": [{"name": "second-read"}]}):
+            self.assertEqual((ask("o/own", **kw)[0], ask("o/r", **kw)[0]), ("amr", "read"), kw)
+            self.assertIn("own constitution", ask("o/own", **kw)[1])
+        self.assertIsNone(ask("o/own"))
+        self.assertEqual((closeout.model_label(cfg, "o/own"), closeout.model_label(cfg, "o/r")), ("needs-amr", "second-read"))
+
+    def test_the_ratification_branch_is_its_jobs_alone(self):
+        self.assertEqual(self.verdict(headRefName="chore/jev-ratify", files=changed("docs/adr/0001-x.md"))[0], "amr")
+
     def test_the_reader_of_fleet_yml_is_told_what_stays_the_maintainers(self):
+        labelled = self.verdict(files=changed("_data/fleet.yml"), labels=[{"name": "second-read"}])[1]
+        for rule in ("§ 13.3", "§ 13.9", "§ 29.7", "§ 29.8", "§ 35.6"):
+            self.assertIn(rule, labelled)
         self.assertIn("§ 13.3", self.verdict(files=changed("_data/fleet.yml"))[1])
         self.assertIn("§ 13.3", self.verdict(files=changed("AGENTS.md", "_data/fleet.yml"))[1])
         self.assertNotIn("§ 13.3", self.verdict(files=changed("AGENTS.md"))[1])

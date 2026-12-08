@@ -182,6 +182,8 @@ def open_decisions(r: dict) -> list[dict]:
 # Groups: the queue by the decision each group takes
 # --------------------------------------------------------------------------- #
 #: (id, title, who moves it, the bulk action that does, what the group is). First match wins, in this order.
+#: The next move of a pull request that only a second reader holds (§ 12.8).
+SECOND_READ = "read the whole diff in a session that wrote none of it, record that on the pull request, then merge it"
 GROUPS: tuple[tuple[str, str, str, str | None, str], ...] = (
     ("questions", "Questions for you", "amr", "decide",
      "Someone asked you to choose. An answer given here is recorded on the pull request."),
@@ -191,6 +193,8 @@ GROUPS: tuple[tuple[str, str, str, str | None, str], ...] = (
      "Drafts whose checks pass and whose description leaves nothing open. Marking one ready starts its review."),
     ("agent-merge", "An agent may merge these", "agent", None,
      "No gate holds them. An agent merges each with a merge commit after a live recheck (§ 12.2)."),
+    ("second-read", "Waiting for a second read", "agent", None,
+     "No gate holds them, but a session that wrote none of it reads each one before an agent merges it (§ 12.8)."),
     ("fix-checks", "Failing checks", "agent", "agent",
      "A check fails on the head commit. One cause often covers several pull requests: fix the cause once."),
     ("rerun", "Cancelled checks to re-run", "agent", "rerun", "A run was cancelled and no later run replaced it."),
@@ -221,6 +225,8 @@ def group_of(r: dict) -> str:
         return "mark-ready"
     if who == "agent" and act == "merge":
         return "agent-merge"
+    if who == "agent" and nxt.get("action") == SECOND_READ:
+        return "second-read"
     if act == "agent":
         return "fix-checks"
     if act == "rerun":
