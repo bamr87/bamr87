@@ -168,7 +168,7 @@ class Evidence(Block):
     enabled: bool = flag(True, "build evidence bundles in the virtual environment")
     max_runs: int = whole(6, "evidence bundles built per run")
     ttl_days: int = whole(7, "a bundle newer than this is reused")
-    timeout_minutes: int = whole(12, "per phase (clone/install/lint/test/build)")
+    timeout_minutes: int = whole(8, "per phase (clone/install/lint/test/build)")
     screenshots: bool = flag(True, "capture a page screenshot for web stacks")
 
 

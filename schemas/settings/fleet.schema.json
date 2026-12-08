@@ -220,7 +220,7 @@
           "x-kind": "int"
         },
         "timeout_minutes": {
-          "default": 12,
+          "default": 8,
           "description": "per phase (clone/install/lint/test/build)",
           "minimum": 0,
           "type": "integer",
