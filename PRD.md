@@ -209,6 +209,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-157](features/features.yml) | Every game in the fleet takes a turn in the weekly evolution loop | shipped | [`.github/scripts/dash-gen/games.py`](.github/scripts/dash-gen/games.py) · [`docs/GAME-EVOLUTION.md`](docs/GAME-EVOLUTION.md) | TBD |
 | [HUB-158](features/features.yml) | A fleet node's systemd journal and its triage in the log plane | shipped | [`tools/observability/logstash/pipeline/30-journal-in.conf`](tools/observability/logstash/pipeline/30-journal-in.conf) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR165 |
 | [HUB-159](features/features.yml) | QA Lead: the completeness review of every major or frontend pull request | shipped | [`.github/workflows/qa-lead.yml`](.github/workflows/qa-lead.yml) · [`docs/qa-lead-prior-art.md`](docs/qa-lead-prior-art.md) | FR44 |
+| [HUB-160](features/features.yml) | One console layout, by the width a page has, and a visual audit that looks at every page whole | shipped | [`tools/console/web/src/components/Layout.tsx`](tools/console/web/src/components/Layout.tsx) · [`tools/console/ux/README.md`](tools/console/ux/README.md) | FR139 |
 
 **Requirement → feature trace**
 
@@ -383,7 +384,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR136 | HUB-118 |
 | FR137 | HUB-121, HUB-132 |
 | FR138 | HUB-122 |
-| FR139 | HUB-125, HUB-128, HUB-146, HUB-147, HUB-148, HUB-150 |
+| FR139 | HUB-125, HUB-128, HUB-146, HUB-147, HUB-148, HUB-150, HUB-160 |
 | FR140 | HUB-126 |
 | FR141 | HUB-127 |
 | FR142 | HUB-129 |
