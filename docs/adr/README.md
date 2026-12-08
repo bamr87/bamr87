@@ -44,4 +44,4 @@ Add an ADR in the same PR as the change it justifies.
 | 0018 | [Clouds are fleet targets: providers declared once, deployments read from the repos, and one neutral contract each for identity, infrastructure, workload, telemetry and cost](0018-clouds-as-fleet-targets.md) | accepted |
 | 0021 | [One settings framework: every setting declared once as a typed model, and the console's Settings built from it](0021-one-settings-framework.md) | accepted |
 | 0023 | [The edge-only Mac: the Mac runs no standing containers, x870e holds every store, and one outbound link carries everything between them](0023-edge-only-mac.md) | accepted |
-| 0024 | [LangChain in the harness: one contract-bound adapter for the fleet, and a local-model agent the console runs](0024-langchain-in-the-harness.md) | proposed |
+| 0024 | [LangChain in the harness: one contract-bound adapter for the fleet, and a local-model agent the console runs](0024-langchain-in-the-harness.md) | accepted |
