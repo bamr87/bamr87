@@ -101,6 +101,7 @@ ledger:
     .github/scripts/dash-gen/phoenix_evals.py: 1
     .github/scripts/dash-gen/pr_ai_analysis.py: 1
     .github/scripts/dash-gen/pr_ai_review.py: 1
+    .github/scripts/dash-gen/qa_lead.py: 2
     .github/scripts/dash-gen/remediation.py: 1
     .github/scripts/dash-gen/repo_scout.py: 1
     .github/scripts/dash-gen/work_board.py: 2
