@@ -2244,6 +2244,7 @@ observability:
     elasticsearch: http://127.0.0.1:9200
     kibana: http://127.0.0.1:5601
     logstash_http: http://127.0.0.1:8088 # the shipper's input; Filebeat uses the beats port instead
+    logstash_journal: http://127.0.0.1:8090 # a node's journal + its triage verdicts (twindash triage), JSON arrays
     namespace: default # ECS data streams are logs-<dataset>-<namespace>
 
     # One dataset per SOURCE, not per repo: 40 repos x 3 sources would be 120
@@ -2254,6 +2255,8 @@ observability:
       container: fleet.container # docker stdout/stderr that did NOT parse as JSON
       app: fleet.app # UPS-OPS-10 structured lines (they have level + msg)
       claude: fleet.claude # Claude Code's own OTel EVENTS (api_request, tool_result, …) via the collector
+      journal: fleet.journal # a fleet node's systemd journal (host + user units), each line with its pattern fingerprint
+      triage: fleet.triage # what the node's triage made of it: rule alerts and local-LLM verdicts per pattern
 
     # Retention is a day-one deliverable, not later hardening: the ingest
     # decision was "everything" (all repos, all runs, untruncated), and an
@@ -2264,6 +2267,8 @@ observability:
       container: 14 # noisiest, least durable value — dev-loop chatter
       app: 30 # one sprint of application behaviour
       claude: 90 # one record per request/tool call, not per line — small, and "why was Thursday $9" looks back
+      journal: 14 # the node keeps its own pattern counts for 30 days; this is the raw text behind them
+      triage: 90 # a verdict or alert per pattern, not per line — small, and "when did this start" looks back
 
     rollover: { max_primary_shard_size: 10gb, max_age: 1d }
     disk_budget_gb: 40 # `dash observe status` warns here, well before ES's 95% watermark
