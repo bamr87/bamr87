@@ -531,7 +531,7 @@ evolution:
   # Blast radius per run. Deliberately small: every target is one Opus agent
   # and one pull request somebody has to read. Opt-ins beyond `max_targets`
   # are reported and dropped, never silently truncated.
-  max_targets: 6                  # repos evolved per run
+  max_targets: 9                  # repos evolved per run (6 + the three game repositories of _data/games.yml)
   max_parallel: 2                 # concurrent agents — the three Claude loops share one OAuth account's rate limit
   # Per repo (one repo per matrix job): orient (README, CLAUDE.md, tree), read
   # the listed issues/PRs that touch the change, edit, verify with the repo's
@@ -811,6 +811,47 @@ decisions:
       - '(^|/)docs/adr/(?!0000-)\d{4}-[^/]+\.md$'
     title: '\b(amendment|constitution|ratif\w*)\b'   # stands in while a pull request's files are not read yet
     skip_branches: [chore/jev-ratify]                # the ratification-record branch is automation's (§ 12.3)
+
+# --------------------------------------------------------------------------- #
+# QA Lead — the completeness review of every major or frontend pull request
+# (constitution § 15.5; amendments 0010, 0012; docs/qa-lead-prior-art.md).
+#
+# .github/workflows/qa-lead.yml gates each pull request with no model: major (the
+# label or the § 15.1 interim heuristics below) or frontend (the § 15.3 globs plus
+# a repo's verify/verify.yml `frontend_paths:`). It grades four lines — tests
+# listed, a green CI link for the head commit, visual evidence at two or more
+# viewports, the template's docs and feature index — and pr-review.yml posts one
+# review: REQUEST_CHANGES on a gap, COMMENT otherwise, never APPROVE. A capped
+# model may add advisory notes that never change the verdict. Its eval set is
+# evals/qa-lead (deterministic, run in CI by tools/test_evals.py).
+#
+# Consumed by .github/scripts/dash-gen/qa_lead.py. `model` and `usd` are ALSO
+# literals in the workflow; test_qa_lead.py holds them equal, and test_ai_budget.py
+# holds usd to budget.call_sites `qa-lead.yml:review`. Kill switch: switches.loops
+# hub/qa-lead (vars.QA_LEAD_ENABLED, opt-in). Changing a rule here changes what
+# every major or frontend pull request must carry: a gated change (§ 12.3).
+# --------------------------------------------------------------------------- #
+qa_lead:
+  model: claude-sonnet-5-5        # an exact id in ai_models.allowed (§ 13.3)
+  usd: 1                          # per advisory read, API-equivalent (estimate)
+  major_label: major              # § 15.1: the label overrides the heuristics (created by Amr, not by an agent)
+  skip_evidence_label: skip-evidence   # verification.labels.skip_evidence: waives the visual line alone, with a reason
+  identities: ['github-actions[bot]']  # who QA Lead posts as: it never reviews their pull requests (§ 15.5)
+  # § 15.3 default frontend globs ("**/" also matches the root)
+  frontend_globs: ['_layouts/**', '_includes/**', '_sass/**', 'assets/**', 'pages/**', '_posts/**',
+                   '**/*.html', '**/*.css', '**/*.scss', '**/*.sass', '**/*.jsx', '**/*.tsx', '**/*.vue',
+                   '**/*.svelte', 'tools/console/web/**', '_config.yml']
+  # § 15.1 interim heuristics: any one flags a pull request as major ("when in doubt, major")
+  major_paths: ['docs/constitution.md', 'docs/amendments/**', 'docs/adr/**', 'specs/**',
+                'features/features.yml', 'features/features.d/**', '.github/actions/**', '_data/fleet.yml', 'tools/dash']
+  dependency_files: ['requirements*.txt', 'pyproject.toml', 'package.json', 'Gemfile', '*.gemspec', 'go.mod',
+                     'Cargo.toml', '.tool-versions', '.nvmrc', '.python-version']
+  max_lines: 400                  # additions + deletions
+  max_files: 25
+  max_top_dirs: 4                 # distinct top-level directories
+  viewports: [desktop, laptop, wide, tablet, mobile, phone]   # evidence file names start with one
+  # § 15.2: the workflow files whose green run on the head commit is "the green CI run"
+  ci_workflows: ['ci.yml', 'ci-*.yml', '*-ci.yml', 'test.yml', 'tests.yml', 'test-*.yml', '*-tests.yml']
 
 # --------------------------------------------------------------------------- #
 # PR AI review — the review a pull request gets when it is marked ready
@@ -1150,6 +1191,11 @@ budget:
     # (~25k tokens): about $0.10 API-equivalent (estimate), so $1 is headroom,
     # not the expected cost. It fires once per failed run attempt, not per push.
     pr-review.yml:ai-analysis: 1
+    # QA Lead's advisory read (constitution § 15.5, qa_lead.py): one Sonnet call, no
+    # tools, ONE turn, on the asks only (opened, ready, a label; § 19.7), and only for a
+    # major or frontend pull request the deterministic gate let through. The prompt is
+    # capped near 45 KB (~12k tokens): about $0.05 API-equivalent (estimate).
+    qa-lead.yml:review: 1
 
   # JEV's conflict engine is deliberately NOT a `call_sites` entry. Those are
   # keyed `<workflow file>:<job id>` and test_ai_budget.py holds each one
@@ -1633,6 +1679,10 @@ harness:
   agents:
     ci:bamr87:fleet-pulse:
       reads: [actions-usage, fleet-triage]
+    ci:bamr87:qa-lead:
+      reads: [github-live, fleet-config]
+      local_entry: "python3 .github/scripts/dash-gen/qa_lead.py local --repo <owner/repo> --pr <n>"
+      note: the § 15 completeness review; a deterministic gate and verdict, an advisory one-turn read with no tools; pr-review.yml recomputes and posts it
     ci:bamr87:pr-ai-review:
       reads: [github-live, fleet-config]
       local_entry: "tools/dash prs review --pr <owner/repo#n>"
@@ -1939,7 +1989,7 @@ orchestration:
       blocks: [evolution]
       learning: [repo-evolution]
       doc: docs/EVOLUTION.md
-      console: {id: repo_evolution, outputs: [], ops: [targets, refine-plan]}
+      console: {id: repo_evolution, outputs: [], ops: [targets, games, refine-plan]}
     repo-scout:
       title: "Repo scout — daily issue proposals"
       kind: scheduled
@@ -1998,6 +2048,7 @@ orchestration:
     # agent workflows that run on an event, a mention or a call
     pr-ai-review: {title: "PR AI review — one capped read-only review per ready pull request", kind: event, blocks: [pr_ai_review], doc: templates/pr-review/README.md}
     pr-review: {title: "PR review — why each check failed, readiness and the AI analysis", kind: event, blocks: [pr_review], doc: templates/pr-review/README.md}
+    qa-lead: {title: "QA lead — the completeness review of major and frontend PRs", kind: event, blocks: [qa_lead], doc: docs/constitution.md}
     independent-review: {title: "Independent review — OpenAI reads non-technical changes", kind: event, blocks: [openai_auth], doc: docs/OPENAI-AUTH.md}
     openai-review: {title: "OpenAI review — the hub's caller of the independent review", kind: event, doc: docs/OPENAI-AUTH.md}
     claude: {title: "@claude — the mention workflow", kind: mention, doc: docs/AI-INTEGRATION.md}
@@ -2268,6 +2319,7 @@ observability:
     elasticsearch: http://127.0.0.1:9200
     kibana: http://127.0.0.1:5601
     logstash_http: http://127.0.0.1:8088 # the shipper's input; Filebeat uses the beats port instead
+    logstash_journal: http://127.0.0.1:8090 # a node's journal + its triage verdicts (twindash triage), JSON arrays
     namespace: default # ECS data streams are logs-<dataset>-<namespace>
 
     # One dataset per SOURCE, not per repo: 40 repos x 3 sources would be 120
@@ -2278,6 +2330,8 @@ observability:
       container: fleet.container # docker stdout/stderr that did NOT parse as JSON
       app: fleet.app # UPS-OPS-10 structured lines (they have level + msg)
       claude: fleet.claude # Claude Code's own OTel EVENTS (api_request, tool_result, …) via the collector
+      journal: fleet.journal # a fleet node's systemd journal (host + user units), each line with its pattern fingerprint
+      triage: fleet.triage # what the node's triage made of it: rule alerts and local-LLM verdicts per pattern
 
     # Retention is a day-one deliverable, not later hardening: the ingest
     # decision was "everything" (all repos, all runs, untruncated), and an
@@ -2288,6 +2342,8 @@ observability:
       container: 14 # noisiest, least durable value — dev-loop chatter
       app: 30 # one sprint of application behaviour
       claude: 90 # one record per request/tool call, not per line — small, and "why was Thursday $9" looks back
+      journal: 14 # the node keeps its own pattern counts for 30 days; this is the raw text behind them
+      triage: 90 # a verdict or alert per pattern, not per line — small, and "when did this start" looks back
 
     rollover: { max_primary_shard_size: 10gb, max_age: 1d }
     disk_budget_gb: 40 # `dash observe status` warns here, well before ES's 95% watermark
@@ -4035,6 +4091,22 @@ switches:
       verified: false
       note: merge readiness in the one PR comment (ADR 0012); what is left before a pull request merges, and one review when nothing is; no AI and no cron
       flip: 'tools/dash config sync --apply  # projects variables: PR_READINESS_ENABLED ("true" fleet-wide since 2026-11-23); to keep one repo off, add it to variable_overrides: and record the flip here in the same PR'
+    hub/qa-lead:
+      repo: bamr87/bamr87
+      workflow: .github/workflows/qa-lead.yml
+      group: hub-agents
+      owner: bamr87
+      scope: loop
+      gate:
+        kind: repo_variable
+        name: QA_LEAD_ENABLED
+        semantics: opt_in
+      default: 'off'
+      state: unverified
+      verified: false
+      dispatch_bypasses: true
+      note: QA Lead, the § 15.5 completeness review of major and frontend pull requests; event-driven, no cron; a manual dispatch is a dry run that posts nothing; also needs PR_REVIEW_ENABLED not 'false', because pr-review.yml posts it
+      flip: 'gh variable set QA_LEAD_ENABLED -R bamr87/bamr87 --body true  # enable; record the flip here in the same PR'
     hub/pr-ai-review:
       repo: bamr87/bamr87
       workflow: .github/workflows/pr-ai-review.yml
@@ -5023,3 +5095,50 @@ ai_models:
       # Each role this model may take, by the eval set it must pass (§ 30.3):
       # JEV's local tier, and the merge-intent judge of the Phoenix evaluators.
       evals: [jev-tier1-local, jev-merge-judge]
+
+  # Classes — the ONE place a kind of work is bound to a model (ADR 0019,
+  # docs/AI-MODELS.md). AI-agnostic means a provider can be switched easily and
+  # nothing gets worse when it is, so a switch should be one line here. Every
+  # other place that names a model (a setting above, a literal in a workflow,
+  # an action, a tool, a kit or a fleet repo's workflow) is counted by
+  # `tools/dash ai models`, and `tools/dash ai switch <class> --to <model>`
+  # lists each as an edit the switch still owes. That count only goes down.
+  #
+  # A class is not an alias: it resolves to an exact id from `allowed:` and
+  # changing its line is the same gated change (§ 12.3, § 13.3). The names say
+  # what the work needs, never which vendor serves it.
+  classes:
+    deep: claude-opus-5-5 # planning, diagnosis and changes across many files
+    standard: claude-sonnet-5-5 # the default: review, triage, content, the assistant
+    fast: claude-haiku-5-5 # mechanical edits and classification
+    local: qwen3-8b-cc # node-served and pinned in `local:` above; § 30.3 limits it to the roles its evals pass
+    second-opinion: gpt-6.1-sol # the independent review and the image tool's driver, never an executor (openai_auth:)
+    image: gpt-image-2 # the image model that driver paints with
+
+  # Which agents each eval set covers (ids from _data/agents.yml). A switch is
+  # safe for an agent only when every set that covers it has a recorded run on
+  # the target model: the whole set, nothing failed, the set unchanged since
+  # (`tools/evals.py run <role> --model M --record` writes _data/eval_runs.yml).
+  # `covers` says when a set tests only part of the agent, so that part is
+  # never read as the whole.
+  evals:
+    console-assist:
+      agents: [local:console-assist]
+    pr-ai-analysis:
+      agents: [ci:bamr87:pr-review]
+    t1-intake:
+      agents: [ci:bamr87:issue-pipeline]
+      covers: tier 1 (intake) of its three model steps
+    jev-tier1-local:
+      agents: [jev:tier1_local]
+    # The merge-intent judge (tools/jev/judge.py) has no agents.yml entry of its
+    # own; it runs on the same pinned model and grades JEV's resolutions.
+    jev-merge-judge:
+      agents: [jev:tier1_local]
+      covers: the merge-intent judge of its resolutions (shadow), not the resolver
+
+  # Files that hold a row per model (a price, an alias) and not a choice of
+  # model. A switch adds a row there; it does not edit one.
+  scan:
+    tables:
+      - .github/scripts/dash-gen/ai_activity.py

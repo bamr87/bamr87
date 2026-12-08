@@ -4132,3 +4132,107 @@ features:
     - tools/test_hosting.py
     prd:
     - FR163
+  - id: HUB-156
+    title: 'Switching an AI model or provider: how easy it is and whether it is proven safe'
+    description: 'AI-agnostic means a provider can be switched easily and nothing gets worse when it is,
+      and `tools/dash ai` measures both. `_data/fleet.yml` `ai_models.classes` binds each kind of work (deep,
+      standard, fast) to one exact allowed model, the one place a switch should edit. `tools/dash ai models`
+      lists each class with every other place that still names its model, found by tools/fleetcore/aimodels.py
+      with file and line: a setting elsewhere in the settings, a literal in a workflow, an action, a generator,
+      a tool, a kit or a step spec, a literal in a fleet repo''s workflows, and apart from those the model
+      an eval set is pinned to and a table that holds a row per model; `bindings` filters them. `tools/evals.py
+      run ROLE --model ID --record` keeps a model run as one row of `_data/eval_runs.yml` (the eval runner
+      is its only writer), and a row is proof only when the whole set ran, nothing failed and the set is
+      unchanged. `tools/dash ai switch CLASS --to MODEL` plans a switch: whether the target is allowed,
+      the edits it still owes, and every agent on the current model as proven, partial, stale, failed, unproven
+      or without evals (`ai_models.evals` says which agents a set covers and when it tests only part of
+      one); it says READY only when the switch is one line and everything it moves is proven. The reader
+      names no provider and no model (a test holds it). Read-only: no model call, no network. Phase P0 of
+      ADR 0019 (docs/AI-MODELS.md).'
+    implemented: true
+    status: partial
+    surface: infra
+    link: tools/fleetcore/aimodels.py
+    docs: docs/AI-MODELS.md
+    tags:
+    - ai
+    - models
+    - providers
+    - evals
+    - switch
+    - agnostic
+    - portability
+    date: 2026-11-28
+    tests:
+    - tools/test_fleetcore_aimodels.py
+    - tools/test_evals.py
+    prd:
+    - FR164
+  - id: HUB-157
+    title: Every game in the fleet takes a turn in the weekly evolution loop
+    description: _data/games.yml lists every repository that holds games (godotgo, rewind-arcade, bashcrawl)
+      with where a game lives, its gate and the documents an agent reads first; for those repositories the
+      weekly repo-evolution pass improves ONE game, a different one each ISO week, so every game comes round.
+      The planner adds a Game focus section to that repository's brief (the game, its own contributing document,
+      its gate, the other games fenced off) and leaves every other target's brief byte-identical; `tools/dash
+      gen games` prints the rotation, validates the registry and re-lists games from checkouts, and the
+      console's Repo evolution card shows it.
+    implemented: true
+    status: shipped
+    surface: infra
+    link: .github/scripts/dash-gen/games.py
+    docs: docs/GAME-EVOLUTION.md
+    tags:
+    - evolution
+    - games
+    - loops
+    date: 2026-11-16
+    tests:
+    - .github/scripts/dash-gen/test_games.py
+    prd:
+    - TBD
+  - id: HUB-158
+    title: A fleet node's systemd journal and its triage in the log plane
+    description: Logstash journal-in (127.0.0.1:8090) takes a node agent's journal lines and triage verdicts
+      as JSON arrays and routes them through enrich into logs-fleet.journal (14 d) and logs-fleet.triage
+      (90 d), each line carrying its pattern fingerprint; Kibana's Hosts dashboard shows the verdicts beside
+      the errors behind them. Held by test_observe_contract.py and test_fleet_observe.py.
+    implemented: true
+    status: shipped
+    surface: infra
+    link: tools/observability/logstash/pipeline/30-journal-in.conf
+    docs: docs/OBSERVABILITY.md
+    tags:
+    - observability
+    - logs
+    date: 2026-12-06
+    tests:
+    - .github/scripts/dash-gen/test_observe_contract.py
+    - .github/scripts/dash-gen/test_fleet_observe.py
+    prd:
+    - FR165
+  - id: HUB-159
+    title: 'QA Lead: the completeness review of every major or frontend pull request'
+    description: 'qa-lead.yml gates each pull request with no model (the major label or the § 15.1 interim
+      heuristics; the § 15.3 frontend globs plus verify/verify.yml frontend_paths), grades four lines (tests
+      listed, a green CI link for the head commit, visual evidence at two or more viewports or skip-evidence
+      with a reason, the template''s docs and feature index), and pr-review.yml recomputes and posts one
+      review: REQUEST_CHANGES on a gap, COMMENT otherwise, never APPROVE; a pull request from its own identity
+      is left to Amr. An advisory one-turn Sonnet read adds notes that never change the verdict. Held to
+      evals/qa-lead (real past pull requests) in CI; opt-in through vars.QA_LEAD_ENABLED.'
+    implemented: true
+    status: shipped
+    surface: infra
+    link: .github/workflows/qa-lead.yml
+    docs: docs/qa-lead-prior-art.md
+    tags:
+    - governance
+    - verification
+    - review
+    - ai
+    date: 2026-11-23
+    tests:
+    - .github/scripts/dash-gen/test_qa_lead.py
+    - tools/test_evals.py
+    prd:
+    - FR44

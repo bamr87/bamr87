@@ -13,6 +13,7 @@ coverage: listed
 - Every case has `id`, `source`, `input`, `expected` and `pass`; a set may add `rubric` for an LLM judge and `min_cases` as a floor the runner enforces.
 - `source` is the real task a case came from: an issue, a pull request, a ledger row, a conversation. A role with no history yet may hold a case written for one stated rule of its prompt instead, on three conditions: `source` says so and quotes the rule, the set's header says that its cases were written this way and are to be replaced (the runner reports how many there are), and a real task replaces the case once one exists. `console-assist` is the first such role: it was written when its model had answered two messages, neither on a page that was recorded.
 - A model-backed set names its `model`, an id in `_data/fleet.yml` `ai_models.allowed`, or, where the role's own configuration pins one, `model_from` naming that key.
+- A set whose cases point at another set's inputs names that set in `inputs_from`, so a recorded run goes stale when either file changes (`fleetcore.aimodels.set_hash`).
 
 ## Structure
 
@@ -24,6 +25,7 @@ coverage: listed
 | `jev-merge-judge/` | dir | The merge-intent judge (`tools/jev/judge.py`, § 30.3): resolutions of the jev-tier1-local conflicts, each with the verdict a correct judge returns (`keeps_both` / `drops_a_side`); model-run on the node at $0 metered | required |
 | `jev-tier1-local/` | dir | JEV's local tier (`jev.tiers.tier1_local`, § 30.3): real three-way conflicts resolved by the pinned local model through `resolve_with_model`; each case proven to conflict offline, model-run on the node at $0 metered | required |
 | `pr-ai-analysis/` | dir | The CI failure analyst of `pr-review.yml` (§ 19.11): past failed PR runs, the caused-by-PR verdict and the root cause; schema-checked offline, model-run locally | required |
+| `qa-lead/` | dir | QA Lead, the § 15 completeness reviewer (`.github/scripts/dash-gen/qa_lead.py`): real past pull requests and the gate, event and lines each must get; run fully offline | required |
 | `t1-intake/` | dir | Issue-pipeline tier 1 intake: ready / blocked and the type label; schema-checked offline, model-run locally | required |
 
 ## Placement

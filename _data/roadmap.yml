@@ -3095,3 +3095,99 @@
   source: session
   created: 2026-12-03
   issue_url: null
+
+- id: FF-0070
+  title: Build, train and optimize a home-grown coding model on the x870e node, and measure it against
+    the hosted models class by class
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: XL
+  category: infra
+  problem: 'Every agent step in the fleet buys a hosted model, and the fleet owns none of the three things
+    that decide how good its coding agents are: the weights, the harness around them, or a yardstick large
+    enough to compare two models. The x870e node can serve and adapt open-weight models, but the ratified
+    on-premise plan stops at embeddings and a small conflict tier, and nothing says how a local model
+    would ever earn harder work or how anyone would know it had.'
+  proposal: 'A compound local system on the x870e (an open-weight base chosen by evals, adapters trained
+    on the fleet''s own verified work, and a harness the fleet owns) that sits below the hosted tiers
+    and hands every failure up, so adding it cannot lower quality. A coding eval ladder mined from the
+    fleet''s own history is built first and run on the hosted models, so the gap is a number before anything
+    is trained. The fleet''s Claude Code sessions are not training data: with the commits and the context
+    around them they are analysed into a knowledge base of learnings and standards that the local system
+    reads as context, and they validate the harness and its retrieval. Levers are pulled cheapest first
+    (base, scaffold, retrieval, the knowledge base, test-time compute, then weights), each kept only if
+    the ladder shows a gain. A local model takes a class of work only on recorded parity (constitution
+    § 13.4, ADR 0019), and implementation work only if the maintainer ratifies an amendment. ADR 0022
+    and docs/LOCAL-MODEL.md hold the design and the phases.'
+  acceptance:
+  - A coding eval ladder of test-graded tasks from the fleet's own repos, split by time, with a recorded
+    hosted-model baseline and a stated minimum detectable difference per rung.
+  - A local runner that passes the same conformance suite as the hosted one (cap, kill switch, pinned
+    digest, run record, tool allowlist, sandbox) and runs in shadow with no credential.
+  - A knowledge base of reviewed learnings and standards derived from the metadata of the fleet's sessions,
+    commits and context, with retrieval, trap and effort sets that show what it adds; nothing derived
+    from a session is a training example or sits in one's context.
+  - One adapter trained from a dataset with a provenance manifest, promoted or rejected by the ladder,
+    with the result recorded either way.
+  - A parity table per rung, refreshed by the training loop, that says which classes of work the local
+    system holds and which it does not.
+  - Every step that changes the node, spends on a subscription or rents compute is approved by the maintainer
+    first.
+  source: manual
+  created: 2026-11-29
+  issue_url: null
+
+- id: FF-0071
+  title: Show what the always-on agent text spends its character cap on, by section, in `tools/dash refine
+    surface census`
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: S
+  category: enhancement
+  problem: 'The always-on context chain (CLAUDE.md and AGENTS.md) is capped at 32,000 characters (`_data/fleet.yml`
+    `harness_refinement.always_on_max_chars`), and on 2026-12-08 the chain sat 5 characters under it:
+    in pull request #1139 a one-line addition to the agent-roles table of AGENTS.md was refused and had
+    to be deferred to a later change. The check says "cut to pay for an add" and the census prints one
+    total, so nothing shows which section holds the characters or which already has a doc or a skill that
+    says the same thing. Every later standing rule meets the same refusal.'
+  proposal: 'A `--sections` view of the existing `tools/dash refine surface census` (tools/jev/surface.py),
+    deterministic and with no model call. For each always-on file it lists every `##` section, and each
+    table row or list item past a size threshold, with its characters and share of the cap, then the headroom
+    left. Each row also states a fact a person can act on: the docs and skills the section already links
+    to, so a section that restates a linked document is visible as a candidate to shrink to its pointer.
+    `--add N` answers whether N more characters fit. When the chain is over the cap, the `surface check`
+    error names the three largest sections with their sizes. The same data is in `census --json` under
+    `always_on.sections`.'
+  acceptance:
+  - '`tools/dash refine surface census --sections` lists every `##` section of CLAUDE.md and AGENTS.md
+    with characters and percent of the cap, and the rows sum to the always-on total the census already
+    reports.'
+  - The headroom is printed, and `--add N` exits non-zero when N characters do not fit.
+  - Each section row names the docs/ files and skills it links to; a section with none says so.
+  - The over-cap error from `tools/dash refine surface check` names the three largest sections and their
+    sizes.
+  - '`census --json` carries the same rows under `always_on.sections`, and `tools/test_jev_surface.py`
+    holds the sums and the error text on a fixture.'
+  - docs/HARNESS-REFINEMENT.md documents the view; no new dash subcommand is added.
+  scope:
+    in:
+    - the sections view, the headroom and `--add`, the over-cap message, the JSON field, tests and docs
+    out:
+    - raising `always_on_max_chars`
+    - moving text into a skill automatically, or a model's judgment of what to cut (a person or a refinement
+      step decides)
+    - 'a slimmed agent context for small-window local runners (pull request #1139 plans those to run without
+      AGENTS.md)'
+  risks:
+  - Characters stand in for tokens; the view shows relative size, not an exact context cost.
+  - 'A linked doc is not proof a section is redundant: the row reports the link and leaves the judgment
+    to the author.'
+  - The chain is joined with a two-character separator; the rows must count it or they will not add up
+    to the total.
+  source: scout
+  created: 2026-12-08
+  issue_url: null

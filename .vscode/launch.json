@@ -171,6 +171,22 @@
       "presentation": { "group": "0-fleet", "order": 8 }
     },
     {
+      "name": "🧠 Fleet: AI models (each class, its model, every place that also names it)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ai models",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
+      "name": "🧠 Fleet: AI switch plan (type a class and the model to switch to)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ai switch ${input:aiClass} --to ${input:aiTargetModel}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
       "name": "📜 Fleet: dev logs (pick a project)",
       "type": "node-terminal",
       "request": "launch",
@@ -857,6 +873,17 @@
       "type": "node-terminal",
       "request": "launch",
       "command": "tools/dash prs review --pr '${input:pullRequestRef}'",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 8 }
+    },
+    {
+      // QA Lead (constitution § 15.5, docs/qa-lead-prior-art.md): the completeness
+      // review it would post on one pull request, printed. Read-only, no model;
+      // the posted review is qa-lead.yml's, through pr-review.yml.
+      "name": "✅ QA Lead: one pull request's completeness review (posts nothing)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "python3 .github/scripts/dash-gen/qa_lead.py local --ref '${input:pullRequestRef}'",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "4-generate", "order": 8 }
     },
@@ -1944,6 +1971,8 @@
         "issues",
         "reconcile",
         "targets --no-dedupe",
+        "games",
+        "games --check",
         "scout",
         "estimate",
         "ledger",
@@ -2046,6 +2075,17 @@
       "description": "Words to find in past local sessions (every word must match)",
       "type": "promptString",
       "default": "drift check"
+    },
+    {
+      "id": "aiClass",
+      "description": "The class of AI work to switch: a name from _data/fleet.yml ai_models.classes (tools/dash ai models lists them)",
+      "type": "promptString",
+      "default": "standard"
+    },
+    {
+      "id": "aiTargetModel",
+      "description": "The model to switch to: an exact id, normally one from _data/fleet.yml ai_models.allowed",
+      "type": "promptString"
     },
     {
       "id": "workflowKind",
