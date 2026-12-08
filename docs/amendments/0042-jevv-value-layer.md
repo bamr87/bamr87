@@ -1,12 +1,12 @@
 <!-- kit: governance v0.1.0 -->
-# NEW — Value enters JEV as advisory input: time value, value vectors and velocity, with the valuation library vendored from its spoke
+# 0042 — Value enters JEV as advisory input: time value, value vectors and velocity, with the valuation library vendored from its spoke
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0042
 - **Date:** 2026-12-03
 - **Proposed by:** Grok Bot (agent), at Amr's request on 2026-12-03: a new `jevv` repository idea building "a foundational factor of value into the decision making harness", then his picks 1 to 4 the same day
 - **Ratified by:**
-- **Affects:** constitution § 35 (new; extends § 10.8, § 10.9, § 12.3, § 13.6 to § 13.9, § 17, § 22, § 26 and § 29); requirements `FR-NEW:jevv-advisory-only`, `FR-NEW:jevv-vendored-parity`, `NFR-NEW:jevv-zero-spend`; features `HUB-NEW:jevv-vendored-core`, `HUB-NEW:jevv-advisor`, `HUB-NEW:jevv-adapters`
+- **Affects:** constitution § 35 (new; extends § 10.8, § 10.9, § 12.3, § 13.6 to § 13.9, § 17, § 22, § 26 and § 29); requirements `FR161`, `FR162`, `NFR35`; features `HUB-154`, `HUB-153`, `HUB-152`
 - **Supersedes:** none
 - **Related:** [docs/JEV.md](../../JEV.md), [docs/ESTIMATION.md](../../ESTIMATION.md), [docs/ISSUE-PIPELINE.md](../../ISSUE-PIPELINE.md), [docs/PM.md](../../PM.md), [docs/WORK-BOARD.md](../../WORK-BOARD.md), [ADR 0009](../../adr/0009-agentic-efficacy-model.md), [ADR 0010](../../adr/0010-fleet-graph-and-outcome-learning.md); the proposed ADR `jevv-value-model` (docs/adr, numbered when filed); the fredgar-ai amendment `0004-jevv-valuation-toolkit` (a separate pull request in bamr87/fredgar-ai, ratified by its own merge); the draft Django amendment (§ 34 in its draft), which this one reads with (item 12); issue [#1047](https://github.com/bamr87/bamr87/issues/1047) (no new scheduled model spend)
 
@@ -52,12 +52,12 @@ All provisional; JEV assigns the numbers when the pull request lands (amendment 
 
 | Placeholder | What it names |
 | --- | --- |
-| `HUB-NEW:jevv-vendored-core` | The vendored library snapshot and its parity check |
-| `HUB-NEW:jevv-advisor` | The advisory value layer: ranking, report, ledger, shadow tier advice |
-| `HUB-NEW:jevv-adapters` | Adapters from hub data to `jevv-items/v1` with freshness SLOs |
-| `FR-NEW:jevv-advisory-only` | `jevv` has no write path and its output is advisory |
-| `FR-NEW:jevv-vendored-parity` | The vendored copy matches its recorded commit and tree hash |
-| `NFR-NEW:jevv-zero-spend` | No model call, eval run or paid API in the `jevv` path |
+| `HUB-154` | The vendored library snapshot and its parity check |
+| `HUB-153` | The advisory value layer: ranking, report, ledger, shadow tier advice |
+| `HUB-152` | Adapters from hub data to `jevv-items/v1` with freshness SLOs |
+| `FR161` | `jevv` has no write path and its output is advisory |
+| `FR162` | The vendored copy matches its recorded commit and tree hash |
+| `NFR35` | No model call, eval run or paid API in the `jevv` path |
 
 ## Consequences
 
