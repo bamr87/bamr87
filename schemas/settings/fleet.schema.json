@@ -655,6 +655,11 @@
           "type": "string",
           "x-edit": "file"
         },
+        "logstash_journal": {
+          "default": "http://127.0.0.1:8090",
+          "type": "string",
+          "x-edit": "file"
+        },
         "namespace": {
           "default": "default",
           "type": "string",
@@ -952,6 +957,18 @@
         "claude": {
           "default": 90,
           "description": "days of Claude Code events",
+          "type": "integer",
+          "x-edit": "file"
+        },
+        "journal": {
+          "default": 14,
+          "description": "days of a node's raw journal lines",
+          "type": "integer",
+          "x-edit": "file"
+        },
+        "triage": {
+          "default": 90,
+          "description": "days of journal triage verdicts and alerts",
           "type": "integer",
           "x-edit": "file"
         }

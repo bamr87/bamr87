@@ -252,6 +252,58 @@ class ModelRuns(unittest.TestCase):
         self.assertGreater(json.loads(out)["cost_usd"], 0)
 
 
+class NoResultIsNotAFailedCase(unittest.TestCase):
+    """A spent window, a timeout or a server that went away says nothing about the model: the run stops on
+    an error, so --record keeps no row and an earlier green run still stands (fleetcore.aimodels)."""
+
+    LIMIT = {"returncode": 1, "stderr": "", "stdout": json.dumps({"is_error": True, "result": "You've hit your weekly limit"})}
+
+    def run_with(self, role, run):
+        with mock.patch.object(evals.shutil, "which", return_value="/usr/bin/claude"), \
+                mock.patch.object(evals.subprocess, "run", **run) as called:
+            return evals.run_role(role), called
+
+    def test_infrastructure_stops_the_run_as_an_error(self):
+        for role in ("t1-intake", "pr-ai-analysis"):
+            for run, said in (({"return_value": mock.Mock(**self.LIMIT)}, "weekly limit"),
+                              ({"side_effect": subprocess.TimeoutExpired(["claude"], 300)}, "did not finish in 300s"),
+                              ({"return_value": mock.Mock(returncode=1, stderr="401", stdout="")}, "exited 1: 401")):
+                res, called = self.run_with(role, run)
+                self.assertEqual((res.cases, called.call_count), ([], 1), (role, said))
+                self.assertIn(said, res.errors[0])
+
+    def test_a_model_that_does_not_answer_fails_the_case(self):
+        turns = mock.Mock(returncode=1, stderr="", stdout=json.dumps({"is_error": True, "subtype": "error_max_turns"}))
+        prose = mock.Mock(returncode=0, stderr="", stdout=json.dumps({"result": "I would say ready."}))
+        for role in ("t1-intake", "pr-ai-analysis"):
+            for answer in (turns, prose):
+                res, _ = self.run_with(role, {"return_value": answer})
+                self.assertEqual((res.errors, res.passed), ([], 0))
+                self.assertGreater(res.failed, 1)
+
+    def test_the_judge_refuses_another_model_and_stops_when_its_server_is_gone(self):
+        from tools.jev import judge
+        with mock.patch.object(judge, "judge_merge", side_effect=AssertionError("must not judge")):
+            res = evals.run_role("jev-merge-judge", model="claude-haiku-5-5")
+        self.assertIn("only on its pinned model", res.errors[0])
+        self.assertIsNone(res.model)
+        gone = judge.Verdict("unclear", "", "m", error="the judge call failed: connection refused")
+        with mock.patch.object(judge, "judge_merge", return_value=gone):
+            res = evals.run_role("jev-merge-judge")
+        self.assertEqual(res.cases, [])
+        self.assertIn("connection refused", res.errors[0])
+
+    def test_the_local_tier_stops_when_there_is_no_model_to_ask(self):
+        from tools.jev import conflicts
+        for model, pin, usd, stops in ((None, ["", "ollama is not answering"], 0.0, True), (None, ["", ""] * 20, 0.0, False),
+                                       ("claude-haiku-5-5", None, 0.0, True), ("claude-haiku-5-5", None, 0.1, False)):
+            with mock.patch.object(evals.shutil, "which", return_value="/usr/bin/claude"), \
+                    mock.patch.object(conflicts, "local_pin_problem", side_effect=pin), \
+                    mock.patch.object(conflicts, "resolve_with_model", return_value=(False, usd, "m", "exit 1")):
+                res = evals.run_role("jev-tier1-local", model=model)
+            self.assertEqual((bool(res.errors), bool(res.cases)), (stops, not stops), (model, usd))
+
+
 # --------------------------------------------------------------------------- #
 # pr-ai-analysis: the CI failure analyst of pr-review.yml (§ 19.11)
 # --------------------------------------------------------------------------- #

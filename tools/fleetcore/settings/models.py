@@ -307,6 +307,8 @@ class RetentionDays(Block):
     container: int = whole(14, "days of raw container stdout")
     app: int = whole(30, "days of UPS-OPS-10 structured lines")
     claude: int = by_file(90, "days of Claude Code events")
+    journal: int = by_file(14, "days of a node's raw journal lines")
+    triage: int = by_file(90, "days of journal triage verdicts and alerts")
 
 
 class Rollover(Block):
@@ -328,6 +330,7 @@ class Logs(Block):
     elasticsearch: str = by_file("http://127.0.0.1:9200")
     kibana: str = by_file("http://127.0.0.1:5601")
     logstash_http: str = by_file("http://127.0.0.1:8088")
+    logstash_journal: str = by_file("http://127.0.0.1:8090")
     namespace: str = by_file("default")
     datasets: dict[str, str] = by_file({}, "data stream per kind of line")
     retention_days: RetentionDays = block(RetentionDays)
