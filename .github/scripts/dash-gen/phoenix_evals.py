@@ -458,7 +458,7 @@ def log_experiment(phx: Phoenix, role: str, result: dict, inputs: dict[str, dict
         raise PhoenixError(f"{role}: no case to record")
     name = f"evals/{role}"
     up = phx.upload_dataset(
-        name, f"The {role} eval set (evals/{role}/cases.yml), one example per case id.",
+        name, f"The {role} eval set (test/evals/{role}/cases.yml), one example per case id.",
         inputs=[inputs[i].get("input") or {} for i in ids], outputs=[inputs[i].get("expected") or {} for i in ids],
         metadata=[{"case": i, "source": inputs[i].get("source"), "pass": inputs[i].get("pass")} for i in ids],
         example_ids=ids)

@@ -1,6 +1,6 @@
 # Every loop in one record: the Agents, Learning and Graph pages — evidence
 
-> **Feature:** `HUB-NEW:orchestration-index` (`features/features.d/orchestration-index.yml`, [docs/ORCHESTRATION.md](../../../docs/ORCHESTRATION.md)) · **Scenario:** [`verify/scenarios/agents.yml`](../../../verify/scenarios/agents.yml) · **Recorded:** 2026-12-03, on the on-prem node
+> **Feature:** `HUB-NEW:orchestration-index` (`docs/features/features.d/orchestration-index.yml`, [docs/ORCHESTRATION.md](../../../docs/ORCHESTRATION.md)) · **Scenario:** [`test/verify/scenarios/agents.yml`](../../verify/scenarios/agents.yml) · **Recorded:** 2026-12-03, on the on-prem node
 
 What a person can do after this change: open **Harnesses → Agents** and see every loop the hub runs as one record — its schedule beside the crons its workflow and its switch record carry, its kill switches, its agents and models, its dollar cap, its learning keys, and every setting with the file and key it lives at — and any place where two copies of a value disagree (none do on the hub today). On a running console they can also see each loop's outcomes and plan (Learning) and what it feeds and needs (Lineage, Graph).
 

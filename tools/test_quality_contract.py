@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 File: tools/test_quality_contract.py
-Description: Tests specs/QUALITY.contract.yml against _data/specs.yml and every tool that reads it.
+Description: Tests docs/specs/QUALITY.contract.yml against _data/specs.yml and every tool that reads it.
                1. Every rule (and related row) states `applies` / `applies_notes`
                   exactly as tools/gen-specs-data.py writes them, the same check
                   tools/test_work_contract.py (bamr87/bamr87#327) makes for
-                  specs/WORK.contract.yml; fold the two together once #327 lands.
+                  docs/specs/WORK.contract.yml; fold the two together once #327 lands.
                2. UPS-QA-60..63 bind through `binds_when` (unbound = pass), never
                   a "does not apply" result; rollout markers are `warn`.
                3. The hub-only UPS-QA-40/41 + UPS-REPO-07 exception (`sanctioned_lockfiles`,
@@ -69,7 +69,7 @@ def t_applies(contract: dict, specs: dict) -> None:
 
 def t_binds(contract: dict, specs: dict) -> None:
     print("binds_when (unbound = pass) and rollout markers")
-    text = (HUB / "specs" / "QUALITY.contract.yml").read_text(encoding="utf-8")
+    text = (HUB / "docs" / "specs" / "QUALITY.contract.yml").read_text(encoding="utf-8")
     check("does not apply" not in text, "no rule reports a 'does not apply' result")
     for rid, rule in contract["rules"].items():
         bw = str(rule.get("binds_when") or "")
@@ -125,9 +125,9 @@ def mini_hub(root: Path, with_dependabot: bool = True, origin: str | None = HUB_
     runtime, an unsanctioned tool with its own lockfile, a workflow using npm ci,
     and (by default) the hub's origin remote, which is what makes it the hub."""
     root.mkdir(parents=True)
-    (root / "specs").mkdir()
-    shutil.copy(HUB / "specs" / "QUALITY.contract.yml", root / "specs" / "QUALITY.contract.yml")
-    qdefs = yaml.safe_load((root / "specs" / "QUALITY.contract.yml").read_text())["definitions"]
+    (root / "docs" / "specs").mkdir(parents=True)
+    shutil.copy(HUB / "docs" / "specs" / "QUALITY.contract.yml", root / "docs" / "specs" / "QUALITY.contract.yml")
+    qdefs = yaml.safe_load((root / "docs" / "specs" / "QUALITY.contract.yml").read_text())["definitions"]
     e = qdefs["sanctioned_lockfiles"][0]
     for rel in (e["lockfile"], e["manifest"], e["workflow"]):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -150,9 +150,9 @@ def separate_hub(root: Path, contract: str | None = None) -> Path:
     """A hub checkout at a different path, as fleet-conformance's `.fleet-hub`.
     Its contract is deliberately NOT the checked repo's: the list must come from
     the checked repo."""
-    (root / "specs").mkdir(parents=True)
+    (root / "docs" / "specs").mkdir(parents=True)
     if contract is not None:
-        (root / "specs" / "QUALITY.contract.yml").write_text(contract)
+        (root / "docs" / "specs" / "QUALITY.contract.yml").write_text(contract)
     return root
 
 
@@ -195,7 +195,7 @@ def t_conformance(tmp: Path) -> None:
 
     bad = mini_hub(tmp / "hub-bad-contract")
     git(bad, "rm", "-q", "--cached", "tools/package-lock.json")
-    (bad / "specs" / "QUALITY.contract.yml").write_text("definitions:\n  sanctioned_lockfiles: [\n")
+    (bad / "docs" / "specs" / "QUALITY.contract.yml").write_text("definitions:\n  sanctioned_lockfiles: [\n")
     res = lock_rules(c, bad, fleet_hub)
     check(res["UPS-QA-40"][0] is False, "a malformed contract grants nothing (QA-40 fails)")
     check(res["UPS-QA-41"][0] is False and "not valid YAML" in res["UPS-QA-41"][1], f"a malformed contract is named by QA-41 ({res['UPS-QA-41'][1]})")
@@ -249,10 +249,10 @@ def t_helper(tmp: Path) -> None:
     print("tools/sanctioned_lockfiles.py: malformed inputs give one clear message, never a traceback")
     import sanctioned_lockfiles as sl
     base = mini_hub(tmp / "helper")
-    check(sl.drift_problems(base) == [".gitignore: no `# BEGIN sanctioned_lockfiles` … `# END sanctioned_lockfiles` block for the lockfiles in specs/QUALITY.contract.yml"],
+    check(sl.drift_problems(base) == [".gitignore: no `# BEGIN sanctioned_lockfiles` … `# END sanctioned_lockfiles` block for the lockfiles in docs/specs/QUALITY.contract.yml"],
           f"a mini hub without the .gitignore block reports exactly that {sl.drift_problems(base)}")
     cases = {
-        "specs/QUALITY.contract.yml": ("definitions: [unclosed\n", "not valid YAML"),
+        "docs/specs/QUALITY.contract.yml": ("definitions: [unclosed\n", "not valid YAML"),
         ".github/dependabot.yml": ("updates:\n  - {package-ecosystem: npm\n", "not valid YAML"),
         ".github/site-quality/package.json": ('{"dependencies": {"axe-core": "4.13.0",}}', "not valid JSON"),
     }
@@ -270,17 +270,17 @@ def t_helper(tmp: Path) -> None:
     check(any("loose: axe-core@^4.13.0" in p for p in sl.drift_problems(root)), "a loose pin in the sanctioned manifest is reported")
     root = tmp / "helper-templates"
     shutil.copytree(base, root)
-    cp = root / "specs/QUALITY.contract.yml"
+    cp = root / "docs/specs/QUALITY.contract.yml"
     cp.write_text(cp.read_text().replace("lockfile: .github/site-quality/package-lock.json", "lockfile: templates/x/package-lock.json"))
     check(any("never under templates/" in p for p in sl.drift_problems(root)), "an entry under templates/ is reported")
-    out = subprocess.run([sys.executable, str(HUB / "tools" / "sanctioned_lockfiles.py"), "paths", str(base / "specs")], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, str(HUB / "tools" / "sanctioned_lockfiles.py"), "paths", str(base / "docs" / "specs")], capture_output=True, text=True)
     check(out.returncode == 0, "`paths` on a directory without a contract prints nothing and exits 0")
     drift = (HUB / "tools" / "check-drift.sh").read_text(encoding="utf-8")
     unpin = (HUB / "tools" / "unpin-deps.sh").read_text(encoding="utf-8")
     conf = (HUB / "tools" / "conformance.py").read_text(encoding="utf-8")
     check("import sanctioned_lockfiles" in drift and "sanctioned_lockfiles.py\" paths" in unpin and "import sanctioned_lockfiles" in conf,
           "check-drift (j), unpin-deps.sh and conformance.py all go through tools/sanctioned_lockfiles.py")
-    check("import yaml" not in unpin and "qdefs" not in unpin + drift and 'open(os.path.join(root, "specs/QUALITY.contract.yml")' not in drift,
+    check("import yaml" not in unpin and "qdefs" not in unpin + drift and 'open(os.path.join(root, "docs/specs/QUALITY.contract.yml")' not in drift,
           "neither shell tool parses the contract on its own any more")
 
 
@@ -288,7 +288,7 @@ def t_unpin(tmp: Path) -> None:
     print("tools/unpin-deps.sh keeps the sanctioned runtime in the hub only")
     script = HUB / "tools" / "unpin-deps.sh"
     hub = mini_hub(tmp / "unpin-hub")
-    e = yaml.safe_load((hub / "specs" / "QUALITY.contract.yml").read_text())["definitions"]["sanctioned_lockfiles"][0]
+    e = yaml.safe_load((hub / "docs" / "specs" / "QUALITY.contract.yml").read_text())["definitions"]["sanctioned_lockfiles"][0]
     before_pkg = (hub / e["manifest"]).read_text()
     before_wf = (hub / e["workflow"]).read_text()
     out = subprocess.run(["bash", str(script), str(hub)], capture_output=True, text=True)
@@ -308,7 +308,7 @@ def t_unpin(tmp: Path) -> None:
     check(json.loads((member / e["manifest"]).read_text())["dependencies"].get("axe-core") == "*", "member repo: the same manifest is unpinned")
     check("npm ci" not in (member / e["workflow"]).read_text(), "member repo: npm ci becomes npm install")
     bad = mini_hub(tmp / "unpin-bad")
-    (bad / "specs" / "QUALITY.contract.yml").write_text("definitions: [\n")
+    (bad / "docs" / "specs" / "QUALITY.contract.yml").write_text("definitions: [\n")
     out = subprocess.run(["bash", str(script), str(bad)], capture_output=True, text=True)
     tracked = set(git(bad, "ls-files").splitlines())
     check(out.returncode == 2 and e["lockfile"] in tracked and "not valid YAML" in out.stderr,
@@ -316,7 +316,7 @@ def t_unpin(tmp: Path) -> None:
 
 
 def main() -> int:
-    contract = yaml.safe_load((HUB / "specs" / "QUALITY.contract.yml").read_text(encoding="utf-8"))
+    contract = yaml.safe_load((HUB / "docs" / "specs" / "QUALITY.contract.yml").read_text(encoding="utf-8"))
     specs = {r["id"]: r for r in yaml.safe_load((HUB / "_data" / "specs.yml").read_text(encoding="utf-8"))["requirements"]}
     t_applies(contract, specs)
     t_binds(contract, specs)

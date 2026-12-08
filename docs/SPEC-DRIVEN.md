@@ -2,7 +2,7 @@
 
 > How a fleet repo turns a backlog item into a merged change with a machine-checked spec record, using machinery the hub owns.
 
-How a fleet repo turns a backlog item into a merged change with a persistent, machine-checked record: `BACKLOG.md` → `/specify` → `/clarify` → `/plan` → `/tasks` → `/implement` → gates → PR → follow-ups → `BACKLOG.md`. The hub owns every moving part of the loop; a repo owns only its content (its specs, its backlog, its constitution) and declares that it runs the loop. The requirement is [`specs/WORK.md`](../specs/WORK.md) UPS-WORK-07; the machine contract is [`specs/WORK.contract.yml`](../specs/WORK.contract.yml); the kit is [`templates/spec-driven/`](../templates/spec-driven/README.md).
+How a fleet repo turns a backlog item into a merged change with a persistent, machine-checked record: `BACKLOG.md` → `/specify` → `/clarify` → `/plan` → `/tasks` → `/implement` → gates → PR → follow-ups → `BACKLOG.md`. The hub owns every moving part of the loop; a repo owns only its content (its specs, its backlog, its constitution) and declares that it runs the loop. The requirement is [`docs/specs/WORK.md`](specs/WORK.md) UPS-WORK-07; the machine contract is [`docs/specs/WORK.contract.yml`](specs/WORK.contract.yml); the kit is [`templates/spec-driven/`](../templates/spec-driven/README.md).
 
 The loop was first built inside [bamr87/law-ai](https://github.com/bamr87/law-ai) (its `AO-SDLC_Outline_Guide.md` v2.0, 2026-08-11) and ported to gitorio; on 2026-10-25 the machinery was lifted out of both and into this kit so that a product repo carries no SDLC harness of its own. law-ai is the reference consumer.
 
@@ -79,7 +79,7 @@ The scheduled loops are the hub's, not the repo's. A repo that used to run its o
 | [`templates/spec-driven/`](../templates/spec-driven/README.md) | the kit: plugin manifest, `skills/`, `agents/`, `hooks/`, `tools/`, `fleet-kit.sh`, `workflows/spec-gate.yml` caller, seed templates, `archive/`, `VERSION` |
 | [`.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json) | the `bamr87` marketplace; lists `spec-driven` at `./templates/spec-driven` |
 | [`.github/workflows/spec-gate.yml`](../.github/workflows/spec-gate.yml) | the reusable gate (interface in [`WORKFLOW-VERSIONING.md`](WORKFLOW-VERSIONING.md)) |
-| [`specs/WORK.md`](../specs/WORK.md) UPS-WORK-07 · [`tools/conformance.py`](../tools/conformance.py) | the requirement and its checker |
+| [`docs/specs/WORK.md`](specs/WORK.md) UPS-WORK-07 · [`tools/conformance.py`](../tools/conformance.py) | the requirement and its checker |
 | `tools/fanout.sh --kit spec-driven` | the adoption PR |
 
 The kit's own tests: `python3 templates/spec-driven/test_spec_driven_kit.py` (layout, plugin manifests, a round trip in a temp repo, the resolver, the audit) and `--target <repo>` to report a consumer's state.

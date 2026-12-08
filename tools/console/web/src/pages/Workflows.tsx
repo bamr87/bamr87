@@ -5,9 +5,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
-  Anchor, Badge, Button, Checkbox, Code, CopyButton, Group, Paper, SegmentedControl, Select, SimpleGrid, Stack, Tabs, Text,
+  Anchor, Badge, Button, Checkbox, Code, CopyButton, Group, Paper, SegmentedControl, Select, Stack, Tabs, Text,
   TextInput, Textarea,
 } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useDebouncedValue } from '@mantine/hooks';
 import { IconCheck, IconCopy, IconSearch } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
@@ -474,4 +475,3 @@ function Design({ a }: { a: WorkflowAtlas }) {
     </SimpleGrid>
   );
 }
-

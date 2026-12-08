@@ -4,7 +4,8 @@
 // ranked findings. Repos open their project page; runs open on GitHub.
 import { hasConsole } from '../api/backend';
 import { Link } from 'react-router';
-import { Anchor, Group, NumberInput, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Anchor, Group, NumberInput, Paper, Stack, Text } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useState } from 'react';
 import { useLakeReview } from '../api/hooks';
 import type { Dict } from '../api/types';

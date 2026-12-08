@@ -16,7 +16,7 @@ On 2026-11-15 a Claude Code session triaged all 160 open pull requests in 39 fle
 | **State** | `.fleet/prqueue/` (gitignored, owner-only; `DASH_PRQUEUE_DIR` moves it): `detail.json`, `plans/<id>.json`, `results/<id>.json`, `audit.jsonl` (one line per applied op) |
 | **Agent** | `local:pr-queue-agent` in `_data/agents.yml` (§ 29) |
 | **Tests** | `python3 tools/test_fleetcore_prqueue.py` · `python3 tools/test_fleetcore_prdecide.py` · `python3 tools/console/test_pr_queue.py` · `test_console.py` (ops, routes) · `test_mcp_layer.py` (tools) · `src/pages/prQueueView.test.ts` (what the page offers) |
-| **Scenario** | [`verify/scenarios/pr-queue.yml`](../verify/scenarios/pr-queue.yml), evidence in [`test/evidence/pr-queue/`](../test/evidence/pr-queue/) |
+| **Scenario** | [`test/verify/scenarios/pr-queue.yml`](../test/verify/scenarios/pr-queue.yml), evidence in [`test/evidence/pr-queue/`](../test/evidence/pr-queue/) |
 
 ## Run it
 

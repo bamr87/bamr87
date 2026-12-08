@@ -36,7 +36,7 @@ Describe the checks you ran:
 
 <!-- Frontend PRs (§ 15.4): before/after screenshots at two or more viewports, as test/evidence/<slug>/ or images here. Nothing renders differently? Add the `skip-evidence` label and say why on a line here: skip-evidence: <reason>. -->
 
-Feature index: <!-- the HUB-NNN id this changes, a features/features.d/ fragment, or "n/a — <reason>" -->
+Feature index: <!-- the HUB-NNN id this changes, a docs/features/features.d/ fragment, or "n/a — <reason>" -->
 
 ## Notes For Reviewers
 

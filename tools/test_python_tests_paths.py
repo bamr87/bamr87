@@ -63,7 +63,7 @@ class PythonTestsPathsTests(unittest.TestCase):
 
     def test_push_filter_reincludes_exactly_the_docs_tests_read(self):
         positives = [p for p in self.paths if not p.startswith("!") and p != "**"]
-        self.assertEqual(sorted(positives), sorted(self.run_docs))
+        self.assertEqual(sorted(p.removesuffix("**") for p in positives), sorted(g.removesuffix("*") for g in self.run_docs))
 
     def test_push_filter_excludes_exactly_the_skippable_dirs(self):
         negatives = [p[1:].removesuffix("**") for p in self.paths if p.startswith("!")]
@@ -76,11 +76,12 @@ class PythonTestsPathsTests(unittest.TestCase):
         self.assertTrue(all(not p.startswith("!") for p in self.paths[first_positive_after:]))
 
     def test_sample_paths(self):
-        for f in ("docs/adr/0014-fleet-assistant-baseline.md", "docs/README.md", "changelog.d/x.md",
-                  "features/features.d/x.yml"):
+        for f in ("docs/adr/0014-fleet-assistant-baseline.md", "docs/README.md", "docs/changelog.d/x.md",
+                  "docs/features/features.d/x.yml"):
             self.assertFalse(triggers(self.paths, f), f)
         for f in ("docs/JEV.md", "tools/jev/ratify.py", ".github/workflows/python-tests.yml", "_data/fleet.yml",
-                  "features/features.yml", "README.md", "projects/README"):
+                  "docs/features/features.yml", "docs/specs/WORK.contract.yml", "docs/diagrams/pipeline-map/pipeline.json",
+                  "test/verify/scenarios/home.yml", "test/evals/jev-classify/cases.yml", "README.md", "projects/README"):
             self.assertTrue(triggers(self.paths, f), f)
 
     def test_pull_requests_and_nightly_stay_unfiltered(self):

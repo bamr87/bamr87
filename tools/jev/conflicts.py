@@ -426,8 +426,9 @@ def append_kind(repo_path: Path, rel: str) -> str:
 #: (constitution § 5): main's copy is the answer, as for a main-only file. Only
 #: where the repo compiles them — a release-please CHANGELOG.md is not this.
 COMPILED_FROM_FRAGMENTS: dict[str, str] = {
+    "docs/features/features.yml": "docs/features/features.d",
     "features/features.yml": "features/features.d",
-    "CHANGELOG.md": "changelog.d",
+    "CHANGELOG.md": "docs/changelog.d",
 }
 
 

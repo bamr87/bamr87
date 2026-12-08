@@ -119,7 +119,7 @@ button.title:hover {
 }
 
 /* On a phone a line is two: what it is and its state, then its name at full width. */
-@media (max-width: 48em) {
+@container page (max-width: 599px) {
   .line {
     flex-wrap: wrap !important;
     row-gap: 2px;

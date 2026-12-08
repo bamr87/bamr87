@@ -1,5 +1,5 @@
 kit: community
-version: 0.1.0
+version: 0.1.1
 source: bamr87/bamr87 templates/community/
 seeded-by: |
   Distribution is by INHERITANCE first: the PR template, the issue forms,
@@ -13,12 +13,14 @@ seeded-by: |
   (Repo Janitor), not copied. Per-repo fan-out through tools/fanout.sh is not
   wired yet (Fleet Ops).
 files: .github/ISSUE_TEMPLATE/bug_report.yml, .github/ISSUE_TEMPLATE/feature_request.yml, .github/ISSUE_TEMPLATE/documentation.yml, .github/ISSUE_TEMPLATE/config.yml, .github/pull_request_template.md, .github/CODEOWNERS, .github/dependabot.yml, CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, labels.yml
-spec: specs/REPOSITORY.md UPS-REPO-14/15/16/18/19, specs/QUALITY.md UPS-QA-41, specs/AGENT-CONTEXT.md UPS-AGENT-32, specs/WORK.md UPS-WORK-03/09
+spec: docs/specs/REPOSITORY.md UPS-REPO-14/15/16/18/19, docs/specs/QUALITY.md UPS-QA-41, docs/specs/AGENT-CONTEXT.md UPS-AGENT-32, docs/specs/WORK.md UPS-WORK-03/09
 tests: templates/community/test_community_kit.py (stdlib + PyYAML; run `python3 templates/community/test_community_kit.py`)
-updated: 2026-10-03
+updated: 2026-12-06
 changelog: |
+  0.1.1 — CONTRIBUTING.md and ISSUE_TEMPLATE/config.yml link the standard at its new path
+  in the hub, docs/specs/. The earlier shape is in archive/.
   0.1.0 — initial kit (SDLC harmonization Wave 1). Closes the `community` kit
-  gap in specs/CONFORMANCE.md. The PR template carries the ONE fleet Definition
+  gap in docs/specs/CONFORMANCE.md. The PR template carries the ONE fleet Definition
   of Done (UPS-WORK-03), merged from gitorio, zer0-mistakes, law-ai and the
   bamr87/.github default. Issue forms apply fleet type labels plus
   `agent:queued` (UPS-REPO-18, AGENT-32); `feature` replaces bamr87/.github's

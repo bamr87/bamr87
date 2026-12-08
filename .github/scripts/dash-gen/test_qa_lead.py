@@ -209,7 +209,8 @@ class ChecklistTests(unittest.TestCase):
         self.assertEqual(got["template"]["status"], "gap")
         body = GOOD_BODY.replace("Feature index: n/a — the page is already HUB-001's.", "")
         self.assertEqual(self.lines(body=body)["template"]["status"], "gap")
-        self.assertEqual(self.lines(body=body, files=fixture()["files"] + ["features/features.d/x.yml"])["template"]["status"], "pass")
+        for index in ("features/features.d/x.yml", "docs/features/features.d/x.yml"):
+            self.assertEqual(self.lines(body=body, files=fixture()["files"] + [index])["template"]["status"], "pass")
 
 
 class SkipEvidenceTests(unittest.TestCase):

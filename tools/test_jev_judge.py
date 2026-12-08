@@ -4,7 +4,7 @@ Fixture tests for tools/jev/judge.py — the merge-intent judge, a role of the
 node's pinned local model (constitution § 30.3). Offline: Ollama is replaced
 by a fake `post`, the pin check by a fake `pin_problem`, so these run in CI
 where no model exists. The judge's real accuracy is its eval set's job
-(evals/jev-merge-judge, `tools/evals.py run jev-merge-judge`).
+(test/evals/jev-merge-judge, `tools/evals.py run jev-merge-judge`).
 
 Run: python3 tools/test_jev_judge.py
 """

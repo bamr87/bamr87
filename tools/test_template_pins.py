@@ -10,7 +10,7 @@ caller pinned `spec-gate.yml@v2` while the hub's `v2` tag predated the file,
 and law-ai's CI on main, pinned the same way, failed at startup for two weeks.
 This test reads the same `uses:` values as UPS-WORK-10 (conformance.py's
 yaml_values at the contract's uses_keys, filtered by fleet_uses_value_re and
-pinned_ref_re from specs/WORK.contract.yml) in:
+pinned_ref_re from docs/specs/WORK.contract.yml) in:
 
 - the callers the kits seed: templates/**/*.yml and *.yaml, minus each kit's
   archive/ of retired versions and any fixtures/;
