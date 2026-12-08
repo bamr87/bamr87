@@ -200,6 +200,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-148](docs/features/features.yml) | The assistant in every section: a brief per console page, the page's own questions in the dock, and Ask about… on a job, a pull request, a project and a workflow | shipped | route `/assist` · [`tools/console/README.md`](tools/console/README.md) | FR139 |
 | [HUB-149](docs/features/features.yml) | Every loop in one record: the loop index, and the Agents, Learning and Graph pages | partial | route `/agents` · [`docs/ORCHESTRATION.md`](docs/ORCHESTRATION.md) | FR92, FR96, FR97, FR159 |
 | [HUB-150](docs/features/features.yml) | The UX walk: every console page and every repo's app used like a person browsing, headless or headed on the desktop | shipped | [`tools/console/ux/walk.mjs`](tools/console/ux/walk.mjs) · [`docs/UX-HARNESS.md`](docs/UX-HARNESS.md) | FR139 |
+| [HUB-151](docs/features/features.yml) | LangChain in the harness: the fleet-langchain kit, the console's local-model agent and its LangChain page, and a LangGraph server | partial | route `/langchain` · [`docs/adr/0024-langchain-in-the-harness.md`](docs/adr/0024-langchain-in-the-harness.md) | FR160 |
 
 **Requirement → feature trace**
 
@@ -397,6 +398,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR158 | HUB-144 |
 | NFR34 | HUB-144 |
 | FR159 | HUB-149 |
+| FR160 | HUB-151 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -550,6 +552,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 - FR157: An agent or a person must be able to put a question with two to six options to the maintainer on a pull request as one comment; the maintainer answers it in the console or on GitHub, the answer is recorded in that comment and shown on the row, an open question holds the pull request for him, and no agent can answer it.
 - FR158: Every read and every proposal the PR queue page offers must be available to an agent through the MCP layer and tools/dash prs, in answers that fit an agent's context (the groups first, compact rows by page, one pull request in full on request).
 - FR159: The hub must name every loop it runs once, by one id, in one index that every switch, schedule, agent, learning rule and dollar cap belongs to, and the console must show each loop as one record with every setting, the file and key it lives at, and where two copies of a value disagree.
+- FR160: The hub must provide one LangChain adapter that holds every model call to the fleet's AI contract (an allowed model named in configuration, Claude through the repo's CLAUDE_AUTH_ORDER credential, a local model only on the node and at its pinned digest, a dollar, turn and token cap, a kill switch, one run record per call), and the Harness Console must offer a read-only agent on the node's pinned local model through it, registered as a harness agent and off until its eval set passes on that model.
 
 **Non-functional**
 
