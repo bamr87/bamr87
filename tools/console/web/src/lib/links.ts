@@ -70,6 +70,12 @@ export const to = {
   health: () => '/harnesses/health',
   schedules: (repo?: string) => `/schedules${repo ? `?q=${enc(repo)}` : ''}`,
   loops: () => '/loops',
+  /** Every loop the hub runs, one record each (the loop index). */
+  agents: () => '/agents',
+  /** One loop's record; `tab` opens one of its tabs (overview is the default, so it is left out). */
+  agent: (id: string, tab?: string) => `/agents/${enc(id)}${tab && tab !== 'overview' ? `?tab=${enc(tab)}` : ''}`,
+  learning: (loop?: string) => `/learning${loop ? `?loop=${enc(loop)}` : ''}`,
+  graph: (node?: string) => `/graph${node ? `?node=${enc(node)}` : ''}`,
   switches: () => '/switches',
   workflows: (tab?: string, q?: string) => {
     const qs = new URLSearchParams();

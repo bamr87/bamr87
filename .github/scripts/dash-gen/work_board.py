@@ -428,7 +428,18 @@ def _issue_rows(inp: dict) -> tuple[list[dict], bool]:
     else its capped queues plus the triage snapshot's label-only view."""
     pipe = inp["pipeline"] or {}
     if isinstance(pipe.get("backlog"), list):
-        return [dict(r) for r in pipe["backlog"]], True
+        # backlog gaps name their id; the text is written once in gap_what
+        what = pipe.get("gap_what") or {}
+        rows = []
+        for r in pipe["backlog"]:
+            row = dict(r)
+            # the snapshot leaves the URL out: it is github.com/<nwo>/issues/<number>
+            if not row.get("url") and row.get("nwo") and row.get("number"):
+                row["url"] = f"https://github.com/{row['nwo']}/issues/{row['number']}"
+            row["gaps"] = [{**g, "what": g.get("what") or what.get(g.get("id"), g.get("id"))}
+                           for g in r.get("gaps") or []]
+            rows.append(row)
+        return rows, True
     cfg = inp["cfg"]
     rows: dict[str, dict] = {}
     for q in ("intake", "implement"):
