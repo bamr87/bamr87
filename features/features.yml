@@ -869,7 +869,7 @@ features:
     implemented: false
     status: planned
     surface: infra
-    link: tools/aieo/
+    link: tools/conformance.py
     docs: docs/amendments/0013-ai-ready-foundation.md
     tags:
     - governance
@@ -896,8 +896,7 @@ features:
     - catalog
     - interop
     date: 2026-10-31
-    tests:
-    - .github/scripts/dash-gen/test_catalog_info.py
+    tests: []
     prd:
     - FR49
   - id: HUB-053
@@ -914,8 +913,7 @@ features:
     - console
     - campaigns
     date: 2026-10-31
-    tests:
-    - tools/test_campaigns.py
+    tests: []
     prd:
     - FR50
   - id: HUB-054
@@ -933,8 +931,7 @@ features:
     - cli
     - selectors
     date: 2026-10-31
-    tests:
-    - tools/test_target_selectors.py
+    tests: []
     prd:
     - FR51
   - id: HUB-055
@@ -953,7 +950,9 @@ features:
     - upgrade
     date: 2026-10-31
     tests:
-    - tools/test_fanout.py
+    - tools/test_fanout_upgrade.py
+    - tools/test_fanout_preflight.py
+    - tools/test_fanout_assist.py
     prd:
     - FR52
   - id: HUB-056
@@ -1393,7 +1392,7 @@ features:
     - tools/tui/test_app.py
     - tools/console/test_pages.py
     scenarios:
-    - loop-run
+    - verify/scenarios/loop-run.yml
     evidence:
     - test/evidence/loop-run
     prd:
@@ -3027,7 +3026,7 @@ features:
     status: partial
     surface: infra
     link: docs/constitution.md
-    docs: docs/amendments/proposed/mission-and-about-section.md
+    docs: docs/amendments/0034-mission-and-about-section.md
     tags:
     - governance
     - mission
@@ -3654,7 +3653,7 @@ features:
     status: partial
     surface: infra
     link: docs/constitution.md
-    docs: docs/amendments/proposed/vscode-and-claude-commands.md
+    docs: docs/amendments/0039-vscode-and-claude-commands.md
     tags:
     - governance
     - vscode
@@ -3684,7 +3683,7 @@ features:
     status: partial
     surface: infra
     link: docs/constitution.md
-    docs: docs/amendments/proposed/standard-ui-ux-toolkit.md
+    docs: docs/amendments/0041-standard-ui-ux-toolkit.md
     tags:
     - governance
     - frontend
