@@ -1,0 +1,19 @@
+# features/features.d/terraform-iac-foundation.yml — compiled into features/features.yml at merge (HUB-NEW)
+id: HUB-NEW
+slug: terraform-iac-foundation
+title: "Terraform is the infrastructure-as-code foundation for every non-exempt repo, with a three-cloud module interface"
+description: "Every non-exempt fleet repo must declare its infrastructure as Terraform (HCL) that stays OpenTofu-compatible, in a standard infra/ layout whose modules deploy the repo's workload to Google Cloud, AWS and Azure through the same interface, with the provider chosen by variables or stack. Platform standards cover remote state with locking, no secrets in code or state outputs (OIDC workload identity and each cloud's secret manager), plan-by-default CI with human-gated apply, ADR 0018 labels, budget alerts and an explicit cost note, fmt/validate/tflint/checkov or equivalent, and pinned provider versions (constitution § 32). The hub writes the standard in this pull request; the seed kit, the conformance check and spoke fan-out are follow-up work executed by Claude Code after ratification. This feature authorizes no cloud spend."
+implemented: false
+status: partial
+surface: infra
+link: docs/constitution.md
+docs: docs/amendments/proposed/terraform-iac-foundation.md
+tags: [governance, terraform, opentofu, infrastructure, iac, aws, gcp, azure, standards, portability]
+date: 2026-11-28
+tests:
+  - {na: "standard and docs in this PR; the seed kit, conformance check and spoke fan-out are follow-up work (constitution § 32)"}
+prd: ["FR-NEW:terraform-iac-foundation"]
+prd_new:
+  - key: terraform-iac-foundation
+    kind: FR
+    text: "Every non-exempt fleet repo must declare its infrastructure as Terraform (HCL) that stays OpenTofu-compatible, laid out under infra/ with provider-agnostic modules and roots for Google Cloud, AWS and Azure so the repo's deployable workload can be deployed to any of the three through the same module interface, with the provider chosen by variables or stack rather than by rewriting; platform standards must include remote state with locking per provider, no secrets in code or state outputs (each cloud's secret manager and OIDC workload identity federation, no long-lived keys), plan-by-default CI with apply only through an approved human-gated workflow, the ADR 0018 resource labels, budget alerts plus an explicit cost note, fmt/validate/tflint/checkov or equivalent CI checks, and constrained provider versions (constitution § 32; docs/amendments/proposed/terraform-iac-foundation.md). Content-only repos, forks, archived or retired repos, and repos with no deployable workload that declare the exemption are exempt. This requirement creates no cloud resources and authorizes no spend."
