@@ -17,8 +17,9 @@ export const COPY_SECTIONS = ['Profile'];
 /** Every check the audit can report: a contract norm may only name these (ux.test.mjs holds it). */
 export const CHECKS = {
   page: ['page-crashed', 'unreachable', 'api-failed', 'console-errors', 'no-h1', 'many-h1', 'title-mismatch', 'heading-skip',
-    'code-in-heading', 'main-landmark', 'long-page', 'dense', 'stuck-loading', 'slow', 'unnamed-controls', 'same-choice-label', 'image-no-alt', 'overflow-x'],
+    'code-in-heading', 'main-landmark', 'long-page', 'dense', 'stuck-loading', 'slow', 'unnamed-controls', 'same-choice-label', 'image-no-alt', 'overflow-x', 'crushed-text', 'text-spill'],
   site: ['section-size', 'duplicate-label', 'item-named-as-section'],
+  layout: ['layout-drift'],
   source: ['hmr-reload'],
 };
 
@@ -114,6 +115,14 @@ export function pageFindings(facts, item = {}, run = {}, opts = options()) {
   if (facts.scroll.width > facts.scroll.viewportWidth + 1) {
     out.push(finding('overflow-x', 'ui', 'warn', page, `scrolls sideways at ${facts.scroll.viewportWidth}px`, `content is ${facts.scroll.width}px wide`));
   }
+  if (facts.text?.crushedCount) {
+    out.push(finding('crushed-text', 'ui', 'warn', page, `${facts.text.crushedCount} text(s) stacked a letter or two per line`,
+      facts.text.crushed.slice(0, 3).map((t) => `"${t.text}" on ${t.lines} lines`).join('; ')));
+  }
+  if (facts.text?.spillCount) {
+    out.push(finding('text-spill', 'ui', 'warn', page, `${facts.text.spillCount} text(s) drawn outside their own box`,
+      facts.text.spill.slice(0, 3).map((t) => `"${t.text}" ${t.px}px past the edge`).join('; ')));
+  }
   return out;
 }
 
@@ -150,6 +159,40 @@ export function siteFindings(nav = [], opts = options()) {
     }
   }
   return out;
+}
+
+/** What can break at one width and not another: all a second layout of the same page (audit.mjs LAYOUTS) is judged on. */
+export const WIDTH_CHECKS = ['page-crashed', 'overflow-x', 'crushed-text', 'text-spill'];
+
+/** Fewer pages than this have no majority to differ from. */
+export const LAYOUT_MIN_PAGES = 5;
+
+/**
+ * Pages that put their parts somewhere else than most of the app does. No value is written down: what most pages
+ * do IS the app's layout, so the check holds any stack, and a redesign moves the rule with the pages. `pages` is
+ * [{ route, section, facts }]; a copy section (a public profile) has its own look and is left out.
+ */
+export function layoutFindings(pages = [], opts = options()) {
+  const rows = pages.filter((p) => p.facts?.layout && !opts.copySections.includes(p.section));
+  if (rows.length < LAYOUT_MIN_PAGES) return [];
+  const parts = {
+    'page title size': (l) => [l.h1_size], 'page title position': (l) => [l.h1_left],
+    'gap under the page header': (l) => [l.header_gap], 'section title size': (l) => l.h2_sizes ?? [],
+  };
+  const off = new Map();
+  for (const [part, read] of Object.entries(parts)) {
+    const values = rows.map((p) => ({ page: p.facts.route, seen: read(p.facts.layout).filter((v) => v != null) }));
+    const count = new Map();
+    for (const v of values.flatMap((r) => r.seen)) count.set(v, (count.get(v) ?? 0) + 1);
+    const [usual, n] = [...count].sort((a, b) => b[1] - a[1])[0] ?? [];
+    // Half the pages must agree before the rest are called different.
+    if (usual == null || n * 2 < values.filter((r) => r.seen.length).length) continue;
+    for (const { page, seen } of values) {
+      const odd = seen.filter((v) => Math.abs(v - usual) > 2);
+      if (odd.length) off.set(page, [...(off.get(page) ?? []), `${part} ${odd.join(', ')}px, usually ${usual}px`]);
+    }
+  }
+  return [...off].map(([page, why]) => finding('layout-drift', 'organization', 'warn', page, 'Laid out differently from the other pages', why.join('; ')));
 }
 
 /** Findings from the hot-swap lint (hmr.mjs): each page module whose edit reloads the tab. */
@@ -236,4 +279,19 @@ export function markdown(report) {
   lines.push('', '| sev | category | page | finding |', '| --- | --- | --- | --- |',
     ...report.findings.map((f) => `| ${f.severity} | ${f.category} | \`${cell(f.page).replace(/`/g, "'")}\` | ${cell(f.title)} |`));
   return `${lines.join('\n')}\n`;
+}
+
+const html = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/** Every page in every layout, whole, with what was found on it: the picture a person looks at before saying it is fine. */
+export function gallery(report) {
+  const found = (p) => report.findings.filter((f) => f.page === p.facts?.route && f.severity !== 'info');
+  const rows = [...report.pages].sort((a, b) => found(b).length - found(a).length).map((p) => `<section><h2>${html(p.label || p.route)} <code>${html(p.route)}</code></h2>
+${found(p).map((f) => `<p><b>${html(f.title)}</b> ${html(f.detail)}</p>`).join('\n')}${p.error ? `<p><b>did not load</b> ${html(p.error)}</p>` : ''}
+<div>${Object.entries(p.shots ?? {}).map(([name, src]) => `<figure><figcaption>${html(name)}</figcaption><a href="${html(src)}"><img loading="lazy" src="${html(src)}" alt="${html(`${p.route}, ${name}`)}"></a></figure>`).join('')}</div></section>`);
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>UX gallery</title>
+<style>body{font:14px/1.5 system-ui;margin:24px;color:#1c2126;background:#f4f5f7}section{margin:0 0 32px}h2{font-size:15px;margin:0}p{margin:2px 0;color:#a32020}div{display:flex;gap:16px;align-items:flex-start;margin-top:8px}figure{margin:0}figcaption{color:#555}img{height:520px;max-width:560px;object-fit:contain;object-position:top left;border:1px solid #ccd;background:#fff}</style>
+<h1>UX gallery</h1><div>${html(report.base)} · ${html(report.generated)} · ${report.pages.length} pages, the ones with findings first</div>
+${rows.join('\n')}</html>
+`;
 }

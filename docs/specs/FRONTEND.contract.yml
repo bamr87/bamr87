@@ -137,6 +137,20 @@ norms:
     says: A page leaves no error in the browser console (invalid nesting, a failed script, an uncaught exception).
     checks: [console-errors]
     rollout: warn
+  - id: UX-UI-03
+    status: proposed
+    level: MUST
+    applies: [site, app, ext]
+    says: Text stays readable where it is drawn; no word is stacked a letter per line, and nothing is drawn outside its own box.
+    checks: [crushed-text, text-spill]
+    rollout: warn
+  - id: UX-ORG-03
+    status: proposed
+    level: SHOULD
+    applies: [site, app]
+    says: Every page of an app puts its parts in the same place; the title, the gap under the header and the section titles match what most of its pages do.
+    checks: [layout-drift]
+    rollout: warn
   - id: UX-DEV-01
     status: proposed
     level: SHOULD
@@ -183,3 +197,13 @@ stories:
     want: each edit to land in place
     so: the session showing me the change is not ended by it
     norms: [UX-DEV-01]
+  - id: UX-STORY-08
+    as: a person reading a page at the width I have, the assistant open or not
+    want: every label and value to be legible inside its card
+    so: I read the page instead of decoding it
+    norms: [UX-UI-03]
+  - id: UX-STORY-09
+    as: an operator moving between pages
+    want: the title, the header and the sections where the last page had them
+    so: I look at what changed, not for where things went
+    norms: [UX-ORG-03]

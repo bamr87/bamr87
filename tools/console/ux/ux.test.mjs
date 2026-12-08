@@ -14,7 +14,7 @@ import { CASES, facts, score } from './evals.mjs';
 import { line, parseHistory, withChanges } from './history.mjs';
 import { isComponentName, nonComponentExports } from './hmr.mjs';
 import {
-  CHECKS, cell, evaluate, markdown, options, pageFindings, rank, sameChoiceLabels, signature, siteFindings, sourceFindings, tagNorms, tally, trend,
+  CHECKS, cell, evaluate, gallery, layoutFindings, markdown, options, pageFindings, rank, sameChoiceLabels, signature, siteFindings, sourceFindings, tagNorms, tally, trend,
 } from './rules.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -56,6 +56,22 @@ test('two unnamed controls offering the same words collide; a control that names
   const r = (group, name, groupLabel = '') => ({ group, name, groupLabel });
   assert.deepEqual(sameChoiceLabels([r('a', 'Chart'), r('b', 'Chart'), r('a', 'Table')]), [{ name: 'Chart', groups: ['a', 'b'] }]);
   assert.deepEqual(sameChoiceLabels([r('a', 'Chart', 'cost by day'), r('b', 'Chart', 'minutes by day')]), []);
+});
+
+test('a page laid out unlike most of the app is named, and five pages that agree are not', () => {
+  const page = (route, layout = {}, section = 'Fleet') => ({ route, section, facts: facts({ route, layout: { h1_size: 22, h1_left: 0, header_gap: 20, h2_sizes: [15], ...layout } }) });
+  const same = ['/a', '/b', '/c', '/d', '/e'].map((r) => page(r));
+  assert.deepEqual(layoutFindings(same), []);
+  const [f, ...more] = layoutFindings([...same, page('/switches', { header_gap: 48 }), page('/about', { h1_size: 40 }, 'Profile'), page('/near', { header_gap: 21 })]);
+  assert.deepEqual([f.id, f.page, f.detail, more.length], ['layout-drift', '/switches', 'gap under the page header 48px, usually 20px', 0]);
+  assert.deepEqual(layoutFindings([page('/a'), page('/b', { h1_size: 40 })]), [], 'two pages have no majority');
+});
+
+test('the gallery escapes what a page says and leads with the pages that have findings', () => {
+  const shot = (route) => ({ route, label: route, facts: { route }, shots: { mobile: `${route.slice(1)}.png` } });
+  const out = gallery({ base: 'x', generated: 'now', pages: [shot('/ok'), shot('/bad')], findings: [{ page: '/bad', severity: 'warn', title: '<b>', detail: '"q"' }] });
+  assert.ok(out.indexOf('bad.png') < out.indexOf('ok.png'));
+  assert.ok(out.includes('&lt;b&gt;') && !out.includes('<b><b>'));
 });
 
 test('the nav checks: a long section, a label used twice', () => {
@@ -146,7 +162,7 @@ test('the hot-swap lint: helpers, hooks and ALL_CAPS constants reload the tab; c
 test('the contract names only checks the audit has, stories name only its norms, adopted ids are spec rows', (t) => {
   const c = contract();
   if (!c) return t.skip('python3 with PyYAML is not on this PATH');
-  const known = new Set([...CHECKS.page, ...CHECKS.site, ...CHECKS.source]);
+  const known = new Set([...CHECKS.page, ...CHECKS.site, ...CHECKS.layout, ...CHECKS.source]);
   const normIds = c.norms.map((n) => n.id);
   assert.equal(new Set(normIds).size, normIds.length, 'norm ids are unique');
   for (const n of c.norms) {
@@ -233,7 +249,8 @@ await launched?.close();
 const browserTest = (name, fn) => test(name, { skip: launched ? false : 'no Playwright browser here' }, fn);
 
 /** Serve `files` (path → body, or a status number), walk them, and return the exit code, the report and what was written. */
-async function walk(files, ...args) {
+async function walk(files, ...args) { return drive('walk.mjs', files, ...args); }
+async function drive(script, files, ...args) {
   const writes = [];
   const server = createServer((q, r) => {
     if (q.method !== 'GET') writes.push(`${q.method} ${q.url}`);
@@ -242,7 +259,7 @@ async function walk(files, ...args) {
     r.end(typeof body === 'string' ? body : '');
   });
   await new Promise((ok) => { server.listen(0, '127.0.0.1', ok); });
-  const child = spawn(process.execPath, [join(HERE, 'walk.mjs'), '--base', `http://127.0.0.1:${server.address().port}`, '--no-history', '--json',
+  const child = spawn(process.execPath, [join(HERE, script), '--base', `http://127.0.0.1:${server.address().port}`, '--no-history', '--json',
     '--out', mkdtempSync(join(tmpdir(), 'ux-walk-')), ...args]);
   let out = ''; let err = '';
   child.stdout.on('data', (d) => { out += d; }); child.stderr.on('data', (d) => { err += d; });
@@ -252,6 +269,22 @@ async function walk(files, ...args) {
 }
 const NAV = (...to) => `export const NAV = [{ label: 'S', items: ${JSON.stringify(to.map((t) => ({ label: t, to: t })))} }];`;
 const DISCLOSE = (text, name = 'Details', js = '') => `<button type=button aria-expanded=false onclick="const o = this.ariaExpanded !== 'true'; this.ariaExpanded = o; this.nextSibling.hidden = !o; ${js}">${name}</button><p hidden>${text}</p>`;
+
+browserTest('the audit sees a crushed name, a spilt one and what only the assistant breaks, and not a box that scrolls', async () => {
+  const card = (inner, css = '') => `<div style="border:1px solid;width:120px;${css}">${inner}</div>`;
+  const long = 'a_name_with_no_place_to_break_in_it';
+  const r = await drive('audit.mjs', {
+    '/': '<main><h1>Home</h1></main>',
+    '/crushed': `<main><h1>Crushed</h1><div style="width:9px;overflow-wrap:anywhere">default_branch</div></main>`,
+    '/spilt': `<main><h1>Spilt</h1>${card(long)}</main>`,
+    '/fine': `<main><h1>Fine</h1>${card(long, 'overflow-x:auto')}${card(long, 'overflow-wrap:anywhere;width:200px')}</main>`,
+    '/docked': `<main><h1>Docked</h1><div style="border:1px solid;width:calc(700px - var(--app-shell-aside-offset, 0px) * 1.5)"><span style="white-space:nowrap">${long} ${long}</span></div></main>`,
+    '/src/nav.ts': NAV('/crushed', '/spilt', '/fine', '/docked'),
+  }, '--viewport', 'all', '--contract', '');
+  assert.equal(r.code, 0, r.err);
+  const seen = Object.fromEntries(r.report.pages.map((p) => [p.route, p.findings.filter((f) => /text/.test(f.id)).map((f) => `${f.id} ${f.layout ?? 'desktop'}`)]));
+  assert.deepEqual(seen, { '/crushed': ['crushed-text desktop'], '/spilt': ['text-spill desktop'], '/fine': [], '/docked': ['text-spill assistant'] });
+});
 
 browserTest('a walk that has nothing to walk exits 2, not 0', async () => {
   const none = await walk({ '/': '<main>x</main>', '/src/nav.ts': 'export const NAV = [];' });

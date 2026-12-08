@@ -30,7 +30,7 @@ UX_DIR = Path(__file__).resolve().parents[1] / "ux"
 WEB_SRC = Path(__file__).resolve().parents[1] / "web" / "src"
 CONTRACT = Path(__file__).resolve().parents[3] / "docs" / "specs" / "FRONTEND.contract.yml"
 DEFAULT_BASE = "http://127.0.0.1:5173"
-AUDIT_TIMEOUT_S = 480   # the whole nav (about 50 pages) takes 2–3 minutes; one route a few seconds
+AUDIT_TIMEOUT_S = 480   # the whole nav (about 50 pages) takes 2–3 minutes, in every layout about 3; one route a few seconds
 HMR_TIMEOUT_S = 60
 FINDINGS_MAX = 100
 SEVERITY_RANK = {"crit": 3, "warn": 2, "info": 1}
@@ -225,7 +225,7 @@ def register(mcp: Any, call: Any, kit: SimpleNamespace) -> None:
     """Add the UX harness's tools to `mcp`. `kit.READ` is server.py's read-only annotation."""
 
     @mcp.tool(annotations=kit.READ)
-    def ux_audit(routes: str = "", base: str = "", viewport: Literal["desktop", "mobile"] = "desktop",
+    def ux_audit(routes: str = "", base: str = "", viewport: Literal["desktop", "assistant", "mobile", "all"] = "desktop",
                  severity: Literal["", "crit", "warn", "info"] = "", limit: int = 40) -> Any:
         """Audit the console's pages as a person meets them, in ONE call: a headless browser opens every page of
         the nav (or `routes`), reads each as facts and returns the findings ranked worst first, each with its
@@ -234,7 +234,8 @@ def register(mcp: Any, call: Any, kit: SimpleNamespace) -> None:
         per page (its heading, how many screens tall, how many controls, how long it took). Start here before
         reading pages one by one with page_snapshot; it never clicks or types, and the Terminal page is never
         opened. A whole walk takes 2–3 minutes; pass routes= the pages you changed to re-check them in seconds.
-        Read-only: it writes only its report under the user cache."""
+        viewport=all judges each page at the desktop's width, with the docked assistant's space taken from it and at a
+        phone's: use it after a layout change. Read-only: it writes only its report under the user cache."""
         return call(lambda: audit(routes=routes, base=base, viewport=viewport, severity=severity, limit=limit))
 
     @mcp.tool(annotations=kit.READ)

@@ -3,7 +3,8 @@
 // desired direction and threshold. Shown in the TUI's Harness tab too.
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Anchor, Group, Paper, SegmentedControl, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Anchor, Group, Paper, SegmentedControl, Stack, Text } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconArrowDown, IconArrowUp, IconMinus } from '@tabler/icons-react';
 import { STATIC, asset } from '../api/backend';
 import { useStateDoc } from '../api/hooks';

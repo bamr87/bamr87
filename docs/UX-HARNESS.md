@@ -52,7 +52,7 @@ Fan-out is **OPT-IN** (`tools/fanout.sh --kit ux-audit`). Never part of the defa
 | Leaf computational gate | PR paths touching UI | Yes (R-rules) | annotations / job fail |
 | Evidence collector | PR or dispatch | Advisory in 0.1.0 | `evidence/` artifact |
 | Hub critique loop | schedule / manual (roadmap) | No — draft PRs only | ranked findings |
-| Runtime audit (`tools/console/ux/audit.mjs`) | `tools/dash ux audit`, MCP `ux_audit`, `console-web.yml` (its rules and evals) | No — every norm `rollout: warn` | findings by check, a verdict per norm and story, the trend |
+| Runtime audit (`tools/console/ux/audit.mjs`) | `tools/dash ux audit`, MCP `ux_audit`, `console-web.yml` (its rules and evals, then every page of the public build in three layouts, with whole-page pictures) | No — every norm `rollout: warn` | findings by check, a verdict per norm and story, the trend |
 | Live session (`tools/dash ux serve` + the page bridge) | a person and a paired Claude Code session | No | edits that hot-swap into the person's tab, then a PR |
 
 ## The contract: standards, stories, guardrails

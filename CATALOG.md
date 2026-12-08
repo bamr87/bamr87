@@ -210,6 +210,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`pg-major-upgrade.sh`](tools/pg-major-upgrade.sh) | Upgrade a compose service's Postgres across a MAJOR without losing data (`dash dev db-upgrade`; `--check` is the `dash up` and `dash dev up` preflight): backs up the raw… |
 | [`pipeline_map.py`](tools/pipeline_map.py) | pipeline_map.py — the data layer of the harness pipeline map (HUB-025, HUB-026). |
 | [`pm_review.py`](tools/pm_review.py) | The **routine PM review** (`dash pm`; [docs/PM.md](../docs/PM.md)). |
+| [`prettier_findings.py`](tools/prettier_findings.py) | Turn the diff Prettier leaves in a checkout into pr-review findings. |
 | [`projects_backfill.py`](tools/projects_backfill.py) | The issue-triage and **Fleet board backfill** pass (constitution § 10 / § 11; `dash projects`). |
 | [`projects_lint.py`](tools/projects_lint.py) | Work-tracking gate (constitution § 9, amendment 0003, feature projects-coverage-gate). |
 | [`protect-branch.sh`](tools/protect-branch.sh) | Wrapper of `branch_policy.py protect` / `check` (wrapped by `dash protect`): plans the fleet ruleset on a repo's default branch, writes it with `--apply` |
@@ -305,6 +306,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_pipeline_map.py`](tools/test_pipeline_map.py) | Offline tests for tools/pipeline_map.py (HUB-025, HUB-026): pipeline definition integrity, status derivation over the EXAMPLE fixture, drill-down, unavailable log, workf… |
 | [`test_pm_review.py`](tools/test_pm_review.py) | Offline tests for `pm_review.py`: the scope, the gather against a recording fake `gh` that would see a write, each lane's rules, the preview the § 11 service accepts, th… |
 | [`test_portal_azure.py`](tools/test_portal_azure.py) | The bash-365 portal's Azure deployment (infra/azure/portal/) |
+| [`test_prettier_findings.py`](tools/test_prettier_findings.py) | Tests for tools/prettier_findings.py: `-U0` hunks become findings that meet pr-review's fleet-findings contract (exactly six keys, a positive line in the PR's version, t… |
 | [`test_projects_backfill.py`](tools/test_projects_backfill.py) | Offline tests for `projects_backfill.py` — decisions validation and compilation, the 50-op batching, the REST state reader and executor against a recording fake `gh`, th… |
 | [`test_projects_lint.py`](tools/test_projects_lint.py) | — |
 | [`test_python_tests_paths.py`](tools/test_python_tests_paths.py) | python-tests.yml skips docs-only changes in two places that must agree: the `changes` job's case statement (pull requests) and the push trigger's `paths:` filter (pushes… |
@@ -367,6 +369,7 @@ The control-plane automation; standards and the full table in [`.github/workflow
 | [`markdown-oneline.yml`](.github/workflows/markdown-oneline.yml) | markdown-oneline | PR, push `main` (Markdown) | One paragraph per line (`tools/unwrap-prose.py`): on a same-repo PR it pushes the unwrap to the branch itself; on a fork PR or `main` it fails with the command to run. |
 | [`pr-ai-review.yml`](.github/workflows/pr-ai-review.yml) | AI review (reusable) | a pull request opened ready, marked ready, or given the `re… | **The AI review** (constitution § 19.7; ADR 0012, stage B). |
 | [`pr-review.yml`](.github/workflows/pr-review.yml) | PR review (reusable) | `workflow_run` of every workflow, `workflow_call` | The fleet's one PR comment (constitution § 19): every CI failure on a PR summarized in a sticky comment, deleted when nothing is failing, and each repo check's `fleet-fi… |
+| [`prettier.yml`](.github/workflows/prettier.yml) | prettier | PR (files Prettier formats) | **Report only** (UPS-QA-01): runs the pre-commit prettier hook on the pull request's changed files and turns the rewrite into `fleet-findings` (`tools/prettier_findings.… |
 | [`publish-kits.yml`](.github/workflows/publish-kits.yml) | publish-kits | push `main` (kit `package.json` / `VERSION`), dispatch | Packs and verifies every `templates/*/package.json`; publishes new versions to npm `@bamr87/*` with `NPM_TOKEN`, skipping versions already on the registry. |
 | [`python-tests.yml`](.github/workflows/python-tests.yml) | 🐍 Python Tests | PR (a PR touching only `docs/`, `changelog.d/` or feature f… | Three parallel shards and a final `python-tests` job, over every Python fixture suite the hub carries (`.github/scripts/dash-gen/`, `tools/`, `tools/console/`, `tools/tu… |
 | [`qa-lead.yml`](.github/workflows/qa-lead.yml) | QA Lead | `pull_request` (opened, reopened, synchronize, ready for re… | **QA Lead** (constitution § 15.5): a deterministic gate and grade of every major or frontend pull request, and on the asks only an advisory one-turn Sonnet read with no… |

@@ -13,9 +13,15 @@ The checks are DOM reads, so they apply to any stack: the console (React), a Jek
 | Category | Checks |
 | --- | --- |
 | navigation | `page-crashed`, `unreachable`, `api-failed`, `no-h1`, `many-h1`, `title-mismatch` (the heading and the nav name the page differently, with no breadcrumb tying them), `code-in-heading`, `main-landmark`, `duplicate-label`, `item-named-as-section` |
-| organization | `long-page`, `dense`, `stuck-loading`, `slow`, `heading-skip`, `section-size` |
-| ui | `unnamed-controls`, `same-choice-label` (two choices that read the same and name nothing), `image-no-alt`, `overflow-x`, `console-errors` |
+| organization | `long-page`, `dense`, `stuck-loading`, `slow`, `heading-skip`, `section-size`, `layout-drift` (a title, header gap or section title unlike most of the app's pages) |
+| ui | `unnamed-controls`, `same-choice-label` (two choices that read the same and name nothing), `image-no-alt`, `overflow-x`, `crushed-text` (a word stacked a letter or two per line), `text-spill` (text drawn outside its own bordered box), `console-errors` |
 | dev | `hmr-reload` (a page module whose edit reloads the tab) |
+
+## Layouts and pictures
+
+`tools/dash ux audit --viewport all --shots` judges each page at a desktop's width, with the docked assistant's 400px taken from it, and at a phone's, and writes `gallery.html`: every page whole, in each layout, the ones with findings first. The assistant's layout sets the variable the shell sets when the dock opens, so nothing is clicked and no session starts. The second and third layouts are judged only on what a width can break (`overflow-x`, `crushed-text`, `text-spill`, a crash).
+
+They exist because of 2026-12-07. The Config page had stacked six keys a letter per line for six weeks. The audit had passed it, since the page did not scroll sideways and was 2.4 screens tall, and the evidence picture of it stopped at the first screen, about 100px above the damage. **Look at the gallery before saying a page is fine**: the checks read geometry, not taste. `console-web.yml` runs the same audit over the public build and keeps the gallery as the `ux-gallery` artifact.
 
 ## Three planes
 

@@ -1,0 +1,20 @@
+# The page keeps its layout at the width the docked assistant leaves it, on the published site.
+id: console-layout
+feature: "HUB-160"
+title: "Every page lays itself out by the width it has, so nothing is crushed or cut off beside the assistant"
+description: "On the public build, with the 400px the docked assistant takes removed from the page, the Overview's five status tiles fold to two columns instead of squeezing into one row, the Costs page keeps its text inside its cards, and the Features table keeps each id on one line; nothing scrolls sideways, and the phone layout holds too."
+viewports: [desktop, mobile]
+ignore_console: ["Failed to load resource", "net::ERR_"]
+steps:
+  - goto: /overview
+  - wait: { selector: "[data-status-strip]" }
+  - eval: { name: tiles_fold, script: "(async () => { const s = document.createElement('style'); s.textContent = innerWidth > 992 ? ':root, .mantine-AppShell-root { --app-shell-aside-offset: 400px !important; }' : ''; document.head.append(s); await new Promise((r) => setTimeout(r, 300)); const cols = getComputedStyle(document.querySelector('[data-status-strip]')).gridTemplateColumns.split(' ').length; if (cols > 2) throw new Error(`${cols} columns beside the assistant`); return cols; })()" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: overview-narrow
+  - goto: /features
+  - wait: { selector: "main table" }
+  - eval: { name: ids_whole, script: "(async () => { await new Promise((r) => setTimeout(r, 600)); const id = [...document.querySelectorAll('main td span')].find((e) => /^HUB-\\d+$/.test(e.textContent)); if (!id) throw new Error('no feature id on the page'); const lines = id.getClientRects().length; if (lines > 1) throw new Error(`an id on ${lines} lines`); return id.textContent; })()" }
+  - expect: { no_horizontal_scroll: true }
+  - goto: /costs
+  - wait: { selector: "main h1" }
+  - expect: { no_horizontal_scroll: true }

@@ -4,7 +4,8 @@
 // console replays the conversation so far from its own records, never from the request.
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Anchor, Badge, Button, Group, Loader, Paper, SegmentedControl, SimpleGrid, Stack, Table, Text, Textarea } from '@mantine/core';
+import { Anchor, Badge, Button, Group, Loader, Paper, SegmentedControl, Stack, Table, Text, Textarea } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconPlus, IconRobot } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
 import { useJobTail, useJobs, useLangChain } from '../api/hooks';
