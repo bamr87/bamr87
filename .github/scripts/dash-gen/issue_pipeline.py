@@ -1671,7 +1671,7 @@ def render_t3(q: list[dict], cfg: dict, counts: dict) -> str:
 # --------------------------------------------------------------------------- #
 # report + outputs
 # --------------------------------------------------------------------------- #
-BACKLOG_FIELDS = ("number", "key", "title", "url", "labels", "assignees", "comments",
+BACKLOG_FIELDS = ("number", "key", "title", "labels", "assignees", "comments",
                   "age_days", "idle_days", "stage", "type", "priority", "priority_auto",
                   "priority_source", "priority_score", "rank", "size", "autonomy",
                   "autonomy_reason", "owner", "pr", "readiness", "blocked_by",
@@ -1684,6 +1684,10 @@ def backlog_list(repos: list[dict]) -> tuple[list[dict], int]:
     The queues are capped shortlists; the board needs the rest to show what is
     waiting behind them and to recompute the next run when a human reorders.
     A private repo's issues are counted but not listed: _data/ is public.
+    A gap row carries its id and who closes it; its text is the same for every
+    issue, so it is written once, in the report's `gap_what` (gap_texts). The
+    issue URL is left out: it is always github.com/<nwo>/issues/<number>, and
+    work_board puts it back.
     """
     out: list[dict] = []
     omitted = 0
@@ -1693,12 +1697,25 @@ def backlog_list(repos: list[dict]) -> tuple[list[dict], int]:
             continue
         for i in r["issues"]:
             item = {k: i.get(k) for k in BACKLOG_FIELDS}
-            item["gaps"] = [{"id": g["id"], "by": g["by"], "what": g["what"]}
-                            for g in i.get("gaps") or []]
+            item["gaps"] = [{"id": g["id"], "by": g["by"]} for g in i.get("gaps") or []]
             item.update({"nwo": r["nwo"], "repo": r["name"]})
             out.append(item)
     out.sort(key=queue_sort_key)
     return out, omitted
+
+
+def gap_texts(repos: list[dict]) -> dict[str, str]:
+    """Each gap id's text, once: the backlog rows name a gap by id alone, so a
+    500-issue backlog does not repeat the same twelve sentences ~1,800 times
+    (it pushed the snapshot past the 512 KB _data limit)."""
+    out: dict[str, str] = {}
+    for r in repos:
+        if r.get("private"):
+            continue
+        for i in r["issues"]:
+            for g in i.get("gaps") or []:
+                out.setdefault(g["id"], g["what"])
+    return dict(sorted(out.items()))
 
 
 def build_report(repos: list[dict], queues: dict, cfg: dict,
@@ -1765,6 +1782,7 @@ def build_report(repos: list[dict], queues: dict, cfg: dict,
         "handoff": handoff or handoff_summary([], 0),
         "backlog": backlog,
         "backlog_private_omitted": omitted,
+        "gap_what": gap_texts(repos),
         "pipeline_prs": pipeline_prs,
         "by_repo": by_repo,
         "note": (
@@ -1978,7 +1996,10 @@ def run(args: argparse.Namespace) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w") as fh:
             fh.write(GENERATED_HEADER)
-            yaml.safe_dump(report, fh, sort_keys=False, allow_unicode=True)
+            # default_flow_style=None writes leaf lists and maps (labels, gaps)
+            # on one line: the same data in ~10% less room under the 512 KB cap
+            yaml.safe_dump(report, fh, sort_keys=False, allow_unicode=True,
+                           default_flow_style=None)
         sys.stderr.write(f"Wrote {out}\n")
 
     for k, v in (sprint.outputs() if sprint is not None else sprint_outputs()).items():

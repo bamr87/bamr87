@@ -66,7 +66,6 @@ The zer0-mistakes theme and the plugins, CMS and demo sites built around it.
 
 - **[zer0-CMS](https://github.com/bamr87/zer0-CMS)**: The zer0 stack in one repository: an agent-native headless CMS (Django/Wagtail content plane, Rails experience plane, VS Code extension) plus the image generator, books app, barodybroject and the zer0 sites, each imported with its history; the theme is developed in bamr87/zer0-mistakes again (ADR 0005). · `🍴 fork`
 - **[zer0-id](https://github.com/bamr87/zer0-id)**: A small OpenID Connect identity provider in Go with passkey (WebAuthn) login. · `🧪 experimental`
-- **[zer0-kernel](https://github.com/bamr87/zer0-kernel)**: A hobby operating-system kernel in C, booted with Multiboot2 on QEMU. · `🧪 experimental`
 - **[zer0-mistakes](https://github.com/bamr87/zer0-mistakes)**: AI-native, Docker-first Jekyll theme for GitHub Pages sites, built on Bootstrap 5 and published as a Ruby gem, with zer0 studio — the Rails workbench that designs, customizes and updates it. · [live site](https://zer0-mistakes.com)
 
 ### 🌐 Websites
@@ -116,11 +115,11 @@ VS Code extensions and terminal tooling.
 
 - **[csv-vscoode](https://github.com/bash-365/csv-vscoode)**: CSV Grid Editor: a VS Code extension that edits CSV and TSV files in a spreadsheet grid, with Excel-style filters, SQL queries and re-runnable pipelines. · [live site](https://apps.bash-365.com/csv-vscode/)
 - **[kvlite](https://github.com/bamr87/kvlite)**: A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster. · `🧪 experimental`
+- **[label-studio](https://github.com/bash-365/label-studio)**: Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels.
 - **[netprobe](https://github.com/bamr87/netprobe)**: A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP probes. · `🧪 experimental`
 - **[sec-lab](https://github.com/bamr87/sec-lab)**: A deliberately vulnerable practice app with SAST/DAST pipelines and CTF-style challenges. Local use only. · `🧪 experimental`
 - **[sensor-mesh](https://github.com/bamr87/sensor-mesh)**: ESP32 sensor firmware that publishes readings over MQTT, with a host-testable core. · `🧪 experimental`
 - **[vs-sonic-pi](https://github.com/bamr87/vs-sonic-pi)**: VS Code extension to write and perform Sonic Pi music live: IntelliSense, hover docs, built-in tutorial, OSC control. · `🛠️ maintenance mode`
-- **[zpl-viewer](https://github.com/bamr87/zpl-viewer)**: Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels.
 
 ### 🕹️ Games & retro computing
 
@@ -157,7 +156,7 @@ Personal forks of other projects.
 
 ### 🛠️ Developer Tools & Experiments
 
-- **[amrchy](https://github.com/bamr87/amrchy)**: Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup. · `🛠️ maintenance mode`
+- **[amrchy](https://github.com/bamr87/amrchy)**: Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup; also home to zer0-kernel, a hobby x86_64 kernel in freestanding C. · `🛠️ maintenance mode`
 - **[godotgo](https://github.com/bamr87/godotgo)**: Godot 4 game workspace: one reusable framework, five sample games and tooling that treats every project the same. · `🧪 experimental`
 
 <!-- AUTO:projects END -->

@@ -17,10 +17,10 @@ steps:
   - expect: { no_horizontal_scroll: true }
   - screenshot: apps-list
   - click: "text=Other surfaces"
-  - wait: { selector: "text=zpl-viewer" }
+  - wait: { selector: "text=label-studio" }
   - expect: { text: "no address yet" }
   - expect: { no_horizontal_scroll: true }
-  - goto: /apps/zpl-viewer/
+  - goto: /apps/label-studio/
   - expect: { status: 200 }
   - wait: { selector: "text=is not in the shell yet" }
   - expect: { text: "a web preview" }

@@ -51,7 +51,6 @@
                 "DavidAnson.vscode-markdownlint",
                 "eamodio.gitlens",
                 "ms-azuretools.vscode-docker",
-                "bradlc.vscode-tailwindcss",
                 "yzhang.markdown-all-in-one",
                 "streetsidesoftware.code-spell-checker"
             ],
