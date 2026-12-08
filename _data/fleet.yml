@@ -2559,7 +2559,7 @@ observability:
     # (constitution § 30.3). Tracked files only; the caps stop a runaway.
     #
     # `serve` is what lets a search read it. The embedder's eval set
-    # (evals/index-supplement, 20 real questions about .github) scored 13 on
+    # (test/evals/index-supplement, 20 real questions about .github) scored 13 on
     # 2026-11-30 against the pass mark of 16 it was written with, and the
     # maintainer chose that day to serve it at the measured baseline: the set's
     # pass mark is 13, a floor a later change must hold, not a bar that was met

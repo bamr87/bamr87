@@ -503,7 +503,7 @@ class NeutralityTests(unittest.TestCase):
         self.assertEqual([f for f in doc["findings"] if f["rule"] == "classless-model"], [],
                          "every model the hub names is bound to a class, so a switch plan covers every place")
         # The code index's embedder is no agent. Mapped to one, its set would have to pass on that agent's next model too.
-        self.assertEqual([f["file"] for f in doc["findings"] if f["rule"] == "uncovered-set"], ["evals/index-supplement/cases.yml"],
+        self.assertEqual([f["file"] for f in doc["findings"] if f["rule"] == "uncovered-set"], ["test/evals/index-supplement/cases.yml"],
                          "every other model-backed eval set is mapped to the agent it tests")
         ids = {a["id"] for a in aimodels.agents(HUB)}
         for role, spec in settings["ai_models"]["evals"].items():

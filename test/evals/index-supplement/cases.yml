@@ -1,4 +1,4 @@
-# evals/index-supplement/cases.yml — the eval set for the code index's embedder
+# test/evals/index-supplement/cases.yml — the eval set for the code index's embedder
 # on the trees the hub indexes itself (_data/fleet.yml observability.indexing
 # .supplement, ai_models.local.nomic-embed-text), constitution § 30.3: a local
 # model runs an embedding job only where its eval set passes.

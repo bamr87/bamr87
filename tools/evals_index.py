@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 File: tools/evals_index.py
-Description: The `index-supplement` eval role (evals/index-supplement, docs/EVALS.md):
+Description: The `index-supplement` eval role (test/evals/index-supplement, docs/EVALS.md):
              the code index's embedder on the dot-directories the hub indexes
              itself (_data/fleet.yml observability.indexing.supplement,
              constitution § 30.3). `validate` is the offline half, run by
