@@ -1,0 +1,220 @@
+{
+  "id": "langchain",
+  "title": "The LangChain page shows the local agent's settings and says it runs on a console on the published site",
+  "features": [
+    "HUB-NEW:langchain-in-the-harness"
+  ],
+  "path": "/home/deck/bamr87/.fleet/wt/langchain-kit/verify/scenarios/langchain.yml",
+  "started": "2026-12-02T05:44:57.191Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/langchain",
+          "ok": true,
+          "ms": 660
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Runs on a console"
+          },
+          "ok": true,
+          "ms": 14
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "LangChain"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid='langchain-overview']"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-testid='langchain-runs']",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-testid='langchain-turn']",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "langchain-public",
+          "ok": true,
+          "file": "test/evidence/langchain/desktop-langchain-public.png",
+          "ms": 29
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/langchain/desktop-langchain-public.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4020/langchain/"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/langchain",
+          "ok": true,
+          "ms": 628
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Runs on a console"
+          },
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "LangChain"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid='langchain-overview']"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-testid='langchain-runs']",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-testid='langchain-turn']",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "langchain-public",
+          "ok": true,
+          "file": "test/evidence/langchain/mobile-langchain-public.png",
+          "ms": 12
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/langchain/mobile-langchain-public.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4020/langchain/"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-02T05:44:58.590Z",
+  "base": "http://127.0.0.1:4020"
+}

@@ -1,0 +1,18 @@
+# The LangChain page on the published site: it has a page, shows the local agent's committed settings, says the agent runs on a console, and publishes no machine's runs.
+id: langchain
+feature: "HUB-151"
+title: "The LangChain page shows the local agent's settings and says it runs on a console on the published site"
+description: "/langchain on the public build answers 200, renders the page header, the 'Runs on a console' banner and the overview cards (switch, model and its pin, caps, kit) from the committed settings, publishes no run and no machine's probe, shows no conversation, and does not scroll sideways. On a running console both of its modes answer: a console job per message (the assist-local operation) whose follow-ups replay the conversation from the console's own records, and a streamed chat with the LangGraph server through /api/langgraph whose thread survives a reload. That pass needs a console, the node's Ollama and the langgraph service, so it is recorded in the evidence README (a preview console on a spare port, the switch flipped there only)."
+viewports: [desktop, mobile]
+ignore_console: ["Failed to load resource", "net::ERR_"]
+steps:
+  - goto: /langchain
+  - expect: { status: 200 }
+  - wait: { selector: "text=Runs on a console" }
+  - expect: { text: "LangChain" }
+  - expect: { text: "Runs on a console" }
+  - wait: { selector: "[data-testid='langchain-overview']" }
+  - expect: { count: { selector: "[data-testid='langchain-runs']", max: 0 } }
+  - expect: { count: { selector: "[data-testid='langchain-turn']", max: 0 } }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: langchain-public

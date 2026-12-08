@@ -1,0 +1,38 @@
+{
+  "base": "http://127.0.0.1:4018",
+  "started": "2026-12-02T05:41:08.111Z",
+  "steps": [
+    {
+      "name": "server up",
+      "at": "2026-12-02T05:41:09.290Z"
+    },
+    {
+      "name": "answer 1",
+      "at": "2026-12-02T05:41:13.426Z",
+      "question": "What is waiting on Amr? Top two.",
+      "ai_bubbles": 2,
+      "last": "The top two items waiting on Amr are:\n\nPR #36 in bamr87/.github: \"fix(publish): make gem and npm jobs re-runnable (skip an already-published version)\" — labelle",
+      "url": "http://127.0.0.1:4018/langchain?via=server&t=01a23545-6257-761f-a9d6-6023ac8b865c"
+    },
+    {
+      "name": "answer 2",
+      "at": "2026-12-02T05:41:15.409Z",
+      "question": "Which repo is the first one in?",
+      "ai_bubbles": 3,
+      "last": "The first item, PR #36, is in the repository bamr87/.github.",
+      "url": "http://127.0.0.1:4018/langchain?via=server&t=01a23545-6257-761f-a9d6-6023ac8b865c"
+    },
+    {
+      "name": "thread survives a reload",
+      "at": "2026-12-02T05:41:17.046Z",
+      "humans": 2
+    },
+    {
+      "name": "mobile",
+      "at": "2026-12-02T05:41:20.076Z",
+      "horizontal_scroll": false
+    }
+  ],
+  "console_errors": [],
+  "finished": "2026-12-02T05:41:20.141Z"
+}

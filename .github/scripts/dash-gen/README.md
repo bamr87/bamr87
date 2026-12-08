@@ -49,7 +49,7 @@ Registry-driven generator for the development dash. Reads the single source of t
   | `run_id`, `attempt_id`, `loop`, `step`, `item`, `tier` | string or null | from `--meta`; set by the JEV loop runner |
   | `model` | string or null | the session's model (init record, else `--model`, else null — never guessed from `modelUsage`, whose first key is often a helper model) |
   | `outcome` | string | `ok`, `budget_hit`, `max_turns`, `usage_limit`, `credential_rejected`, `agent_error`, `unparseable`, `timeout`, `interrupted`, `startup_failed` |
-  | `cost_source` | string | `reported` (a result record exists), `estimated` (charged at the cap: the session may have started — json output cannot show whether it did — or a wall clock or signal stopped it, and no result arrived), `no-spend` (the model was provably never reached) |
+  | `cost_source` | string | `reported` (a result record exists), `estimated` (charged at the cap: the session may have started — json output cannot show whether it did — or a wall clock or signal stopped it, and no result arrived), `no-spend` (the model was provably never reached), `local` (a run on the node's pinned local model: `total_cost_usd` 0, $0 metered, never summed with API figures — constitution § 30.4; the console's `assist-local` operation, ADR 0024) |
   | `cap_usd` | float | the cap this run was held to |
   | `auth_method` | string or null | `oauth` or `api_key` when `--isolate`/`--auth-order` chose it; never the value |
   | `cli_version` | string or null | `claude --version`, read before the run |

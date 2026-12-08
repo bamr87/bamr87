@@ -90,7 +90,7 @@ name: 🧭 Issue Pipeline
 
 on:
   schedule:
-    - cron: '37 7 * * *'  # daily 07:37 UTC, after build-dash republishes at 06:37
+    - cron: '37 7 * * *'  # daily 07:37 UTC, two hours after fleet-pulse publishes the triage snapshot (05:37); build-dash republishes at 08:37
   workflow_dispatch:
     inputs:
       tiers:
