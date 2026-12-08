@@ -99,13 +99,13 @@
           "step": "screenshot",
           "arg": "langchain-public",
           "ok": true,
-          "file": "../../../../../../../../../../bamr87/.fleet/wt/langchain-kit/test/evidence/langchain/desktop-langchain-public.png",
+          "file": "test/evidence/langchain/desktop-langchain-public.png",
           "ms": 29
         }
       ],
       "console_errors": [],
       "screenshots": [
-        "../../../../../../../../../../bamr87/.fleet/wt/langchain-kit/test/evidence/langchain/desktop-langchain-public.png"
+        "test/evidence/langchain/desktop-langchain-public.png"
       ],
       "evals": {},
       "final_url": "http://127.0.0.1:4020/langchain/"
@@ -202,13 +202,13 @@
           "step": "screenshot",
           "arg": "langchain-public",
           "ok": true,
-          "file": "../../../../../../../../../../bamr87/.fleet/wt/langchain-kit/test/evidence/langchain/mobile-langchain-public.png",
+          "file": "test/evidence/langchain/mobile-langchain-public.png",
           "ms": 12
         }
       ],
       "console_errors": [],
       "screenshots": [
-        "../../../../../../../../../../bamr87/.fleet/wt/langchain-kit/test/evidence/langchain/mobile-langchain-public.png"
+        "test/evidence/langchain/mobile-langchain-public.png"
       ],
       "evals": {},
       "final_url": "http://127.0.0.1:4020/langchain/"
