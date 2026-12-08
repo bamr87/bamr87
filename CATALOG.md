@@ -66,7 +66,7 @@ Versioned file sets copied into repos by [`tools/fanout.sh`](tools/fanout.sh) an
 | [`spec-driven/`](templates/spec-driven/) | 0.2.0 | 2026-10-25 | tools/fanout.sh --kit spec-driven (resolver + spec-gate caller + vendored tools; plugin e… | `.claude-plugin/plugin.json`, `BACKLOG.template.md`, `README.md`, `agents/backlog-triager.md`, `constitution.template.md`, `fleet-kit.sh`, `hooks/gate-check.sh`, `hooks/hooks.json`, `review-questions… |
 | [`standard-ci/`](templates/standard-ci/) | 0.1.0 | 2026-08-09 | .github/workflows/fanout.yml (kit standardize, artifact `ci`) via tools/fanout.sh | `ci.yml` |
 | [`ux-audit/`](templates/ux-audit/) | 0.1.0 | 2026-09-18 | tools/fanout.sh --kit ux-audit (OPT-IN; never in the default artifact set) | `AGENT_PROMPT.md`, `README.md`, `prompts/a11y.md`, `prompts/design-system.md`, `prompts/interaction.md`, `prompts/microcopy.md`, `prompts/synthesizer.md`, `scripts/collect_evidence.mjs`, `scripts/ux_… |
-| [`verify/`](templates/verify/) | 0.3.0 | 2026-11-14 | tools/fanout.sh --kit verify (fanout.yml, kit verify); `dash verify deploy` | `EVIDENCE-README.template.md`, `README.md`, `SKILL.template.md`, `features.template.yml`, `mcp.json`, `runner.mjs`, `scenario.template.yml`, `verifier.template.md`, `verify.template.yml`, `verify.yml` |
+| [`verify/`](templates/verify/) | 0.3.1 | 2026-11-30 | tools/fanout.sh --kit verify (fanout.yml, kit verify); `dash verify deploy` | `EVIDENCE-README.template.md`, `README.md`, `SKILL.template.md`, `features.template.yml`, `mcp.json`, `runner.mjs`, `scenario.template.yml`, `verifier.template.md`, `verify.template.yml`, `verify.yml` |
 
 ## 3. Reference implementations
 
@@ -258,6 +258,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_fleetcore_learn.py`](tools/test_fleetcore_learn.py) | Tests for tools/fleetcore/learn.py — outcome learning in shadow: how an output is sorted into an outcome, the estimate and its decay, the Thompson plan, the replay skill… |
 | [`test_fleetcore_mcp.py`](tools/test_fleetcore_mcp.py) | Fixture tests for tools/fleetcore/mcp_server.py — the fleet console as an MCP server, the agent's write path into the console's job API. |
 | [`test_fleetcore_nodes.py`](tools/test_fleetcore_nodes.py) | Fixture tests for tools/fleetcore/nodes.py — where each hub workload runs (ADR 0003, docs/PLATFORM.md). |
+| [`test_fleetcore_orchestration.py`](tools/test_fleetcore_orchestration.py) | Tests for tools/fleetcore/orchestration.py — the loop index as one read model (`orchestration/v1`, docs/ORCHESTRATION.md): the hub's own index is complete (every hub swi… |
 | [`test_fleetcore_prdecide.py`](tools/test_fleetcore_prdecide.py) | Tests for tools/fleetcore/prdecide.py and what tools/fleetcore/prqueue.py builds on it: a question for the maintainer as one marked comment (written, read back, answered… |
 | [`test_fleetcore_prqueue.py`](tools/test_fleetcore_prqueue.py) | Tests for tools/fleetcore/prqueue.py — the PR queue's model: collapsing superseded check runs, the review gate as tools/weekly/closeout.py encodes it, who moves each pul… |
 | [`test_fleetcore_workflows.py`](tools/test_fleetcore_workflows.py) | Fixture tests for the fleet workflow model (tools/fleetcore/workflows.py, fleet-workflows/v1) and the sync that fills it (.github/scripts/dash-gen/ workflow_sync.py, `to… |
@@ -549,6 +550,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`MCP-SERVERS.md`](docs/MCP-SERVERS.md) | Status: **proposed** (constitution § 25, amendment `mcp-lifecycle`; epic [#683](https://github.com/bamr87/bamr87/issues/683), backlog [#684](https://github.com/bamr87/ba… |
 | [`OBSERVABILITY.md`](docs/OBSERVABILITY.md) | The local log, metrics and trace planes joined on one `trace.id`: retention, redaction, the console's Observe portal and the code index. |
 | [`ONPREM-COMPUTE.md`](docs/ONPREM-COMPUTE.md) | A plan for the X870E, Amr's on-premise machine and the fleet's workload node (`x870e`), to serve local LLMs, host Claude Code sessions, take over the local housekeeping… |
+| [`ORCHESTRATION.md`](docs/ORCHESTRATION.md) | One index of the hub's loops, one read model that joins every setting each loop has, and one console section that shows it. |
 | [`PLATFORM.md`](docs/PLATFORM.md) | How the fleet's development platform spreads its workloads across the Mac and the X870E workload node, which layer owns what, and how the same definitions scale out to a… |
 | [`PM.md`](docs/PM.md) | A daily, read-only review that keeps three records in line with what GitHub actually holds: the Fleet project, the roadmap and each repo's release train. |
 | [`PORTFOLIO.md`](docs/PORTFOLIO.md) | The portfolio standard: repository descriptions, the topic taxonomy, the homepage rule, the README skeleton and the profile index. |
@@ -610,6 +612,7 @@ The pages of the public site — the Harness Console built static ([`docs/CONSOL
 | Fleet | GitHub Projects | `/gh-projects` | Projects (v2) across every owner: a table, or a board by Status — read-only |
 | Fleet | Containers | `/containers` | containers on every Docker host |
 | Fleet | Nodes | `/nodes` | where hub workloads run: each node’s role, on/off state, reachability, capacity and placed services |
+| Harnesses | Agents | `/agents` | every loop: schedule, switches, agents, caps and every setting, in one record |
 | Harnesses | Inventory | `/harnesses` | every AI workflow, graded against the harness standard |
 | Harnesses | Health | `/harnesses/health` | trip wires and the six-layer scorecard |
 | Harnesses | Schedules | `/schedules` | crons, caps and collisions |
@@ -619,6 +622,8 @@ The pages of the public site — the Harness Console built static ([`docs/CONSOL
 | Harnesses | Sprints | `/sprints` | the live expedite-sprint record: gates, phase, spend vs cap, trip wires, retro |
 | Harnesses | Deep dive | `/deep-dive` | one repo a day, every repo once per cycle |
 | Harnesses | Refine | `/refine` | the harness itself: surface check, Propose–Probe–Compose plans, evidence, the experience library, the review queue |
+| Harnesses | Learning | `/learning` | outcome learning, shadow only: what became of each loop’s output, landing estimates, the plan and the replay test |
+| Harnesses | Graph | `/graph` | the fleet graph: search a node, its edges, what it impacts and what it depends on, and the parity check |
 | Spend | Costs | `/costs` | Claude spend and Actions minutes vs budget |
 | Spend | Live activity | `/live` | sessions, jobs, spend, health and deep-dive — pushed every 5 s |
 | Spend | Agent activity | `/activity` | local sessions + CI agent runs, from the lake |

@@ -2831,3 +2831,219 @@
   source: manual
   created: 2026-11-16
   issue_url: null
+
+- id: FF-0064
+  title: Give the seven repos that ship a compose file a port allocation
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: backlog
+  priority: P1
+  effort: S
+  category: infra
+  problem: 'Seven submodules ship their own compose file but have no entry in `_data/ports.yml`, so `tools/dash
+    dev up` cannot start them: ai-world-view.github.io, year-of-ai.github.io, bash-365.com, zer0-mistakes,
+    fleet-observe, ragio-ai and README. Several publish ports that collide with the hub or each other:
+    two Jekyll sites on a bare `4000:4000`, fleet-observe''s OTel collector, Prometheus and Grafana on
+    the hub''s 4317/9090/3000, ragio-ai''s qdrant on the hub''s 6333, and README''s Wiki.js duplicating
+    the hub''s.'
+  proposal: Add an entry per repo to `_data/ports.yml` inside its band and run `tools/fleet-compose.py
+    sync`, which remaps every published port in a hub-side override without touching the submodule. README
+    is allocated for its MkDocs site only and keeps its Wiki.js excluded (the hub's supersedes it). fleet-observe's
+    collector, Prometheus and Grafana get their own ports until FF-0067 points it at the hub's observability
+    plane.
+  acceptance:
+  - '`tools/dash dev up <p>` starts each of the seven and `tools/dash dev smoke check --project <p>` passes
+    on the SteamOS node.'
+  - '`tools/fleet-compose.py check --audit` reports no collision, and drift check (m) passes.'
+  - No file in a submodule changes.
+  scope:
+    in:
+    - seven `_data/ports.yml` entries, their generated overrides, the launch entries test_vscode_launch.py
+      requires
+    out:
+    - repos without a compose file (FF-0025)
+  risks:
+  - A site whose compose runs `bundle install` at start needs outside DNS — depends on FF-0068's DNS fix
+    on the SteamOS node.
+  source: session
+  created: 2026-12-03
+  issue_url: null
+
+- id: FF-0065
+  title: A container test lane that runs every repo's own CI commands locally
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: backlog
+  priority: P1
+  effort: M
+  category: infra
+  problem: '`tools/run-all-tests.sh` runs a submodule''s suite only for Node and Python, and only when
+    its dependencies are already installed on the host; Rust, Go, Ruby, C, Gradle and Terraform repos
+    have no path at all, so on the SteamOS node most submodule suites never run and green means only that
+    what ran passed. Eleven submodules on main are tests-only (kvlite, schema-lang, netprobe, SCHEMA,
+    outbox, scripts, skills, dot-github, edgar-pipeline, recon-engine, fleet-infra) and five need a special
+    runtime (vs-sonic-pi and label-studio are VS Code extensions, sensor-mesh, fleet-mobile, godotgo).
+    On 2026-12-03 their CI commands ran cleanly in stock images: netprobe in `golang:1` (241 s, mostly
+    the pull) and kvlite in `rust:1` (28 s, once `rustup component add rustfmt clippy` was added, which
+    CI''s toolchain action does and the image does not).'
+  proposal: '`tools/dash dev test <p>|--all`: run a repo''s CI commands in a stock image from `_data/fleet.yml`
+    `images:`, declared per repo as a `test:` recipe (image, setup, commands) next to its port allocation.
+    The source is mounted read-only and copied inside, so nothing is written to the submodule. Download
+    caches (cargo registry, Go modules, pip, npm, gems) are shared named volumes, keyed by content and
+    safe to share; build outputs stay in the container. Special runtimes run headless: `xvfb-run` for
+    the extension tests (which also gets around the VS Code Flatpak having no Xvfb), `gradle jvmTest`
+    for fleet-mobile, a PlatformIO build without a device, godotgo''s own `tools/docker.sh verify`. Results
+    are recorded beside the smoke baseline, and `run-all-tests.sh` reports a repo''s lane result instead
+    of "deps not installed".'
+  acceptance:
+  - '`tools/dash dev test --all` runs all 16 repos above on the SteamOS node and records pass/fail per
+    repo.'
+  - Each recipe's commands match that repo's CI workflow; a test checks the two have not drifted.
+  - '`run-all-tests.sh` no longer skips a repo for missing host dependencies when it has a recipe.'
+  - Nothing is written into a submodule's working tree.
+  scope:
+    in:
+    - the `test:` recipe field, `dash dev test`, the shared cache volumes, the recorded results
+    out:
+    - iOS builds (fleet-mobile) and anything needing real hardware (sensor-mesh on a device)
+    - an Android emulator (needs /dev/kvm in the container; a follow-up if wanted)
+  risks:
+  - Recipes drift from CI as repos change — derive or check them against the workflow files.
+  - A suite that needs a service (Postgres, a browser) must start it; reuse the shared services rather
+    than one per run.
+  source: session
+  created: 2026-12-03
+  issue_url: null
+
+- id: FF-0066
+  title: Review instances — run a pull request's head (and its base) in containers beside the fleet
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: backlog
+  priority: P2
+  effort: M
+  category: feature
+  problem: 'Reviewing a pull request by running it means building containers by hand. The 2026-11-30 PR
+    sweep did: a pod with head, base and fix Jekyll containers for zer0-mistakes#659, a one-off qdrant
+    for ragio-ai#29 on a hand-picked port, a node container for cv-pro#42. They were still running three
+    days later, beside 1–4 GB images nobody tracks.'
+  proposal: '`tools/dash dev up <p> --ref <pr|branch> [--base]`: check the ref out into a worktree under
+    `.fleet/wt/`, start it as its own compose project (`<p>-pr<N>`) with ports the engine picks (`127.0.0.1::<container>`)
+    printed after start, on its own networks and volumes, using the shared images and caches. `--base`
+    starts the base beside it for a side-by-side. `tools/dash dev down <p> --ref <pr>` removes the containers,
+    volumes and worktree; `tools/dash dev ps` lists review instances with their age so stale ones are
+    visible. The verifier can point at an instance to collect evidence for the PR.'
+  acceptance:
+  - A pull request of a compose-hosted repo starts with one command and prints its URLs; its base can
+    start beside it.
+  - Two review instances and the regular stack of one repo run at once without a port or volume collision.
+  - '`down --ref` leaves no container, volume, network or worktree behind; `ps` shows review instances''
+    age.'
+  scope:
+    in:
+    - repos `tools/dash dev up` can start (compose-hosted and, after FF-0025, recipe-hosted)
+    out:
+    - merging, commenting on or approving the pull request
+  risks:
+  - A ref's compose file can differ from main's; the hub override is generated for main and may not fit
+    — fall back to engine-picked ports for every published port.
+  source: session
+  created: 2026-12-03
+  issue_url: null
+
+- id: FF-0067
+  title: One instance of each backing service, separated per project
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: backlog
+  priority: P2
+  effort: L
+  category: infra
+  problem: 'Running the fleet starts many copies of the same services. Postgres runs in the hub (twice:
+    `db` and the `shared-db` profile''s `fleet-db`) and again in law-ai (16), djangoerp, fredgar-ai, README
+    (18) and zer0-cms (pgvector, 16), although the hub''s `db` already holds `law_ai`, `fredgar_ai` and
+    `djangoerp` databases that nothing uses, because no project has opted in through `shared_services`.
+    Redis runs in the hub and four projects; Prometheus, Grafana and an OTel collector in the hub, fleet-observe
+    and law-ai; qdrant in the hub and ragio-ai; and law-ai starts its own CPU-only Ollama although the
+    SteamOS node already runs a ROCm one on the `fleet` network.'
+  proposal: 'Move each project onto the hub''s instance one at a time, opted in through `shared_services`,
+    with the separation each service supports: a database and role per project on Postgres (the hub image
+    becomes pgvector-capable for zer0-cms; law-ai upgrades from 16 with `tools/dash dev db-upgrade`),
+    a database index or key prefix per project on Redis, a collection prefix on qdrant, a `service.namespace`
+    label and a Grafana folder per project on the observability plane, and the host Ollama reached by
+    the alias `ollama` the way Phoenix is shared today. A project''s own copy stays behind `profiles:
+    [standalone]` (UPS-REPO-36), so the repo still runs on its own.'
+  acceptance:
+  - djangoerp, fredgar-ai and law-ai run against the hub's Postgres and Redis with their data intact,
+    and their own copies start only under `--profile standalone`.
+  - law-ai uses the shared Ollama on the SteamOS node; fleet-observe and law-ai export to the hub's collector.
+  - A project cannot read another's database, Redis keys or qdrant collections under the default credentials.
+  scope:
+    in:
+    - Postgres, Redis, qdrant, the observability plane and Ollama, project by project
+    out:
+    - TimescaleDB (aieo keeps its own; docs/DOCKER.md explains why)
+  risks:
+  - Each move changes a connection string inside the project — it is a PR in that repo, one project per
+    PR.
+  - Migrating law-ai off Postgres 16 must keep its data; the db-upgrade path backs up first.
+  source: session
+  created: 2026-12-03
+  issue_url: null
+
+- id: FF-0068
+  title: One fleet launcher — one port map, one hub stack, one shared Postgres, and an up that waits
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: in-progress
+  priority: P1
+  effort: M
+  category: infra
+  problem: 'Two launchers start fleet projects and disagree. `tools/dash up <p>` reads `dev_port` from
+    `_data/projects.yml`, writes overrides to `.fleet/compose/` and joins the `fleet` network; `tools/dash
+    dev up <p>` reads `_data/ports.yml`, uses `compose/overrides/` and joins `fleet-net`. Their ports
+    differ (law-ai 8110 vs 8010, bashos 8116 vs 8028), each has its own hub stack (`fleet` vs `fleet-hub`)
+    and its own shared Postgres (`db` vs the `shared-db` profile''s `fleet-db`). Neither waits for a service
+    to answer: on 2026-12-03 `dash dev up it-journey` exited 0 and printed its URL while Jekyll was failing
+    inside. And on the SteamOS node every network compose created had no outside DNS (rootless Podman
+    behind systemd-resolved''s 127.0.0.53 stub), so it-journey could not reach rubygems.org; `fleet` and
+    `fleet-net` worked only because they had been created by hand with `--dns 169.254.1.1`.'
+  proposal: 'Two pull requests. (1) DNS and readiness: `tools/fleet_networks.py` creates or repairs a
+    compose project''s networks with pasta''s DNS forwarder on rootless Podman (a no-op on Docker), called
+    by both launchers before `up`; `fleet_smoke.py wait` holds `dash dev up` until each allocated service
+    answers and fails fast, with its logs, on one that exits. (2) One launcher: keep `dash dev` (it has
+    the smoke test, debug attach, profiles and the launch entries) and make `dash up <p>` call it; one
+    port map, `_data/ports.yml`, with `dev_port` and `.fleet/compose/` retired; one hub stack, the core,
+    with `fleet-hub` folded into it; one shared Postgres, the core''s `db`, which already holds the `law_ai`,
+    `fredgar_ai` and `djangoerp` databases, replacing the `shared-db` profile''s `fleet-db`. Two networks
+    stay, each with one job: the core''s `fleet`, and the narrow `fleet-net` that carries only the core''s
+    shared services (as `phoenix`, `fleet-db`, `fleet-redis`) and the project services that use one. One
+    broad network would re-create the name collisions separate projects exist to avoid: when everything
+    shared one, `redis` resolved to three containers and fredgar-ai''s web reached djangoerp''s Postgres.'
+  acceptance:
+  - On the SteamOS node, a project started by either launcher resolves outside names from inside its containers
+    without a hand-made network.
+  - '`tools/dash dev up <p>` exits non-zero when an allocated service exits or does not answer within
+    `--wait` seconds (default 300), and prints that container''s last log lines.'
+  - '`tools/dash up <p>` and `tools/dash dev up <p>` run one launcher and publish the same ports; `dev_port`
+    is gone from `_data/projects.yml` and nothing generates `.fleet/compose/`.'
+  - From a container on `fleet-net`, `fleet-db`, `fleet-redis` and `phoenix` resolve to the core's services
+    and `db`/`redis` do not; a project's own `db` still resolves to its own.
+  - One Postgres serves the hub and every project that opts in through `shared_services`; no `fleet-db`
+    service remains.
+  - docs/CONTAINERS.md and docs/FLEET-COMPOSE.md describe one launcher; drift check (m) and the launch-entry
+    gate (test_vscode_launch.py) pass.
+  scope:
+    in:
+    - tools/fleet_networks.py, fleet_smoke.py wait, fleet-dev.sh, tools/dash up/down/ps
+    - fleet_compose.py (dash-gen), fleet-compose.py, compose/shared.yml, compose/fleet.yml
+    - the registry fields, launch entries and docs those touch
+    out:
+    - moving any project onto the shared Postgres (FF-0067)
+    - new allocations (FF-0064)
+  risks:
+  - '`fleet-hub` users (the console''s ops, launch entries) must move to the core without losing a running
+    console.'
+  source: session
+  created: 2026-12-03
+  issue_url: null
