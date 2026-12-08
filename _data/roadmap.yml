@@ -1015,7 +1015,7 @@
   issue_url: null
 
 - id: FF-0025
-  title: Fleet stack images — share containers across hub and submodules
+  title: Fleet stack images and generated run recipes — every server repo starts in a container
   project: bamr87
   repo_url: https://github.com/bamr87/bamr87
   status: backlog
@@ -1023,56 +1023,50 @@
   effort: L
   category: infra
   problem: >-
-    Launch configs now run everything through Docker, but they do it the cheap
-    way: one fat devenv and `compose exec`. Submodules still carry ~29 compose
-    files and ~32 Dockerfiles with no include/extends, Ruby 3.2 vs fleet.yml
-    3.3, and UPS-REPO-30's canonical ports (4000/5000/5173/8000) colliding with
-    hub offsets (4010–4020, 5174–5177). standards.yml only checks that *a*
-    container file exists, not that two Jekyll repos share an image. A
-    standalone clone and a nested dash checkout cannot obey the same runtime.
+    Rescoped 2026-12-03 from the 2026-09-19 entry ("share containers across hub
+    and submodules"), whose port half is done (`_data/ports.yml`, drift check
+    (m)) and whose GHCR half docs/DOCKER.md rejected ("Why not hub-published
+    base images?"). What is left: of the 40 submodules on main, 6 serve
+    something but ship no compose file (bash-365-apex, bashcrawl, zer0-id,
+    sec-lab, ocrmd, githubai), and 4 more run only by `compose exec` inside
+    devenv (cv-pro, bamr87.github.io, lifehacker.dev, rewind-arcade). Every
+    Jekyll site builds its own image from one of six Ruby bases (3.2 to 3.4)
+    although all seven use the `github-pages` gem, which pins the whole Jekyll
+    toolchain: it-journey's first image took 7 minutes on the SteamOS node, most
+    of it `bundle install`, and each site pays that again.
   proposal: >-
-    Apply the harness declare → observe → act shape to containers. Publish
-    one GHCR image per stack kind from fleet.yml toolchain: (stack-base,
-    stack-jekyll, stack-node, stack-python, stack-django). Keep devenv as a
-    workspace only (sleep infinity, VS Code, dash-gen); app processes become
-    sibling compose services on the same network (`compose --profile jekyll
-    up it-journey`), not exec into devenv. Put stack + nested dev_port on
-    each _data/projects.yml row and generate hub compose fragments + launch
-    commands from the registry (same pattern as gen-projects-schema.py).
-    Fan-out templates/containers/ so a standalone clone uses the same image
-    with the canonical 4000/5000/8000 map. Phased: (1) publish stack-jekyll
-    and move the 11 hub Jekyll F5s to compose up; (2) generate hub compose +
-    ports from the registry, delete the hand-maintained 4010–4020 block;
-    (3) fan-out FROM ghcr.io/bamr87/stack-jekyll into Jekyll submodules;
-    (4) repeat for node/django; (5) leave CLIs on devenv exec; (6) tighten
-    UPS-REPO-30 and the standards.yml container column to "uses fleet stack
-    image".
+    Build stack images LOCALLY as targets of the hub's own
+    `.devcontainer/Dockerfile` (stack-jekyll with `github-pages` preinstalled,
+    stack-node, stack-python), so they share devenv's layers and need no
+    registry. Add a `recipe:` to a project's `_data/ports.yml` entry (stack,
+    start command, port) from which `tools/fleet-compose.py sync` generates a
+    hub-side compose file for a repo that has none, under the same rule as the
+    overrides: nothing is written into a submodule. The recipe also fills the
+    repo's empty `verify/verify.yml` `start:` through the verify kit, so the
+    verifier can launch it. Phased: (1) stack-jekyll and the four devenv-hosted
+    projects graduate to recipes; (2) the six servers without compose; (3) the
+    docker kit offers repos with their own Dockerfile a `FROM` the stack image,
+    additively.
   acceptance:
-    - "GHCR images ghcr.io/bamr87/stack-{base,jekyll} exist, built from fleet.yml toolchain (node 20 / python 3.12 / ruby 3.3), VERSION-stamped like other kits."
-    - "The 11 hub Jekyll launch configs are `docker compose --profile jekyll up <service>` (or equivalent) against a generated compose fragment, not `compose exec devenv bundle exec`."
-    - "Nested ports come from the registry (`stack` + `dev_port` on the project row); standalone clones keep UPS-REPO-30's 4000/5000/5173/8000 map."
-    - "`tools/gen-compose.py` (or dash-gen compose) regenerates the hub fragment; hand-edited 4010–4020 / 5174–5177 / 8010–8013 lists are gone from docker-compose.yml."
-    - "templates/containers/ is a fan-out kit (dry-run default, PRs only, --upgrade only when byte-identical); at least one Jekyll submodule lands FROM ghcr.io/bamr87/stack-jekyll."
-    - "dash audit / drift reports 'uses fleet stack image' vs 'private build'; UPS-REPO-30 documents the nested-vs-standalone port exception."
-    - "devenv remains the workspace; console/mkdocs/phoenix stay sibling services; Postgres 15 / Redis 7 stay the shared data plane (UPS-OPS-30)."
-    - ".vscode/README.md and docs/DEVELOPMENT.md describe compose up per stack, not host install or devenv exec for servers."
+    - "`tools/dash dev up <p>` starts each of the 10 repos above in its own container and `tools/dash dev smoke check --project <p>` passes on the SteamOS node."
+    - "stack-jekyll is a target of .devcontainer/Dockerfile built locally (no registry), with `github-pages` in a read-only layer; a second Jekyll site's first start skips the gem build."
+    - "A recipe in `_data/ports.yml` generates a hub-side compose file via `tools/fleet-compose.py sync`, gated by drift check (m); no file is written into a submodule."
+    - "The devenv workspace block (`containers.ports.workspace*`) is empty or gone once the four devenv-hosted projects have recipes."
+    - "Each recipe's start command and URL reach that repo's `verify/verify.yml` through a verify-kit fan-out PR."
   scope:
     in:
-      - stack-base + stack-jekyll images and publish path
-      - registry fields + generated hub compose + launch rewrite for Jekyll
-      - templates/containers/ kit + one consumer PR
-      - UPS-REPO-30 / standards.yml container column wording
+      - local stack targets (jekyll, node, python) in .devcontainer/Dockerfile
+      - the `recipe:` registry field, its generator and its gate
+      - recipes for the 10 repos named above
     out:
-      - rewriting every submodule Dockerfile in this item (fan-out PRs are follow-ups)
-      - putting CLIs or Extension Host inside stack images (CLIs stay devenv exec; Ext Host stays host VS Code)
-      - a kitchen-sink replacement for devenv
+      - a container registry or published images
+      - CLIs, libraries and VS Code extensions (the container test lane runs their suites; roadmap slug fleet-container-test-lane)
+      - rewriting a repo's own Dockerfile (the docker kit offers it as a PR)
       - sharing one writable node_modules / BUNDLE_PATH across apps
   risks:
-    - GHCR publish from a personal account needs a token with packages:write; FLEET_TOKEN may lack it — probe capability, don't presence-check.
-    - Nested vs standalone port maps will drift if the registry field is optional — require it for stack-using projects and gate it.
-    - Native gem/npm extensions can break a shared BUNDLE_PATH or node_modules volume — named volume per service, not per stack.
-    - Existing submodule Dockerfiles that pin Ruby 3.2 will fail on stack-jekyll 3.3 — fan-out is additive; --upgrade never overwrites a hand-built Dockerfile.
-    - Recreating devenv is still required once for current extra port mappings until those ports move onto sibling services.
+    - Native gem/npm extensions break a shared writable install — share only a read-only image layer and download caches; installed dependencies stay per project.
+    - A repo that later adds its own compose file must drop its recipe, or the two start the same thing twice — the gate should refuse both.
+    - Recipes encode a start command the repo can change under them — the smoke check is what notices.
   source: session
   created: 2026-09-19
   issue_url: null
