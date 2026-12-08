@@ -72,8 +72,15 @@ repos:
     rev: v4.0.0-alpha.8
     hooks:
       - id: prettier
-        # Without this flag a batch holding only .prettierignore'd files fails.
-        args: [--no-error-on-unmatched-pattern]
+        # One process with four workers. This release's CLI already starts a worker
+        # per core, and pre-commit starts a process per core on top: on the 32-thread
+        # x870e, `run prettier --all-files` filled 59 GB of RAM and 30 GB of swap in
+        # 90 s (2026-12-07). Serial with four workers checks the tree in ~4 s at 1.5 GB.
+        # tools/test_prettierignore.py holds both settings.
+        require_serial: true
+        # Without --no-error-on-unmatched-pattern a batch holding only
+        # .prettierignore'd files fails.
+        args: [--no-error-on-unmatched-pattern, --parallel-workers=4]
         types_or: [javascript, jsx, ts, tsx, json, markdown, yaml]
         exclude: ^(projects/cv-builder-pro/package-lock\.json|.*\.min\.(js|css))$
 

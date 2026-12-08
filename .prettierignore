@@ -20,6 +20,45 @@ SCHEMA.md
 /docker-compose.yml
 /.vscode/launch.json
 
+# Files a generator owns. Every `merge=jev-regen` path in .gitattributes (made
+# end to end, carrying a generated span, or compiled from fragments on main) and
+# every tracked `generated` row in _data/SCHEMA.md: the drift gate byte-compares
+# most of them, and the loop that writes each one puts its own bytes back on the
+# next run. tools/test_prettierignore.py holds this list to both records.
+/CATALOG.md
+/CHANGELOG.md
+/PRD.md
+/docs/README.md
+/features/features.yml
+/_data/actions_usage.yml
+/_data/agents.yml
+/_data/ai_usage.yml
+/_data/api_keys.yml
+/_data/conformance.yml
+/_data/cv_portfolio.json
+/_data/deep_dive.json
+/_data/docker.yml
+/_data/features_index.yml
+/_data/fleet_triage.yml
+/_data/harness_health.yml
+/_data/harness_registry.yml
+/_data/issue_pipeline.yml
+/_data/jev_resolutions.yml
+/_data/pm_review.yml
+/_data/smoke.yml
+/_data/specs.yml
+/_data/stars.json
+/_data/stars_ai.json
+/_data/stars_history.json
+/_data/token_rotation.yml
+/_data/weekly_plan.yml
+# fleet-pulse.yml's daily reports, written only by bamr87-bot.
+/_reports/
+
+# The .agents/ mirror of the vendored archify skill keeps upstream bytes too
+# (markdown-oneline.yml excludes both copies).
+.agents/skills/archify/
+
 # Never descend into submodules from the root repo — each is its own repo with
 # its own formatting lifecycle (committed there first, per CLAUDE.md).
 projects/*/
