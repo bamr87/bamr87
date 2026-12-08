@@ -11,7 +11,7 @@ Every loop that files work chooses it with a fixed rule. The scout rotates throu
 | **CLI** | `tools/dash learn [status \| plan \| replay] [--loop L] [--slots N] [--json]` |
 | **MCP** | `fleet_learning` (`loop`, `slots`, `limit`); no console needed |
 | **API** | `GET /api/learn?loop=…&slots=…` · operations `learn-status`, `learn-plan` |
-| **Page** | none yet: the operations' logs on the console's Operations page; a Learning page is the next phase |
+| **Page** | Harnesses → **Learning** (`/learning`): every loop's outcomes, estimate, backlog and advice, and one loop's arms, plan and replay; each loop's own page has the same in its Learning tab ([ORCHESTRATION.md](ORCHESTRATION.md)). On a running console only: it reads the local lake |
 | **Reads** | the lake's `issues`, `runs` and `agent_runs` tables, opened read-only; `_data/projects.yml` for the arms |
 | **Tests** | `python3 tools/test_fleetcore_learn.py` · `python3 .github/scripts/dash-gen/test_fleet_lake.py` (the two outcome columns) |
 

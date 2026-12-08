@@ -10,10 +10,13 @@ import type {
   AppsDoc, AuthDoc, Capabilities, ProjectReadme, ConfigDoc, DockerView, FleetView, Job, LakeLine, LakeRun, Op,
   ProjectDetail, StateDoc, TuiStatus, Dict, GithubStatus, GhRepo, GhRepoDetail, GhAction, GhIssue,
   SiteIndex, SitePage, SitePost, GithubFleet, PullSpecs, WorkBoard, WorkItemDetail, WorkPlan,
-  WorkflowAtlas, WorkflowHealth, Scaffold, DraftLint, RefineDoc, EvidenceDoc, TextFile, AssistDoc, AssistActivity, JobTail, PrQueue, PrDetail, PrPlans, NodesDoc, SprintsDoc, VoicesDoc,
+  WorkflowAtlas, WorkflowHealth, Scaffold, DraftLint, RefineDoc, EvidenceDoc, TextFile, AssistDoc, AssistActivity, LangChainDoc, JobTail, PrQueue, PrDetail, PrPlans, NodesDoc, SprintsDoc, VoicesDoc,
   GhProjectsDoc, GhProjectItemsDoc, DecisionsDoc, StarsDoc,
 } from './types';
 import type { SwitchesDoc } from './switchTypes';
+import type {
+  GraphCheck, GraphFind, GraphShow, GraphSummary, GraphWalk, LearnDoc, OrchestrationIndex, OrchestrationLoopDoc,
+} from './orchestrationTypes';
 
 const minute = 60_000;
 
@@ -284,6 +287,8 @@ export const useSwitches = (reread = 0, enabled = true) =>
     staleTime: 30_000,
   });
 export const useAssist = () => useQuery({ queryKey: ['assist'], queryFn: () => api<AssistDoc>('/api/assist'), staleTime: minute });
+/** The LangChain page: the local agent's switch, settings, model pin, kit and recent runs (ADR 0024). */
+export const useLangChain = () => useQuery({ queryKey: ['langchain'], queryFn: () => api<LangChainDoc>('/api/langchain'), staleTime: minute });
 /** How the assistant is observed: its messages, the page audit, the fleet pages shared now, its inventory
  *  entry. `live` re-reads it while the Assist page is open (the console caches both files by version). */
 export const useAssistActivity = (days: number, live = false) =>
@@ -301,4 +306,64 @@ export const useJobTail = (id: string | null, live = false) =>
     enabled: Boolean(id),
     refetchInterval: live ? 2000 : false,
     retry: false,
+  });
+
+// --- The loop index, outcome learning and the fleet graph (orchestrationTypes.ts) ---
+/** Every loop, one record each (docs/ORCHESTRATION.md). In the public snapshot too. */
+export const useOrchestration = (enabled = true) =>
+  useQuery({ queryKey: ['orchestration'], enabled, queryFn: () => api<OrchestrationIndex>('/api/orchestration'), staleTime: minute });
+/** One loop with every setting it has (the id may be a Loops-page id). In the public snapshot too. */
+export const useOrchestrationLoop = (id: string) =>
+  useQuery({
+    queryKey: ['orchestration', id],
+    queryFn: () => api<OrchestrationLoopDoc>(`/api/orchestration/${encodeURIComponent(id)}`),
+    enabled: Boolean(id),
+    staleTime: minute,
+  });
+
+export interface LearnQuery {
+  loop?: string;
+  slots?: number;
+  limit?: number;
+}
+/** Outcome learning, shadow only (docs/LEARNING.md), from a console's local lake: never on the public page. */
+export const useLearn = (q: LearnQuery = {}, enabled = true) =>
+  useQuery({
+    queryKey: ['learn', q.loop ?? '', q.slots ?? 5, q.limit ?? 12],
+    enabled,
+    queryFn: () => {
+      const qs = new URLSearchParams();
+      if (q.loop) qs.set('loop', q.loop);
+      if (q.slots) qs.set('slots', String(q.slots));
+      if (q.limit) qs.set('limit', String(q.limit));
+      const s = qs.toString();
+      return api<LearnDoc>(`/api/learn${s ? `?${s}` : ''}`);
+    },
+    placeholderData: keepPreviousData,
+    staleTime: minute,
+  });
+
+export interface GraphQuery {
+  node?: string;
+  text?: string;
+  kind?: string;
+  depth?: number;
+  limit?: number;
+}
+type GraphAnswer = { summary: GraphSummary; find: GraphFind; show: GraphShow; impact: GraphWalk; lineage: GraphWalk; check: GraphCheck };
+/** One question of the fleet graph (docs/FLEET-GRAPH.md), read from a console's checkout: never on the public page. */
+export const useGraph = <A extends keyof GraphAnswer>(action: A, q: GraphQuery = {}, enabled = true) =>
+  useQuery({
+    queryKey: ['graph', action, q.node ?? '', q.text ?? '', q.kind ?? '', q.depth ?? 0, q.limit ?? 0],
+    enabled,
+    queryFn: () => {
+      const qs = new URLSearchParams({ action });
+      if (q.node) qs.set('node', q.node);
+      if (q.text) qs.set('text', q.text);
+      if (q.kind) qs.set('kind', q.kind);
+      if (q.depth) qs.set('depth', String(q.depth));
+      if (q.limit) qs.set('limit', String(q.limit));
+      return api<GraphAnswer[A]>(`/api/graph?${qs}`);
+    },
+    staleTime: 5 * minute,
   });

@@ -29,7 +29,6 @@ coverage: listed
 | `cv-pro/` | dir | CV as code and the CV Builder Pro app in one repository: cv/ holds the data, the CVData contract an… | terminal |
 | `djangoerp/` | dir | Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and M… | terminal |
 | `dot-github/` | dir | Shared reusable GitHub Actions workflows, release-please setup and community health files for every… | terminal |
-| `edgar-pipeline/` | dir | Data pipeline for SEC EDGAR filings: Dagster orchestration, dbt models on DuckDB, MLflow experiment… | terminal |
 | `fleet-infra/` | dir | GitOps infrastructure for the bamr87 fleet: Terraform/HCL provisioning, a k3s cluster, and Helm cha… | terminal |
 | `fleet-mobile/` | dir | Kotlin Multiplatform app to monitor the bamr87 fleet's bots, CI and PRs from a phone. | terminal |
 | `fleet-observe/` | dir | Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired fo… | terminal |

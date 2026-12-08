@@ -18,13 +18,19 @@ audit sees what GitHub enforces rather than what one API reports.
 
 Every GitHub call is `gh api`. Without `--apply` only GETs are made. Only the maintainer applies a
 ruleset (constitution § 4: an agent never changes branch protection); an agent may plan and audit.
-Exit codes: 0 done (or nothing to do), 1 refused or an error finding, 2 usage or a read failure.
+So `protect --apply` writes only after the maintainer confirms: from a terminal (stdin a TTY, and none
+of CI, GITHUB_ACTIONS or CLAUDECODE set) by typing the repo's owner/name at the prompt, or anywhere by
+passing `--i-am-the-maintainer OWNER/NAME` naming that same repo. Otherwise the plan is printed and
+nothing is written (exit 3).
+Exit codes: 0 done (or nothing to do), 1 refused or an error finding, 2 usage or a read failure,
+3 a write that needs the maintainer's confirmation was not confirmed.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -39,6 +45,8 @@ ROOT = Path(__file__).resolve().parent.parent
 FLEET = ROOT / "_data" / "fleet.yml"
 REGISTRY = ROOT / "_data" / "projects.yml"
 ADMIN_ROLE_ID = 5  # GitHub's built-in repository admin role, as a ruleset bypass actor
+EXIT_CONFIRM = 3  # the hub's "needs confirmation" code (tools/console/ops_cli.py)
+AGENT_ENV = ("CI", "GITHUB_ACTIONS", "CLAUDECODE")  # set in CI runners and in Claude Code sessions
 KINDS = ("default", "work", "session", "automation", "unknown")
 METHODS = ("merge", "squash", "rebase")
 
@@ -430,7 +438,42 @@ def cmd_classify(args, policy: Policy) -> int:
     return rc
 
 
-def cmd_protect(args, policy: Policy, gh: Gh) -> int:
+@dataclass(frozen=True)
+class Caller:
+    """Who is running `protect --apply`: the environment, whether stdin is a terminal, and how to ask."""
+    env: dict
+    isatty: Callable[[], bool]
+    ask: Callable[[str], str]
+
+
+def _ask(question: str) -> str:
+    print(question, end="", file=sys.stderr, flush=True)
+    return sys.stdin.readline().strip()
+
+
+def default_caller() -> Caller:
+    return Caller(env=dict(os.environ), isatty=lambda: sys.stdin.isatty(), ask=_ask)
+
+
+def maintainer_refusal(args, slug: str, caller: Caller) -> str | None:
+    """Why a write must not happen now, or None when the maintainer confirmed it (constitution § 4)."""
+    named = getattr(args, "i_am_the_maintainer", None)
+    if named is not None:
+        if named.strip().lower() == slug.lower():
+            return None
+        return f"--i-am-the-maintainer {named!r} does not name the target {slug}"
+    agent = [k for k in AGENT_ENV if caller.env.get(k, "").strip().lower() not in ("", "0", "false")]
+    if agent:
+        return f"running under {', '.join(agent)}: only the maintainer applies a ruleset (constitution § 4)"
+    if not caller.isatty():
+        return "stdin is not a terminal: only the maintainer applies a ruleset (constitution § 4)"
+    typed = caller.ask(f"  type {slug} to write this plan: ")
+    if typed.strip().lower() == slug.lower():
+        return None
+    return f"typed {typed!r}, not {slug}"
+
+
+def cmd_protect(args, policy: Policy, gh: Gh, caller: Caller | None = None) -> int:
     slug = resolve_repo(args.repo, args.owner)
     try:
         st = read_state(gh, slug, policy)
@@ -461,6 +504,11 @@ def cmd_protect(args, policy: Policy, gh: Gh) -> int:
     if p["refusals"]:
         return 1
     if args.apply and (p["changes"] or p["drop_classic"]):
+        why = maintainer_refusal(args, slug, caller or default_caller())
+        if why:
+            print(f"✗ {slug}: not applied — {why}. Nothing was written; the maintainer runs this from a "
+                  f"terminal, or passes --i-am-the-maintainer {slug}.", file=sys.stderr)
+            return EXIT_CONFIRM
         try:
             for line in apply(gh, st, p):
                 print(f"✓ {line}")
@@ -516,7 +564,11 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--enforce-admins", action="store_true", help="no admin bypass")
     p.add_argument("--allow-unseen", action="store_true", help="allow a check that has not reported on the default branch")
     p.add_argument("--drop-classic", action="store_true", help="with --apply, delete the classic protection the ruleset replaces")
-    p.add_argument("--apply", action="store_true", help="write the plan (needs admin; the maintainer's)")
+    p.add_argument("--apply", action="store_true",
+                   help="write the plan (needs admin; the maintainer's). Refused with exit 3 under CI, GITHUB_ACTIONS, "
+                        "CLAUDECODE or a non-terminal stdin; from a terminal, type the repo's owner/name to confirm")
+    p.add_argument("--i-am-the-maintainer", metavar="OWNER/NAME",
+                   help="with --apply, confirm without the prompt; must name the target repo, else exit 3")
     p.add_argument("--json", action="store_true")
     k = sub.add_parser("check", help="audit the live protection of one or more repos, read-only")
     k.add_argument("repos", nargs="+")
@@ -525,7 +577,7 @@ def parser() -> argparse.ArgumentParser:
     return ap
 
 
-def main(argv: list[str] | None = None, runner: Runner = run) -> int:
+def main(argv: list[str] | None = None, runner: Runner = run, caller: Caller | None = None) -> int:
     args = parser().parse_args(argv)
     try:
         policy = load_policy()
@@ -535,7 +587,7 @@ def main(argv: list[str] | None = None, runner: Runner = run) -> int:
     if args.cmd == "classify":
         return cmd_classify(args, policy)
     gh = Gh(runner)
-    return cmd_protect(args, policy, gh) if args.cmd == "protect" else cmd_check(args, policy, gh)
+    return cmd_protect(args, policy, gh, caller) if args.cmd == "protect" else cmd_check(args, policy, gh)
 
 
 if __name__ == "__main__":

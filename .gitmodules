@@ -131,10 +131,6 @@
 	path = projects/sec-lab
 	url = https://github.com/bamr87/sec-lab.git
 	branch = main
-[submodule "projects/edgar-pipeline"]
-	path = projects/edgar-pipeline
-	url = https://github.com/bamr87/edgar-pipeline.git
-	branch = main
 [submodule "projects/fleet-mobile"]
 	path = projects/fleet-mobile
 	url = https://github.com/bamr87/fleet-mobile.git

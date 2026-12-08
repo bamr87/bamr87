@@ -1,0 +1,68 @@
+/* Chat Markdown (ChatMarkdown.tsx): Mantine's Typography for the prose, sized for a chat column, with code
+   blocks and math that scroll inside themselves so a phone never scrolls sideways. Every colour is a fleetcore
+   role from /theme.css or the ANSI roles theme.ts declares per colour scheme; nothing here names a colour. */
+.md {
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.md > div > :first-child { margin-top: 0; }
+.md > div > :last-child { margin-bottom: 0; }
+.md table { display: block; max-width: 100%; overflow-x: auto; }
+.md img { max-width: 100%; }
+
+/* A fenced block: language and Copy on a header, the code below it. */
+.code {
+  margin: var(--mantine-spacing-xs) 0;
+  border: rem(1px) solid var(--grid);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--panel);
+  overflow: hidden;
+  max-width: 100%;
+}
+.codeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: rem(8px);
+  padding: rem(2px) rem(4px) rem(2px) rem(10px);
+  border-bottom: rem(1px) solid var(--grid);
+  color: var(--ink-2);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: rem(11.5px);
+  text-transform: lowercase;
+}
+.copy {
+  font: inherit;
+  text-transform: none;
+  color: var(--ink-2);
+  background: transparent;
+  border: rem(1px) solid transparent;
+  border-radius: var(--mantine-radius-xs);
+  padding: rem(1px) rem(8px);
+  cursor: pointer;
+}
+.copy:hover, .copy:focus-visible { color: var(--ink); border-color: var(--grid); }
+.code pre {
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Math: a display formula scrolls inside itself; TeX not yet rendered reads as code. */
+.md [data-math='display'] { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; margin: var(--mantine-spacing-xs) 0; }
+.md [data-math]:not([data-rendered]) { font-family: var(--mantine-font-family-monospace); font-size: 0.92em; color: var(--ink-2); }
+
+/* highlight.js tokens in the console's ANSI roles (light and dark come from theme.ts). */
+.md :global(.hljs-comment), .md :global(.hljs-quote) { color: var(--muted); font-style: italic; }
+.md :global(.hljs-keyword), .md :global(.hljs-selector-tag), .md :global(.hljs-built_in), .md :global(.hljs-type) { color: var(--ansi-magenta); }
+.md :global(.hljs-string), .md :global(.hljs-regexp), .md :global(.hljs-addition), .md :global(.hljs-template-tag) { color: var(--ansi-green); }
+.md :global(.hljs-number), .md :global(.hljs-literal), .md :global(.hljs-symbol), .md :global(.hljs-bullet) { color: var(--ansi-cyan); }
+.md :global(.hljs-title), .md :global(.hljs-section), .md :global(.hljs-name) { color: var(--ansi-blue); }
+.md :global(.hljs-attr), .md :global(.hljs-attribute), .md :global(.hljs-variable), .md :global(.hljs-property), .md :global(.hljs-params) { color: var(--ansi-yellow); }
+.md :global(.hljs-meta), .md :global(.hljs-subst) { color: var(--ink-2); }
+.md :global(.hljs-deletion) { color: var(--ansi-red); }
+.md :global(.hljs-emphasis) { font-style: italic; }
+.md :global(.hljs-strong) { font-weight: 600; }

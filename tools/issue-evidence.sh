@@ -49,7 +49,7 @@ REF=""
 OUT=""
 BODY_FILE=""
 CUSTOM_CMD=""
-TIMEOUT_MIN=12
+TIMEOUT_MIN=8   # the contract: _data/fleet.yml issue_pipeline.evidence.timeout_minutes
 SCREENSHOT=1
 RERUN=0
 QUIET=0
@@ -70,7 +70,7 @@ while [ $# -gt 0 ]; do
     --out) OUT="${2:-}"; shift 2 ;;
     --body-file) BODY_FILE="${2:-}"; shift 2 ;;
     --cmd) CUSTOM_CMD="${2:-}"; shift 2 ;;
-    --timeout) TIMEOUT_MIN="${2:-12}"; shift 2 ;;
+    --timeout) TIMEOUT_MIN="${2:-8}"; shift 2 ;;
     --no-screenshot) SCREENSHOT=0; shift ;;
     --rerun) RERUN=1; shift ;;
     --quiet) QUIET=1; shift ;;

@@ -93,7 +93,6 @@ members:
   "fleet-observe": platform
   "zer0-id": zer0
   "sec-lab": devtools
-  "edgar-pipeline": ai
   "ryuoctl": devtools
   "fleet-mobile": platform
   "schema-lang": agents

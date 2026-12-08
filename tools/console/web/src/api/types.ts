@@ -269,6 +269,8 @@ export interface StateDoc {
   };
   subscription?: SubscriptionModel;
   loops: Loop[];
+  /** Why `loops` is empty: the loop index did not load. */
+  loops_error?: string | null;
   /** `dirty`: the working tree's changed paths (`git status --porcelain`), when the console read them. */
   git: { available?: boolean; branch?: string; head?: string; dirty?: string[]; dirty_count?: number };
 }
@@ -411,6 +413,37 @@ export interface AssistJob {
   page: boolean;
   /** What the session did so far, newest last. */
   activity: AssistActivity[];
+}
+
+/** The LangChain page (`/api/langchain`, tools/console/assist_local.py status_doc, ADR 0024). */
+export interface LangChainDoc {
+  schema: string;
+  agent: string;
+  op: string;
+  source: string;
+  local: boolean;
+  enabled: boolean;
+  unavailable: string | null;
+  cost_label: string;
+  max_question_chars: number;
+  history_turns: number;
+  config: {
+    local_model: string; max_turns: number; max_tokens: number; timeout_s: number; tool_output_chars: number; tools: string[];
+    /** The tools whose calls stop for a person's decision (`langchain.approve_tools`; empty by default). */
+    approve_tools?: string[];
+  } | null;
+  config_error: string | null;
+  model: {
+    name: string; tag: string | null; digest: string; context: number | null; url: string | null; serving: boolean | null; reason: string | null;
+    /** Ollama's /api/show capabilities (`completion`, `tools`, `thinking`, `vision`…), null when it could not be read. */
+    capabilities?: string[] | null;
+    /** True when the model reads images: the chat then takes image and PDF attachments. */
+    vision?: boolean;
+  } | null;
+  kit: { installed: boolean; missing: string[]; version?: string } | null;
+  runs: { summary: { messages: number; not_ok: number; turns: number | null }; recent: { at: string; outcome: string; turns: number | null; duration_s: number | null; model: string | null; session_id: string | null }[] } | null;
+  /** The LangGraph server: its loopback URL for LangGraph's own clients, and a Studio link (null in a published build). */
+  server?: { public_url: string | null; studio_url: string | null };
 }
 
 export interface JobTail {
