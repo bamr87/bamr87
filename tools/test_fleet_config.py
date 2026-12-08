@@ -15,6 +15,10 @@ Guards the properties that make the order safe to change fleet-wide:
   * the projected variable is `CLAUDE_AUTH_ORDER=<order>` per repo, and nothing
     at all is projected while `ai_auth:` is undeclared or has errors.
 
+It holds the variables half too: a hub variable whose value won over a different
+declared one is reported by the weekly pass (output, ledger, step output,
+tracking issue) and by `sync`, while the hub keeps winning.
+
 It also holds the shape of `observability.activity:`, the activity replay
 store's switch and caps (HUB-072, #618): off by default, every cap a positive
 integer, sources inside the envelope's enum, and the one redaction list
@@ -579,6 +583,198 @@ def test_the_live_variable_contract_is_clean():
         assert str(live["variables"].get(name)) == "true", name
 
 
+# --------------------------------------------------------------------------- #
+# The hub's live variables against the declared `variables:` (2026-11-29).
+#
+# The hub's value wins, and that rule stays. What these hold is that a hub value
+# that won over a different declared one is REPORTED: in the weekly run's output,
+# its ledger entry, its step output and its tracking issue, and in `sync`. PR
+# #971 declared three PR switches "true" on 2026-11-23, and five days later the
+# hub's variable still gated every run. Offline: `repo_variables` and `load` are
+# replaced, and any `gh` write fails the test.
+# --------------------------------------------------------------------------- #
+import argparse  # noqa: E402
+
+DECLARED = {"NODE_VERSION": "20", "FLEET_HUB": HUB, "PR_AI_REVIEW_ENABLED": "true",
+            "PR_READINESS_ENABLED": "true"}
+HUB_LIVE = {"NODE_VERSION": "20", "FLEET_HUB": HUB, "PR_AI_REVIEW_ENABLED": "false"}
+FIX = f"tools/dash config sync --repo {HUB} --apply"
+
+
+@contextlib.contextmanager
+def _patched(**attrs):
+    """Replace fc attributes for one test, and refuse any subprocess (a `gh` write)."""
+    def no_subprocess(*a, **k):
+        raise AssertionError(f"a test reached subprocess.run: {a}")
+    attrs.setdefault("subprocess", argparse.Namespace(run=no_subprocess))
+    saved = {k: getattr(fc, k) for k in attrs}
+    for k, v in attrs.items():
+        setattr(fc, k, v)
+    try:
+        yield
+    finally:
+        for k, v in saved.items():
+            setattr(fc, k, v)
+
+
+def _vars_of(live: dict[str, dict | None]):
+    return lambda nwo: live.get(nwo)
+
+
+def _rotate_variables(live: dict, c: dict | None = None) -> tuple[dict, str]:
+    c = c or {**cfg(), "variables": DECLARED}
+    out = io.StringIO()
+    with _patched(repo_variables=_vars_of(live)), contextlib.redirect_stdout(out):
+        entry, rc = fc.rotate_variables(c, REGISTRY[:1], {}, argparse.Namespace(apply=False, repo=None))
+    assert rc == 0, rc
+    return entry, out.getvalue()
+
+
+def test_a_hub_value_other_than_the_declared_one_is_a_disagreement():
+    got = fc.hub_disagreements(DECLARED, HUB_LIVE)
+    assert got == {"PR_AI_REVIEW_ENABLED": {"hub": "false", "declared": "true"}}, got
+    # The hub lacking a name is the fallback, already reported; it is not a disagreement.
+    assert "PR_READINESS_ENABLED" not in got
+    # YAML may hand over a number; the comparison is on the text a workflow reads.
+    assert fc.hub_disagreements({"NODE_VERSION": 20}, {"NODE_VERSION": "20"}) == {}
+    # An unreadable hub is "unknown", never "none found".
+    assert fc.hub_disagreements(DECLARED, None) == {}
+
+
+def test_a_hub_override_is_named_and_not_offered_the_sync_that_cannot_fix_it():
+    got = fc.hub_disagreements(DECLARED, HUB_LIVE, {"PR_AI_REVIEW_ENABLED": "false"})
+    assert got.get("PR_AI_REVIEW_ENABLED", {}).get("hub_override") == "false", got
+    text = "\n".join(fc.disagreement_lines(got, HUB))
+    assert FIX not in text, "syncing the hub writes its override back, so the fix would not hold"
+    assert "variable_overrides" in text and "hub override" in text, text
+    plain = "\n".join(fc.disagreement_lines(fc.hub_disagreements(DECLARED, HUB_LIVE), HUB))
+    assert FIX in plain and "_data/fleet.yml" in plain, plain
+    assert fc.disagreement_lines({}, HUB) == []
+
+
+def test_the_weekly_pass_lets_the_hub_win_and_reports_and_records_it():
+    entry, printed = _rotate_variables({HUB: dict(HUB_LIVE), "bamr87/alpha": {}})
+    # Hub wins: the fleet is brought into line with the hub's "false".
+    assert entry["values"]["PR_AI_REVIEW_ENABLED"] == "false", entry["values"]
+    assert entry["values"]["PR_READINESS_ENABLED"] == "true", "the fallback still fills a gap"
+    assert entry["hub_disagrees_with_declared"] == {
+        "PR_AI_REVIEW_ENABLED": {"hub": "false", "declared": "true"}}, entry
+    for needle in ("PR_AI_REVIEW_ENABLED", "'false'", "'true'", FIX):
+        assert needle in printed, (needle, printed)
+    assert list(entry).index("hub_disagrees_with_declared") > list(entry).index("from_declared_fallback")
+
+
+def test_the_ledger_tells_none_found_from_unknown():
+    agree = {**HUB_LIVE, "PR_AI_REVIEW_ENABLED": "true"}
+    entry, printed = _rotate_variables({HUB: agree})
+    assert entry["hub_disagrees_with_declared"] == {}, entry
+    assert "≠" not in printed, printed
+    entry, _ = _rotate_variables({HUB: None})
+    assert entry["hub_disagrees_with_declared"] is None, "an unreadable hub is unknown, not clean"
+
+
+def test_the_tracking_issue_names_both_values_and_both_ways_out():
+    entry, _ = _rotate_variables({HUB: dict(HUB_LIVE)})
+    md = fc.attention_report([], entry)
+    assert "| `PR_AI_REVIEW_ENABLED` | `false` | `true` |" in md, md
+    assert f"`{FIX}`" in md and "change `variables:`" in md, md
+    assert "Repository variables" not in fc.attention_report([], {}), "no disagreement, no section"
+
+
+def test_rotate_raises_attention_and_the_step_output_for_a_disagreement():
+    c = {**cfg(), "variables": DECLARED,
+         "rotation": {"enabled": True},
+         "tokens": [{"name": "FLEET_TOKEN", "scope": "hub", "rotation": {"enabled": True}}]}
+    fresh = fc.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    with tempfile.TemporaryDirectory() as tmp:
+        outputs, ledger, issue = (Path(tmp) / n for n in ("out", "ledger.yml", "issue.md"))
+        args = argparse.Namespace(only=None, repo=None, source="none", force=False, apply=False,
+                                  no_variables=False, json=False, ledger=str(ledger),
+                                  attention_file=str(issue))
+        before = os.environ.get("GITHUB_OUTPUT")
+        os.environ["GITHUB_OUTPUT"] = str(outputs)
+        try:
+            with _patched(load=lambda p: c if p == fc.FLEET else REGISTRY[:1],
+                          repo_variables=_vars_of({HUB: dict(HUB_LIVE), "bamr87/alpha": {}}),
+                          repo_secret_meta=lambda nwo: {"FLEET_TOKEN": fresh}), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                rc = fc.cmd_rotate(args)
+        finally:
+            if before is None:
+                del os.environ["GITHUB_OUTPUT"]
+            else:
+                os.environ["GITHUB_OUTPUT"] = before
+        assert rc == 0, rc
+        out = dict(line.split("=", 1) for line in outputs.read_text().splitlines())
+        assert out["variables_disagree"] == "PR_AI_REVIEW_ENABLED", out
+        assert out["attention"] == "true" and "variables-disagree" in out["reasons"], out
+        doc = fc.yaml.safe_load(ledger.read_text())
+        assert doc["variables"]["hub_disagrees_with_declared"] == {
+            "PR_AI_REVIEW_ENABLED": {"hub": "false", "declared": "true"}}, doc["variables"]
+        assert "PR_AI_REVIEW_ENABLED" in issue.read_text()
+
+
+def _sync(live: dict, repo: str | None, apply: bool = False) -> str:
+    c = {**cfg(), "variables": DECLARED}
+    out = io.StringIO()
+    set_calls = []
+
+    def fake_run(argv, **kw):
+        set_calls.append(argv)
+        return argparse.Namespace(returncode=0, stderr="")
+    with _patched(load=lambda p: c if p == fc.FLEET else REGISTRY[:1],
+                  repo_variables=_vars_of(live),
+                  subprocess=argparse.Namespace(run=fake_run)), contextlib.redirect_stdout(out):
+        assert fc.cmd_sync(argparse.Namespace(apply=apply, repo=repo)) == 0
+    assert apply or not set_calls, "a dry run writes nothing"
+    return out.getvalue()
+
+
+def test_sync_names_what_the_hub_lacks_and_what_it_holds_otherwise():
+    reads = []
+    live = {HUB: dict(HUB_LIVE), "bamr87/alpha": {}}
+
+    def counting(nwo):
+        reads.append(nwo)
+        return live.get(nwo)
+    c = {**cfg(), "variables": DECLARED}
+    with _patched(load=lambda p: c if p == fc.FLEET else REGISTRY[:1], repo_variables=counting), \
+            contextlib.redirect_stdout(io.StringIO()) as out:
+        fc.cmd_sync(argparse.Namespace(apply=False, repo=HUB))
+    printed = out.getvalue()
+    assert reads == [HUB], f"the hub preview reads the hub once and nothing else: {reads}"
+    assert f"not yet on {HUB}: PR_READINESS_ENABLED" in printed, printed
+    assert "PR_AI_REVIEW_ENABLED  hub 'false'  declared 'true'" in printed, printed
+    assert f"would write the declared PR_AI_REVIEW_ENABLED to {HUB}" in printed, printed
+
+
+def test_sync_of_another_repo_warns_the_weekly_pass_will_undo_it():
+    printed = _sync({HUB: dict(HUB_LIVE), "bamr87/alpha": {}}, "alpha")
+    assert f"{HUB} is not in this run" in printed and "set back to the hub's value" in printed, printed
+    assert FIX in printed, printed
+
+
+def test_sync_says_nothing_extra_when_the_hub_agrees_and_admits_an_unreadable_hub():
+    printed = _sync({HUB: {**DECLARED}}, HUB)
+    assert "≠" not in printed and "not yet on" not in printed, printed
+    printed = _sync({HUB: None, "bamr87/alpha": {}}, "alpha")
+    assert f"could not read {HUB}'s variables" in printed, printed
+
+
+def test_the_weekly_summary_shows_the_disagreement():
+    wf = (HERE.parent / ".github/workflows/token-rotation.yml").read_text()
+    assert "steps.rotate.outputs.variables_disagree" in wf, "the run summary must show the names"
+
+
+def test_the_docs_give_the_command_that_sets_the_hub():
+    doc = (HERE.parent / "docs/TOKEN-ROTATION.md").read_text()
+    live = (HERE.parent / "_data/fleet.yml").read_text()
+    hub = fc.load(fc.FLEET)["hub"]["repo"]
+    for text, where in ((doc, "docs/TOKEN-ROTATION.md"), (live, "_data/fleet.yml")):
+        assert f"tools/dash config sync --repo {hub} --apply" in text, where
+    assert "### Changing a declared variable" in doc
+
+
 def main() -> int:
     failures = 0
     for name, fn in sorted(globals().items()):
@@ -589,7 +785,7 @@ def main() -> int:
             except AssertionError as exc:
                 failures += 1
                 print(f"  ✗ {name}: {exc}")
-    print(f"{'FAIL' if failures else 'OK'} — fleet-config auth-order and activity-block tests")
+    print(f"{'FAIL' if failures else 'OK'} — fleet-config auth-order, variables and activity-block tests")
     return 1 if failures else 0
 
 
