@@ -1,6 +1,6 @@
 # The page keeps its layout at the width the docked assistant leaves it, on the published site.
 id: console-layout
-feature: "HUB-NEW:console-layout"
+feature: "HUB-160"
 title: "Every page lays itself out by the width it has, so nothing is crushed or cut off beside the assistant"
 description: "On the public build, with the 400px the docked assistant takes removed from the page, the Overview's five status tiles fold to two columns instead of squeezing into one row, the Costs page keeps its text inside its cards, and the Features table keeps each id on one line; nothing scrolls sideways, and the phone layout holds too."
 viewports: [desktop, mobile]
