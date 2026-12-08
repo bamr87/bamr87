@@ -1,0 +1,108 @@
+# Prettier on the files a pull request changes (specs/QUALITY.md UPS-QA-01).
+#
+# The pre-commit hook formats a file only where the committer has hooks
+# installed. Agents that commit through the API or from CI never run it, so their
+# unformatted files land and the next person to touch one inherits a whole-file
+# reformat. This runs the same hook (the same pin, args and .prettierignore) on
+# the pull request's changed files and reports where Prettier would rewrite
+# them: tools/prettier_findings.py turns the diff into a `fleet-findings`
+# artifact, which pr-review.yml posts inline on the lines the pull request adds,
+# and the job summary lists every file.
+#
+# REPORT ONLY: it never pushes and never fails. Every automated pull request here
+# is authored as bamr87 (FLEET_TOKEN), so a push-back fix like markdown-oneline's
+# cannot tell a bot's branch from a person's, and a pushed commit breaks
+# Dependabot's rebases and the JEV ratify guard (one commit, the diff exactly
+# its plan). Advisory and never required, so a `paths:` filter is safe here
+# (the #952 hazard is a required check that never reports).
+name: prettier
+
+on:
+  pull_request:
+    paths:
+      - '**.js'
+      - '**.jsx'
+      - '**.mjs'
+      - '**.cjs'
+      - '**.ts'
+      - '**.tsx'
+      - '**.json'
+      - '**.md'
+      - '**.markdown'
+      - '**.yml'
+      - '**.yaml'
+      - 'tools/prettier_findings.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prettier-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # the changed-file list
+    steps:
+      - name: Which changed files does Prettier read?
+        id: changes
+        # Values reach the script through env:, never interpolated into it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if ! gh api --paginate "repos/$REPO/pulls/$PR/files" \
+              --jq '.[] | select(.status != "removed") | .filename' > "$RUNNER_TEMP/changed.txt"; then
+            echo "::warning::Could not list this pull request's files; Prettier not run."
+            echo "count=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          grep -E '\.(js|jsx|mjs|cjs|ts|tsx|json|md|markdown|ya?ml)$' "$RUNNER_TEMP/changed.txt" \
+            > "$RUNNER_TEMP/files.txt" || true
+          echo "count=$(wc -l < "$RUNNER_TEMP/files.txt")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.changes.outputs.count != '0'
+        with:
+          # The PR's head commit, not the merge commit: findings carry line
+          # numbers in the PR's version of each file.
+          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        if: steps.changes.outputs.count != '0'
+        with:
+          python-version: '3.x'
+      - uses: actions/cache@v6
+        if: steps.changes.outputs.count != '0'
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-prettier-${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: Run the hook and report what it would change
+        if: steps.changes.outputs.count != '0'
+        # An install hiccup must not turn a bot's pull request red either.
+        continue-on-error: true
+        run: |
+          python3 -m pip install --quiet pre-commit
+          mapfile -t files < <(while read -r f; do [ -f "$f" ] && echo "$f"; done < "$RUNNER_TEMP/files.txt")
+          [ "${#files[@]}" -gt 0 ] || { echo "No formattable file left in the checkout."; exit 0; }
+          # pre-commit exits 1 when the hook rewrote a file; only an error with
+          # no rewrite is a hook failure, reported as a warning.
+          rc=0
+          pre-commit run prettier --files "${files[@]}" || rc=$?
+          git -c core.quotePath=false diff -U0 --no-color --ignore-submodules=all \
+            | python3 tools/prettier_findings.py --findings fleet-findings.jsonl --summary "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ] && git diff --quiet --ignore-submodules=all; then
+            echo "::warning::The prettier hook failed without rewriting anything (a file it cannot parse?). See the log above."
+          fi
+      - name: Report findings to pr-review
+        if: ${{ !cancelled() && steps.changes.outputs.count != '0' && hashFiles('fleet-findings.jsonl') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: fleet-findings
+          path: fleet-findings.jsonl
+          retention-days: 7
