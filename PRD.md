@@ -204,6 +204,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-152](features/features.yml) | jevv adapters: hub data mapped to the jevv-items/v1 contract with freshness checks | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR161 |
 | [HUB-153](features/features.yml) | jevv: an advisory value layer for JEV (time value of money, value vectors, velocity) | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR161, NFR35 |
 | [HUB-154](features/features.yml) | The jevv valuation library, vendored into the hub as a pinned snapshot with a parity check | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR162 |
+| [HUB-155](features/features.yml) | The platform hosted on Google Cloud and entered through the main site, as code | partial | [`infra/gcp/README.md`](infra/gcp/README.md) · [`docs/HOSTING.md`](docs/HOSTING.md) | FR163 |
 
 **Requirement → feature trace**
 
@@ -405,6 +406,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR161 | HUB-152, HUB-153 |
 | NFR35 | HUB-153 |
 | FR162 | HUB-154 |
+| FR163 | HUB-155 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -561,6 +563,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - FR160: The hub must provide one LangChain adapter that holds every model call to the fleet's AI contract (an allowed model named in configuration, Claude through the repo's CLAUDE_AUTH_ORDER credential, a local model only on the node and at its pinned digest, a dollar, turn and token cap, a kill switch, one run record per call), and the Harness Console must offer a read-only agent on the node's pinned local model through it, registered as a harness agent and off until its eval set passes on that model.
 - FR161: The jevv value layer must produce ranked, explained recommendations only: it must have no path that writes the Fleet project, a label, the work queue, a budget, a kill switch or a pull request, and JEV's tier advice from it must stay shadow-only until Amr merges a gated promotion.
 - FR162: The hub's vendored copy of the jevv library must match the commit and tree hash recorded in its VENDOR.json, and a pull request that makes them disagree must fail a check; the hub must never import jevv from a projects/ submodule checkout.
+- FR163: The product must describe where the platform is hosted in a cloud, and how a person enters it from the main site, in one file that the infrastructure is created from: the machine and each hosted service with its own host and sign-in path; nothing may exist, be reachable from the internet, or be offered on the main site until its own switch is turned on, in that order; a service may be offered only when it signs people in itself with sign-up closed; no cloud account identifier or credential may be written in the repository; and creating or changing anything in the cloud must be a plan the maintainer reads and applies.
 
 **Non-functional**
 
