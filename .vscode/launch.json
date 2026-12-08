@@ -91,6 +91,14 @@
       "presentation": { "group": "0-fleet", "order": 5 }
     },
     {
+      "name": "🌍 Fleet: dev up a group (pick a collection)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash dev up --group ${input:fleetGroup}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 5 }
+    },
+    {
       "name": "📋 Fleet: ps (fleet-wide, who is on the network)",
       "type": "node-terminal",
       "request": "launch",
@@ -159,6 +167,22 @@
       "type": "node-terminal",
       "request": "launch",
       "command": "tools/dash cloud check",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
+      "name": "🧠 Fleet: AI models (each class, its model, every place that also names it)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ai models",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
+      "name": "🧠 Fleet: AI switch plan (type a class and the model to switch to)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ai switch ${input:aiClass} --to ${input:aiTargetModel}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 8 }
     },
@@ -1873,6 +1897,14 @@
       "default": "it-journey zer0-cms"
     },
     {
+      // The collections in _data/fleet.yml containers.groups (`tools/dash dev groups`).
+      "id": "fleetGroup",
+      "description": "Collection to dev up (tools/dash dev groups)",
+      "type": "pickString",
+      "options": ["jekyll", "web", "ai", "django"],
+      "default": "web"
+    },
+    {
       "id": "downScope",
       "description": "tools/dash down: the core only, or every project too",
       "type": "pickString",
@@ -1920,6 +1952,8 @@
         "issues",
         "reconcile",
         "targets --no-dedupe",
+        "games",
+        "games --check",
         "scout",
         "estimate",
         "ledger",
@@ -2022,6 +2056,17 @@
       "description": "Words to find in past local sessions (every word must match)",
       "type": "promptString",
       "default": "drift check"
+    },
+    {
+      "id": "aiClass",
+      "description": "The class of AI work to switch: a name from _data/fleet.yml ai_models.classes (tools/dash ai models lists them)",
+      "type": "promptString",
+      "default": "standard"
+    },
+    {
+      "id": "aiTargetModel",
+      "description": "The model to switch to: an exact id, normally one from _data/fleet.yml ai_models.allowed",
+      "type": "promptString"
     },
     {
       "id": "workflowKind",

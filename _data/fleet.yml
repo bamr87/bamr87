@@ -531,7 +531,7 @@ evolution:
   # Blast radius per run. Deliberately small: every target is one Opus agent
   # and one pull request somebody has to read. Opt-ins beyond `max_targets`
   # are reported and dropped, never silently truncated.
-  max_targets: 6                  # repos evolved per run
+  max_targets: 9                  # repos evolved per run (6 + the three game repositories of _data/games.yml)
   max_parallel: 2                 # concurrent agents — the three Claude loops share one OAuth account's rate limit
   # Per repo (one repo per matrix job): orient (README, CLAUDE.md, tree), read
   # the listed issues/PRs that touch the change, edit, verify with the repo's
@@ -1923,7 +1923,7 @@ orchestration:
       blocks: [evolution]
       learning: [repo-evolution]
       doc: docs/EVOLUTION.md
-      console: {id: repo_evolution, outputs: [], ops: [targets, refine-plan]}
+      console: {id: repo_evolution, outputs: [], ops: [targets, games, refine-plan]}
     repo-scout:
       title: "Repo scout — daily issue proposals"
       kind: scheduled
@@ -2244,6 +2244,7 @@ observability:
     elasticsearch: http://127.0.0.1:9200
     kibana: http://127.0.0.1:5601
     logstash_http: http://127.0.0.1:8088 # the shipper's input; Filebeat uses the beats port instead
+    logstash_journal: http://127.0.0.1:8090 # a node's journal + its triage verdicts (twindash triage), JSON arrays
     namespace: default # ECS data streams are logs-<dataset>-<namespace>
 
     # One dataset per SOURCE, not per repo: 40 repos x 3 sources would be 120
@@ -2254,6 +2255,8 @@ observability:
       container: fleet.container # docker stdout/stderr that did NOT parse as JSON
       app: fleet.app # UPS-OPS-10 structured lines (they have level + msg)
       claude: fleet.claude # Claude Code's own OTel EVENTS (api_request, tool_result, …) via the collector
+      journal: fleet.journal # a fleet node's systemd journal (host + user units), each line with its pattern fingerprint
+      triage: fleet.triage # what the node's triage made of it: rule alerts and local-LLM verdicts per pattern
 
     # Retention is a day-one deliverable, not later hardening: the ingest
     # decision was "everything" (all repos, all runs, untruncated), and an
@@ -2264,6 +2267,8 @@ observability:
       container: 14 # noisiest, least durable value — dev-loop chatter
       app: 30 # one sprint of application behaviour
       claude: 90 # one record per request/tool call, not per line — small, and "why was Thursday $9" looks back
+      journal: 14 # the node keeps its own pattern counts for 30 days; this is the raw text behind them
+      triage: 90 # a verdict or alert per pattern, not per line — small, and "when did this start" looks back
 
     rollover: { max_primary_shard_size: 10gb, max_age: 1d }
     disk_budget_gb: 40 # `dash observe status` warns here, well before ES's 95% watermark
@@ -2680,7 +2685,8 @@ containers:
     workspace_livereload: [35760, 35789]
     workspace_node: [5000, 5019] # Vite-in-devenv (cv-pro, rewind-arcade)
 
-  # Named groups for `dash up --group <name>`. A project may appear in several.
+  # Named groups for `dash up --group <name>` and `dash dev up|down|ps --group
+  # <name>` (`dash dev groups` lists them). A project may appear in several.
   groups:
     jekyll:
       [it-journey]
@@ -4863,3 +4869,48 @@ ai_models:
       # Each role this model may take, by the eval set it must pass (§ 30.3):
       # JEV's local tier, and the merge-intent judge of the Phoenix evaluators.
       evals: [jev-tier1-local, jev-merge-judge]
+
+  # Classes — the ONE place a kind of work is bound to a model (ADR 0019,
+  # docs/AI-MODELS.md). AI-agnostic means a provider can be switched easily and
+  # nothing gets worse when it is, so a switch should be one line here. Every
+  # other place that names a model (a setting above, a literal in a workflow,
+  # an action, a tool, a kit or a fleet repo's workflow) is counted by
+  # `tools/dash ai models`, and `tools/dash ai switch <class> --to <model>`
+  # lists each as an edit the switch still owes. That count only goes down.
+  #
+  # A class is not an alias: it resolves to an exact id from `allowed:` and
+  # changing its line is the same gated change (§ 12.3, § 13.3). The names say
+  # what the work needs, never which vendor serves it.
+  classes:
+    deep: claude-opus-5-5 # planning, diagnosis and changes across many files
+    standard: claude-sonnet-5-5 # the default: review, triage, content, the assistant
+    fast: claude-haiku-5-5 # mechanical edits and classification
+    local: qwen3-8b-cc # node-served and pinned in `local:` above; § 30.3 limits it to the roles its evals pass
+
+  # Which agents each eval set covers (ids from _data/agents.yml). A switch is
+  # safe for an agent only when every set that covers it has a recorded run on
+  # the target model: the whole set, nothing failed, the set unchanged since
+  # (`tools/evals.py run <role> --model M --record` writes _data/eval_runs.yml).
+  # `covers` says when a set tests only part of the agent, so that part is
+  # never read as the whole.
+  evals:
+    console-assist:
+      agents: [local:console-assist]
+    pr-ai-analysis:
+      agents: [ci:bamr87:pr-review]
+    t1-intake:
+      agents: [ci:bamr87:issue-pipeline]
+      covers: tier 1 (intake) of its three model steps
+    jev-tier1-local:
+      agents: [jev:tier1_local]
+    # The merge-intent judge (tools/jev/judge.py) has no agents.yml entry of its
+    # own; it runs on the same pinned model and grades JEV's resolutions.
+    jev-merge-judge:
+      agents: [jev:tier1_local]
+      covers: the merge-intent judge of its resolutions (shadow), not the resolver
+
+  # Files that hold a row per model (a price, an alias) and not a choice of
+  # model. A switch adds a row there; it does not edit one.
+  scan:
+    tables:
+      - .github/scripts/dash-gen/ai_activity.py

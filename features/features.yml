@@ -4037,3 +4037,177 @@ features:
     - test/evidence/langchain
     prd:
     - FR160
+  - id: HUB-152
+    title: 'jevv adapters: hub data mapped to the jevv-items/v1 contract with freshness checks'
+    description: Read-only adapters map a Fleet project export, fleet_triage, engagements, ai_usage, actions_usage,
+      jev_resolutions and work_queue to the library's jevv-items/v1 files; each source declares its writer
+      and a freshness SLO, and a missing source is reported and never filled with zero. Planned; proposed
+      by amendment jevv-value-layer.
+    implemented: false
+    status: planned
+    surface: infra
+    docs: docs/amendments/proposed/jevv-value-layer.md
+    tags:
+    - jevv
+    - jev
+    - adapters
+    date: 2026-12-03
+    prd:
+    - FR161
+  - id: HUB-153
+    title: 'jevv: an advisory value layer for JEV (time value of money, value vectors, velocity)'
+    description: 'A deterministic, $0 ranking and report over Fleet work items using NPV, XNPV, cost of
+      delay, CD3 and WSJF, value vectors with a Pareto filter, and velocity, with a hash-chained recommendation
+      ledger and reconciliation, and JEV tier advice in shadow only. Advisory: no write path to the Fleet
+      project, labels, the work queue, budgets or switches. Planned; proposed by amendment jevv-value-layer.'
+    implemented: false
+    status: planned
+    surface: cli
+    docs: docs/amendments/proposed/jevv-value-layer.md
+    tags:
+    - jevv
+    - jev
+    - value
+    - advisory
+    date: 2026-12-03
+    prd:
+    - FR161
+    - NFR35
+  - id: HUB-154
+    title: The jevv valuation library, vendored into the hub as a pinned snapshot with a parity check
+    description: tools/jev/value/_vendor/jevv/ holds a copy of the pure jevv library hosted in bamr87/fredgar-ai
+      jevv/, with VENDOR.json (source repository, commit, tree hash) and a check that fails a pull request
+      when the copy and the record disagree; the hub never imports the library from a submodule checkout.
+      Planned; proposed by amendment jevv-value-layer.
+    implemented: false
+    status: planned
+    surface: cli
+    docs: docs/amendments/proposed/jevv-value-layer.md
+    tags:
+    - jevv
+    - jev
+    - valuation
+    - vendoring
+    date: 2026-12-03
+    prd:
+    - FR162
+  - id: HUB-155
+    title: The platform hosted on Google Cloud and entered through the main site, as code
+    description: 'Where the platform runs in the cloud is one file and two OpenTofu modules, with nothing
+      applied. `_data/hosting.yml` (hosting/v1) names the provider and region, the main site that is the
+      way in (bash-365.com and its sign-in page), the machine (a virtual machine on Debian that is a fleet
+      node, ADR 0003), a smaller development instance beside it (`dev:`) and each hosted service with its
+      host, its sign-in path and what it still needs; of its four switches the platform''s three ship off:
+      `node.enabled` creates the machine, `node.public` opens ports 80 and 443, and a service''s `enabled`
+      lists it on the main site; the fourth, `dev.enabled`, ships on at the maintainer''s request and creates
+      nothing until `infra/gcp/deploy.sh dev --apply` makes the development instance, which is never public
+      and holds nothing durable (`infra/gcp/dev/` starts zer0-CMS''s development stack on it through the
+      tunnel). `infra/gcp/foundation` is the landing zone (the APIs, a keyless sign-in for GitHub Actions
+      through Workload Identity Federation, a pull-through of ghcr.io, an optional budget alert) and `infra/gcp/node`
+      is the machine (a private network, SSH only from the provider''s identity-aware tunnel, a fixed address,
+      a data disk with daily snapshots and a backups bucket the machine cannot delete from and that expires
+      no live backup); both read the file themselves and plan nothing that the switches leave off. `infra/gcp/deploy.sh`
+      plans by default and applies only a saved plan, with the project id from the environment and state
+      outside every checkout; `.github/workflows/infra.yml` formats and validates the modules and holds
+      no credential. tools/test_hosting.py holds the switch order, no cloud identifier in the repo and the
+      two ways in. Phase G0 of ADR 0020 (docs/HOSTING.md); every apply, the project, DNS and secrets are
+      the maintainer''s.'
+    implemented: true
+    status: partial
+    surface: infra
+    link: infra/gcp/README.md
+    docs: docs/HOSTING.md
+    tags:
+    - hosting
+    - gcp
+    - google-cloud
+    - platform
+    - opentofu
+    - iac
+    - sign-in
+    - zer0-cms
+    - bashos
+    date: 2026-11-28
+    tests:
+    - tools/test_hosting.py
+    prd:
+    - FR163
+  - id: HUB-156
+    title: 'Switching an AI model or provider: how easy it is and whether it is proven safe'
+    description: 'AI-agnostic means a provider can be switched easily and nothing gets worse when it is,
+      and `tools/dash ai` measures both. `_data/fleet.yml` `ai_models.classes` binds each kind of work (deep,
+      standard, fast) to one exact allowed model, the one place a switch should edit. `tools/dash ai models`
+      lists each class with every other place that still names its model, found by tools/fleetcore/aimodels.py
+      with file and line: a setting elsewhere in the settings, a literal in a workflow, an action, a generator,
+      a tool, a kit or a step spec, a literal in a fleet repo''s workflows, and apart from those the model
+      an eval set is pinned to and a table that holds a row per model; `bindings` filters them. `tools/evals.py
+      run ROLE --model ID --record` keeps a model run as one row of `_data/eval_runs.yml` (the eval runner
+      is its only writer), and a row is proof only when the whole set ran, nothing failed and the set is
+      unchanged. `tools/dash ai switch CLASS --to MODEL` plans a switch: whether the target is allowed,
+      the edits it still owes, and every agent on the current model as proven, partial, stale, failed, unproven
+      or without evals (`ai_models.evals` says which agents a set covers and when it tests only part of
+      one); it says READY only when the switch is one line and everything it moves is proven. The reader
+      names no provider and no model (a test holds it). Read-only: no model call, no network. Phase P0 of
+      ADR 0019 (docs/AI-MODELS.md).'
+    implemented: true
+    status: partial
+    surface: infra
+    link: tools/fleetcore/aimodels.py
+    docs: docs/AI-MODELS.md
+    tags:
+    - ai
+    - models
+    - providers
+    - evals
+    - switch
+    - agnostic
+    - portability
+    date: 2026-11-28
+    tests:
+    - tools/test_fleetcore_aimodels.py
+    - tools/test_evals.py
+    prd:
+    - FR164
+  - id: HUB-157
+    title: Every game in the fleet takes a turn in the weekly evolution loop
+    description: _data/games.yml lists every repository that holds games (godotgo, rewind-arcade, bashcrawl)
+      with where a game lives, its gate and the documents an agent reads first; for those repositories the
+      weekly repo-evolution pass improves ONE game, a different one each ISO week, so every game comes round.
+      The planner adds a Game focus section to that repository's brief (the game, its own contributing document,
+      its gate, the other games fenced off) and leaves every other target's brief byte-identical; `tools/dash
+      gen games` prints the rotation, validates the registry and re-lists games from checkouts, and the
+      console's Repo evolution card shows it.
+    implemented: true
+    status: shipped
+    surface: infra
+    link: .github/scripts/dash-gen/games.py
+    docs: docs/GAME-EVOLUTION.md
+    tags:
+    - evolution
+    - games
+    - loops
+    date: 2026-11-16
+    tests:
+    - .github/scripts/dash-gen/test_games.py
+    prd:
+    - TBD
+  - id: HUB-158
+    title: A fleet node's systemd journal and its triage in the log plane
+    description: Logstash journal-in (127.0.0.1:8090) takes a node agent's journal lines and triage verdicts
+      as JSON arrays and routes them through enrich into logs-fleet.journal (14 d) and logs-fleet.triage
+      (90 d), each line carrying its pattern fingerprint; Kibana's Hosts dashboard shows the verdicts beside
+      the errors behind them. Held by test_observe_contract.py and test_fleet_observe.py.
+    implemented: true
+    status: shipped
+    surface: infra
+    link: tools/observability/logstash/pipeline/30-journal-in.conf
+    docs: docs/OBSERVABILITY.md
+    tags:
+    - observability
+    - logs
+    date: 2026-12-06
+    tests:
+    - .github/scripts/dash-gen/test_observe_contract.py
+    - .github/scripts/dash-gen/test_fleet_observe.py
+    prd:
+    - FR165

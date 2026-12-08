@@ -201,6 +201,13 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-149](features/features.yml) | Every loop in one record: the loop index, and the Agents, Learning and Graph pages | partial | route `/agents` · [`docs/ORCHESTRATION.md`](docs/ORCHESTRATION.md) | FR92, FR96, FR97, FR159 |
 | [HUB-150](features/features.yml) | The UX walk: every console page and every repo's app used like a person browsing, headless or headed on the desktop | shipped | [`tools/console/ux/walk.mjs`](tools/console/ux/walk.mjs) · [`docs/UX-HARNESS.md`](docs/UX-HARNESS.md) | FR139 |
 | [HUB-151](features/features.yml) | LangChain in the harness: the fleet-langchain kit, the console's local-model agent and its LangChain page, and a LangGraph server | partial | route `/langchain` · [`docs/adr/0024-langchain-in-the-harness.md`](docs/adr/0024-langchain-in-the-harness.md) | FR160 |
+| [HUB-152](features/features.yml) | jevv adapters: hub data mapped to the jevv-items/v1 contract with freshness checks | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR161 |
+| [HUB-153](features/features.yml) | jevv: an advisory value layer for JEV (time value of money, value vectors, velocity) | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR161, NFR35 |
+| [HUB-154](features/features.yml) | The jevv valuation library, vendored into the hub as a pinned snapshot with a parity check | planned | `docs/amendments/proposed/jevv-value-layer.md` | FR162 |
+| [HUB-155](features/features.yml) | The platform hosted on Google Cloud and entered through the main site, as code | partial | [`infra/gcp/README.md`](infra/gcp/README.md) · [`docs/HOSTING.md`](docs/HOSTING.md) | FR163 |
+| [HUB-156](features/features.yml) | Switching an AI model or provider: how easy it is and whether it is proven safe | partial | [`tools/fleetcore/aimodels.py`](tools/fleetcore/aimodels.py) · [`docs/AI-MODELS.md`](docs/AI-MODELS.md) | FR164 |
+| [HUB-157](features/features.yml) | Every game in the fleet takes a turn in the weekly evolution loop | shipped | [`.github/scripts/dash-gen/games.py`](.github/scripts/dash-gen/games.py) · [`docs/GAME-EVOLUTION.md`](docs/GAME-EVOLUTION.md) | TBD |
+| [HUB-158](features/features.yml) | A fleet node's systemd journal and its triage in the log plane | shipped | [`tools/observability/logstash/pipeline/30-journal-in.conf`](tools/observability/logstash/pipeline/30-journal-in.conf) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR165 |
 
 **Requirement → feature trace**
 
@@ -212,7 +219,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR1 | HUB-008, HUB-018 |
 | FR6 | HUB-009, HUB-010, HUB-019, HUB-023, HUB-027, HUB-028, HUB-033 |
 | NFR3 | HUB-011, HUB-012 |
-| TBD | HUB-014, HUB-021, HUB-020, HUB-124 |
+| TBD | HUB-014, HUB-021, HUB-020, HUB-124, HUB-157 |
 | FR7 | HUB-024, HUB-072, HUB-082, HUB-088 |
 | FR8 | HUB-024 |
 | FR9 | HUB-024 |
@@ -399,6 +406,12 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | NFR34 | HUB-144 |
 | FR159 | HUB-149 |
 | FR160 | HUB-151 |
+| FR161 | HUB-152, HUB-153 |
+| NFR35 | HUB-153 |
+| FR162 | HUB-154 |
+| FR163 | HUB-155 |
+| FR164 | HUB-156 |
+| FR165 | HUB-158 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -553,6 +566,11 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - FR158: Every read and every proposal the PR queue page offers must be available to an agent through the MCP layer and tools/dash prs, in answers that fit an agent's context (the groups first, compact rows by page, one pull request in full on request).
 - FR159: The hub must name every loop it runs once, by one id, in one index that every switch, schedule, agent, learning rule and dollar cap belongs to, and the console must show each loop as one record with every setting, the file and key it lives at, and where two copies of a value disagree.
 - FR160: The hub must provide one LangChain adapter that holds every model call to the fleet's AI contract (an allowed model named in configuration, Claude through the repo's CLAUDE_AUTH_ORDER credential, a local model only on the node and at its pinned digest, a dollar, turn and token cap, a kill switch, one run record per call), and the Harness Console must offer a read-only agent on the node's pinned local model through it, registered as a harness agent and off until its eval set passes on that model.
+- FR161: The jevv value layer must produce ranked, explained recommendations only: it must have no path that writes the Fleet project, a label, the work queue, a budget, a kill switch or a pull request, and JEV's tier advice from it must stay shadow-only until Amr merges a gated promotion.
+- FR162: The hub's vendored copy of the jevv library must match the commit and tree hash recorded in its VENDOR.json, and a pull request that makes them disagree must fail a check; the hub must never import jevv from a projects/ submodule checkout.
+- FR163: The product must describe where the platform is hosted in a cloud, and how a person enters it from the main site, in one file that the infrastructure is created from: the machine and each hosted service with its own host and sign-in path; nothing may exist, be reachable from the internet, or be offered on the main site until its own switch is turned on, in that order; a service may be offered only when it signs people in itself with sign-up closed; no cloud account identifier or credential may be written in the repository; and creating or changing anything in the cloud must be a plan the maintainer reads and applies.
+- FR164: The product must let the model or provider behind a kind of AI work be switched easily and without regression: each kind of work is bound to one exact allowed model in one place; every other place that names a model is found and counted, so the count can be driven to zero; a model eval run can be recorded, and a switch is reported as ready only when it is one edit and every agent it moves has a recorded run of its whole eval set, with no failure, on the target model; an agent that no eval set covers, or that a set covers only in part, must never be reported as proven.
+- FR165: The log plane must accept a fleet node's systemd journal and its triage verdicts on one loopback input and route them through the single enrich pipeline into their own datasets, with retention taken from the contract.
 
 **Non-functional**
 
@@ -590,6 +608,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - NFR32: A self-hosted GitHub Actions runner on an on-premise node must never run a job from a fork's pull request: only schedule and workflow_dispatch workflows on the default branch target its labels and a drift check fails any workflow reachable from a fork-raisable event that does; the repository requires approval for fork pull-request workflows from all external contributors; the runner is ephemeral, runs as its own unprivileged user in a container or VM with no access to the maintainer's home, keys, Claude credentials or .env, has a kill switch, and stays off until the maintainer registers it (constitution § 30.5).
 - NFR33: The hub's own code must keep to a declared structure contract (import layers, a source-file line limit, no new sys.path changes, a size limit on committed data files) that is checked on every pull request, with existing exceptions recorded in a ledger that can only shrink.
 - NFR34: A PR-queue action is applied without the maintainer's confirm on its plan only when it is reversible, listed in pr_queue.standing.actions and pr_queue.standing.enabled is true; such an apply still re-plans from live GitHub, is capped per hour, and is recorded per op with the actor's label; a merge, a close, a spending action and an answer to a question always wait for the maintainer.
+- NFR35: The jevv path must make no model call, run no eval and call no paid API, and every dollar figure it shows must be labelled API-equivalent (estimate) unless it is metered spend.
 
 ## 6. Success metrics (proposed — not defined in sources)
 

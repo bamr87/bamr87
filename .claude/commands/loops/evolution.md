@@ -1,11 +1,11 @@
 ---
 description: Repo evolution, one stage at a time — plan the opted-in repos' briefs, rehearse, run the builder locally, show or publish a run, dispatch it in CI, or evolve the hub itself
-argument-hint: '[plan | rehearse | run | show [run_id] | publish <run_id> [item] | doctor | ci | hub] [repo]'
+argument-hint: '[plan | games | rehearse | run | show [run_id] | publish <run_id> [item] | doctor | ci | hub] [repo]'
 disable-model-invocation: true
-allowed-tools: Bash(tools/dash ops loops *), Bash(tools/dash ops run targets *), Bash(tools/dash ops run refine-plan *), Bash(tools/dash loop plan repo-evolution *), Bash(tools/dash loop show *), Bash(tools/dash loop doctor repo-evolution), Bash(tools/dash loop budget *), Bash(tools/dash ops run loop-run * --explain), Bash(tools/dash ops run dispatch * --explain), Skill, AskUserQuestion
+allowed-tools: Bash(tools/dash ops loops *), Bash(tools/dash ops run targets *), Bash(tools/dash ops run games *), Bash(tools/dash ops run refine-plan *), Bash(tools/dash loop plan repo-evolution *), Bash(tools/dash loop show *), Bash(tools/dash loop doctor repo-evolution), Bash(tools/dash loop budget *), Bash(tools/dash ops run loop-run * --explain), Bash(tools/dash ops run dispatch * --explain), Skill, AskUserQuestion
 metadata:
   loops: [repo_evolution]
-  ops: [targets, refine-plan, loop-run, dispatch]
+  ops: [targets, games, refine-plan, loop-run, dispatch]
 ---
 
 # /loops:evolution — the improvement loop
@@ -18,6 +18,7 @@ Repo evolution takes one unit of work in each `auto_evolve` submodule and opens 
 | --- | --- | --- |
 | (none) | `tools/dash ops loops`, then `tools/dash loop show --latest` | $0 |
 | `plan [repo]` | `tools/dash ops run targets` (the opt-ins and their briefs, offline); for one repo `tools/dash loop plan repo-evolution --target <repo>` | $0 |
+| `games` | `tools/dash ops run games` (every game in `_data/games.yml` and which one each game repository's pass takes this week and after, offline; docs/GAME-EVOLUTION.md) | $0 |
 | `rehearse [repo]` | `tools/dash ops run loop-run loop=repo-evolution target=<repo> rehearse=true` | $0 |
 | `run [repo]` | `tools/dash ops run loop-run loop=repo-evolution target=<repo>` | Claude spend: ask, then `--confirm` |
 | `show [run_id]` | `tools/dash loop show <run_id>` (or `--latest`) | $0 |
