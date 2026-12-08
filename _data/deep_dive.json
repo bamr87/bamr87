@@ -2,15 +2,15 @@
   "schema": "deep-dive/v1",
   "owner": "bamr87",
   "label": "deep-dive",
-  "refreshed_at": "2026-12-02T12:35:12Z",
+  "refreshed_at": "2026-12-07T12:27:11Z",
   "summary": {
-    "as_of": "2026-12-02",
+    "as_of": "2026-12-07",
     "cycle": 1,
     "cycle_start": "2026-10-30",
     "cycle_end": "2026-12-10",
     "cycle_days": 42,
     "total": 38,
-    "day": 34,
+    "day": 39,
     "processed": 22,
     "counts": {
       "pending": 16,
@@ -20,26 +20,26 @@
     },
     "progress": 0.5789,
     "today": {
-      "date": "2026-12-02",
+      "date": "2026-12-07",
       "cycle": 1,
-      "day": 34,
+      "day": 39,
       "cycle_days": 42,
-      "kind": "scheduled",
-      "repo": "edgar-pipeline"
+      "kind": "catch_up",
+      "repo": "bamr87.github.io"
     },
     "next": {
-      "date": "2026-12-03",
+      "date": "2026-12-08",
       "cycle": 1,
-      "day": 35,
+      "day": 40,
       "cycle_days": 42,
-      "kind": "scheduled",
-      "repo": "zer0-kernel"
+      "kind": "catch_up",
+      "repo": "bamr87.github.io"
     },
     "last": "sec-lab",
     "last_date": "2026-12-01",
     "avg_score": 58.1,
-    "open_issues": 108,
-    "open_prs": 11
+    "open_issues": 152,
+    "open_prs": 18
   },
   "repos": [
     {
@@ -103,10 +103,12 @@
         "https://github.com/bamr87/bamr87/pull/508",
         "https://github.com/bamr87/bamr87/pull/579",
         "https://github.com/bamr87/bamr87/pull/975",
-        "https://github.com/bamr87/bamr87/pull/995"
+        "https://github.com/bamr87/bamr87/pull/995",
+        "https://github.com/bamr87/bamr87/pull/1079",
+        "https://github.com/bamr87/bamr87/pull/1093"
       ],
       "open_issues": 10,
-      "open_prs": 0,
+      "open_prs": 2,
       "findings": "Cycle 1 day 2, final. Outcomes: Amr merged #508 (docs_index --lint fix) and #509 (governance-records-lint feature); issues #500-#505 filed (dead amendment links + FR45/HUB-049 #500, amendment status/\u00a7 13 ordering #501, NFR11 budget mismatch #502, ungated docs_index lint #503, console a11y #504, governance-records-lint #505). Previously known python-tests and v1/v2 tag items were already fixed. HUB-039 has no PRD requirement (warning).",
       "score": 78.0,
       "next_focus": "Amr: go-ahead on #500 and #501 status flips; budget decision in #502. Gate docs_index --lint in CI (#503); console a11y pass (#504) with \u00a7 15 evidence; land #494/#496 so \u00a7 15/\u00a7 16 numbering is final."
@@ -121,12 +123,22 @@
       "issues": [
         "https://github.com/bamr87/bamr87.github.io/issues/49",
         "https://github.com/bamr87/bamr87.github.io/issues/48",
-        "https://github.com/bamr87/bamr87.github.io/issues/47"
+        "https://github.com/bamr87/bamr87.github.io/issues/47",
+        "https://github.com/bamr87/bamr87.github.io/issues/91",
+        "https://github.com/bamr87/bamr87.github.io/issues/89",
+        "https://github.com/bamr87/bamr87.github.io/issues/88",
+        "https://github.com/bamr87/bamr87.github.io/issues/87",
+        "https://github.com/bamr87/bamr87.github.io/issues/86",
+        "https://github.com/bamr87/bamr87.github.io/issues/84",
+        "https://github.com/bamr87/bamr87.github.io/issues/83",
+        "https://github.com/bamr87/bamr87.github.io/issues/82"
       ],
       "prs": [
-        "https://github.com/bamr87/bamr87.github.io/pull/54"
+        "https://github.com/bamr87/bamr87.github.io/pull/54",
+        "https://github.com/bamr87/bamr87.github.io/pull/92",
+        "https://github.com/bamr87/bamr87.github.io/pull/90"
       ],
-      "open_issues": 2,
+      "open_issues": 10,
       "open_prs": 0,
       "findings": "",
       "score": null,
@@ -178,10 +190,20 @@
         "https://github.com/bamr87/zer0-mistakes/issues/594",
         "https://github.com/bamr87/zer0-mistakes/issues/593",
         "https://github.com/bamr87/zer0-mistakes/issues/592",
-        "https://github.com/bamr87/zer0-mistakes/issues/591"
+        "https://github.com/bamr87/zer0-mistakes/issues/591",
+        "https://github.com/bamr87/zer0-mistakes/issues/673",
+        "https://github.com/bamr87/zer0-mistakes/issues/672",
+        "https://github.com/bamr87/zer0-mistakes/issues/671",
+        "https://github.com/bamr87/zer0-mistakes/issues/670",
+        "https://github.com/bamr87/zer0-mistakes/issues/669",
+        "https://github.com/bamr87/zer0-mistakes/issues/668",
+        "https://github.com/bamr87/zer0-mistakes/issues/667"
       ],
-      "prs": [],
-      "open_issues": 3,
+      "prs": [
+        "https://github.com/bamr87/zer0-mistakes/pull/675",
+        "https://github.com/bamr87/zer0-mistakes/pull/674"
+      ],
+      "open_issues": 10,
       "open_prs": 0,
       "findings": "",
       "score": null,
@@ -446,7 +468,7 @@
       "prs": [
         "https://github.com/bamr87/lifehacker.dev/pull/820"
       ],
-      "open_issues": 2,
+      "open_issues": 1,
       "open_prs": 0,
       "findings": "Harness gate PASS; conformance 49/64 (10 MUST fail). Filed 4: placeholder verify scenario/no UI scenarios, missing issue+PR templates, lockfile deviations absent from sdlc.yml, fleet refs on @main. Already tracked: #803 #804 #808 #783 #801. Docs PR traces LHD-002 to NFR2.",
       "score": 72.0,
@@ -869,10 +891,24 @@
       "status": "pending",
       "last_processed": null,
       "cycle": 1,
-      "issues": [],
-      "prs": [],
-      "open_issues": 0,
-      "open_prs": 0,
+      "issues": [
+        "https://github.com/bamr87/edgar-pipeline/issues/22",
+        "https://github.com/bamr87/edgar-pipeline/issues/21",
+        "https://github.com/bamr87/edgar-pipeline/issues/20",
+        "https://github.com/bamr87/edgar-pipeline/issues/19",
+        "https://github.com/bamr87/edgar-pipeline/issues/18",
+        "https://github.com/bamr87/edgar-pipeline/issues/17",
+        "https://github.com/bamr87/edgar-pipeline/issues/16",
+        "https://github.com/bamr87/edgar-pipeline/issues/15",
+        "https://github.com/bamr87/edgar-pipeline/issues/14",
+        "https://github.com/bamr87/edgar-pipeline/issues/13"
+      ],
+      "prs": [
+        "https://github.com/bamr87/edgar-pipeline/pull/24",
+        "https://github.com/bamr87/edgar-pipeline/pull/23"
+      ],
+      "open_issues": 10,
+      "open_prs": 1,
       "findings": "",
       "score": null,
       "next_focus": ""
@@ -914,10 +950,27 @@
       "status": "pending",
       "last_processed": null,
       "cycle": 1,
-      "issues": [],
-      "prs": [],
-      "open_issues": 0,
-      "open_prs": 0,
+      "issues": [
+        "https://github.com/bamr87/fleet-mobile/issues/27",
+        "https://github.com/bamr87/fleet-mobile/issues/26",
+        "https://github.com/bamr87/fleet-mobile/issues/25",
+        "https://github.com/bamr87/fleet-mobile/issues/24",
+        "https://github.com/bamr87/fleet-mobile/issues/23",
+        "https://github.com/bamr87/fleet-mobile/issues/22",
+        "https://github.com/bamr87/fleet-mobile/issues/21",
+        "https://github.com/bamr87/fleet-mobile/issues/20",
+        "https://github.com/bamr87/fleet-mobile/issues/19",
+        "https://github.com/bamr87/fleet-mobile/issues/18",
+        "https://github.com/bamr87/fleet-mobile/issues/17",
+        "https://github.com/bamr87/fleet-mobile/issues/16",
+        "https://github.com/bamr87/fleet-mobile/issues/15"
+      ],
+      "prs": [
+        "https://github.com/bamr87/fleet-mobile/pull/29",
+        "https://github.com/bamr87/fleet-mobile/pull/28"
+      ],
+      "open_issues": 13,
+      "open_prs": 2,
       "findings": "",
       "score": null,
       "next_focus": ""
@@ -929,10 +982,21 @@
       "status": "pending",
       "last_processed": null,
       "cycle": 1,
-      "issues": [],
-      "prs": [],
-      "open_issues": 0,
-      "open_prs": 0,
+      "issues": [
+        "https://github.com/bamr87/schema-lang/issues/27",
+        "https://github.com/bamr87/schema-lang/issues/26",
+        "https://github.com/bamr87/schema-lang/issues/25",
+        "https://github.com/bamr87/schema-lang/issues/24",
+        "https://github.com/bamr87/schema-lang/issues/23",
+        "https://github.com/bamr87/schema-lang/issues/22",
+        "https://github.com/bamr87/schema-lang/issues/16"
+      ],
+      "prs": [
+        "https://github.com/bamr87/schema-lang/pull/29",
+        "https://github.com/bamr87/schema-lang/pull/28"
+      ],
+      "open_issues": 7,
+      "open_prs": 2,
       "findings": "",
       "score": null,
       "next_focus": ""
