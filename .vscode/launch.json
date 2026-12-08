@@ -91,6 +91,14 @@
       "presentation": { "group": "0-fleet", "order": 5 }
     },
     {
+      "name": "🌍 Fleet: dev up a group (pick a collection)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash dev up --group ${input:fleetGroup}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 5 }
+    },
+    {
       "name": "📋 Fleet: ps (fleet-wide, who is on the network)",
       "type": "node-terminal",
       "request": "launch",
@@ -371,6 +379,16 @@
       "presentation": { "group": "1-console", "order": 12 }
     },
     {
+      // ADR 0024: the LangGraph server serving the console's LangChain agent; the page opens in its server mode.
+      "name": "🦜 LangChain: LangGraph server (:8120, langchain profile) + the LangChain page",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash up --profile langchain && docker compose --profile langchain logs -f --tail=50 langgraph",
+      "cwd": "${workspaceFolder}",
+      "serverReadyAction": { "pattern": "API: (https?://\\S+)", "uriFormat": "http://127.0.0.1:4001/langchain?via=server", "action": "openExternally" },
+      "presentation": { "group": "1-console", "order": 12 }
+    },
+    {
       "name": "🔌 MCP: live smoke test against the running console",
       "type": "node-terminal",
       "request": "launch",
@@ -486,6 +504,22 @@
       "command": "tools/dash ux audit",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "2-site", "order": 7 }
+    },
+    {
+      "name": "🎨 UX: walk every console page and every repo's app, using each tab and filter (headless, :4001)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ux walk --apps",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "2-site", "order": 9 }
+    },
+    {
+      "name": "🎨 UX: the same walk, headed on the desktop, slow enough to watch",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ux walk --apps --headed",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "2-site", "order": 10 }
     },
     {
       "name": "🎨 UX: the harness's own evals (precision and recall per check)",
@@ -1847,6 +1881,14 @@
       "default": "it-journey zer0-cms"
     },
     {
+      // The collections in _data/fleet.yml containers.groups (`tools/dash dev groups`).
+      "id": "fleetGroup",
+      "description": "Collection to dev up (tools/dash dev groups)",
+      "type": "pickString",
+      "options": ["jekyll", "web", "ai", "django"],
+      "default": "web"
+    },
+    {
       "id": "downScope",
       "description": "tools/dash down: the core only, or every project too",
       "type": "pickString",
@@ -1856,17 +1898,17 @@
     {
       // docker-compose.yml profiles beyond the always-on core.
       "id": "hubProfile",
-      "description": "Hub profile (traces = Phoenix :6006 · docs = MkDocs :8001 + wiki :3000 · admin = pgAdmin :5050 · mcp = MCP :4002 · elk / metrics = the log and metrics planes)",
+      "description": "Hub profile (traces = Phoenix :6006 · docs = MkDocs :8001 + wiki :3000 · admin = pgAdmin :5050 · mcp = MCP :4002 · elk / metrics = the log and metrics planes · langchain = the LangGraph server :8120)",
       "type": "pickString",
-      "options": ["traces", "docs", "admin", "mcp", "elk", "metrics"],
+      "options": ["traces", "docs", "admin", "mcp", "elk", "metrics", "langchain"],
       "default": "traces"
     },
     {
       // The hub's own surfaces. Everything else has a dedicated entry.
       "id": "portNumber",
-      "description": "Hub port (4000 site · 4001 console · 4004 console debug · 5173 page dev · 4002 MCP · 6006 Phoenix · 5601 Kibana · 3001 Grafana · 8000/8001 MkDocs)",
+      "description": "Hub port (4000 site · 4001 console · 4004 console debug · 5173 page dev · 4002 MCP · 6006 Phoenix · 5601 Kibana · 3001 Grafana · 8000/8001 MkDocs · 8120 LangGraph server)",
       "type": "pickString",
-      "options": ["4001", "4000", "4004", "5173", "6006", "5601", "3001", "9090", "8000", "8001", "3000", "5050"],
+      "options": ["4001", "4000", "4004", "5173", "6006", "5601", "3001", "9090", "8000", "8001", "3000", "5050", "8120"],
       "default": "4001"
     },
     {
@@ -1981,7 +2023,7 @@
       "id": "verifyScenario",
       "description": "Scenario id (verify/scenarios/)",
       "type": "pickString",
-      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches", "console-ux-pass", "console-section-briefs"],
+      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches", "langchain", "console-ux-pass", "console-section-briefs"],
       "default": "home"
     },
     {
@@ -2067,7 +2109,7 @@
       "type": "pickString",
       "options": [
         "README", "SCHEMA", "ai-world-view.github.io", "bamr87.github.io", "bash-365-apex", "bash-365.com",
-        "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "edgar-pipeline", "fleet-infra", "fleet-mobile",
+        "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "fleet-infra", "fleet-mobile",
         "fleet-observe", "fredgar-ai", "githubai", "gitorio", "godotgo", "it-journey", "kvlite", "label-studio",
         "law-ai", "lifehacker.dev", "netprobe", "ocrmd", "outbox", "ragio-ai", "recon-engine", "rewind-arcade",
         "schema-lang", "scripts", "sec-lab", "sensor-mesh", "skills", "vs-sonic-pi",

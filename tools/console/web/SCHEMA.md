@@ -21,7 +21,7 @@ coverage: listed
 | `vitest.config.ts` | file | Vitest's settings for the unit tests (`src/**/*.test.ts`, plain Node unless a file asks for jsdom); separate from `vite.config.ts` so a test run takes nothing from the page build's inputs and a build never loads Vitest (UPS-QA-12) | required |
 | `index.html` | file | The entry document — links `/theme.css` (fleetcore's palette) and the bundle | required |
 | `public/` | dir | Files copied verbatim into the build (`favicon.svg`; `headshot-448.jpg`, the avatar `_data/profile.yml` names, a 448 px copy of the full-size `headshot.jpg` kept beside it; `social-preview.png`, its 1280x640 `site.image` link card, also the repo's GitHub social preview; `readme-hero.jpg`, the profile README's hero screenshot; `bash-365-mark.svg`, the mark `_data/profile.yml` `sites.bash-365` names, an unchanged copy of bash-365.com's `assets/brand/favicon.svg`) | terminal |
-| `src/` | dir | The app: `main.tsx`, `nav.ts`, `theme.ts`, `styles.css`, and `api/`, `lib/`, `components/`, `jobs/`, `github/`, `pages/`, `assist/` (see README); a module's unit tests sit beside it as `<module>.test.ts` | terminal |
+| `src/` | dir | The app: `main.tsx`, `nav.ts`, `theme.ts`, `styles.css`, and `api/`, `lib/`, `components/`, `jobs/`, `github/`, `pages/`, `assist/`, `langgraph/` (the LangChain page's LangGraph-server chat: the stream, threads, composer, messages, tool cards, interrupt inbox, artifact panel and chat Markdown, with highlight.js and KaTeX loaded lazily) (see README); a module's unit tests sit beside it as `<module>.test.ts` | terminal |
 | `dist/` | generated | Vite's build output — what the console serves; gitignored, rebuilt by `../run.sh` | generated |
 | `dist-pages/` | generated | The public site built locally by `../build-pages.sh` (page + snapshot); gitignored — CI builds into `_site/` | generated |
 | `node_modules/` | generated | Installed dependencies | generated |
@@ -30,7 +30,7 @@ coverage: listed
 ## Placement
 
 - A new page → `src/pages/<Name>.tsx`, its route in `src/main.tsx`, its nav entry in `src/nav.ts`, and its URL builder in `src/lib/links.ts`.
-- A new API document → its type in `src/api/types.ts` and a Query hook in `src/api/hooks.ts`.
+- A new API document → its type in `src/api/types.ts` (or, while `types.ts` is held at its size ledger in `_data/architecture.yml`, an area's own `src/api/<area>Types.ts` such as `orchestrationTypes.ts`) and a Query hook in `src/api/hooks.ts`.
 - A list → `components/DataTable.tsx`, with `href` (or `onActivate`) so every row drills down, and `keys` so keys v1 navigates it.
 - Something that runs an operation → `jobs/RunButton.tsx` or `useRunner().runOp()`; never `POST /api/jobs` directly, which would skip the confirm gate. The docked assistant's messages go through `runOp` too.
 - Something an assistant session may do to the page → an action in `src/assist/pageBridge.ts` and its twin in `../page_bridge.py` (the allowlist and the argument check), never a selector or a script from the session.
