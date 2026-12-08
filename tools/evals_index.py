@@ -87,3 +87,18 @@ def run(data: dict, cfg: dict, icfg: dict, fi, root: Path) -> tuple[list[str], l
                      "actual": {"rank": rank, "top": ranked[:3]}, "detail": detail,
                      "secs": round(time.monotonic() - started, 2)})
     return [], notes, rows
+
+
+def grade(data: dict, res, cfg: dict, fi, icfg: dict, root: Path, dry_run: bool, case_result) -> None:
+    """The role's run as tools/evals.py's adapter reports it: `res` is its RoleResult, `case_result` its CaseResult."""
+    res.errors.extend(validate(data, cfg, icfg, root))
+    if res.errors:
+        return
+    if dry_run:
+        res.cases.extend(case_result(case["id"], True, case["expected"], detail="well formed (dry run)") for case in data["cases"])
+        return
+    res.min_pass, res.model = data["min_pass"], icfg["model"]
+    errors, notes, rows = run(data, cfg, icfg, fi, root)
+    res.errors.extend(errors)
+    res.notes.extend(notes)
+    res.cases.extend(case_result(**row) for row in rows)

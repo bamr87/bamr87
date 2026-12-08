@@ -208,6 +208,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-156](features/features.yml) | Switching an AI model or provider: how easy it is and whether it is proven safe | partial | [`tools/fleetcore/aimodels.py`](tools/fleetcore/aimodels.py) · [`docs/AI-MODELS.md`](docs/AI-MODELS.md) | FR164 |
 | [HUB-157](features/features.yml) | Every game in the fleet takes a turn in the weekly evolution loop | shipped | [`.github/scripts/dash-gen/games.py`](.github/scripts/dash-gen/games.py) · [`docs/GAME-EVOLUTION.md`](docs/GAME-EVOLUTION.md) | TBD |
 | [HUB-158](features/features.yml) | A fleet node's systemd journal and its triage in the log plane | shipped | [`tools/observability/logstash/pipeline/30-journal-in.conf`](tools/observability/logstash/pipeline/30-journal-in.conf) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR165 |
+| [HUB-159](features/features.yml) | QA Lead: the completeness review of every major or frontend pull request | shipped | [`.github/workflows/qa-lead.yml`](.github/workflows/qa-lead.yml) · [`docs/qa-lead-prior-art.md`](docs/qa-lead-prior-art.md) | FR44 |
 
 **Requirement → feature trace**
 
@@ -267,7 +268,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR41 | HUB-044 |
 | FR42 | HUB-045, HUB-108 |
 | FR43 | HUB-046 |
-| FR44 | HUB-047 |
+| FR44 | HUB-047, HUB-159 |
 | FR45 | HUB-048, HUB-059 |
 | FR46 | HUB-049, HUB-073 |
 | FR47 | HUB-050 |

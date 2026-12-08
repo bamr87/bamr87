@@ -13,7 +13,8 @@ Description: The eval runner (constitution § 13.1–13.2). Each agent role keep
 
              Two kinds of role:
                deterministic  the adapter calls the code under test directly —
-                              no network, no `claude` CLI (jev-classify).
+                              no network, no `claude` CLI (jev-classify,
+                              qa-lead).
                model          the adapter asks a pinned model; `--dry-run`
                               validates the set without calling one. A model
                               run uses only ids from _data/fleet.yml
@@ -52,6 +53,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as dt
+import importlib
 import json
 import os
 import re
@@ -938,8 +940,7 @@ ANALYSIS_MIN_CASES = 10
 
 
 def _dash_gen_module(name: str):
-    """A dash-gen module (the CI analyst under test, the Phoenix recorder), imported where it is used."""
-    import importlib  # noqa: PLC0415
+    """A dash-gen module (the CI analyst, QA Lead's decide(), the Phoenix recorder), imported where it is used."""
     path = str(ROOT / ".github" / "scripts" / "dash-gen")
     if path not in sys.path:
         sys.path.insert(0, path)
@@ -1310,6 +1311,38 @@ def run_jev_merge_judge(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool
 
 
 # --------------------------------------------------------------------------- #
+# adapter: qa-lead — deterministic, imports QA Lead's decide() directly
+# --------------------------------------------------------------------------- #
+QA_STATUSES = ("pass", "gap", "n/a")
+
+
+def run_qa_lead(data: dict, res: RoleResult, **_) -> None:
+    qa_lead = _dash_gen_module("qa_lead")
+    cfg = qa_lead.config()
+    for case in data["cases"]:
+        exp = case["expected"]
+        bad = [k for k in ("review", "major", "frontend") if not isinstance(exp.get(k), bool)]
+        if exp.get("review"):
+            bad += ["event"] if exp.get("event") not in qa_lead.EVENTS else []
+            lines = exp.get("lines") or {}
+            bad += [f"lines.{k}" for k in qa_lead.LINES if lines.get(k) not in QA_STATUSES]
+        if bad:
+            res.cases.append(CaseResult(case["id"], False, exp, detail="malformed expectation: " + ", ".join(bad)))
+            continue
+        got = qa_lead.decide(case["input"], cfg)
+        actual = {"review": got["status"] != "skip", "major": got["classify"]["major"],
+                  "frontend": got["classify"]["frontend"], "event": got["event"],
+                  "lines": {x["key"]: x["status"] for x in got["lines"]}}
+        problems = [f"{k} {actual[k]} != expected {exp[k]}" for k in ("review", "major", "frontend") if actual[k] != exp[k]]
+        if exp["review"] and actual["review"]:
+            if actual["event"] != exp["event"]:
+                problems.append(f"event {actual['event']} != expected {exp['event']}")
+            problems += [f"{k} {actual['lines'].get(k)} != expected {v}" for k, v in exp["lines"].items()
+                         if actual["lines"].get(k) != v]
+        res.cases.append(CaseResult(case["id"], not problems, exp, actual, "; ".join(problems)))
+
+
+# --------------------------------------------------------------------------- #
 # adapter: index-supplement — the code index's embedder on the dot-directories
 # the hub indexes itself; the role's rules and grading are tools/evals_index.py
 # --------------------------------------------------------------------------- #
@@ -1325,25 +1358,13 @@ def validate_index_supplement(data: dict, cfg: dict) -> list[str]:
 
 def run_index_supplement(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, **_) -> None:
     from tools import evals_index  # noqa: PLC0415
-    fi, icfg = _index_config(cfg)
-    res.errors.extend(evals_index.validate(data, cfg, icfg, ROOT))
-    if res.errors:
-        return
-    if dry_run:
-        for case in data["cases"]:
-            res.cases.append(CaseResult(case["id"], True, case["expected"], detail="well formed (dry run)"))
-        return
-    res.min_pass, res.model = data["min_pass"], icfg["model"]
-    errors, notes, rows = evals_index.run(data, cfg, icfg, fi, ROOT)
-    res.errors.extend(errors)
-    res.notes.extend(notes)
-    res.cases.extend(CaseResult(**row) for row in rows)
+    evals_index.grade(data, res, cfg, *_index_config(cfg), ROOT, dry_run, CaseResult)
 
 
 ADAPTERS = {"console-assist": run_console_assist, "index-supplement": run_index_supplement,
             "jev-classify": run_jev_classify,
             "jev-merge-judge": run_jev_merge_judge, "jev-tier1-local": run_jev_tier1_local,
-            "pr-ai-analysis": run_pr_ai_analysis, "t1-intake": run_t1_intake}
+            "pr-ai-analysis": run_pr_ai_analysis, "qa-lead": run_qa_lead, "t1-intake": run_t1_intake}
 
 
 # --------------------------------------------------------------------------- #
