@@ -4,7 +4,8 @@
 // workflows in the local lake, its content site — and the operations that can
 // be pointed at it.
 import { Link, useParams, useSearchParams } from 'react-router';
-import { Anchor, Badge, Group, Paper, SimpleGrid, Stack, Table, Tabs, Text } from '@mantine/core';
+import { Anchor, Badge, Group, Paper, Stack, Table, Tabs, Text } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useApps, useContent, useProject } from '../api/hooks';
 import type { Dict, HarnessRepo, InboxItem, LakeLine, LakeRun, ProjectDetail, ScheduleEntry } from '../api/types';
 import { DataTable } from '../components/DataTable';
@@ -192,7 +193,7 @@ function RegistryFacts({ d }: { d: ProjectDetail }) {
         {rows.map(([k, v]) => (
           <Table.Tr key={k}>
             <Table.Td w={180}><Mono dim>{k}</Mono></Table.Td>
-            <Table.Td className="wrap-anywhere">
+            <Table.Td className={u.anywhere}>
               {typeof v === 'string' && /^https?:\/\//.test(v) ? <External href={v} size="sm">{v}</External>
                 : Array.isArray(v) ? <Text size="sm">{v.map(String).join(', ')}</Text>
                   : typeof v === 'object' ? <Mono>{JSON.stringify(v)}</Mono>

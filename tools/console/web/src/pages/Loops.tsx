@@ -2,7 +2,8 @@
 // the age of each loop's committed outputs. A loop's page runs its local half
 // (the same tools/ entrypoint CI runs) or dispatches it in CI.
 import { Link, useNavigate, useParams } from 'react-router';
-import { Anchor, Button, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Anchor, Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconPlayerPlay } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
 import { useJobs, useOps, useStateDoc } from '../api/hooks';

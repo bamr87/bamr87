@@ -5,7 +5,8 @@
 // One document feeds all of it (/api/assist/activity, tools/fleetcore/assistlog.py);
 // the MCP layer's `assist_activity`, the lake and a terminal read the same one.
 import { useState, type ReactNode } from 'react';
-import { Badge, Button, Group, Paper, SegmentedControl, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Badge, Button, Group, Paper, SegmentedControl, Stack, Text } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
 import { hasConsole } from '../api/backend';

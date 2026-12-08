@@ -5,7 +5,8 @@
 // this page writes. ?sprint=<slug> picks the record shown in full; the active one is
 // the default.
 import { Link, useSearchParams } from 'react-router';
-import { Anchor, Badge, Group, List, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Anchor, Badge, Group, List, Paper, Stack, Text, Title } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useSprints } from '../api/hooks';
 import type { Sprint, SprintGate, SprintItem, SprintTripWire, SprintsDoc } from '../api/types';
 import { DataTable } from '../components/DataTable';
@@ -84,7 +85,7 @@ function SprintRecord({ s, doc }: { s: Sprint; doc: SprintsDoc }) {
   return (
     <Stack gap={0} data-testid="sprint-record">
       <Group gap="sm" align="center" wrap="wrap" mb={6}>
-        <Title order={2} fz={18}>{s.title}</Title>
+        <Title order={2} fz={15}>{s.title}</Title>
         <Status tone={STATE_TONE[s.state ?? ''] ?? 'info'}>{s.state ?? 'unknown'}</Status>
         <Badge variant="light">phase {s.phase ?? '—'} · {s.phase_name ?? '—'}</Badge>
       </Group>
@@ -199,8 +200,8 @@ function SprintsBody({ doc, selected }: { doc: SprintsDoc; selected: string | nu
     <>
       <Findings tone="crit" title="The sprint records break the standard (drift check (r))" items={doc.errors.filter((e) => !shown || !e.startsWith(`${shown.slug}: `))} />
       {doc.sprints.length === 0 ? (
-        <Paper p="lg" data-testid="sprints-empty">
-          <Title order={2} fz={16} mb={6}>No expedite sprint is declared</Title>
+        <Paper p="md" data-testid="sprints-empty">
+          <Title order={2} fz={15} mb={6}>No expedite sprint is declared</Title>
           <Text size="sm" maw={900}>
             An expedite sprint starts when Amr commits its item to <Mono>_data/work_queue.yml</Mono> <Mono>order:</Mono> with an appetite: hours, and a USD ceiling that is {doc.cost_label}. The pull request that does it adds <Mono>{doc.dir}/&lt;slug&gt;.yml</Mono>, and its record appears here. Until then every item waits its turn on the <Anchor component={Link} to={to.work()} size="sm">Work board</Anchor>.
           </Text>

@@ -30,9 +30,6 @@
   background: var(--surface);
 }
 
-/* A hairline between stacked rows (the Config form). */
-.rule { border-bottom: rem(1px) solid var(--grid); }
-
 .flexFillWide { flex: 1 1 rem(260px); min-width: 0; }
 .prose { max-width: rem(860px); }
 .inlineBlock { display: inline-block; }

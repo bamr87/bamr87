@@ -7,7 +7,8 @@
 // so they need a console.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Anchor, Badge, Group, Paper, SimpleGrid, Stack, Table, Tabs, Text, TextInput, Tooltip } from '@mantine/core';
+import { Anchor, Badge, Group, Paper, Stack, Table, Tabs, Text, TextInput, Tooltip } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconSearch } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
 import { ApiError } from '../api/errors';
