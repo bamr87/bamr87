@@ -1,8 +1,8 @@
 <!-- kit: governance v0.1.0 -->
-# NEW — Only constitution and amendment changes wait for the maintainer
+# 0043 — Only constitution and amendment changes wait for the maintainer
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0043
 - **Date:** 2026-12-08
 - **Proposed by:** Claude Code (agent), at Amr's request on 2026-12-08
 - **Ratified by:**
