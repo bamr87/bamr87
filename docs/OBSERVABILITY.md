@@ -250,6 +250,16 @@ Built is not served. A search reads the supplement only when `observability.inde
 
 The vector store is Qdrant, started by `tools/dash observe up` with the elk profile, bound to `127.0.0.1:6333`, and labelled so Filebeat ships its logs into `logs-fleet.container-default`. The image is pinned (`observability.indexing.qdrant_version`) because Kilo's client is 1.17.0 and refuses a server more than one minor away — `latest` was 1.19.1 and the scan never started. The embedder is native Ollama on the Mac (`brew services start ollama`, model `nomic-embed-text`), not a container — Docker Ollama is too slow for embeddings, and this bench already OOM-killed Elasticsearch beside a second heavy container. `kilo.jsonc` and `_data/fleet.yml` `observability.indexing` both name that URL and model; `test_observe_contract.py` fails when they do not. From inside the console container the embedder is reached at `host.docker.internal:11434`, because `127.0.0.1` there is the container. Rootless Podman cannot reach a host loopback port that way (the request times out), so a Podman node runs Ollama as a container on the `fleet` network, publishes it to `127.0.0.1:11434` only, and sets `FLEET_OLLAMA_URL=http://ollama:11434` in `.env`; unset, the compose default stays `host.docker.internal`. Qdrant is reached at `qdrant:6333` there for the same reason; both come from `QDRANT_URL` and `OLLAMA_URL`, which `docker-compose.yml` sets on `console` and `devenv` and `fleet_observe.probe_url` prefers over the contract. The collection is NEVER recomputed — Kilo names it after a hash of the workspace root path, and that path is `/Users/bamr87/bamr87` on the host and `/workspace` in a container, so the store is listed instead and the fullest `ws-` collection chosen; `QDRANT_COLLECTION` overrides the choice. The scan itself starts when Kilo opens this workspace, not when the stack comes up.
 
+A session uses the index only when it is told to. On 2026-11-30 the lake held 56 local sessions and 4,347 tool calls: `code_search` and `lake_recall` were never called, any `fleet` MCP tool eight times, all in one session, and 1,864 shell commands contained `grep`, `rg` or `find`. Nothing in the agent context named either tool, and both load on demand, so a session saw only their names. `AGENTS.md` now says to search the index first and `grep` for the exact symbol after. To see whether sessions do, refresh the lake with `tools/dash lake sessions` and run this against `.dash-lake/fleet.sqlite`:
+
+```sql
+select name, count(*) as calls, count(distinct key) as sessions
+from session_tools
+where name like 'mcp__fleet__%'
+group by name
+order by calls desc;
+```
+
 ## Per-repo: emit, ship, standalone
 
 The hub runs one stack; every repo is a producer. The [`templates/elk/`](../templates/elk/README.md) kit is that half, fanned out additively like every other:

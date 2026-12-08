@@ -1,0 +1,206 @@
+/* The LangGraph chat (src/langgraph/): the three-column layout, the messages, the cards for tool calls,
+   results and decisions, and the panels. Every colour is a fleetcore role from /theme.css; nothing here names
+   one. Anything that could be wide (a table, JSON, a code block) wraps or scrolls inside itself, so a 390 px
+   phone never scrolls sideways. */
+
+/* --- layout: [threads] chat [artifact]; the side columns exist only from lg up (below, they are drawers) ----- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+}
+@media (min-width: $mantine-breakpoint-lg) {
+  .layout[data-history] { grid-template-columns: rem(250px) minmax(0, 1fr); }
+  .layout[data-artifact] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .layout[data-history][data-artifact] { grid-template-columns: rem(220px) minmax(0, 3fr) minmax(0, 2fr); }
+}
+.column { min-width: 0; }
+.sidePanel {
+  min-width: 0;
+  max-height: min(78vh, rem(900px));
+  overflow: auto;
+}
+
+/* The chat column takes dropped files: a dotted border while one is dragged over it. */
+.chat {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  border: rem(2px) dotted transparent;
+  border-radius: var(--mantine-radius-md);
+}
+.chat[data-dragging] { border-color: var(--accent); background: var(--track); }
+
+.scrollWrap { position: relative; min-width: 0; }
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  min-width: 0;
+}
+.toBottom {
+  position: absolute;
+  left: 50%;
+  bottom: var(--mantine-spacing-sm);
+  transform: translateX(-50%);
+  z-index: 2;
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+/* --- messages --------------------------------------------------------------------------------------------- */
+.msg {
+  display: flex;
+  flex-direction: column;
+  gap: rem(4px);
+  min-width: 0;
+}
+.human { align-items: flex-end; }
+.bubble {
+  max-width: min(88%, rem(680px));
+  padding: rem(7px) rem(12px);
+  border-radius: rem(14px) rem(14px) rem(4px) rem(14px);
+  background: var(--panel);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.editor { width: min(100%, rem(680px)); }
+
+/* The action bar shows on hover and on keyboard focus — and always where there is no hover (a phone). */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: rem(2px);
+  min-height: rem(26px);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.msg:hover .bar, .msg:focus-within .bar, .bar[data-pinned] { opacity: 1; }
+@media (hover: none) { .bar { opacity: 1; } }
+.branch { font-size: var(--mantine-font-size-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* Attachments on a sent message and in the composer. */
+.chips { display: flex; flex-wrap: wrap; gap: rem(6px); max-width: 100%; }
+.human .chips { justify-content: flex-end; }
+.thumb {
+  display: block;
+  width: rem(64px);
+  height: rem(64px);
+  object-fit: cover;
+  border-radius: var(--mantine-radius-sm);
+  border: rem(1px) solid var(--grid);
+}
+.fileChip { max-width: min(100%, rem(420px)); min-width: 0; }
+.filePreview {
+  margin: rem(4px) 0 0;
+  max-height: rem(240px);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: rem(11.5px);
+}
+
+/* Waiting for the first token: three dots that pulse in turn. */
+.dots {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: rem(5px);
+  padding: rem(10px) rem(14px);
+  border-radius: rem(14px);
+  background: var(--panel);
+}
+.dots span {
+  width: rem(6px);
+  height: rem(6px);
+  border-radius: 50%;
+  background: var(--ink-2);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+.dots span:nth-child(2) { animation-delay: 0.5s; }
+.dots span:nth-child(3) { animation-delay: 1s; }
+@keyframes pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+/* --- cards: tool calls, results, generative UI, decisions --------------------------------------------------- */
+.card {
+  min-width: 0;
+  border: rem(1px) solid var(--grid);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+}
+.cardHead {
+  padding: rem(4px) rem(10px);
+  background: var(--panel);
+  border-bottom: rem(1px) solid var(--grid);
+  min-width: 0;
+}
+.cardBody { padding: rem(6px) rem(10px); min-width: 0; }
+.kv { table-layout: fixed; width: 100%; }
+/* Two classes deep, to win over the theme's table cells (a header cell never wraps there). */
+.kv .kvKey { width: 32%; vertical-align: top; overflow-wrap: anywhere; white-space: normal; font-weight: 600; }
+.kv .kvValue { vertical-align: top; overflow-wrap: anywhere; white-space: pre-wrap; font-size: var(--mantine-font-size-xs); }
+.json {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: rem(11.5px);
+  max-height: rem(320px);
+  overflow: auto;
+}
+.text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: rem(12px); margin: 0; }
+.preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* --- interrupts ------------------------------------------------------------------------------------------- */
+.inbox {
+  border: rem(1px) solid var(--warning);
+  border-radius: var(--mantine-radius-md);
+  background: var(--surface);
+  padding: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+.decision {
+  border: rem(1px) solid var(--grid);
+  border-radius: var(--mantine-radius-sm);
+  padding: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+.decision[data-selected] { border-color: var(--accent); }
+.segments { display: flex; gap: rem(4px); }
+.segment {
+  flex: 1 1 0;
+  height: rem(10px);
+  padding: 0;
+  border: rem(1px) solid var(--grid);
+  border-radius: rem(999px);
+  background: var(--panel);
+  cursor: pointer;
+}
+.segment[data-decision='approve'] { background: var(--good-track); border-color: var(--good); }
+.segment[data-decision='reject'] { background: var(--critical-track); border-color: var(--critical); }
+.segment[data-decision='edit'] { background: var(--warning-track); border-color: var(--warning); }
+.segment[data-current] { outline: rem(2px) solid var(--accent); outline-offset: rem(2px); }
+
+/* The state tree: each level indented behind a hairline. */
+.tree { margin-left: rem(7px); padding-left: rem(10px); border-left: rem(1px) solid var(--grid); min-width: 0; }
+.treeToggle { display: inline-flex; align-items: center; gap: rem(4px); max-width: 100%; }
+.treeToggle svg { transition: transform 120ms ease; flex: none; }
+.treeToggle[data-open] svg { transform: rotate(90deg); }
+
+/* --- the artifact panel ---------------------------------------------------------------------------------- */
+.artifact {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: min(78vh, rem(900px));
+  overflow: hidden;
+}
+.artifactHead {
+  padding: rem(6px) rem(8px) rem(6px) rem(12px);
+  border-bottom: rem(1px) solid var(--grid);
+  min-width: 0;
+}
+.artifactTitle { min-width: 0; overflow: hidden; }
+.artifactBody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--mantine-spacing-sm); }

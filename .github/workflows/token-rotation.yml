@@ -250,6 +250,7 @@ jobs:
               echo "| Reasons | ${{ steps.rotate.outputs.reasons || '—' }} |"
               echo "| Variables written | ${{ steps.rotate.outputs.variables_written || 0 }} |"
               echo "| Variable failures | ${{ steps.rotate.outputs.variables_failed || 0 }} |"
+              echo "| Hub value ≠ declared (hub wins) | ${{ steps.rotate.outputs.variables_disagree || '—' }} |"
               echo ""
               if [ -f rotation-attention.md ]; then cat rotation-attention.md; fi
             fi

@@ -189,9 +189,10 @@ class Wiring(unittest.TestCase):
         self.assertIn('    ux)      cmd_ux "$@" ;;', dash)
         self.assertIn('echo "dash ux: --port needs a number" >&2; return 2;', dash)
         self.assertNotIn("from '$TOOLS", dash, "a path is spliced into the hmr script")
-        for sub in ("setup)", "serve)", "audit)", "hmr)", "history)", "dev)", "eval)"):
+        for sub in ("setup)", "serve)", "audit)", "walk)", "hmr)", "history)", "dev)", "eval)"):
             self.assertIn(f"    {sub}", dash.split("cmd_ux() {", 1)[1].split("\n}\n", 1)[0], sub)
-        self.assertIn("dash ux [setup|serve|audit|hmr|history|dev|eval]", dash)
+        self.assertIn("dash ux [setup|serve|audit|walk|hmr|history|dev|eval]", dash)
+        self.assertIn('walk)    ux_contract && FLEET_UX_HOME="$UX_HOME_DIR" node "$TOOLS/console/ux/walk.mjs"', dash)
 
     def test_the_server_registers_the_ux_tools(self):
         server = (HERE / "mcp_layer" / "server.py").read_text(encoding="utf-8")

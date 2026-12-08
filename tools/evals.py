@@ -356,7 +356,7 @@ CONSOLE_DIR = ROOT / "tools" / "console"
 ASSIST_SOURCE = "eval console-assist"       # the ledger row's source: never `console assist`, a person's message
 ASSIST_MIN_CASES = 20
 ASSIST_CANARY = (3, 8)                      # "about five": a canary subset smaller or larger than this is a mistake
-ASSIST_PLACEHOLDERS = ("{{PAGE}}", "{{HISTORY}}", "{{CONTEXT}}", "{{QUESTION}}")
+ASSIST_PLACEHOLDERS = ("{{PAGE}}", "{{HISTORY}}", "{{CONTEXT}}", "{{SECTION}}", "{{QUESTION}}")
 ASSIST_INPUT = ("question", "context", "history", "page", "api")
 ASSIST_RULES = ("calls_all", "calls_any", "calls_none", "commands_all", "commands_none", "after_refusal",
                 "max_page_commands", "answer_all", "answer_any", "answer_none")

@@ -64,6 +64,7 @@ sys.path.insert(0, str(HERE.parent))
 
 import core  # noqa: E402
 import github_link as ghl  # noqa: E402
+import orchestration_api  # noqa: E402
 import site_docs  # noqa: E402
 from fleetcore import apps as fapps  # noqa: E402
 from fleetcore import fleet as fl  # noqa: E402
@@ -98,6 +99,7 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "sprints": ("Sprints", "The live expedite-sprint record: the three gates with who and when, the phase, items, spend against the cap, trip wires and the retro."),
     "refine": ("Refine", "Harness refinement: the surface check, one Propose–Probe–Compose plan per loop, the experience library, the review queue."),
     "assist": ("Assist", "The console's assistant: it reads the fleet through the MCP server, and on a console it docks beside every page."),
+    "langchain": ("LangChain", "The local LangChain agent: a LangGraph agent on the node's pinned model with the fleet MCP layer's read tools, $0 metered."),
     "deep-dive": ("Deep dive", "One repo a day, every repo once per cycle: progress, calendar, scores and deep-dive issues/PRs."),
     "features": ("Features", "What each repo does and what proves it — the fleet feature index."),
     "engagements": ("Engagements", "Every project as a client: estimates, actuals and leverage."),
@@ -108,6 +110,9 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "harnesses": ("Harness inventory", "Every AI workflow in the fleet, graded against the harness standard."),
     "harnesses/health": ("Harness health", "Trip wires and the six-layer harness scorecard."),
     "schedules": ("Schedules", "Crons, caps and collisions across the fleet."),
+    "agents": ("Agents", "Every loop the hub runs, one record each: its schedule, kill switches, agents, models, dollar caps, learning keys and every setting with the file and key it lives at, and where two copies of a value disagree."),
+    "learning": ("Learning", "Outcome learning, shadow only: what became of each loop's output, the landing estimate per loop and repo, the plan for the next slots and the replay test — read on a console from its local lake."),
+    "graph": ("Graph", "The fleet graph: what the control plane manages and how it relates — impact, lineage, paths and the surface-parity check, read on a console from its checkout."),
     "loops": ("Loops", "The control-plane loops and their outputs."),
     "switches": ("Switches", "Every loop's kill switch against _data/fleet.yml switches: — read live and flipped on a console, never published."),
     "workflows": ("Workflows", "Every hub workflow and composite action, the standards they are held to, and why runs fail."),
@@ -240,6 +245,7 @@ def documents(site: str | None = None) -> dict[str, object]:
         "stars": core.stars_doc(),
         "refine": core.refine_doc(local=False),
         "assist": core.assist_doc(local=False),
+        "langchain": core.assist_local.status_doc(local=False),
         "assist/activity": core.assist_activity_doc(local=False),
         "lake": lake(),
         "lake/runs": [],
@@ -269,7 +275,11 @@ def documents(site: str | None = None) -> dict[str, object]:
         # Addresses from the two registries: nothing here was probed, so there
         # is no laptop's port state to keep out of the public build.
         "apps": fapps.apps_view(core.REPO_ROOT),
+        # The loop index, read from the checkout: the committed settings only (docs/ORCHESTRATION.md).
+        "orchestration": orchestration_api.index_doc(core.REPO_ROOT),
     }
+    for loop in docs["orchestration"]["loops"]:
+        docs[f"orchestration/{loop['id']}"] = orchestration_api.loop_doc(loop["id"], core.REPO_ROOT)
     for sort, view in fleet_views().items():
         docs[f"fleet/{sort}"] = view
     for p in registry:
@@ -330,6 +340,8 @@ def routes(docs: dict) -> dict[str, tuple[str, str]]:
         out[f"workflows/{wf['id']}"] = (f"{wf['name']} · workflow", str(wf.get("purpose_text") or ""))
     for act in docs["workflows"]["actions"]:
         out[f"workflows/actions/{act['id']}"] = (f"{act['name']} · action", act["description"][:300])
+    for loop in docs["orchestration"]["loops"]:
+        out[f"agents/{loop['id']}"] = (f"{loop['title']} · loop", f"The {loop['id']} loop: its schedule, switches, agents, caps and every setting.")
     for loop in docs["state"].get("loops") or []:
         out[f"loops/{loop['id']}"] = (str(loop.get("title") or loop["id"]), str(loop.get("summary") or ""))
     for site in docs["content"].get("declared") or []:

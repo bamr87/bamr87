@@ -270,20 +270,24 @@ def open_issues(nwo: str, limit: int, gh=_gh_json) -> list[dict] | None:
              "body": r.get("body") or ""} for r in rows]
 
 
-def has_issues(nwo: str, gh=_gh_json) -> bool | None:
-    """Whether the repository accepts issues at all; None when gh cannot answer.
-    amrchy had Issues switched off, which turned every proposal for it into a
-    `gh issue create` failure — a plan step can know that for nothing."""
-    out = gh(["gh", "repo", "view", nwo, "--json", "hasIssuesEnabled"])
+def filing_blocked(nwo: str, gh=_gh_json) -> str | None:
+    """Why no issue can be filed on the repository, or None when it can (or gh
+    cannot answer). amrchy had Issues switched off and sensor-mesh was archived
+    on GitHub while the registry still said `experiment`; both turned every
+    proposal into a `gh issue create` failure that a plan step can know for nothing."""
+    cmd = ["gh", "repo", "view", nwo, "--json", "hasIssuesEnabled,isArchived"]
+    out = gh(cmd)
     if out is None and gh is _gh_json:
-        out = _gh_json_any(["gh", "repo", "view", nwo, "--json", "hasIssuesEnabled"])
-    if out is None:
-        return None
+        out = _gh_json_any(cmd)
     if isinstance(out, list):
         out = out[0] if out else {}
-    if not isinstance(out, dict) or "hasIssuesEnabled" not in out:
+    if not isinstance(out, dict):
         return None
-    return bool(out["hasIssuesEnabled"])
+    if out.get("isArchived") is True:
+        return "archived on GitHub (read-only) — nothing can be filed; mark it archived in the registry"
+    if out.get("hasIssuesEnabled") is False:
+        return "issues are disabled on the repository — nothing can be filed"
+    return None
 
 
 def scout_issues(issues: list[dict] | None, cfg: dict, nwo: str) -> list[dict]:
@@ -423,9 +427,9 @@ def build_plan(registry: list[dict], cfg: dict, triage: dict | None, conformance
     for t in order:
         if len(include) >= sample:
             break
-        if gh is not None and has_issues(t["nwo"], gh) is False:
-            skipped.append({"name": t["name"], "nwo": t["nwo"],
-                            "reason": "issues are disabled on the repository — nothing can be filed"})
+        blocked = filing_blocked(t["nwo"], gh) if gh is not None else None
+        if blocked:
+            skipped.append({"name": t["name"], "nwo": t["nwo"], "reason": blocked})
             continue
         issues = open_issues(t["nwo"], 200, gh) if gh is not None else None
         scout_open = scout_issues(issues, cfg, t["nwo"])

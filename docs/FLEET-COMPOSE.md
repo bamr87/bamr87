@@ -12,6 +12,10 @@ tools/dash dev up hub                   # devenv + console + phoenix + shared la
 tools/dash dev up law-ai                # one project, its whole stack
 tools/dash dev up law-ai --debug        # ...with the repo's own debugpy layer
 tools/dash dev up zer0-cms --profile imagegen   # ...plus a compose profile the project keeps opt-in
+tools/dash dev up law-ai --wait 600     # ...waiting up to 600s for it to answer (default 300)
+tools/dash dev up law-ai --no-wait      # ...returning once the containers exist
+tools/dash dev up --group ai            # a collection: _data/fleet.yml containers.groups (a member not checked out is skipped)
+tools/dash dev groups                   # the collections and their projects
 tools/dash dev up --all                 # every checked-out project at once
 tools/dash dev ps --all                 # what is running, with URLs
 tools/dash dev ports                    # the allocation table
@@ -19,6 +23,8 @@ tools/dash dev down --all
 ```
 
 In VS Code: the **0-fleet** launch group wraps all of the above, and **7-projects** has real `debugpy` attach configurations ([.vscode/README.md](../.vscode/README.md)).
+
+**`up` waits until the project answers.** `docker compose up -d` returns when the containers exist, not when they serve, so on 2026-12-03 `dash dev up it-journey` exited 0 and printed its URL while Jekyll was failing inside. Now `up` starts every named project first, then runs `tools/fleet_smoke.py wait` on each against one shared deadline, `--wait` seconds (default 300, or `FLEET_UP_WAIT`): every allocated service in `_data/ports.yml` that this start selected (not the `exclude:`d ones, not those a person starts inside devenv, not one behind a profile nobody activated, whose old stopped container is not this start failing, and, after `up law-ai -- backend`, only `backend` and what it depends on) must answer on its port, over HTTP for the web bands and TCP for the rest, with its healthcheck no longer `starting`. A container that exits and stays down fails within seconds with its last log lines, one that restarts again 30 seconds or more after its first restart fails the same way (however long it ran in between; Podman shows no `restarting` state, so the restart count is read too), and one still silent at the deadline fails with the `logs` command to read; any of these makes `up` exit 1. `--debug` skips the wait unless `--wait` is given, because a debug stack such as fredgar-ai's (`debugpy --wait-for-client`) serves only after the debugger attaches, which VS Code does after `up` returns. Before each `up`, the project's networks get outside DNS where rootless Podman needs it ([CONTAINERS.md](CONTAINERS.md#podman)).
 
 ---
 
@@ -78,7 +84,7 @@ services:
       - fleet-net        # additive: the project keeps its own networks
 ```
 
-The submodule's file is never modified and still runs standalone.
+The submodule's file is never modified and still runs standalone. Additive needs a list to add to: a service that names no networks sits on the implicit `default`, so its override lists `default` beside `fleet-net`, or the override would replace it (law-ai's backend lost `postgres` that way in a stress run on 2026-12-03). A service that needs a shared service gets its block even when nothing else about it changes.
 
 ## The registry
 
@@ -108,6 +114,12 @@ A project's `profiles:` in the registry are the compose profiles `dash dev` acti
 
 Profiling a service out forces two edits the generator makes automatically: any `depends_on` pointing at it must drop that edge (Compose rejects the whole project otherwise), and a missing `env_file` must become `required: false`.
 
+## On the Mac edge
+
+The Mac is an edge ([ADR 0023](adr/0023-edge-only-mac.md)): it runs none of the fleet's standing services. The core that `tools/dash up` starts (devenv, Postgres, Redis, the planes) runs on x870e, and the console runs natively. `dash dev` needs none of it, because every compose-hosted project brings its own database, cache and queue. So `tools/dash dev up <project…>` or `--group <name>` starts the stack in the Mac's Docker Desktop on its allocated ports, and those never collide with the link's forwards (5432, 6379, 9200 and the rest are x870e's). On 2026-12-02 gitorio answered 4 s after `up`; zer0-CMS and gitorio together (10 containers) answered within 21 s and used 3.3 GB of the VM. Neither the console nor the link was disturbed.
+
+`tools/dash dev down` stops a stack. Once nothing runs, Docker Desktop's Resource Saver shuts its VM down (on 2026-12-02, six minutes after the last container stopped, from 1.4 GB to nothing), so the engine costs memory only while a repo is up. The container lists and the Nodes page do not wake it: when `docker` points at Docker Desktop, `fleetcore.host` asks `docker desktop status` first and runs neither `docker ps` nor `docker info` against an engine that is asleep. Two other callers still ask the engine and can start the VM: the console's check of which operations can run (`docker ps` behind `/api/ops`, at most once a minute) and the weekly routine (`docker ps`, `docker info`). A stack too heavy to sit beside the console (law-ai brings Neo4j and an Ollama of its own) is what x870e is for.
+
 ## Debugging
 
 `--debug` layers the repo's **own** `docker-compose.debug.yml` — the file that actually starts `debugpy` and bind-mounts the source. Without it an attach config connects to nothing.
@@ -132,6 +144,7 @@ barodybroject deliberately has **no** attach target: its `web-prod` runs no debu
 `container_name`** (converge via `fanout.yml` (kit `docker`)). The hub override neutralizes that inside the fleet stack, but two repos run *standalone* still collide. `tools/fleet-compose.py check --audit` lists them; UPS-REPO-34/35 are the requirements, and a fan-out (same machinery as `fanout.yml` (kit `standardize`)) is the fix. Every override file shrinks to nothing as its repo adopts the parameterized form upstream.
 - **`projects/README` duplicates the hub's Wiki.js stack**, including the
 `bamr87-wiki` container name and ports 3000/5050. It is excluded from the fleet stack rather than deconflicted, because the hub's copy supersedes it.
+- **No shared Phoenix on the Mac edge.** law-ai's and bashos's own Phoenix is profiled out in favour of the shared one, and on the edge the shared one is x870e's, which `fleet-net` cannot reach, so a stack launched on the Mac runs without traces. A relay on `fleet-net` to the link's 6006 and 4317 would close the gap.
 - **Base images / version drift is solved differently than first planned.** Instead of
 hub-published GHCR base images (a runtime dependency on a private registry, for layer sharing only), versions come from one registry and a fan-out converges every repo — see [DOCKER.md](DOCKER.md).
 
