@@ -1,6 +1,6 @@
 # templates/ux-audit/
 
-Fleet UX audit kit — the computational floor + evidence bundle for continuous UI/UX review across bamr87 repos. Named as the gap in [`specs/FRONTEND.md`](../../specs/FRONTEND.md) (UPS-FE-53, UPS-FE-60).
+Fleet UX audit kit — the computational floor + evidence bundle for continuous UI/UX review across bamr87 repos. Named as the gap in [`docs/specs/FRONTEND.md`](../../docs/specs/FRONTEND.md) (UPS-FE-53, UPS-FE-60).
 
 ## Roles
 

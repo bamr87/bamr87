@@ -220,23 +220,23 @@ The hub is a multi-agent system by construction, and the playbook's extensions m
 | Independent verifier | The producing agent never judges its own PR: CI, the drift gate, and a human review every merge (`never_merge`) |
 | Escalation protocol | Brake labels, fallback issues, deduped markers |
 
-## Illustrated — the diagrams in `diagrams/`
+## Illustrated — the diagrams in `docs/diagrams/`
 
-The architecture and its four loops are drawn as **typed, validated diagrams** rather than hand-made pictures: each is a small JSON specification in [`diagrams/`](../diagrams/) that the vendored [archify](https://github.com/tt-a1i/archify) skill ([`.claude/skills/archify/`](../.claude/skills/archify/), MIT) compiles into a self-contained interactive HTML file. Archify is itself a harness-shaped tool — the agent produces a typed IR, a deterministic compiler validates it against a schema plus composition rules (label collisions, edges through nodes, desktop readability) and refuses to emit an artifact until every check passes — which is why it was chosen to illustrate this one. The delivered HTML is committed beside its source and served at `/diagrams/`; the site embeds all five on the Harness health page (`/harnesses/health`, [`HealthPage.tsx`](../tools/console/web/src/pages/HealthPage.tsx)).
+The architecture and its four loops are drawn as **typed, validated diagrams** rather than hand-made pictures: each is a small JSON specification in [`docs/diagrams/`](diagrams/) that the vendored [archify](https://github.com/tt-a1i/archify) skill ([`.claude/skills/archify/`](../.claude/skills/archify/), MIT) compiles into a self-contained interactive HTML file. Archify is itself a harness-shaped tool — the agent produces a typed IR, a deterministic compiler validates it against a schema plus composition rules (label collisions, edges through nodes, desktop readability) and refuses to emit an artifact until every check passes — which is why it was chosen to illustrate this one. The delivered HTML is committed beside its source and served at `/diagrams/`; the site embeds all five on the Harness health page (`/harnesses/health`, [`HealthPage.tsx`](../tools/console/web/src/pages/HealthPage.tsx)).
 
 | Diagram | Type | What it shows |
 | --- | --- | --- |
-| [`harness-layers.architecture`](../diagrams/harness-layers.architecture.json) | architecture | The six layers as components of the hub, the model and the human outside the boundary, and which layer feeds which |
-| [`hub-architecture.architecture`](../diagrams/hub-architecture.architecture.json) | architecture | The hub's code as a control plane: registries, generators, snapshots, the shared core and the surfaces along the data path, the loops and kits that reach the fleet, and the gates and governance above them ([ARCHITECTURE.md](ARCHITECTURE.md)) |
-| [`fleet-pulse.workflow`](../diagrams/fleet-pulse.workflow.json) | workflow | The daily loop as lanes: deterministic `pulse` gather → one `publish-data` commit → `remediate` queue → token probe → `doctor` agent → draft PR, with the fallback issue in the exception lane |
-| [`fleet-signals.dataflow`](../diagrams/fleet-signals.dataflow.json) | dataflow | How GitHub signals become committed `_data/*.yml` and then split into the fix queue (for the doctor) and the scorecard (for people) |
-| [`issue-pipeline.lifecycle`](../diagrams/issue-pipeline.lifecycle.json) | lifecycle | The label state machine — `agent:queued` → T1 → `agent:ready` → T2 → T3 → human merge — with `agent:hold`, `human-review`, and `agent:blocked` as the non-terminal gates |
-| [`repo-evolution.sequence`](../diagrams/repo-evolution.sequence.json) | sequence | The weekly cross-repo loop: plan (registry read, token probe, backpressure) before any agent runs; a credential-free checkout; the workflow, not the agent, opens the draft PR in the submodule's own upstream |
+| [`harness-layers.architecture`](diagrams/harness-layers.architecture.json) | architecture | The six layers as components of the hub, the model and the human outside the boundary, and which layer feeds which |
+| [`hub-architecture.architecture`](diagrams/hub-architecture.architecture.json) | architecture | The hub's code as a control plane: registries, generators, snapshots, the shared core and the surfaces along the data path, the loops and kits that reach the fleet, and the gates and governance above them ([ARCHITECTURE.md](ARCHITECTURE.md)) |
+| [`fleet-pulse.workflow`](diagrams/fleet-pulse.workflow.json) | workflow | The daily loop as lanes: deterministic `pulse` gather → one `publish-data` commit → `remediate` queue → token probe → `doctor` agent → draft PR, with the fallback issue in the exception lane |
+| [`fleet-signals.dataflow`](diagrams/fleet-signals.dataflow.json) | dataflow | How GitHub signals become committed `_data/*.yml` and then split into the fix queue (for the doctor) and the scorecard (for people) |
+| [`issue-pipeline.lifecycle`](diagrams/issue-pipeline.lifecycle.json) | lifecycle | The label state machine — `agent:queued` → T1 → `agent:ready` → T2 → T3 → human merge — with `agent:hold`, `human-review`, and `agent:blocked` as the non-terminal gates |
+| [`repo-evolution.sequence`](diagrams/repo-evolution.sequence.json) | sequence | The weekly cross-repo loop: plan (registry read, token probe, backpressure) before any agent runs; a credential-free checkout; the workflow, not the agent, opens the draft PR in the submodule's own upstream |
 
 Regenerate after editing a source (validation is showcase-strict; a non-zero exit means the diagram was not accepted):
 
 ```bash
-tools/render-diagrams.sh            # validate + deliver every diagrams/*.json → *.html
+tools/render-diagrams.sh            # validate + deliver every docs/diagrams/*.json → *.html
 tools/render-diagrams.sh --check    # validate only
 ```
 

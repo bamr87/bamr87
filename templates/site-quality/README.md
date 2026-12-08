@@ -1,6 +1,6 @@
 # templates/site-quality — site quality kit
 
-> The fleet standard for scanning a Jekyll site's quality the same way everywhere: Lighthouse CI, axe-core at 390 px and 1366 px, and pa11y contrast (WCAG 1.4.3), run by ONE reusable workflow and graded by each repo's own config. Lifted from the two green implementations, bamr87/lifehacker.dev#683 and bamr87/it-journey#790. Spec: [`specs/QUALITY.md`](../../specs/QUALITY.md) "Site quality" (UPS-QA-60..63, draft, `rollout: warn`); checker contract [`specs/QUALITY.contract.yml`](../../specs/QUALITY.contract.yml).
+> The fleet standard for scanning a Jekyll site's quality the same way everywhere: Lighthouse CI, axe-core at 390 px and 1366 px, and pa11y contrast (WCAG 1.4.3), run by ONE reusable workflow and graded by each repo's own config. Lifted from the two green implementations, bamr87/lifehacker.dev#683 and bamr87/it-journey#790. Spec: [`docs/specs/QUALITY.md`](../../docs/specs/QUALITY.md) "Site quality" (UPS-QA-60..63, draft, `rollout: warn`); checker contract [`docs/specs/QUALITY.contract.yml`](../../docs/specs/QUALITY.contract.yml).
 
 | Template | Seeds | Purpose |
 | --- | --- | --- |

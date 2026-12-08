@@ -91,6 +91,14 @@
       "presentation": { "group": "0-fleet", "order": 5 }
     },
     {
+      "name": "🌍 Fleet: dev up a group (pick a collection)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash dev up --group ${input:fleetGroup}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 5 }
+    },
+    {
       "name": "📋 Fleet: ps (fleet-wide, who is on the network)",
       "type": "node-terminal",
       "request": "launch",
@@ -159,6 +167,22 @@
       "type": "node-terminal",
       "request": "launch",
       "command": "tools/dash cloud check",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
+      "name": "🧠 Fleet: AI models (each class, its model, every place that also names it)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ai models",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
+      "name": "🧠 Fleet: AI switch plan (type a class and the model to switch to)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ai switch ${input:aiClass} --to ${input:aiTargetModel}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 8 }
     },
@@ -371,6 +395,16 @@
       "presentation": { "group": "1-console", "order": 12 }
     },
     {
+      // ADR 0024: the LangGraph server serving the console's LangChain agent; the page opens in its server mode.
+      "name": "🦜 LangChain: LangGraph server (:8120, langchain profile) + the LangChain page",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash up --profile langchain && docker compose --profile langchain logs -f --tail=50 langgraph",
+      "cwd": "${workspaceFolder}",
+      "serverReadyAction": { "pattern": "API: (https?://\\S+)", "uriFormat": "http://127.0.0.1:4001/langchain?via=server", "action": "openExternally" },
+      "presentation": { "group": "1-console", "order": 12 }
+    },
+    {
       "name": "🔌 MCP: live smoke test against the running console",
       "type": "node-terminal",
       "request": "launch",
@@ -486,6 +520,22 @@
       "command": "tools/dash ux audit",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "2-site", "order": 7 }
+    },
+    {
+      "name": "🎨 UX: walk every console page and every repo's app, using each tab and filter (headless, :4001)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ux walk --apps",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "2-site", "order": 9 }
+    },
+    {
+      "name": "🎨 UX: the same walk, headed on the desktop, slow enough to watch",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ux walk --apps --headed",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "2-site", "order": 10 }
     },
     {
       "name": "🎨 UX: the harness's own evals (precision and recall per check)",
@@ -827,6 +877,17 @@
       "presentation": { "group": "4-generate", "order": 8 }
     },
     {
+      // QA Lead (constitution § 15.5, docs/qa-lead-prior-art.md): the completeness
+      // review it would post on one pull request, printed. Read-only, no model;
+      // the posted review is qa-lead.yml's, through pr-review.yml.
+      "name": "✅ QA Lead: one pull request's completeness review (posts nothing)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "python3 .github/scripts/dash-gen/qa_lead.py local --ref '${input:pullRequestRef}'",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 8 }
+    },
+    {
       "name": "🗺️ Workflow atlas: list / health (from the lake)",
       "type": "node-terminal",
       "request": "launch",
@@ -935,6 +996,30 @@
       "type": "node-terminal",
       "request": "launch",
       "command": "tools/dash config show ${input:configKey}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "⚙️ Config: validate _data/fleet.yml against its models",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash config validate",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "⚙️ Config: explain one setting (value, source, default, what it accepts)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash config explain ${input:settingKey}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "⚙️ Config: regenerate the settings schema (schemas/settings/)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash config schema --write",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "4-generate", "order": 18 }
     },
@@ -1847,6 +1932,14 @@
       "default": "it-journey zer0-cms"
     },
     {
+      // The collections in _data/fleet.yml containers.groups (`tools/dash dev groups`).
+      "id": "fleetGroup",
+      "description": "Collection to dev up (tools/dash dev groups)",
+      "type": "pickString",
+      "options": ["jekyll", "web", "ai", "django"],
+      "default": "web"
+    },
+    {
       "id": "downScope",
       "description": "tools/dash down: the core only, or every project too",
       "type": "pickString",
@@ -1856,17 +1949,17 @@
     {
       // docker-compose.yml profiles beyond the always-on core.
       "id": "hubProfile",
-      "description": "Hub profile (traces = Phoenix :6006 · docs = MkDocs :8001 + wiki :3000 · admin = pgAdmin :5050 · mcp = MCP :4002 · elk / metrics = the log and metrics planes)",
+      "description": "Hub profile (traces = Phoenix :6006 · docs = MkDocs :8001 + wiki :3000 · admin = pgAdmin :5050 · mcp = MCP :4002 · elk / metrics = the log and metrics planes · langchain = the LangGraph server :8120)",
       "type": "pickString",
-      "options": ["traces", "docs", "admin", "mcp", "elk", "metrics"],
+      "options": ["traces", "docs", "admin", "mcp", "elk", "metrics", "langchain"],
       "default": "traces"
     },
     {
       // The hub's own surfaces. Everything else has a dedicated entry.
       "id": "portNumber",
-      "description": "Hub port (4000 site · 4001 console · 4004 console debug · 5173 page dev · 4002 MCP · 6006 Phoenix · 5601 Kibana · 3001 Grafana · 8000/8001 MkDocs)",
+      "description": "Hub port (4000 site · 4001 console · 4004 console debug · 5173 page dev · 4002 MCP · 6006 Phoenix · 5601 Kibana · 3001 Grafana · 8000/8001 MkDocs · 8120 LangGraph server)",
       "type": "pickString",
-      "options": ["4001", "4000", "4004", "5173", "6006", "5601", "3001", "9090", "8000", "8001", "3000", "5050"],
+      "options": ["4001", "4000", "4004", "5173", "6006", "5601", "3001", "9090", "8000", "8001", "3000", "5050", "8120"],
       "default": "4001"
     },
     {
@@ -1894,6 +1987,8 @@
         "issues",
         "reconcile",
         "targets --no-dedupe",
+        "games",
+        "games --check",
         "scout",
         "estimate",
         "ledger",
@@ -1923,6 +2018,12 @@
       "description": "fleet.yml dotted key (empty = the whole contract)",
       "type": "promptString",
       "default": "containers"
+    },
+    {
+      "id": "settingKey",
+      "description": "One setting of _data/fleet.yml, as a dotted key",
+      "type": "promptString",
+      "default": "remediation.max_candidates"
     },
     {
       // Window for the lake-backed readers and the analytics generators.
@@ -1977,11 +2078,11 @@
       "default": "bash-365"
     },
     {
-      // verify/scenarios/*.yml (tools/dash verify --list).
+      // test/verify/scenarios/*.yml (tools/dash verify --list).
       "id": "verifyScenario",
-      "description": "Scenario id (verify/scenarios/)",
+      "description": "Scenario id (test/verify/scenarios/)",
       "type": "pickString",
-      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches", "console-ux-pass", "console-section-briefs"],
+      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-layout", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches", "langchain", "console-ux-pass", "console-section-briefs"],
       "default": "home"
     },
     {
@@ -1996,6 +2097,17 @@
       "description": "Words to find in past local sessions (every word must match)",
       "type": "promptString",
       "default": "drift check"
+    },
+    {
+      "id": "aiClass",
+      "description": "The class of AI work to switch: a name from _data/fleet.yml ai_models.classes (tools/dash ai models lists them)",
+      "type": "promptString",
+      "default": "standard"
+    },
+    {
+      "id": "aiTargetModel",
+      "description": "The model to switch to: an exact id, normally one from _data/fleet.yml ai_models.allowed",
+      "type": "promptString"
     },
     {
       "id": "workflowKind",
@@ -2067,7 +2179,7 @@
       "type": "pickString",
       "options": [
         "README", "SCHEMA", "ai-world-view.github.io", "bamr87.github.io", "bash-365-apex", "bash-365.com",
-        "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "edgar-pipeline", "fleet-infra", "fleet-mobile",
+        "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "fleet-infra", "fleet-mobile",
         "fleet-observe", "fredgar-ai", "githubai", "gitorio", "godotgo", "it-journey", "kvlite", "label-studio",
         "law-ai", "lifehacker.dev", "netprobe", "ocrmd", "outbox", "ragio-ai", "recon-engine", "rewind-arcade",
         "schema-lang", "scripts", "sec-lab", "sensor-mesh", "skills", "vs-sonic-pi",

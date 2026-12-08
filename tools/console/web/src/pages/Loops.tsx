@@ -2,7 +2,8 @@
 // the age of each loop's committed outputs. A loop's page runs its local half
 // (the same tools/ entrypoint CI runs) or dispatches it in CI.
 import { Link, useNavigate, useParams } from 'react-router';
-import { Anchor, Button, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Anchor, Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconPlayerPlay } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
 import { useJobs, useOps, useStateDoc } from '../api/hooks';
@@ -33,25 +34,31 @@ export function Loops() {
     <>
       <PageHeader title="Loops" description="Every reconciliation loop the hub runs. Each card opens the loop: its schedule, outputs, the operations that are its local half, and a dispatch for its CI half." />
       <Load q={state}>
-        {(s) => (
+        {(s) => (s.loops_error ? <Banner tone="crit" title="The loop index did not load">{s.loops_error}</Banner> : (
           <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }} spacing="md">
             {s.loops.map((l) => {
               const f = freshness(l);
+              // The card is a link, so the loop's Agents record is a second link beside it, never inside it.
               return (
-                <Paper key={l.id} p="md" component={Link} to={to.loop(l.id)} className={u.tileLink}>
-                  <Stack gap={6}>
-                    <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
-                      <Text fw={600}>{l.title}</Text>
-                      <Status tone={f.tone}>{f.text}</Status>
-                    </Group>
-                    <Text size="sm" c="dimmed"><Mono>{l.workflow}.yml</Mono> · {l.cron_human}</Text>
-                    <Text size="xs" c="dimmed">{l.local_ops.length} local operation(s) · {l.outputs.length} committed output(s)</Text>
-                  </Stack>
-                </Paper>
+                <Stack key={l.id} gap={4}>
+                  <Paper p="md" component={Link} to={to.loop(l.id)} className={u.tileLink}>
+                    <Stack gap={6}>
+                      <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
+                        <Text fw={600}>{l.title}</Text>
+                        <Status tone={f.tone}>{f.text}</Status>
+                      </Group>
+                      <Text size="sm" c="dimmed"><Mono>{l.workflow}.yml</Mono> · {l.cron_human}</Text>
+                      <Text size="xs" c="dimmed">{l.local_ops.length} local operation(s) · {l.outputs.length} committed output(s)</Text>
+                    </Stack>
+                  </Paper>
+                  <Anchor component={Link} to={to.agent(l.workflow)} size="xs" pl="xs" data-testid="loop-agents-link">
+                    Agents record: switches, agents, caps, every setting
+                  </Anchor>
+                </Stack>
               );
             })}
           </SimpleGrid>
-        )}
+        ))}
       </Load>
     </>
   );
@@ -84,6 +91,7 @@ function LoopBody({ l, s }: { l: Loop; s: StateDoc }) {
         actions={
           <>
             <Anchor component={Link} to={to.workflow(l.workflow)} size="sm">{l.workflow}.yml</Anchor>
+            <Anchor component={Link} to={to.agent(l.workflow)} size="sm" data-testid="loop-agents-link">Agents record</Anchor>
             <External href={gh.hubFile(l.doc)} size="sm">{l.doc}</External>
             <External href={gh.hubWorkflowRuns(l.workflow)} size="sm">runs on GitHub</External>
             <RunButton op="dispatch" params={{ workflow: l.workflow, fields: DISPATCH_INPUTS[l.workflow] ?? {} }} variant="filled">
@@ -175,6 +183,7 @@ export function LoopPage() {
   return (
     <Load q={state}>
       {(s) => {
+        if (s.loops_error) return <Banner tone="crit" title="The loop index did not load">{s.loops_error}</Banner>;
         const l = s.loops.find((x) => x.id === id);
         return l ? <LoopBody l={l} s={s} /> : <Banner tone="warn" title="No such loop">There is no loop with id {id}. <Anchor component={Link} to={to.loops()}>All loops</Anchor></Banner>;
       }}

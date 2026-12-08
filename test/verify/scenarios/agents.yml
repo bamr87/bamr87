@@ -1,0 +1,41 @@
+# The Agents pages on the published site: every loop in one record, from the static snapshot.
+id: agents
+feature: HUB-149
+title: "Every loop the hub runs has one record on the Agents page, on the published site too"
+description: "/agents on the public build answers 200 and lists every loop of the index (_data/fleet.yml orchestration.loops) with its kind, schedule, switches, agents and findings, from snapshot/orchestration.json; filtering to AI loops narrows the table; one loop's page (/agents/repo-scout) shows its overview, its agents and every setting with the path it lives at, from snapshot/orchestration/repo-scout.json. The Learning and Graph pages answer 200 and say they read a running console's lake and checkout. Nothing scrolls sideways at phone width."
+viewports: [desktop, mobile]
+ignore_console: ["Failed to load resource", "net::ERR_"]
+steps:
+  - goto: /agents
+  - expect: { status: 200 }
+  - wait: { selector: "[data-testid=agents-table]" }
+  - expect: { text: "Agents" }
+  - expect: { count: { selector: "[data-testid^=agents-row-]", min: 30 } }
+  - expect: { count: { selector: "[data-testid=agents-row-repo-scout]", min: 1 } }
+  - expect: { count: { selector: "[data-testid=agents-findings]", min: 1 } }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: agents-index
+  - goto: /agents/repo-scout
+  - expect: { status: 200 }
+  - wait: { selector: "[data-testid=agent-page]" }
+  - expect: { text: "repo-scout" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: agent-overview
+  - goto: /agents/repo-scout?tab=settings
+  - wait: { selector: "[data-testid=agent-settings-table]" }
+  - expect: { text: "schedule.repo_scout" }
+  - expect: { text: "scout.max_turns" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: agent-settings
+  - goto: /learning
+  - expect: { status: 200 }
+  - wait: { selector: "[data-testid=learning-page]" }
+  - expect: { text: "Runs on a console" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: learning-public
+  - goto: /graph
+  - expect: { status: 200 }
+  - wait: { selector: "[data-testid=graph-page]" }
+  - expect: { text: "Runs on a console" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: graph-public

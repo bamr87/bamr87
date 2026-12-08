@@ -402,7 +402,7 @@ Scout **edgar-pipeline** — focus on the README.
 GAPS = """Snapshot: `_data/conformance.yml`, generated 2026-10-20T20:10:25Z (UPS 1.4, checker 0.9). Kinds `python`:
 
 This is YOUR lane: close as many of these as fit a small, obviously-correct PR, MUST first.
-  - `UPS-DOCS-02` (MUST) — README has no Usage section → `specs/DOCS.md`
+  - `UPS-DOCS-02` (MUST) — README has no Usage section → `docs/specs/DOCS.md`
   - `UPS-REPO-07` (SHOULD) — no CODEOWNERS → `specs/REPO.md`"""
 DESC = "Data pipeline for SEC EDGAR filings: Dagster orchestration, dbt models on DuckDB, MLflow experiments; " \
        "feeds fredgar-ai and law-ai."

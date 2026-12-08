@@ -55,6 +55,7 @@ name: PR review
 # Off switch: `vars.PR_REVIEW_ENABLED` set to 'false'. Default on.
 # Readiness switch: `vars.PR_READINESS_ENABLED` set to 'true'. Default off.
 # AI analysis switch: `vars.PR_AI_ANALYSIS_ENABLED` set to 'false'. Default on.
+# QA Lead's review (§ 15.5, qa-lead.yml) is posted only while `vars.QA_LEAD_ENABLED` is 'true'.
 
 on:
   workflow_run:
@@ -128,6 +129,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           READINESS: ${{ vars.PR_READINESS_ENABLED }}
+          QA_LEAD_ENABLED: ${{ vars.QA_LEAD_ENABLED }}
         run: |
           # pr_readiness.py is pr_review.py's comment with what is left before the merge under it.
           script=pr_review.py

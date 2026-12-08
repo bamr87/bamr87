@@ -109,7 +109,7 @@ A site build differs from the default build in four ways, and only these:
 - **Identity.** Its title, mark, description and link card on every page; `snapshot/manifest.json` names the site.
 - **Front door.** With `front_door: desktop`, `/` is the desktop and the profile Home is at `/home` (one more page in the build and the sitemap). `/desktop` still answers. The desktop shows the site's title and mark, a search button that opens the palette, and a **Profile** icon. The start menu, the palette and the classic console reach every other page, and the classic console's brand leads back to the desktop.
 - **Every repo is an icon.** With `desktop.icons: repos` the dock is grouped (the pinned apps, the framed frontends, the repos that open as the repo app, then Fleet, Profile and Console) and scrolls, so it stays three columns wide. At a phone's width the same groups are the home screen.
-- **Frames.** The public page's policy is a `<meta>`, and by default it allows same-origin frames only. A site build also names the launcher's origins, one by one (`fleetcore.apps.target_origins`, the list the console's own policy sends; ADR 0005, decision 4), so its desktop can frame the fleet's live sites. Never a wildcard: admitting an origin is still a registry change.
+- **Frames.** The public page's policy is a `<meta>`, and by default it allows same-origin frames only. A site build also names the launcher's origins, one by one (`fleetcore.apps.target_origins`, the list the console's own policy sends; ADR 0005, decision 4), so its desktop can frame the fleet's live sites. Never a wildcard: admitting an origin is still a registry change. Only an `https://` origin, or plain `http://` to loopback (`127.0.0.1` or `localhost`, any port), is admitted (`web/src/lib/frameOrigin.ts`); any other origin is dropped from `frame-src` and the build prints `frame-src: dropped <origin>`, because a cleartext frame of another host could be rewritten on the wire.
 
 ### bash-365: the platform's front door
 
@@ -118,7 +118,7 @@ A site build differs from the default build in four ways, and only these:
 ```bash
 CONSOLE_SITE=bash-365 tools/console/build-pages.sh    # → tools/console/web/dist-pages, base and URL from sites.bash-365.url
 CONSOLE_SITE=bash-365 tools/dash serve                # the same at the root of http://127.0.0.1:4000
-node verify/runner.mjs --scenarios verify/sites --base http://127.0.0.1:4000   # its user scenario (verify/sites/site-front-door.yml)
+node test/verify/runner.mjs --scenarios test/verify/sites --base http://127.0.0.1:4000   # its user scenario (test/verify/sites/site-front-door.yml)
 ```
 
 The live site can be framed. Measured 2026-11-20: `https://www.bash-365.com/` (Azure Static Web Apps) answers 200 with neither `X-Frame-Options` nor a `frame-ancestors` policy, and `staticwebapp.config.json` in bash-365/bash-365.com sets no `globalHeaders`, so nothing in that repo blocks a frame (ADR 0005, level L1). What does block it on the default public build is this page's own `frame-src 'self'`, which a site build widens as described above. Evidence: `test/evidence/site-front-door/`.
@@ -141,5 +141,5 @@ tools/console/build-pages.sh                 # what CI publishes → tools/conso
 CONSOLE_SITE=bash-365 tools/console/build-pages.sh   # another site of the same console (see "Site builds")
 tools/dash serve                             # the same at the root, served on http://127.0.0.1:4000
 python3 tools/console/test_pages.py          # the snapshot's guarantees + the remote-page door
-node verify/runner.mjs                       # the user scenarios (verify/verify.yml builds at the root)
+node test/verify/runner.mjs                       # the user scenarios (test/verify/verify.yml builds at the root)
 ```

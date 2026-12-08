@@ -1,0 +1,82 @@
+{
+  "base": "http://127.0.0.1:4019",
+  "steps": [
+    {
+      "name": "desktop index lists every loop",
+      "ok": true,
+      "rows": 36
+    },
+    {
+      "name": "desktop AI only narrows the table",
+      "ok": true,
+      "aiRows": 20
+    },
+    {
+      "name": "desktop a loop's Learning tab reads the lake",
+      "ok": true
+    },
+    {
+      "name": "desktop a loop's Lineage tab reads the graph",
+      "ok": true
+    },
+    {
+      "name": "desktop Learning lists loops and shows the mode",
+      "ok": true,
+      "lrows": 5,
+      "mode": "shadow"
+    },
+    {
+      "name": "desktop Graph shows one node's impact",
+      "ok": true
+    },
+    {
+      "name": "desktop Graph search finds nodes",
+      "ok": true
+    },
+    {
+      "name": "desktop no sideways scroll",
+      "ok": true,
+      "scrollX": 0
+    },
+    {
+      "name": "mobile index lists every loop",
+      "ok": true,
+      "rows": 36
+    },
+    {
+      "name": "mobile AI only narrows the table",
+      "ok": true,
+      "aiRows": 20
+    },
+    {
+      "name": "mobile a loop's Learning tab reads the lake",
+      "ok": true
+    },
+    {
+      "name": "mobile a loop's Lineage tab reads the graph",
+      "ok": true
+    },
+    {
+      "name": "mobile Learning lists loops and shows the mode",
+      "ok": true,
+      "lrows": 5,
+      "mode": "shadow"
+    },
+    {
+      "name": "mobile Graph shows one node's impact",
+      "ok": true
+    },
+    {
+      "name": "mobile Graph search finds nodes",
+      "ok": true
+    },
+    {
+      "name": "mobile no sideways scroll",
+      "ok": true,
+      "scrollX": 0
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "ok": true
+}

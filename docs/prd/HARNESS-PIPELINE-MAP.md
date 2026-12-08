@@ -1,7 +1,7 @@
 # PRD — Harness pipeline map (the "illustration")
 
 > **Status: Draft / proposed.** Data layer implemented in this PR; the console page is specified, not built.
-> Features: `HUB-025` (pipeline map) and `HUB-026` (GitHub workflow nodes) in [`features/features.yml`](../../features/features.yml).
+> Features: `HUB-025` (pipeline map) and `HUB-026` (GitHub workflow nodes) in [`features/features.yml`](../features/features.yml).
 > Requirements: FR16–FR21, NFR7 in the root [`PRD.md`](../../PRD.md), which owns the ids; this document gives the detail.
 > Depends on: [#409](https://github.com/bamr87/bamr87/pull/409) (fleet activity log PRD, `HUB-024`, FR7–FR15). Field names below are that PRD's, verbatim. The scheduled backlog fan-out routine ([#411](https://github.com/bamr87/bamr87/pull/411), `HUB-027`) logs with `bot_id` `backlog-fanout` from the `backlog-fanout` workflow; the map's `fanout-routine` node uses that `bot_id` and job name.
 > Governing rules: [`docs/constitution.md`](../constitution.md) and [`docs/amendments/`](../amendments/).
@@ -21,7 +21,7 @@ The "bamr87-console-harness" is the Harness Console in this repo: `tools/console
 
 ## 4. Node and edge model — FR16
 
-Source of truth: [`diagrams/pipeline-map/pipeline.json`](../../diagrams/pipeline-map/pipeline.json) (`schema: pipeline-map/v1`).
+Source of truth: [`diagrams/pipeline-map/pipeline.json`](../diagrams/pipeline-map/pipeline.json) (`schema: pipeline-map/v1`).
 
 | Field | Meaning |
 | --- | --- |

@@ -228,7 +228,7 @@
 
     // ---------------------------------------------------------------- VERIFY
     {
-      // verify/runner.mjs needs @playwright/test + yaml at the repo root and a
+      // test/verify/runner.mjs needs @playwright/test + yaml at the repo root and a
       // Chromium. No package.json here on purpose (fleet policy: no lockfiles),
       // so the install is --no-save; node_modules/ is gitignored.
       "label": "Verify: install Playwright",
@@ -380,7 +380,7 @@
     },
     {
       "label": "Gate: specs data",
-      "detail": "python3 tools/gen-specs-data.py --check — _data/specs.yml matches specs/",
+      "detail": "python3 tools/gen-specs-data.py --check — _data/specs.yml matches docs/specs/",
       "type": "shell",
       "command": "python3 tools/gen-specs-data.py --check",
       "options": { "cwd": "${workspaceFolder}" },
@@ -594,7 +594,7 @@
       "type": "pickString",
       "options": [
         "README", "SCHEMA", "ai-world-view.github.io", "bamr87.github.io", "bash-365-apex", "bash-365.com",
-        "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "edgar-pipeline", "fleet-infra", "fleet-mobile",
+        "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "fleet-infra", "fleet-mobile",
         "fleet-observe", "fredgar-ai", "githubai", "gitorio", "godotgo", "it-journey", "kvlite", "label-studio",
         "law-ai", "lifehacker.dev", "netprobe", "ocrmd", "outbox", "ragio-ai", "recon-engine", "rewind-arcade",
         "schema-lang", "scripts", "sec-lab", "sensor-mesh", "skills", "vs-sonic-pi",

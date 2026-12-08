@@ -1,9 +1,6 @@
 # MCP server lifecycle
 
-> Status: **proposed** (constitution § 25, amendment `mcp-lifecycle`; epic [#683](https://github.com/bamr87/bamr87/issues/683), backlog [#684](https://github.com/bamr87/bamr87/issues/684)).
-> Feature: `HUB-NEW` / slug `mcp-lifecycle`. Requirement: `FR-NEW:mcp-lifecycle`. Roadmap: `FF-NEW:mcp-lifecycle`.
-> Sub-PRD / user stories: [`docs/prd/MCP-SERVERS.md`](prd/MCP-SERVERS.md).
-> Operator guide for the console MCP layer (implementation): [`tools/console/docs/mcp-layer.md`](../tools/console/docs/mcp-layer.md).
+> Status: **proposed** (constitution § 25, amendment `mcp-lifecycle`; epic [#683](https://github.com/bamr87/bamr87/issues/683), backlog [#684](https://github.com/bamr87/bamr87/issues/684)). Feature: `HUB-NEW` / slug `mcp-lifecycle`. Requirement: `FR-NEW:mcp-lifecycle`. Roadmap: `FF-NEW:mcp-lifecycle`. Sub-PRD / user stories: [`docs/prd/MCP-SERVERS.md`](prd/MCP-SERVERS.md). Operator guide for the console MCP layer (implementation): [`tools/console/docs/mcp-layer.md`](../tools/console/docs/mcp-layer.md).
 
 This is the hub's **centralized** standard for building, registering, configuring and running Model Context Protocol (MCP) servers across the monorepo and related fleet repos. HUB-031 remains the Harness Console MCP implementation; this doc is the lifecycle umbrella.
 
@@ -16,7 +13,7 @@ Hub highlights:
 | Kind | Where | Notes |
 | --- | --- | --- |
 | Agent client config | [`.mcp.json`](../.mcp.json) | `github`, `memory`, `sequentialthinking`, `context7`, `playwright`, `fleet` |
-| Verify kit client | [`verify/mcp.json`](../verify/mcp.json) | Playwright only |
+| Verify kit client | [`verify/mcp.json`](../test/verify/mcp.json) | Playwright only |
 | Console MCP server | `tools/console/mcp_layer/` | stdio + HTTP `:4002`; `tools/dash mcp` |
 | Compose | profiles `mcp`, `mcp-tunnel` | Opt-in sidecar + cloudflared quick tunnel |
 | Legacy | `tools/fleetcore/mcp_server.py` | Delegates to mcp_layer |

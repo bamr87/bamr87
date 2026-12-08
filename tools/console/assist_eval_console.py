@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-assist_eval_console — a recorded console for the assistant's eval set (evals/console-assist, docs/EVALS.md).
+assist_eval_console — a recorded console for the assistant's eval set (test/evals/console-assist, docs/EVALS.md).
 
 The mirror of assist_standin.py: the stand-in scripts the model and keeps the page real; this keeps the
 model real and records the page. One case of the eval set is played on 127.0.0.1:<free port>:
@@ -411,7 +411,7 @@ class RecordedConsole:
             if url.query:
                 row["query"] = dict(parse_qsl(url.query))
             # the route asked for is in the log row, not echoed back: a response carries nothing a caller sent
-            status, doc = 404, {"detail": "that route is not part of this recording (evals/console-assist)"}
+            status, doc = 404, {"detail": "that route is not part of this recording (test/evals/console-assist)"}
         self._send(h, status, doc, row)
 
     def _send(self, h: BaseHTTPRequestHandler, status: int, doc: Any, row: dict) -> None:
@@ -625,8 +625,8 @@ def main(argv: list[str] | None = None) -> int:
     import yaml   # the eval set is YAML; only this entry point needs it
 
     ap = argparse.ArgumentParser(description="Play one console-assist eval case on loopback until Ctrl-C.")
-    ap.add_argument("--case", required=True, help="a case id of evals/console-assist/cases.yml")
-    ap.add_argument("--cases", type=Path, default=ROOT / "evals" / "console-assist" / "cases.yml")
+    ap.add_argument("--case", required=True, help="a case id of test/evals/console-assist/cases.yml")
+    ap.add_argument("--cases", type=Path, default=ROOT / "test" / "evals" / "console-assist" / "cases.yml")
     ap.add_argument("--log", type=Path, help="the JSONL log to write (default: a new temporary file)")
     a = ap.parse_args(argv)
     data = yaml.safe_load(a.cases.read_text(encoding="utf-8")) or {}

@@ -23,7 +23,7 @@ coverage: listed
 
 ## Placement
 
-- New local model → `<tag>.Modelfile` here, its pin in `_data/fleet.yml` `ai_models.local`, its id in `ai_models.allowed.local`, and an eval set under `evals/` it must pass (§ 30.3).
+- New local model → `<tag>.Modelfile` here, its pin in `_data/fleet.yml` `ai_models.local`, its id in `ai_models.allowed.local`, and an eval set under `test/evals/` it must pass (§ 30.3).
 - Anything unrouted → propose an entry in this table first, then create it.
 
 ## Forbidden

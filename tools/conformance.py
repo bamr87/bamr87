@@ -13,7 +13,7 @@ Description: Executable Universal Project Standard (UPS) checker. Runs the
              level `retired` are skipped. Results are pass | warn | fail |
              unverified: a warning is reported but never counts toward
              must_failed or `--gate`. Rules marked `rollout: warn` in the hub's
-             specs/WORK.contract.yml report a failure as a warning (delete the
+             docs/specs/WORK.contract.yml report a failure as a warning (delete the
              marker to make the rule gate), except the rule's `hard_fail:` cases,
              which always fail. The UPS-WORK, UPS-AGENT-07/08/09 and
              UPS-REPO-21 rows are keyed to that contract.
@@ -208,7 +208,7 @@ def _no(msg: str) -> tuple[bool, str]:
 
 
 # The hub-only lockfile exception (UPS-QA-40, UPS-REPO-07; its Dependabot half
-# is UPS-QA-41) is declared once, in specs/QUALITY.contract.yml, and parsed once,
+# is UPS-QA-41) is declared once, in docs/specs/QUALITY.contract.yml, and parsed once,
 # in tools/sanctioned_lockfiles.py, which check-drift (j) and unpin-deps.sh use
 # too. The rules call this helper and nothing else, so a rewrite of either rule
 # keeps the exception by keeping the call. Nothing here lists a path.
@@ -223,7 +223,7 @@ def hub_lockfile_exception(r) -> tuple[set[str], list[str]]:
     entry does not qualify). Both are empty unless `r` is the hub itself: its
     `origin` is bamr87/bamr87 (fleet-conformance checks the PR at `.` with the hub
     checked out separately at `.fleet-hub`) or it is the hub checkout. The list
-    comes from r's own specs/QUALITY.contract.yml, never from r.hub."""
+    comes from r's own docs/specs/QUALITY.contract.yml, never from r.hub."""
     if not hasattr(r, "_hub_lock_exception"):
         covered, why = set(), []
         if _sanctioned is not None and _sanctioned.is_hub(r.path, r.hub):
@@ -247,7 +247,7 @@ def _no_lockfiles(r, k):
     return _ok() if not bad else _no(f"tracked: {', '.join(sorted(set(Path(b).name if 'node_modules' not in b else 'node_modules/' for b in bad))[:4])}")
 
 
-# --- UPS-DOC: documentation (specs/DOCS.md) --------------------------------- #
+# --- UPS-DOC: documentation (docs/specs/DOCS.md) --------------------------------- #
 # The index and summary rows reuse the hub's own tools/docs_index.py — the
 # generator every repo vendors — so the checker and the repo can never disagree
 # about what a fresh index or a summary line is.
@@ -892,7 +892,7 @@ def _fb_contract(r, k):
 
 
 # --------------------------------------------------------------------------- #
-# UPS-BE-10/11 bind to `api, app (server-rendered)` (specs/BACKEND.md). binds()
+# UPS-BE-10/11 bind to `api, app (server-rendered)` (docs/specs/BACKEND.md). binds()
 # reads only `applies:`, so an `app` repo binds whether or not anything of it
 # runs on a server; these two rows apply the qualifier themselves. A repo with
 # no server side (a browser-only SPA, a game, firmware, a stdio tool) has no
@@ -984,7 +984,7 @@ def _server_side(r, k) -> str | None:
     return None
 
 
-BE_NA = "n/a: no server side found — binds to api and app (server-rendered), specs/BACKEND.md"
+BE_NA = "n/a: no server side found — binds to api and app (server-rendered), docs/specs/BACKEND.md"
 
 
 @check("UPS-BE-10")
@@ -1010,10 +1010,10 @@ def _env_not_tracked(r, k):
 
 
 # --------------------------------------------------------------------------- #
-# UPS-WORK — planning & delivery (specs/WORK.md), plus the rows that changed
+# UPS-WORK — planning & delivery (docs/specs/WORK.md), plus the rows that changed
 # with it: UPS-AGENT-07/08/09 (decision D4) and UPS-REPO-21 (decision D5).
 #
-# KEYED TO THE CONTRACT. specs/WORK.contract.yml (hub) is the machine contract
+# KEYED TO THE CONTRACT. docs/specs/WORK.contract.yml (hub) is the machine contract
 # for these rows: every path, key, list and regex it names under `definitions:`
 # is read from it at run time (`_defs(r)`), never copied here. The few regexes
 # the contract states only inside a rule's `pass:` text are in `RULE_RX`, keyed
@@ -1031,7 +1031,7 @@ def _env_not_tracked(r, k):
 # passes, naming the owner, when the file is missing (CHANGELOG.md belongs to
 # UPS-REPO-21; AGENTS.md and its `## Conventions` heading to UPS-AGENT-07).
 # --------------------------------------------------------------------------- #
-CONTRACT_FILE = "specs/WORK.contract.yml"
+CONTRACT_FILE = "docs/specs/WORK.contract.yml"
 WARN = "warn"
 FLEET_TYPES_FALLBACK = ("bug", "feature", "docs", "chore", "ci", "refactor", "test", "security", "question")
 SPEC_STALE_DAYS, BACKLOG_LAG_DAYS = 30, 60
@@ -1088,11 +1088,11 @@ def _rule(r, rid: str) -> dict:
 def warn_only(r) -> dict[str, str]:
     """Rules the contract marks `rollout: warn`: a failure is reported as a
     warning that never counts toward must_failed or `--gate`. Fleet Ops makes a
-    rule gate by deleting its marker in specs/WORK.contract.yml; nothing here
+    rule gate by deleting its marker in docs/specs/WORK.contract.yml; nothing here
     changes."""
     c = contract(r) or {}
     rules = {**(c.get("rules") or {}), **(c.get("related") or {})}
-    return {rid: "rollout: warn in specs/WORK.contract.yml"
+    return {rid: "rollout: warn in docs/specs/WORK.contract.yml"
             + (" (rollout_effect: fails once the marker is removed)" if v.get("rollout_effect") else "")
             for rid, v in rules.items() if isinstance(v, dict) and v.get("rollout") == "warn"}
 
@@ -1484,8 +1484,8 @@ def _changelog_hygiene(r, k):
 @_need_contract
 def _features_hygiene(r, k):
     """Contract UPS-WORK-06: one catalog, no hand-maintained version header."""
-    main = "features/features.yml"
-    if not r.has(main):
+    main = next((p for p in ("features/features.yml", "docs/features/features.yml") if r.has(p)), None)
+    if main is None:
         return _ok("no features/features.yml (presence is UPS-QA-50)")
     t = r.read(main)
     head = "\n".join(t.splitlines()[:40])
@@ -1901,11 +1901,11 @@ def binds(req: dict, kinds: list[str], tier: str) -> bool:
     return bool(applies & set(kinds))
 
 
-QUALITY_CONTRACT_FILE = "specs/QUALITY.contract.yml"
+QUALITY_CONTRACT_FILE = "docs/specs/QUALITY.contract.yml"
 
 
 def quality_warn_only(r) -> dict[str, str]:
-    """warn_only() for specs/QUALITY.contract.yml: the rules (and related rows)
+    """warn_only() for docs/specs/QUALITY.contract.yml: the rules (and related rows)
     it marks `rollout: warn` report a would-be fail as a warning. Read from the
     hub checkout like the WORK contract, into its own `qdata` (never `d`/`defs`,
     which belong to WORK.contract.yml). Kept beside warn_only() rather than inside
@@ -1955,7 +1955,7 @@ def run_checks(repo: Repo, kinds: list[str], tier: str, specs: dict) -> dict:
         if ok == WARN or (not ok and req["id"] in rollout):  # reported, never counted
             warnings.append({"id": req["id"], "level": req["level"], "detail": detail,
                              "why_warn": "deprecated shape (the rule's warn clause)" if ok == WARN else rollout[req["id"]],
-                             "spec": f"specs/{area_file(req.get('area', ''), specs)}"})
+                             "spec": f"docs/specs/{area_file(req.get('area', ''), specs)}"})
             continue
         results.append({"id": req["id"], "level": req["level"], "ok": bool(ok), "detail": detail,
                         "spec": req.get("area", "")})
@@ -1969,7 +1969,7 @@ def run_checks(repo: Repo, kinds: list[str], tier: str, specs: dict) -> dict:
         "unverified": unverified,
         "warnings": warnings,
         "failing": [{"id": x["id"], "level": x["level"], "detail": x["detail"],
-                     "spec": f"specs/{area_file(x['spec'], specs)}", **({"hard_fail": True} if x.get("hard_fail") else {})}
+                     "spec": f"docs/specs/{area_file(x['spec'], specs)}", **({"hard_fail": True} if x.get("hard_fail") else {})}
                     for x in failing],
     }
 

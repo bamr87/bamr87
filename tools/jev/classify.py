@@ -95,7 +95,9 @@ DEFAULT_GENERATED_GLOBS = (
     "_data/features_index.yml", "_data/deep_dive.json", "projects/SCHEMA.md",
     "docs/README.md", "_site/*", "site/*",
 )
-DEFAULT_FRAGMENT_GLOBS = ("features/features.d/*", "changelog.d/*", "docs/amendments/proposed/*",
+DEFAULT_FRAGMENT_GLOBS = ("docs/features/features.d/*", "docs/changelog.d/*",
+                          "features/features.d/*", "changelog.d/*",  # a member repo's root layout
+                          "docs/amendments/proposed/*",
                           "_data/roadmap.d/*")
 BINARY_SUFFIXES = (
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".gz",

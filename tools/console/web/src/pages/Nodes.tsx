@@ -6,7 +6,8 @@
 // and `enabled: true` in _data/fleet.yml is the deploy step. A node that is off
 // is never probed; the published page probes nothing and says so.
 import { Link } from 'react-router';
-import { Anchor, Badge, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Anchor, Badge, Group, Paper, Stack, Text } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useNodes } from '../api/hooks';
 import type { FleetNode, NodePlanRow, NodeState, NodesDoc } from '../api/types';
 import { DataTable } from '../components/DataTable';
