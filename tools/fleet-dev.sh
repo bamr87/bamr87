@@ -10,16 +10,17 @@
 # Version:       2.0.0
 # Usage:
 #   tools/fleet-dev.sh up [hub] [project...]     start (default: hub, the core)
-#   tools/fleet-dev.sh up --group G              ...the core and a group from _data/fleet.yml
+#   tools/fleet-dev.sh up --group G [project...] a collection from _data/fleet.yml containers.groups, without the core (`dash up --group G` adds it)
 #   tools/fleet-dev.sh up --all [--force]        ...the core and every checked-out project (capped)
 #   tools/fleet-dev.sh up <project> --debug      ...with the repo's debugpy layer
 #   tools/fleet-dev.sh up <project> --profile P  ...plus a compose profile (zer0-cms: imagegen)
 #   tools/fleet-dev.sh up <project> --wait S     ...wait up to S seconds for it to answer (default 300)
 #   tools/fleet-dev.sh up <project> --no-wait    ...return once the containers are created
-#   tools/fleet-dev.sh down [hub] [project...|--all] [-- -v]
+#   tools/fleet-dev.sh down [hub] [project...|--group G|--all] [-- -v]
 #                                                stop (the core last); `-- -v` drops volumes too
 #   tools/fleet-dev.sh build <project> [svc...]  build images
-#   tools/fleet-dev.sh ps [project...]           what is running, with URLs
+#   tools/fleet-dev.sh ps [project...|--group G] what is running, with URLs
+#   tools/fleet-dev.sh groups                    the collections and their projects
 #   tools/fleet-dev.sh logs <project> [svc]      follow logs (--once: the last 200 lines, then exit)
 #   tools/fleet-dev.sh exec <project> <svc> ...  run a command in a service
 #   tools/fleet-dev.sh config <project>          resolved compose for one project
@@ -60,10 +61,13 @@ cd "$ROOT"
 # Resolve a python that actually has PyYAML. `python3` on a stock macOS with
 # Homebrew is frequently a bare interpreter while /usr/bin/python3 carries it,
 # so probing beats assuming — this script is the fleet's front door and must
-# not die on a fresh checkout.
+# not die on a fresh checkout. Same candidates, same order, as tools/dash:
+# $PYTHON, python3, /usr/bin/python3 (FLEET_SYSTEM_PYTHON overrides it),
+# python, then the hub's venvs .venv-dashgen and .venv-console.
 resolve_py() {
   local cand
-  for cand in "${PYTHON:-}" python3 /usr/bin/python3 python; do
+  for cand in "${PYTHON:-}" python3 "${FLEET_SYSTEM_PYTHON:-/usr/bin/python3}" python \
+      "$ROOT/.venv-dashgen/bin/python" "$ROOT/.venv-console/bin/python"; do
     [[ -n "$cand" ]] || continue
     command -v "$cand" >/dev/null 2>&1 || continue
     "$cand" -c 'import yaml' >/dev/null 2>&1 && { echo "$cand"; return 0; }
@@ -72,7 +76,7 @@ resolve_py() {
 }
 if ! PY="$(resolve_py)"; then
   printf '\033[31mfleet-dev: no python with PyYAML found.\033[0m\n' >&2
-  printf '  fix: pip3 install --user pyyaml    (or run inside devenv)\n' >&2
+  printf '  fix: python3 -m pip install -r .github/scripts/dash-gen/requirements.txt    (or set PYTHON=, or run inside devenv)\n' >&2
   exit 2
 fi
 
@@ -83,7 +87,6 @@ EXTRA=()
 PROFILES=()
 ALL=0
 FORCE=0
-GROUP=""
 # Seconds `up` waits for a project's allocated services to answer; 0 = don't.
 WAIT="${FLEET_UP_WAIT:-300}"
 
@@ -121,13 +124,19 @@ elif what == "profiles":
     # The compose profiles `up` activates for this project (see compose_args).
     for prof in (projects.get(sys.argv[2]) or {}).get("profiles") or []:
         print(prof)
-elif what == "group":
+elif what in ("group", "groups"):
+    # Collections are _data/fleet.yml `containers.groups`, the same list
+    # `tools/dash up --group` reads, so a group is defined once for both.
     groups = containers().get("groups") or {}
-    if sys.argv[2] not in groups:
-        sys.stderr.write(f"no such group '{sys.argv[2]}' — have: {', '.join(sorted(groups)) or 'none'}\n")
+    if what == "groups":
+        for name, members in groups.items():
+            print(f"{name}\t{' '.join(members or [])}")
+    elif sys.argv[2] in groups:
+        for member in groups[sys.argv[2]] or []:
+            print(member)
+    else:
+        print(f"fleet-dev: no such group '{sys.argv[2]}' (have: {', '.join(sorted(groups)) or 'none'})", file=sys.stderr)
         sys.exit(1)
-    for member in groups[sys.argv[2]] or []:
-        print(member)
 elif what == "cap":
     print(int(containers().get("max_projects") or 8))
 elif what == "list":
@@ -327,8 +336,8 @@ dc() {
 
 # What a command acts on, one name per line, each once: the core first wherever
 # `hub` was typed (a refused core must stop the run before a project starts), then
-# --all (every checked-out compose project), --group's members, or the names
-# given. No name at all means the core.
+# --all (every checked-out compose project) or the names given, which --group's
+# members already joined (see main). No name at all means the core.
 targets() {
   local seen=" " p path
   emit() { [[ "$seen" == *" $1 "* ]] && return 0; seen+="$1 "; echo "$1"; }
@@ -339,13 +348,9 @@ targets() {
       [[ -f "$ROOT/$path" ]] && emit "$p"
     done < <(reg_query compose-projects)
   fi
-  if [[ -n "$GROUP" ]]; then
-    emit hub
-    while IFS= read -r p; do emit "$p"; done < <(reg_query group "$GROUP")
-  fi
   for p in "$@"; do [[ "$p" == "hub" ]] && emit hub; done
   for p in "$@"; do emit "$p"; done
-  [[ "$ALL" == "1" || -n "$GROUP" || $# -gt 0 ]] || emit hub
+  [[ "$ALL" == "1" || $# -gt 0 ]] || emit hub
 }
 
 # --all starts everything checked out, up to containers.max_projects: this bench
@@ -549,6 +554,24 @@ cmd_list() {
   c_dim "  ! = submodule not checked out    host=hub → the core (tools/dash up)    host=devenv → docker compose exec devenv"
 }
 
+# The collections `--group` takes. A member that is not a checked-out,
+# compose-hosted project is marked, because `--group` skips it.
+cmd_groups() {
+  local compose; compose="$(reg_query compose-projects)"
+  printf '%-12s %s\n' GROUP PROJECTS
+  while IFS=$'\t' read -r name members; do
+    local shown=() m path
+    for m in $members; do
+      path="$(reg_query compose-path "$m")"
+      if ! grep -qx "$m" <<<"$compose"; then shown+=("$m(not compose-hosted)")
+      elif [[ ! -f "$ROOT/$path" ]]; then shown+=("$m!")
+      else shown+=("$m"); fi
+    done
+    printf '%-12s %s\n' "$name" "${shown[*]-}"
+  done < <(reg_query groups)
+  c_dim "  ! = submodule not checked out    groups live in _data/fleet.yml containers.groups"
+}
+
 # The header, down to its closing rule: a fixed line range dropped the last
 # commands whenever a usage line was added above them.
 usage() { sed -n '2,/^# ====*$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
@@ -562,42 +585,60 @@ main() {
   EXTRA=()
   PROFILES=()
   DEBUG=0
-  local args=()
+  local args=() groups=()
   local seen=0 want_profile=0 want_wait=0 want_group=0 wait_set=0
-  # --all, --force and --group pick targets, so only the commands that take
+  # --all and --force pick targets, so only the commands that take
   # targets read them; `exec <p> <svc> cmd --all` keeps its own.
   local takes_targets=0
   [[ "$cmd" == "up" || "$cmd" == "down" || "$cmd" == "ps" ]] && takes_targets=1
   for a in "$@"; do
     if [[ $seen -eq 1 ]]; then EXTRA+=("$a")
     elif [[ $want_profile -eq 1 ]]; then PROFILES+=("$a"); want_profile=0
+    elif [[ $want_group -eq 1 ]]; then groups+=("$a"); want_group=0
     elif [[ $want_wait -eq 1 ]]; then WAIT="$a"; want_wait=0; wait_set=1
-    elif [[ $want_group -eq 1 ]]; then GROUP="$a"; want_group=0
     elif [[ "$a" == "--" ]]; then seen=1
     elif [[ "$a" == "--debug" ]]; then DEBUG=1
     elif [[ "$a" == "--profile" ]]; then want_profile=1
     elif [[ "$a" == --profile=* ]]; then PROFILES+=("${a#--profile=}")
+    elif [[ "$a" == "--group" ]]; then want_group=1
+    elif [[ "$a" == --group=* ]]; then groups+=("${a#--group=}")
     elif [[ "$cmd" == "up" && "$a" == "--no-wait" ]]; then WAIT=0; wait_set=1
     elif [[ "$cmd" == "up" && "$a" == "--wait" ]]; then want_wait=1
     elif [[ "$cmd" == "up" && "$a" == --wait=* ]]; then WAIT="${a#--wait=}"; wait_set=1
     elif [[ $takes_targets -eq 1 && "$a" == "--all" ]]; then ALL=1
     elif [[ $takes_targets -eq 1 && "$a" == "--force" ]]; then FORCE=1
-    elif [[ $takes_targets -eq 1 && "$a" == "--group" ]]; then want_group=1
-    elif [[ $takes_targets -eq 1 && "$a" == --group=* ]]; then GROUP="${a#--group=}"
     elif [[ $takes_targets -eq 1 && "$a" == -* ]]; then die "unknown flag '$a' (try: help)"
     else args+=("$a"); fi
   done
   [[ $want_profile -eq 0 ]] || die "--profile needs a name"
-  [[ $want_group -eq 0 ]] || die "--group needs a name"
+  [[ $want_group -eq 0 ]] || die "--group needs a name (try: tools/dash dev groups)"
+
+  # A collection is its projects, named on the command line in its place.
+  # Resolved here, in the main shell: `targets` runs in a subshell, where an
+  # unknown group could not stop the command, and an empty list means the hub.
+  # A member that is not checked out is skipped here, by name: reaching compose
+  # with it ends the script, and `down --group` left the members after it running.
+  if [[ ${#groups[@]} -gt 0 ]]; then
+    case "$cmd" in up|down|ps) ;; *) die "--group works with up, down and ps (not $cmd)" ;; esac
+    local g m members path
+    for g in "${groups[@]}"; do
+      members="$(reg_query group "$g")" || exit 1   # reg_query named the groups there are
+      [[ -n "$members" ]] || die "group '$g' has no projects"
+      while IFS= read -r m; do
+        [[ " ${args[*]-} " == *" $m "* ]] && continue
+        path="$(reg_query compose-path "$m")"
+        if [[ -n "$path" && -f "$ROOT/$path" ]]; then args+=("$m")
+        else c_warn "  $m: not checked out (git submodule update --init projects/$m), skipped" >&2; fi
+      done <<<"$members"
+    done
+    [[ ${#args[@]} -gt 0 ]] || die "no project of --group ${groups[*]} is checked out"
+  fi
   if [[ "$cmd" == "up" ]]; then
     [[ $want_wait -eq 0 ]] || die "--wait needs a number of seconds"
     [[ "$WAIT" =~ ^[0-9]+$ ]] || die "--wait (or FLEET_UP_WAIT) takes whole seconds, not '$WAIT'"
     # A debug stack waits for its debugger before it serves (fredgar-ai runs
     # `debugpy --wait-for-client`), and VS Code attaches only after this returns.
     if [[ "$DEBUG" == "1" && $wait_set -eq 0 ]]; then WAIT=0; fi
-  fi
-  if [[ -n "$GROUP" ]]; then
-    reg_query group "$GROUP" >/dev/null || die "see the groups in _data/fleet.yml containers.groups"
   fi
   set -- ${args[@]+"${args[@]}"}
 
@@ -613,6 +654,7 @@ main() {
     smoke)  cmd_smoke "$@" ;;
     db-upgrade) cmd_db_upgrade "$@" ;;
     list)   cmd_list ;;
+    groups) cmd_groups ;;
     help|-h|--help) usage ;;
     *) die "unknown command '$cmd' (try: help)" ;;
   esac

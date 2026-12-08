@@ -9,8 +9,8 @@ coverage: listed
 
 ## Conventions
 
-- Every entry calls `tools/dash <cmd>`, a tool's own entry point (`tools/console/run.sh`, `tools/check-drift.sh`, `verify/runner.mjs`, `.venv-console/bin/python`), or `docker compose` against `docker-compose.yml`; `tools/fleet-dev.sh` is reached only through `tools/dash dev`, and no entry starts the `fleet-hub` pseudo-project or `dash dev up --all` beside the running `fleet` core.
-- Ports and names are never invented here: compose-hosted ports from `_data/ports.yml`, workspace ports from `_data/fleet.yml` `containers.ports.workspace*`, hub ports from `docker-compose.yml`, projects from `.gitmodules`, scenarios from `verify/scenarios/`, sites from `fleet.yml` `content.sites`. A picker is held equal to its registry by `tools/test_vscode_launch.py`.
+- Every entry calls `tools/dash <cmd>`, a tool's own entry point (`tools/console/run.sh`, `tools/check-drift.sh`, `test/verify/runner.mjs`, `.venv-console/bin/python`), or `docker compose` against `docker-compose.yml`; `tools/fleet-dev.sh` is reached only through `tools/dash dev`, and no entry starts the `fleet-hub` pseudo-project or `dash dev up --all` beside the running `fleet` core.
+- Ports and names are never invented here: compose-hosted ports from `_data/ports.yml`, workspace ports from `_data/fleet.yml` `containers.ports.workspace*`, hub ports from `docker-compose.yml`, projects from `.gitmodules`, scenarios from `test/verify/scenarios/`, sites from `fleet.yml` `content.sites`. A picker is held equal to its registry by `tools/test_vscode_launch.py`.
 - An entry's name carries its port as `(:NNNN` so `tools/docker_view.py` can join it to the port registry for the `/docker/` page; a debugger attach carries the port structurally in `connect.port`.
 - Groups are `<n>-<name>` in the console's section order; a new surface adds its entry and a line in `README.md` in the same change (README-Last).
 - JSONC: line comments only, so the hub's own parsers (`docker_view.py`, `conformance.py`, the parity test) can strip them.

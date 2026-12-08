@@ -175,6 +175,42 @@ def test_the_dev_stack_gate_keeps_devenv_on_the_workspace_block():
     assert any("overlap" in p for p in problems("compose", "jekyll", 4010, bands=overlapping))
 
 
+def test_a_service_joining_fleet_net_keeps_its_default_network():
+    """A service that names no networks is on the implicit `default`; an
+    override listing only fleet-net REPLACED that, and law-ai's backend lost
+    `postgres` (stress run on x870e, 2026-12-03). One that names its own
+    networks stays additive."""
+    import os
+    import tempfile
+
+    class Tags(yaml.SafeLoader):
+        pass
+
+    def any_tag(loader, _suffix, node):
+        if isinstance(node, yaml.SequenceNode):
+            return loader.construct_sequence(node)
+        if isinstance(node, yaml.MappingNode):
+            return loader.construct_mapping(node)
+        return loader.construct_scalar(node)
+
+    Tags.add_multi_constructor("!", any_tag)
+    gate = _dev_stack_gate()
+    tracing = ["PHOENIX_COLLECTOR_ENDPOINT=http://phoenix:6006"]
+    compose = {"services": {"phoenix": {"image": "arizephoenix/phoenix"},
+                            "api": {"image": "x", "environment": tracing},
+                            "worker": {"image": "x", "environment": tracing, "networks": ["backend"]}},
+               "networks": {"backend": {}}}
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "docker-compose.yml")
+        with open(path, "w") as fh:
+            fh.write(yaml.safe_dump(compose))
+        text = gate.gen_override({"shared": {"phoenix": {"default": True}}, "projects": {}},
+                                 "p", {"host": "compose", "compose": path, "services": {}})
+    services = yaml.load(text, Loader=Tags)["services"]
+    assert services["api"]["networks"] == ["default", "fleet-net"], services["api"]
+    assert services["worker"]["networks"] == ["fleet-net"], "a declared network list stays additive"
+
+
 # --------------------------------------------------------------------------- #
 def main() -> int:
     failures = 0

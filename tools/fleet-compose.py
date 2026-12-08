@@ -570,6 +570,12 @@ def gen_override(reg, pname, pspec):
             b["why"].append(
                 "env_file: made optional (named file absent from a fresh clone)")
 
+    # A service that earned fleet-net needs a block even when nothing else about
+    # it is overridden: the networks line is written inside the block, so one
+    # with no port, profile or env_file of its own was silently left off.
+    for sname in sorted(needs_net):
+        block(sname)
+
     if not blocks:
         return None
 
@@ -604,8 +610,15 @@ def gen_override(reg, pname, pspec):
                 chunk.append("    ports: !reset []")
         # Additive on purpose: `!override` here would drop a project's own
         # network (barodybroject's barody-network) and break its internal DNS.
+        # But additive only works on a list that exists: a service that names
+        # no networks is on the implicit `default`, and an override listing
+        # only fleet-net REPLACES that, cutting the service off from its own
+        # siblings. law-ai's backend lost `postgres` that way (stress run on
+        # x870e, 2026-12-03), so such a service keeps `default` explicitly.
         if sname in needs_net:
             chunk.append("    networks:")
+            if "networks" not in (defined.get(sname) or {}):
+                chunk.append("      - default")
             chunk.append("      - fleet-net")
         body.append("\n".join(chunk))
 

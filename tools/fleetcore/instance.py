@@ -87,11 +87,17 @@ def _yaml(path: Path) -> Any:
         return None
 
 
-def _merge(base: Any, over: Any) -> Any:
+def framework_defaults(fleet: Any) -> dict:
+    """The half of the framework's fleet.yml that is a default: everything but the instance blocks."""
+    return {k: v for k, v in fleet.items() if k not in OVERLAY_KEYS} if isinstance(fleet, dict) else {}
+
+
+def merge(base: Any, over: Any) -> Any:
+    """`over` laid on `base`, map by map. An empty key in `over` keeps what is under it."""
     if isinstance(base, dict) and isinstance(over, dict):
         out = dict(base)
         for k, v in over.items():
-            out[k] = _merge(base.get(k), v) if k in base else v
+            out[k] = merge(base.get(k), v) if k in base else v
         return out
     return over if over is not None else base
 
@@ -103,9 +109,7 @@ def settings(inst: Path | None = None) -> dict:
     own = own if isinstance(own, dict) else {}
     if is_framework(inst):
         return own
-    defaults = _yaml(FRAMEWORK / "_data" / "fleet.yml")
-    defaults = {k: v for k, v in (defaults or {}).items() if k not in OVERLAY_KEYS} if isinstance(defaults, dict) else {}
-    return _merge(defaults, own)
+    return merge(framework_defaults(_yaml(FRAMEWORK / "_data" / "fleet.yml")), own)
 
 
 def settings_for(data: Path, inst: Path) -> dict:

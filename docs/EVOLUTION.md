@@ -11,6 +11,7 @@ The fleet's weekly **proactive** loop. The three loops it sits beside all *react
 | **Brief material** | [`.github/evolution/`](../.github/evolution/) | goals + method template, category emphasis |
 | **Config** | [`_data/fleet.yml`](../_data/fleet.yml) → `schedule.repo_evolution`, `evolution:` | cadence, caps, marker, backpressure |
 | **Opt-in** | [`_data/projects.yml`](../_data/projects.yml) → `auto_evolve: true` | per project |
+| **Games** | [`_data/games.yml`](../_data/games.yml) | a repository listed there is improved one game per pass, in weekly rotation ([GAME-EVOLUTION.md](GAME-EVOLUTION.md)) |
 | **CLI** | `tools/dash evolve --repo <name>` · `--all` | dispatches the workflow |
 | **Tests** | `python3 .github/scripts/dash-gen/test_evolution.py` | no network, no pytest |
 
@@ -88,6 +89,8 @@ The brief *tells* the agent about the repo's failing workflows and open issues a
 ## The maintainer's order (the Work board)       ← this repo's pins and priority overrides from
                                                    _data/work_queue.yml (docs/WORK-BOARD.md), in order
 ## Focus for this run                            ← the dispatch `focus` input, or "none given"
+## Game focus for this run                       ← only for a repository in _data/games.yml: this week's
+                                                   game, its documents, its gate (docs/GAME-EVOLUTION.md)
 ## Goals / ## Method                             ← .github/evolution/evolve-prompt.md, rendered
 ## Category emphasis                             ← .github/evolution/categories/<category>.md
 ```
@@ -110,7 +113,7 @@ Edit **only** the registry, [`_data/projects.yml`](../_data/projects.yml):
   auto_evolve: true        # ← opt in / out here
 ```
 
-The planner still refuses external upstreams and archived repos, so a stray opt-in is reported in the run summary rather than acted on. Today's opt-ins: `cv-builder-pro`, `README`, `scripts`.
+The planner still refuses external upstreams and archived repos, so a stray opt-in is reported in the run summary rather than acted on. The opt-ins are whatever the registry says today; `tools/dash gen targets --no-dedupe --no-briefs` lists them. Three of them (`godotgo`, `rewind-arcade`, `bashcrawl`) hold games and are improved one game per pass: see [GAME-EVOLUTION.md](GAME-EVOLUTION.md).
 
 ## Running it by hand
 
@@ -135,7 +138,7 @@ All in [`_data/fleet.yml`](../_data/fleet.yml), read by the planner; the model a
 | `evolution.enabled` | `true` | `false` → the plan is empty and says so |
 | `evolution.skip_when_open_pr` | `true` | one open evolution PR per repo at a time |
 | `evolution.branch_prefix` / `marker` / `label` | `ai-evolution` / `repo-evolution` / `ai-evolution` | how a pass is recognised and labelled |
-| `evolution.max_targets` | `6` | repos per run |
+| `evolution.max_targets` | `9` | repos per run (six, plus the three game repositories) |
 | `evolution.max_parallel` | `2` | concurrent agents (the Claude loops share one OAuth account) |
 | `evolution.model` | `claude-opus-5-5` | the agent's model, an exact id from `ai_models.allowed` (the spec's `model_from`; the workflow's `--model` literal) |
 | `evolution.max_turns` | `120` | per repo — orient, read, edit, verify, report (60 cut off 2 of 3 targets in run 33376132003; the job's `timeout-minutes: 45` is the real ceiling) |

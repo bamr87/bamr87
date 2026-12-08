@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fleet-langchain"
+version = "0.1.0"
+description = "LangChain and LangGraph under the bamr87 fleet's AI contract: Claude over Claude Code OAuth, the node's pinned local model, caps and a run record per call"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "bamr87" }]
+# Floors only: the fleet installs the newest release of everything (docs/DEPENDENCIES.md).
+dependencies = [
+  "langchain-core>=1.0",
+]
+
+[project.optional-dependencies]
+# claude-agent-sdk ships the Claude Code CLI inside its wheel, so it is opt-in: the console's local agent
+# needs only the local tier, and a missing SDK just takes the claude_code tier out of the chain
+claude = ["claude-agent-sdk>=0.2"]
+local = ["langchain-ollama>=1.0"]
+api = ["langchain-anthropic>=1.0"]
+# mcp 2 (the hub's MCP layer is built on its MCPServer); langchain-mcp-adapters caps mcp<2, so the console's
+# agent bridges MCP tools itself (tools/console/assist_local.py, ADR 0024)
+agent = ["langchain>=1.0", "langgraph>=1.0", "langchain-ollama>=1.0", "mcp>=2"]
+test = ["pytest>=8", "pytest-asyncio>=0.23", "langchain-ollama>=1.0", "langgraph>=1.0"]
+
+[project.urls]
+Source = "https://github.com/bamr87/bamr87/tree/main/templates/langchain"
+
+[tool.setuptools]
+packages = ["fleet_langchain"]
+
+[tool.setuptools.package-data]
+fleet_langchain = ["fleet_models.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

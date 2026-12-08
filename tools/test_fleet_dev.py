@@ -6,12 +6,14 @@
 #                project selects a service, compose profiles reach compose as
 #                global flags, the hub is found under the compose project that
 #                is running, and `check` holds what is deployed.
+#                Also the PyYAML interpreter probe tools/dash shares
+#                with fleet-dev.sh (issue #1072).
 #                Bare interpreter + PyYAML; no network, no Docker (a stub
 #                `docker` records what the launcher would have run).
 # Author:        bamr87
 # Created:       2026-11-17
-# Last Modified: 2026-11-17
-# Version:       1.0.0
+# Last Modified: 2026-12-02
+# Version:       1.1.0
 # Usage:         python3 tools/test_fleet_dev.py
 #                run by tools/run-all-tests.sh
 # ============================================================================
@@ -24,6 +26,7 @@
 import contextlib
 import io
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -41,6 +44,8 @@ import fleet_smoke as fs  # noqa: E402
 with open(os.path.join(ROOT, "_data", "ports.yml"), encoding="utf-8") as fh:
     PORTS = yaml.safe_load(fh)
 PROJECTS = PORTS["projects"]
+with open(os.path.join(ROOT, "_data", "fleet.yml"), encoding="utf-8") as fh:
+    GROUPS = ((yaml.safe_load(fh) or {}).get("containers") or {}).get("groups") or {}
 
 
 def compose_projects():
@@ -141,6 +146,96 @@ class Launcher(unittest.TestCase):
         proc, calls = self.run_dev("config", "zer0-cms", "--profile")
         self.assertNotEqual(proc.returncode, 0)
         self.assertFalse(calls, "compose ran although --profile had no name")
+
+    # --group: a collection from _data/fleet.yml containers.groups (the Mac edge
+    # launches repos one at a time or as a group, ADR 0023).
+    def test_a_group_runs_each_of_its_projects_once(self):
+        web = GROUPS.get("web") or []
+        if "zer0-cms" not in web or not os.path.isfile(os.path.join(ROOT, PROJECTS["gitorio"]["compose"])):
+            self.skipTest("the web group or projects/gitorio is not here")
+        for form in (("--group", "web"), ("--group=web",), ("gitorio", "--group", "web")):
+            with self.subTest(form=form):
+                if os.path.exists(self.log):
+                    os.remove(self.log)
+                proc, calls = self.run_dev("ps", *form)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                started = [argv[argv.index("-p") + 1] for argv in calls]
+                self.assertEqual(sorted(started), sorted(web), calls)
+                self.assertEqual(len(started), len(set(started)), "a project named twice ran twice")
+
+    def test_an_unknown_or_unnamed_group_is_refused_before_compose(self):
+        for form, why in ((("--group", "no-such-group"), "no such group"),
+                          (("--group",), "--group needs a name")):
+            with self.subTest(form=form):
+                proc, calls = self.run_dev("up", *form)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn(why, proc.stderr)
+                self.assertFalse(calls, "compose ran for a group that does not resolve")
+
+    def test_a_group_only_goes_with_up_down_and_ps(self):
+        proc, calls = self.run_dev("logs", "--group", next(iter(GROUPS), "web"))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertFalse(calls)
+
+    def test_groups_lists_every_collection(self):
+        proc, _ = self.run_dev("groups")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        listed = {line.split()[0] for line in proc.stdout.splitlines() if line[:1].isalnum()}
+        self.assertTrue(set(GROUPS) <= listed, (GROUPS, proc.stdout))
+
+
+class Groups(unittest.TestCase):
+    """containers.groups names projects `dash dev up --group` can start."""
+
+    def run_in(self, checked_out, *args):
+        """The launcher in a throwaway hub whose group `g` is a, b and c, with only
+        `checked_out` on disk and a stub `docker`; returns the projects compose got."""
+        with tempfile.TemporaryDirectory(prefix="fleet-group-") as hub:
+            def put(path, text, mode=0o644):
+                path = os.path.join(hub, path)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+                os.chmod(path, mode)
+            for tool in ("fleet-dev.sh", "pg-major-upgrade.sh"):
+                with open(os.path.join(HERE, tool), encoding="utf-8") as fh:
+                    put(f"tools/{tool}", fh.read(), 0o755)
+            put("_data/ports.yml", yaml.safe_dump({"projects": {
+                p: {"host": "compose", "compose": f"projects/{p}/docker-compose.yml"} for p in "abc"}}))
+            put("_data/fleet.yml", "containers: {groups: {g: [a, b, c]}}\n")
+            put("compose/fleet.env", "")
+            put("bin/docker", f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{hub}/argv.log"\nexit 0\n', 0o755)
+            put("argv.log", "")
+            for p in checked_out:
+                put(f"projects/{p}/docker-compose.yml", "services: {}\n")
+            proc = subprocess.run(["bash", os.path.join(hub, "tools", "fleet-dev.sh"), *args], capture_output=True, text=True,
+                                  env=dict(os.environ, PATH=os.path.join(hub, "bin") + os.pathsep + os.environ["PATH"],
+                                           PYTHON=sys.executable, FLEET_UP_WAIT="0"), timeout=120)
+            with open(os.path.join(hub, "argv.log"), encoding="utf-8") as fh:
+                calls = [line.split() for line in fh if line.startswith("compose ")]
+        return proc, [c[c.index("-p") + 1] if "-p" in c else "hub" for c in calls if args[0] in c]
+
+    def test_a_member_that_is_not_checked_out_does_not_abandon_the_others(self):
+        # `down --group ai` died at the first missing member and left the rest running.
+        for cmd in ("up", "down"):
+            with self.subTest(cmd=cmd):
+                proc, ran = self.run_in("ac", cmd, "--group", "g")
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self.assertEqual(ran, ["a", "c"])
+                self.assertIn("b: not checked out", proc.stderr)
+
+    def test_a_group_with_nothing_checked_out_is_refused_not_the_hub(self):
+        proc, ran = self.run_in("", "down", "--group", "g")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("no project of --group g is checked out", proc.stderr)
+        self.assertEqual(ran, [], "an empty list means the hub")
+
+    def test_every_group_member_is_a_compose_hosted_project(self):
+        compose = {n for n, s in PROJECTS.items() if (s or {}).get("host") == "compose"}
+        for group, members in GROUPS.items():
+            for member in members or []:
+                self.assertIn(member, compose, f"containers.groups.{group}: {member} has no compose stack "
+                                               "in _data/ports.yml, so `dash dev up --group` cannot start it")
 
 
 def fact(name, state="running", health=None):
@@ -255,6 +350,174 @@ class SmokeCheck(unittest.TestCase):
         rc, out = self.check({"someone-elses": {"web": fact("web-1")}})
         self.assertEqual(rc, 0, out)
         self.assertIn("nothing from the registry is running", out)
+
+
+class InterpreterProbe(unittest.TestCase):
+    """tools/dash and tools/fleet-dev.sh find a Python that imports PyYAML.
+
+    Issue #1072: with no PyYAML on $PYTHON, python3, /usr/bin/python3 or
+    python, `dash graph check` died in a ModuleNotFoundError traceback while
+    the hub's own .venv-dashgen had it. Each script is copied into a scratch
+    root; PATH holds only stub interpreters and the few tools the scripts need,
+    and FLEET_SYSTEM_PYTHON points the /usr/bin/python3 probe at a stub too.
+    """
+
+    TOOLS_NEEDED = ("bash", "dirname", "cat", "sed")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = os.path.join(self.tmp.name, "root")
+        self.bin = os.path.join(self.tmp.name, "bin")
+        self.log = os.path.join(self.tmp.name, "calls.log")
+        os.makedirs(os.path.join(self.root, "tools"))
+        os.makedirs(self.bin)
+        for script in ("dash", "fleet-dev.sh"):
+            with open(os.path.join(HERE, script), encoding="utf-8") as src:
+                self._write(os.path.join(self.root, "tools", script), src.read())
+        for tool in self.TOOLS_NEEDED:
+            os.symlink(shutil.which(tool), os.path.join(self.bin, tool))
+        # Every interpreter the scripts probe before the venvs lacks PyYAML.
+        for name in ("python3", "python", "sys-python3"):
+            self._stub(os.path.join(self.bin, name), has_yaml=False)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _write(self, path, text):
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
+
+    def _stub(self, path, has_yaml):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        self._write(path, "#!/bin/bash\n"
+                    f'echo "$0 $*" >> "{self.log}"\n'
+                    f"exit {0 if has_yaml else 1}\n")
+
+    def _venv(self, name):
+        path = os.path.join(self.root, name, "bin", "python")
+        self._stub(path, has_yaml=True)
+        return path
+
+    def _run(self, script, *args, trace=False):
+        env = {"PATH": self.bin, "HOME": self.tmp.name,
+               "FLEET_SYSTEM_PYTHON": os.path.join(self.bin, "sys-python3")}
+        cmd = [os.path.join(self.bin, "bash")] + (["-x"] if trace else [])
+        cmd += [os.path.join(self.root, "tools", script), *args]
+        return subprocess.run(cmd, env=env, capture_output=True, text=True,
+                              timeout=60, check=False)
+
+    def _calls(self):
+        if not os.path.exists(self.log):
+            return []
+        with open(self.log, encoding="utf-8") as fh:
+            return fh.read().splitlines()
+
+    def test_dash_uses_the_dashgen_venv(self):
+        venv = self._venv(".venv-dashgen")
+        res = self._run("dash", "graph", "check")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn(f"{venv} -m fleetcore.graph check", self._calls())
+
+    def test_dash_falls_back_to_the_console_venv(self):
+        venv = self._venv(".venv-console")
+        res = self._run("dash", "graph", "check")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn(f"{venv} -m fleetcore.graph check", self._calls())
+
+    def test_an_interpreter_that_resolves_today_still_wins(self):
+        self._stub(os.path.join(self.bin, "python3"), has_yaml=True)
+        venv = self._venv(".venv-dashgen")
+        res = self._run("dash", "graph", "check")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("python3 -m fleetcore.graph check",
+                      [c.split("/")[-1] for c in self._calls()])
+        self.assertFalse(any(c.startswith(venv) for c in self._calls()))
+
+    def test_dash_without_pyyaml_says_so_without_a_traceback(self):
+        res = self._run("dash", "graph", "check")
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("no python with PyYAML found", res.stderr)
+        self.assertIn("fix:", res.stderr)
+        self.assertNotIn("Traceback", res.stdout + res.stderr)
+
+    def test_dash_keys_without_pyyaml_is_not_silent(self):
+        # cmd_keys probes for the anthropic SDK with its output sent to
+        # /dev/null, which used to swallow the message and exit 2 on nothing.
+        res = self._run("dash", "keys", "status")
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("no python with PyYAML found", res.stderr)
+        self.assertIn("fix:", res.stderr)
+
+    def test_all_loops_fail_without_pyyaml(self):
+        # `for r in $(_active_repos)` looped over nothing and exited 0.
+        for script in ("adopt-release.sh", "protect-branch.sh"):
+            self._stub(os.path.join(self.root, "tools", script), has_yaml=True)
+        for args in (("adopt-release", "--all"), ("protect", "--all"),
+                     ("protect", "--all", "--check")):
+            with self.subTest(args=args):
+                res = self._run("dash", *args)
+                self.assertEqual(res.returncode, 2, res.stdout + res.stderr)
+                self.assertIn("no python with PyYAML found", res.stderr)
+        self.assertFalse([c for c in self._calls() if ".sh" in c])
+
+    def test_dash_gen_gets_the_resolved_interpreter(self):
+        venv = self._venv(".venv-dashgen")
+        self._write(os.path.join(self.root, "tools", "dash-gen"),
+                    '#!/bin/bash\necho "PYTHON=${PYTHON:-unset} $*"\n')
+        res = self._run("dash", "agents", "--check")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(res.stdout.strip(), f"PYTHON={venv} agents --check")
+
+    def test_dash_gen_without_pyyaml_says_so(self):
+        res = self._run("dash", "gen", "health")
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("no python with PyYAML found", res.stderr)
+
+    def test_dash_help_needs_no_python(self):
+        res = self._run("dash", "help")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("dash status", res.stdout)
+
+    def test_fleet_dev_probes_the_same_venvs(self):
+        venv = self._venv(".venv-dashgen")
+        res = self._run("fleet-dev.sh", "help", trace=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn(f"PY={venv}", res.stderr)
+        probed = [c.split(" ")[0] for c in self._calls()]
+        self.assertEqual([os.path.basename(p) for p in probed[:3]],
+                         ["python3", "sys-python3", "python"])
+
+    def test_dash_status_works_without_pyyaml(self):
+        res = self._run("dash", "status")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("== Drift ==", res.stdout)
+        self.assertIn("no python with PyYAML found", res.stdout)
+        self.assertNotIn("Traceback", res.stdout + res.stderr)
+
+    def test_dash_and_fleet_dev_probe_the_same_candidates_in_order(self):
+        # Both venvs present but bare, so every candidate is probed and fails.
+        for name in (".venv-dashgen", ".venv-console"):
+            self._stub(os.path.join(self.root, name, "bin", "python"),
+                       has_yaml=False)
+        orders = {}
+        for script, args in (("dash", ("graph", "check")),
+                             ("fleet-dev.sh", ("help",))):
+            if os.path.exists(self.log):
+                os.remove(self.log)
+            self.assertEqual(self._run(script, *args).returncode, 2)
+            orders[script] = [c.split(" ")[0] for c in self._calls()]
+        self.assertEqual(orders["dash"], orders["fleet-dev.sh"])
+        self.assertEqual(
+            [os.path.relpath(p, self.tmp.name) for p in orders["dash"]],
+            ["bin/python3", "bin/sys-python3", "bin/python",
+             "root/.venv-dashgen/bin/python", "root/.venv-console/bin/python"])
+
+    def test_fleet_dev_without_pyyaml_says_so(self):
+        res = self._run("fleet-dev.sh", "help")
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("no python with PyYAML found", res.stderr)
+        self.assertNotIn("Traceback", res.stdout + res.stderr)
 
 
 class SmokeWait(unittest.TestCase):
@@ -516,7 +779,8 @@ class OneLauncher(unittest.TestCase):
         self.assertFalse([c for c in calls if "up" in c], calls)
 
     def test_a_group_member_that_is_not_checked_out_is_skipped_not_failed(self):
-        proc, _ = self.run_tool("fleet-dev.sh", "up", "--group", "web", "--no-wait")
+        # `dash up` names the core, so it starts even when no member is here.
+        proc, _ = self.run_tool("dash", "up", "--group", "web", "--no-wait")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_debug_skips_the_wait_unless_asked(self):

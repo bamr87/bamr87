@@ -92,7 +92,7 @@ def test_argv_shapes_are_exact_and_never_shell():
     # loop-run needs a loop with a local: spec, and its step named when the loop has several (fanout's kits)
     first = (core.agent_steps() or [{"loop": "", "step": ""}])[0]
     for op_id in core.OPS:
-        if op_id in ("tests", "refine-evidence", "assist", "evidence", "voices-pr"):   # need an item / a question / an
+        if op_id in ("tests", "refine-evidence", "assist", "assist-local", "evidence", "voices-pr"):   # need an item / a question / an
             # issue / a staged plan (their own tests: below, and test_ops_cli.py for evidence)
             continue
         # a dev-stack op takes a project from the port registry, not any name
@@ -929,7 +929,7 @@ def test_the_apps_route_serves_the_launcher():
     assert r.status_code == 200, r.text
     doc = r.json()
     assert doc["schema"] == "fleet-launcher/v1" and doc["summary"]["apps"] == len(doc["apps"]) > 0
-    assert [v["id"] for v in doc["viewports"]] == list(core.load_yaml(core.REPO_ROOT / "verify" / "verify.yml")["viewports"])
+    assert [v["id"] for v in doc["viewports"]] == list(core.load_yaml(core.REPO_ROOT / "test" / "verify" / "verify.yml")["viewports"])
     # Addresses only: nothing in the document says what a port answered.
     assert not ({"ok", "status_code", "reachable", "frameable"} & {k for a in doc["apps"] for t in a["targets"] for k in t})
 

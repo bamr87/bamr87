@@ -1015,7 +1015,7 @@
   issue_url: null
 
 - id: FF-0025
-  title: Fleet stack images — share containers across hub and submodules
+  title: Fleet stack images and generated run recipes — every server repo starts in a container
   project: bamr87
   repo_url: https://github.com/bamr87/bamr87
   status: backlog
@@ -1023,56 +1023,50 @@
   effort: L
   category: infra
   problem: >-
-    Launch configs now run everything through Docker, but they do it the cheap
-    way: one fat devenv and `compose exec`. Submodules still carry ~29 compose
-    files and ~32 Dockerfiles with no include/extends, Ruby 3.2 vs fleet.yml
-    3.3, and UPS-REPO-30's canonical ports (4000/5000/5173/8000) colliding with
-    hub offsets (4010–4020, 5174–5177). standards.yml only checks that *a*
-    container file exists, not that two Jekyll repos share an image. A
-    standalone clone and a nested dash checkout cannot obey the same runtime.
+    Rescoped 2026-12-03 from the 2026-09-19 entry ("share containers across hub
+    and submodules"), whose port half is done (`_data/ports.yml`, drift check
+    (m)) and whose GHCR half docs/DOCKER.md rejected ("Why not hub-published
+    base images?"). What is left: of the 40 submodules on main, 6 serve
+    something but ship no compose file (bash-365-apex, bashcrawl, zer0-id,
+    sec-lab, ocrmd, githubai), and 4 more run only by `compose exec` inside
+    devenv (cv-pro, bamr87.github.io, lifehacker.dev, rewind-arcade). Every
+    Jekyll site builds its own image from one of six Ruby bases (3.2 to 3.4)
+    although all seven use the `github-pages` gem, which pins the whole Jekyll
+    toolchain: it-journey's first image took 7 minutes on the SteamOS node, most
+    of it `bundle install`, and each site pays that again.
   proposal: >-
-    Apply the harness declare → observe → act shape to containers. Publish
-    one GHCR image per stack kind from fleet.yml toolchain: (stack-base,
-    stack-jekyll, stack-node, stack-python, stack-django). Keep devenv as a
-    workspace only (sleep infinity, VS Code, dash-gen); app processes become
-    sibling compose services on the same network (`compose --profile jekyll
-    up it-journey`), not exec into devenv. Put stack + nested dev_port on
-    each _data/projects.yml row and generate hub compose fragments + launch
-    commands from the registry (same pattern as gen-projects-schema.py).
-    Fan-out templates/containers/ so a standalone clone uses the same image
-    with the canonical 4000/5000/8000 map. Phased: (1) publish stack-jekyll
-    and move the 11 hub Jekyll F5s to compose up; (2) generate hub compose +
-    ports from the registry, delete the hand-maintained 4010–4020 block;
-    (3) fan-out FROM ghcr.io/bamr87/stack-jekyll into Jekyll submodules;
-    (4) repeat for node/django; (5) leave CLIs on devenv exec; (6) tighten
-    UPS-REPO-30 and the standards.yml container column to "uses fleet stack
-    image".
+    Build stack images LOCALLY as targets of the hub's own
+    `.devcontainer/Dockerfile` (stack-jekyll with `github-pages` preinstalled,
+    stack-node, stack-python), so they share devenv's layers and need no
+    registry. Add a `recipe:` to a project's `_data/ports.yml` entry (stack,
+    start command, port) from which `tools/fleet-compose.py sync` generates a
+    hub-side compose file for a repo that has none, under the same rule as the
+    overrides: nothing is written into a submodule. The recipe also fills the
+    repo's empty `verify/verify.yml` `start:` through the verify kit, so the
+    verifier can launch it. Phased: (1) stack-jekyll and the four devenv-hosted
+    projects graduate to recipes; (2) the six servers without compose; (3) the
+    docker kit offers repos with their own Dockerfile a `FROM` the stack image,
+    additively.
   acceptance:
-    - "GHCR images ghcr.io/bamr87/stack-{base,jekyll} exist, built from fleet.yml toolchain (node 20 / python 3.12 / ruby 3.3), VERSION-stamped like other kits."
-    - "The 11 hub Jekyll launch configs are `docker compose --profile jekyll up <service>` (or equivalent) against a generated compose fragment, not `compose exec devenv bundle exec`."
-    - "Nested ports come from the registry (`stack` + `dev_port` on the project row); standalone clones keep UPS-REPO-30's 4000/5000/5173/8000 map."
-    - "`tools/gen-compose.py` (or dash-gen compose) regenerates the hub fragment; hand-edited 4010–4020 / 5174–5177 / 8010–8013 lists are gone from docker-compose.yml."
-    - "templates/containers/ is a fan-out kit (dry-run default, PRs only, --upgrade only when byte-identical); at least one Jekyll submodule lands FROM ghcr.io/bamr87/stack-jekyll."
-    - "dash audit / drift reports 'uses fleet stack image' vs 'private build'; UPS-REPO-30 documents the nested-vs-standalone port exception."
-    - "devenv remains the workspace; console/mkdocs/phoenix stay sibling services; Postgres 15 / Redis 7 stay the shared data plane (UPS-OPS-30)."
-    - ".vscode/README.md and docs/DEVELOPMENT.md describe compose up per stack, not host install or devenv exec for servers."
+    - "`tools/dash dev up <p>` starts each of the 10 repos above in its own container and `tools/dash dev smoke check --project <p>` passes on the SteamOS node."
+    - "stack-jekyll is a target of .devcontainer/Dockerfile built locally (no registry), with `github-pages` in a read-only layer; a second Jekyll site's first start skips the gem build."
+    - "A recipe in `_data/ports.yml` generates a hub-side compose file via `tools/fleet-compose.py sync`, gated by drift check (m); no file is written into a submodule."
+    - "The devenv workspace block (`containers.ports.workspace*`) is empty or gone once the four devenv-hosted projects have recipes."
+    - "Each recipe's start command and URL reach that repo's `verify/verify.yml` through a verify-kit fan-out PR."
   scope:
     in:
-      - stack-base + stack-jekyll images and publish path
-      - registry fields + generated hub compose + launch rewrite for Jekyll
-      - templates/containers/ kit + one consumer PR
-      - UPS-REPO-30 / standards.yml container column wording
+      - local stack targets (jekyll, node, python) in .devcontainer/Dockerfile
+      - the `recipe:` registry field, its generator and its gate
+      - recipes for the 10 repos named above
     out:
-      - rewriting every submodule Dockerfile in this item (fan-out PRs are follow-ups)
-      - putting CLIs or Extension Host inside stack images (CLIs stay devenv exec; Ext Host stays host VS Code)
-      - a kitchen-sink replacement for devenv
+      - a container registry or published images
+      - CLIs, libraries and VS Code extensions (the container test lane runs their suites; roadmap slug fleet-container-test-lane)
+      - rewriting a repo's own Dockerfile (the docker kit offers it as a PR)
       - sharing one writable node_modules / BUNDLE_PATH across apps
   risks:
-    - GHCR publish from a personal account needs a token with packages:write; FLEET_TOKEN may lack it — probe capability, don't presence-check.
-    - Nested vs standalone port maps will drift if the registry field is optional — require it for stack-using projects and gate it.
-    - Native gem/npm extensions can break a shared BUNDLE_PATH or node_modules volume — named volume per service, not per stack.
-    - Existing submodule Dockerfiles that pin Ruby 3.2 will fail on stack-jekyll 3.3 — fan-out is additive; --upgrade never overwrites a hand-built Dockerfile.
-    - Recreating devenv is still required once for current extra port mappings until those ports move onto sibling services.
+    - Native gem/npm extensions break a shared writable install — share only a read-only image layer and download caches; installed dependencies stay per project.
+    - A repo that later adds its own compose file must drop its recipe, or the two start the same thing twice — the gate should refuse both.
+    - Recipes encode a start command the repo can change under them — the smoke check is what notices.
   source: session
   created: 2026-09-19
   issue_url: null
@@ -2836,4 +2830,464 @@
   - The web uses Godot's Compatibility renderer; the rooms' fog, glow and lights are untested there.
   source: manual
   created: 2026-11-16
+  issue_url: null
+
+- id: FF-0064
+  title: Give the seven repos that ship a compose file a port allocation
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: backlog
+  priority: P1
+  effort: S
+  category: infra
+  problem: 'Seven submodules ship their own compose file but have no entry in `_data/ports.yml`, so `tools/dash
+    dev up` cannot start them: ai-world-view.github.io, year-of-ai.github.io, bash-365.com, zer0-mistakes,
+    fleet-observe, ragio-ai and README. Several publish ports that collide with the hub or each other:
+    two Jekyll sites on a bare `4000:4000`, fleet-observe''s OTel collector, Prometheus and Grafana on
+    the hub''s 4317/9090/3000, ragio-ai''s qdrant on the hub''s 6333, and README''s Wiki.js duplicating
+    the hub''s.'
+  proposal: Add an entry per repo to `_data/ports.yml` inside its band and run `tools/fleet-compose.py
+    sync`, which remaps every published port in a hub-side override without touching the submodule. README
+    is allocated for its MkDocs site only and keeps its Wiki.js excluded (the hub's supersedes it). fleet-observe's
+    collector, Prometheus and Grafana get their own ports until FF-0067 points it at the hub's observability
+    plane.
+  acceptance:
+  - '`tools/dash dev up <p>` starts each of the seven and `tools/dash dev smoke check --project <p>` passes
+    on the SteamOS node.'
+  - '`tools/fleet-compose.py check --audit` reports no collision, and drift check (m) passes.'
+  - No file in a submodule changes.
+  scope:
+    in:
+    - seven `_data/ports.yml` entries, their generated overrides, the launch entries test_vscode_launch.py
+      requires
+    out:
+    - repos without a compose file (FF-0025)
+  risks:
+  - A site whose compose runs `bundle install` at start needs outside DNS — depends on FF-0068's DNS fix
+    on the SteamOS node.
+  source: session
+  created: 2026-12-03
+  issue_url: null
+
+- id: FF-0065
+  title: A container test lane that runs every repo's own CI commands locally
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: backlog
+  priority: P1
+  effort: M
+  category: infra
+  problem: '`tools/run-all-tests.sh` runs a submodule''s suite only for Node and Python, and only when
+    its dependencies are already installed on the host; Rust, Go, Ruby, C, Gradle and Terraform repos
+    have no path at all, so on the SteamOS node most submodule suites never run and green means only that
+    what ran passed. Eleven submodules on main are tests-only (kvlite, schema-lang, netprobe, SCHEMA,
+    outbox, scripts, skills, dot-github, edgar-pipeline, recon-engine, fleet-infra) and five need a special
+    runtime (vs-sonic-pi and label-studio are VS Code extensions, sensor-mesh, fleet-mobile, godotgo).
+    On 2026-12-03 their CI commands ran cleanly in stock images: netprobe in `golang:1` (241 s, mostly
+    the pull) and kvlite in `rust:1` (28 s, once `rustup component add rustfmt clippy` was added, which
+    CI''s toolchain action does and the image does not).'
+  proposal: '`tools/dash dev test <p>|--all`: run a repo''s CI commands in a stock image from `_data/fleet.yml`
+    `images:`, declared per repo as a `test:` recipe (image, setup, commands) next to its port allocation.
+    The source is mounted read-only and copied inside, so nothing is written to the submodule. Download
+    caches (cargo registry, Go modules, pip, npm, gems) are shared named volumes, keyed by content and
+    safe to share; build outputs stay in the container. Special runtimes run headless: `xvfb-run` for
+    the extension tests (which also gets around the VS Code Flatpak having no Xvfb), `gradle jvmTest`
+    for fleet-mobile, a PlatformIO build without a device, godotgo''s own `tools/docker.sh verify`. Results
+    are recorded beside the smoke baseline, and `run-all-tests.sh` reports a repo''s lane result instead
+    of "deps not installed".'
+  acceptance:
+  - '`tools/dash dev test --all` runs all 16 repos above on the SteamOS node and records pass/fail per
+    repo.'
+  - Each recipe's commands match that repo's CI workflow; a test checks the two have not drifted.
+  - '`run-all-tests.sh` no longer skips a repo for missing host dependencies when it has a recipe.'
+  - Nothing is written into a submodule's working tree.
+  scope:
+    in:
+    - the `test:` recipe field, `dash dev test`, the shared cache volumes, the recorded results
+    out:
+    - iOS builds (fleet-mobile) and anything needing real hardware (sensor-mesh on a device)
+    - an Android emulator (needs /dev/kvm in the container; a follow-up if wanted)
+  risks:
+  - Recipes drift from CI as repos change — derive or check them against the workflow files.
+  - A suite that needs a service (Postgres, a browser) must start it; reuse the shared services rather
+    than one per run.
+  source: session
+  created: 2026-12-03
+  issue_url: null
+
+- id: FF-0066
+  title: Review instances — run a pull request's head (and its base) in containers beside the fleet
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: backlog
+  priority: P2
+  effort: M
+  category: feature
+  problem: 'Reviewing a pull request by running it means building containers by hand. The 2026-11-30 PR
+    sweep did: a pod with head, base and fix Jekyll containers for zer0-mistakes#659, a one-off qdrant
+    for ragio-ai#29 on a hand-picked port, a node container for cv-pro#42. They were still running three
+    days later, beside 1–4 GB images nobody tracks.'
+  proposal: '`tools/dash dev up <p> --ref <pr|branch> [--base]`: check the ref out into a worktree under
+    `.fleet/wt/`, start it as its own compose project (`<p>-pr<N>`) with ports the engine picks (`127.0.0.1::<container>`)
+    printed after start, on its own networks and volumes, using the shared images and caches. `--base`
+    starts the base beside it for a side-by-side. `tools/dash dev down <p> --ref <pr>` removes the containers,
+    volumes and worktree; `tools/dash dev ps` lists review instances with their age so stale ones are
+    visible. The verifier can point at an instance to collect evidence for the PR.'
+  acceptance:
+  - A pull request of a compose-hosted repo starts with one command and prints its URLs; its base can
+    start beside it.
+  - Two review instances and the regular stack of one repo run at once without a port or volume collision.
+  - '`down --ref` leaves no container, volume, network or worktree behind; `ps` shows review instances''
+    age.'
+  scope:
+    in:
+    - repos `tools/dash dev up` can start (compose-hosted and, after FF-0025, recipe-hosted)
+    out:
+    - merging, commenting on or approving the pull request
+  risks:
+  - A ref's compose file can differ from main's; the hub override is generated for main and may not fit
+    — fall back to engine-picked ports for every published port.
+  source: session
+  created: 2026-12-03
+  issue_url: null
+
+- id: FF-0067
+  title: One instance of each backing service, separated per project
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: backlog
+  priority: P2
+  effort: L
+  category: infra
+  problem: 'Running the fleet starts many copies of the same services. Postgres runs in the hub (twice:
+    `db` and the `shared-db` profile''s `fleet-db`) and again in law-ai (16), djangoerp, fredgar-ai, README
+    (18) and zer0-cms (pgvector, 16), although the hub''s `db` already holds `law_ai`, `fredgar_ai` and
+    `djangoerp` databases that nothing uses, because no project has opted in through `shared_services`.
+    Redis runs in the hub and four projects; Prometheus, Grafana and an OTel collector in the hub, fleet-observe
+    and law-ai; qdrant in the hub and ragio-ai; and law-ai starts its own CPU-only Ollama although the
+    SteamOS node already runs a ROCm one on the `fleet` network.'
+  proposal: 'Move each project onto the hub''s instance one at a time, opted in through `shared_services`,
+    with the separation each service supports: a database and role per project on Postgres (the hub image
+    becomes pgvector-capable for zer0-cms; law-ai upgrades from 16 with `tools/dash dev db-upgrade`),
+    a database index or key prefix per project on Redis, a collection prefix on qdrant, a `service.namespace`
+    label and a Grafana folder per project on the observability plane, and the host Ollama reached by
+    the alias `ollama` the way Phoenix is shared today. A project''s own copy stays behind `profiles:
+    [standalone]` (UPS-REPO-36), so the repo still runs on its own.'
+  acceptance:
+  - djangoerp, fredgar-ai and law-ai run against the hub's Postgres and Redis with their data intact,
+    and their own copies start only under `--profile standalone`.
+  - law-ai uses the shared Ollama on the SteamOS node; fleet-observe and law-ai export to the hub's collector.
+  - A project cannot read another's database, Redis keys or qdrant collections under the default credentials.
+  scope:
+    in:
+    - Postgres, Redis, qdrant, the observability plane and Ollama, project by project
+    out:
+    - TimescaleDB (aieo keeps its own; docs/DOCKER.md explains why)
+  risks:
+  - Each move changes a connection string inside the project — it is a PR in that repo, one project per
+    PR.
+  - Migrating law-ai off Postgres 16 must keep its data; the db-upgrade path backs up first.
+  source: session
+  created: 2026-12-03
+  issue_url: null
+
+- id: FF-0068
+  title: One fleet launcher — one port map, one hub stack, one shared Postgres, and an up that waits
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: in-progress
+  priority: P1
+  effort: M
+  category: infra
+  problem: 'Two launchers start fleet projects and disagree. `tools/dash up <p>` reads `dev_port` from
+    `_data/projects.yml`, writes overrides to `.fleet/compose/` and joins the `fleet` network; `tools/dash
+    dev up <p>` reads `_data/ports.yml`, uses `compose/overrides/` and joins `fleet-net`. Their ports
+    differ (law-ai 8110 vs 8010, bashos 8116 vs 8028), each has its own hub stack (`fleet` vs `fleet-hub`)
+    and its own shared Postgres (`db` vs the `shared-db` profile''s `fleet-db`). Neither waits for a service
+    to answer: on 2026-12-03 `dash dev up it-journey` exited 0 and printed its URL while Jekyll was failing
+    inside. And on the SteamOS node every network compose created had no outside DNS (rootless Podman
+    behind systemd-resolved''s 127.0.0.53 stub), so it-journey could not reach rubygems.org; `fleet` and
+    `fleet-net` worked only because they had been created by hand with `--dns 169.254.1.1`.'
+  proposal: 'Two pull requests. (1) DNS and readiness: `tools/fleet_networks.py` creates or repairs a
+    compose project''s networks with pasta''s DNS forwarder on rootless Podman (a no-op on Docker), called
+    by both launchers before `up`; `fleet_smoke.py wait` holds `dash dev up` until each allocated service
+    answers and fails fast, with its logs, on one that exits. (2) One launcher: keep `dash dev` (it has
+    the smoke test, debug attach, profiles and the launch entries) and make `dash up <p>` call it; one
+    port map, `_data/ports.yml`, with `dev_port` and `.fleet/compose/` retired; one hub stack, the core,
+    with `fleet-hub` folded into it; one shared Postgres, the core''s `db`, which already holds the `law_ai`,
+    `fredgar_ai` and `djangoerp` databases, replacing the `shared-db` profile''s `fleet-db`. Two networks
+    stay, each with one job: the core''s `fleet`, and the narrow `fleet-net` that carries only the core''s
+    shared services (as `phoenix`, `fleet-db`, `fleet-redis`) and the project services that use one. One
+    broad network would re-create the name collisions separate projects exist to avoid: when everything
+    shared one, `redis` resolved to three containers and fredgar-ai''s web reached djangoerp''s Postgres.'
+  acceptance:
+  - On the SteamOS node, a project started by either launcher resolves outside names from inside its containers
+    without a hand-made network.
+  - '`tools/dash dev up <p>` exits non-zero when an allocated service exits or does not answer within
+    `--wait` seconds (default 300), and prints that container''s last log lines.'
+  - '`tools/dash up <p>` and `tools/dash dev up <p>` run one launcher and publish the same ports; `dev_port`
+    is gone from `_data/projects.yml` and nothing generates `.fleet/compose/`.'
+  - From a container on `fleet-net`, `fleet-db`, `fleet-redis` and `phoenix` resolve to the core's services
+    and `db`/`redis` do not; a project's own `db` still resolves to its own.
+  - One Postgres serves the hub and every project that opts in through `shared_services`; no `fleet-db`
+    service remains.
+  - docs/CONTAINERS.md and docs/FLEET-COMPOSE.md describe one launcher; drift check (m) and the launch-entry
+    gate (test_vscode_launch.py) pass.
+  scope:
+    in:
+    - tools/fleet_networks.py, fleet_smoke.py wait, fleet-dev.sh, tools/dash up/down/ps
+    - fleet_compose.py (dash-gen), fleet-compose.py, compose/shared.yml, compose/fleet.yml
+    - the registry fields, launch entries and docs those touch
+    out:
+    - moving any project onto the shared Postgres (FF-0067)
+    - new allocations (FF-0064)
+  risks:
+  - '`fleet-hub` users (the console''s ops, launch entries) must move to the core without losing a running
+    console.'
+  source: session
+  created: 2026-12-03
+  issue_url: null
+
+- id: FF-0069
+  title: Local-model UI explorer — the node's Ollama drives the console walk, headed or headless
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: backlog
+  priority: P2
+  effort: M
+  category: feature
+  problem: '`tools/dash ux walk` (2026-12-03) uses every console page, but in a fixed order and only through
+    three kinds of read-only control (tabs, disclosures, filters). It cannot ask what a person would try
+    next, whether a page''s point is reachable, or how many steps a task takes, which is what the UX contract''s
+    user stories (specs/FRONTEND.contract.yml) are about. A cloud model could judge that, at API cost
+    on every run; the x870e node already serves a local model (Ollama, qwen3-8b-cc, 32k context) for free.'
+  proposal: '`tools/dash ux walk --policy local [--story <id>]`: at each step the walker gives the local
+    model a compact view of the page (headings, landmarks and the candidate safe controls with their ids,
+    from collect.mjs), the story''s goal and the steps taken so far; the model answers with one control
+    id from that list, or `done` with a one-line finding. The walker still gates every action through
+    `isSafeControl`, so the model cannot choose anything that acts, and records a transcript (page, action,
+    the model''s reason, what the page did). Runs are repeatable: temperature 0, a fixed seed, the model
+    and prompt digest in the report, and a transcript that replays without the model. Steps-to-goal per
+    story feed the audit''s story verdicts and the history. Headed, the badge shows the model''s reason
+    as it goes.'
+  acceptance:
+  - '`tools/dash ux walk --policy local --story <id>` completes on the node''s Ollama with no request
+    beyond 127.0.0.1.'
+  - A test holds every model-chosen action to `isSafeControl`; an answer outside the candidate list is
+    refused and recorded.
+  - A recorded transcript replays to the same pages without calling the model.
+  - Steps-to-goal per story are in walk-history.jsonl and in the audit's story verdicts.
+  - The explorer is registered in _data/agents.yml with its switch, step cap and model (drift check (p)),
+    and the fleet MCP server offers the walk as `ux_walk`.
+  scope:
+    in:
+    - the `local` policy, its prompt and compact page view, transcripts and replay, the story mode
+    - the agents.yml entry and the MCP tool
+    out:
+    - any action beyond the walk's three read-only control kinds
+    - cloud models (the deterministic and local policies only)
+  risks:
+  - A 32k context is small; the page view must stay compact (the JEV local tier thrashed when prompts
+    overflowed it on 2026-11-30).
+  - A small model can loop between two pages; a visited set and a step cap end the run with a finding,
+    not a hang.
+  - Local inference is slower than the fixed walk; it is for exploration runs, not every gate.
+  source: session
+  created: 2026-12-03
+  issue_url: null
+
+- id: FF-0070
+  title: Build, train and optimize a home-grown coding model on the x870e node, and measure it against
+    the hosted models class by class
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: XL
+  category: infra
+  problem: 'Every agent step in the fleet buys a hosted model, and the fleet owns none of the three things
+    that decide how good its coding agents are: the weights, the harness around them, or a yardstick large
+    enough to compare two models. The x870e node can serve and adapt open-weight models, but the ratified
+    on-premise plan stops at embeddings and a small conflict tier, and nothing says how a local model
+    would ever earn harder work or how anyone would know it had.'
+  proposal: 'A compound local system on the x870e (an open-weight base chosen by evals, adapters trained
+    on the fleet''s own verified work, and a harness the fleet owns) that sits below the hosted tiers
+    and hands every failure up, so adding it cannot lower quality. A coding eval ladder mined from the
+    fleet''s own history is built first and run on the hosted models, so the gap is a number before anything
+    is trained. The fleet''s Claude Code sessions are not training data: with the commits and the context
+    around them they are analysed into a knowledge base of learnings and standards that the local system
+    reads as context, and they validate the harness and its retrieval. Levers are pulled cheapest first
+    (base, scaffold, retrieval, the knowledge base, test-time compute, then weights), each kept only if
+    the ladder shows a gain. A local model takes a class of work only on recorded parity (constitution
+    § 13.4, ADR 0019), and implementation work only if the maintainer ratifies an amendment. ADR 0022
+    and docs/LOCAL-MODEL.md hold the design and the phases.'
+  acceptance:
+  - A coding eval ladder of test-graded tasks from the fleet's own repos, split by time, with a recorded
+    hosted-model baseline and a stated minimum detectable difference per rung.
+  - A local runner that passes the same conformance suite as the hosted one (cap, kill switch, pinned
+    digest, run record, tool allowlist, sandbox) and runs in shadow with no credential.
+  - A knowledge base of reviewed learnings and standards derived from the metadata of the fleet's sessions,
+    commits and context, with retrieval, trap and effort sets that show what it adds; nothing derived
+    from a session is a training example or sits in one's context.
+  - One adapter trained from a dataset with a provenance manifest, promoted or rejected by the ladder,
+    with the result recorded either way.
+  - A parity table per rung, refreshed by the training loop, that says which classes of work the local
+    system holds and which it does not.
+  - Every step that changes the node, spends on a subscription or rents compute is approved by the maintainer
+    first.
+  source: manual
+  created: 2026-11-29
+  issue_url: null
+
+- id: FF-0071
+  title: Show what the always-on agent text spends its character cap on, by section, in `tools/dash refine
+    surface census`
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: S
+  category: enhancement
+  problem: 'The always-on context chain (CLAUDE.md and AGENTS.md) is capped at 32,000 characters (`_data/fleet.yml`
+    `harness_refinement.always_on_max_chars`), and on 2026-12-08 the chain sat 5 characters under it:
+    in pull request #1139 a one-line addition to the agent-roles table of AGENTS.md was refused and had
+    to be deferred to a later change. The check says "cut to pay for an add" and the census prints one
+    total, so nothing shows which section holds the characters or which already has a doc or a skill that
+    says the same thing. Every later standing rule meets the same refusal.'
+  proposal: 'A `--sections` view of the existing `tools/dash refine surface census` (tools/jev/surface.py),
+    deterministic and with no model call. For each always-on file it lists every `##` section, and each
+    table row or list item past a size threshold, with its characters and share of the cap, then the headroom
+    left. Each row also states a fact a person can act on: the docs and skills the section already links
+    to, so a section that restates a linked document is visible as a candidate to shrink to its pointer.
+    `--add N` answers whether N more characters fit. When the chain is over the cap, the `surface check`
+    error names the three largest sections with their sizes. The same data is in `census --json` under
+    `always_on.sections`.'
+  acceptance:
+  - '`tools/dash refine surface census --sections` lists every `##` section of CLAUDE.md and AGENTS.md
+    with characters and percent of the cap, and the rows sum to the always-on total the census already
+    reports.'
+  - The headroom is printed, and `--add N` exits non-zero when N characters do not fit.
+  - Each section row names the docs/ files and skills it links to; a section with none says so.
+  - The over-cap error from `tools/dash refine surface check` names the three largest sections and their
+    sizes.
+  - '`census --json` carries the same rows under `always_on.sections`, and `tools/test_jev_surface.py`
+    holds the sums and the error text on a fixture.'
+  - docs/HARNESS-REFINEMENT.md documents the view; no new dash subcommand is added.
+  scope:
+    in:
+    - the sections view, the headroom and `--add`, the over-cap message, the JSON field, tests and docs
+    out:
+    - raising `always_on_max_chars`
+    - moving text into a skill automatically, or a model's judgment of what to cut (a person or a refinement
+      step decides)
+    - 'a slimmed agent context for small-window local runners (pull request #1139 plans those to run without
+      AGENTS.md)'
+  risks:
+  - Characters stand in for tokens; the view shows relative size, not an exact context cost.
+  - 'A linked doc is not proof a section is redundant: the row reports the link and leaves the judgment
+    to the author.'
+  - The chain is joined with a two-character separator; the rows must count it or they will not add up
+    to the total.
+  source: scout
+  created: 2026-12-08
+  issue_url: null
+
+- id: FF-0072
+  title: Move every agent run to the x870e node and, class by class, onto the pinned local model (FreeHand
+    runner, a local route in the harness standard, events without Actions)
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P1
+  effort: XL
+  category: infra
+  problem: Every Claude agent in the fleet draws on one subscription window and one credential, CLAUDE_CODE_OAUTH_TOKEN,
+    which the rotation loop writes into every fleet repository. Of the 147 agents in _data/agents.yml,
+    129 are steps in GitHub Actions and three run on the node's local model. On 2026-12-08 the maintainer
+    directed that the harness and its runs move to the local server and the local model, and that the
+    OAuth-only rule be revised; his goal is to delegate work to the node, sub-contract requests to it,
+    and use its capacity efficiently and continuously. Today the node has no one way to be handed a task
+    and nothing that keeps it busy, and the harness standard, `ai_auth` and constitution § 26.1 and §
+    30.3 assume a Claude login, so a local run has no standard route, cannot execute a class of work,
+    and cannot answer an event without Actions.
+  proposal: 'Carry out ADR 0027 (docs/adr/0027-freehand-in-the-harness.md) and the proposed amendment
+    `local-executor` (constitution § 30.6) as one epic with a sub-issue per phase. Place and model move
+    separately: a run moves to the node on the model it uses today, and a class of work moves to the local
+    model only when its eval set passes there (§ 13.4, unchanged). L1: the harness standard learns a local
+    route (`ai_auth` by route with a `local` method that names no secret, `require_oauth_secret` asked
+    only where a Claude route remains, the `auth-ordered`, `budget-cap` and `turn-cap` controls restated
+    with their detectors). L2: a FreeHand runner in a container on the node, with no credential and no
+    network beyond Ollama, started from a session directory, with turn, token and wall-clock ceilings
+    held from outside and run records at cost source `local`; with it, one queue and one hand-off operation
+    (from tools/dash, the console and the fleet MCP server) through which a session, a loop step, the
+    console or the poller sub-contracts a task and gets back a diff, the check''s result and the run record.
+    L3 and gate G1: FreeHand measured against the Claude Code CLI on the same pinned model, and the runner
+    chosen. L4: every run on the node (systemd timers, local entry points), the queue ordering work by
+    lane (a person waiting, an event, a schedule, fill) and spending idle time on shadow attempts and
+    eval runs, with its busy share, wait by lane and accepted outcomes per kilowatt-hour reported. L5:
+    classes move in three gated steps (shadow, first, sole). L6: a poller and a separate filer on the
+    node answer event-driven and mention steps, so they leave Actions without a self-hosted runner. L7:
+    scoped implementation under § 30.6, and CLAUDE_CODE_OAUTH_TOKEN leaves each repository with no Claude
+    route left.'
+  acceptance:
+  - 'L0: the maintainer''s merge accepts ADR 0027 and ratifies amendment `local-executor`; the epic and
+    its sub-issues are filed after his yes (§ 11), and this entry''s issue_url names the epic.'
+  - 'L1: `tools/dash harnesses` grades every Claude route exactly as before, held by a golden test, and
+    grades a local fixture with no gap; `tools/check-drift.sh` is green; the AGENTS.md standing rule,
+    its agent-roles table and docs/AI-INTEGRATION.md match `_data/fleet.yml`.'
+  - 'L2: in the container a tool-calling round trip against the pinned model succeeds; a run stopped at
+    its turn, token or time ceiling is recorded as stopped, never as passed; a command that reaches for
+    the network fails; nothing outside the work tree changes; a wrong model digest is refused; the kill
+    switch stops it; the runner is in _data/agents.yml; a task handed to the node from a session comes
+    back with its diff, its check''s result and its record.'
+  - 'L3 and G1: one whole recorded run per arm (runner and version, model digest, pass or fail, turns,
+    tokens, wall clock, energy), and the verdict is recorded in ADR 0027 as a phase line: FreeHand is
+    the local runner, or the incumbent stays and OpenCode is tried next.'
+  - 'L4: each moved agent''s inventory entry names the node as its trigger and its hosted step is off;
+    a run that waited for the model server says so in its record; when no task is waiting the queue runs
+    fill work in units short enough that a waiting person''s task starts at the next boundary, and it
+    reports the card''s busy share, the wait by lane and accepted outcomes per kilowatt-hour.'
+  - 'L5: each step of each class (shadow, first, sole) is a gated pull request carrying the recorded runs,
+    and the pin''s `evals` list names the class''s set; a class with no eval set gets one first.'
+  - 'L6: in the first repository, event-driven and mention steps are answered from the node for 14 days
+    with latency and outcomes recorded; the run''s container holds no GitHub credential, and the filer
+    opens the pull request on the § 11.8 path, naming the model and runner.'
+  - 'L7: a repository with no Claude route left no longer receives CLAUDE_CODE_OAUTH_TOKEN from the rotation
+    loop, and the audit lists its secret as removable.'
+  - Every step that changes the node is an approved deploy, and nothing new runs on the Mac (§ 10.5, ADR
+    0023).
+  scope:
+    in:
+    - the harness standard, `ai_auth` and their detectors; the FreeHand container profile and runner;
+      the queue and the hand-off operation; the poller and filer; the kit change that turns seeded agent
+      steps off, fanned out as pull requests
+    - local entry points for the agent steps that lack one (efficacy rule R6)
+    - eval sets for classes that have none, written before the class moves
+    out:
+    - 'docs/ONPREM-COMPUTE.md phases P1 to P5 as already planned under HUB-116 (bring-up, enrolment, the
+      installers'' --systemd mode, the weekly lanes'' local adapter): L4 builds on them'
+    - training a model and choosing a larger base (ADR 0022); a second hosted provider (ADR 0019)
+    - a self-hosted Actions runner on the node (§ 30.5 is unchanged)
+    - what the maintainer runs in his own interactive sessions; bashOS's engine
+    - any change to § 13.4, or binding a class without its recorded eval runs
+    - asking upstream FreeHand for --max-turns and a token cap (a write to another repository, the maintainer's
+      to send)
+  risks:
+  - 'Quality: nothing in the hub''s records says the pinned 8B model can do scoped implementation, and
+    FreeHand''s own paper reports that first-party harnesses win on lower-tier models; G1 may keep the
+    incumbent runner.'
+  - FreeHand is alpha and has no flag for max_turns or a token cap; the runner relies on a session-directory
+    mode its docs do not promise, and a capped run exits 0, so the outcome is read from result.status.
+  - One GPU serves one stream; queue throughput is unknown until L4 measures it, and a person waiting
+    on a mention waits longer than today.
+  - 'The node becomes the one place everything runs: once a class is sole, nothing takes it over while
+    the node is down.'
+  - No eval set exists for the doctor, repository evolution, the scout, the implement tier, the weekly
+    lanes or pull request review; review and design have no automatic grader (decision D2).
+  - 'By decisions D1 and D2 in ADR 0027 (decided 2026-12-08), Claude stays above a class until its eval
+    set passes locally, and review, design and the close-out stay on Claude until a graded sample: the
+    subscription is not fully left until then. ADR 0019 and ADR 0022 (both merged 2026-12-08) each put
+    the executor amendment last; this plan brings it forward.'
+  source: scout
+  created: 2026-12-08
   issue_url: null

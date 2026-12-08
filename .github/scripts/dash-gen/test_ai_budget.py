@@ -556,9 +556,9 @@ def check_wrapper() -> None:
 
     dash = DASH.read_text(encoding="utf-8")
     check("`dash ai run` dispatches to `dash-gen ai-run`",
-          re.search(r'run\)\s*shift;\s*"\$\{TOOLS\}/dash-gen"\s+ai-run', dash) is not None)
+          re.search(r'run\)\s*shift;\s*dash_gen\s+ai-run', dash) is not None)
     check("`dash ai` (bare) still reaches the scan, unchanged",
-          re.search(r'\*\)\s*"\$\{TOOLS\}/dash-gen"\s+ai\s', dash) is not None)
+          re.search(r'\*\)\s*dash_gen\s+ai\s', dash) is not None)
 
 
 # --------------------------------------------------------------------------- #
@@ -699,7 +699,7 @@ def check_loops_budget_gate(fleet: dict) -> None:
 # fleet-wide AI ceiling — "$N fleet ceiling", "fleet ceiling of $N",
 # "monthly_ai_usd $N" — so per-engine caps such as "$10/month (budget.jev)"
 # are never read as the fleet's.
-CEILING_DOCS = ("PRD.md", "features/features.yml", "features/features.d/*.yml")
+CEILING_DOCS = ("PRD.md", "docs/features/features.yml", "docs/features/features.d/*.yml")
 _USD = r"\$(?P<{0}>\d+(?:,\d{{3}})*(?:\.\d+)?)"
 CEILING_FIGURE = re.compile(
     _USD.format("before") + r"(?:/month| a month)? (?:monthly )?(?:fleet|AI) (?:ceiling|budget)\b"

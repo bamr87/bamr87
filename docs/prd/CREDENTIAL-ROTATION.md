@@ -1,12 +1,12 @@
 # PRD — Automatic credential rotation
 
 > **Status: Draft / proposed (backlog).** Schedule- and event-triggered rotation for the credentials the weekly credential loop does not reach, through the protocol the fleet already has ([TOKEN-ROTATION.md](../TOKEN-ROTATION.md)). Its first trigger is a GitHub secret-scanning alert, which starts a rotation of the affected key instead of only flagging it (§ 7.1). Design only. This pull request implements nothing: no workflow, tool, setting, secret or `_data/fleet.yml` change. Accepted when the maintainer merges it.
-> Feature: `HUB-NEW:credential-auto-rotation`, a fragment in [`features/features.d/`](../../features/features.d/). Numbers are assigned at merge ([amendment 0002](../amendments/0002-conflict-free-numbering.md)).
+> Feature: `HUB-NEW:credential-auto-rotation`, a fragment in [`features/features.d/`](../features/features.d/). Numbers are assigned at merge ([amendment 0002](../amendments/0002-conflict-free-numbering.md)).
 > Requirements: `FR-NEW:credential-rotation-contract`, `FR-NEW:credential-rotation-alert-trigger`, `FR-NEW:credential-rotation-triggers`, `FR-NEW:credential-rotation-methods`, `NFR-NEW:credential-rotation-failure`, `NFR-NEW:credential-rotation-audit`, declared on that fragment and numbered at merge.
 > Roadmap: `FF-NEW:credential-auto-rotation`, a fragment in [`_data/roadmap.d/`](../../_data/roadmap.d/).
 > Predicted ids (`python3 -m tools.jev number plan`, 2026-11-11): `HUB-105`, `FR113`–`FR116` (the alert trigger is `FR114`), `NFR25`–`NFR26`, `FF-0053`. A pull request that merges first moves the numbers. The slugs do not move.
 > Direction and incidents: [bamr87/bamr87#788](https://github.com/bamr87/bamr87/issues/788) (Amr's direction: a routine that updates tokens across the fleet), [bamr87/bamr87#460](https://github.com/bamr87/bamr87/issues/460), [ai-world-view/ai-world-view.github.io#29](https://github.com/ai-world-view/ai-world-view.github.io/issues/29), [bamr87/bamr87#761](https://github.com/bamr87/bamr87/issues/761).
-> Governing rules: [`docs/constitution.md`](../constitution.md) § 2 (secrets are never printed, logged or committed), § 10, § 11.8, § 12.3, § 13.6 and § 17; UPS-OPS-20 and UPS-OPS-22 in [`specs/OPERATIONS.md`](../../specs/OPERATIONS.md). No constitution section is opened here. § 15 names one follow-up amendment and does not write it.
+> Governing rules: [`docs/constitution.md`](../constitution.md) § 2 (secrets are never printed, logged or committed), § 10, § 11.8, § 12.3, § 13.6 and § 17; UPS-OPS-20 and UPS-OPS-22 in [`docs/specs/OPERATIONS.md`](../specs/OPERATIONS.md). No constitution section is opened here. § 15 names one follow-up amendment and does not write it.
 
 ## 1. Problem
 

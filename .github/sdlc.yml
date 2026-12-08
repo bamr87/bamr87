@@ -16,7 +16,7 @@ backlog:
 modules:
   spec_driven: false
   adr: true               # docs/adr/ (UPS-WORK-04)
-  features: true          # features/features.yml (features/v1)
+  features: true          # docs/features/features.yml (features/v1)
   issue_autopilot: false
   content_queue: false
   ai_lanes: true          # fleet.manifest.yml + the <LANE>_ENABLED kill switches on every scheduled agent loop

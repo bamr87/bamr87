@@ -1,7 +1,7 @@
 name: site-quality self-test
 
 # Tests the reusable site-quality.yml workflow the way a caller uses it, on
-# every PR that touches it (spec: specs/QUALITY.md "Site quality"):
+# every PR that touches it (spec: docs/specs/QUALITY.md "Site quality"):
 #
 #   unit       node tests of the runner (.github/site-quality/tests). The kit
 #              test (templates/site-quality/test_site_quality_kit.py) and

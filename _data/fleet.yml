@@ -205,8 +205,9 @@ branches:
 #     per UTC hour at 3, and the hub's chain already takes one slot in each
 #     of 05, 07 and (Mondays) 10.
 #
-# The daily chain is ordered by data flow: pulse publishes → build-dash
-# republishes the site → issue-pipeline reads the fresh triage snapshot.
+# The daily chain is ordered by data flow: pulse publishes the triage snapshot
+# (05:37) → issue-pipeline reads it (07:37) → build-dash republishes the site
+# once, after the morning's last data push (08:37).
 # --------------------------------------------------------------------------- #
 schedule:
   rotate_tokens: "7 2 * * 1"      # weekly credential rotation (see rotation:)
@@ -530,7 +531,7 @@ evolution:
   # Blast radius per run. Deliberately small: every target is one Opus agent
   # and one pull request somebody has to read. Opt-ins beyond `max_targets`
   # are reported and dropped, never silently truncated.
-  max_targets: 6                  # repos evolved per run
+  max_targets: 9                  # repos evolved per run (6 + the three game repositories of _data/games.yml)
   max_parallel: 2                 # concurrent agents — the three Claude loops share one OAuth account's rate limit
   # Per repo (one repo per matrix job): orient (README, CLAUDE.md, tree), read
   # the listed issues/PRs that touch the change, edit, verify with the repo's
@@ -767,7 +768,7 @@ uplift:
     - '\badopt standardization baseline\b'
     - '\badopt Pyramid Schema\b'
   features:
-    files: [features/features.yml]   # the feature index read at the window's start and now
+    files: [features/features.yml, docs/features/features.yml]   # the feature index (the hub's is under docs/) read at the window's start and now
     max_rows: 40
   file:                     # `uplift file`: one hub issue per candidate, previewed first
     label: uplift
@@ -810,6 +811,47 @@ decisions:
       - '(^|/)docs/adr/(?!0000-)\d{4}-[^/]+\.md$'
     title: '\b(amendment|constitution|ratif\w*)\b'   # stands in while a pull request's files are not read yet
     skip_branches: [chore/jev-ratify]                # the ratification-record branch is automation's (§ 12.3)
+
+# --------------------------------------------------------------------------- #
+# QA Lead — the completeness review of every major or frontend pull request
+# (constitution § 15.5; amendments 0010, 0012; docs/qa-lead-prior-art.md).
+#
+# .github/workflows/qa-lead.yml gates each pull request with no model: major (the
+# label or the § 15.1 interim heuristics below) or frontend (the § 15.3 globs plus
+# a repo's verify/verify.yml `frontend_paths:`). It grades four lines — tests
+# listed, a green CI link for the head commit, visual evidence at two or more
+# viewports, the template's docs and feature index — and pr-review.yml posts one
+# review: REQUEST_CHANGES on a gap, COMMENT otherwise, never APPROVE. A capped
+# model may add advisory notes that never change the verdict. Its eval set is
+# evals/qa-lead (deterministic, run in CI by tools/test_evals.py).
+#
+# Consumed by .github/scripts/dash-gen/qa_lead.py. `model` and `usd` are ALSO
+# literals in the workflow; test_qa_lead.py holds them equal, and test_ai_budget.py
+# holds usd to budget.call_sites `qa-lead.yml:review`. Kill switch: switches.loops
+# hub/qa-lead (vars.QA_LEAD_ENABLED, opt-in). Changing a rule here changes what
+# every major or frontend pull request must carry: a gated change (§ 12.3).
+# --------------------------------------------------------------------------- #
+qa_lead:
+  model: claude-sonnet-5-5        # an exact id in ai_models.allowed (§ 13.3)
+  usd: 1                          # per advisory read, API-equivalent (estimate)
+  major_label: major              # § 15.1: the label overrides the heuristics (created by Amr, not by an agent)
+  skip_evidence_label: skip-evidence   # verification.labels.skip_evidence: waives the visual line alone, with a reason
+  identities: ['github-actions[bot]']  # who QA Lead posts as: it never reviews their pull requests (§ 15.5)
+  # § 15.3 default frontend globs ("**/" also matches the root)
+  frontend_globs: ['_layouts/**', '_includes/**', '_sass/**', 'assets/**', 'pages/**', '_posts/**',
+                   '**/*.html', '**/*.css', '**/*.scss', '**/*.sass', '**/*.jsx', '**/*.tsx', '**/*.vue',
+                   '**/*.svelte', 'tools/console/web/**', '_config.yml']
+  # § 15.1 interim heuristics: any one flags a pull request as major ("when in doubt, major")
+  major_paths: ['docs/constitution.md', 'docs/amendments/**', 'docs/adr/**', 'specs/**', 'docs/specs/**',
+                'features/features.yml', 'features/features.d/**', 'docs/features/features.yml', 'docs/features/features.d/**', '.github/actions/**', '_data/fleet.yml', 'tools/dash']
+  dependency_files: ['requirements*.txt', 'pyproject.toml', 'package.json', 'Gemfile', '*.gemspec', 'go.mod',
+                     'Cargo.toml', '.tool-versions', '.nvmrc', '.python-version']
+  max_lines: 400                  # additions + deletions
+  max_files: 25
+  max_top_dirs: 4                 # distinct top-level directories
+  viewports: [desktop, laptop, wide, tablet, mobile, phone]   # evidence file names start with one
+  # § 15.2: the workflow files whose green run on the head commit is "the green CI run"
+  ci_workflows: ['ci.yml', 'ci-*.yml', '*-ci.yml', 'test.yml', 'tests.yml', 'test-*.yml', '*-tests.yml']
 
 # --------------------------------------------------------------------------- #
 # PR AI review — the review a pull request gets when it is marked ready
@@ -946,7 +988,7 @@ pr_review:
 # --------------------------------------------------------------------------- #
 verification:
   kit: verify                       # templates/<kit>/ — version read from its VERSION at scan time
-  index: features/features.yml      # canonical index path (legacy _data/features.yml is read too)
+  index: features/features.yml      # canonical index path (the hub's own docs/features/ and a legacy _data/features.yml are read too)
   evidence_dir: test/evidence       # where runner + agent write bundles
   labels:
     request_agent: verify           # PR label that triggers the Claude Code pass in fleet-verify.yml
@@ -1066,9 +1108,15 @@ stars:
 # `--max-turns` bounds ITERATIONS, not spend, and the two are not the same
 # quantity: one turn against a large context can outspend thirty small ones.
 # Every Claude loop above therefore also carries `--max-budget-usd`, declared
-# here so one edit reaches all of them, and asserted against the workflows by
-# test_ai_budget.py — a cap that lives only in a `claude_args` string drifts
+# here so one edit reaches every CI call site, and asserted against the workflows
+# by test_ai_budget.py — a cap that lives only in a `claude_args` string drifts
 # from the one in this file the first time somebody edits one of them.
+#
+# Not every per-run cap lives here yet. The local and opt-in callers keep theirs
+# in their own block: weekly.agent.usd, pr_ai_review.usd (paired with its call
+# site below), pr_queue.agent.usd, stars.ai.budget_usd,
+# harness_refinement.stage_usd and assistant.budget_usd; ux_audit.budget sets the
+# fleet's UX-audit kit. A search for a cap should start here and end there.
 #
 # A cap is a CIRCUIT BREAKER, not a target. The `evolution.max_turns` comment
 # above records what a tight bound costs: two agents finished their work, were
@@ -1108,8 +1156,8 @@ budget:
   # `anthropics/claude-code-action` step AND every `claude-run` action step
   # (.github/actions/claude-run, local or `bamr87/bamr87/...@main`) in
   # .github/workflows/ must appear here and must pass the matching
-  # `--max-budget-usd` / `max-budget-usd:` — test_ai_budget.py (run by the
-  # drift gate) fails on a new call site that forgets one, which is the only
+  # `--max-budget-usd` / `max-budget-usd:` — test_ai_budget.py (run in
+  # python-tests.yml with the hub's other suites) fails on a new call site that forgets one, which is the only
   # reason this stays honest as loops are added. A reusable workflow's cap may come from its own `workflow_call`
   # input default; the test resolves `${{ inputs.<name> }}` to that default.
   call_sites:
@@ -1143,6 +1191,11 @@ budget:
     # (~25k tokens): about $0.10 API-equivalent (estimate), so $1 is headroom,
     # not the expected cost. It fires once per failed run attempt, not per push.
     pr-review.yml:ai-analysis: 1
+    # QA Lead's advisory read (constitution § 15.5, qa_lead.py): one Sonnet call, no
+    # tools, ONE turn, on the asks only (opened, ready, a label; § 19.7), and only for a
+    # major or frontend pull request the deterministic gate let through. The prompt is
+    # capped near 45 KB (~12k tokens): about $0.05 API-equivalent (estimate).
+    qa-lead.yml:review: 1
 
   # JEV's conflict engine is deliberately NOT a `call_sites` entry. Those are
   # keyed `<workflow file>:<job id>` and test_ai_budget.py holds each one
@@ -1319,7 +1372,9 @@ jev:
     - "projects/SCHEMA.md"
     - "docs/README.md"
   fragment_paths:
-    - "features/features.d/*"
+    - "docs/features/features.d/*"
+    - "docs/changelog.d/*"
+    - "features/features.d/*"   # the root layout member repos keep
     - "changelog.d/*"
     - "docs/amendments/proposed/*"
     - "_data/roadmap.d/*"
@@ -1626,6 +1681,10 @@ harness:
   agents:
     ci:bamr87:fleet-pulse:
       reads: [actions-usage, fleet-triage]
+    ci:bamr87:qa-lead:
+      reads: [github-live, fleet-config]
+      local_entry: "python3 .github/scripts/dash-gen/qa_lead.py local --repo <owner/repo> --pr <n>"
+      note: the § 15 completeness review; a deterministic gate and verdict, an advisory one-turn read with no tools; pr-review.yml recomputes and posts it
     ci:bamr87:pr-ai-review:
       reads: [github-live, fleet-config]
       local_entry: "tools/dash prs review --pr <owner/repo#n>"
@@ -1633,9 +1692,9 @@ harness:
     ci:bamr87:issue-pipeline:
       reads: [issue-pipeline, work-queue, registry]
     ci:bamr87:repo-evolution:
-      reads: [registry, conformance, work-queue]
+      reads: [registry, fleet-triage, conformance, work-queue]
     ci:bamr87:repo-scout:
-      reads: [registry]
+      reads: [fleet-config, registry, fleet-triage, conformance]
     ci:bamr87:fanout:
       reads: [registry]
     ci:bamr87:ai-lane:
@@ -1721,6 +1780,39 @@ harness:
       switch: {config: assistant.enabled}
       run_record: ai-ledger
       local_entry: tools/dash ops run assist question=<text> --confirm
+    local:console-assist-local:
+      # The console's LangChain agent (ADR 0024, tools/console/assist_local.py): a LangGraph agent on
+      # the node's pinned local model with the fleet MCP layer's read tools, one run per message from
+      # the `assist-local` operation; $0 metered (§ 30.4). Off until its eval set passes (§ 30.3).
+      declare:
+        kind: local-job
+        where: tools/console/assist_local.py
+        trigger: "on demand: a question a person asks the console's assist-local operation (Operations page, tools/dash ops, MCP console_run)"
+        runs: ["tools/console/assist_local.py (one LangGraph run per message, on the console's own Python)"]
+      reads: [registry, fleet-triage, work-queue, harness-health, harness-registry, lake, telemetry]
+      model_from: langchain.local_model
+      budget: {per_run_usd: 0.0}
+      switch: {config: langchain.enabled}
+      run_record: ai-ledger
+      local_entry: tools/dash ops run assist-local question=<text>
+    local:langgraph-server:
+      # The same agent served over LangGraph's API (ADR 0024): docker-compose.yml `langgraph` (profile
+      # langchain) runs `langgraph dev` on assist_local.make_graph, for the console's LangChain page in
+      # its server mode and any LangGraph client of 127.0.0.1:8120. One run per message on a thread,
+      # capped in the graph by langchain.max_turns; $0 metered. Its per-model-call records go to the
+      # service's state volume (FLEET_LLM_RUN_LOG=/state/runs.jsonl), not the AI ledger, which lives on
+      # the host: `run_record: none` says so, and the inventory reports the gap until the ledger reads them.
+      declare:
+        kind: local-job
+        where: tools/console/assist_local.py
+        trigger: "on demand: a message on the console's LangChain page in its LangGraph-server mode, or any LangGraph client of 127.0.0.1:8120"
+        runs: ["langgraph dev (the `langgraph` compose service, profile langchain) serving assist_local.make_graph"]
+      reads: [registry, fleet-triage, work-queue, harness-health, harness-registry, lake, telemetry]
+      model_from: langchain.local_model
+      budget: {per_run_usd: 0.0}
+      switch: {config: langchain.enabled}
+      run_record: none
+      local_entry: tools/dash up --profile langchain
 
 # --------------------------------------------------------------------------- #
 # Harness refinement — JEV capability three: recursive harness refinement after
@@ -1788,6 +1880,182 @@ assistant:
   # "look" lets a session read one, "act" lets the person on that page choose Look, Ask first or Act.
   # Only addresses the registries declare are admitted (frontend entry_url, _data/ports.yml dev ports).
   fleet_pages: "act"
+
+# --------------------------------------------------------------------------- #
+# LangChain in the harness (ADR 0024; templates/langchain, tools/console/assist_local.py).
+#
+# The console's `assist-local` operation: a LangGraph agent on the node's pinned
+# local model (ai_models.local, served by the node's Ollama, digest checked before
+# use) with the fleet MCP layer's read tools, narrowed to `tools`. The assistant's
+# $0 sibling where there is no `claude` CLI, as in the console container. It reads
+# only: no write tool, no job, no network beyond the node. One AI-ledger row per
+# message, cost_source local (§ 30.4).
+#
+# OFF until its eval set passes on the pinned model (constitution § 30.3): turning
+# it on is a gated change (§ 12.3). `max_turns` counts model calls; `timeout_s` is
+# enforced by the runner (the job runner only marks a job stalled);
+# `tool_output_chars` cuts each tool result, because the model's 32k context is
+# what every result spends. Unknown keys are refused (assist_local.config).
+# --------------------------------------------------------------------------- #
+langchain:
+  enabled: false
+  local_model: qwen3-8b-cc             # a name in ai_models.allowed.local (§ 30.3)
+  max_turns: 6
+  max_tokens: 2048
+  timeout_s: 240
+  tool_output_chars: 6000
+  tools: [console_overview, fleet_status, project_detail, harness_health, decision_queue, pr_queue, pr_detail,
+          loops, switches_list, spend_vs_budget, agent_activity, fleet_inbox, fleet_nodes, lake_recall, code_search]
+  # Tools whose calls wait for a person's decision (approve, edit or reject) on the LangGraph server —
+  # LangChain's HumanInTheLoopMiddleware, answered in the LangChain page's interrupt inbox. A subset of
+  # `tools`; none by default (every tool is read-only). The console job never gates: it cannot answer.
+  approve_tools: []
+
+# --------------------------------------------------------------------------- #
+# Orchestration — the one index of the hub's loops (docs/ORCHESTRATION.md;
+# tools/fleetcore/orchestration.py; the console's Agents page).
+#
+# One id per loop: its workflow's file stem (`repo-scout` runs
+# .github/workflows/repo-scout.yml), or the job's own name when it runs on a
+# machine (`kind: local`). An entry says only what no other file records: the
+# title, the blocks of this file that configure the loop, its `learning.loops`
+# keys, the agents its workflow does not name, its doc, and what the console's
+# Loops page shows (`console`). The rest is derived from the file that owns it:
+# the `schedule:` key (the id with `_`, or `schedule:`), the switches
+# (`switches.loops` records whose `workflow` is the loop's, or `switches:`), the
+# agents (`_data/agents.yml` by workflow and by the `loop:<id>/` prefix) and the
+# dollar caps (`budget.call_sites` keys that start `<id>.yml:`).
+#
+# Complete or it fails: every hub switch, `schedule:` key, hub agent,
+# `learning.loops` key and `budget.call_sites` entry belongs to exactly one loop
+# (tools/test_fleetcore_orchestration.py). Read-only: nothing here changes what
+# a loop does, and no loop reads this block.
+# --------------------------------------------------------------------------- #
+orchestration:
+  schema: orchestration/v1
+  loops:
+    # the loops the console's Loops page shows (`console.id` is its route), in its order
+    fleet-pulse:
+      title: "Fleet pulse — the daily loop"
+      kind: scheduled
+      blocks: [remediation]
+      learning: [fleet-doctor, doctor-fix]
+      doc: docs/DAILY-ANALYSIS.md
+      console: {id: fleet_pulse, outputs: [actions_usage, ai_usage, fleet_triage, harness_registry, harness_health], ops: [triage, actions, ai-usage, harnesses, harness, remediate, refine-plan]}
+    issue-pipeline:
+      title: "Issue pipeline — intake → implement → complete"
+      kind: scheduled
+      blocks: [issue_pipeline]
+      learning: [issue-pipeline]
+      doc: docs/ISSUE-PIPELINE.md
+      console: {id: issue_pipeline, outputs: [issue_pipeline], ops: [issues, evidence]}
+    jev-conflicts:
+      title: "Merge conflicts — JEV's tiers (script, then a capped model, then a human)"
+      kind: scheduled
+      blocks: [jev]
+      agents: ["jev:tier0", "jev:tier1", "jev:tier1_local", "jev:tier2", "local:conflict-sweep"]
+      doc: docs/JEV.md
+      console: {id: jev_conflicts, outputs: [], ops: [conflicts, conflicts-resolve]}
+    fleet-pm:
+      title: "PM review — issues, pull requests, roadmap and releases"
+      kind: scheduled
+      blocks: [pm]
+      doc: docs/PM.md
+      console: {id: fleet_pm, outputs: [], ops: [pm]}
+    token-rotation:
+      title: "Token rotation — credentials"
+      kind: scheduled
+      schedule: rotate_tokens
+      blocks: [rotation]
+      doc: docs/TOKEN-ROTATION.md
+      console: {id: token_rotation, outputs: [token_rotation], ops: [secrets-audit, secrets-plan, ai-auth, keys-status, secrets-push, ai-auth-sync, keys-rotate, secrets-rotate]}
+    repo-evolution:
+      title: "Repo evolution — proactive improvement"
+      kind: scheduled
+      blocks: [evolution]
+      learning: [repo-evolution]
+      doc: docs/EVOLUTION.md
+      console: {id: repo_evolution, outputs: [], ops: [targets, games, refine-plan]}
+    repo-scout:
+      title: "Repo scout — daily issue proposals"
+      kind: scheduled
+      blocks: [scout]
+      learning: [repo-scout]
+      doc: docs/SCOUT.md
+      console: {id: repo_scout, outputs: [], ops: [scout, refine-plan]}
+    weekly-closeout:
+      title: "Weekly close-out — Friday cleanup of open work"
+      kind: scheduled
+      doc: docs/WEEKLY-CLOSEOUT.md
+      console: {id: weekly_closeout, outputs: [], ops: [triage, decisions-refresh]}
+    weekly-gather:
+      title: "Weekly gather — Saturday draft of next week's plan"
+      kind: scheduled
+      doc: docs/WEEKLY-CLOSEOUT.md
+      console: {id: weekly_gather, outputs: [], ops: [decisions]}
+    weekly-finalize:
+      title: "Weekly finalize — Sunday week-ahead brief"
+      kind: scheduled
+      doc: docs/WEEKLY-CLOSEOUT.md
+      console: {id: weekly_finalize, outputs: [], ops: [decisions]}
+    fanout:
+      title: "Harness fan-out — mass deploy / update"
+      kind: dispatch
+      blocks: [agent_fill]
+      doc: docs/HARNESS-OPS.md
+      console: {id: harness_fanout, outputs: [], ops: [gaps, deploy-gaps]}
+    reconcile-registry:
+      title: "Registry reconciliation"
+      kind: scheduled
+      doc: docs/DASH.md
+      console: {id: reconcile_registry, outputs: [], ops: [reconcile]}
+    update-submodules:
+      title: "Submodule pointer bump"
+      kind: scheduled
+      doc: docs/SUBMODULES.md
+      console: {id: update_submodules, outputs: [], ops: []}
+    build-dash:
+      title: "Build & deploy the dash (Pages)"
+      kind: scheduled
+      doc: docs/DASH.md
+      console: {id: build_dash, outputs: [], ops: []}
+    stargazer:
+      title: "Stargazer — the open-source radar: stars, trending, like the fleet"
+      kind: scheduled
+      blocks: [stars]
+      agents: ["local:stars-review"]
+      doc: docs/STARGAZER.md
+      console: {id: stargazer, outputs: [stars], ops: [stars-refresh, stars-review, stars-metrics]}
+    backlog-fanout:
+      title: "Backlog fan-out — pending items → fleet PRs (dry run by default)"
+      kind: scheduled
+      doc: docs/BACKLOG-FANOUT.md
+      console: {id: backlog_fanout, outputs: [], ops: []}
+    # agent workflows that run on an event, a mention or a call
+    pr-ai-review: {title: "PR AI review — one capped read-only review per ready pull request", kind: event, blocks: [pr_ai_review], doc: templates/pr-review/README.md}
+    pr-review: {title: "PR review — why each check failed, readiness and the AI analysis", kind: event, blocks: [pr_review], doc: templates/pr-review/README.md}
+    qa-lead: {title: "QA lead — the completeness review of major and frontend PRs", kind: event, blocks: [qa_lead], doc: docs/constitution.md}
+    claude: {title: "@claude — the mention workflow", kind: mention, doc: docs/AI-INTEGRATION.md}
+    ai-lane: {title: "AI lane — the reusable capped agent step", kind: event, doc: docs/AI-INTEGRATION.md}
+    fleet-verify: {title: "Fleet verify — scenarios driven in a browser", kind: event, blocks: [verification], doc: docs/VERIFICATION.md}
+    jev-number: {title: "JEV numbering and ratification records", kind: event, doc: docs/JEV.md}
+    # scheduled housekeeping that calls no model
+    api-keys: {title: "API keys — Anthropic Console key expiry", kind: scheduled, blocks: [api_keys], doc: docs/TOKEN-ROTATION.md}
+    drift-check: {title: "Drift check — the hub gate, daily", kind: scheduled, doc: docs/DASH.md}
+    python-tests: {title: "Python tests — the hub suites, daily", kind: scheduled}
+    schema-vendor: {title: "Schema vendor — re-vendor the SCHEMA kit", kind: scheduled, doc: docs/SCHEMA-FRAMEWORK.md}
+    deep-dive: {title: "Deep dive — one repo a day", kind: scheduled, doc: docs/DEEP-DIVE.md}
+    scorecard-sweep: {title: "Scorecard sweep — weekly harness scorecard", kind: scheduled}
+    link-check: {title: "Link check — every published link, weekly", kind: scheduled, blocks: [links], doc: docs/LINK-CHECK.md}
+    fleet-snapshots: {title: "Fleet snapshots — weekly committed snapshots", kind: scheduled}
+    # jobs that run on a machine, not in Actions
+    weekly: {title: "Weekly routine — close, prepare, plan (LaunchAgent)", kind: local, entry: tools/weekly/cli.py, blocks: [weekly], agents: ["local:weekly"], switches: [hub/weekly], doc: docs/WEEKLY.md}
+    expedite-sprint: {title: "Expedite sprints — monitored pilots run by agentic loops", kind: local, entry: tools/jev/sprints.py, switches: [hub/expedite-sprint], doc: docs/EXPEDITE-SPRINTS.md}
+    pr-queue-agent: {title: "PR queue agent — the queue's bulk actions, carried out after a confirm", kind: local, entry: tools/console/pr_queue.py, blocks: [pr_queue], agents: ["local:pr-queue-agent"], doc: docs/PR-QUEUE.md}
+    harness-review: {title: "Harness review — the daily import and the weekly reflector", kind: local, entry: tools/install-harness-review.sh, blocks: [harness_refinement], agents: ["local:harness-review"], doc: docs/HARNESS-REFINEMENT.md}
+    console-assist: {title: "Console assistant — questions answered over the fleet MCP server", kind: local, entry: tools/console/core.py, blocks: [assistant], agents: ["local:console-assist"], doc: docs/adr/0013-console-page-assistant.md}
+    console-assist-local: {title: "Local assistant — the LangChain agent on the node's pinned model, as a console job and on the LangGraph server", kind: local, entry: tools/console/assist_local.py, blocks: [langchain], agents: ["local:console-assist-local", "local:langgraph-server"], doc: docs/adr/0024-langchain-in-the-harness.md}
+    workspace-sync: {title: "Workspace sync — keep this machine's checkouts current", kind: local, entry: tools/install-workspace-sync.sh, agents: ["local:workspace-sync"]}
 
 # --------------------------------------------------------------------------- #
 # Learning — what happened to each loop's output, and where its next slots would
@@ -1992,7 +2260,7 @@ harnesses:
 # aggregates (the committed _data/*.yml the Pages dash renders). It had no LOG
 # plane: Actions logs were downloaded by `dash lake sync` and then TRUNCATED at
 # 2 MB/run for offline review, container logs were read one `docker logs` at a
-# time, and specs/OPERATIONS.md UPS-OPS-10 had been mandating a structured JSON
+# time, and docs/specs/OPERATIONS.md UPS-OPS-10 had been mandating a structured JSON
 # log line fleet-wide with nothing anywhere that read one. This block is the
 # contract for closing that: Elastic owns logs, Grafana draws trends over them,
 # Phoenix keeps traces, and the Harness Console's Observe tab embeds all three.
@@ -2029,6 +2297,7 @@ observability:
     elasticsearch: http://127.0.0.1:9200
     kibana: http://127.0.0.1:5601
     logstash_http: http://127.0.0.1:8088 # the shipper's input; Filebeat uses the beats port instead
+    logstash_journal: http://127.0.0.1:8090 # a node's journal + its triage verdicts (twindash triage), JSON arrays
     namespace: default # ECS data streams are logs-<dataset>-<namespace>
 
     # One dataset per SOURCE, not per repo: 40 repos x 3 sources would be 120
@@ -2039,6 +2308,8 @@ observability:
       container: fleet.container # docker stdout/stderr that did NOT parse as JSON
       app: fleet.app # UPS-OPS-10 structured lines (they have level + msg)
       claude: fleet.claude # Claude Code's own OTel EVENTS (api_request, tool_result, …) via the collector
+      journal: fleet.journal # a fleet node's systemd journal (host + user units), each line with its pattern fingerprint
+      triage: fleet.triage # what the node's triage made of it: rule alerts and local-LLM verdicts per pattern
 
     # Retention is a day-one deliverable, not later hardening: the ingest
     # decision was "everything" (all repos, all runs, untruncated), and an
@@ -2049,6 +2320,8 @@ observability:
       container: 14 # noisiest, least durable value — dev-loop chatter
       app: 30 # one sprint of application behaviour
       claude: 90 # one record per request/tool call, not per line — small, and "why was Thursday $9" looks back
+      journal: 14 # the node keeps its own pattern counts for 30 days; this is the raw text behind them
+      triage: 90 # a verdict or alert per pattern, not per line — small, and "when did this start" looks back
 
     rollover: { max_primary_shard_size: 10gb, max_age: 1d }
     disk_budget_gb: 40 # `dash observe status` warns here, well before ES's 95% watermark
@@ -2456,7 +2729,8 @@ containers:
     workspace_livereload: [35760, 35789]
     workspace_node: [5000, 5019] # Vite-in-devenv (cv-pro, rewind-arcade)
 
-  # Named groups for `dash up --group <name>`. A project may appear in several.
+  # Named groups for `dash up --group <name>` and `dash dev up|down|ps --group
+  # <name>` (`dash dev groups` lists them). A project may appear in several.
   groups:
     jekyll:
       [it-journey]
@@ -3137,6 +3411,8 @@ rotation:
     enabled: true
     source: hub             # hub's live value wins; `variables:` below is the fallback
     warn_on_fallback: true  # say so when the hub lacks a declared variable
+    # Always reported, not configurable: a hub value that won over a different
+    # declared one (ledger `hub_disagrees_with_declared`, reason `variables-disagree`).
 
   # Values-free record of what happened, published like every other generated
   # signal. Names, ages, and outcomes only — never a credential. Variables are
@@ -3151,8 +3427,20 @@ rotation:
 # (bamr87/bamr87's own repository variables) — the same split the token contract
 # above uses, where the contract is in version control and the values are in the
 # hub. `token-rotation.yml` reads the hub's live values weekly and propagates
-# them; `dash config sync --apply` does the same on demand. A name declared here
-# but absent from the hub falls back to the value below, and the run says so.
+# them. `dash config sync --apply` writes the values declared HERE, on demand. A
+# name declared here but absent from the hub falls back to the value below, and
+# the run says so.
+#
+# CHANGING A VALUE HERE CHANGES NOTHING until the hub's variable holds it. Where
+# the hub already holds the name, its value wins, and the weekly pass carries it
+# to the fleet. PR #971 declared the PR switches below "true" on 2026-11-23, and
+# five days later pr-ai-review.yml was still skipped on the hub's variable. In the
+# PR that changes a value, preview, then after merge set the hub:
+#   tools/dash config sync --repo bamr87/bamr87           # dry run: what the hub holds, what it lacks
+#   tools/dash config sync --repo bamr87/bamr87 --apply   # the maintainer sets the hub
+# Both commands, and the weekly run (its log, its summary, the ledger's
+# `hub_disagrees_with_declared`, the tracking issue), name every variable the hub
+# holds at another value (docs/TOKEN-ROTATION.md#changing-a-declared-variable).
 #
 # This is what makes a per-repo workflow able to say `${{ vars.NODE_VERSION }}`
 # instead of hardcoding a version that then drifts across 40 repos.
@@ -3675,6 +3963,22 @@ switches:
       verified: false
       note: merge readiness in the one PR comment (ADR 0012); what is left before a pull request merges, and one review when nothing is; no AI and no cron
       flip: 'tools/dash config sync --apply  # projects variables: PR_READINESS_ENABLED ("true" fleet-wide since 2026-11-23); to keep one repo off, add it to variable_overrides: and record the flip here in the same PR'
+    hub/qa-lead:
+      repo: bamr87/bamr87
+      workflow: .github/workflows/qa-lead.yml
+      group: hub-agents
+      owner: bamr87
+      scope: loop
+      gate:
+        kind: repo_variable
+        name: QA_LEAD_ENABLED
+        semantics: opt_in
+      default: 'off'
+      state: unverified
+      verified: false
+      dispatch_bypasses: true
+      note: QA Lead, the § 15.5 completeness review of major and frontend pull requests; event-driven, no cron; a manual dispatch is a dry run that posts nothing; also needs PR_REVIEW_ENABLED not 'false', because pr-review.yml posts it
+      flip: 'gh variable set QA_LEAD_ENABLED -R bamr87/bamr87 --body true  # enable; record the flip here in the same PR'
     hub/pr-ai-review:
       repo: bamr87/bamr87
       workflow: .github/workflows/pr-ai-review.yml
@@ -4625,3 +4929,48 @@ ai_models:
       # Each role this model may take, by the eval set it must pass (§ 30.3):
       # JEV's local tier, and the merge-intent judge of the Phoenix evaluators.
       evals: [jev-tier1-local, jev-merge-judge]
+
+  # Classes — the ONE place a kind of work is bound to a model (ADR 0019,
+  # docs/AI-MODELS.md). AI-agnostic means a provider can be switched easily and
+  # nothing gets worse when it is, so a switch should be one line here. Every
+  # other place that names a model (a setting above, a literal in a workflow,
+  # an action, a tool, a kit or a fleet repo's workflow) is counted by
+  # `tools/dash ai models`, and `tools/dash ai switch <class> --to <model>`
+  # lists each as an edit the switch still owes. That count only goes down.
+  #
+  # A class is not an alias: it resolves to an exact id from `allowed:` and
+  # changing its line is the same gated change (§ 12.3, § 13.3). The names say
+  # what the work needs, never which vendor serves it.
+  classes:
+    deep: claude-opus-5-5 # planning, diagnosis and changes across many files
+    standard: claude-sonnet-5-5 # the default: review, triage, content, the assistant
+    fast: claude-haiku-5-5 # mechanical edits and classification
+    local: qwen3-8b-cc # node-served and pinned in `local:` above; § 30.3 limits it to the roles its evals pass
+
+  # Which agents each eval set covers (ids from _data/agents.yml). A switch is
+  # safe for an agent only when every set that covers it has a recorded run on
+  # the target model: the whole set, nothing failed, the set unchanged since
+  # (`tools/evals.py run <role> --model M --record` writes _data/eval_runs.yml).
+  # `covers` says when a set tests only part of the agent, so that part is
+  # never read as the whole.
+  evals:
+    console-assist:
+      agents: [local:console-assist]
+    pr-ai-analysis:
+      agents: [ci:bamr87:pr-review]
+    t1-intake:
+      agents: [ci:bamr87:issue-pipeline]
+      covers: tier 1 (intake) of its three model steps
+    jev-tier1-local:
+      agents: [jev:tier1_local]
+    # The merge-intent judge (tools/jev/judge.py) has no agents.yml entry of its
+    # own; it runs on the same pinned model and grades JEV's resolutions.
+    jev-merge-judge:
+      agents: [jev:tier1_local]
+      covers: the merge-intent judge of its resolutions (shadow), not the resolver
+
+  # Files that hold a row per model (a price, an alias) and not a choice of
+  # model. A switch adds a row there; it does not edit one.
+  scan:
+    tables:
+      - .github/scripts/dash-gen/ai_activity.py

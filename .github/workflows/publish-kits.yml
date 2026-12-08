@@ -5,7 +5,7 @@ name: publish-kits
 # policy (_data/fleet.yml `dependencies:`), every consumer picks up the newest
 # release on its next build with zero fan-out. Today: every templates/*/
 # package.json → npm (@bamr87/*). Python/Ruby kits join the same job when they
-# exist (specs/CONFORMANCE.md gap list).
+# exist (docs/specs/CONFORMANCE.md gap list).
 #
 # Runs on push to main when a kit manifest changes, and on dispatch. Not on
 # VERSION alone: the published version is package.json's, and 15 of the 17

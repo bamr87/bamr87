@@ -10,8 +10,9 @@ import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
 import {
-  Anchor, Badge, Button, Code, Group, Paper, Select, SimpleGrid, Stack, Tabs, Text, TextInput, Textarea,
+  Anchor, Badge, Button, Code, Group, Paper, Select, Stack, Tabs, Text, TextInput, Textarea,
 } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconCheck, IconEye, IconPlus } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
 import { api } from '../api/client';

@@ -8,7 +8,7 @@ docs/constitution.md ──▶ AGENTS.md ──▶ PRD (FRn / NFRn) ◀──▶
 docs/amendments/NNNN-*.md (ratified by merged PR)           └── PRD "Feature catalog" block (generated)
 ```
 
-Spec rows: [UPS-WORK-15](../../specs/WORK.md) (PRD ↔ feature catalog) and [UPS-WORK-16](../../specs/WORK.md) (constitution + amendment log), both `SHOULD` with `rollout: warn` in `specs/WORK.contract.yml`. Validator: [`tools/governance_lint.py`](../../tools/governance_lint.py). Fan-out: `tools/fanout.sh --kit governance` (branch `docs/feature-catalog`).
+Spec rows: [UPS-WORK-15](../../docs/specs/WORK.md) (PRD ↔ feature catalog) and [UPS-WORK-16](../../docs/specs/WORK.md) (constitution + amendment log), both `SHOULD` with `rollout: warn` in `docs/specs/WORK.contract.yml`. Validator: [`tools/governance_lint.py`](../../tools/governance_lint.py). Fan-out: `tools/fanout.sh --kit governance` (branch `docs/feature-catalog`).
 
 ## Where it came from (precedents, not invention)
 

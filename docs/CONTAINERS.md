@@ -40,7 +40,7 @@ tools/dash up                          # the shared core: devenv, console, db, r
 tools/dash up it-journey law-ai        # …plus those projects
 tools/dash up --group jekyll           # …plus a group from _data/fleet.yml
 tools/dash up --all [--force]          # …every checked-out project, capped by max_projects
-tools/dash up --profile traces         # …and an optional hub service (traces|docs|admin|elk)
+tools/dash up --profile traces         # …and an optional hub service (traces|docs|admin|elk|langchain)
 tools/dash up law-ai --no-wait         # don't wait for the services to answer (default: up to 300s)
 tools/dash ps                          # what is running fleet-wide, and who is on each network
 tools/dash down                        # stop the core
@@ -86,7 +86,7 @@ Provisioning is generated into `tools/fleet/db-init/` from the registry alone (n
 
 `_data/ports.yml` is the only port map: bands per role, every project's allocation per service, the shared services, and debug attach points. `tools/fleet-compose.py sync` reads each project's own compose file and rewrites the **host** side of every published port into `compose/overrides/<project>.yml`, leaving container ports untouched — so nothing about the app's own configuration changes. [FLEET-COMPOSE.md](FLEET-COMPOSE.md#the-registry) has the bands and the rules.
 
-Below `4010` is the hub: `4000` dash, `4001` console, `3000` wiki, `5050` pgAdmin, `5432` Postgres, `6379` Redis, `6006`/`4317` Phoenix, `8001` MkDocs, `9200`/`5601`/`3001` the log plane.
+Below `4010` is the hub: `4000` dash, `4001` console, `3000` wiki, `5050` pgAdmin, `5432` Postgres, `6379` Redis, `6006`/`4317` Phoenix, `8001` MkDocs, `9200`/`5601`/`3001` the log plane, and `8120` the LangGraph server (profile `langchain`, ADR 0024; registered in `_data/ports.yml` in the `api` band).
 
 Drift check (m) refuses a duplicate, a port outside its band, a devenv-hosted allocation off the workspace block or a compose one on it, and overrides that drifted from the registry. A port collision does not raise at `docker compose up` — the second binder fails and the container restarts, so the symptom is a flapping service and the cause is three layers away.
 

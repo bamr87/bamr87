@@ -125,7 +125,7 @@ class BackendConformance(unittest.TestCase):
         self.assertTrue(set(ROWS) <= {f["id"] for f in srv["failing"]})
 
     def test_rows_still_bind_to_server_rendered_apps(self):
-        """The N/A rests on the spec's qualifier: if specs/BACKEND.md drops it, revisit _server_side."""
+        """The N/A rests on the spec's qualifier: if docs/specs/BACKEND.md drops it, revisit _server_side."""
         import yaml
         reqs = {q["id"]: q for q in yaml.safe_load((HUB / "_data" / "specs.yml").read_text())["requirements"]}
         for rid in ROWS:

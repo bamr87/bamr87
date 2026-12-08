@@ -15,7 +15,7 @@ Description: The fleet GOVERNANCE check: validate, and keep in sync, the chain
              catalog, plus a requirement → feature trace. Amendment records name
              the PRD requirements / feature ids they affect.
 
-             Kit: templates/governance/ · spec: specs/WORK.md UPS-WORK-15, UPS-WORK-16
+             Kit: templates/governance/ · spec: docs/specs/WORK.md UPS-WORK-15, UPS-WORK-16
              · doc: templates/governance/README.md
 Author: bamr87
 Created: 2026-10-21
@@ -41,7 +41,7 @@ import yaml
 
 HUB = Path(__file__).resolve().parent.parent
 VERSION = "0.1.0"
-FEATURE_FILES = ("features/features.yml", "_data/features.yml")
+FEATURE_FILES = ("features/features.yml", "docs/features/features.yml", "_data/features.yml")
 PRD_FILES = ("PRD.md", "docs/PRD.md")
 CONSTITUTION_FILES = ("docs/constitution.md", "CONSTITUTION.md")
 AMEND_DIRS = ("docs/amendments", "amendments")

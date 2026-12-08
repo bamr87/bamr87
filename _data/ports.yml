@@ -137,6 +137,8 @@ projects:
       # container on 8000 and found nothing listening.
       devenv-mkdocs: { port: 8000, band: docs, var: MKDOCS_PORT, served_by: devenv }
       mkdocs:        { port: 8001, band: docs, var: MKDOCS_SERVE_PORT }
+      # The LangGraph server (profile langchain, ADR 0024): the console's LangChain agent over LangGraph's API.
+      langgraph:     { port: 8120, band: api, var: BAMR87_LANGGRAPH_PORT }
 
   # ---- compose-hosted: full stacks -----------------------------------------
   law-ai:

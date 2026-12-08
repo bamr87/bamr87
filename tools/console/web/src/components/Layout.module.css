@@ -1,0 +1,47 @@
+/* How a page lays itself out, by the width the PAGE has. The shell's content box
+   (and a drawer's body) is the container `page`; a window breakpoint cannot see
+   the docked assistant, which takes 400px beside the page.
+
+   The thresholds are the theme's breakpoints less the sidebar and the page's
+   padding (276px), so with the assistant closed a grid turns where it always
+   did: xs 536, sm 600, md 716, lg 924, xl 1132. */
+.page { container: page / inline-size; }
+
+.grid {
+  --cols: var(--cols-base);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--gap-y) var(--gap-x);
+
+  @container page (min-width: 536px) { --cols: var(--cols-xs); }
+  @container page (min-width: 600px) { --cols: var(--cols-sm); }
+  @container page (min-width: 716px) { --cols: var(--cols-md); }
+  @container page (min-width: 924px) { --cols: var(--cols-lg); }
+  @container page (min-width: 1132px) { --cols: var(--cols-xl); }
+}
+
+/* A list of things beside the one that is open: a picker above it when the page is narrow. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+}
+
+.rail { min-width: 0; }
+.rail[data-has-picker] { display: none; }
+
+@container page (min-width: 716px) {
+  .split {
+    grid-template-columns: rem(232px) minmax(0, 1fr);
+    gap: var(--mantine-spacing-lg);
+    align-items: start;
+  }
+
+  .picker { display: none; }
+  .rail[data-has-picker] { display: block; }
+}
+
+.content { min-width: 0; }
+
+/* The header's own margin is the gap to whatever comes first; a section adds none of its own. */
+.header + .section { margin-top: 0 !important; }

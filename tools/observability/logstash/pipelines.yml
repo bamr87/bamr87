@@ -1,11 +1,13 @@
 # ---------------------------------------------------------------------------
 # Logstash pipeline topology.
 #
-# Three inputs, ONE enrichment path. `beats-in` takes container stdout from
+# Four inputs, ONE enrichment path. `beats-in` takes container stdout from
 # Filebeat, `http-in` takes Actions run logs replayed from the lake by
 # `dash observe ship`, `otlp-in` takes Claude Code's OTel events from the
-# otel-collector, and all three forward to `enrich` — where the ECS mapping,
-# the secret redaction and the data-stream routing happen exactly once.
+# otel-collector, `journal-in` takes a fleet node's systemd journal and its
+# triage verdicts from twindash triage, and all four forward to `enrich` —
+# where the ECS mapping, the secret redaction and the data-stream routing
+# happen exactly once.
 #
 # The alternative (redact in each input) works right up until somebody adds a
 # third input and forgets, which is a class of bug that ships credentials.
@@ -32,6 +34,9 @@
   path.config: '/usr/share/logstash/pipeline/20-otlp-in.conf'
   pipeline.workers: 1
 
+- pipeline.id: journal-in
+  path.config: '/usr/share/logstash/pipeline/30-journal-in.conf'
+  pipeline.workers: 1
 - pipeline.id: enrich
   path.config: '/usr/share/logstash/pipeline/90-enrich-out.conf'
   pipeline.workers: 2

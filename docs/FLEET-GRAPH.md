@@ -10,7 +10,7 @@ The hub keeps a dozen maps, each correct about its own subject: the registry, th
 | **CLI** | `tools/dash graph [summary \| find \| show \| impact \| lineage \| path \| check \| export]`, each with `--json` |
 | **MCP** | `fleet_graph` (`action`, `node`, `to`, `text`, `kind`, `depth`, `limit`); no console needed |
 | **API** | `GET /api/graph?action=…&node=…` · operation `graph-check` |
-| **Page** | none yet: the operation's log on the console's Operations page; a Graph page is the next phase |
+| **Page** | Harnesses → **Graph** (`/graph`): the summary, a search, one node with its edges, impact, lineage and the check; each loop's own page shows its impact and lineage in its Lineage tab ([ORCHESTRATION.md](ORCHESTRATION.md)). On a running console only |
 | **Tests** | `python3 tools/test_fleetcore_graph.py` (the model, the builders on a fixture checkout, the hub's own graph) · `python3 tools/test_fleetcore_mcp.py` · `python3 tools/console/test_console.py` |
 
 ## Ask it
@@ -41,7 +41,7 @@ A node has a kind, a label and attributes. An edge has a relation. Both vocabula
 | `secret` | a secret a workflow reads, by name only | the workflow atlas |
 | `agent`, `source` | an AI agent, a data source it reads | `_data/agents.yml` |
 | `file` | a file in the hub checkout, with whether it exists | every builder that names one |
-| `feature`, `req` | a feature and the PRD requirement it serves | `features/features.yml` |
+| `feature`, `req` | a feature and the PRD requirement it serves | `docs/features/features.yml` |
 | `roadmap`, `adr`, `amendment`, `issue` | a roadmap entry, a decision, an amendment, an issue one of them names | `_data/roadmap.yml`, `docs/adr/`, `docs/amendments/` |
 | `cmd`, `op`, `route`, `tool`, `page` | a dash command, a console operation, an API route, an MCP tool, a console page | `tools/dash`, `tools/console/core.py`, `app.py`, `mcp_layer/server.py`, `snapshot.py` |
 

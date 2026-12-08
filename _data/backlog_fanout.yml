@@ -21,7 +21,7 @@ max_prs_per_run: 10       # blast radius: target PRs opened/updated per run
 sources:
   issues: true            # open issues in bamr87/bamr87
   requirements: true      # PRD FRn/NFRn with no shipped feature serving them
-  features: true          # features/features.yml entries whose status is not shipped
+  features: true          # docs/features/features.yml entries whose status is not shipped
 
 # Issues carrying any of these labels are declined (logged, never fanned out).
 skip_labels: [agent:blocked, wontfix, hub-only, duplicate]
