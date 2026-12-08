@@ -198,6 +198,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [HUB-146](features/features.yml) | The console says what its signals, health verdict, switch map and green drafts are really waiting on, and names every page and control plainly | shipped | route `/overview` · [`tools/console/web/README.md`](tools/console/web/README.md) | FR139 |
 | [HUB-147](features/features.yml) | The UX harness: every page judged against the fleet's UX contract, its history, its own evals, and a live session an agent and a person share | shipped | [`tools/console/ux/README.md`](tools/console/ux/README.md) · [`docs/UX-HARNESS.md`](docs/UX-HARNESS.md) | FR139 |
 | [HUB-148](features/features.yml) | The assistant in every section: a brief per console page, the page's own questions in the dock, and Ask about… on a job, a pull request, a project and a workflow | shipped | route `/assist` · [`tools/console/README.md`](tools/console/README.md) | FR139 |
+| [HUB-149](features/features.yml) | Every loop in one record: the loop index, and the Agents, Learning and Graph pages | partial | route `/agents` · [`docs/ORCHESTRATION.md`](docs/ORCHESTRATION.md) | FR92, FR96, FR97, FR159 |
 
 **Requirement → feature trace**
 
@@ -311,14 +312,14 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR90 | HUB-090 |
 | NFR18 | HUB-090 |
 | FR91 | HUB-091 |
-| FR92 | HUB-092, HUB-128 |
+| FR92 | HUB-092, HUB-128, HUB-149 |
 | NFR19 | HUB-092 |
 | FR93 | HUB-093 |
 | FR94 | HUB-093 |
 | FR95 | HUB-095 |
-| FR96 | HUB-096 |
+| FR96 | HUB-096, HUB-149 |
 | NFR20 | HUB-096, HUB-106 |
-| FR97 | HUB-097 |
+| FR97 | HUB-097, HUB-149 |
 | FR98 | HUB-098 |
 | FR99 | HUB-099 |
 | FR100 | HUB-100 |
@@ -394,6 +395,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR157 | HUB-144 |
 | FR158 | HUB-144 |
 | NFR34 | HUB-144 |
+| FR159 | HUB-149 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -546,6 +548,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 - FR156: The PR queue must present the open pull requests grouped by the decision each group takes, with failing checks grouped by cause, must show one pull request in full (what is left before it merges, its failing checks, its review threads and AI review, its changed files with the gated ones marked), and must list the plans that wait for a confirm with who proposed each and why.
 - FR157: An agent or a person must be able to put a question with two to six options to the maintainer on a pull request as one comment; the maintainer answers it in the console or on GitHub, the answer is recorded in that comment and shown on the row, an open question holds the pull request for him, and no agent can answer it.
 - FR158: Every read and every proposal the PR queue page offers must be available to an agent through the MCP layer and tools/dash prs, in answers that fit an agent's context (the groups first, compact rows by page, one pull request in full on request).
+- FR159: The hub must name every loop it runs once, by one id, in one index that every switch, schedule, agent, learning rule and dollar cap belongs to, and the console must show each loop as one record with every setting, the file and key it lives at, and where two copies of a value disagree.
 
 **Non-functional**
 
