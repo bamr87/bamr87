@@ -211,6 +211,12 @@ class Pickers(unittest.TestCase):
         several = inputs(LAUNCH)["fleetProjects"]["default"].split()
         self.assertTrue(set(several) <= compose_hosted(), f"fleetProjects default {several} names a non-registry project")
 
+    def test_fleet_group_picker_equals_container_groups(self):
+        picker = inputs(LAUNCH)["fleetGroup"]
+        groups = (load_yaml("_data/fleet.yml").get("containers") or {}).get("groups") or {}
+        self.assertEqual(picker["options"], list(groups), "fleetGroup ≠ _data/fleet.yml containers.groups")
+        self.assertIn(picker["default"], picker["options"])
+
     def test_submodule_pickers_equal_gitmodules(self):
         want = gitmodule_dirs()
         for label, doc in (("launch", LAUNCH), ("tasks", TASKS)):

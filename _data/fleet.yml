@@ -2680,7 +2680,8 @@ containers:
     workspace_livereload: [35760, 35789]
     workspace_node: [5000, 5019] # Vite-in-devenv (cv-pro, rewind-arcade)
 
-  # Named groups for `dash up --group <name>`. A project may appear in several.
+  # Named groups for `dash up --group <name>` and `dash dev up|down|ps --group
+  # <name>` (`dash dev groups` lists them). A project may appear in several.
   groups:
     jekyll:
       [it-journey]
