@@ -1,10 +1,10 @@
 # vendor/bashos — the bashOS shell, vendored
 
-> The layout reducer of the bashOS desktop, copied byte-identical from `bamr87/bashos`, so the console's Desktop page is the bashOS OS shell and not a look-alike.
+> The layout reducer of the bashOS desktop, copied byte-identical from `bash-365/bashos`, so the console's Desktop page is the bashOS OS shell and not a look-alike.
 
 | File | What it is |
 | --- | --- |
-| `shell.js` | `src/bashos/gui/web/shell.js` from [bamr87/bashos](https://github.com/bamr87/bashos): pure functions over a plain object (windows, focus, snap, minimize, arrange, the shareable layout v1). No DOM, no fetch, no dependency. **Never edited here.** |
+| `shell.js` | `src/bashos/gui/web/shell.js` from [bash-365/bashos](https://github.com/bash-365/bashos): pure functions over a plain object (windows, focus, snap, minimize, arrange, the shareable layout v1). No DOM, no fetch, no dependency. **Never edited here.** |
 | `shell.d.ts` | The TypeScript shapes of that module, written in the hub because the upstream file is plain JavaScript by rule (the bashOS GUI has no build step). |
 
 **Provenance.** Copied from bashos at `7bf95a5` (the file last changed in `d918f5d`, 2026-09-15). Its SHA-256 is recorded in `tools/console/test_bashos_shell.py`, which fails if the copy is edited and, where the `projects/bashos` submodule is checked out, if it has fallen behind upstream.

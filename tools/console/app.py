@@ -53,11 +53,14 @@ from fastapi.responses import FileResponse, StreamingResponse, HTMLResponse, JSO
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+import code_state
 import core
+import langgraph_proxy  # /api/langgraph/*: the LangChain page's door to the LangGraph server (ADR 0024)
 import decision_index
 import gh_projects as gp
 import github_link as ghl
 import page_bridge
+import pr_api
 import pr_queue
 import site_docs
 import switches
@@ -65,6 +68,7 @@ import tui_bridge
 import live
 import claude_telemetry
 import telemetry_query
+import orchestration_api  # /api/orchestration: the loop index, one record per loop (docs/ORCHESTRATION.md)
 
 # The core both surfaces share (tools/fleetcore): the fleet views the TUI
 # renders, the keys v1 table, and the bashOS palette.
@@ -99,7 +103,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="bamr87 Harness Console", version="1.0.0",
+app = FastAPI(title=core.finstance.describe(core.INSTANCE)["title"], version="1.0.0",
               description="Local control plane for the fleet's AI harnesses and schedules — "
                           "with the local data lake, Phoenix traces and the content atlas.",
               lifespan=lifespan)
@@ -185,7 +189,7 @@ def content_policy(path: str, host: str) -> str:
     registry change, reviewed like any other.
     """
     frames = " ".join(core.frame_src())
-    apps_src = " ".join(fapps.target_origins(core.REPO_ROOT))
+    apps_src = " ".join(fapps.target_origins(core.INSTANCE))
     if path.startswith("/diagrams/"):
         # The archify diagrams boot from inline script. They run sandboxed with
         # no same-origin access (the page frames them the same way), so the
@@ -411,7 +415,15 @@ class GithubAuth(BaseModel):
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"ok": True, "repo_root": str(core.REPO_ROOT), "jobs": len(jobs.order)}
+    return {"ok": True, "repo_root": str(core.REPO_ROOT), "jobs": len(jobs.order),
+            "instance": str(core.INSTANCE), "code": code_state.document()}  # `code.stale`: restart to load the checkout
+
+
+@app.get("/api/instance")
+def instance() -> dict:
+    """Whose fleet this console shows: the instance root, the framework root and
+    the instance's identity (ADR 0011, `fleet-instance/v1`)."""
+    return core.finstance.describe(core.INSTANCE)
 
 
 @app.get("/api/state", dependencies=[Depends(require_token)])
@@ -440,6 +452,8 @@ def list_jobs() -> list[dict]:
 def submit_job(req: JobRequest) -> dict:
     try:
         job = jobs.submit(req.op, req.params, req.confirm)
+    except core.finstance.OtherInstance as exc:   # ADR 0011: the operation cannot act on this instance yet
+        raise HTTPException(status_code=403, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except (PermissionError, core.JobConflict, core.JobUnavailable) as exc:
@@ -756,6 +770,15 @@ def refine_library_add(req: LibraryEntry) -> dict:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+@app.get("/api/langchain", dependencies=[Depends(require_token)])
+def langchain() -> dict:
+    """The LangChain page (ADR 0024): the local agent's switch, settings, model pin, kit and recent runs."""
+    return core.assist_local.status_doc()
+
+
+langgraph_proxy.add_routes(app, require_token)  # /api/langgraph/*
+
+
 @app.get("/api/assist", dependencies=[Depends(require_token)])
 def assist() -> dict:
     """The in-page assistant: its configuration (_data/fleet.yml assistant:), the tools a session gets,
@@ -892,7 +915,7 @@ def fleet_page_origins() -> set[str]:
     127.0.0.1; a dev server is as often opened as localhost). DASH_CONSOLE_ASSIST_ORIGINS adds more — a
     fixture or a site not registered yet."""
     out: set[str] = set()
-    for o in fapps.target_origins(core.REPO_ROOT):
+    for o in fapps.target_origins(core.INSTANCE):
         o = o.rstrip("/").lower()
         out.add(o)
         m = _LOOPBACK_ORIGIN.match(o)
@@ -1165,7 +1188,7 @@ def project(name: str) -> dict:
         raise HTTPException(status_code=400, detail=str(exc))
     except KeyError:
         raise HTTPException(status_code=404, detail=f"no registry project named '{name}'")
-    view = fviews.dash_view(core.REPO_ROOT, repo=name)
+    view = fviews.dash_view(core.INSTANCE, repo=name)
     detail["row"] = next((r for r in view["rows"] if r["name"] == name), None)
     detail["inbox"] = view["inbox"]
     return detail
@@ -1349,7 +1372,7 @@ def fleet_view(q: str = Query(default="", max_length=120), sort: str = Query(def
     """The terminal dash's Apps / Inbox / Harness data — fleetcore.views, the
     same objects and the same filter/sort functions tools/tui renders with, so
     the two surfaces cannot disagree."""
-    return fviews.dash_view(core.REPO_ROOT, q=q, sort=sort, health=health, repo=repo)
+    return fviews.dash_view(core.INSTANCE, q=q, sort=sort, health=health, repo=repo)
 
 
 @app.get("/api/fleet/docker", dependencies=[Depends(require_token)])
@@ -1358,7 +1381,7 @@ def fleet_docker() -> dict:
     the compose service there is no Docker socket on purpose (a write-capable
     console holding one would be root on the Docker host), so each host reports
     its error and the terminal dash's Docker tab is where containers live."""
-    return fviews.dash_view(core.REPO_ROOT, docker=True)["docker"]
+    return fviews.dash_view(core.INSTANCE, docker=True)["docker"]
 
 
 @app.get("/api/nodes", dependencies=[Depends(require_token)])
@@ -1379,7 +1402,10 @@ def apps_view() -> dict:
     counts — the document `tools/dash apps` prints and the Apps page frames
     from. Addresses only: whether one answers is the browser's to find out,
     because a frame loads from where the reader sits, not from this process."""
-    return fapps.apps_view(core.REPO_ROOT)
+    return fapps.apps_view(core.INSTANCE)
+
+
+orchestration_api.add_routes(app, require_token)  # /api/orchestration, /api/orchestration/{loop}
 
 
 @app.get("/api/graph", dependencies=[Depends(require_token)])
@@ -1392,7 +1418,7 @@ def graph_view(action: str = Query(default="summary", pattern=r"^[a-z]{1,10}$"),
     `action` is summary · find · show · impact · lineage · path · check — the
     document `tools/dash graph --json` prints and the MCP's fleet_graph returns."""
     try:
-        return fgraph.view(core.REPO_ROOT, action=action, node=node, to=to, text=text, kind=kind, depth=depth, limit=limit)
+        return fgraph.view(core.INSTANCE, action=action, node=node, to=to, text=text, kind=kind, depth=depth, limit=limit)
     except KeyError as exc:  # a node that does not resolve, or resolves to several
         raise HTTPException(status_code=404, detail=str(exc.args[0] if exc.args else exc))
     except ValueError as exc:
@@ -1407,7 +1433,7 @@ def learn_view(loop: str = Query(default="", pattern=r"^[a-z0-9-]{0,40}$"), slot
     plan for the next slots and the replay test, from the local lake opened
     read-only. `available: false` says why when the lake cannot answer."""
     try:
-        return flearn.view(core.REPO_ROOT, loop=loop, slots=slots, limit=limit)
+        return flearn.view(core.INSTANCE, loop=loop, slots=slots, limit=limit)
     except flearn.ConfigError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -1427,7 +1453,7 @@ def decisions(kind: str = Query(default="", pattern=r"^[a-z_]{0,20}$"),
     the document `tools/dash decisions --json` prints and the MCP's
     decision_queue returns. Never part of the public snapshot."""
     try:
-        return decision_index.queue(core.REPO_ROOT, kind=kind, repo=repo, limit=limit, refresh=refresh,
+        return decision_index.queue(core.INSTANCE, kind=kind, repo=repo, limit=limit, refresh=refresh,
                                     budget_s=budget or None, token=lambda: ghl.token_source()[1])
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -1490,18 +1516,20 @@ def prs(repo: str = Query(default="", max_length=140), kind: str = Query(default
         batch: str = Query(default="", max_length=200), check: str = Query(default="", pattern=r"^[a-z_]{0,20}$"),
         flag: str = Query(default="", pattern=r"^[a-z-]{0,24}$"), verdict: str = Query(default="", pattern=r"^[a-z-]{0,12}$"),
         refresh: str = Query(default="auto", pattern=r"^[a-z]{1,10}$"), budget: float = Query(default=0, ge=0, le=60),
-        limit: int = Query(default=500, ge=0, le=1000)) -> dict:
+        limit: int = Query(default=500, ge=0, le=1000), offset: int = Query(default=0, ge=0, le=10000),
+        group: str = Query(default="", pattern=r"^[a-z-]{0,16}$"), view: str = Query(default="full", pattern=r"^(full|compact)$")) -> dict:
     """The PR queue (pr_queue.py over fleetcore.prqueue; docs/PR-QUEUE.md): every open pull request of the
     hub and the registry repos with its checks collapsed per check, the review gate, the merge method and
     who moves it next, plus the fan-out batches and the bulk actions with their switches. Each row also
     says where the page disagrees with that reading (`flags`: a gated pull request with no needs-amr label,
-    a next-action comment the facts contradict or none at all, unticked tasks); `flag` filters on one. Read-only;
-    never part of the public snapshot (the index can hold a private repo's titles)."""
+    a next-action comment the facts contradict or none at all, unticked tasks); `flag` filters on one. `groups`
+    is the queue by the decision each group takes and `group` filters on one; `view=compact` is the agent's
+    view (a few hundred characters a row, paged by `offset`). Read-only; never part of the public snapshot."""
     try:
-        return pr_queue.queue(core.REPO_ROOT, refresh=refresh, budget_s=budget or None, limit=limit,
+        return pr_queue.queue(core.INSTANCE, refresh=refresh, budget_s=budget or None, limit=limit, offset=offset, view=view,
                               token=lambda: ghl.token_source()[1],
                               filters={"repo": repo, "kind": kind, "who": who, "gate": gate, "batch": batch, "check": check,
-                                       "flag": flag, "verdict": verdict})
+                                       "flag": flag, "verdict": verdict, "group": group})
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -1510,6 +1538,8 @@ class PrPlanRequest(BaseModel):
     action: str = Field(pattern=r"^[a-z-]{2,20}$")
     prs: list[str] = Field(min_length=1, max_length=50)
     params: dict = Field(default_factory=dict)
+    by: str = Field("", max_length=64)          # who proposes it (an agent's label); shown to whoever confirms
+    rationale: str = Field("", max_length=500)  # why, shown with the plan
 
 
 @app.post("/api/prs/plan", dependencies=[Depends(require_token)])
@@ -1519,7 +1549,7 @@ def prs_plan(req: PrPlanRequest) -> dict:
     only the plan file (.fleet/prqueue/plans/); the `prs-act` / `prs-agent` operation applies it by
     that id after the confirm, and refuses it if a pull request moved since."""
     try:
-        return pr_queue.plan(req.action, req.prs, req.params, root=core.REPO_ROOT)
+        return pr_queue.plan(req.action, req.prs, req.params, root=core.INSTANCE, by=req.by, rationale=req.rationale)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -1528,12 +1558,15 @@ def prs_plan(req: PrPlanRequest) -> dict:
 def prs_plan_get(plan_id: str) -> dict:
     """A stored plan, as previewed."""
     try:
-        doc = pr_queue.stored_plan(plan_id, core.REPO_ROOT)
+        doc = pr_queue.stored_plan(plan_id, core.INSTANCE)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if doc is None:
         raise HTTPException(status_code=404, detail="no such plan")
     return doc
+
+
+pr_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/prs/detail, /api/prs/plans
 
 
 class SwitchPreview(BaseModel):
@@ -1550,7 +1583,7 @@ def switches_doc(refresh: bool = Query(default=False)) -> dict:
     token source, cached 30 s; `refresh` reads again), the effective state, the map's state, drift, any
     hold, and whether this console could flip it. Reads no secret; never part of the public snapshot."""
     try:
-        return switches.document(core.REPO_ROOT, refresh=refresh)
+        return switches.document(core.INSTANCE, refresh=refresh)
     except ValueError as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 
@@ -1562,7 +1595,7 @@ def switches_preview(req: SwitchPreview) -> dict:
     would write. Writes nothing but the plan file (.fleet/switches/plans/); the `switches-apply`
     operation applies it by its plan_id behind the confirm."""
     try:
-        return switches.plan(req.scope, req.key, req.target, req.reason, root=core.REPO_ROOT)
+        return switches.plan(req.scope, req.key, req.target, req.reason, root=core.INSTANCE)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -1571,7 +1604,7 @@ def switches_preview(req: SwitchPreview) -> dict:
 def prs_result(plan_id: str) -> dict:
     """What an applied plan did, one result per pull request (written by `tools/dash prs apply --apply`)."""
     try:
-        doc = pr_queue.stored_result(plan_id, core.REPO_ROOT)
+        doc = pr_queue.stored_result(plan_id, core.INSTANCE)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if doc is None:
@@ -1609,9 +1642,9 @@ _DIAGRAM_RX = re.compile(r"^[a-z0-9-]+\.[a-z]+\.html$")
 
 @app.get("/diagrams/{name}", include_in_schema=False)
 def diagram(name: str) -> Response:
-    """diagrams/<name>.<type>.html — the Harness health page embeds them, as
+    """docs/diagrams/<name>.<type>.html — the Harness health page embeds them, as
     the public build does from its own copy (build-pages.sh)."""
-    path = core.REPO_ROOT / "diagrams" / name
+    path = core.REPO_ROOT / "docs" / "diagrams" / name
     if not _DIAGRAM_RX.match(name) or not path.is_file():
         raise HTTPException(status_code=404, detail="no such diagram")
     return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-cache"})

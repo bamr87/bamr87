@@ -10,8 +10,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   Avatar, Badge, Button, Checkbox, Code, CopyButton, Group, List, Loader, Modal, Paper, PasswordInput, SegmentedControl,
-  Select, SimpleGrid, Stack, Text, TextInput, Title,
+  Select, Stack, Text, TextInput, Title,
 } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { notifications } from '@mantine/notifications';
 import { modals } from '@mantine/modals';
 import { IconBrandGithub, IconCopy, IconExternalLink, IconPlugConnected, IconPlugConnectedX } from '@tabler/icons-react';
@@ -192,7 +193,7 @@ export function ConnectPanel({ s }: { s: GithubStatus }) {
         <Paper p="md">
           <Group justify="space-between" wrap="wrap" gap="md" align="flex-start">
             <Group gap="md" wrap="nowrap">
-              <Avatar src={s.avatar_url} size={48} radius="xl"><IconBrandGithub /></Avatar>
+              <Avatar src={s.avatar_url} alt={s.login ? `${s.login} on GitHub` : "GitHub account"} size={48} radius="xl"><IconBrandGithub /></Avatar>
               <div>
                 <Group gap={8}><Text fw={650} fz={18}>{s.login}</Text>{s.name ? <Text c="dimmed" size="sm">{s.name}</Text> : null}<Status tone="good">connected</Status></Group>
                 <Text size="sm" c="dimmed">through {SOURCE_LABEL[s.source ?? ''] ?? s.source}{s.kind ? ` · ${s.kind} token` : ''}{s.session_set ? ' · set in this console' : ''}</Text>

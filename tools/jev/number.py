@@ -2,10 +2,10 @@
 """
 File: tools/jev/number.py
 Description: ASSIGN AT MERGE. The compiler that turns the fragments a pull
-             request writes — `features/features.d/<slug>.yml`,
-             `changelog.d/<slug>.md`, `docs/amendments/proposed/<slug>.md`,
+             request writes — `docs/features/features.d/<slug>.yml`,
+             `docs/changelog.d/<slug>.md`, `docs/amendments/proposed/<slug>.md`,
              `_data/roadmap.d/<slug>.yml` — into the numbered, compiled files
-             on the default branch: `features/features.yml`, `CHANGELOG.md`,
+             on the default branch: `docs/features/features.yml`, `CHANGELOG.md`,
              `docs/amendments/NNNN-*.md`, `_data/roadmap.yml` (FF-NNNN) and
              the PRD's requirement list. A pull request never picks the next
              sequential number; it writes `HUB-NEW` / `FR-NEW:<key>` /
@@ -29,7 +29,10 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -37,16 +40,16 @@ import yaml
 
 from .common import git
 
-FEATURES = "features/features.yml"
-FEATURES_D = "features/features.d"
+FEATURES = "docs/features/features.yml"
+FEATURES_D = "docs/features/features.d"
 CHANGELOG = "CHANGELOG.md"
-CHANGELOG_D = "changelog.d"
+CHANGELOG_D = "docs/changelog.d"
 AMENDMENTS = "docs/amendments"
 AMENDMENTS_PROPOSED = "docs/amendments/proposed"
 AMEND_INDEX = "docs/amendments/README.md"
 ROADMAP = "_data/roadmap.yml"
 ROADMAP_D = "_data/roadmap.d"
-SCENARIOS = "verify/scenarios"
+SCENARIOS = "test/verify/scenarios"
 PRD = "PRD.md"
 
 #: The placeholder a pull request writes instead of a number, and the shape of
@@ -582,10 +585,51 @@ def lint(repo: Path, base: str = "origin/main") -> list[str]:
 
 
 # --------------------------------------------------------------------------- #
+# verify: what jev-number.yml checks on main, run before the merge
+# --------------------------------------------------------------------------- #
+# The files `apply` reads and writes, copied into a scratch tree so a pull
+# request can compile its fragments without touching its own checkout.
+# The checker main runs, from this framework (not from the tree being checked).
+FEATURES_INDEX = Path(__file__).resolve().parents[1] / "features_index.py"
+VERIFY_COPY = ("docs/features", CHANGELOG_D, CHANGELOG, PRD, AMENDMENTS, ROADMAP, ROADMAP_D, "test/verify")
+
+
+def verify(repo: Path) -> list[str]:
+    """Compile the pending fragments in a scratch copy and check the result the
+    way jev-number.yml's "Verify the result before publishing it" step does on
+    main (the feature index). A fragment that would fail there — a bad
+    `surface:`, a malformed id reference — fails here, in its own pull request,
+    instead of blocking every later merge's numbering."""
+    plan = apply(repo, write=False)
+    if plan.empty:
+        return []
+    if plan.errors:
+        return list(plan.errors)
+    with tempfile.TemporaryDirectory(prefix="jev-verify-") as tmp:
+        scratch = Path(tmp)
+        for rel in VERIFY_COPY:
+            src = repo / rel
+            if src.is_dir():
+                shutil.copytree(src, scratch / rel)
+            elif src.is_file():
+                (scratch / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, scratch / rel)
+        compiled = apply(scratch, write=True)
+        if compiled.errors:
+            return list(compiled.errors)
+        res = subprocess.run([sys.executable, str(FEATURES_INDEX), "check", str(scratch)],
+                             capture_output=True, text=True, check=False)
+        if res.returncode != 0:
+            found = [ln.strip().lstrip("✗").strip() for ln in res.stdout.splitlines() if "✗" in ln]
+            return found or [f"features_index.py check failed: {(res.stdout + res.stderr).strip()[-300:]}"]
+    return []
+
+
+# --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #
 def add_arguments(ap: argparse.ArgumentParser) -> None:
-    ap.add_argument("action", choices=("plan", "apply", "next", "lint"))
+    ap.add_argument("action", choices=("plan", "apply", "next", "lint", "verify"))
     ap.add_argument("--repo", default=".", help="repository root (default: .)")
     ap.add_argument("--base", default="origin/main", help="lint: the base ref to diff against")
     ap.add_argument("--json", action="store_true")
@@ -598,6 +642,16 @@ def main(args: argparse.Namespace) -> int:
         print(json.dumps(ids, indent=2) if args.json
               else "\n".join(f"{k}: {v}" for k, v in ids.items()))
         return 0
+    if args.action == "verify":
+        problems = verify(repo)
+        if args.json:
+            print(json.dumps(problems, indent=2))
+        else:
+            for pr in problems:
+                print(f"  error: {pr}")
+            print("fragments verify: clean (they compile into a valid feature index)" if not problems else
+                  f"fragments verify: {len(problems)} problem(s) jev-number.yml would refuse on main")
+        return 1 if problems else 0
     if args.action == "lint":
         problems = lint(repo, args.base)
         if args.json:

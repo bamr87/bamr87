@@ -1,7 +1,8 @@
 // Claude spend and Actions minutes: window totals, week over week, projected
 // month vs the ceiling (last-7-day average × 30.44), and the daily series.
 import { Link } from 'react-router';
-import { Anchor, Group, Paper, SimpleGrid, Stack, Table, Text , Box } from '@mantine/core';
+import { Anchor, Group, Paper, Stack, Table, Text , Box } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useData, useStateDoc } from '../api/hooks';
 import type { Dict, Trend } from '../api/types';
 import { DataTable } from '../components/DataTable';

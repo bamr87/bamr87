@@ -55,6 +55,8 @@ export interface AssistState {
   events: PageEvent[];
   conversation: string | null;
   jobs: string[];
+  /** A question an "Ask about this" button put in the dock for the person to send (askAbout); never sent by itself. */
+  draft: string | null;
 }
 
 const PREF = 'console_assist';
@@ -73,6 +75,7 @@ let state: AssistState = {
   events: [],
   conversation: typeof saved.conversation === 'string' ? saved.conversation : null,
   jobs: Array.isArray(saved.jobs) ? saved.jobs.filter((j) => typeof j === 'string').slice(-40) : [],
+  draft: null,
 };
 
 const listeners = new Set<() => void>();
@@ -235,6 +238,23 @@ export function setOpen(open: boolean): void {
   }
 }
 export const toggleOpen = () => setOpen(!state.open);
+
+/**
+ * Open the dock with a question about something on this page (a failed job, a pull request, a project), written
+ * for the person to read and send. The dock puts it in its message field and sends nothing: the spend stays the
+ * person's yes, through the console's one gate (runOp). The page's brief rides along in the message's context.
+ */
+export function askAbout(question: string): void {
+  set({ draft: question.trim().slice(0, 4000) || null });
+  setOpen(true);
+}
+
+/** The dock takes the draft once, into its field. */
+export function takeDraft(): string | null {
+  const draft = state.draft;
+  if (draft !== null) set({ draft: null });
+  return draft;
+}
 
 /** The person's choice for this page: look, ask or act. */
 export async function setMode(mode: Mode): Promise<void> {

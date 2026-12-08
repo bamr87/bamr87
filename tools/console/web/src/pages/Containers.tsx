@@ -8,7 +8,7 @@ import { useData, useDocker } from '../api/hooks';
 import type { Container, Dict } from '../api/types';
 import { DataTable } from '../components/DataTable';
 import { Banner, External, Load, Mono, PageHeader, Section, StatTile, Status } from '../components/ui';
-import { SimpleGrid } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { to } from '../lib/links';
 
 type Row = Dict<any>;

@@ -34,7 +34,7 @@ TODO: the top-level directories and what lives in each, or "see `SCHEMA.md`".
 
 ## Fleet context
 
-Member of the bamr87 fleet. The standards live in the hub: <https://github.com/bamr87/bamr87/tree/main/specs> (the Universal Project Standard). The repo's SDLC declaration is `.github/sdlc.yml`. Commit here first; the hub bumps its submodule pointer afterwards.
+Member of the bamr87 fleet. The standards live in the hub: <https://github.com/bamr87/bamr87/tree/main/docs/specs> (the Universal Project Standard). The repo's SDLC declaration is `.github/sdlc.yml`. Commit here first; the hub bumps its submodule pointer afterwards.
 
 ## Standard deviations
 

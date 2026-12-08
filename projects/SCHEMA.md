@@ -29,7 +29,6 @@ coverage: listed
 | `cv-pro/` | dir | CV as code and the CV Builder Pro app in one repository: cv/ holds the data, the CVData contract an… | terminal |
 | `djangoerp/` | dir | Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and M… | terminal |
 | `dot-github/` | dir | Shared reusable GitHub Actions workflows, release-please setup and community health files for every… | terminal |
-| `edgar-pipeline/` | dir | Data pipeline for SEC EDGAR filings: Dagster orchestration, dbt models on DuckDB, MLflow experiment… | terminal |
 | `fleet-infra/` | dir | GitOps infrastructure for the bamr87 fleet: Terraform/HCL provisioning, a k3s cluster, and Helm cha… | terminal |
 | `fleet-mobile/` | dir | Kotlin Multiplatform app to monitor the bamr87 fleet's bots, CI and PRs from a phone. | terminal |
 | `fleet-observe/` | dir | Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired fo… | terminal |
@@ -39,6 +38,7 @@ coverage: listed
 | `godotgo/` | dir | Godot 4 game workspace: one reusable framework, five sample games and tooling that treats every pro… | terminal |
 | `it-journey/` | dir | Gamified, open-source platform for learning IT and software development through hands-on quests, ze… | terminal |
 | `kvlite/` | dir | A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster. | terminal |
+| `label-studio/` | dir | Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2… | terminal |
 | `law-ai/` | dir | Open legal-intelligence platform for prospective law students (LSAT lab), law students and practici… | terminal |
 | `lifehacker.dev/` | dir | Tech knowledge, tools and comedy at lifehacker.dev: a Jekyll site on the zer0-mistakes theme, run b… | terminal |
 | `netprobe/` | dir | A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP prob… | terminal |
@@ -56,9 +56,7 @@ coverage: listed
 | `year-of-ai.github.io/` | dir | Year of AI — the organization's root site and content hub, rendering the shared zer0-mistakes theme… | terminal |
 | `zer0-cms/` | dir | The zer0 stack in one repository: an agent-native headless CMS (Django/Wagtail content plane, Rails… | terminal |
 | `zer0-id/` | dir | A small OpenID Connect identity provider in Go with passkey (WebAuthn) login. | terminal |
-| `zer0-kernel/` | dir | A hobby operating-system kernel in C, booted with Multiboot2 on QEMU. | terminal |
 | `zer0-mistakes/` | dir | AI-native, Docker-first Jekyll theme for GitHub Pages sites, built on Bootstrap 5 and published as… | terminal |
-| `zpl-viewer/` | dir | Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2… | terminal |
 
 ## Placement
 

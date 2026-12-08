@@ -76,7 +76,7 @@ AMEND_0001 = "# 0001 — Ratify\n\n- **Status:** ratified\n- **Date:** 2026-10-2
 def mk(extra: dict | None = None) -> Path:
     d = Path(tempfile.mkdtemp())
     files = {
-        "features/features.yml": FEATURES,
+        "docs/features/features.yml": FEATURES,
         "PRD.md": PRD,
         "CHANGELOG.md": CHANGELOG,
         "docs/amendments/README.md": AMEND_INDEX,
@@ -92,7 +92,7 @@ def mk(extra: dict | None = None) -> Path:
 
 
 def features_of(repo: Path) -> list[dict]:
-    return (yaml.safe_load((repo / "features/features.yml").read_text()) or {})["features"]
+    return (yaml.safe_load((repo / "docs/features/features.yml").read_text()) or {})["features"]
 
 
 # --------------------------------------------------------------------------- #
@@ -126,7 +126,7 @@ def test_a_feature_fragment_is_numbered_compiled_and_consumed():
         "prd": ["FR-NEW:thing"],
         "prd_new": [{"key": "thing", "kind": "FR", "text": "The product must do a thing"}],
     })
-    d = mk({"features/features.d/thing.yml": frag})
+    d = mk({"docs/features/features.d/thing.yml": frag})
     plan = n.apply(d)
     assert not plan.errors, plan.errors
     assert plan.assignments == {"HUB-NEW:thing": "HUB-002", "FR-NEW:thing": "FR3"}
@@ -135,54 +135,75 @@ def test_a_feature_fragment_is_numbered_compiled_and_consumed():
     assert [e["id"] for e in entries] == ["HUB-001", "HUB-002"]
     assert entries[1]["prd"] == ["FR3"] and "prd_new" not in entries[1] and "slug" not in entries[1]
     assert "- FR3: The product must do a thing" in (d / "PRD.md").read_text()
-    assert not (d / "features/features.d/thing.yml").exists()
+    assert not (d / "docs/features/features.d/thing.yml").exists()
     # the catalog's comment header survives: the compiler appends text, it does
     # not round-trip the YAML
-    assert (d / "features/features.yml").read_text().startswith("# the catalog")
+    assert (d / "docs/features/features.yml").read_text().startswith("# the catalog")
+
+
+def _fragment(surface: str) -> str:
+    return yaml.safe_dump({"id": "HUB-NEW", "slug": "thing", "title": "A thing", "description": "does a thing",
+                           "implemented": True, "surface": surface})
+
+
+def test_verify_refuses_what_main_would_refuse_and_changes_nothing():
+    d = mk({"docs/features/features.d/thing.yml": _fragment("console")})
+    problems = n.verify(d)
+    assert any("surface must be one of" in p for p in problems), problems
+    assert (d / "docs/features/features.d/thing.yml").exists()           # the checkout is untouched
+    assert [e["id"] for e in features_of(d)] == ["HUB-001"]
+
+
+def test_verify_passes_a_fragment_that_compiles_clean():
+    assert n.verify(mk({"docs/features/features.d/thing.yml": _fragment("ui")})) == []
+
+
+def test_verify_with_nothing_pending_is_clean():
+    assert n.verify(mk()) == []
 
 
 def test_a_scenario_takes_its_features_number():
     """A scenario lands with its feature and cites it by slug. Nothing else
-    rewrites that line, so `HUB-NEW:<slug>` used to stay in verify/scenarios/
+    rewrites that line, so `HUB-NEW:<slug>` used to stay in test/verify/scenarios/
     for good and the feature index reported an unknown feature."""
     frag = yaml.safe_dump({"id": "HUB-NEW", "slug": "thing", "title": "A thing", "description": "does a thing",
-                           "status": "shipped", "scenarios": ["verify/scenarios/thing.yml"]})
+                           "status": "shipped", "scenarios": ["test/verify/scenarios/thing.yml"]})
     other = "id: other\nfeature: HUB-001\n"
-    d = mk({"features/features.d/thing.yml": frag,
-            "verify/scenarios/thing.yml": "id: thing\nfeature: HUB-NEW:thing\n",
-            "verify/scenarios/other.yml": other})
+    d = mk({"docs/features/features.d/thing.yml": frag,
+            "test/verify/scenarios/thing.yml": "id: thing\nfeature: HUB-NEW:thing\n",
+            "test/verify/scenarios/other.yml": other})
     plan = n.apply(d)
     assert not plan.errors, plan.errors
-    assert (d / "verify/scenarios/thing.yml").read_text() == "id: thing\nfeature: HUB-002\n"
-    assert (d / "verify/scenarios/other.yml").read_text() == other, "a scenario with no slug is left alone"
-    assert features_of(d)[1]["scenarios"] == ["verify/scenarios/thing.yml"]
+    assert (d / "test/verify/scenarios/thing.yml").read_text() == "id: thing\nfeature: HUB-002\n"
+    assert (d / "test/verify/scenarios/other.yml").read_text() == other, "a scenario with no slug is left alone"
+    assert features_of(d)[1]["scenarios"] == ["test/verify/scenarios/thing.yml"]
 
 
 def test_two_fragments_get_two_different_numbers_in_filename_order():
     one = yaml.safe_dump({"id": "HUB-NEW", "title": "A", "description": "a"})
     two = yaml.safe_dump({"id": "HUB-NEW", "title": "B", "description": "b"})
-    d = mk({"features/features.d/alpha.yml": one, "features/features.d/beta.yml": two})
+    d = mk({"docs/features/features.d/alpha.yml": one, "docs/features/features.d/beta.yml": two})
     plan = n.apply(d)
     assert plan.assignments == {"HUB-NEW:alpha": "HUB-002", "HUB-NEW:beta": "HUB-003"}
     assert [e["id"] for e in features_of(d)] == ["HUB-001", "HUB-002", "HUB-003"]
 
 
 def test_a_fragment_that_picked_its_own_number_is_an_error():
-    d = mk({"features/features.d/thing.yml": yaml.safe_dump(
+    d = mk({"docs/features/features.d/thing.yml": yaml.safe_dump(
         {"id": "HUB-042", "title": "A", "description": "a"})})
     plan = n.apply(d)
     assert plan.errors and "numbers are assigned here" in plan.errors[0]
-    assert (d / "features/features.d/thing.yml").exists(), "a rejected fragment is not consumed"
+    assert (d / "docs/features/features.d/thing.yml").exists(), "a rejected fragment is not consumed"
 
 
 def test_a_plan_changes_nothing():
-    d = mk({"features/features.d/thing.yml": yaml.safe_dump(
+    d = mk({"docs/features/features.d/thing.yml": yaml.safe_dump(
         {"id": "HUB-NEW", "title": "A", "description": "a"})})
-    before = (d / "features/features.yml").read_text()
+    before = (d / "docs/features/features.yml").read_text()
     plan = n.apply(d, write=False)
     assert plan.assignments == {"HUB-NEW:thing": "HUB-002"}
-    assert (d / "features/features.yml").read_text() == before
-    assert (d / "features/features.d/thing.yml").exists()
+    assert (d / "docs/features/features.yml").read_text() == before
+    assert (d / "docs/features/features.d/thing.yml").exists()
 
 
 def test_an_empty_tree_is_a_no_op_so_the_compiler_is_safe_on_every_push():
@@ -201,7 +222,7 @@ def test_an_amendment_fragment_is_numbered_moved_and_indexed():
             "- **Status:** proposed\n- **Number:** NEW\n- **Date:** 2026-10-29\n"
             "- **Affects:** constitution §8; HUB-NEW:thing\n")
     d = mk({"docs/amendments/proposed/conflict-free-numbering.md": body,
-            "features/features.d/thing.yml": yaml.safe_dump(
+            "docs/features/features.d/thing.yml": yaml.safe_dump(
                 {"id": "HUB-NEW", "title": "A", "description": "a"})})
     plan = n.apply(d)
     assert not plan.errors, plan.errors
@@ -246,8 +267,8 @@ def test_a_reference_to_a_key_an_earlier_run_compiled_says_to_use_its_id():
 # changelog
 # --------------------------------------------------------------------------- #
 def test_changelog_fragments_merge_into_one_unreleased_section_in_kac_order():
-    d = mk({"changelog.d/a.md": "### Fixed\n\n- fixed a thing\n",
-            "changelog.d/b.md": "### Added\n\n- added a thing\n"})
+    d = mk({"docs/changelog.d/a.md": "### Fixed\n\n- fixed a thing\n",
+            "docs/changelog.d/b.md": "### Added\n\n- added a thing\n"})
     n.apply(d)
     text = (d / "CHANGELOG.md").read_text()
     unreleased = text.split("\n## [Unreleased]\n")[1].split("\n## [1.0.0]")[0]
@@ -256,14 +277,14 @@ def test_changelog_fragments_merge_into_one_unreleased_section_in_kac_order():
     assert "- fixed a thing" in unreleased
     assert text.count("\n## [Unreleased]\n") == 1
     assert "## [1.0.0] - 2026-01-01" in text and "- the first release" in text
-    assert not (d / "changelog.d/a.md").exists()
+    assert not (d / "docs/changelog.d/a.md").exists()
 
 
 # --------------------------------------------------------------------------- #
 # the lint
 # --------------------------------------------------------------------------- #
 def test_lint_rejects_a_hand_picked_number_in_a_compiled_file():
-    diff = ("+++ b/features/features.yml\n"
+    diff = ("+++ b/docs/features/features.yml\n"
             "+  - id: HUB-033\n"
             "+++ b/PRD.md\n"
             "+- FR28: the product must do a thing\n"
@@ -272,13 +293,13 @@ def test_lint_rejects_a_hand_picked_number_in_a_compiled_file():
             "+# 0002 — Thing\n")
     problems = n.lint_diff(diff)
     assert len(problems) == 3, problems
-    assert any("features/features.d/<slug>.yml" in p for p in problems)
+    assert any("docs/features/features.d/<slug>.yml" in p for p in problems)
     assert any("prd_new" in p for p in problems)
     assert any("docs/amendments/proposed/<slug>.md" in p for p in problems)
 
 
 def test_lint_leaves_fragments_and_prose_alone():
-    diff = ("+++ b/features/features.d/thing.yml\n"
+    diff = ("+++ b/docs/features/features.d/thing.yml\n"
             "+id: HUB-NEW\n"
             "+prd: [FR-NEW:thing]\n"
             "+++ b/docs/JEV.md\n"
@@ -387,7 +408,7 @@ def test_ff_slug_references_resolve_across_fragments():
              "- **Affects:** FF-NEW:thing; HUB-NEW:feat\n")
     feat = yaml.safe_dump({"id": "HUB-NEW", "title": "F", "description": "roadmap FF-NEW:thing"})
     d = mk({"_data/roadmap.yml": ROADMAP, "_data/roadmap.d/thing.yml": ff_frag("A"),
-            "features/features.d/feat.yml": feat, "docs/amendments/proposed/x.md": amend})
+            "docs/features/features.d/feat.yml": feat, "docs/amendments/proposed/x.md": amend})
     plan = n.apply(d)
     assert not plan.errors, plan.errors
     rec = (d / "docs/amendments/0002-x.md").read_text()

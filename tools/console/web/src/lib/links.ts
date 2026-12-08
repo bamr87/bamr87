@@ -48,7 +48,15 @@ export const to = {
     return `/apps/${enc(id)}${s ? `?${s}` : ''}`;
   },
   inbox: (kind?: string) => `/inbox${kind ? `?kind=${enc(kind)}` : ''}`,
-  prs: () => '/prs',
+  /** The PR queue; with a filter it opens the table on those rows (`group` is a decision group's id). */
+  prs: (f: { view?: 'all' | 'plans'; group?: string; kind?: string; who?: string } = {}) => {
+    const qs = new URLSearchParams();
+    const filtered = Boolean(f.group || f.kind || f.who);
+    if (f.view || filtered) qs.set('view', f.view ?? 'all');
+    for (const k of ['group', 'kind', 'who'] as const) if (f[k]) qs.set(k, f[k]!);
+    const q = qs.toString();
+    return `/prs${q ? `?${q}` : ''}`;
+  },
   containers: () => '/containers',
   nodes: () => '/nodes',
   ghProjects: (f: { project?: string; view?: 'table' | 'board' } = {}) => {
@@ -62,6 +70,12 @@ export const to = {
   health: () => '/harnesses/health',
   schedules: (repo?: string) => `/schedules${repo ? `?q=${enc(repo)}` : ''}`,
   loops: () => '/loops',
+  /** Every loop the hub runs, one record each (the loop index). */
+  agents: () => '/agents',
+  /** One loop's record; `tab` opens one of its tabs (overview is the default, so it is left out). */
+  agent: (id: string, tab?: string) => `/agents/${enc(id)}${tab && tab !== 'overview' ? `?tab=${enc(tab)}` : ''}`,
+  learning: (loop?: string) => `/learning${loop ? `?loop=${enc(loop)}` : ''}`,
+  graph: (node?: string) => `/graph${node ? `?node=${enc(node)}` : ''}`,
   switches: () => '/switches',
   workflows: (tab?: string, q?: string) => {
     const qs = new URLSearchParams();
@@ -80,6 +94,7 @@ export const to = {
     return `/refine${s ? `?${s}` : ''}`;
   },
   assist: (q?: string) => `/assist${q ? `?q=${enc(q)}` : ''}`,
+  langchain: (c?: string) => `/langchain${c ? `?c=${enc(c)}` : ''}`,
   costs: () => '/costs',
   activity: () => '/activity',
   observe: (pane: 'logs' | 'metrics' | 'traces' | 'lines' | 'index') => `/observe/${pane}`,

@@ -41,7 +41,7 @@ from pathlib import Path
 
 import yaml
 
-from . import yamlio
+from . import identity, yamlio
 
 SCHEMA = "fleet-graph/v1"  # bump on a breaking (non-additive) change
 ROOT_DEFAULT = Path(__file__).resolve().parents[2]
@@ -58,9 +58,9 @@ KINDS = {
     "var": "a repository variable, by name",
     "secret": "a secret, by name only — never a value",
     "file": "a file in the hub checkout",
-    "source": "a data source an agent reads (fleet.yml harness.sources)",
+    "source": "a data source an agent reads (fleet.yml harness.sources, through _data/agents.yml)",
     "agent": "an AI agent (the inventory, _data/agents.yml)",
-    "feature": "a user-facing feature (features/features.yml)",
+    "feature": "a user-facing feature (docs/features/features.yml)",
     "req": "a PRD requirement (FRn / NFRn)",
     "roadmap": "a roadmap entry (_data/roadmap.yml)",
     "adr": "an architecture decision record",
@@ -335,7 +335,7 @@ def build_registry(g: Graph, root: Path, fleet: dict) -> None:
     rows = _yaml(g, root, "_data/projects.yml")
     if not isinstance(rows, list):
         return
-    owners = {str(o).lower() for o in ((fleet.get("hub") or {}).get("owners") or [g.hub.split("/")[0]])}
+    owners = {o.lower() for o in identity.from_settings(fleet).declared_owners} or {g.hub.split("/")[0].lower()}
     n = 0
     for row in rows:
         if not isinstance(row, dict):
@@ -527,7 +527,7 @@ def _headers(text: str) -> dict[str, str]:
 
 
 def build_governance(g: Graph, root: Path, fleet: dict) -> None:
-    feats = _yaml(g, root, "features/features.yml")
+    feats = _yaml(g, root, "docs/features/features.yml")
     rows = feats.get("features") if isinstance(feats, dict) else feats
     n = 0
     for f in rows if isinstance(rows, list) else []:
@@ -550,7 +550,7 @@ def build_governance(g: Graph, root: Path, fleet: dict) -> None:
                     g.edge(fid, rel, _file(g, root, path))
         n += 1
     if rows is not None:
-        g.note_input("features/features.yml", True, n)
+        g.note_input("docs/features/features.yml", True, n)
 
     road = _yaml(g, root, "_data/roadmap.yml")
     n = 0
@@ -596,7 +596,11 @@ def build_governance(g: Graph, root: Path, fleet: dict) -> None:
 
 # ------------------------------------------------------------------ surfaces
 CMD_RX = re.compile(r"^\s{4}([a-z][a-z0-9-]*)(?:\|[-a-z]+)*\)\s+cmd_\w+", re.M)
-ROUTE_RX = re.compile(r"^@app\.(get|post|put|delete|patch|websocket)\(\s*\"([^\"]+)\"", re.M)
+ROUTE_RX = re.compile(r"^[ \t]*@app\.(get|post|put|delete|patch|websocket)\(\s*\"([^\"]+)\"", re.M)
+#: Where the console's routes and the MCP layer's tools are written: the main module of each, then the
+#: sibling modules that hold what outgrew it (docs/ARCHITECTURE.md). A sibling that is absent is skipped.
+ROUTE_FILES = ("tools/console/app.py", "tools/console/pr_api.py")
+TOOL_FILES = ("tools/console/mcp_layer/server.py", "tools/console/mcp_layer/pr_tools.py")
 OP_CMD_RX = re.compile(r"(?:DASH_GEN|DASH|TOOLS\s*/\s*\"dash\"\))\s*,\s*\"([a-z][a-z0-9-]*)\"")
 # dash-gen subcommands that are spelled differently from the `tools/dash` command that runs them
 GEN_TO_CMD = {"harnesses": "harnesses", "ai-usage": "gen", "health": "monitor", "targets": "gen", "readme": "gen",
@@ -717,21 +721,25 @@ def build_surfaces(g: Graph, root: Path, fleet: dict) -> None:
         if ops:
             g.note_input("tools/console/core.py OPS", True, n)
 
-    app = _text(g, root, "tools/console/app.py")
     routes: dict[str, list[str]] = {}
-    for method, path in ROUTE_RX.findall(app or ""):
-        nid = g.node(f"route:{method.upper()} {path}", f"{method.upper()} {path}")
-        routes.setdefault(_route_key(path), []).append(nid)
-    if app is not None:
-        g.note_input("tools/console/app.py", True, sum(len(v) for v in routes.values()))
+    for rel in ROUTE_FILES:
+        app = _text(g, root, rel) if rel == ROUTE_FILES[0] or (root / rel).is_file() else None
+        found = ROUTE_RX.findall(app or "")
+        for method, path in found:
+            nid = g.node(f"route:{method.upper()} {path}", f"{method.upper()} {path}")
+            routes.setdefault(_route_key(path), []).append(nid)
+        if app is not None:
+            g.note_input(rel, True, len(found))
 
-    layer = _text(g, root, "tools/console/mcp_layer/server.py")
-    if layer is not None:
+    for rel in TOOL_FILES:
+        layer = _text(g, root, rel) if rel == TOOL_FILES[0] or (root / rel).is_file() else None
+        if layer is None:
+            continue
         try:
             tools = mcp_tools(layer)
         except SyntaxError as exc:
             tools = {}
-            g.note_input("tools/console/mcp_layer/server.py", True, why=f"unparseable ({exc.msg})")
+            g.note_input(rel, True, why=f"unparseable ({exc.msg})")
         for name, info in sorted(tools.items()):
             tid = g.node(f"tool:{name}", name, write=info["write"] or None)
             for key in info["routes"]:
@@ -744,7 +752,7 @@ def build_surfaces(g: Graph, root: Path, fleet: dict) -> None:
                         if info["write"] or rid.startswith("route:GET "):
                             g.edge(tid, "calls", rid)
         if tools:
-            g.note_input("tools/console/mcp_layer/server.py", True, len(tools))
+            g.note_input(rel, True, len(tools))
 
     snap = _text(g, root, "tools/console/snapshot.py")
     if snap is not None:
@@ -775,7 +783,7 @@ def load_fleet(root: Path) -> dict:
 def build(root: Path | str = ROOT_DEFAULT, parts: tuple[str, ...] = PARTS) -> Graph:
     root = Path(root)
     fleet = load_fleet(root)
-    g = Graph(str(((fleet.get("hub") or {}).get("repo")) or HUB_DEFAULT))
+    g = Graph(identity.from_settings(fleet).repo or HUB_DEFAULT)
     for part in parts:
         if part not in BUILDERS:
             raise KeyError(f"unknown part {part!r} (known: {', '.join(PARTS)})")
@@ -805,7 +813,7 @@ RULES: dict[str, tuple[str, str, str]] = {
         "fix the `uses:` path"),
     "feature-file-missing": (
         "warn", "a feature names code, a doc, a test or a scenario that is not in the checkout",
-        "fix the path in features/features.yml"),
+        "fix the path in docs/features/features.yml"),
     "route-without-tool": (
         "info", "a console API route that returns data has no MCP tool that calls it",
         "add a read tool over it in tools/console/mcp_layer/server.py, or list it in ROUTE_EXEMPT with the reason"),

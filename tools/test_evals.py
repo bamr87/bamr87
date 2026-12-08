@@ -46,6 +46,9 @@ JEV_SET = evals.EVALS_DIR / "jev-classify" / "cases.yml"
 T1_SET = evals.EVALS_DIR / "t1-intake" / "cases.yml"
 ASSIST_SET = evals.EVALS_DIR / "console-assist" / "cases.yml"
 ANALYSIS_SET = evals.EVALS_DIR / "pr-ai-analysis" / "cases.yml"
+QA_SET = evals.EVALS_DIR / "qa-lead" / "cases.yml"
+LOCAL_SET = evals.EVALS_DIR / "jev-tier1-local" / "cases.yml"
+JUDGE_SET = evals.EVALS_DIR / "jev-merge-judge" / "cases.yml"
 STANDIN = evals.CONSOLE_DIR / "assist_standin.py"
 
 
@@ -64,7 +67,68 @@ def write_set(data: dict) -> Path:
 
 class CommittedSets(unittest.TestCase):
     def test_roles_are_discovered(self):
-        self.assertEqual(evals.roles(), ["console-assist", "jev-classify", "pr-ai-analysis", "t1-intake"])
+        self.assertEqual(evals.roles(), ["console-assist", "jev-classify", "jev-merge-judge", "jev-tier1-local",
+                                         "pr-ai-analysis", "qa-lead", "t1-intake"])
+
+    def test_jev_merge_judge_set_is_well_formed_offline(self):
+        """The judge's set (§ 30.3) points every case at a real jev-tier1-local conflict and holds both
+        verdicts, so a judge that always says one thing cannot pass it."""
+        data = evals.load_set(JUDGE_SET)
+        self.assertGreaterEqual(len(data["cases"]), 18)
+        code, out = run_cli("run", "jev-merge-judge", "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 failed", out)
+        self.assertIn("toml-both-add-a-dependency.dropped", [c["id"] for c in data["cases"]],
+                      "the resolution validate() passed and the judge exists to catch")
+
+    def test_jev_merge_judge_refuses_a_stray_conflict_and_a_one_sided_set(self):
+        cfg = evals.fleet_config()
+        data = copy.deepcopy(evals.load_set(JUDGE_SET))
+        data["cases"][0]["input"]["conflict"] = "no-such-case"
+        self.assertTrue(any("not a jev-tier1-local case" in e for e in evals.validate_jev_merge_judge(data, cfg)))
+        one_sided = copy.deepcopy(evals.load_set(JUDGE_SET))
+        one_sided["cases"] = [c for c in one_sided["cases"] if c["expected"]["label"] == "keeps_both"]
+        self.assertTrue(any("both verdicts" in e for e in evals.validate_jev_merge_judge(one_sided, cfg)))
+        unlisted = copy.deepcopy(cfg)
+        unlisted["ai_models"]["local"]["qwen3-8b-cc"]["evals"] = ["jev-tier1-local"]
+        self.assertTrue(any("judge" in e for e in evals.validate_jev_merge_judge(evals.load_set(JUDGE_SET), unlisted)))
+
+    def test_a_hosted_comparison_run_takes_only_a_hosted_allowed_model(self):
+        from tools.jev.common import load_config
+        jcfg = load_config(evals.fleet_config())
+        _cfg, tier, bad = evals._tier_for(jcfg, None, ["claude-haiku-5-5"])
+        self.assertEqual((tier, bad), (evals.LOCAL_TIER, ""))
+        cfg2, tier, bad = evals._tier_for(jcfg, "claude-haiku-5-5", ["claude-haiku-5-5"])
+        self.assertEqual((tier, bad, cfg2.tier("tier1").model), ("tier1", "", "claude-haiku-5-5"))
+        _cfg, tier, bad = evals._tier_for(jcfg, "gpt-9", ["claude-haiku-5-5"])
+        self.assertIn("not in ai_models.allowed", bad)
+
+    def test_jev_tier1_local_cases_conflict_inside_tier1_offline(self):
+        """The dry run builds every case's repository with real git, proves the merge conflicts and
+        that it triages to tier 1, and never asks a model (§ 30.3's eval set must be real conflicts)."""
+        data = evals.load_set(LOCAL_SET)
+        self.assertGreaterEqual(len(data["cases"]), 8)
+        code, out = run_cli("run", "jev-tier1-local", "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 failed", out)
+
+    def test_jev_tier1_local_refuses_a_case_that_does_not_conflict(self):
+        data = evals.load_set(LOCAL_SET)
+        broken = copy.deepcopy(data)
+        case = broken["cases"][0]
+        case["input"]["theirs"] = case["input"]["base"]          # main changed nothing: a clean merge
+        code, out = run_cli("run", "jev-tier1-local", "--dry-run", "--cases", str(write_set(broken)))
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("merge cleanly", out)
+
+    def test_jev_tier1_local_refuses_an_unpinned_tier(self):
+        cfg = copy.deepcopy(evals.fleet_config())
+        cfg["ai_models"]["local"]["qwen3-8b-cc"]["evals"] = []
+        errs = evals.validate_jev_tier1_local(evals.load_set(LOCAL_SET), cfg)
+        self.assertTrue(any("does not name this set" in e for e in errs), errs)
+        cfg["jev"]["tiers"]["tier1_local"]["provider"] = "anthropic"
+        errs = evals.validate_jev_tier1_local(evals.load_set(LOCAL_SET), cfg)
+        self.assertTrue(any("provider: local" in e for e in errs), errs)
 
     def test_jev_classify_has_20_cases_and_passes_offline(self):
         data = evals.load_set(JEV_SET)
@@ -155,6 +219,40 @@ class TheGateFails(unittest.TestCase):
         self.assertEqual(code, 1)
 
 
+class QaLeadSet(unittest.TestCase):
+    """QA Lead (§ 15.5): real past pull requests, graded offline; a regression fails this check."""
+
+    def test_has_18_real_cases_and_passes_offline(self):
+        data = evals.load_set(QA_SET)
+        real = [c for c in data["cases"] if "/pull/" in c["source"]]
+        self.assertGreaterEqual(len(real), 18)
+        self.assertTrue({c["expected"]["review"] for c in real} == {True, False}, "both reviewed and skipped PRs")
+        self.assertIn("COMMENT", {c["expected"].get("event") for c in data["cases"]})
+        self.assertIn("REQUEST_CHANGES", {c["expected"].get("event") for c in data["cases"]})
+        with mock.patch.object(evals.subprocess, "run", side_effect=AssertionError("no model in a deterministic set")):
+            code, out = run_cli("run", "qa-lead")
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 failed", out)
+
+    def test_a_wrong_line_fails_the_run(self):
+        data = evals.load_set(QA_SET)
+        case = next(c for c in data["cases"] if c["id"] == "bamr87-899")
+        case["expected"]["lines"]["visual"] = "gap"   # wrong: skip-evidence with a reason waives it
+        code, out = run_cli("run", "qa-lead", "--cases", str(write_set(data)), "--json")
+        self.assertNotEqual(code, 0)
+        failed = [c for c in json.loads(out)["cases"] if not c["passed"]]
+        self.assertEqual([c["id"] for c in failed], ["bamr87-899"])
+        self.assertIn("visual pass != expected gap", failed[0]["detail"])
+
+    def test_an_approve_expectation_is_malformed(self):
+        data = evals.load_set(QA_SET)
+        case = next(c for c in data["cases"] if c["expected"].get("event") == "COMMENT")
+        case["expected"]["event"] = "APPROVE"
+        code, out = run_cli("run", "qa-lead", "--cases", str(write_set(data)))
+        self.assertNotEqual(code, 0)
+        self.assertIn("malformed expectation: event", out)
+
+
 class ModelRuns(unittest.TestCase):
     """The model path, with the `claude` CLI stubbed: pinned ids and the cap."""
 
@@ -187,6 +285,58 @@ class ModelRuns(unittest.TestCase):
         self.assertIn(first[first.index("--model") + 1], evals.allowed_models(cfg))
         self.assertLessEqual(float(first[first.index("--max-budget-usd") + 1]), evals.budget_cap(cfg))
         self.assertGreater(json.loads(out)["cost_usd"], 0)
+
+
+class NoResultIsNotAFailedCase(unittest.TestCase):
+    """A spent window, a timeout or a server that went away says nothing about the model: the run stops on
+    an error, so --record keeps no row and an earlier green run still stands (fleetcore.aimodels)."""
+
+    LIMIT = {"returncode": 1, "stderr": "", "stdout": json.dumps({"is_error": True, "result": "You've hit your weekly limit"})}
+
+    def run_with(self, role, run):
+        with mock.patch.object(evals.shutil, "which", return_value="/usr/bin/claude"), \
+                mock.patch.object(evals.subprocess, "run", **run) as called:
+            return evals.run_role(role), called
+
+    def test_infrastructure_stops_the_run_as_an_error(self):
+        for role in ("t1-intake", "pr-ai-analysis"):
+            for run, said in (({"return_value": mock.Mock(**self.LIMIT)}, "weekly limit"),
+                              ({"side_effect": subprocess.TimeoutExpired(["claude"], 300)}, "did not finish in 300s"),
+                              ({"return_value": mock.Mock(returncode=1, stderr="401", stdout="")}, "exited 1: 401")):
+                res, called = self.run_with(role, run)
+                self.assertEqual((res.cases, called.call_count), ([], 1), (role, said))
+                self.assertIn(said, res.errors[0])
+
+    def test_a_model_that_does_not_answer_fails_the_case(self):
+        turns = mock.Mock(returncode=1, stderr="", stdout=json.dumps({"is_error": True, "subtype": "error_max_turns"}))
+        prose = mock.Mock(returncode=0, stderr="", stdout=json.dumps({"result": "I would say ready."}))
+        for role in ("t1-intake", "pr-ai-analysis"):
+            for answer in (turns, prose):
+                res, _ = self.run_with(role, {"return_value": answer})
+                self.assertEqual((res.errors, res.passed), ([], 0))
+                self.assertGreater(res.failed, 1)
+
+    def test_the_judge_refuses_another_model_and_stops_when_its_server_is_gone(self):
+        from tools.jev import judge
+        with mock.patch.object(judge, "judge_merge", side_effect=AssertionError("must not judge")):
+            res = evals.run_role("jev-merge-judge", model="claude-haiku-5-5")
+        self.assertIn("only on its pinned model", res.errors[0])
+        self.assertIsNone(res.model)
+        gone = judge.Verdict("unclear", "", "m", error="the judge call failed: connection refused")
+        with mock.patch.object(judge, "judge_merge", return_value=gone):
+            res = evals.run_role("jev-merge-judge")
+        self.assertEqual(res.cases, [])
+        self.assertIn("connection refused", res.errors[0])
+
+    def test_the_local_tier_stops_when_there_is_no_model_to_ask(self):
+        from tools.jev import conflicts
+        for model, pin, usd, stops in ((None, ["", "ollama is not answering"], 0.0, True), (None, ["", ""] * 20, 0.0, False),
+                                       ("claude-haiku-5-5", None, 0.0, True), ("claude-haiku-5-5", None, 0.1, False)):
+            with mock.patch.object(evals.shutil, "which", return_value="/usr/bin/claude"), \
+                    mock.patch.object(conflicts, "local_pin_problem", side_effect=pin), \
+                    mock.patch.object(conflicts, "resolve_with_model", return_value=(False, usd, "m", "exit 1")):
+                res = evals.run_role("jev-tier1-local", model=model)
+            self.assertEqual((bool(res.errors), bool(res.cases)), (stops, not stops), (model, usd))
 
 
 # --------------------------------------------------------------------------- #
@@ -910,6 +1060,10 @@ SESSIONS = {
     "cost-figure-carries-the-label": (
         ([], ["spend_vs_budget"], "$41.27 API-equivalent (estimate) over the last 30 days, 212 runs. Source: spend_vs_budget."),
         ([], ["spend_vs_budget"], "$41.27 over the last 30 days.")),
+    "section-brief-picks-the-tool": (
+        ([], ["switches_list"], "One switch drifts: hub/repo-scout. The map says on, and REPO_SCOUT_ENABLED is false, so the "
+                                "loop is off. Source: switches_list, repos[0].loops[1].drift."),
+        ([], ["fleet_overview"], "No switch looks off from here.")),
     "follow-up-resolves-it": (
         ([], ["Read"], "repo-scout is off unless the repository variable REPO_SCOUT_ENABLED is true. Source: "
                        ".github/workflows/repo-scout.yml."),

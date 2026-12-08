@@ -134,6 +134,38 @@ def test_the_first_error_beats_the_pointer_to_a_log_file():
     assert "ERESOLVE" in P.explain(text, STEP, [])[0]
 
 
+def test_a_long_npm_run_gives_its_code_and_its_detail():
+    """gitorio#199, 2026-12-01: npm's EUSAGE block is ~55 lines with bare `npm error` separators; the walk
+    stopped at the excerpt's size, so the reason was a bare `npm error` and the lockfile cause was lost."""
+    usage = [f"npm error [--option-{i}]" for i in range(30)]
+    text = log("npm warn deprecated x", "npm error code EUSAGE", "npm error",
+               "npm error `npm ci` can only install packages when your package.json and package-lock.json are in sync.",
+               "npm error", "npm error Missing: @typescript/native@7.1.0-dev.20261128.1 from lock file",
+               "npm error Missing: @typescript/typescript-linux-x64@7.1.0-dev.20261128.1 from lock file", "npm error",
+               "npm error Clean install a project", "npm error Usage:", *usage, "npm error",
+               "npm error A complete log of this run can be found in: /home/runner/.npm/_logs/x-debug-0.log",
+               "##[error]Process completed with exit code 1.")
+    reason, excerpt = P.explain(text, STEP, [])
+    assert reason.startswith("npm error code EUSAGE"), reason
+    assert "Missing: @typescript/native" in reason, reason
+    assert len(excerpt) == P.MAX_EXCERPT_LINES and "…" in excerpt, excerpt
+    assert "npm error code EUSAGE" in excerpt and any("Missing:" in line for line in excerpt), excerpt
+
+
+def test_a_tools_reason_line_beats_its_generic_hint():
+    """bash-365.com#102, 2026-12-01: the Azure SWA CLI prints its real reason, then a generic `Run ldd …`
+    hint as the last error line; the reason was read as a missing shared library."""
+    text = log("Preparing deployment. Please wait...",
+               "✖ The content server has rejected the request with: BadRequest",
+               "✖ Reason: This Static Web App already has the maximum number of staging environments. Please remove one and try again.",
+               "✖ Deployment failed with exit code 1", "✖ The deployment binary exited with code 1.",
+               "✖ If you are running in a minimal container image, ensure native dependencies are installed.",
+               "✖ Run ldd /home/runner/.swa/deploy/abc/StaticSitesClient to check for missing shared libraries.",
+               "##[error]Process completed with exit code 1.")
+    reason, _ = P.explain(text, STEP, [])
+    assert "maximum number of staging environments" in reason and "ldd" not in reason, reason
+
+
 def test_common_error_shapes_are_recognized():
     for line in ("docs/a.md:100:416 error MD049/emphasis-style Emphasis style", "bash: line 1: bundle: command not found",
                  "description is too long (maximum is 100 characters)", "src/x.c:12: error: expected ';'"):

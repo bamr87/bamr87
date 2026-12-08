@@ -1,5 +1,5 @@
 # _data/references.yml — reference implementations the Universal Project
-# Standard (specs/) lifts from. Hand-edited. Each entry names the fleet repo
+# Standard (docs/specs/) lifts from. Hand-edited. Each entry names the fleet repo
 # and path that is the canonical example for a set of UPS requirement ids, so
 # an agent adopting a row goes to a proven implementation, not a blank page.
 # Rendered into CATALOG.md by tools/gen-catalog.py.
@@ -55,7 +55,7 @@
   repo: zer0-cms
   path: media/tokens.css, src/webview/shared/dom.ts
   reference_for: [UPS-FE-06, UPS-OPS-23]
-  note: Only file allowed to name --vscode-* (CI grep); strict CSP with nonce (see also zpl-viewer).
+  note: Only file allowed to name --vscode-* (CI grep); strict CSP with nonce (see also label-studio).
 - name: Forms with validation
   repo: cv-pro
   path: app/src/components/ui/form.tsx, app/src/context/AuthContext.tsx

@@ -613,5 +613,298 @@
         "index.number_of_shards": 1
       }
     }
+  },
+  "fleet.journal-logs": {
+    "_meta": {
+      "contract": "_data/fleet.yml observability.logs",
+      "doc": "docs/OBSERVABILITY.md",
+      "managed_by": "tools/dash observe"
+    },
+    "data_stream": {},
+    "index_patterns": [
+      "logs-fleet.journal-*"
+    ],
+    "priority": 500,
+    "template": {
+      "mappings": {
+        "properties": {
+          "@timestamp": {
+            "type": "date"
+          },
+          "ecs": {
+            "properties": {
+              "version": {
+                "type": "keyword"
+              }
+            }
+          },
+          "event": {
+            "properties": {
+              "dataset": {
+                "type": "keyword"
+              },
+              "module": {
+                "type": "keyword"
+              }
+            }
+          },
+          "fleet": {
+            "properties": {
+              "category": {
+                "type": "keyword"
+              },
+              "project": {
+                "type": "keyword"
+              },
+              "repo": {
+                "type": "keyword"
+              },
+              "stack": {
+                "type": "keyword"
+              }
+            }
+          },
+          "host": {
+            "properties": {
+              "name": {
+                "type": "keyword"
+              }
+            }
+          },
+          "journal": {
+            "properties": {
+              "container": {
+                "type": "keyword"
+              },
+              "fingerprint": {
+                "type": "keyword"
+              },
+              "identifier": {
+                "type": "keyword"
+              },
+              "priority": {
+                "type": "byte"
+              },
+              "template": {
+                "ignore_above": 2048,
+                "type": "keyword"
+              },
+              "unit": {
+                "type": "keyword"
+              }
+            }
+          },
+          "log": {
+            "properties": {
+              "level": {
+                "type": "keyword"
+              },
+              "logger": {
+                "type": "keyword"
+              }
+            }
+          },
+          "message": {
+            "type": "match_only_text"
+          },
+          "service": {
+            "properties": {
+              "name": {
+                "type": "keyword"
+              },
+              "version": {
+                "type": "keyword"
+              }
+            }
+          },
+          "trace": {
+            "properties": {
+              "id": {
+                "type": "keyword"
+              },
+              "request_id": {
+                "type": "keyword"
+              }
+            }
+          },
+          "url": {
+            "properties": {
+              "full": {
+                "index": false,
+                "type": "keyword"
+              }
+            }
+          }
+        }
+      },
+      "settings": {
+        "index.lifecycle.name": "fleet.journal-logs",
+        "index.number_of_replicas": 0,
+        "index.number_of_shards": 1
+      }
+    }
+  },
+  "fleet.triage-logs": {
+    "_meta": {
+      "contract": "_data/fleet.yml observability.logs",
+      "doc": "docs/OBSERVABILITY.md",
+      "managed_by": "tools/dash observe"
+    },
+    "data_stream": {},
+    "index_patterns": [
+      "logs-fleet.triage-*"
+    ],
+    "priority": 500,
+    "template": {
+      "mappings": {
+        "properties": {
+          "@timestamp": {
+            "type": "date"
+          },
+          "ecs": {
+            "properties": {
+              "version": {
+                "type": "keyword"
+              }
+            }
+          },
+          "event": {
+            "properties": {
+              "dataset": {
+                "type": "keyword"
+              },
+              "kind": {
+                "type": "keyword"
+              },
+              "module": {
+                "type": "keyword"
+              },
+              "severity": {
+                "type": "keyword"
+              }
+            }
+          },
+          "fleet": {
+            "properties": {
+              "category": {
+                "type": "keyword"
+              },
+              "project": {
+                "type": "keyword"
+              },
+              "repo": {
+                "type": "keyword"
+              },
+              "stack": {
+                "type": "keyword"
+              }
+            }
+          },
+          "host": {
+            "properties": {
+              "name": {
+                "type": "keyword"
+              }
+            }
+          },
+          "log": {
+            "properties": {
+              "level": {
+                "type": "keyword"
+              },
+              "logger": {
+                "type": "keyword"
+              }
+            }
+          },
+          "message": {
+            "type": "match_only_text"
+          },
+          "service": {
+            "properties": {
+              "name": {
+                "type": "keyword"
+              },
+              "version": {
+                "type": "keyword"
+              }
+            }
+          },
+          "trace": {
+            "properties": {
+              "id": {
+                "type": "keyword"
+              },
+              "request_id": {
+                "type": "keyword"
+              }
+            }
+          },
+          "triage": {
+            "properties": {
+              "action": {
+                "type": "match_only_text"
+              },
+              "category": {
+                "type": "keyword"
+              },
+              "confidence": {
+                "type": "float"
+              },
+              "explanation": {
+                "type": "match_only_text"
+              },
+              "fp": {
+                "type": "keyword"
+              },
+              "id": {
+                "type": "long"
+              },
+              "ident": {
+                "type": "keyword"
+              },
+              "key": {
+                "type": "keyword"
+              },
+              "rule": {
+                "type": "keyword"
+              },
+              "source": {
+                "type": "keyword"
+              },
+              "template": {
+                "ignore_above": 2048,
+                "type": "keyword"
+              },
+              "title": {
+                "type": "match_only_text"
+              },
+              "verdict": {
+                "type": "keyword"
+              },
+              "verdict_model": {
+                "type": "keyword"
+              },
+              "verdict_reason": {
+                "type": "keyword"
+              }
+            }
+          },
+          "url": {
+            "properties": {
+              "full": {
+                "index": false,
+                "type": "keyword"
+              }
+            }
+          }
+        }
+      },
+      "settings": {
+        "index.lifecycle.name": "fleet.triage-logs",
+        "index.number_of_replicas": 0,
+        "index.number_of_shards": 1
+      }
+    }
   }
 }

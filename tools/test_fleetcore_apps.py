@@ -229,8 +229,8 @@ class ViewTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.assertEqual([v["id"] for v in apps.viewports(root)], ["desktop", "tablet", "mobile"])
-            (root / "verify").mkdir()
-            (root / "verify" / "verify.yml").write_text("viewports:\n  wide: {width: 1920, height: 1080}\n  bad: {width: x}\n", encoding="utf-8")
+            (root / "test" / "verify").mkdir(parents=True)
+            (root / "test" / "verify" / "verify.yml").write_text("viewports:\n  wide: {width: 1920, height: 1080}\n  bad: {width: x}\n", encoding="utf-8")
             self.assertEqual(apps.viewports(root), [{"id": "wide", "width": 1920, "height": 1080}])
 
     def test_a_tree_without_registries_is_an_empty_launcher(self):

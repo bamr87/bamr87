@@ -159,8 +159,22 @@
         "ai",
         "cli"
       ],
-      "github": "https://github.com/bamr87/bashos",
+      "github": "https://github.com/bash-365/bashos",
       "startDate": "",
+      "featured": false,
+      "fleet_status": "active"
+    },
+    {
+      "id": "fleet-csv-vscoode",
+      "name": "csv-vscoode",
+      "description": "CSV Grid Editor: a VS Code extension that edits CSV and TSV files in a spreadsheet grid, with Excel-style filters, SQL queries and re-runnable pipelines.",
+      "technologies": [
+        "typescript",
+        "vscode"
+      ],
+      "github": "https://github.com/bash-365/csv-vscoode",
+      "startDate": "",
+      "url": "https://apps.bash-365.com/csv-vscode/",
       "featured": false,
       "fleet_status": "active"
     },
@@ -221,6 +235,19 @@
       "github": "https://github.com/bamr87/gitorio",
       "startDate": "",
       "url": "https://bamr87.github.io/gitorio/",
+      "featured": false,
+      "fleet_status": "active"
+    },
+    {
+      "id": "fleet-label-studio",
+      "name": "label-studio",
+      "description": "Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels.",
+      "technologies": [
+        "typescript",
+        "vscode"
+      ],
+      "github": "https://github.com/bash-365/label-studio",
+      "startDate": "",
       "featured": false,
       "fleet_status": "active"
     },
@@ -313,19 +340,6 @@
       "url": "https://year-of-ai.github.io/",
       "featured": false,
       "fleet_status": "active"
-    },
-    {
-      "id": "fleet-zpl-viewer",
-      "name": "zpl-viewer",
-      "description": "Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels.",
-      "technologies": [
-        "typescript",
-        "vscode"
-      ],
-      "github": "https://github.com/bamr87/zpl-viewer",
-      "startDate": "",
-      "featured": false,
-      "fleet_status": "active"
     }
   ],
   "skills": [
@@ -349,16 +363,13 @@
         "compiler",
         "compose-multiplatform",
         "ctf",
-        "dagster",
         "dast",
-        "dbt",
         "diagrams",
         "distributed-systems",
         "django",
         "docker",
         "docker-compose",
         "dsl",
-        "duckdb",
         "esp32",
         "fastapi",
         "gdscript",
@@ -385,7 +396,6 @@
         "markdown",
         "mcp",
         "mkdocs",
-        "mlflow",
         "mqtt",
         "multiboot2",
         "networking",

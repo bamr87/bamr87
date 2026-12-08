@@ -1,9 +1,6 @@
 # MCP server lifecycle
 
-> Status: **proposed** (constitution § 25, amendment `mcp-lifecycle`; epic [#683](https://github.com/bamr87/bamr87/issues/683), backlog [#684](https://github.com/bamr87/bamr87/issues/684)).
-> Feature: `HUB-NEW` / slug `mcp-lifecycle`. Requirement: `FR-NEW:mcp-lifecycle`. Roadmap: `FF-NEW:mcp-lifecycle`.
-> Sub-PRD / user stories: [`docs/prd/MCP-SERVERS.md`](prd/MCP-SERVERS.md).
-> Operator guide for the console MCP layer (implementation): [`tools/console/docs/mcp-layer.md`](../tools/console/docs/mcp-layer.md).
+> Status: **proposed** (constitution § 25, amendment `mcp-lifecycle`; epic [#683](https://github.com/bamr87/bamr87/issues/683), backlog [#684](https://github.com/bamr87/bamr87/issues/684)). Feature: `HUB-NEW` / slug `mcp-lifecycle`. Requirement: `FR-NEW:mcp-lifecycle`. Roadmap: `FF-NEW:mcp-lifecycle`. Sub-PRD / user stories: [`docs/prd/MCP-SERVERS.md`](prd/MCP-SERVERS.md). Operator guide for the console MCP layer (implementation): [`tools/console/docs/mcp-layer.md`](../tools/console/docs/mcp-layer.md).
 
 This is the hub's **centralized** standard for building, registering, configuring and running Model Context Protocol (MCP) servers across the monorepo and related fleet repos. HUB-031 remains the Harness Console MCP implementation; this doc is the lifecycle umbrella.
 
@@ -16,7 +13,7 @@ Hub highlights:
 | Kind | Where | Notes |
 | --- | --- | --- |
 | Agent client config | [`.mcp.json`](../.mcp.json) | `github`, `memory`, `sequentialthinking`, `context7`, `playwright`, `fleet` |
-| Verify kit client | [`verify/mcp.json`](../verify/mcp.json) | Playwright only |
+| Verify kit client | [`verify/mcp.json`](../test/verify/mcp.json) | Playwright only |
 | Console MCP server | `tools/console/mcp_layer/` | stdio + HTTP `:4002`; `tools/dash mcp` |
 | Compose | profiles `mcp`, `mcp-tunnel` | Opt-in sidecar + cloudflared quick tunnel |
 | Legacy | `tools/fleetcore/mcp_server.py` | Delegates to mcp_layer |
@@ -104,6 +101,10 @@ python3 tools/mcp_servers_lint.py check . --gate   # hard fail (after adoption)
 Checks committed MCP JSON configs and `_data/mcp_servers.yml`: shape, inline-secret heuristics, `${ENV}` for secret-looking keys, unknown server ids (warn).
 
 It also checks every `server.json` in the hub, skipping `projects/`, dependencies, virtualenvs and build output. Each one needs the registry `$schema` URL and a name of the form `io.github.<owner>/<server>`. Its description is 1 to 100 characters. Its version is one specific version: no range and not `latest`. It declares at least one transport. Environment variables are given by name: a secret's value is only ever a `{placeholder}`, and the publisher-provided block holds names only. It contains no secret literal and no machine-local endpoint (loopback, `host.docker.internal` or a `trycloudflare.com` quick tunnel). For the console manifest, the version must also equal `VERSION` in `tools/console/mcp_layer/server.py`, and the console server must have a manifest at all.
+
+### The tool interface
+
+`tools/mcp_servers_lint.py` checks how a server is declared. What the `fleet` server tells a model about each tool is checked separately, by `tools/console/test_mcp_aci.py` in `python-tests`: every tool has a description, every parameter has one in the schema, every closed set is an enum equal to the constant the code keeps, and two similar tools each say which to use. It fails a pull request that adds a tool or a parameter without them ([tools/console/docs/mcp-layer.md](../tools/console/docs/mcp-layer.md#the-tool-interface-mcp_layeracipy)).
 
 ## Fan-out
 

@@ -9,6 +9,9 @@ registry rows.
     host, detached from the terminal and stdin so an ssh prompt fails fast;
   * an unreachable host, a non-zero exit or a timeout is an error string per
     host, never an exception, and malformed output lines are skipped;
+  * a Docker Desktop that Resource Saver put to sleep is asked only `docker
+    desktop status` and `docker context inspect`, never `ps` or `info`, which
+    would start its VM again, and an engine that is not Docker Desktop is polled;
   * attribution: an explicit com.bamr87.fleet.project / bamr87.project label is
     authoritative (an unknown project is attributed to nothing); otherwise the
     strongest evidence wins (compose project > exact name > prefix with a
@@ -27,6 +30,7 @@ import os
 import stat
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -102,6 +106,52 @@ def test_list_containers_parses_and_skips_garbage():
     assert not db.running and db.fleet_project == "" and db.project == ""
 
 
+def podman_line(name, state="running", started=1000, exited=0, code=0, labels=None, ports=None):
+    """A row as Podman 6 prints `ps -a --format '{{json .}}'`: Names a list, Labels an object,
+    Ports a list of objects, Status empty."""
+    return json.dumps({"Names": [name], "State": state, "Status": "", "Labels": labels or {},
+                       "Ports": ports or [], "StartedAt": started, "ExitedAt": exited, "ExitCode": code})
+
+
+def test_podman_rows_read_like_dockers():
+    now = time.time()
+    out = "\n".join([
+        podman_line("fleet-console-1", started=now - 180,
+                    labels={"com.docker.compose.project": "fleet", "com.bamr87.fleet.project": "bamr87"},
+                    ports=[{"host_ip": "127.0.0.1", "container_port": 4001, "host_port": 4001, "range": 1,
+                            "protocol": "tcp"}]),
+        podman_line("fleet-devenv-1", started=now - 7200,
+                    ports=[{"host_ip": "127.0.0.1", "container_port": 4040, "host_port": 4040, "range": 10,
+                            "protocol": "tcp"}]),
+        podman_line("old", state="exited", exited=now - 3 * 86400, code=137),
+    ])
+    with Env(PATH=fake_docker(f"cat <<'EOF'\n{out}\nEOF\n")):
+        boxes, err = h.list_containers("local")
+    assert err is None and [b.name for b in boxes] == ["fleet-console-1", "fleet-devenv-1", "old"], boxes
+    console, devenv, old = boxes
+    assert console.project == "fleet" and console.fleet_project == "bamr87" and console.running
+    assert console.status == "Up 3 minutes" and console.ports == "127.0.0.1:4001->4001/tcp", console
+    assert devenv.status == "Up 2 hours" and devenv.ports == "127.0.0.1:4040-4049->4040-4049/tcp", devenv
+    assert old.status == "Exited (137) 3 days ago" and not old.running
+
+
+def test_docker_status_text_is_kept_as_docker_wrote_it():
+    assert h._status({"Status": "Up 2 hours (healthy)", "State": "running"}) == "Up 2 hours (healthy)"
+    assert h._status({"Status": "", "State": "created"}) == "Created"
+    assert h._ports("0.0.0.0:3000->3000/tcp") == "0.0.0.0:3000->3000/tcp" and h._ports(None) == ""
+
+
+def test_engine_info_reads_docker_and_podman():
+    docker = json.dumps({"NCPU": 8, "MemTotal": 16 * 2**30, "ContainersRunning": 3, "ServerVersion": "27.3.1"})
+    podman = json.dumps({"host": {"cpus": 8, "memTotal": 16 * 2**30}, "version": {"Version": "6.0.2"},
+                         "store": {"containerStore": {"number": 9, "running": 7}}})
+    for answer, want in ((docker, (3, "27.3.1")), (podman, (7, "6.0.2"))):
+        with Env(PATH=fake_docker(f"cat <<'EOF'\n{answer}\nEOF\n")):
+            info, err = h.engine_info("local")
+        assert err is None and info["cpus"] == 8 and info["mem_total"] == 16 * 2**30, (info, err)
+        assert (info["containers_running"], info["server_version"]) == want, info
+
+
 def test_unreachable_failing_and_slow_hosts_are_errors_not_exceptions():
     assert h.list_containers("") == ([], None)
     with Env(PATH=fake_docker("echo 'Cannot connect to the Docker daemon' >&2; exit 1\n")):
@@ -115,6 +165,67 @@ def test_unreachable_failing_and_slow_hosts_are_errors_not_exceptions():
     with Env(PATH=str(Path(tempfile.mkdtemp()))):  # no docker binary at all
         boxes, err = h.list_containers("local")
     assert boxes == [] and err
+
+
+MAC_SOCKET = "unix:///Users/amr/.docker/run/docker.sock"
+
+
+def desktop_docker(desktop: str, log: Path | None = None, endpoint: str = MAC_SOCKET) -> str:
+    """A `docker` whose `desktop …` runs `desktop`, whose context is at `endpoint`, and whose every other command
+    prints one ps line."""
+    record = f'echo "$*" >> {log}\n' if log else ""
+    return fake_docker(f'{record}if [ "$1" = desktop ]; then {desktop}; fi\n'
+                       f'if [ "$1" = context ]; then echo "{endpoint}"; exit 0; fi\n'
+                       f"echo '{ps_line('law-ai-web-1')}'\n")
+
+
+def test_an_asleep_docker_desktop_is_not_woken():
+    # The Mac edge (ADR 0023): Resource Saver shut the VM down, and `docker ps`
+    # or `docker info` would start it again. Only the two commands that ask the
+    # app and the CLI's own config run.
+    log = Path(tempfile.mkdtemp()) / "argv"
+    for state in ("stopped", "paused"):
+        log.write_text("")
+        with Env(PATH=desktop_docker(f"echo '{{\"SessionID\": \"s\", \"Status\": \"{state}\"}}'; exit 0", log)):
+            assert h.desktop_asleep("local") == state
+            assert h.list_containers("local") == ([], None)
+            assert h.engine_info("local") == (None, None)
+        assert log.read_text().splitlines() == [
+            "desktop status --format json", "context inspect --format {{.Endpoints.docker.Host}}"] * 3, log.read_text()
+
+
+def test_another_engine_is_polled_while_docker_desktop_sleeps():
+    # `docker` pointed at colima, OrbStack or a remote has containers of its own:
+    # a sleeping Docker Desktop must not make them read as none.
+    sock = Path(tempfile.mkdtemp())
+    (sock / ".docker" / "run").mkdir(parents=True)
+    (sock / "docker.sock").symlink_to(sock / ".docker" / "run" / "docker.sock")
+    stopped = "echo '{\"Status\": \"stopped\"}'; exit 0"
+    for endpoint, asleep in (("unix:///Users/amr/.colima/default/docker.sock", None),
+                             ("unix:///Users/amr/.orbstack/run/docker.sock", None),
+                             ("tcp://10.0.0.5:2376", None), ("", None),
+                             (f"unix://{sock}/docker.sock", "stopped"),
+                             ("unix:///home/amr/.docker/desktop/docker.sock", "stopped"),
+                             ("npipe:////./pipe/dockerDesktopLinuxEngine", "stopped")):
+        with Env(PATH=desktop_docker(stopped, endpoint=endpoint)):
+            assert h.desktop_asleep("local") == asleep, endpoint
+            assert len(h.list_containers("local")[0]) == (0 if asleep else 1), endpoint
+
+
+def test_a_running_or_absent_docker_desktop_is_polled_as_before():
+    # Running: the engine answers. No desktop plugin (Linux, devenv): `docker
+    # desktop` fails and the engine is asked. A remote host is never Docker Desktop.
+    for desktop in ("echo '{\"Status\": \"running\"}'; exit 0",
+                    "echo \"docker: 'desktop' is not a docker command\" >&2; exit 1",
+                    "echo 'not json'; exit 0"):
+        with Env(PATH=desktop_docker(desktop)):
+            boxes, err = h.list_containers("local")
+        assert err is None and [b.name for b in boxes] == ["law-ai-web-1"], (desktop, boxes, err)
+    log = Path(tempfile.mkdtemp()) / "argv"
+    with Env(PATH=desktop_docker("echo '{\"Status\": \"stopped\"}'; exit 0", log)):
+        assert h.desktop_asleep("ssh://forge") is None
+        assert [b.name for b in h.list_containers("ssh://forge")[0]] == ["law-ai-web-1"]
+    assert "desktop" not in log.read_text(), log.read_text()
 
 
 def test_list_all_merges_hosts_and_keys_errors_by_label():

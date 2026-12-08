@@ -33,9 +33,11 @@ from textual.css.query import NoMatches
 from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Footer, Header, Input, Log, Static, TabbedContent, TabPane
 
-ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # tools/, for fleetcore
 from fleetcore import fleet as fl  # noqa: E402
+from fleetcore import instance as finstance  # noqa: E402
+
+ROOT = finstance.root()   # the instance shown (ADR 0011): FLEET_HOME, else this checkout
 from fleetcore import host as dh  # noqa: E402
 from fleetcore import keys as fk  # noqa: E402
 from fleetcore import loopjob as floop  # noqa: E402
@@ -195,7 +197,7 @@ class Confirm(ModalScreen[bool]):
 
 
 class DashTui(App):
-    TITLE = "bamr87 · command center"
+    TITLE = f"{finstance.identity(ROOT).owner or 'fleet'} · command center"
     COMMANDS = App.COMMANDS | {ConsoleOps}
     # Focus the table from the first frame. Textual's default focuses the first
     # focusable widget — the search box — so keys typed while the app starts
@@ -611,7 +613,7 @@ class DashTui(App):
         )
 
     def _node_cell(self, host: str) -> Text:
-        """The node a Docker host is (fleetcore.nodes.host_nodes): `mac`, `forge
+        """The node a Docker host is (fleetcore.nodes.host_nodes): `mac`, `x870e
         (off)` for a node that is not enabled, `—` for a host the model does not name."""
         node = self.host_nodes.get(host)
         if not node:
@@ -884,6 +886,13 @@ class DashTui(App):
 
     def action_refresh_health(self) -> None:
         if self._refreshing:
+            return
+        if self.root == ROOT and not finstance.is_framework(ROOT):
+            # Showing another owner's instance (FLEET_HOME): dash-gen health reads
+            # and writes THIS checkout's registry, not the instance's; it joins
+            # once the generator honours FLEET_HOME (ADR 0011 P2).
+            self.notify("health refresh is not available for another instance yet (ADR 0011 P2)",
+                        severity="warning")
             return
         self._refreshing = True
         self._progress = ""

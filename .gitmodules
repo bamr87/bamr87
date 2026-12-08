@@ -20,7 +20,7 @@
 	branch = main
 [submodule "projects/bashos"]
 	path = projects/bashos
-	url = https://github.com/bamr87/bashos.git
+	url = https://github.com/bash-365/bashos.git
 	branch = main
 [submodule "projects/cv-pro"]
 	path = projects/cv-pro
@@ -100,8 +100,8 @@
 	url = https://github.com/bamr87/zer0-mistakes.git
 	branch = main
 [submodule "projects/zpl-viewer"]
-	path = projects/zpl-viewer
-	url = https://github.com/bamr87/zpl-viewer.git
+	path = projects/label-studio
+	url = https://github.com/bash-365/label-studio.git
 	branch = main
 [submodule "projects/fleet-infra"]
 	path = projects/fleet-infra
@@ -126,14 +126,6 @@
 [submodule "projects/sec-lab"]
 	path = projects/sec-lab
 	url = https://github.com/bamr87/sec-lab.git
-	branch = main
-[submodule "projects/edgar-pipeline"]
-	path = projects/edgar-pipeline
-	url = https://github.com/bamr87/edgar-pipeline.git
-	branch = main
-[submodule "projects/zer0-kernel"]
-	path = projects/zer0-kernel
-	url = https://github.com/bamr87/zer0-kernel.git
 	branch = main
 [submodule "projects/sensor-mesh"]
 	path = projects/sensor-mesh

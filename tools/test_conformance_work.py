@@ -6,7 +6,7 @@ CLAUDE.md a pointer, the kit stamp) and UPS-REPO-21 (decision D5: release-please
 CHANGELOG in every repo), plus the retired-row and warning-severity plumbing.
 
 The checker reads its paths, keys and regexes from the hub's
-specs/WORK.contract.yml, so these tests build a throwaway hub from the real
+docs/specs/WORK.contract.yml, so these tests build a throwaway hub from the real
 files: the contract and specs.yml (bamr87/bamr87#323), the sdlc kit's schema and
 templates (#324), the spec-driven kit tools (#325) and the community kit's PR
 template (#319). Each comes from this checkout when it has it, otherwise from
@@ -38,7 +38,7 @@ import conformance as c  # noqa: E402
 HUB = Path(__file__).resolve().parent.parent
 # Where each dependency lives until its PR merges.
 SOURCES = {
-    "specs/WORK.contract.yml": "origin/fix/work-contract-gaps",
+    "docs/specs/WORK.contract.yml": "origin/fix/work-contract-gaps",
     "_data/specs.yml": "origin/fix/work-contract-gaps",
     "templates/sdlc/sdlc.schema.json": "origin/feat/sdlc-kit",
     "templates/sdlc/sdlc.yml": "origin/feat/sdlc-kit",
@@ -55,7 +55,7 @@ class Skip(Exception):
 
 
 # Text that only the revision these tests target has (bamr87/bamr87#327).
-SENTINEL = {"specs/WORK.contract.yml": "double_release", "_data/specs.yml": "never in raw workflow text"}
+SENTINEL = {"docs/specs/WORK.contract.yml": "double_release", "_data/specs.yml": "never in raw workflow text"}
 
 
 def dep(rel: str) -> str:
@@ -157,7 +157,7 @@ CLAUDE = "<!-- kit: sdlc v0.1.0 · pointer only -->\n# repo\n\nSee [AGENTS.md](A
 
 # --- contract keying ------------------------------------------------------- #
 def test_inline_rule_regexes_are_verbatim_in_the_contract():
-    data = yaml.safe_load(dep("specs/WORK.contract.yml"))
+    data = yaml.safe_load(dep("docs/specs/WORK.contract.yml"))
     rules = {**data["rules"], **data["related"]}
     for key, rx in c.RULE_RX.items():
         rid = key.split("/")[0]
@@ -167,7 +167,7 @@ def test_inline_rule_regexes_are_verbatim_in_the_contract():
 def test_every_definition_the_checker_reads_exists_in_the_contract():
     """A renamed contract key (fleet_uses_re -> fleet_uses_value_re) must fail
     here, not as a `checker error` in every repo."""
-    defs = yaml.safe_load(dep("specs/WORK.contract.yml"))["definitions"]
+    defs = yaml.safe_load(dep("docs/specs/WORK.contract.yml"))["definitions"]
     src = (Path(c.__file__)).read_text(encoding="utf-8")
     used = set(re.findall(r'\b(?:d|defs)\[\"(\w+)\"\]', src)) | set(re.findall(r'(?:_defs\(r\)|\bd|\bdefs)\.get\(\"(\w+)\"', src))
     assert used, "no definition reads found"
@@ -182,11 +182,11 @@ def test_rows_read_definitions_from_the_contract():
     """Change a definition in the contract and the check follows it."""
     with tempfile.TemporaryDirectory() as d:
         t = Path(d)
-        h = hub(t, with_=("specs/WORK.contract.yml",))
+        h = hub(t, with_=("docs/specs/WORK.contract.yml",))
         caller = {".github/workflows/ci.yml": "jobs:\n  ci:\n    uses: bamr87/bamr87/.github/workflows/standard-ci.yml@v1\n"}
         r = repo(t, caller)
         assert run("UPS-WORK-10", r, h)[0] is True
-        cfile = h / "specs/WORK.contract.yml"
+        cfile = h / "docs/specs/WORK.contract.yml"
         cfile.write_text(cfile.read_text().replace(r"pinned_ref_re: '^(v\d+|", r"pinned_ref_re: '^(", 1))
         c._CONTRACTS.clear()
         assert run("UPS-WORK-10", r, h)[0] is False
@@ -260,7 +260,7 @@ def test_rollout_warn_comes_from_the_contract_and_flips_by_deleting_the_marker()
         assert "rollout: warn" in res["warnings"][0]["why_warn"]
         assert "! UPS-AGENT-07" in c.render_text(res, "r")
         # Fleet Ops deletes the marker in the contract: the rule gates, nothing else changes
-        cf = h / "specs/WORK.contract.yml"
+        cf = h / "docs/specs/WORK.contract.yml"
         text = cf.read_text()
         i = text.index("  UPS-AGENT-07:\n")
         cf.write_text(text[:i] + text[i:].replace("    rollout: warn\n", "", 1))
@@ -329,7 +329,7 @@ def test_work01_profile_validates_against_the_kit_schema():
         ok, msg = run("UPS-WORK-01", reg, h)
         assert ok is True and "registry" in msg, msg
         # no schema in the hub checkout: unverified, not a pass
-        h2 = hub(t / "h2", with_=("specs/WORK.contract.yml",))
+        h2 = hub(t / "h2", with_=("docs/specs/WORK.contract.yml",))
         assert run("UPS-WORK-01", repo(t, {".github/sdlc.yml": kit}, name="noschema"), h2)[0] is None
 
 
@@ -357,7 +357,7 @@ def test_schema_subset_covers_the_kit_schema():
 def test_profile_kinds_follow_type():
     with tempfile.TemporaryDirectory() as d:
         t = Path(d)
-        h = hub(t, with_=("specs/WORK.contract.yml",))
+        h = hub(t, with_=("docs/specs/WORK.contract.yml",))
         for typ, want in (("docs", ["content"]), ("control-plane", ["site"]), ("library", ["lib"])):
             r = repo(t, {".github/sdlc.yml": sdlc(type=typ, kinds=None)}, name=typ)
             p = yaml.safe_load((r / ".github/sdlc.yml").read_text())
@@ -436,7 +436,7 @@ def test_work03_dod_block_matches_the_reference():
         for n in (0, 3):
             ok, msg = run("UPS-WORK-03", repo(t, {".github/pull_request_template.md": v[n]}, name=f"v{n}x"), h)
             assert ok is False and f"v{n}" in msg, msg
-        h2 = hub(t / "h2", with_=("specs/WORK.contract.yml",))
+        h2 = hub(t / "h2", with_=("docs/specs/WORK.contract.yml",))
         assert run("UPS-WORK-03", repo(t, {".github/pull_request_template.md": ref}, name="noref"), h2)[0] is None
 
 
@@ -558,7 +558,7 @@ def test_work07_spec_gate_and_kit_parity():
         loose = repo(t, {**base, ".github/workflows/ci.yml": LAW_CI, **tools}, name="loose")
         write(loose, "tmp/backlog_lint.py", "scratch\n")
         assert run("UPS-WORK-07", loose, h)[0] is True
-        h2 = hub(t / "h2", with_=("specs/WORK.contract.yml",))
+        h2 = hub(t / "h2", with_=("docs/specs/WORK.contract.yml",))
         ok, msg = run("UPS-WORK-07", repo(t, {**base, ".github/workflows/ci.yml": LAW_CI}, name="nokit"), h2)
         assert ok is True and "parity unchecked" in msg, msg
         # by reference (law-ai since 2026-10-25): a `uses:` of the hub's reusable
@@ -693,7 +693,7 @@ def test_work12_conventions_name_the_loop():
 
 # --- UPS-AGENT-07/08/09 ---------------------------------------------------- #
 def _set_def(h: Path, key: str, value: str) -> None:
-    cf = h / "specs/WORK.contract.yml"
+    cf = h / "docs/specs/WORK.contract.yml"
     cf.write_text(re.sub(rf"^(  {key}:) .*$", rf"\1 {value}", cf.read_text(), count=1, flags=re.M))
     c._CONTRACTS.clear()
 
@@ -806,7 +806,7 @@ def test_repo21_legacy_caller_warns_only_while_the_rollout_marker_is_present():
     with tempfile.TemporaryDirectory() as d:
         t = Path(d)
         h = hub(t)
-        rule = yaml.safe_load((h / "specs/WORK.contract.yml").read_text())["related"]["UPS-REPO-21"]
+        rule = yaml.safe_load((h / "docs/specs/WORK.contract.yml").read_text())["related"]["UPS-REPO-21"]
         assert rule.get("rollout") == "warn" and rule.get("rollout_effect") and "warn" not in rule, rule
         dotgh = RP_CALLER.format(ref="main").replace("bamr87/bamr87/", "bamr87/.github/")
         r = repo(t, {"CHANGELOG.md": "# Changelog\n", "release-please-config.json": RP_CFG,
@@ -815,7 +815,7 @@ def test_repo21_legacy_caller_warns_only_while_the_rollout_marker_is_present():
         assert res["must_failed"] == 0 and [w["id"] for w in res["warnings"]] == ["UPS-REPO-21"], res
         assert "rollout: warn" in res["warnings"][0]["why_warn"] and "rollout_effect" in res["warnings"][0]["why_warn"]
         assert "migrate to" in res["warnings"][0]["detail"]
-        cf = h / "specs/WORK.contract.yml"
+        cf = h / "docs/specs/WORK.contract.yml"
         text = cf.read_text()
         i = text.index("  UPS-REPO-21:\n")
         cf.write_text(text[:i] + text[i:].replace("    rollout: warn\n", "", 1))
@@ -845,7 +845,7 @@ def test_repo21_double_release_is_a_hard_fail_never_softened_by_rollout():
     with tempfile.TemporaryDirectory() as d:
         t = Path(d)
         h = hub(t)
-        rule = yaml.safe_load((h / "specs/WORK.contract.yml").read_text())["related"]["UPS-REPO-21"]
+        rule = yaml.safe_load((h / "docs/specs/WORK.contract.yml").read_text())["related"]["UPS-REPO-21"]
         assert rule.get("rollout") == "warn" and "double_release" in (rule.get("hard_fail") or {}), rule
         # pinned hub + legacy (separate files, legacy at @main): fail, flagged hard_fail
         res = _r21(t, h, "pinned", release=RP_CALLER.format(ref="v1"), legacy=_legacy("main"))
@@ -874,7 +874,7 @@ def test_repo21_hub_at_main_plus_legacy_fails():
     with tempfile.TemporaryDirectory() as d:
         t = Path(d)
         h = hub(t)
-        cf = h / "specs/WORK.contract.yml"
+        cf = h / "docs/specs/WORK.contract.yml"
         cf.write_text(re.sub(r"\{caller: release_workflow, ref_re: \w+\}", "{caller: release_workflow, ref_re: any}", cf.read_text()))
         c._CONTRACTS.clear()
         res = _r21(t, h, "main-both", release=RP_CALLER.format(ref="main"), legacy=_legacy("main"))
@@ -900,7 +900,7 @@ def test_repo21_legacy_only_warns_and_hub_only_passes():
         res = _r21(t, h, "hub", release=RP_CALLER.format(ref="v1"))
         assert res["must_failed"] == 0 and not res["failing"] and not res["warnings"] and res["passed"] == 1, res
         # marker deleted: legacy-only now fails, but not as a hard_fail
-        cf = h / "specs/WORK.contract.yml"
+        cf = h / "docs/specs/WORK.contract.yml"
         text = cf.read_text()
         i = text.index("  UPS-REPO-21:\n")
         cf.write_text(text[:i] + text[i:].replace("    rollout: warn\n", "", 1))

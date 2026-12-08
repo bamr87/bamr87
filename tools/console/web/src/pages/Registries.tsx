@@ -4,7 +4,8 @@
 // so it renders the same from a console and from the published snapshot.
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Anchor, Badge, Group, SegmentedControl, SimpleGrid, Text, TextInput } from '@mantine/core';
+import { Anchor, Badge, Group, SegmentedControl, Text, TextInput } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { IconSearch } from '@tabler/icons-react';
 import { useData } from '../api/hooks';
 import type { Dict } from '../api/types';

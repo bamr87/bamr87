@@ -1,0 +1,6 @@
+# kit: instance v__KIT_VERSION__ — seeded by __FRAMEWORK_REPO__ templates/instance/; `tools/dash upgrade` keeps it.
+# What the fleet tools write beside an instance: local state, never committed.
+.fleet/
+.dash-lake/
+.dash-live/
+.env

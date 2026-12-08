@@ -39,12 +39,34 @@ def test_kind_of_puts_the_dangerous_rules_first():
 def test_kind_of_reads_the_fragment_generated_and_union_globs():
     assert c.kind_of("features/features.d/thing.yml") == c.FRAGMENT
     assert c.kind_of("changelog.d/thing.md") == c.FRAGMENT
+    assert c.kind_of("docs/changelog.d/thing.md") == c.FRAGMENT
+    assert c.kind_of("docs/features/features.d/thing.yml") == c.FRAGMENT
     assert c.kind_of("docs/amendments/proposed/thing.md") == c.FRAGMENT
     assert c.kind_of("CATALOG.md") == c.GENERATED
     assert c.kind_of("_data/x.yml", generated=["_data/x.yml"]) == c.GENERATED
     assert c.kind_of("_data/ledger.yml", union=["_data/ledger.yml"]) == c.UNION
     # an explicitly binary blob beats every path rule
     assert c.kind_of("tools/dash", binary=True) == c.BINARY
+
+
+def test_a_claude_path_is_protected_unless_a_script_can_settle_it():
+    # godotgo#42, 2026-11-30: tier 1 and tier 2 were both paid for, and both left the
+    # markers in a skill file, because the headless model may not edit under .claude/
+    assert c.kind_of(".claude/skills/run-godotgo/SKILL.md") == c.PROTECTED
+    assert c.kind_of("projects/app/.claude/agents/a.md") == c.PROTECTED
+    assert c.kind_of("docs/claude/notes.md") == c.SOURCE
+    assert c.kind_of(".claude/ledger.yml", union=[".claude/ledger.yml"]) == c.UNION
+    t = c.classify([f(".claude/skills/run-godotgo/SKILL.md", lines=3), f("games/a.gd", lines=2)])
+    assert t.tier == c.TIER3 and "protected" in t.reason, t.reason
+    assert c.classify([f(".claude/ledger.yml", c.UNION)]).tier == c.TIER0
+    # the other tier-0 kinds a repo may declare under .claude/ stay tier 0's: a script runs no model
+    assert c.kind_of(".claude/agents/x.md", fragments=[".claude/agents/*"]) == c.FRAGMENT
+    assert c.kind_of(".claude/index.md", generated=[".claude/index.md"]) == c.GENERATED
+    # one protected file holds the whole pull request: a model's partial resolution leaves markers in the
+    # protected file, validation refuses it, and nothing lands, so the paid tiers buy nothing (as a lockfile)
+    mixed = c.classify([f(".claude/skills/x/SKILL.md", lines=2), f("CATALOG.md"), f("tools/a.py", lines=3)])
+    assert mixed.tier == c.TIER3 and "protected" in mixed.reason, mixed.reason
+    assert c.classify([f(".claude/ledger.yml", c.UNION), f("CATALOG.md")]).tier == c.TIER0
 
 
 def test_conflict_hunks_count_both_sides_but_not_the_markers():

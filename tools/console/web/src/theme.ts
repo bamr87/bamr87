@@ -12,6 +12,7 @@
 // never sets a table or badge class by hand.
 import { createTheme, rem, type CSSVariablesResolver } from '@mantine/core';
 
+import layoutClasses from './components/Layout.module.css';
 import tableClasses from './styles/Table.module.css';
 
 /** Layout constants the shell and pages share (theme.other, typed below). */
@@ -45,6 +46,8 @@ export const theme = createTheme({
     },
     Tooltip: { defaultProps: { withArrow: true, multiline: true, maw: 360, openDelay: 150 } },
     Paper: { defaultProps: { withBorder: true, radius: 'md' } },
+    // A drawer holds page content beside the page, so a grid in it answers to the drawer's width.
+    Drawer: { classNames: { body: layoutClasses.page } },
     Table: {
       defaultProps: { verticalSpacing: 4, horizontalSpacing: 'sm', highlightOnHover: false, striped: false },
       classNames: { table: tableClasses.table, th: tableClasses.th, td: tableClasses.td, tr: tableClasses.tr },
@@ -54,7 +57,9 @@ export const theme = createTheme({
     Kbd: { defaultProps: { size: 'xs' } },
     NavLink: { styles: { root: { borderRadius: 'var(--mantine-radius-sm)' }, label: { fontSize: rem(13.5) } } },
     Alert: { styles: { message: { color: 'var(--ink)' } } },
-    Code: { styles: { root: { fontSize: rem(12.5) } } },
+    Code: { styles: { root: { fontSize: rem(12.5), overflowWrap: 'anywhere' } } },
+    // More choices than fit scroll inside the control, never the page.
+    SegmentedControl: { styles: { root: { maxWidth: '100%', overflowX: 'auto' } } },
   },
 });
 

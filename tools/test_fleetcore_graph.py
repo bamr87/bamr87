@@ -317,7 +317,7 @@ class BuilderTests(unittest.TestCase):
             schedule:
               - {repo: site, workflow: deploy, path: .github/workflows/deploy.yml, cron: "5 4 * * *", ai: false}
         """)
-        write(self.root, "features/features.yml", """
+        write(self.root, "docs/features/features.yml", """
             features:
               - {id: HUB-001, title: One, status: shipped, surface: ui, link: /work, docs: "docs/ONE.md#top",
                  prd: [FR1, NFR2, TBD], tests: [tools/test_one.py, {na: none yet}], scenarios: [verify/one.yml]}
@@ -469,6 +469,16 @@ class HubGraphTests(unittest.TestCase):
             self.assertIn(f"tool:{tool}", self.g.nodes)
         self.assertTrue(self.g.nodes["tool:console_run"]["attrs"].get("write"))
         self.assertIn(("calls", "route:GET /api/work"), self.g.out("tool:work_board"))
+
+    def test_tools_and_routes_in_a_sibling_module_are_in_the_graph_too(self):
+        """The PR queue's tools and two of its routes live beside server.py and app.py (they outgrew them):
+        the graph reads those files as well, so a moved tool is still joined to its route."""
+        self.assertIn(("calls", "route:GET /api/prs"), self.g.out("tool:pr_queue"))
+        self.assertIn(("calls", "route:GET /api/prs/detail"), self.g.out("tool:pr_detail"))
+        self.assertIn(("calls", "route:GET /api/prs/plans"), self.g.out("tool:pr_plans"))
+        self.assertTrue(self.g.nodes["tool:pr_queue_apply"]["attrs"].get("write"))
+        self.assertFalse(self.g.nodes["tool:pr_queue_plan"]["attrs"].get("write"))
+        self.assertEqual([f["message"] for f in self.findings if f["rule"] == "route-without-tool" and "/api/prs" in f["message"]], [])
 
 
 class CliTests(unittest.TestCase):

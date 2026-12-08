@@ -46,6 +46,13 @@ from dataclasses import dataclass, field
 #   migration  ordering is state, and the state has already been applied
 #              somewhere.
 #   binary     there are no hunks to reason about.
+#   protected  hand-merged source under `.claude/`. Claude Code asks before it
+#              edits its own configuration, and the model tiers run with
+#              `--permission-prompts none`, so the edit is refused: on
+#              2026-11-30 godotgo#42 paid for tier 1 and tier 2, and both left
+#              the markers in .claude/skills/run-godotgo/SKILL.md. A `.claude/`
+#              path the repo declares generated, fragment, union or append
+#              keeps that kind, since tier 0 runs no model.
 #   source     everything else.
 # --------------------------------------------------------------------------- #
 GENERATED = "generated"
@@ -57,14 +64,17 @@ WORKFLOW = "workflow"
 SECRET = "secret"
 MIGRATION = "migration"
 BINARY = "binary"
+PROTECTED = "protected"
 SOURCE = "source"
 
 #: Kinds tier 0 can finish on its own.
 DETERMINISTIC_KINDS = frozenset({GENERATED, FRAGMENT, UNION, APPEND})
-#: Kinds no model is allowed to touch, whatever the size of the diff.
-HUMAN_ONLY_KINDS = frozenset({LOCKFILE, BINARY})
+#: Kinds no model is allowed to touch, whatever the size of the diff (a protected path: none can).
+HUMAN_ONLY_KINDS = frozenset({LOCKFILE, BINARY, PROTECTED})
 #: Kinds a cheap model is not allowed to touch (tier 1's exclusion list).
-TIER1_FORBIDDEN_KINDS = frozenset({WORKFLOW, SECRET, MIGRATION, LOCKFILE, BINARY})
+TIER1_FORBIDDEN_KINDS = frozenset({WORKFLOW, SECRET, MIGRATION, LOCKFILE, BINARY, PROTECTED})
+#: Where Claude Code refuses an unprompted edit, at any depth (a submodule's own `.claude/` too).
+PROTECTED_GLOBS = (".claude/*", "*/.claude/*")
 
 LOCKFILE_NAMES = frozenset({
     "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "npm-shrinkwrap.json",
@@ -85,7 +95,9 @@ DEFAULT_GENERATED_GLOBS = (
     "_data/features_index.yml", "_data/deep_dive.json", "projects/SCHEMA.md",
     "docs/README.md", "_site/*", "site/*",
 )
-DEFAULT_FRAGMENT_GLOBS = ("features/features.d/*", "changelog.d/*", "docs/amendments/proposed/*",
+DEFAULT_FRAGMENT_GLOBS = ("docs/features/features.d/*", "docs/changelog.d/*",
+                          "features/features.d/*", "changelog.d/*",  # a member repo's root layout
+                          "docs/amendments/proposed/*",
                           "_data/roadmap.d/*")
 BINARY_SUFFIXES = (
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".gz",
@@ -127,6 +139,8 @@ def kind_of(path: str, *, generated: tuple | list = (), fragments: tuple | list 
         return APPEND
     if _matches(path, tuple(generated) + DEFAULT_GENERATED_GLOBS):
         return GENERATED
+    if _matches(path, PROTECTED_GLOBS):  # after the tier-0 kinds: a script may settle what no model can edit
+        return PROTECTED
     return SOURCE
 
 

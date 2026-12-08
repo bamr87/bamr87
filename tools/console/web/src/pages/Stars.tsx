@@ -7,8 +7,9 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
-  Anchor, Avatar, Badge, Button, Code, CopyButton, Drawer, Group, List, Paper, Select, SimpleGrid, Skeleton, Stack, Switch, Tabs, Text, TextInput, Tooltip,
+  Anchor, Avatar, Badge, Button, Code, CopyButton, Drawer, Group, List, Paper, Select, Skeleton, Stack, Switch, Tabs, Text, TextInput, Tooltip,
 } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useMediaQuery } from '@mantine/hooks';
 import { IconAlertTriangle, IconChartDots, IconCheck, IconCopy, IconRefresh, IconSearch, IconSparkles, IconStar } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
