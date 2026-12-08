@@ -1,6 +1,6 @@
 # Architecture
 
-> How the hub's own code is laid out, the four structural rules it is held to, and the one command that names the checks a change owes. The rules are a contract in `_data/architecture.yml`, checked on every pull request. Decision: [ADR 0016](adr/0016-hub-structure-contract.md).
+> How the hub's own code is laid out, the five structural rules it is held to, and the one command that names the checks a change owes. The rules are a contract in `_data/architecture.yml`, checked on every pull request. Decision: [ADR 0016](adr/0016-hub-structure-contract.md).
 
 The hub is a control plane: it holds about forty project submodules it never builds, and everything else exists to register, check, document and automate them. This page is about that machinery, not about the projects.
 
@@ -28,7 +28,7 @@ Data moves in one direction. The registries in `_data/` are written by hand, the
 
 The hub's code is install-free on purpose. Every script runs from a checkout on a bare interpreter, in CI, in a fleet repo that has the hub at `.fleet-hub`, and as a vendored single file. Nothing therefore enforces a package boundary for it, and the contract below is that boundary written down.
 
-## The four rules
+## The five rules
 
 Run `python3 tools/architecture.py report` to see every number behind them.
 
@@ -51,6 +51,10 @@ When a file reaches its number, move a section out along a seam: a cohesive part
 ### Data
 
 A committed `_data` file past `limits.data_file_kb` (512) fails. Committed snapshots are the fleet's memory and are cheap: on 2026-11-22 every `_data` blob in history came to 5.6 MiB of an 81 MiB pack. The limit exists so one snapshot cannot grow without anyone deciding it should.
+
+### Settings
+
+A value of `_data/fleet.yml` is read through `fleetcore.settings.load()` ([ADR 0021](adr/0021-one-settings-framework.md), [SETTINGS.md](SETTINGS.md)). A non-test Python module that names the file itself, outside the loader listed under `settings:` in the contract, is in the ledger with how many times it does. A new module does not get to. Moving one onto the loader deletes its private defaults and drops its ledger entry in the same change. The count is of path literals, so a module that names the file for another reason (to write it, or to list it as an input) is counted too.
 
 ## The ledger only shrinks
 

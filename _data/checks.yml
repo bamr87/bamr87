@@ -45,8 +45,17 @@ checks:
       - CLAUDE.md
       - .claude/**
       - .mcp.json
+  - id: settings
+    title: Settings models, their generated schema and _data/fleet.yml agree
+    run: python3 tools/test_fleetcore_settings.py
+    paths:
+      - _data/fleet.yml
+      - schemas/settings/**
+      - tools/fleetcore/settings/**
+      - tools/fleetcore/instance.py
+      - .github/workflows/**
   - id: architecture
-    title: Structure contract (layers, sizes, sys.path, data files)
+    title: Structure contract (layers, sizes, sys.path, data files, settings readers)
     run: python3 tools/architecture.py check
     paths:
       - tools/**
