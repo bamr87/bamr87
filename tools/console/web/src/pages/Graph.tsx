@@ -7,7 +7,8 @@
 // so it needs a console. The rules it applies live in graphView.ts.
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Accordion, Anchor, Badge, Group, Paper, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, TextInput, Tooltip, UnstyledButton } from '@mantine/core';
+import { Accordion, Anchor, Badge, Group, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Tooltip, UnstyledButton } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useDebouncedValue } from '@mantine/hooks';
 import { IconSearch } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';

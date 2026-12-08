@@ -10,8 +10,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   Avatar, Badge, Button, Checkbox, Code, CopyButton, Group, List, Loader, Modal, Paper, PasswordInput, SegmentedControl,
-  Select, SimpleGrid, Stack, Text, TextInput, Title,
+  Select, Stack, Text, TextInput, Title,
 } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { notifications } from '@mantine/notifications';
 import { modals } from '@mantine/modals';
 import { IconBrandGithub, IconCopy, IconExternalLink, IconPlugConnected, IconPlugConnectedX } from '@tabler/icons-react';

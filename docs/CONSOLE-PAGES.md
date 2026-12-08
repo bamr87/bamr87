@@ -118,7 +118,7 @@ A site build differs from the default build in four ways, and only these:
 ```bash
 CONSOLE_SITE=bash-365 tools/console/build-pages.sh    # → tools/console/web/dist-pages, base and URL from sites.bash-365.url
 CONSOLE_SITE=bash-365 tools/dash serve                # the same at the root of http://127.0.0.1:4000
-node verify/runner.mjs --scenarios verify/sites --base http://127.0.0.1:4000   # its user scenario (verify/sites/site-front-door.yml)
+node test/verify/runner.mjs --scenarios test/verify/sites --base http://127.0.0.1:4000   # its user scenario (test/verify/sites/site-front-door.yml)
 ```
 
 The live site can be framed. Measured 2026-11-20: `https://www.bash-365.com/` (Azure Static Web Apps) answers 200 with neither `X-Frame-Options` nor a `frame-ancestors` policy, and `staticwebapp.config.json` in bash-365/bash-365.com sets no `globalHeaders`, so nothing in that repo blocks a frame (ADR 0005, level L1). What does block it on the default public build is this page's own `frame-src 'self'`, which a site build widens as described above. Evidence: `test/evidence/site-front-door/`.
@@ -141,5 +141,5 @@ tools/console/build-pages.sh                 # what CI publishes → tools/conso
 CONSOLE_SITE=bash-365 tools/console/build-pages.sh   # another site of the same console (see "Site builds")
 tools/dash serve                             # the same at the root, served on http://127.0.0.1:4000
 python3 tools/console/test_pages.py          # the snapshot's guarantees + the remote-page door
-node verify/runner.mjs                       # the user scenarios (verify/verify.yml builds at the root)
+node test/verify/runner.mjs                       # the user scenarios (test/verify/verify.yml builds at the root)
 ```

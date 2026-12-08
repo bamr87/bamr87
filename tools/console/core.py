@@ -1401,6 +1401,9 @@ OPS: dict[str, dict] = {
     "targets": dict(title="Plan the repo-evolution pass (offline)", group="plan",
                     argv=lambda p: [DASH_GEN, "targets", "--no-dedupe"], needs_token=False,
                     desc="Select auto_evolve opt-ins and write their briefs (no GitHub dedupe)."),
+    "games": dict(title="Show the game rotation (offline)", group="plan",
+                  argv=lambda p: [DASH_GEN, "games"], needs_token=False,
+                  desc="Every game in the fleet (_data/games.yml) and which one each game repository's repo-evolution pass takes this week and the weeks after."),
     "scout": dict(title="Plan today's repo-scout sample (offline)", group="plan",
                   argv=lambda p: [DASH_GEN, "scout", "--offline"], needs_token=False,
                   desc="Today's rotation over the owned, non-archived registry repos + their briefs (no backpressure check without GitHub)."),
@@ -1963,7 +1966,7 @@ from core_jobs import (  # noqa: E402,F401
     _utc, _since, _mtime, _p90, collector_lag, JobManager, AUTO_HEALTH_TIMEOUT, health_refresh_reason, auto_health,
 )
 from core_config import (  # noqa: E402,F401
-    CRON_RX, VERSION_RX, VALUE_RX, SLUG_RX, _f, CONFIG_SECTIONS, CONFIG_FIELDS, EDITABLE, _dig, read_config,
+    CRON_RX, VERSION_RX, VALUE_RX, SLUG_RX, CONFIG_SECTIONS, CONFIG_FIELDS, EDITABLE, _dig, read_config,
     read_contract, _coerce, _flow_seq, _AMBIGUOUS_SCALAR_RX, _styled, update_config, update_contract,
     _top_level_block, _splice_block,
 )

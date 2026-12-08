@@ -91,6 +91,14 @@
       "presentation": { "group": "0-fleet", "order": 5 }
     },
     {
+      "name": "🌍 Fleet: dev up a group (pick a collection)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash dev up --group ${input:fleetGroup}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 5 }
+    },
+    {
       "name": "📋 Fleet: ps (fleet-wide, who is on the network)",
       "type": "node-terminal",
       "request": "launch",
@@ -159,6 +167,22 @@
       "type": "node-terminal",
       "request": "launch",
       "command": "tools/dash cloud check",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
+      "name": "🧠 Fleet: AI models (each class, its model, every place that also names it)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ai models",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
+      "name": "🧠 Fleet: AI switch plan (type a class and the model to switch to)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash ai switch ${input:aiClass} --to ${input:aiTargetModel}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 8 }
     },
@@ -853,6 +877,17 @@
       "presentation": { "group": "4-generate", "order": 8 }
     },
     {
+      // QA Lead (constitution § 15.5, docs/qa-lead-prior-art.md): the completeness
+      // review it would post on one pull request, printed. Read-only, no model;
+      // the posted review is qa-lead.yml's, through pr-review.yml.
+      "name": "✅ QA Lead: one pull request's completeness review (posts nothing)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "python3 .github/scripts/dash-gen/qa_lead.py local --ref '${input:pullRequestRef}'",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 8 }
+    },
+    {
       "name": "🗺️ Workflow atlas: list / health (from the lake)",
       "type": "node-terminal",
       "request": "launch",
@@ -961,6 +996,30 @@
       "type": "node-terminal",
       "request": "launch",
       "command": "tools/dash config show ${input:configKey}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "⚙️ Config: validate _data/fleet.yml against its models",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash config validate",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "⚙️ Config: explain one setting (value, source, default, what it accepts)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash config explain ${input:settingKey}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 18 }
+    },
+    {
+      "name": "⚙️ Config: regenerate the settings schema (schemas/settings/)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash config schema --write",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "4-generate", "order": 18 }
     },
@@ -1873,6 +1932,14 @@
       "default": "it-journey zer0-cms"
     },
     {
+      // The collections in _data/fleet.yml containers.groups (`tools/dash dev groups`).
+      "id": "fleetGroup",
+      "description": "Collection to dev up (tools/dash dev groups)",
+      "type": "pickString",
+      "options": ["jekyll", "web", "ai", "django"],
+      "default": "web"
+    },
+    {
       "id": "downScope",
       "description": "tools/dash down: the core only, or every project too",
       "type": "pickString",
@@ -1920,6 +1987,8 @@
         "issues",
         "reconcile",
         "targets --no-dedupe",
+        "games",
+        "games --check",
         "scout",
         "estimate",
         "ledger",
@@ -1949,6 +2018,12 @@
       "description": "fleet.yml dotted key (empty = the whole contract)",
       "type": "promptString",
       "default": "containers"
+    },
+    {
+      "id": "settingKey",
+      "description": "One setting of _data/fleet.yml, as a dotted key",
+      "type": "promptString",
+      "default": "remediation.max_candidates"
     },
     {
       // Window for the lake-backed readers and the analytics generators.
@@ -2003,11 +2078,11 @@
       "default": "bash-365"
     },
     {
-      // verify/scenarios/*.yml (tools/dash verify --list).
+      // test/verify/scenarios/*.yml (tools/dash verify --list).
       "id": "verifyScenario",
-      "description": "Scenario id (verify/scenarios/)",
+      "description": "Scenario id (test/verify/scenarios/)",
       "type": "pickString",
-      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches", "langchain", "console-ux-pass", "console-section-briefs"],
+      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-layout", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "assist-dock", "overview-story", "stars", "console-switches", "langchain", "console-ux-pass", "console-section-briefs"],
       "default": "home"
     },
     {
@@ -2022,6 +2097,17 @@
       "description": "Words to find in past local sessions (every word must match)",
       "type": "promptString",
       "default": "drift check"
+    },
+    {
+      "id": "aiClass",
+      "description": "The class of AI work to switch: a name from _data/fleet.yml ai_models.classes (tools/dash ai models lists them)",
+      "type": "promptString",
+      "default": "standard"
+    },
+    {
+      "id": "aiTargetModel",
+      "description": "The model to switch to: an exact id, normally one from _data/fleet.yml ai_models.allowed",
+      "type": "promptString"
     },
     {
       "id": "workflowKind",

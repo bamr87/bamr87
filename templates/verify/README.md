@@ -1,6 +1,6 @@
 # templates/verify — agent verification kit
 
-> The fleet standard for proving a feature, change, or fix works **the way a user experiences it**: a feature index every agent reads for context, declarative user scenarios both a Playwright runner and an AI agent execute, evidence bundles (screenshots + metrics + explanation) linked back to the feature, and a CI caller that runs it all — with an optional Claude Code pass that drives the live app through the Playwright MCP. Spec: [`specs/QUALITY.md`](../../specs/QUALITY.md) "Verification" (UPS-QA-50..53). Operator doc: [`docs/VERIFICATION.md`](../../docs/VERIFICATION.md).
+> The fleet standard for proving a feature, change, or fix works **the way a user experiences it**: a feature index every agent reads for context, declarative user scenarios both a Playwright runner and an AI agent execute, evidence bundles (screenshots + metrics + explanation) linked back to the feature, and a CI caller that runs it all — with an optional Claude Code pass that drives the live app through the Playwright MCP. Spec: [`docs/specs/QUALITY.md`](../../docs/specs/QUALITY.md) "Verification" (UPS-QA-50..53). Operator doc: [`docs/VERIFICATION.md`](../../docs/VERIFICATION.md).
 
 | Template | Seeds | Purpose |
 | --- | --- | --- |

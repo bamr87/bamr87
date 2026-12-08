@@ -4,7 +4,7 @@
 - **Accepted in**: https://github.com/bamr87/bamr87/pull/954 (merged 2026-11-23 by @bamr87)
 - **Date**: 2026-11-21
 - **Deciders**: proposed by an agent at the maintainer's request (2026-11-21: "fix all, and make any improvements where possible; identify a redesign if needed", after a review of the fleet's branch philosophy found the protection tool contradicting constitution § 12)
-- **Related**: constitution § 4 (who changes branch protection), § 12 (merge authority and the review gate); [specs/QUALITY.md](../../specs/QUALITY.md) UPS-QA-24, UPS-QA-31 (retired here), UPS-QA-35 and UPS-QA-36 (added here); [docs/BRANCHING.md](../BRANCHING.md); [ADR 0012](0012-merge-readiness.md) (merge readiness, whose queue reads the merge method a repo allows)
+- **Related**: constitution § 4 (who changes branch protection), § 12 (merge authority and the review gate); [specs/QUALITY.md](../specs/QUALITY.md) UPS-QA-24, UPS-QA-31 (retired here), UPS-QA-35 and UPS-QA-36 (added here); [docs/BRANCHING.md](../BRANCHING.md); [ADR 0012](0012-merge-readiness.md) (merge readiness, whose queue reads the merge method a repo allows)
 
 <!-- Accepted in and Completed are added by the post-merge ratify job when the maintainer merges this ADR's PR and when the maintainer closes the Tracking issue as completed (docs/adr/README.md#lifecycle). Never write them by hand. A PR that adds or changes an ADR is gated (constitution § 12.3). -->
 

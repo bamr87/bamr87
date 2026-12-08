@@ -7,8 +7,9 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
-  Anchor, Button, Checkbox, Code, Group, Paper, PasswordInput, Select, SimpleGrid, Stack, Table, Tabs, Text,
+  Anchor, Button, Checkbox, Code, Group, Paper, PasswordInput, Select, Stack, Table, Tabs, Text,
 Box, } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
@@ -202,7 +203,7 @@ export function AuthPage() {
                       <Table verticalSpacing={4}>
                         <Table.Tbody>
                           <Table.Tr><Table.Td fw={600}>this process</Table.Td><Table.Td><Text size="sm">every credential you Set — inherited by jobs, gone when the console stops</Text></Table.Td></Table.Tr>
-                          <Table.Tr><Table.Td><Mono>{a.env_file.path}</Mono></Table.Td><Table.Td><Text size="sm">{a.env_file.exists ? 'exists' : 'absent'}{a.env_file.names?.length ? ` · declares ${a.env_file.names.join(', ')}` : ''} — gitignored, mode 600, written only on an explicit confirm</Text></Table.Td></Table.Tr>
+                          <Table.Tr><Table.Td><Mono>{a.env_file.path}</Mono></Table.Td><Table.Td><Text size="sm" className={u.anywhere}>{a.env_file.exists ? 'exists' : 'absent'}{a.env_file.names?.length ? ` · declares ${a.env_file.names.join(', ')}` : ''} — gitignored, mode 600, written only on an explicit confirm</Text></Table.Td></Table.Tr>
                           <Table.Tr><Table.Td fw={600}>gh CLI store</Table.Td><Table.Td><Text size="sm">the GitHub login (keychain / config file, this machine only)</Text></Table.Td></Table.Tr>
                           <Table.Tr><Table.Td fw={600}>GitHub Actions</Table.Td><Table.Td><Text size="sm">the fleet's copies — audited by dash secrets, rotated weekly, never readable back</Text></Table.Td></Table.Tr>
                         </Table.Tbody>

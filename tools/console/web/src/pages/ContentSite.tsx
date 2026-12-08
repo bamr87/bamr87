@@ -8,8 +8,9 @@ import { hasConsole } from '../api/backend';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import {
-  Accordion, Anchor, Badge, Button, Code, Group, NumberInput, Paper, Select, SimpleGrid, Stack, Tabs, Text, TextInput, Textarea, Tooltip,
+  Accordion, Anchor, Badge, Button, Code, Group, NumberInput, Paper, Select, Stack, Tabs, Text, TextInput, Textarea, Tooltip,
 Progress, } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import { useDebouncedValue } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { IconSearch } from '@tabler/icons-react';

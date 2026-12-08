@@ -28,6 +28,7 @@ import { PageTitleContext, type PageTitle } from './pageTitle';
 import { ShellNav } from './ShellNav';
 import { Banner } from './ui';
 import u from '../styles/utils.module.css';
+import layout from './Layout.module.css';
 import navClasses from './ShellNav.module.css';
 
 /** A header chip: a fact about where you are working, linking to the page that acts on it. */
@@ -209,7 +210,7 @@ export function Shell() {
   if (EMBEDDED) {
     return (
       <Box p="md" mih="100dvh" bg="var(--page)">
-        <ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary>
+        <div className={layout.page}><ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary></div>
       </Box>
     );
   }
@@ -281,7 +282,7 @@ export function Shell() {
         </AppShell.Section>
       </AppShell.Navbar>
       <AppShell.Main ref={main} id="main" tabIndex={-1}>
-        <Box maw={LAYOUT.contentMaxWidth} mx="auto">
+        <Box maw={LAYOUT.contentMaxWidth} mx="auto" className={layout.page}>
           <ConnectionLost />
           <ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary>
         </Box>

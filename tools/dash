@@ -63,7 +63,7 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash reconcile${c_off}         registry + .gitmodules vs GitHub reality (renames/deletions/urls); --apply fixes safe ones
   ${c_bold}dash vendor${c_off}            vendored Pyramid Schema kit vs upstream bamr87/SCHEMA; --apply re-vendors the strict-parity files
   ${c_bold}dash remediate${c_off}         merge failing + expensive workflow signals into one ranked fix queue (feeds fleet-pulse)
-  ${c_bold}dash spec [check|fleet|kinds]${c_off} Universal Project Standard checker (specs/): \`check [path] [--kinds a,b] [--gate]\` one repo; \`fleet --write\` every submodule → _data/conformance.yml (feeds the repo-evolution brief)
+  ${c_bold}dash spec [check|fleet|kinds]${c_off} Universal Project Standard checker (docs/specs/): \`check [path] [--kinds a,b] [--gate]\` one repo; \`fleet --write\` every submodule → _data/conformance.yml (feeds the repo-evolution brief)
   ${c_bold}dash workflows [list|show|lint|health|new|sync]${c_off} the WORKFLOW ATLAS — the hub's workflows + composite actions as one model; \`lint [--strict]\` holds them to the README standards; \`health [--days N]\` classifies why runs failed (from the lake); \`new --kind loop|agent-loop|gate|reusable|dispatch --id ID [--write]\` scaffolds one inside the standards; \`sync\` reads every fleet repo's workflow files and its checks' latest runs into the lake with the operator's token (refused in CI and on pull requests; never GITHUB_TOKEN); \`--fleet [list|show|lint]\` renders that fleet model (fleet-workflows/v1): each repo's read time or why it was not read, its findings, and its checks as verified · passed-empty · never-ran · quota · real-failure · cancelled (docs/WORKFLOW-ATLAS.md)
   ${c_bold}dash harness${c_off}           six-layer harness scorecard + trip wires → _data/harness_health.yml (docs/HARNESS.md)
   ${c_bold}dash harnesses [gaps|deploy]${c_off} fleet AI-harness + schedule inventory → _data/harness_registry.yml (/harnesses/ portal); \`gaps\` prints fan-out-deployable gap repos; \`deploy [--gaps|--target N] [--artifacts csv] [--upgrade] [--apply]\` opens kit PRs via fanout.sh (dry-run default; docs/HARNESS-OPS.md)
@@ -71,13 +71,13 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash graph [summary|find|show|impact|lineage|path|check|export]${c_off} the FLEET GRAPH — repos, workflows, actions, loops, switches, agents, the sources they read, features, requirements, decisions and the four operator surfaces as ONE model, read from the checkout; \`impact <node>\` is what depends on a file, action or source, \`lineage <node>\` what it needs, \`path <a> <b>\` how two things relate, \`check\` the findings (a source nobody writes, a scheduled workflow with no switch entry, an API route no MCP tool reaches, a command no console operation runs); offline, \$0, writes nothing (docs/FLEET-GRAPH.md)
   ${c_bold}dash learn [status|plan|replay] [--loop L]${c_off} OUTCOME LEARNING, shadow only — what happened to each loop's output (landed · rejected · stale · working · young) from the local lake, one estimate per loop and per repo of how likely the next output is to land, \`plan\` the share of the next slots each repo would get (Thompson sampling, seeded by the date), \`replay\` whether that estimate predicts better than the loop's average; steers nothing and changes no cap; \$0, no model, writes nothing (docs/LEARNING.md)
   ${c_bold}dash features [check|coverage] [path]${c_off}  validate / grade one repo's feature index (features/features.yml); \`fleet [--write|--check]\` aggregates every submodule → _data/features_index.yml (/features/ portal; docs/VERIFICATION.md)
-  ${c_bold}dash verify [runner flags]${c_off}  run the hub's own user scenarios through Playwright (verify/runner.mjs → test/evidence/); \`deploy [--gaps|--target N] [--upgrade] [--apply]\` fans the verify kit out via fanout.sh (dry-run default)
-  ${c_bold}dash ux [setup|serve|audit|walk|hmr|history|dev|eval]${c_off} the UX HARNESS (tools/console/ux/README.md): \`audit [--base URL] [--only /a,/b] [--viewport mobile]\` walks every nav page headless, navigating only and never clicking, and judges navigation, organization and UI against specs/FRONTEND.contract.yml (norms + user stories, with the history of what got better or worse); \`walk [--base URL] [--apps] [--headed] [--slow MS]\` USES every nav page (and with --apps every repo's /apps page): selects each tab, opens and closes each disclosure, types into one filter, never a button that acts, with every request that is not a read blocked and reported, and says per page whether it loaded, threw, showed an error or failed a request, headless or headed on the desktop (repeatable: walk-history.jsonl); \`serve [--port N]\` runs the console page from this checkout on a dev server that hot-swaps edits, for a person and a paired agent session to watch live; \`hmr\` lists the page modules whose edit reloads the tab (and ends a pairing); \`history [N]\` the runs; \`dev [--port N]\` the dev server's recent hot-swaps and reloads; \`eval\` scores the audit's own rules against labelled pages (precision and recall per check); \`setup\` installs the harness's Playwright into the user cache; the fleet MCP tools ux_audit / ux_hmr / ux_history / ux_dev are the same harness for an agent
+  ${c_bold}dash verify [runner flags]${c_off}  run the hub's own user scenarios through Playwright (test/verify/runner.mjs → test/evidence/); \`deploy [--gaps|--target N] [--upgrade] [--apply]\` fans the verify kit out via fanout.sh (dry-run default)
+  ${c_bold}dash ux [setup|serve|audit|walk|hmr|history|dev|eval]${c_off} the UX HARNESS (tools/console/ux/README.md): \`audit [--base URL] [--only /a,/b] [--viewport assistant|mobile|all] [--shots]\` walks every nav page headless (\`all\`: at the desktop's width, beside the docked assistant and on a phone; \`--shots\`: each page whole, in one gallery.html), navigating only and never clicking, and judges navigation, organization and UI against docs/specs/FRONTEND.contract.yml (norms + user stories, with the history of what got better or worse); \`walk [--base URL] [--apps] [--headed] [--slow MS]\` USES every nav page (and with --apps every repo's /apps page): selects each tab, opens and closes each disclosure, types into one filter, never a button that acts, with every request that is not a read blocked and reported, and says per page whether it loaded, threw, showed an error or failed a request, headless or headed on the desktop (repeatable: walk-history.jsonl); \`serve [--port N]\` runs the console page from this checkout on a dev server that hot-swaps edits, for a person and a paired agent session to watch live; \`hmr\` lists the page modules whose edit reloads the tab (and ends a pairing); \`history [N]\` the runs; \`dev [--port N]\` the dev server's recent hot-swaps and reloads; \`eval\` scores the audit's own rules against labelled pages (precision and recall per check); \`setup\` installs the harness's Playwright into the user cache; the fleet MCP tools ux_audit / ux_hmr / ux_history / ux_dev are the same harness for an agent
   ${c_bold}dash issues${c_off}            three-tier issue pipeline queues → _data/issue_pipeline.yml + per-tier work orders (feeds issue-pipeline)
   ${c_bold}dash evidence <repo> <n>${c_off} build one issue's evidence bundle in an isolated virtual environment
   ${c_bold}dash keys [status|verify|rotate]${c_off} Anthropic Console API keys per workspace (api_keys:) — \`status\` = each workspace's key, expiry and repos; \`verify\` = one cheap call per key; \`rotate --apply\` = new keys pasted into .env → hub-first to their repos, old key disabled (the Admin API cannot create keys; the Console does)
   ${c_bold}dash secrets [sync|push|rotate|plan]${c_off} per-repo matrix of declared secrets/variables vs GitHub; \`sync --apply\` provisions the token contract (values from env); \`push --apply\` reads the contract's names from .env and writes them hub-first, then fans the fleet-scoped ones out; \`rotate --apply\` runs the weekly credential loop (audit ages, mint where possible, propagate hub-first); \`plan\` shows the ages read-only
-  ${c_bold}dash config [show|audit|sync|auth]${c_off} read _data/fleet.yml (\`show [dotted.key]\`); \`audit\` = \`dash secrets\`; \`sync --apply\` projects canonical variables onto the fleet; \`auth [sync --apply]\` resolves the per-repo AI auth order (ai_auth:) and projects CLAUDE_AUTH_ORDER
+  ${c_bold}dash config [show|validate|schema|explain|audit|sync|auth]${c_off} read _data/fleet.yml (\`show [dotted.key]\`); \`validate\` names every invalid value by its field path, \`explain <dotted.key>\` says what a setting is, where its value came from and what it accepts, \`schema [--check|--write]\` is the JSON Schema generated from tools/fleetcore/settings/ (ADR 0021); \`audit\` = \`dash secrets\`; \`sync --apply\` projects canonical variables onto the fleet; \`auth [sync --apply]\` resolves the per-repo AI auth order (ai_auth:) and projects CLAUDE_AUTH_ORDER
   ${c_bold}dash identity [show|get <key>|owned <repo>|json|literals]${c_off} WHO this instance is, read once from _data/fleet.yml \`hub:\` (tools/fleetcore/identity.py; ADR 0011) — the hub's repository, the owners whose repos ARE the fleet, the shared repo, the default branch, the bot and the site: \`show\` every key as key=value, \`get <key>\` one value for a script (exit 1 when it has none), \`owned <repo-or-url>\` exits 0 when a repo slug or a GitHub address is the fleet's, \`json\` the document (fleet-identity/v1), \`--instance DIR\` another control plane (default: FLEET_HOME, else this checkout); when the settings name no repository it falls back to GITHUB_REPOSITORY and says so, and never invents an owner; \`literals [report|check|baseline]\` counts the owners the framework's code still writes out, against _data/literal_owners.yml (tools/literal_owners.py; report only, nothing fails); read-only, no network
   ${c_bold}dash instance [show|check|json]${c_off} WHICH instance the surfaces show and how it has drifted from the framework it pins (tools/fleetcore/instance.py; ADR 0011): \`show\` the instance root, identity and kit; \`check\` settings the framework does not know, registry rows that are malformed or disagree with the framework's row for the same repository, an identity that names no owner, a skeleton older than the framework's instance kit (\`--strict\` fails on warnings too); \`json\` the document (fleet-instance-check/v1); \`--instance DIR\` (default: FLEET_HOME, else this checkout); read-only
   ${c_bold}dash init --owner <owner> [--repo owner/name] [--name …] [--site URL] [--ref v2] [--out DIR] [--write]${c_off} write a fleet instance for an owner (ADR 0011 decision 6; tools/instance_kit.py): its registry from this registry's rows for that owner, the settings overlay with the framework pin, the identity, the organization profile README and the kit's managed files (templates/instance/); DRY RUN unless --write; never overwrites a file and never touches GitHub (default --out .fleet/instances/<owner>)
@@ -98,7 +98,8 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash lake [sync|sessions|assist|review|recall|status|export]${c_off} the local data lake — \`sync\` extracts GitHub runs/jobs/steps/logs/issues/workflows/.factory into .dash-lake/fleet.sqlite; \`sessions\` extracts this machine's Claude Code transcripts; \`assist\` reads the console assistant's page audit and AI-ledger rows in and reports them with the sessions that drove a page, docked or paired; \`review\` analyzes BOTH planes offline; \`recall --query WORDS [--days N] [--repo R] [--limit N] [--json]\` searches the stored sessions by keyword (read-only, redacted excerpts); \`status\` reports it; \`export [--local] [--dry-run]\` ships OpenInference traces to Phoenix (:6006; docs/HARNESS-OPS.md)
   ${c_bold}dash content [sync|report|plan|brief|file|trace]${c_off} the CONTENT ATLAS — \`sync\` extracts the fleet.yml \`content.sites\` (lifehacker.dev, it-journey, …) into the lake; \`report\` shows topics/activity/aging/hygiene/pillar coverage + suggestions; \`plan\` approves/rejects directives in _data/editorial.yml; \`brief\` renders a site's brief; \`file [--apply]\` opens approved directives as issues in the site's repo; \`trace [--apply]\` reads back the pull request that answers each filed directive (docs/CONTENT-ATLAS.md)
   ${c_bold}dash dev <cmd> [project...]${c_off} the fleet DEV STACK — launch/debug any submodule from the hub
-                         up|down|ps|logs|exec|build|config|ports|list; --all for everything,
+                         up|down|ps|logs|exec|build|config|ports|list|groups; --all for everything,
+                         --group G for a collection (containers.groups),
                          --debug to layer a repo's own debugpy compose (docs/FLEET-COMPOSE.md)
   ${c_bold}dash docker <cmd>${c_off}       the fleet Docker standard — audit|apply|check|tags|fleet; image versions live
                          in _data/fleet.yml \`images:\`, fan-out via fanout.yml (kit: docker; docs/DOCKER.md).
@@ -127,6 +128,7 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash ai${c_off}                shadow-priced Claude Code usage per repo (local)
   ${c_bold}dash ai check${c_off}          reconcile that ledger against ccusage (pricing/alias/dedupe audit)
   ${c_bold}dash ai run -- <args>${c_off}  run \`claude -p\` under the fleet.yml dollar cap, recording what it cost
+  ${c_bold}dash ai models|bindings|switch${c_off}  which model each kind of AI work runs on and what a switch would take (_data/fleet.yml \`ai_models.classes\`; docs/AI-MODELS.md): \`models\` the classes with every place that also names their model (a switch should be ONE line), \`bindings [--model M] [--class C]\` those places with file and line, \`switch <class> --to <model>\` the plan: the edits it still owes and whether each agent it moves is proven on the target by a recorded eval run (\`tools/evals.py run <role> --model M --record\`); read-only, no model call
   ${c_bold}dash observe [up|down|ship|status|verify|evaluate|open|reset|claude]${c_off} the local LOG plane — \`up\` starts the elk + metrics profiles (Elasticsearch/Logstash/Kibana/Filebeat + Grafana + Qdrant + the OTel collector and Prometheus) and installs ILM + dashboards; \`claude enable --apply\` points this machine's Claude Code native OpenTelemetry at the collector; \`ship\` replays the lake's Actions logs in as ECS documents; \`status\` reports the three planes and the Kilo code index; \`verify\` re-renders ILM/templates from _data/fleet.yml; \`evaluate\` runs the evaluators in Phoenix (span, session and JEV-outcome annotations, \$0); \`open\` is the Console's Observe tab (docs/OBSERVABILITY.md)
   ${c_bold}dash index [status|coverage|search|harmonize]${c_off} analyse the code index — \`coverage\` is chunks per submodule; \`search\` is semantic search above the contract floor; \`harmonize\` lists which projects share a pattern and which do not (docs/OBSERVABILITY.md)
   ${c_bold}dash up [names…|--group G|--all]${c_off} start the shared container plane (workspace, console, one Postgres, one Redis on the \`fleet\` network), then each named submodule as its OWN compose project with a generated port/network override — the fleet runs as many projects, not one (docs/CONTAINERS.md)
@@ -580,6 +582,9 @@ cmd_ai() {
   case "${1:-}" in
     check) shift; dash_gen ai-check "$@" ;;
     run) shift; dash_gen ai-run "$@" ;;
+    # Which model each kind of work runs on, every place that is written, and
+    # what a switch would take (ADR 0019, tools/fleetcore/aimodels.py). Reads only.
+    models|bindings|switch) (cd "$TOOLS" && "$PY" -m fleetcore.aimodels "$@") ;;
     *) dash_gen ai "$@" ;;
   esac
 }
@@ -640,7 +645,7 @@ harnesses_deploy() {
 # The fleet features index + agent verification (docs/VERIFICATION.md):
 #   dash features [check|coverage] [path]   validate / grade one repo (default: the hub itself)
 #   dash features fleet [--write|--check]   every submodule → _data/features_index.yml (/features/)
-#   dash verify [--only id] [--base URL]    the hub's own scenarios via verify/runner.mjs
+#   dash verify [--only id] [--base URL]    the hub's own scenarios via test/verify/runner.mjs
 #   dash verify gaps                      the repos the committed index grades as having no index / no kit
 #   dash verify deploy [--gaps] [--target N]... [--upgrade] [--apply]   fan the kit out
 cmd_features() {
@@ -653,11 +658,11 @@ cmd_verify() {
   case "${1:-}" in
     gaps)   shift; verify_gaps ;;
     deploy) shift; verify_deploy "$@" ;;
-    *) ( cd "$ROOT" && node verify/runner.mjs "$@" ) ;;
+    *) ( cd "$ROOT" && node test/verify/runner.mjs "$@" --config test/verify/verify.yml )  # the first --config wins, so a caller's own does ;;
   esac
 }
 # The UX harness (tools/console/ux/README.md, docs/UX-HARNESS.md): the runtime audit of a page's
-# navigation, organization and UI against specs/FRONTEND.contract.yml, its history, and the live
+# navigation, organization and UI against docs/specs/FRONTEND.contract.yml, its history, and the live
 # plane — the console page on a dev server that hot-swaps edits for a person and a paired agent.
 # Everything it keeps (its Playwright, reports, history, the dev server's log) is under the user
 # cache, never the repository. Node is required; the fleet MCP tools are the same harness.
@@ -682,7 +687,7 @@ ux_contract() {
   # The audit has no YAML reader: hand it the contract as JSON, read with the hub's own Python + PyYAML.
   mkdir -p "$UX_HOME_DIR"
   "$PY" -c 'import json,sys,yaml; json.dump(yaml.safe_load(open(sys.argv[1])), open(sys.argv[2], "w"))' \
-    "$ROOT/specs/FRONTEND.contract.yml" "$UX_HOME_DIR/contract.json"
+    "$ROOT/docs/specs/FRONTEND.contract.yml" "$UX_HOME_DIR/contract.json"
 }
 ux_setup() {
   mkdir -p "$UX_HOME_DIR"
@@ -834,6 +839,7 @@ cmd_config() {
   case "$sub" in
     show|audit|sync|auth) shift; "$PY" "${TOOLS}/fleet-config.py" "$sub" "$@" ;;
     sync-secrets|rotate|rotation-plan) shift; "$PY" "${TOOLS}/fleet-config.py" "$sub" "$@" ;;
+    validate|schema|explain) PYTHONPATH="${TOOLS}${PYTHONPATH:+:${PYTHONPATH}}" "$PY" -m fleetcore.settings "$@" ;;
     *) "$PY" "${TOOLS}/fleet-config.py" show "$@" ;;
   esac
 }

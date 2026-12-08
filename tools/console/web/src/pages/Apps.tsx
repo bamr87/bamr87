@@ -8,9 +8,10 @@
 // query string picks among the app's targets, it never supplies a URL.
 import { Link, useParams, useSearchParams } from 'react-router';
 import {
-  ActionIcon, Anchor, Badge, Button, Code, CopyButton, Group, Paper, SegmentedControl, Select, SimpleGrid, Stack, Table, Text,
+  ActionIcon, Anchor, Badge, Button, Code, CopyButton, Group, Paper, SegmentedControl, Select, Stack, Table, Text,
   TextInput, Tooltip,
 } from '@mantine/core';
+import { SimpleGrid } from '../components/Layout';
 import {
   IconArrowsMaximize, IconCopy, IconDeviceDesktop, IconDeviceMobile, IconDeviceTablet, IconExternalLink, IconReload, IconSearch,
 } from '@tabler/icons-react';
