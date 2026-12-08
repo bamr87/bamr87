@@ -43,7 +43,7 @@ The **Mac is the edge**: the editor, Claude Code, the browser, the working tree,
 
 Placement as committed. While x870e is disabled every row runs on the Mac. `tools/dash node plan --assume-enabled` prints the move.
 
-**What actually runs, since 2026-12-01.** The Mac runs no containers: they were stopped by hand, the console runs natively, and a hand-written SSH link carries its ports to x870e, which runs the whole core under rootless podman on SteamOS. The committed placement above has not caught up. [ADR 0023](adr/0023-edge-only-mac.md) (proposed) turns that state into the model: a native edge, every store on x870e, a generated and restricted link, a buffering edge agent, and a one-time backfill of the Mac's monitoring history.
+**What actually runs, since 2026-12-01.** The Mac runs no standing containers: the core's were stopped by hand, the console runs natively, and a hand-written SSH link carries its ports to x870e, which runs the whole core under rootless podman on SteamOS. Docker Desktop stays for the repos launched from the Mac (`tools/dash dev up <project…>` or `--group`), and its VM sleeps between them. The committed placement above has not caught up. [ADR 0023](adr/0023-edge-only-mac.md) (accepted) turns that state into the model: a native edge that launches repos, every store on x870e, a generated and restricted link, a buffering edge agent, and a one-time backfill of the Mac's monitoring history.
 
 | Service | Placed on | Why |
 | --- | --- | --- |
