@@ -295,9 +295,15 @@ class Gate(unittest.TestCase):
         self.assertIsNone(self.verdict())
 
     def test_every_gated_path_holds_it(self):
+        for path in ("docs/constitution.md", "CONSTITUTION.md", "projects/x/docs/constitution.md", "docs/amendments/proposed/x.md",
+                     "docs/amendments/0043-x.md", "docs/amendments/README.md", "tools/jev/ratify.py", ".github/workflows/jev-number.yml"):
+            got = self.verdict(files=changed("README.md", path))
+            self.assertEqual((got[0], path in got[1]), ("amr", True), path)
+
+    def test_every_second_read_path_asks_for_a_reader(self):
         for path in (".github/workflows/ci.yml", ".github/actions/x/action.yml", ".github/scripts/dash-gen/x.py", ".github/dependabot.yml",
-                     ".github/CODEOWNERS", "CODEOWNERS", "_data/fleet.yml", "_data/agents.yml", "docs/constitution.md",
-                     "docs/amendments/proposed/x.md", "docs/adr/0001-x.md", "AGENTS.md", "CLAUDE.md", "SECURITY.md",
+                     ".github/CODEOWNERS", "CODEOWNERS", "_data/fleet.yml", "_data/agents.yml",
+                     "docs/adr/0001-x.md", "AGENTS.md", "CLAUDE.md", "SECURITY.md",
                      ".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/stop.sh", ".mcp.json", ".gitmodules",
                      "infra/main.tf", "compose/x.yml", "docker-compose.yml", "Dockerfile", "Dockerfile.dev", ".env", ".env.example",
                      "tools/install-weekly.sh", "tools/update-submodules.sh", "tools/dash", "tools/dash-gen", "tools/jev/loop.py",
@@ -308,11 +314,25 @@ class Gate(unittest.TestCase):
                      ".devcontainer/devcontainer.json", ".pre-commit-config.yaml",
                      "templates/ci/x.yml", "specs/DOCS.md", "projects/x/.github/workflows/y.yml"):
             got = self.verdict(files=changed("README.md", path))
-            self.assertEqual((got[0], path in got[1]), ("amr", True), path)
+            self.assertEqual((got[0], path in got[1], "§ 12.8" in got[1]), ("read", True, True), path)
 
-    def test_a_gated_path_is_matched_whatever_its_case(self):
-        for path in ("claude.md", "Agents.md", "_data/Fleet.yml", ".GitHub/workflows/x.yml", "DOCS/Constitution.md"):
-            self.assertEqual(self.verdict(files=changed(path))[0], "amr", path)
+    def test_the_maintainers_gate_comes_before_the_second_read(self):
+        self.assertEqual(self.verdict(files=changed("_data/fleet.yml", "docs/constitution.md"))[0], "amr")
+        self.assertEqual(self.verdict(files=changed("docs/adr/0001-x.md"), labels=[{"name": "needs-amr"}])[0], "amr")
+
+    def test_the_second_read_label_asks_for_a_reader(self):
+        got = self.verdict(labels=[{"name": "Second-Read"}])
+        self.assertEqual((got[0], closeout.READ_LABEL in got[1]), ("read", True))
+
+    def test_the_reader_of_fleet_yml_is_told_what_stays_the_maintainers(self):
+        self.assertIn("§ 13.3", self.verdict(files=changed("_data/fleet.yml"))[1])
+        self.assertIn("§ 13.3", self.verdict(files=changed("AGENTS.md", "_data/fleet.yml"))[1])
+        self.assertNotIn("§ 13.3", self.verdict(files=changed("AGENTS.md"))[1])
+
+    def test_a_path_is_matched_whatever_its_case(self):
+        for path, where in (("claude.md", "read"), ("Agents.md", "read"), ("_data/Fleet.yml", "read"), (".GitHub/workflows/x.yml", "read"),
+                            ("DOCS/Constitution.md", "amr"), ("docs/Amendments/x.md", "amr")):
+            self.assertEqual(self.verdict(files=changed(path))[0], where, path)
 
     def test_ordinary_paths_do_not(self):
         for path in ("README.md", "src/x.py", "docs/guide.md", "pages/posts/a.md", "data/fleet.yml.md", "tools/console/web/src/App.tsx",
@@ -324,7 +344,15 @@ class Gate(unittest.TestCase):
         self.assertEqual(len(cfg["gate_paths"]), len(closeout.DEFAULTS["gate_paths"]) + 1)
         gated = lambda path: closeout.gate_verdict(live(files=changed(path)), cfg, GATE, WHO, "o/r", FACTS)  # noqa: E731
         self.assertEqual(gated("extra/x")[0], "amr")
-        self.assertEqual(gated("_data/fleet.yml")[0], "amr")
+        self.assertEqual(gated("docs/constitution.md")[0], "amr")
+
+    def test_config_can_add_a_second_read_path_and_never_remove_one(self):
+        for given, more in (([r"^extra/"], 1), ([], 0), (None, 0)):
+            cfg = closeout.config({"weekly": {"closeout": {"read_paths": given}}})
+            self.assertEqual(len(cfg["read_paths"]), len(closeout.DEFAULTS["read_paths"]) + more)
+            read = lambda path: closeout.gate_verdict(live(files=changed(path)), cfg, GATE, WHO, "o/r", FACTS)  # noqa: E731,B023
+            self.assertEqual(read("_data/fleet.yml")[0], "read")
+            self.assertEqual((read("extra/x") or ("merge",))[0], "read" if more else "merge")
 
     def test_a_bare_string_in_config_is_one_name_not_its_letters(self):
         fleet = {"jev": {"allowed_authors": "bamr87"}, "weekly": {"closeout": {"never_merge": "o/locked", "release_heads": "rel--",
@@ -442,8 +470,12 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.verdict(facts={"allow_merge_commit": True, "default_branch": "main"})[0], "amr")   # not said at all
 
     def test_a_gated_path_is_reported_before_a_failing_check(self):
-        got = self.verdict(files=changed("_data/fleet.yml"), statusCheckRollup=[{"name": "ci", "status": "COMPLETED", "conclusion": "FAILURE"}])
-        self.assertEqual(got[0], "amr")
+        red = [{"name": "ci", "status": "COMPLETED", "conclusion": "FAILURE"}]
+        self.assertEqual(self.verdict(files=changed("docs/constitution.md"), statusCheckRollup=red)[0], "amr")
+
+    def test_a_failing_check_is_reported_before_the_second_read(self):
+        red = [{"name": "ci", "status": "COMPLETED", "conclusion": "FAILURE"}]
+        self.assertEqual(self.verdict(files=changed("_data/fleet.yml"), statusCheckRollup=red)[0], "fix")
 
     def test_checks(self):
         ok = closeout.checks_green
@@ -521,10 +553,11 @@ def ready(number=1, repo="o/r", disposition="merge", kind="pr", updated="2026-11
 
 class Scan(unittest.TestCase):
     def test_a_held_candidate_moves_and_a_closed_one_leaves(self):
-        gh = Gh({("o/r", 1): live(), ("o/r", 2): live(files=changed(".github/workflows/x.yml")),
-                 ("o/r", 3): live(state="MERGED"), ("o/r", 4): live(mergeStateStatus="BEHIND")})
-        out = closeout.gate_scan(result(ready(1), ready(2), ready(3), ready(4), ready(5)), FLEET, GATE, runner=gh, workers=1)
-        self.assertEqual({r["number"]: r["disposition"] for r in out["rows"]}, {1: "merge", 2: "amr", 4: "wait", 5: "wait"})
+        gh = Gh({("o/r", 1): live(), ("o/r", 2): live(files=changed("docs/constitution.md")),
+                 ("o/r", 3): live(state="MERGED"), ("o/r", 4): live(mergeStateStatus="BEHIND"),
+                 ("o/r", 6): live(files=changed(".github/workflows/x.yml"))})
+        out = closeout.gate_scan(result(ready(1), ready(2), ready(3), ready(4), ready(5), ready(6)), FLEET, GATE, runner=gh, workers=1)
+        self.assertEqual({r["number"]: r["disposition"] for r in out["rows"]}, {1: "merge", 2: "amr", 4: "wait", 5: "wait", 6: "read"})
         self.assertTrue(out["scanned"])
         self.assertEqual(out["counts"]["merge"]["pr"], 1)
 

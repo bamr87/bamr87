@@ -100,9 +100,17 @@ class GateTests(unittest.TestCase):
         self.assertFalse(g["gated"], g)
 
     def test_gated_path(self):
-        g = pq.gate_of(rec(), detail(files=[{"path": ".github/workflows/ci.yml", "change": "MODIFIED"}]), CFG)
+        g = pq.gate_of(rec(), detail(files=[{"path": "docs/constitution.md", "change": "MODIFIED"}]), CFG)
         self.assertTrue(g["gated"])
-        self.assertIn(".github/workflows/ci.yml", g["reason"])
+        self.assertIn("docs/constitution.md", g["reason"])
+
+    def test_a_second_read_is_not_the_gate_and_no_bulk_action_merges_it(self):
+        for r, d in ((rec(), detail(files=[{"path": "docs/adr/0001-x.md", "change": "MODIFIED"}])), (rec(labels=["second-read"]), detail())):
+            row = pq.row(r, d, CFG, NOW, set())
+            self.assertEqual((row["gate"]["gated"], row["gate"]["second_read"], row["label"]["state"]), (False, True, "not-needed"))
+            self.assertEqual((row["agent_merge"]["ok"], row["next"]["who"], row["next"].get("act")), (False, "agent", None))
+            self.assertIn("§ 12.8", row["next"]["why"])
+            self.assertIn("second-read", [i["key"] for i in row["readiness"]["items"]])
 
     def test_gate_label_never_merge_and_unread(self):
         self.assertTrue(pq.gate_of(rec(labels=["needs-amr"]), detail(), CFG)["gated"])
@@ -205,7 +213,7 @@ class ConsistencyTests(unittest.TestCase):
         self.assertEqual(pq.tasks_of("- [x] done\n- [X] also done")["open"], 0)
 
     def test_a_gated_pull_request_without_the_label_is_flagged(self):
-        gated = detail(files=[{"path": ".github/workflows/ci.yml", "change": "MODIFIED"}], repo={"merge_commit": True, "gate_label": False})
+        gated = detail(files=[{"path": "docs/constitution.md", "change": "MODIFIED"}], repo={"merge_commit": True, "gate_label": False})
         r = pq.row(rec(), gated, CFG, NOW, set())
         self.assertTrue(r["gate"]["gated"])
         self.assertEqual(r["label"], {"state": "missing", "repo_has_label": False})
@@ -257,7 +265,7 @@ class ConsistencyTests(unittest.TestCase):
 class ReadinessTests(unittest.TestCase):
     """What is left before a pull request merges (ADR 0012)."""
 
-    GATED = [{"path": ".github/workflows/ci.yml", "change": "MODIFIED"}]
+    GATED = [{"path": "docs/constitution.md", "change": "MODIFIED"}]
 
     def ready(self, r=None, d=None):
         return pq.row(r or rec(), d or detail(trace={"ok": True, "exempt": False}), CFG, NOW, set())["readiness"]

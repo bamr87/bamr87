@@ -747,13 +747,13 @@ class PrDetailTests(unittest.TestCase):
         return LiveRowTests.node(
             self, additions=30, deletions=2, body=f"Fixes it.\n<!-- a hidden note -->\ntoken {secret}\n\nGoverned by: FR12\n",
             files={"totalCount": 2, "nodes": [{"path": "docs/a.md", "changeType": "MODIFIED"},
-                                              {"path": ".github/workflows/ci.yml", "changeType": "MODIFIED"}]},
+                                              {"path": "docs/constitution.md", "changeType": "MODIFIED"}]},
             fileStats={"nodes": [{"path": "docs/a.md", "additions": 5, "deletions": 1, "changeType": "MODIFIED"},
-                                 {"path": ".github/workflows/ci.yml", "additions": 25, "deletions": 1, "changeType": "MODIFIED"}]},
+                                 {"path": "docs/constitution.md", "additions": 25, "deletions": 1, "changeType": "MODIFIED"}]},
             threads={"nodes": [
                 {"isResolved": True, "isOutdated": False, "path": "docs/a.md", "line": 3,
                  "comments": {"nodes": [{"author": {"login": "amr"}, "body": "done", "url": "t1", "createdAt": "2026-11-13T00:00:00Z"}]}},
-                {"isResolved": False, "isOutdated": False, "path": ".github/workflows/ci.yml", "line": 9,
+                {"isResolved": False, "isOutdated": False, "path": "docs/constitution.md", "line": 9,
                  "comments": {"nodes": [{"author": {"login": "github-actions"}, "body": "**Warning** pin the action",
                                          "url": "t2", "createdAt": "2026-11-13T00:00:00Z"}]}}]},
             reviewList={"nodes": [
@@ -778,10 +778,10 @@ class PrDetailTests(unittest.TestCase):
         self.assertEqual(len(seen), 1)
         self.assertEqual((doc["schema"], doc["key"], doc["state"]), ("pr-detail/v1", "o/app#7", "OPEN"))
         self.assertEqual(doc["size"], {"additions": 30, "deletions": 2, "files": 2})
-        self.assertEqual(doc["files"][0], {"path": ".github/workflows/ci.yml", "additions": 25, "deletions": 1, "change": "MODIFIED",
+        self.assertEqual(doc["files"][0], {"path": "docs/constitution.md", "additions": 25, "deletions": 1, "change": "MODIFIED",
                                            "gated": "the review gate holds (§ 12.3)"})
         self.assertNotIn("gated", doc["files"][1])
-        self.assertEqual((doc["threads_open"], doc["threads"][0]["resolved"], doc["threads"][0]["path"]), (1, False, ".github/workflows/ci.yml"))
+        self.assertEqual((doc["threads_open"], doc["threads"][0]["resolved"], doc["threads"][0]["path"]), (1, False, "docs/constitution.md"))
         self.assertEqual(len(doc["reviews"]), 1, "the empty wrapper around inline comments is left out")
         self.assertEqual((doc["ai_review"]["kind"], doc["ai_review"]["on_head"]), ("ai-review", True))
         self.assertTrue(doc["ai_review"]["body"].startswith("## AI review"))

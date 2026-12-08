@@ -614,6 +614,7 @@ weekly:
     never_merge:                # repos whose own constitution keeps every merge with the maintainer: never listed as ready
       - bamr87/lifehacker.dev
     # gate_paths: []            # ADDS to the gated paths in tools/weekly/closeout.py; it can never remove one
+    # read_paths: []            # ADDS to the paths that ask for a second reader (§ 12.8); it can never remove one
     repo_gate_paths:            # a repo's own content gate (§ 12.3): paths that hold a pull request there
       bamr87/it-journey:
         - '(^|/)pages/_quests/'
@@ -804,11 +805,10 @@ decisions:
   dependabot:
     authors: [dependabot, "dependabot[bot]"]
   ratification:
-    paths:                  # a pull request that changes one of these awaits ratification or acceptance (§ 8, § 12.3)
+    paths:                  # a pull request that changes one of these awaits ratification (§ 8, § 12.3)
       - '(^|/)docs/constitution\.md$'
       - '(^|/)CONSTITUTION\.md$'
       - '(^|/)docs/amendments/(proposed/[^/]+|(?!0000-)\d{4}-[^/]+)\.md$'
-      - '(^|/)docs/adr/(?!0000-)\d{4}-[^/]+\.md$'
     title: '\b(amendment|constitution|ratif\w*)\b'   # stands in while a pull request's files are not read yet
     skip_branches: [chore/jev-ratify]                # the ratification-record branch is automation's (§ 12.3)
 

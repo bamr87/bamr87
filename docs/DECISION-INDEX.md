@@ -36,7 +36,7 @@ An item can be of several kinds; it is listed under the first, and `kinds` names
 | Kind | An item is one when | Read from |
 | --- | --- | --- |
 | `needs_amr` | an open issue or pull request carries a gate label (`decisions.labels.gate`, by default `needs-amr`: the review gate of constitution § 12.4) | the search |
-| `ratification` | an open pull request changes a constitution, an amendment record or an ADR (`decisions.ratification.paths`), which only the maintainer's merge ratifies or accepts (§ 8, § 12.3); the ratification-record branch `chore/jev-ratify` is automation's and is left out | its changed files |
+| `ratification` | an open pull request changes a constitution or an amendment record (`decisions.ratification.paths`), which only the maintainer's merge ratifies (§ 8, § 12.3); the ratification-record branch `chore/jev-ratify` is automation's and is left out | its changed files |
 | `dependabot` | a Dependabot pull request's checks fail, it conflicts with its base, or its title states a major bump (under 0.x, a minor one) | its title and checks |
 | `ready_to_merge` | a pull request is not a draft, is `MERGEABLE` and `CLEAN`, its checks pass (or the repo has none; a cancelled run that a later run of the same check superseded is set aside, see `checks` below), no review asks for changes, and it carries no hold label (`decisions.labels.hold`) | its merge state |
 

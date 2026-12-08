@@ -520,6 +520,8 @@ def readiness_of(r: dict, detail: dict) -> dict:
             add("label", "done", "labelled needs-amr")
     else:
         add("gate", "done", "no review gate holds it (§ 12.3)")
+        if gate.get("second_read"):
+            add("second-read", "note", str(gate.get("reason")), "agent")
     by_maintainer = bool(gate.get("gated"))
     held_by = sorted(set(r.get("labels") or []) & set(HOLD_LABELS))
     if held_by:
@@ -665,7 +667,9 @@ def gate_of(rec: dict, detail: dict, cfg: dict, index_kinds: Iterable[str] = ())
     where, why = verdict
     if where == "amr":
         return {"gated": True, "reason": why}
-    return {"gated": False, "reason": why}
+    if where == "read" and "ratification" in set(index_kinds):
+        return {"gated": True, "reason": "it changes a governing document: only the maintainer merges it (§ 8)"}
+    return {"gated": False, "reason": why, **({"second_read": True} if where == "read" else {})}
 
 
 def agent_merge_of(rec: dict, detail: dict, cfg: dict, collapsed: list[dict]) -> dict:
@@ -678,8 +682,9 @@ def agent_merge_of(rec: dict, detail: dict, cfg: dict, collapsed: list[dict]) ->
              "private": repo.get("private")}
     verdict = closeout.gate_verdict(_gate_pr(rec, detail, live=True, collapsed=collapsed), cfg["closeout"],
                                     {"labels": closeout.GATE_LABELS}, cfg["trust"], str(rec.get("repo") or ""), facts)
-    return {"ok": True, "why": "every gate a machine can read has passed (§ 12.1, § 12.3)"} if verdict is None \
-        else {"ok": False, "why": verdict[1]}
+    if verdict is None:
+        return {"ok": True, "why": "every gate a machine can read has passed (§ 12.1, § 12.3)"}
+    return {"ok": False, "why": verdict[1], **({"second_read": True} if verdict[0] == "read" else {})}
 
 
 def next_of(rec: dict, detail: dict, checks: dict, gate: dict, agent_merge: dict, cfg: dict, now: datetime,
@@ -753,6 +758,9 @@ def next_of(rec: dict, detail: dict, checks: dict, gate: dict, agent_merge: dict
         return nxt("amr", "decide: nothing proves it green", "no check succeeded on it (§ 12.1)", "merge")
     if agent_merge["ok"]:
         return nxt("agent", "merge it (§ 12.2: merge commit, live recheck)", agent_merge["why"], "merge")
+    if agent_merge.get("second_read"):  # no `act`: no bulk action merges what nobody else has read
+        return nxt("agent", "read the whole diff in a session that wrote none of it, record that on the pull request, "
+                            "then merge it", agent_merge["why"])
     return nxt("amr", "merge it", agent_merge["why"], "merge")
 
 

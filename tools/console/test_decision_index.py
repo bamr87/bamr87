@@ -211,7 +211,7 @@ class Classification(Base):
         self.assertIn("docs/amendments/proposed/agent-merge-review-gate.md", rows["pr:bamr87/bashcrawl#137"]["why"][0])
         self.assertEqual(rows["pr:bamr87/bashcrawl#137"]["merge_state"], "BEHIND")
         self.assertEqual(rows["pr:bamr87/gitorio#160"]["governs"],
-                         ["docs/amendments/0002-harness-studio-mission.md", "docs/constitution.md", "docs/adr/0004-studio.md"])
+                         ["docs/amendments/0002-harness-studio-mission.md", "docs/constitution.md"])
         self.assertEqual(rows["pr:bamr87/gitorio#160"]["review"], "APPROVED")
         self.assertEqual(rows["pr:bamr87/lifehacker.dev#809"]["why"][0], "major bump 7.2.3.1 → 8.0.5.2")
         self.assertEqual(rows["pr:bamr87/lifehacker.dev#809"]["bump"], {"from": "7.2.3.1", "to": "8.0.5.2", "major": True})
