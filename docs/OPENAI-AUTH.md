@@ -4,7 +4,7 @@
 
 The fleet's agents are Claude (constitution § 26). Two jobs go to OpenAI instead. **Images**, because Codex's built-in `$imagegen` paints with `gpt-image-2` on the ChatGPT plan. **An independent review of non-technical changes**, because a second opinion is worth more from a different model family than the Claude agents that write most fleet content. Both used to need `OPENAI_API_KEY`, a metered key billed per image; both now run on the subscription's OAuth tokens.
 
-| | |
+|  |  |
 | --- | --- |
 | Contract | [`_data/fleet.yml`](../_data/fleet.yml) `openai_auth:`, the `CODEX_AUTH_JSON` entry in `tokens:`, `ai_models.allowed.openai` |
 | The step | [`.github/actions/codex-run`](../.github/actions/codex-run/README.md) (`review`, `image`, `setup`, `exec`, `check`) |

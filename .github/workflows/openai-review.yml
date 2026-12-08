@@ -34,13 +34,13 @@ on:
   workflow_dispatch:
     inputs:
       base:
-        description: "Review from this commit (exclusive); blank = the parent of head"
+        description: 'Review from this commit (exclusive); blank = the parent of head'
         type: string
-        default: ""
+        default: ''
       head:
-        description: "Review up to this commit; blank = the branch tip"
+        description: 'Review up to this commit; blank = the branch tip'
         type: string
-        default: ""
+        default: ''
 
 permissions:
   contents: read

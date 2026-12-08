@@ -33,39 +33,39 @@ on:
   workflow_call:
     inputs:
       hub-ref:
-        description: "bamr87/bamr87 ref to take the tooling from: pass the ref you call this workflow at"
+        description: 'bamr87/bamr87 ref to take the tooling from: pass the ref you call this workflow at'
         type: string
-        default: "main"
+        default: 'main'
       scope:
-        description: "non-technical (content and no code) or content-files (the content files of any change); empty = openai_auth.review.scope"
+        description: 'non-technical (content and no code) or content-files (the content files of any change); empty = openai_auth.review.scope'
         type: string
-        default: ""
+        default: ''
       label:
-        description: "The label that asks for a review on demand (§ 19.7)"
+        description: 'The label that asks for a review on demand (§ 19.7)'
         type: string
-        default: "ai-review"
+        default: 'ai-review'
       content-paths:
-        description: "Newline globs this repo counts as content whatever their type (e.g. pages/**/*.html)"
+        description: 'Newline globs this repo counts as content whatever their type (e.g. pages/**/*.html)'
         type: string
-        default: ""
+        default: ''
       technical-paths:
-        description: "Newline globs this repo counts as code whatever their type"
+        description: 'Newline globs this repo counts as code whatever their type'
         type: string
-        default: ""
+        default: ''
       model:
-        description: "Exact model id from ai_models.allowed.openai; empty = openai_auth.models.review"
+        description: 'Exact model id from ai_models.allowed.openai; empty = openai_auth.models.review'
         type: string
-        default: ""
+        default: ''
       base:
-        description: "workflow_dispatch only: the commit to review from (exclusive)"
+        description: 'workflow_dispatch only: the commit to review from (exclusive)'
         type: string
-        default: ""
+        default: ''
       head:
-        description: "workflow_dispatch only: the commit to review to"
+        description: 'workflow_dispatch only: the commit to review to'
         type: string
-        default: ""
+        default: ''
       timeout-minutes:
-        description: "Job timeout"
+        description: 'Job timeout'
         type: number
         default: 20
     secrets:
@@ -77,7 +77,7 @@ on:
         description: "'true' when the reviewer ran"
         value: ${{ jobs.review.outputs.reviewed }}
       verdict:
-        description: "clean | suggestions | concerns (empty when not reviewed)"
+        description: 'clean | suggestions | concerns (empty when not reviewed)'
         value: ${{ jobs.review.outputs.verdict }}
 
 permissions:
@@ -89,9 +89,7 @@ jobs:
     # § 19.7: opened, ready_for_review and the label; never a draft, never a
     # bot's synchronize. A manual dispatch bypasses the switch (§ 17).
     if: >-
-      ${{ (github.event_name == 'workflow_dispatch' || vars.OPENAI_REVIEW_ENABLED != 'false') && (
-      github.event_name == 'workflow_dispatch'
-      || (github.event_name == 'pull_request' && !github.event.pull_request.draft && (
+      ${{ (github.event_name == 'workflow_dispatch' || vars.OPENAI_REVIEW_ENABLED != 'false') && ( github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft && (
           github.event.action == 'opened' || github.event.action == 'ready_for_review'
           || (github.event.action == 'labeled' && github.event.label.name == inputs.label)))) }}
     runs-on: ubuntu-latest
@@ -178,7 +176,7 @@ jobs:
           output-schema: ${{ runner.temp }}/review/schema.json
           out: ${{ runner.temp }}/review/review.json
           model: ${{ inputs.model }}
-          timeout-minutes: "15"
+          timeout-minutes: '15'
 
       - name: Report (fleet-findings for pr-review.yml, the verdict to the job summary)
         id: report

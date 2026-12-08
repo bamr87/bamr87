@@ -8,7 +8,7 @@ The fleet's OpenAI step: one call through the Codex CLI on the ChatGPT subscript
     CODEX_AUTH_JSON: ${{ secrets.CODEX_AUTH_JSON }}
   with:
     mode: image
-    prompt: "an oil-painted server room at dawn"
+    prompt: 'an oil-painted server room at dawn'
     out: assets/images/posts/my-post/hero.png
 ```
 

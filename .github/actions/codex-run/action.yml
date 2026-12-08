@@ -39,50 +39,50 @@ name: codex-run
 description: Run one OpenAI call (image generation or a read-only review) through the Codex CLI on the fleet's ChatGPT OAuth login.
 inputs:
   mode:
-    description: "review | exec | image | setup | check"
-    default: "exec"
+    description: 'review | exec | image | setup | check'
+    default: 'exec'
   prompt:
     description: The instruction, or for `image` the image brief.
-    default: ""
+    default: ''
   prompt-file:
     description: Read the instruction from this file instead (relative to the workspace).
-    default: ""
+    default: ''
   out:
-    description: "Where the result goes: the last message (review/exec) or the PNG (image, required)."
-    default: ""
+    description: 'Where the result goes: the last message (review/exec) or the PNG (image, required).'
+    default: ''
   model:
     description: Exact model id from ai_models.allowed.openai. Empty = the fleet default for the mode (openai_auth.models).
-    default: ""
+    default: ''
   output-schema:
     description: JSON Schema file the final message must match (review/exec).
-    default: ""
+    default: ''
   workdir:
     description: Directory Codex works in (review/exec). Empty = the workspace.
-    default: ""
+    default: ''
   sandbox:
-    description: "exec only: read-only (default) or workspace-write. review is always read-only."
-    default: "read-only"
+    description: 'exec only: read-only (default) or workspace-write. review is always read-only.'
+    default: 'read-only'
   timeout-minutes:
     description: Wall-clock cap for the Codex call.
-    default: "15"
+    default: '15'
   max-seed-age-days:
     description: Refuse a bundle last refreshed longer ago than this (openai_auth.max_seed_age_days).
-    default: "7.5"
+    default: '7.5'
   min-ttl-minutes:
     description: Refuse an access token that expires sooner than this (openai_auth.min_access_ttl_minutes).
-    default: "30"
+    default: '30'
   codex-version:
-    description: "@openai/codex version to install. Leave it at latest (docs/DEPENDENCIES.md)."
-    default: "latest"
+    description: '@openai/codex version to install. Leave it at latest (docs/DEPENDENCIES.md).'
+    default: 'latest'
   usage-limit:
-    description: "skip (default): a spent ChatGPT usage window is a warning, outcome `limited`. fail: it fails the step."
-    default: "skip"
+    description: 'skip (default): a spent ChatGPT usage window is a warning, outcome `limited`. fail: it fails the step.'
+    default: 'skip'
 outputs:
   ready:
     description: "'true' when a usable credential was restored."
     value: ${{ steps.run.outputs.ready }}
   outcome:
-    description: "success | skipped | limited | failure"
+    description: 'success | skipped | limited | failure'
     value: ${{ steps.run.outputs.outcome }}
   reason:
     description: Why the step did what it did, in one line.
