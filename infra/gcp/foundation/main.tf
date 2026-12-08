@@ -49,14 +49,19 @@ locals {
   ]
 
   # Only these repo and environment pairs may exchange a GitHub token at all.
-  # With no deployer declared the condition names a repo that cannot exist.
+  # With no deployer declared the condition is one no token meets: GitHub never
+  # writes an empty repository.
   trusted = [
     for d in local.deployers :
     "(assertion.repository == '${d.repository}' && assertion.environment == '${d.environment}')"
   ]
-  trust_condition = length(local.trusted) > 0 ? join(" || ", local.trusted) : "assertion.repository == 'none/none'"
+  trust_condition = length(local.trusted) > 0 ? join(" || ", local.trusted) : "assertion.repository == ''"
 }
 
+# Read while PLANNING, through the Cloud Resource Manager API, and each
+# google_project_service below is read back through it too. So a new project
+# needs that API once before this module's first plan: the module cannot enable
+# what its own plan already uses. docs/HOSTING.md has the one command.
 data "google_project" "this" {}
 
 resource "google_project_service" "enabled" {
@@ -84,11 +89,16 @@ resource "google_iam_workload_identity_pool_provider" "github" {
 
   # `repository` and `environment` are claims GitHub always writes the same
   # way; the subject's format can differ per repo, so nothing binds to it.
+  # `deploy_from` is the two together, `<owner>/<repo>:<environment>`, and is
+  # what a deploy identity trusts: a repo alone would let a job in one of its
+  # environments sign in as the identity of another. A repo's name cannot hold a
+  # colon, so no two pairs read the same.
   attribute_mapping = {
     "google.subject"             = "assertion.sub"
     "attribute.repository"       = "assertion.repository"
     "attribute.repository_owner" = "assertion.repository_owner"
     "attribute.environment"      = "assertion.environment"
+    "attribute.deploy_from"      = "assertion.repository + ':' + assertion.environment"
   }
   attribute_condition = local.trust_condition
 
@@ -112,7 +122,7 @@ resource "google_service_account_iam_member" "federated" {
 
   service_account_id = google_service_account.deployer[each.key].name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${each.value.repository}"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.deploy_from/${each.value.repository}:${each.value.environment}"
 }
 
 # ---------------------------------------------------------------------------

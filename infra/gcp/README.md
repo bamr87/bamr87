@@ -13,6 +13,8 @@ The decision is [ADR 0020](../../docs/adr/0020-platform-on-google-cloud.md) and 
 ## Run it
 
 ```bash
+# once per project, before the first plan (why: docs/HOSTING.md, "Operate")
+gcloud services enable cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project <the project>
 gcloud auth application-default login      # once, as yourself
 export GCP_PROJECT_ID=<the project>        # never committed
 infra/gcp/deploy.sh foundation             # the plan: what would change
@@ -20,11 +22,11 @@ infra/gcp/deploy.sh foundation --apply     # apply exactly that plan
 infra/gcp/deploy.sh node                   # plans nothing while node.enabled is false
 ```
 
-`deploy.sh` needs OpenTofu (`brew install opentofu`). It plans by default. `--apply` applies the plan the last run saved and refuses when the module or `_data/hosting.yml` changed after it. State lives outside every checkout, in `~/.local/state/bamr87-infra/`. Set `GCP_BILLING_ACCOUNT` (and `GCP_BUDGET_USD`, default 50) to have `foundation` create a budget alert; it warns and does not cap.
+`deploy.sh` needs OpenTofu (`brew install opentofu`). It plans by default. `--apply` applies the plan the last run saved and refuses when the module or `_data/hosting.yml` changed after it, or when `GCP_PROJECT_ID` names another project. State lives outside every checkout, in `~/.local/state/bamr87-infra/`. Set `GCP_BILLING_ACCOUNT` (and `GCP_BUDGET_USD`, default 50) to have `foundation` create a budget alert; it warns and does not cap.
 
 ## A development instance
 
-For review and validation, beside the platform's machine and before it: `_data/hosting.yml` `dev:` is the same machine module with its own state. It is never public, it has nothing durable, and one apply removes it.
+For review and validation, beside the platform's machine and before it: `_data/hosting.yml` `dev:` is the same machine module with its own state. It is never public, it has nothing durable, and one apply removes it. `dev.enabled` ships `false`: set it true first, or the plan is empty.
 
 ```bash
 infra/gcp/deploy.sh foundation && infra/gcp/deploy.sh foundation --apply   # once per project
@@ -33,7 +35,7 @@ infra/gcp/deploy.sh dev --apply          # create it; it is billed from here
 infra/gcp/dev/up.sh                      # zer0-CMS's development stack on it
 infra/gcp/dev/up.sh --tunnel             # then open http://127.0.0.1:8000/studio/
 infra/gcp/dev/up.sh --account            # make the first account
-infra/gcp/dev/up.sh --codes              # the sign-in code the app logged
+infra/gcp/dev/up.sh --codes              # the mail the app logged: the sign-in codes
 infra/gcp/deploy.sh dev --destroy && infra/gcp/deploy.sh dev --apply       # remove it
 ```
 
@@ -44,6 +46,8 @@ infra/gcp/deploy.sh dev --destroy && infra/gcp/deploy.sh dev --apply       # rem
 3. Reach it as yourself: `gcloud compute ssh <name> --tunnel-through-iap`. Install bashOS and enrol it as a node ([docs/PLATFORM.md](../../docs/PLATFORM.md)).
 4. Bring up a service on it, add its DNS record, then set `node.public: true` and apply `node` again to open ports 80 and 443.
 5. Set the service's `enabled: true` once it answers, and the main site offers it.
+
+`node.enabled` is one-way once it is applied: setting it back to false fails the plan. [Taking the node down](../../docs/HOSTING.md#taking-the-node-down) is the deliberate way out.
 
 ## Rules
 

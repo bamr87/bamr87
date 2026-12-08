@@ -12,6 +12,11 @@
 # While the machine's `enabled` in _data/hosting.yml is false this module plans
 # NOTHING. The same module describes the development instance (`dev:`), which
 # is never public and has nothing durable, so one apply removes it.
+#
+# For the platform's node the switch is one-way once it is applied: setting
+# node.enabled back to false fails the plan on purpose (prevent_destroy on the
+# data disk and the bucket, deletion protection on the machine), and the machine
+# keeps running and billing. docs/HOSTING.md "Taking the node down" is the way out.
 
 locals {
   hosting = yamldecode(file("${path.module}/../../../_data/hosting.yml"))
@@ -188,9 +193,14 @@ resource "google_storage_bucket" "backups" {
     enabled = true
   }
 
+  # No rule deletes a live backup, however old: if backups stop, the last ones
+  # stay. The provider cannot count "the newest" across backups with different
+  # names, so pruning by count comes with the backup schedule (ADR 0020, G3).
+  # What a person deletes or replaces can be brought back for 90 days.
   lifecycle_rule {
     condition {
-      age = 90
+      days_since_noncurrent_time = 90
+      with_state                 = "ARCHIVED"
     }
 
     action {
@@ -229,9 +239,10 @@ resource "google_compute_instance" "node" {
 
   boot_disk {
     initialize_params {
-      image = "debian-cloud/${local.node.os}"
-      size  = local.node.boot_disk_gb
-      type  = "pd-balanced"
+      image  = "debian-cloud/${local.node.os}"
+      size   = local.node.boot_disk_gb
+      type   = "pd-balanced"
+      labels = local.labels # the machine's own labels do not reach its boot disk
     }
   }
 

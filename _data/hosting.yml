@@ -12,17 +12,26 @@
 #
 # and the main site's sign-in page lists the services that are `enabled`.
 #
-# THREE SWITCHES, all shipped off. Flipping one is a deploy step the
-# maintainer takes (constitution § 10.5), in this order:
+# FOUR SWITCHES, all shipped off. Flipping one is a deploy step the maintainer
+# takes (constitution § 10.5). Three are the platform's, flipped in this order:
 #
 #   node.enabled      false: infra/gcp/node plans nothing; no machine exists
 #   node.public       false: no rule lets the internet reach ports 80 and 443
 #   services.*.enabled  false: the main site does not offer that service
 #
-# A fourth switch, `dev.enabled`, ships ON: the maintainer asked for a
-# development instance for review and validation on 2026-11-28. Like the
-# others it creates nothing by itself: the machine exists only after
-# `infra/gcp/deploy.sh dev --apply`, and `dev --destroy` removes it.
+# The fourth is on its own and waits for none of them:
+#
+#   dev.enabled       false: `infra/gcp/deploy.sh dev` plans nothing; no
+#                     development instance exists and none is billed
+#
+# A switch creates nothing by itself: a machine exists only after
+# `infra/gcp/deploy.sh <node|dev> --apply`, and it is billed from then on.
+#
+# node.enabled is ONE-WAY once it is applied. Setting it back to false makes the
+# next plan fail, on purpose: the data disk and the backups bucket refuse to be
+# planned away and the machine has deletion protection, so it keeps running and
+# billing. The deliberate way out is docs/HOSTING.md "Taking the node down".
+# `dev.enabled` goes both ways.
 #
 # No value that identifies the cloud account lives here: `_data/` is public
 # site data. The project id, the billing account and every credential come
@@ -47,7 +56,7 @@ entry:
 # through the provider's identity-aware tunnel, never from the open internet.
 node:
   name: gcp1
-  enabled: false
+  enabled: false # one-way once applied: see the top of this file
   public: false
   os: debian-13 # bashOS installs onto it (`bashos os install`)
   machine_type: e2-standard-4 # 4 vCPUs, 16 GB: zer0-CMS's six processes, Postgres, Redis, the console
@@ -67,10 +76,12 @@ node:
 #                   deletion protection, so one apply removes all of it
 #   no client data  it runs a service's DEVELOPMENT stack, with made-up content
 #
-# `enabled` is its create switch. Set it false and apply to remove the machine.
+# `enabled` is its create switch, and it ships false: a billed machine is opted
+# into. Set it true, plan and apply to create the machine; set it false (or use
+# `deploy.sh dev --destroy`) and apply to remove it.
 dev:
   name: gcp-dev
-  enabled: true
+  enabled: false
   public: false
   durable: false
   os: debian-13

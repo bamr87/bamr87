@@ -151,6 +151,12 @@ class Modules(unittest.TestCase):
             source = re.search(r'source\s+= "([^"]+)"', block.group(1)).group(1)
             self.assertRegex(source, r"^[a-z0-9_-]{1,63}$", "a label value the provider accepts")
             self.assertEqual(source, f"bamr87_bamr87--infra_gcp_{module}")
+        for module, kind, times in (("foundation", "google_artifact_registry_repository", 1), ("node", "google_compute_address", 1),
+                                    ("node", "google_compute_disk", 1), ("node", "google_compute_resource_policy", 1),
+                                    ("node", "google_storage_bucket", 1), ("node", "google_compute_instance", 2)):
+            body = re.search(rf'\nresource "{kind}" "[a-z_]+" \{{\n(.*?)\n\}}\n', self.text(module) + "\n", re.S).group(1)
+            self.assertEqual(len(re.findall(r"^\s+labels\s+= local\.labels\b", body, re.M)), times,
+                             f"{kind} carries the labels; a machine's do not reach its boot disk, so it names them twice")
 
     def test_the_machine_is_created_only_behind_its_switch(self):
         text = self.text("node")
@@ -182,6 +188,13 @@ class Modules(unittest.TestCase):
         self.assertIn("deletion_protection       = local.durable", text)
         self.assertNotIn("objectAdmin", text, "the node may add and read a backup, never delete one")
 
+    def test_no_live_backup_expires(self):
+        bucket = re.search(r'\nresource "google_storage_bucket" "backups" \{\n(.*?)\n\}\n', self.text("node"), re.S).group(1)
+        rules = re.findall(r"\n  lifecycle_rule \{\n(.*?)\n  \}", bucket, re.S)
+        self.assertEqual(len(rules), 1)
+        self.assertRegex(rules[0], r'with_state\s+= "ARCHIVED"', "only a version a person deleted or replaced may expire")
+        self.assertNotRegex(rules[0], r"\bage\s+=", "a backup is never deleted for its age: if backups stop, the last ones stay")
+
     def test_the_development_instance_is_the_same_module_with_nothing_durable(self):
         text = self.text("node")
         self.assertIn("node    = local.hosting[var.instance]", text)
@@ -201,6 +214,14 @@ class Modules(unittest.TestCase):
         self.assertIn('issuer_uri = "https://token.actions.githubusercontent.com"', text)
         self.assertIn("attribute_condition = local.trust_condition", text)
         self.assertNotIn("google_project_iam_member", text, "the landing zone grants a deploy identity nothing")
+
+    def test_a_deploy_identity_trusts_its_repo_and_environment_together(self):
+        text = self.text("foundation")
+        self.assertRegex(text, r'''"attribute\.deploy_from"\s+= "assertion\.repository \+ ':' \+ assertion\.environment"''')
+        members = re.findall(r'^\s+member\s+= "(principalSet:[^\n]+)"$', text, re.M)
+        self.assertEqual(len(members), 1)
+        self.assertTrue(members[0].endswith("/attribute.deploy_from/${each.value.repository}:${each.value.environment}"),
+                        "a job in one environment of a repo cannot sign in as the identity of another")
 
 
 class DeployScript(unittest.TestCase):
@@ -223,6 +244,17 @@ class DeployScript(unittest.TestCase):
         self.assertNotRegex(plan_branch, r'"\$TOOL"[^\n]* apply\b')
         self.assertIn('plan -input=false -out="$PLAN"', plan_branch)
 
+    def test_an_apply_is_for_the_project_the_plan_was_made_for(self):
+        before, after = self.text.split("set -euo pipefail", 1)[1].split('if [[ "$APPLY" -eq 1 ]]; then', 1)
+        apply_branch, plan_branch = after.split("\nfi\n", 1)
+        self.assertNotIn("GCP_PROJECT_ID", before, "an apply does not need it set")
+        self.assertIn('[[ "${GCP_PROJECT_ID:-$project}" == "$project" ]] ||', apply_branch, "and refuses another project")
+        self.assertIn('GOOGLE_CLOUD_QUOTA_PROJECT="${GOOGLE_CLOUD_QUOTA_PROJECT:-$project}"', apply_branch)
+        self.assertIn('[[ -n "${GCP_PROJECT_ID:-}" ]] ||', plan_branch, "a plan does need it")
+        dropped, planned, saved = (plan_branch.index(s) for s in
+                                   ('rm -f "$PLAN" "$PLANNED_FOR"', 'plan -input=false -out="$PLAN"', '> "$PLANNED_FOR"'))
+        self.assertTrue(dropped < planned < saved, "a plan that fails leaves nothing to apply")
+
     def test_only_the_development_instance_can_be_removed_by_the_script(self):
         self.assertIn('if [[ "$DESTROY" -eq 1 && "$MODULE" != dev ]]; then', self.text)
         self.assertEqual(self.text.count('plan -input=false -destroy -out="$PLAN"'), 1, "a removal is planned in one place, and applied like any plan")
@@ -240,6 +272,20 @@ class DeployScript(unittest.TestCase):
         for text in (up, on_machine):
             self.assertNotIn("0.0.0.0", text)
             self.assertNotIn("ports:", text, "it publishes no port of its own")
+        self.assertIn("--since 30m content worker |", up, "--codes reads both processes that send mail")
+
+    def test_the_script_sent_to_the_machine_survives_being_piped_into_a_shell(self):
+        self.assertIn("ssh_to --command 'bash -s' < \"$HERE/zer0-cms.sh\"", (GCP / "dev" / "up.sh").read_text(encoding="utf-8"))
+        code = (GCP / "dev" / "zer0-cms.sh").read_text(encoding="utf-8").split("set -euo pipefail\n", 1)[1]
+        before, rest = code.split("\nmain() {\n", 1)
+        self.assertTrue(rest.endswith("\n}\n\nmain </dev/null\n"), "a child that reads stdin cannot eat the rest of the script")
+        self.assertRegex(before, r'\A(\s*[A-Z_]+="[^\n]*"\n?)+\Z', "nothing runs before main is read whole")
+        installs = re.findall(r"^\s+sudo [^\n]*apt-get", rest, re.M)
+        self.assertEqual(len(installs), 2)
+        for line in installs:
+            self.assertIn("sudo env DEBIAN_FRONTEND=noninteractive apt-get", line, "sudo drops the caller's environment")
+        self.assertIn(" docker-cli ", rest, "Debian 13 ships the docker command apart from docker.io")
+        self.assertNotRegex(rest, r"(?m)^\s+curl [^\n]*&& echo", "a stack that never answered fails the script")
 
     def test_state_lives_outside_the_checkout(self):
         self.assertIn('STATE_DIR="${FLEET_INFRA_STATE:-$HOME/.local/state/bamr87-infra}"', self.text)

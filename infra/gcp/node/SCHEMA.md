@@ -11,8 +11,9 @@ coverage: listed
 
 - Reads `_data/hosting.yml` for the machine's shape and its switches: `node:` by default, `dev:` when `instance` is `dev`. With the machine's `enabled: false` every resource has a count of zero.
 - A machine that is not `durable` (the development instance) gets no data disk, no snapshots, no backups bucket and no deletion protection, so it can be removed by a plan.
-- The data disk and the backups bucket carry `prevent_destroy`: a plan that would delete either fails.
-- SSH comes in only from the provider's identity-aware tunnel, and the operator signs in as themselves. No SSH key is created.
+- The data disk and the backups bucket carry `prevent_destroy`: a plan that would delete either fails, so `node.enabled` is one-way once applied (docs/HOSTING.md, "Taking the node down").
+- No lifecycle rule deletes a live backup; only versions a person deleted or replaced expire.
+- SSH comes in only from the provider's identity-aware tunnel, and the operator signs in as themselves. This module creates no SSH key; `gcloud` makes the operator's own, on their computer.
 
 ## Structure
 

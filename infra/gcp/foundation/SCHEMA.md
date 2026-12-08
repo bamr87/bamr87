@@ -10,7 +10,8 @@ coverage: listed
 ## Conventions
 
 - Reads `_data/hosting.yml` for the region, the `project` label and each service's `deploy:` repository and environment.
-- A deploy identity is created only for a service that names where it is deployed from, and it is given no role here.
+- A deploy identity is created only for a service that names where it is deployed from, and it is given no role here. It trusts its repository and environment together (`attribute.deploy_from`), never the repository alone.
+- The plan reads the project through the Cloud Resource Manager API, so a new project needs that API enabled once by hand first (docs/HOSTING.md, "Operate").
 
 ## Structure
 

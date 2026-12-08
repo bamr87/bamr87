@@ -2,16 +2,17 @@
 # ============================================================================
 # infra/gcp/dev/up.sh — bring zer0-CMS's development stack up on the
 # development instance (_data/hosting.yml `dev:`), and say how to open it.
-# Run by the maintainer after `infra/gcp/deploy.sh dev --apply` created the
-# machine. It reaches the machine only through the identity-aware tunnel, as
-# you; nothing is opened to the internet.
+# Run by the maintainer once `dev.enabled` is true there and
+# `infra/gcp/deploy.sh dev --apply` has created the machine. It reaches the
+# machine only through the identity-aware tunnel, as you; nothing is opened to
+# the internet.
 #
 #   gcloud auth login                    # once, as yourself
 #   export GCP_PROJECT_ID=<the project>
 #   infra/gcp/dev/up.sh                  # install, build, start, wait for /readyz
 #   infra/gcp/dev/up.sh --tunnel         # forward the app to http://127.0.0.1:8000
 #   infra/gcp/dev/up.sh --account        # make the first account (asks on the machine)
-#   infra/gcp/dev/up.sh --codes          # show the sign-in codes the app logged
+#   infra/gcp/dev/up.sh --codes          # show the mail the app logged: the sign-in codes
 #
 # The first `gcloud compute ssh` makes an SSH key on this Mac
 # (~/.ssh/google_compute_engine) and registers its public half with your
@@ -50,7 +51,9 @@ case "${1:-}" in
     ssh_to -- -t 'cd ~/dev/zer0-cms && sudo docker compose exec content python manage.py createsuperuser'
     ;;
   --codes)
-    ssh_to --command 'cd ~/dev/zer0-cms && sudo docker compose logs --since 30m content 2>&1 | tail -n 80'
+    # The app and the worker both send mail, and both print it. A printed message
+    # runs from its Subject header to a line of dashes; everything else is dropped.
+    ssh_to --command 'cd ~/dev/zer0-cms && sudo docker compose --profile content logs --no-log-prefix --since 30m content worker | sed -n "/^Subject: /,/^----------/p" | grep . || echo "up: no mail was logged in the last 30 minutes"'
     ;;
   *)
     echo "usage: $0 [--tunnel|--account|--codes]" >&2

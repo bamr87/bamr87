@@ -7,22 +7,26 @@
 #
 #   gcloud auth application-default login          # once, as yourself
 #   export GCP_PROJECT_ID=<the project>            # never committed
+#   # a new project needs two APIs before its first plan: docs/HOSTING.md
 #   infra/gcp/deploy.sh foundation                 # what would change
 #   infra/gcp/deploy.sh foundation --apply         # change it, from that plan
 #   infra/gcp/deploy.sh node                       # the machine (plans nothing
 #                                                  # while node.enabled is false)
-#   infra/gcp/deploy.sh dev                        # the development instance
+#   infra/gcp/deploy.sh dev                        # the development instance (plans
+#                                                  # nothing while dev.enabled is false)
 #   infra/gcp/deploy.sh dev --destroy              # plan removing it; then --apply
 #
 # What is created is decided by _data/hosting.yml, which each module reads
 # itself. This script only supplies what must stay out of the repo:
 #
-#   GCP_PROJECT_ID        the project (required)
+#   GCP_PROJECT_ID        the project (required to plan)
 #   GCP_BILLING_ACCOUNT   foundation only: with it, a budget ALERT is created
 #   GCP_BUDGET_USD        foundation only: the alert's monthly amount (50)
 #
 # These are read when PLANNING. An apply uses the values saved in the plan and
-# passes none, so the same shell need not have them set.
+# passes none, so the same shell need not have them set. The project a plan was
+# made for is saved beside it: an apply counts its API use there, and refuses
+# when GCP_PROJECT_ID is set to another project.
 #
 # --apply applies the plan the last run saved, and refuses when that plan is
 # older than the module or _data/hosting.yml: a change after the plan needs a
@@ -64,35 +68,39 @@ HOSTING="$ROOT/_data/hosting.yml"
 TOOL="${TOFU:-tofu}"
 
 command -v "$TOOL" >/dev/null 2>&1 || { echo "deploy: OpenTofu is required (brew install opentofu; https://opentofu.org/docs/intro/install/)" >&2; exit 1; }
-[[ -n "${GCP_PROJECT_ID:-}" ]] || { echo "deploy: set GCP_PROJECT_ID to the Google Cloud project (it is never written in the repo)" >&2; exit 1; }
 [[ -f "$HOSTING" ]] || { echo "deploy: $HOSTING is missing" >&2; exit 1; }
 
 STATE_DIR="${FLEET_INFRA_STATE:-$HOME/.local/state/bamr87-infra}"
 STATE="$STATE_DIR/gcp-$MODULE.tfstate"
 PLAN="$STATE_DIR/gcp-$MODULE.tfplan"
+PLANNED_FOR="$PLAN.project" # the project the saved plan was made for
 mkdir -p "$STATE_DIR"
 export TF_DATA_DIR="$STATE_DIR/gcp-$MODULE/.terraform"
 export TF_IN_AUTOMATION=1
-# A person's own sign-in needs a project to count API use against; it is the same one.
-export GOOGLE_CLOUD_QUOTA_PROJECT="${GOOGLE_CLOUD_QUOTA_PROJECT:-$GCP_PROJECT_ID}"
 
 if [[ "$APPLY" -eq 1 ]]; then
-  [[ -f "$PLAN" ]] || { echo "deploy: no saved plan; run '$0 $MODULE' first and read it" >&2; exit 1; }
+  [[ -f "$PLAN" && -s "$PLANNED_FOR" ]] || { echo "deploy: no saved plan; run '$0 $MODULE' first and read it" >&2; exit 1; }
   # A plan made before the last edit describes a change nobody has read.
   newer="$(find "$DIR" "$HOSTING" -type f -newer "$PLAN" -print -quit)"
   [[ -z "$newer" ]] || { echo "deploy: $newer changed after the plan was made; run '$0 $MODULE' again and read the new plan" >&2; exit 1; }
-  echo "deploy: applying the saved plan for $MODULE"
+  project="$(<"$PLANNED_FOR")"
+  [[ "${GCP_PROJECT_ID:-$project}" == "$project" ]] || { echo "deploy: the saved plan is for project $project and GCP_PROJECT_ID is $GCP_PROJECT_ID; run '$0 $MODULE' again and read the new plan" >&2; exit 1; }
+  # A person's own sign-in needs a project to count API use against: the plan's.
+  export GOOGLE_CLOUD_QUOTA_PROJECT="${GOOGLE_CLOUD_QUOTA_PROJECT:-$project}"
+  echo "deploy: applying the saved plan for $MODULE in project $project"
   # A saved plan carries the values it was planned with, and OpenTofu refuses it
   # when the environment gives a different one ("Mismatch between input and plan
   # variable value"). So an apply passes no variable at all: whatever was set when
   # the plan was made (the project, a billing account) is what gets applied.
   env -u TF_VAR_project_id -u TF_VAR_billing_account -u TF_VAR_budget_usd -u TF_VAR_instance \
     "$TOOL" -chdir="$DIR" apply -input=false "$PLAN"
-  rm -f "$PLAN"
+  rm -f "$PLAN" "$PLANNED_FOR"
   exit 0
 fi
 
 # Planning: what must stay out of the repo comes from the environment.
+[[ -n "${GCP_PROJECT_ID:-}" ]] || { echo "deploy: set GCP_PROJECT_ID to the Google Cloud project (it is never written in the repo)" >&2; exit 1; }
+export GOOGLE_CLOUD_QUOTA_PROJECT="${GOOGLE_CLOUD_QUOTA_PROJECT:-$GCP_PROJECT_ID}"
 export TF_VAR_project_id="$GCP_PROJECT_ID"
 if [[ "$MODULE" == foundation ]]; then
   export TF_VAR_billing_account="${GCP_BILLING_ACCOUNT:-}"
@@ -101,6 +109,8 @@ else
   export TF_VAR_instance="$MODULE"
 fi
 
+# A plan that fails leaves nothing an --apply could pick up.
+rm -f "$PLAN" "$PLANNED_FOR"
 # -reconfigure: the node and the development instance share one module, each with its own state.
 "$TOOL" -chdir="$DIR" init -input=false -upgrade -reconfigure -backend-config="path=$STATE" >/dev/null
 if [[ "$DESTROY" -eq 1 ]]; then
@@ -112,4 +122,5 @@ else
   echo
   echo "deploy: nothing was changed. This is the plan for '$MODULE' in project $GCP_PROJECT_ID."
 fi
+printf '%s\n' "$GCP_PROJECT_ID" > "$PLANNED_FOR"
 echo "deploy: to apply exactly this plan: $0 $MODULE --apply"
