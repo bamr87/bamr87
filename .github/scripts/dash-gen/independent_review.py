@@ -347,8 +347,9 @@ def fleet_defaults() -> dict:
         out.update({k: rv[k] for k in ("scope", "max_files", "max_diff_kb") if rv.get(k)})
         if (oa.get("models") or {}).get("review"):
             out["model"] = oa["models"]["review"]
-    except (ImportError, OSError, ValueError):
-        pass
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"independent-review: fleet settings unreadable ({type(exc).__name__}); "
+              "using the built-in defaults", file=sys.stderr)
     return out
 
 
@@ -371,8 +372,9 @@ def event_meta() -> dict:
         try:
             pr = (json.loads(Path(path).read_text(encoding="utf-8")) or {}).get("pull_request") or {}
             meta.update({"pr": pr.get("number"), "title": pr.get("title"), "body": pr.get("body")})
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError) as exc:
+            print(f"independent-review: event payload unreadable ({type(exc).__name__}); "
+                  "reviewing without the PR's title and description", file=sys.stderr)
     return meta
 
 
