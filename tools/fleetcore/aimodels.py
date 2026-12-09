@@ -329,16 +329,53 @@ def set_hash(path: Path) -> str | None:
     return "sha256:" + digest.hexdigest()
 
 
+def tested(instance: Path, doc) -> tuple[str | None, list[dict]]:
+    """What a set says it tests (`under_test:`) and one digest over it (constitution § 13.2: a set
+    reruns when the prompt changes, so a recorded run must say which prompt it ran).
+
+    An entry is a file of the tree, hashed by its bytes (the shipped prompt, the step spec, the
+    module that composes the prompt), or `{fleet: a.dotted.key}`, a setting of `_data/fleet.yml`
+    hashed by its value (a cap). A key with a dot in it is given as a list. The model is never an
+    entry: it is the run's own key, and a switch must not void the run that proved it. The digest is
+    None when the set names nothing or a part cannot be read; the parts say which."""
+    entries = doc.get("under_test") if isinstance(doc, dict) else None
+    settings, parts = None, []
+    for entry in entries if isinstance(entries, list) else []:
+        if isinstance(entry, dict) and "fleet" in entry:
+            keys = [str(k) for k in entry["fleet"]] if isinstance(entry["fleet"], list) else str(entry["fleet"]).split(".")
+            settings = (_load(instance / SETTINGS_FILE) or {}) if settings is None else settings
+            node, found = settings, True
+            for key in keys:
+                found = isinstance(node, dict) and key in node
+                node = node[key] if found else None
+                if not found:
+                    break
+            sha = "sha256:" + hashlib.sha256(json.dumps(node, sort_keys=True, default=str).encode()).hexdigest() if found else None
+            parts.append({"what": "fleet: " + ".".join(keys), "kind": "setting", "value": node, "sha": sha})
+            continue
+        try:
+            sha = "sha256:" + hashlib.sha256((instance / str(entry)).read_bytes()).hexdigest()
+        except OSError:
+            sha = None
+        parts.append({"what": str(entry), "kind": "file", "sha": sha})
+    if not parts or any(part["sha"] is None for part in parts):
+        return None, parts
+    whole = "\n".join(f"{part['what']}\0{part['sha']}" for part in parts)
+    return "sha256:" + hashlib.sha256(whole.encode()).hexdigest(), parts
+
+
 def eval_sets(instance: Path, model: dict) -> list[dict]:
-    """Every eval set in the tree: its mode, the model it is pinned to, its hash and the agents it covers."""
+    """Every eval set in the tree: its mode, the model it is pinned to, its hash, what it tests and the agents it covers."""
     out = []
     top = instance / EVALS_DIR
     for path in sorted(top.glob("*/cases.yml")) if top.is_dir() else []:
         doc = _load(path) or {}
         role = path.parent.name
         cover = model["evals"].get(role, {})
+        under_test, tests = tested(instance, doc)
         out.append({"role": role, "mode": str(doc.get("mode") or "unknown"), "pin": doc.get("model") or None,
                     "set": set_hash(path), "cases": len(doc.get("cases") or []) if isinstance(doc.get("cases"), list) else 0,
+                    "under_test": under_test, "tests": tests,
                     "agents": cover.get("agents", []), "covers": cover.get("covers", "")})
     return out
 
@@ -349,16 +386,18 @@ def eval_runs(instance: Path) -> list[dict]:
 
 
 def run_record(role: str, mid: str, provider: str | None, passed: int, failed: int, scope: str, set_digest: str | None,
-               cost_usd: float, date: str) -> dict:
-    """One row of `_data/eval_runs.yml`: the shape its writer (tools/evals.py) and this reader share."""
+               cost_usd: float, date: str, under_test: str | None = None) -> dict:
+    """One row of `_data/eval_runs.yml`: the shape its writer (tools/evals.py) and this reader share.
+    `under_test` is the digest of what the set tested on that run (`tested()`)."""
     return {"role": role, "model": mid, "provider": provider, "date": date, "scope": scope, "passed": int(passed),
-            "failed": int(failed), "set": set_digest, "cost_usd": round(float(cost_usd), 4),
+            "failed": int(failed), "set": set_digest, "under_test": under_test, "cost_usd": round(float(cost_usd), 4),
             "cost_label": "API-equivalent (estimate)"}
 
 
 def eval_state(runs: list[dict], eval_set: dict, mid: str) -> dict:
     """How one eval set stands on one model: the latest recorded run decides, and a run is proof
-    only when it ran the whole set, nothing failed, and the set is the one in the tree."""
+    only when it ran the whole set, nothing failed, and both the set and what it tests are the
+    ones in the tree."""
     mine = [r for r in runs if r.get("role") == eval_set["role"] and r.get("model") == mid]
     if not mine:
         return {"state": "unproven", "date": None, "why": "no run on this model is recorded"}
@@ -368,6 +407,9 @@ def eval_state(runs: list[dict], eval_set: dict, mid: str) -> dict:
         return {**base, "state": "failed", "why": f"{last.get('failed')} case(s) failed"}
     if not eval_set["set"] or last.get("set") != eval_set["set"]:
         return {**base, "state": "stale", "why": "the set changed after the run"}
+    if eval_set.get("tests") and (not eval_set.get("under_test") or last.get("under_test") != eval_set["under_test"]):
+        return {**base, "state": "stale", "why": "what the set tests (its prompt, step spec or caps) changed after the run"
+                if eval_set.get("under_test") else "a part the set says it tests cannot be read"}
     if last.get("scope") != WHOLE_SET:
         return {**base, "state": "partial", "why": f"the run took a sample ({last.get('scope')}), not the whole set"}
     return {**base, "state": "proven", "why": "the whole set passed on this model"}

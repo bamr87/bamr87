@@ -19,6 +19,11 @@ schema: evals/v1
 role: jev-merge-judge
 mode: model
 target: tools/jev/judge.py judge_merge (observability.traces.evaluators.judge)
+model_from: observability.traces.evaluators.judge.model
+# What this set tests (constitution § 13.2): a change to any of it leaves a recorded run stale.
+under_test:
+  - tools/jev/judge.py                           # the system prompt, the prompt and the certain-keep rule
+  - fleet: observability.traces.evaluators.judge.max_chars
 inputs_from: [jev-tier1-local]   # the conflicts each case points at; part of this set's hash
 min_cases: 18
 cases:

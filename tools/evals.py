@@ -3,8 +3,9 @@
 File: tools/evals.py
 Description: The eval runner (constitution § 13.1–13.2). Each agent role keeps
              a versioned eval set at test/evals/<role>/cases.yml: real past tasks,
-             each with an input, the expected output, a pass criterion and an
-             optional LLM-judge rubric. This runner loads a set, hands every
+             each with an input, the expected output and a pass criterion.
+             A model-backed set also says what it tests (`under_test`).
+             This runner loads a set, hands every
              case to the role's ADAPTER and reports pass / fail per case. Any
              failed case makes the exit status non-zero. The eval-regression
              check is tools/test_evals.py, which the `python-tests` workflow
@@ -20,7 +21,8 @@ Description: The eval runner (constitution § 13.1–13.2). Each agent role keep
                               run uses only ids from _data/fleet.yml
                               `ai_models.allowed` and is capped by
                               `budget.local_usd`.
-                                t1-intake       one `claude -p` per case.
+                                t1-intake       one `claude -p` per case, on a
+                                                stand-in for tier 1's decision rule.
                                 pr-ai-analysis  one `claude -p` per case: the CI
                                                 failure analyst's shipped prompt
                                                 (pr_ai_analysis.compose, SYSTEM).
@@ -35,7 +37,8 @@ Description: The eval runner (constitution § 13.1–13.2). Each agent role keep
 Author: bamr87
 Created: 2026-11-04
 Version: 0.2.0
-Usage: python3 tools/evals.py list
+Usage: python3 tools/evals.py list [--json]            # every set: what it tests, its last recorded run
+       python3 tools/evals.py stale [--base REF]       # sets a change left unmeasured ($0, no model)
        python3 tools/evals.py run <role> [--json] [--dry-run] [--model ID]
        python3 tools/evals.py run --all [--json] [--dry-run]
        python3 tools/evals.py run <role> --cases <path>   # an alternate cases file
@@ -67,6 +70,7 @@ from pathlib import Path
 
 import yaml
 
+import eval_status
 from eval_runs import NoResult, claude_json, record_runs
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -265,21 +269,9 @@ def validate_t1_intake(data: dict, cfg: dict) -> list[str]:
     return errs
 
 
-INTAKE_PROMPT = """You are tier 1 (intake) of an issue pipeline. You do not write code.
-Decide the exit for the issue below and its type label.
-- "ready" when every gap an agent can close is closed and no human gap remains.
-- "blocked" when a human gap remains: a product decision, a settings or
-  credential change only the owner may make, a deploy to their machine, or a
-  choice between two defensible designs.
-Type is one of: {types}.
-
-Repo: {repo}
-Title: {title}
-Summary: {summary}
-Gaps:
-{gaps}
-
-Reply with ONE line of JSON and nothing else: {{"exit": "ready|blocked", "type": "<type>"}}"""
+#: The stand-in classifier this set asks: tier 1's decision rule in one turn, NOT the workflow's
+#: tier-1 session (its tools, its evidence bundle). A file, so the set can say it tests it (`under_test`).
+INTAKE_PROMPT_FILE = EVALS_DIR / "t1-intake" / "prompt.txt"
 
 
 def _stopped(case_id: str, why, data: dict, res: RoleResult) -> str:
@@ -325,8 +317,8 @@ def run_t1_intake(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
             return
         inp, exp = case["input"], case["expected"]
         gaps = "\n".join(f"- [{g['by']}] {g['gap']}" for g in inp["gaps"]) or "- none"
-        prompt = INTAKE_PROMPT.format(types=types, repo=inp["repo"], title=inp["title"],
-                                      summary=inp["summary"], gaps=gaps)
+        prompt = INTAKE_PROMPT_FILE.read_text(encoding="utf-8").rstrip("\n").format(
+            types=types, repo=inp["repo"], title=inp["title"], summary=inp["summary"], gaps=gaps)
         try:
             actual, cost = _ask_model(prompt, model, remaining)
         except NoResult as exc:
@@ -1369,6 +1361,8 @@ def run_role(role: str, *, cases_path: Path | None = None, dry_run: bool = False
         res.errors.append(f"no adapter for role {role!r} (known: {sorted(ADAPTERS)})")
         return res
     res.errors.extend(validate_common(data, role))
+    if cases_path is None:      # the role's own set says what it tests; an alternate file is a fixture
+        res.errors.extend(eval_status.binding_errors(data, cfg))
     if res.errors:
         return res
     res.inputs = {c["id"]: c for c in data["cases"]}
@@ -1403,7 +1397,7 @@ def record_in_phoenix(res: RoleResult) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Run the agent eval sets under test/evals/ (constitution § 13).")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("list", help="list the roles that have an eval set")
+    eval_status.add_commands(sub)
     run = sub.add_parser("run", help="run one role's eval set, or --all")
     run.add_argument("role", nargs="?")
     run.add_argument("--all", action="store_true", help="every role under test/evals/")
@@ -1425,9 +1419,8 @@ def main(argv: list[str] | None = None) -> int:
                      help="record the run as a Phoenix experiment over the set's cases (docs/OBSERVABILITY.md)")
     args = ap.parse_args(argv)
 
-    if args.cmd == "list":
-        print("\n".join(roles()))
-        return 0
+    if args.cmd in eval_status.COMMANDS:
+        return eval_status.command(args)
     if bool(args.role) == bool(args.all):
         ap.error("name one role, or pass --all")
     if args.all and args.cases:

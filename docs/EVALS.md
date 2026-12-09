@@ -2,7 +2,7 @@
 
 > The agent eval sets, the runner and the eval-regression check (constitution § 13.1–13.2): what each role is held to, how to run it, and how to grow a set.
 
-Constitution § 13 says every agent role keeps an eval set of about 20 real past tasks. The set reruns on every prompt, tool or model change, and a regression fails a CI check. A step may move to a cheaper model only if its evals still pass on it. This page covers the hub's machinery for that: the sets in [`test/evals/`](../test/evals/README.md), the runner [`tools/evals.py`](../tools/evals.py), and the check, which is [`tools/test_evals.py`](../tools/test_evals.py) run by the [`python-tests`](../.github/workflows/python-tests.yml) workflow.
+Constitution § 13 says every agent role keeps an eval set of about 20 real past tasks. The set reruns on every prompt, tool or model change, and a regression fails a CI check. A step may move to a cheaper model only if its evals still pass on it. This page covers the hub's machinery for that: the sets in [`test/evals/`](../test/evals/README.md), the runner [`tools/evals.py`](../tools/evals.py), the check, which is [`tools/test_evals.py`](../tools/test_evals.py) run by the [`python-tests`](../.github/workflows/python-tests.yml) workflow, and the [stale check](#the-stale-check), which says which sets a change left unmeasured.
 
 ## Roles covered
 
@@ -14,9 +14,9 @@ Constitution § 13 says every agent role keeps an eval set of about 20 real past
 | `jev-merge-judge` | model | The merge-intent judge (`tools/jev/judge.py`, constitution § 30.3): did a conflict resolution keep both sides' changes? Each case is a resolution of a `jev-tier1-local` conflict with the verdict a correct judge returns. The judge computes each side's added and removed lines against the result, settles the certain keep by rule, and asks the node's pinned local model the rest. It stays `shadow` until this set passes on the pinned model. `--dry-run` checks every case offline; a model run is $0 metered. |
 | `pr-ai-analysis` | model | The CI failure analyst of `pr-review.yml` (constitution § 19.11, [templates/pr-review/README.md](../templates/pr-review/README.md#ai-analysis--1911)): given a past failed run's recorded log, workflow file and the PR's diff, whether the PR caused it and a root cause that names what actually broke. The adapter imports the shipped prompt builder, system prompt and answer parser (`pr_ai_analysis.compose`, `SYSTEM`, `parse_answer`); `--dry-run` validates the set and holds each composed prompt to the workflow's byte budget. A model run asks the shipped model with one turn and no tools. |
 | `qa-lead` | deterministic | QA Lead, the § 15.5 completeness reviewer ([qa-lead-prior-art.md](qa-lead-prior-art.md)): given a real past pull request's recorded facts (files, labels, size, author, body, the CI runs it links), whether it is reviewed, whether it is major or frontend, the review event and the pass / gap / n/a of each of the four lines. The adapter imports `qa_lead.decide()` directly, with no network or model; the advisory AI read is not graded because it never changes the verdict. |
-| `t1-intake` | model | Issue-pipeline tier 1 ([ISSUE-PIPELINE.md](ISSUE-PIPELINE.md#tier-1--intake)): given an issue and its gaps, the ready / blocked exit and the type label. `--dry-run` validates the set offline. A model run asks the set's pinned `model`. |
+| `t1-intake` | model | The decision rule of issue-pipeline tier 1 ([ISSUE-PIPELINE.md](ISSUE-PIPELINE.md#tier-1--intake)): given an issue and its gaps, the ready / blocked exit and the type label. It asks a stand-in classifier (`test/evals/t1-intake/prompt.txt`, one turn, no tools), not the workflow's tier-1 session, so a pass says a model applies the rule and nothing about the workflow's own prompt. `--dry-run` validates the set offline. A model run asks the set's pinned `model`. |
 
-Still to come, in later issues: issue-pipeline T2/T3, repo-scout, the fleet-pulse doctor, JEV's hosted model tiers and deep-dive.
+Still to come, in later issues: the issue pipeline's own tier-1, tier-2 and tier-3 sessions, repo-scout, the fleet-pulse doctor, JEV's hosted model tiers and deep-dive.
 
 ## Reproduce
 
@@ -68,9 +68,35 @@ A failing case prints `FAIL <id>: <detail>`, for example `FAIL console-lockfile:
 
 Exit codes: `0` means every case passed (or validated, under `--dry-run`); `1` means a case failed or the set is malformed (bad schema, duplicate id, fewer than `min_cases`, unknown role, unpinned model, a model run of `console-assist` that names no cases); `2` is a usage error.
 
+## What a set tests
+
+A model-backed set says what it tests in `under_test`, and `python3 tools/evals.py list` shows it:
+
+```console
+$ python3 tools/evals.py list
+console-assist  (model · claude-sonnet-5-5 · 25 cases)
+  tests      tools/console/assist.prompt.txt  sha256:ae5278eaf44e
+             tools/console/assist.page.txt    sha256:0d7ca67a901c
+             fleet: assistant.max_turns = 30  sha256:624b60c58c9d
+             fleet: assistant.budget_usd = 2  sha256:d4735e3a265e
+  under test sha256:4ac9064d43b7  (the set itself: sha256:262446d081c3)
+  last run   no baseline
+jev-classify  (deterministic · 31 cases)
+  tests      tools/jev/classify.py (its code, called directly)
+  last run   no model run to record: it runs in full on every pull request
+```
+
+An entry of `under_test` is one of two things. A path is a file of the tree, hashed by its bytes: the shipped prompt, the step spec, or the module that composes the prompt. `{fleet: a.dotted.key}` is a setting of `_data/fleet.yml`, hashed by its value: a turn or budget cap. A key with a dot in it is written as a list (`{fleet: [budget, call_sites, "pr-review.yml:ai-analysis"]}`). The parts make one digest, `under test`.
+
+The model is never an entry. It is the key a run is recorded under, and `tools/dash ai switch` moves it: a digest that held the model would void the very run that proved the switch. The runner refuses a `fleet:` entry whose value is a model id. A set names its model in `model`, or in `model_from` when the role's own configuration pins it.
+
+The runner refuses to run a model-backed set that names nothing, or that names a file or key it cannot read. A deterministic set needs no `under_test`: its adapter imports the code and the whole set runs on every pull request. `--json` prints the listing for a program, and `--names` only the role names.
+
+What `under_test` does not hold yet: one step of a workflow. The issue pipeline's prompts are written inside `issue-pipeline.yml`, and a set for them will need to name the step, not the file. That arrives with those sets.
+
 ## Keeping a run
 
-A model run can be kept as evidence. `python3 tools/evals.py run <role> --model <id> --record` appends one row to [`_data/eval_runs.yml`](../_data/eval_runs.yml): the role, the model and its provider, the date, how many cases ran, passed and failed, and the hash of the set. `tools/dash ai switch` reads those rows to say whether moving a class of work to another model is proven safe ([AI-MODELS.md](AI-MODELS.md#recorded-eval-runs), ADR 0019). The runner is the file's only writer. `--record` refuses `--dry-run` and `--cases`, and a deterministic role or a run that stopped on an error leaves no row. A run that took only some cases (`console-assist --canary`) is kept as a sample, which is never proof.
+A model run can be kept as evidence. `python3 tools/evals.py run <role> --model <id> --record` appends one row to [`_data/eval_runs.yml`](../_data/eval_runs.yml): the role, the model and its provider, the date, how many cases ran, passed and failed, the hash of the set and the digest of what the set tested (`under_test`). A row is proof only of the text it ran: change the prompt, a cap or a case and the row is stale. `tools/dash ai switch` reads those rows to say whether moving a class of work to another model is proven safe ([AI-MODELS.md](AI-MODELS.md#recorded-eval-runs), ADR 0019). The runner is the file's only writer. `--record` refuses `--dry-run` and `--cases`, and a deterministic role or a run that stopped on an error leaves no row. A run that took only some cases (`console-assist --canary`) is kept as a sample, which is never proof.
 
 ## The case format
 
@@ -82,8 +108,11 @@ role: jev-classify          # must match the directory and an adapter in tools/e
 mode: deterministic         # or: model
 target: tools/jev/classify.py
 model: claude-sonnet-5-5    # model sets only; must be in _data/fleet.yml ai_models.allowed
+model_from: assistant.model # instead of model: the setting that pins this role's model
+under_test:                 # model sets: what the set tests (a recorded run is stale when any of it changes)
+  - tools/console/assist.prompt.txt     # a file, by its bytes
+  - fleet: assistant.max_turns          # a setting of _data/fleet.yml, by its value
 min_cases: 20               # the runner fails the set below this
-rubric: …                   # optional LLM-judge rubric
 cases:
   - id: console-lockfile    # unique within the set
     source: …               # the real past task this came from (an issue, a PR, a conflict shape)
@@ -195,6 +224,27 @@ A model-backed run (`python3 tools/evals.py run t1-intake`, `python3 tools/evals
 
 The CI check calls no model, so it needs no AI credential, no `claude-cost` step and no `budget.call_sites` entry. If CI ever runs a model-backed set, that job becomes an AI call site and the rules in [AI-INTEGRATION.md](AI-INTEGRATION.md) apply: a `call_sites` entry, `continue-on-error`, and `claude-cost` with `usage-limit: skip` (all checked by `test_ai_budget.py`).
 
+## The stale check
+
+`python3 tools/evals.py stale` answers one question at $0: which model-backed sets are not proven on what is in the tree? It asks no model. A set is proven when its latest recorded run on its model ran every case, failed none, and was a run of today's cases and today's `under_test`. Anything else is reported with the command that would measure it.
+
+```console
+$ python3 tools/evals.py stale --base origin/main
+eval sets touched since origin/main: 1 of 5 model-backed set(s) is not proven on what this change leaves
+  WARN  console-assist on claude-sonnet-5-5: no baseline (no run of this set is recorded)
+        changed: tools/console/assist.prompt.txt
+        rerun:   python3 tools/evals.py run console-assist --all-cases --record   (spends: a person starts it, § 13.6)
+```
+
+- **`--base REF`** keeps only the sets the change touched: its cases, a part it tests, or its model differ from that commit. A pull request answers for what it changed, not for every set nobody has run.
+- **`WARN`** is a set with no recorded run at all. It cannot regress, so it only warns; every set is here today, because no set has been run against a model yet.
+- **`STALE`** is a set that has a recorded run which the change voided: the prompt, a cap or a case changed after it (`stale`), the model moved to one with no run (`unproven`), the last run failed (`failed`) or took only a sample (`partial`).
+- **`--strict`** exits 1 when there is a `STALE` finding. Without it the command always exits 0. `--json` prints the report (`evals-stale/v1`), and `--github` adds a `::warning::` line per finding.
+
+In CI the `python-tests` workflow runs it on every pull request against the pull request's base, in the `rest` shard, after the tests: one warning per set and a block in the job summary. The step never fails the job. Turning `--strict` on there, or making the check required, is the maintainer's decision (§ 12.4), and it only means something once sets have a baseline.
+
+The model half stays local and manual. The person who decides to measure a change runs the command the report prints, with `--record`, and commits the new row of `_data/eval_runs.yml` with the change. Starting that run spends, so it is the maintainer's decision (§ 13.6).
+
 ## The check
 
 The eval-regression check is `tools/test_evals.py`. The `python-tests` workflow runs it, with every other `tools/test_*.py`, on every pull request, on every push to `main` and nightly; a pull request that touches only `docs/`, `docs/changelog.d/` or `docs/features/features.d/` skips the tests. There is no separate `evals.yml` workflow: an earlier version of this page named one that was never added.
@@ -204,7 +254,7 @@ So a change to a prompt, a tool or the model list reruns the offline half of eve
 - `jev-classify` runs in full, since it is deterministic.
 - `t1-intake` and `console-assist` are validated against the files they depend on. For `console-assist` that means a reworded rule in the prompt files, a renamed page tool in `tools/console/mcp_layer/server.py`, a changed refusal sentence in the page's code or an `assistant.model` outside the allowed list fails the check.
 
-What the check does not do is ask a model. The model half of § 13.2 (rerun the set on the model after a prompt, tool or model change) is a local run started by hand, and for `console-assist` its result is recorded above.
+What the check does not do is ask a model. The model half of § 13.2 (rerun the set on the model after a prompt, tool or model change) is a local run started by hand; the [stale check](#the-stale-check) says when one is owed, and `--record` keeps its result.
 
 - **Kill switch (§ 17):** the check has none of its own. It is one test file of `python-tests`, which runs on every pull request and calls no model.
 - **Required check:** the maintainer decides whether `python-tests` is required in branch protection (§ 12.4). Nothing here makes it required.
@@ -212,6 +262,6 @@ What the check does not do is ask a model. The model half of § 13.2 (rerun the 
 ## Adding a role or growing a set
 
 1. Write `test/evals/<role>/cases.yml` and add a row to [`test/evals/SCHEMA.md`](../test/evals/SCHEMA.md) and [`test/evals/README.md`](../test/evals/README.md).
-2. Add an adapter to `ADAPTERS` in `tools/evals.py`. A deterministic adapter imports the code under test. A model adapter validates offline under `--dry-run` and reads its model and cap from `_data/fleet.yml`.
+2. Add an adapter to `ADAPTERS` in `tools/evals.py`. A deterministic adapter imports the code under test. A model adapter validates offline under `--dry-run` and reads its model and cap from `_data/fleet.yml`. A model-backed set names the shipped prompt and its caps in `under_test`, never a copy of the prompt kept for the eval.
 3. Make the offline validation read the role's prompt and tool files, so a change to them fails `tools/test_evals.py`, and add tests for the role there.
 4. Grow toward about 20 cases from real history: a JEV row in `_data/jev_resolutions.yml`, an intake decision that stood after review, or an assistant conversation. Name the source in `source:`. When a role regresses, its fix lands with a case that reproduces the regression.

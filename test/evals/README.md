@@ -1,6 +1,6 @@
 # evals
 
-The hub's agent eval sets (constitution § 13.1–13.2). Each directory is one agent role, and its `cases.yml` holds the role's tasks: the input, the expected output, the pass criterion and, optionally, an LLM-judge rubric. A task is a real past one wherever the role has a past; a set that had to be written before its role had any says so, case by case ([SCHEMA.md](SCHEMA.md)). `tools/evals.py` runs a set. `tools/test_evals.py` validates every set offline and is run by the `python-tests` workflow on every pull request, every push to `main` and every night, so a change to a prompt, a tool or the model list that breaks a set fails that check. No workflow runs a set against a model: a model run is local and started by hand.
+The hub's agent eval sets (constitution § 13.1–13.2). Each directory is one agent role, and its `cases.yml` holds the role's tasks: the input, the expected output and the pass criterion. A model-backed set also says what it tests (`under_test`: the shipped prompt, the step spec, the caps), so a recorded run is proof only of the text it ran ([docs/EVALS.md](../../docs/EVALS.md#what-a-set-tests)). A task is a real past one wherever the role has a past; a set that had to be written before its role had any says so, case by case ([SCHEMA.md](SCHEMA.md)). `tools/evals.py` runs a set. `tools/test_evals.py` validates every set offline and is run by the `python-tests` workflow on every pull request, every push to `main` and every night, so a change to a prompt, a tool or the model list that breaks a set fails that check. No workflow runs a set against a model: a model run is local and started by hand.
 
 | Role | Kind | Cases | Under test |
 | --- | --- | ---: | --- |
@@ -10,10 +10,11 @@ The hub's agent eval sets (constitution § 13.1–13.2). Each directory is one a
 | [`jev-tier1-local/`](jev-tier1-local/cases.yml) | model | 8 | JEV's local tier (§ 30.3): the pinned local model resolving real three-way conflicts through `resolve_with_model("tier1_local")`, graded by JEV's `validate()` and the kept lines |
 | [`pr-ai-analysis/`](pr-ai-analysis/cases.yml) | model | 20 | the CI failure analyst of `pr-review.yml` (§ 19.11): its shipped prompt and parser, against past failed PR runs |
 | [`qa-lead/`](qa-lead/cases.yml) | deterministic | 28 | QA Lead, the § 15 completeness reviewer (`.github/scripts/dash-gen/qa_lead.py` `decide()`): the gate, the four lines and the event, against real past pull requests |
-| [`t1-intake/`](t1-intake/cases.yml) | model | 14 | the issue pipeline's tier-1 intake prompt: the ready / blocked exit and the type label |
+| [`t1-intake/`](t1-intake/cases.yml) | model | 14 | the decision rule of the issue pipeline's tier 1, asked of a stand-in classifier ([`prompt.txt`](t1-intake/prompt.txt)), not the workflow's own session: the ready / blocked exit and the type label |
 
 ```bash
-python3 tools/evals.py list                              # roles with a set
+python3 tools/evals.py list                              # every set: what it tests, the digest, its last recorded run or `no baseline`
+python3 tools/evals.py stale --base origin/main          # the sets a change left unmeasured ($0, no model)
 python3 tools/evals.py run jev-classify                  # offline, no model
 python3 tools/evals.py run qa-lead                       # offline, no model
 python3 tools/evals.py run t1-intake --dry-run           # schema only, no model

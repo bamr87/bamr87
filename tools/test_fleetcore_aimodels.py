@@ -249,6 +249,47 @@ class EvalStateTests(unittest.TestCase):
         self.assertIsNone(aimodels.set_hash(judge))
         self.assertEqual(aimodels.eval_state([self.row(set=None)], {**self.sets["review"], "set": None}, "plat-mid-2")["state"], "stale")
 
+    def bound(self, prompt: str = "Review the diff.\n", cap: int = 2, pin: str = "acme-big-1", tests=None) -> dict:
+        """The review set saying what it tests: a prompt file and a cap of the settings."""
+        instance(self.root, settings={"review": {"budget_usd": cap}})
+        write(self.root, "tools/review.prompt.txt", prompt)
+        write(self.root, "test/evals/review/cases.yml", yaml.safe_dump({
+            "schema": "evals/v1", "role": "review", "mode": "model", "model": pin,
+            "under_test": ["tools/review.prompt.txt", {"fleet": "review.budget_usd"}] if tests is None else tests,
+            "cases": [{"id": f"c{i}"} for i in range(3)]}))
+        aimodels.yamlio.forget()
+        return {s["role"]: s for s in aimodels.eval_sets(self.root, MODEL)}["review"]
+
+    def test_a_run_is_proof_only_of_the_prompt_and_caps_it_ran(self):
+        was = self.bound()
+        self.assertEqual([(p["what"], p["kind"]) for p in was["tests"]],
+                         [("tools/review.prompt.txt", "file"), ("fleet: review.budget_usd", "setting")])
+        rows = [self.row(set=was["set"], under_test=was["under_test"])]
+        self.assertEqual(aimodels.eval_state(rows, was, "plat-mid-2")["state"], "proven")
+        for now in (self.bound(prompt="Review the diff!\n"), self.bound(cap=3)):
+            self.assertEqual(now["set"], was["set"], "the set itself did not change")
+            verdict = aimodels.eval_state(rows, now, "plat-mid-2")
+            self.assertEqual(verdict["state"], "stale")
+            self.assertIn("what the set tests", verdict["why"])
+        self.assertEqual(aimodels.eval_state(rows, self.bound(), "plat-mid-2")["state"], "proven", "the old text again")
+        self.assertEqual(aimodels.eval_state([self.row(set=was["set"])], was, "plat-mid-2")["state"], "stale",
+                         "a run recorded before the set said what it tests")
+
+    def test_the_model_is_no_part_of_what_a_set_tests(self):
+        was = self.bound()
+        rows = [self.row(set=was["set"], under_test=was["under_test"])]
+        moved = self.bound(pin="plat-mid-2")
+        self.assertEqual(moved["under_test"], was["under_test"])
+        self.assertEqual(aimodels.eval_state(rows, moved, "plat-mid-2")["state"], "proven", "the switch does not void its proof")
+
+    def test_a_part_that_cannot_be_read_is_never_proof(self):
+        gone = self.bound(tests=["tools/no-such-prompt.txt"])
+        self.assertIsNone(gone["under_test"])
+        self.assertEqual([p["sha"] for p in gone["tests"]], [None])
+        verdict = aimodels.eval_state([self.row(set=gone["set"])], gone, "plat-mid-2")
+        self.assertEqual((verdict["state"], verdict["why"]), ("stale", "a part the set says it tests cannot be read"))
+        self.assertEqual(aimodels.tested(self.root, {"mode": "model"}), (None, []), "a set that names nothing has no digest")
+
     def test_a_partial_set_does_not_cap_an_agent_another_set_covers_whole(self):
         both = [{**self.sets["review"], "covers": ""}, {**self.sets["intake"], "agents": ["ci:hub:review"], "covers": "a judge of it"}]
         rows = [self.row(), self.row(role="intake")]
@@ -449,8 +490,8 @@ class RecordTests(unittest.TestCase):
         self.assertIn("recorded: review on plat-mid-2 (all: 3 passed, 0 failed)", notes[0])
         (row,) = aimodels.eval_runs(self.root)
         self.assertEqual(row, {"role": "review", "model": "plat-mid-2", "provider": "plat", "date": "2026-11-28", "scope": "all",
-                               "passed": 3, "failed": 0, "set": aimodels.set_hash(self.set), "cost_usd": 0.4321,
-                               "cost_label": "API-equivalent (estimate)"})
+                               "passed": 3, "failed": 0, "set": aimodels.set_hash(self.set), "under_test": None,
+                               "cost_usd": 0.4321, "cost_label": "API-equivalent (estimate)"})
         sets = aimodels.eval_sets(self.root, MODEL)
         self.assertEqual(aimodels.agent_state("ci:hub:review", sets, [row], "plat-mid-2")["state"], "proven")
         self.assertTrue(self.path.read_text().startswith("# _data/eval_runs.yml"), "the file keeps the header that says who writes it")

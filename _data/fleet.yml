@@ -4969,7 +4969,7 @@ ai_models:
       agents: [ci:bamr87:pr-review]
     t1-intake:
       agents: [ci:bamr87:issue-pipeline]
-      covers: tier 1 (intake) of its three model steps
+      covers: a stand-in for tier 1's ready / blocked rule (one turn, no tools), not the workflow's tier-1, tier-2 or tier-3 session
     jev-tier1-local:
       agents: [jev:tier1_local]
     # The merge-intent judge (tools/jev/judge.py) has no agents.yml entry of its

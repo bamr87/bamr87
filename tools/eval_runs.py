@@ -23,7 +23,8 @@ RUNS_HEADER = """\
 # hand: a row is the evidence that a role's eval set passed on a model, and `tools/dash ai switch`
 # reads a switch as safe only from it. One row per model run, oldest first; the latest row for a
 # role and a model decides. A row is proof only when `scope` is `all` (the whole set ran),
-# `failed` is 0 and `set` still matches the set in the tree. Cost is API-equivalent (estimate).
+# `failed` is 0, `set` still matches the set in the tree and `under_test` still matches what the
+# set tests (its prompt, step spec and caps). Cost is API-equivalent (estimate).
 """
 
 
@@ -53,7 +54,7 @@ def claude_json(argv: list[str]) -> dict:
 
 
 def record_runs(results: list, cfg: dict, *, path: Path | None = None, evals_dir: Path | None = None,
-                today: str | None = None) -> list[str]:
+                today: str | None = None, instance: Path | None = None) -> list[str]:
     """Append one row per model run to _data/eval_runs.yml and say what was written. A dry run, a
     deterministic role and a run that stopped on an error leave no row: none of them is a result
     on a model. A run that took only some cases is recorded as a sample, which is never proof."""
@@ -70,14 +71,16 @@ def record_runs(results: list, cfg: dict, *, path: Path | None = None, evals_dir
             continue
         cases = evals_dir / res.role / "cases.yml"
         try:
-            ids = {c.get("id") for c in yaml.safe_load(cases.read_text(encoding="utf-8"))["cases"]}
+            doc = yaml.safe_load(cases.read_text(encoding="utf-8"))
+            ids = {c.get("id") for c in doc["cases"]}
         except (OSError, KeyError, TypeError, yaml.YAMLError):
-            ids = set()
+            doc, ids = {}, set()
         ran = {c.id for c in res.cases}  # by id: one case asked three times is not three cases
         scope = aimodels.WHOLE_SET if ids and ran == ids else f"{len(ran)} of {len(ids)} cases"
         provider = next((str(p) for p, models in allowed.items() if res.model in (models or [])), None)
+        under_test = aimodels.tested(ROOT if instance is None else instance, doc)[0]
         rows.append(aimodels.run_record(res.role, res.model, provider, res.passed, res.failed, scope,
-                                        aimodels.set_hash(cases), res.cost_usd, today))
+                                        aimodels.set_hash(cases), res.cost_usd, today, under_test))
         notes.append(f"recorded: {res.role} on {res.model} ({scope}: {res.passed} passed, {res.failed} failed) → {path.name}")
     if rows:
         try:
