@@ -30,6 +30,7 @@ import re
 import sys
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 if "core" not in sys.modules:  # the order is a rule, not luck: core loads this module at its end
     raise ImportError("core_refine is a section of core: import core, which loads it and re-exports its names")
@@ -37,6 +38,9 @@ import core  # noqa: E402
 from fleetcore import assistlog  # noqa: E402  (core put tools/ on sys.path)
 from assist_briefs import section_of  # noqa: E402,F401  (the prompt's THIS SECTION block; core re-exports it)
 import assist_briefs  # noqa: E402
+
+if TYPE_CHECKING:
+    from core_jobs import Job
 
 
 # --------------------------------------------------------------------------- #

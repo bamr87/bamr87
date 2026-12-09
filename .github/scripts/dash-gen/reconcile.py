@@ -164,7 +164,7 @@ def collect(gh, registry: list[dict], mods: dict[str, dict[str, str]]) -> list[F
         if gm and norm_url(gm["url"]) != norm_url(repo_url):
             findings.append(Finding(
                 kind="url-mismatch", name=name, submodule_path=sub_path,
-                detail=f"registry repo_url and .gitmodules url disagree",
+                detail="registry repo_url and .gitmodules url disagree",
                 current=gm["url"], proposed=repo_url,
             ))
 

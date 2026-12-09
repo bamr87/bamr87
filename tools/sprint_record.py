@@ -21,7 +21,6 @@ import datetime as dt
 import json
 import math
 import re
-import sys
 from pathlib import Path
 
 import yaml

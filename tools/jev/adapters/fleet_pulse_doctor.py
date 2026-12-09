@@ -34,7 +34,6 @@ import json
 import re
 import shlex
 import tempfile
-from pathlib import Path
 
 from ..common import JevError, is_bare_name, is_nwo
 from ..context import MAX_QUERY_CHARS, ContextRequest

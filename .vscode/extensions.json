@@ -21,6 +21,7 @@
     "ms-python.python",
     "ms-python.vscode-pylance",
     "ms-python.debugpy",
+    "charliermarsh.ruff",
 
     // The console's page (React + TypeScript) and the verify kit
     "dbaeumer.vscode-eslint",

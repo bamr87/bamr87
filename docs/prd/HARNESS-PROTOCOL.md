@@ -9,6 +9,7 @@
 ## 1. Problem
 
 The fleet runs agents through several harnesses:
+
 - the Harness Console job API (FR60) and its MCP layer (FR26, with write tools in #472)
 - the CI agent steps (#489)
 - local headless Claude Code (FR56)
@@ -20,6 +21,7 @@ Each one describes a run, an approval, a budget and a trace in its own way. The 
 ## 2. Goals and non-goals
 
 **Goals**
+
 1. One agent-loop contract shared by every harness. Work runs as a **task**, inside one or more **sessions**, with a **typed event stream**. **Interrupts** pause for approval and resume. **Budgets** cap tokens, USD, wall clock and tool calls.
 2. Keep **MCP** as the tool layer and **AGENTS.md** as the source of repo instructions.
 3. Each task produces **one OTel GenAI span tree in Phoenix**: a root span for the task, with a child span per turn and per tool call.

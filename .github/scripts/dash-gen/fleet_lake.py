@@ -2429,7 +2429,7 @@ def cmd_review(args: argparse.Namespace) -> int:
     unknown = f" (+{tot['cost_unknown']} CI runs unknown)" if tot.get("cost_unknown") else ""
     print(f"  total: ${tot['cost_usd']:.2f}{unknown} · {tot['turns']} turns · {tot['traces']} traces "
           f"({tot['untraced']} not yet in Phoenix) · cost is {COST_LABEL}")
-    print(f"\n  LOCAL sessions (~/.claude transcripts)")
+    print("\n  LOCAL sessions (~/.claude transcripts)")
     print(f"    {local['sessions']} sessions · {local['turns']} turns · {local['tool_calls']} tool calls "
           f"({local['tool_errors']} errored) · ${local['cost_usd']:.2f}")
     print(f"    tokens: in {local['input_tokens']:,} · out {local['output_tokens']:,} · "
@@ -2440,7 +2440,7 @@ def cmd_review(args: argparse.Namespace) -> int:
         print("    top tools: " + ", ".join(
             f"{t['name']}×{t['calls']}" + (f"({t['errors']}✗)" if t.get("errors") else "")
             for t in local["tools"][:8]))
-    print(f"\n  CI agent runs (claude-code-action · claude-cost)")
+    print("\n  CI agent runs (claude-code-action · claude-cost)")
     print(f"    {ci['agent_runs']} agent runs of {ci['runs']} AI workflow runs · {ci['turns']} turns · "
           f"{_usd(ci['cost_usd'], ci.get('cost_unknown'))} · {ci['failed_runs']} failed · "
           f"{ci['denials']} denials")

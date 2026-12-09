@@ -73,12 +73,11 @@ ENV VIRTUAL_ENV=/opt/tools
 ENV PATH=/opt/tools/bin:${PATH}
 RUN python3 -m venv "${VIRTUAL_ENV}" \
     && "${VIRTUAL_ENV}/bin/pip" install --no-cache-dir \
-        black \
-        flake8 \
         mkdocs \
         mkdocs-material \
         pre-commit \
         pyyaml \
+        ruff \
     && ln -sf "${VIRTUAL_ENV}/bin/python" /usr/local/bin/python
 
 # GitHub CLI

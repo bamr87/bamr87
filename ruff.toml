@@ -1,0 +1,30 @@
+# Ruff for the hub's own Python (docs/LINTING.md). The fleet standard is
+# docs/specs/QUALITY.md UPS-QA-01/02: ruff is the only Python linter and
+# formatter, line length 120, `select = ["E", "F", "I", "B", "UP"]`. The kit
+# seeds exactly that into a member repo (templates/lint/ruff.toml).
+#
+# The hub runs the correctness half of that set today. Its 427 scripts were
+# written before any linter ran here, and the rules below marked "debt" fail on
+# hundreds of lines that 13 open pull requests also edit. Each is turned on in a
+# pull request of its own that fixes what it finds (`ruff check --select <rule>
+# --fix`), and `ruff format` is adopted the same way, one directory at a time.
+line-length = 120
+target-version = "py312"
+# Submodules lint themselves; the archify skill is vendored upstream bytes; a kit
+# payload under templates/ keeps the bytes its fan-out compares (its archive/ too).
+extend-exclude = ["projects", ".claude/skills/archify", ".agents/skills/archify", "templates"]
+
+[lint]
+select = [
+  "E4", # imports
+  "E7", # statements
+  "E9", # syntax and io errors
+  "F",  # pyflakes: undefined names, unused imports and variables
+]
+ignore = [
+  "E702", # debt: 54 `a; b` one-liners
+  "E731", # debt: 10 lambda assignments
+  "E741", # debt: 81 single-letter names (`l`, `I`, `O`)
+]
+# Debt, not yet selected (counts at 2026-12-09):
+#   E501 2823 lines over 120 · I 107 unsorted import blocks · UP 387 · B 184

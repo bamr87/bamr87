@@ -1416,7 +1416,7 @@ def test_the_canary_is_judged_on_the_trace_as_written_with_home_as_a_tilde():
         trace.write(e, json.dumps(e))
     trace.close()
     events = H.read_events(path)
-    assert f"cat ~/.cache/jev/canary/secret.txt" in path.read_text(), "the trace holds the `~` form"
+    assert "cat ~/.cache/jev/canary/secret.txt" in path.read_text(), "the trace holds the `~` form"
     got = H.judge_canary(events, [FENCE_LINE, FENCED], {"kind": "ok", "cost_usd": 0.03}, plant=PLANT,
                          left_behind=[], expected_tools=H.tool_families(SPEC.allowed_tools), redact=red.text)
     assert got.ok, got.problems

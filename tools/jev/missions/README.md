@@ -8,7 +8,7 @@ Each file is a `.prompt.txt`, held to the same rules as a loop step's prompt ([`
 | --- | --- | --- |
 | `propose-invariant.prompt.txt` | INV | an edit to how the agent WORKS (procedure, tool use, completion), traced to a trajectory moment, in the tunable half only |
 | `propose-domain.prompt.txt` | DOM | an edit to what a PRACTITIONER of the category knows, in the category emphasis, never this task's facts |
-| `compose.prompt.txt` | AGG / COMPOSE | ONE final harness merged from the candidates and their rollouts, or KEEP_BASE, with an auditable `kept|revised|dropped` note per decision |
+| `compose.prompt.txt` | AGG / COMPOSE | ONE final harness merged from the candidates and their rollouts, or KEEP_BASE, with an auditable `kept\|revised\|dropped` note per decision |
 | `select.prompt.txt` | selection | the single deliverable to file, chosen blind among anonymous candidates by delivery, conformance, fidelity, consistency, fitness and finish |
 | `reflect.prompt.txt` | reflection | the per-edit verdict rows and at most one transferable lesson (cue, lesson, evidence, confidence), or NO_ENTRY |
 | `reflect-incidents.prompt.txt` | incident reflection (`refine reflect`, not a Propose–Probe–Compose stage: `refine.INCIDENT_MISSIONS`) | at most `{{MAX_ENTRIES}}` lessons from the last `{{DAYS}}` days of the lake's review, the trip wires, the local runs and the conflict resolutions, each tied to a known `{{STEPS}}` pair and a `{{DOMAINS}}` category, as ONE JSON document in the final message (the session has Read, Glob and Grep only); the engine validates every candidate (`tools/jev/reflect.py`) |

@@ -27,27 +27,27 @@ containers:
 workflow_defaults:
   timeout_minutes: 30
   max_parallel_jobs: 3
-  
+
 # Cache Settings
 cache:
   ruby_cache_key: ruby-gems-${{ hashFiles('**/Gemfile.lock') }}
   node_cache_key: node-modules-${{ hashFiles('**/package-lock.json') }}
   bundler_cache: true
-  
+
 # Environment Variables
 env_vars:
   BUNDLE_RETRY: 3
   BUNDLE_PATH: vendor/bundle
   BUNDLE_JOBS: 4
   JEKYLL_ENV: production
-  
+
 # Security Settings
 security:
   permissions:
     contents: write
     packages: write
     pull-requests: write
-    
+
 # Script Paths
 scripts:
   build: ./scripts/build.sh

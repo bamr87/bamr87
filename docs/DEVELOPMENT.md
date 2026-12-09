@@ -29,7 +29,7 @@ The root is the **control plane** for ~45 projects, each a Git submodule under `
 | `gh`, signed in | Anything that reads or writes GitHub (`gh auth login`) |
 | Docker with Compose | Optional: the containerized workspace, the fleet dev stack, the observability planes |
 | bash ≥ 4 | `tools/check-drift.sh` (macOS ships 3.2; `brew install bash`) |
-| `pre-commit`, `shellcheck` | The hooks and the shell gate |
+| `pre-commit`, `shellcheck` | The hooks and the shell gate ([`LINTING.md`](LINTING.md): who formats and checks which file type) |
 
 `tools/setup.sh` installs and wires most of this (`--help` for its options; `--skip-terminal` skips the macOS terminal step, which delegates to [bashOS `chui/`](https://github.com/bamr87/bashos/tree/main/chui), formerly bamr87/chui).
 

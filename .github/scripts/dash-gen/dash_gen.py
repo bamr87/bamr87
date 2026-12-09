@@ -503,7 +503,6 @@ def render_portfolio_block(registry: list[dict], portfolio: dict) -> str:
     members = portfolio.get("members") or {}
     marks = portfolio.get("marks") or {}
     extra = portfolio.get("extra") or []
-    fallback = dict(CATEGORY_LABELS)
     rows: list[tuple[str, dict, list[str]]] = []
     for p in registry:
         rows.append((members.get(p["name"]) or p.get("category"), p, list(marks.get(p["name"]) or [])))

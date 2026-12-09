@@ -89,7 +89,7 @@ def test_loop_job_fields_are_read_from_the_record_or_the_status_lines():
     refused = loopjob.parse_log("$ x\njev loop: the work root /w is inside the hub (set JEV_WORK_ROOT)\n")
     assert refused["run_id"] is None and refused["notes"] == ["the work root /w is inside the hub (set JEV_WORK_ROOT)"]
     # a record from a newer engine with unknown keys, and junk braces, still parses
-    noisy = log.replace("jev loop: run r-1", "jev loop: run r-1\n{\nnot json\n}") 
+    noisy = log.replace("jev loop: run r-1", "jev loop: run r-1\n{\nnot json\n}")
     assert loopjob.parse_log(noisy)["run_id"] == "r-1" and loopjob.parse_log(noisy)["record"]
 
 

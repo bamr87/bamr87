@@ -18,7 +18,6 @@ An agent needs a defined end state and a way to tell whether it has reached it. 
 
 Terms: `§` numbers refer to sections of the fleet's constitution (`docs/constitution.md`), its written governance rules. Tier 1-3 are the issue pipeline's stages (intake, implement, complete), each run by a separate agent job. `agent:*` and `human-review` are GitHub labels the pipeline uses as state. JEV is the fleet's agent logic engine (`tools/jev`); its `loop` module is on the unmerged PR #525.
 
-
 - Use: multi-step, unattended work where "done" can be stated and checked, such as issue → PR, a release, or a budgeted loop.
 - Avoid: one-shot Q&A, or goals that can't be measured, where a judge loop only adds cost.
 

@@ -197,6 +197,22 @@ The prose style kit, seeded by `tools/fanout.sh --kit prose` (branch `style/mark
 
 Upgrade the fleet with `tools/fanout.sh --kit prose --target <name|all> --upgrade` (dry run without `--apply`): a copy reported `upgradeable machine seed` is refreshed, a `hand-modified` one is left alone and needs the change by hand.
 
+## `lint/`
+
+The lint and format kit, seeded by `tools/fanout.sh --kit lint` (branch `chore/lint-kit`; spec: UPS-QA-01..06, operator doc: [`docs/LINTING.md`](../docs/LINTING.md)). It seeds configuration and reformats nothing.
+
+| File | Seeded as | Purpose |
+| --- | --- | --- |
+| `pre-commit-config.yaml` | `.pre-commit-config.yaml` (skipped where Husky runs the hooks) | One config for every stack: whitespace and safety hooks, yamllint, actionlint, markdownlint-cli2 (check only), shellcheck, `ruff-check` + `ruff-format`, Prettier for JS/TS/CSS/JSON. Same pins as the hub's; `__KIT_VERSION__` stamped on line 1 |
+| `prettierrc.json` | `.prettierrc` (skipped where any Prettier config exists) | Byte copy of the hub's `.prettierrc` |
+| `prettierignore.txt` | `.prettierignore` (once) | Keeps Prettier off Markdown, YAML, HTML, lockfiles and build output |
+| `markdownlint-cli2.jsonc`, `yamllint.yml` | `.markdownlint-cli2.jsonc`, `.yamllint.yml` (skipped where the tool is configured) | The hub's rule sets without the hub's own ignore paths |
+| `ruff.toml` | `ruff.toml` (only with Python and no Ruff config) | The UPS-QA-02 rule set: `E`, `F`, `I`, `B`, `UP`, line length 120 |
+| `VERSION` | | Kit version and changelog; archive the outgoing shape under `archive/` before editing a seeded file |
+| `test_lint_kit.py` | | Contract test: pins and rules equal the hub's, no retired tool, Prettier scoped to its file types, and `seed_lint` run against sandbox repos (plain, Husky, own Prettier config, Python) |
+
+CI needs no seed: `standard-ci.yml` runs the hooks on a pull request's changed files wherever `.pre-commit-config.yaml` exists (input `lint`).
+
 Placeholders use the `__NAME__` convention and are replaced by the tools via `sed`.
 
 ## `site-quality/`

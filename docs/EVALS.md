@@ -172,7 +172,7 @@ A model run is local and started by hand:
 **First canary result: not run yet.** No case of this set has been run against a model. The first run spends Claude budget, and starting it is the maintainer's decision (§ 13.6). The command is:
 
 ```console
-$ python3 tools/evals.py run console-assist --canary
+python3 tools/evals.py run console-assist --canary
 ```
 
 With today's `_data/fleet.yml` it runs five sessions on `claude-sonnet-5-5`, each capped at $2 and the run at $5, API-equivalent (estimate). Record the result here when it has run: cases passed and failed, and the cost.

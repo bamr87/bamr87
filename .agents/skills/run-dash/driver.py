@@ -314,7 +314,7 @@ def render_project(r: dict) -> str:
     o.append("")
     o.append("  ── dispatch (copy-paste) ───────────────────────────────")
     if r["state"] == "uninit":
-        o.append(f"  # not checked out yet — initialize it first")
+        o.append("  # not checked out yet — initialize it first")
         o.append(f"  git submodule update --init projects/{Path(path).name}")
     o.append(f"  cd {path}")
     o.append(f"  git checkout {branch}     # submodules land in detached HEAD")

@@ -838,7 +838,7 @@ def cmd_sync(reg, args):
 def cmd_env(reg, args):
     with open(ENV_FILE, "w") as fh:
         fh.write(gen_env(reg))
-    print(f"  wrote compose/fleet.env")
+    print("  wrote compose/fleet.env")
     return 0
 
 

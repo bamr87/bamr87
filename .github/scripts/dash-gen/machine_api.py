@@ -401,7 +401,7 @@ def build_llms_txt(index: dict) -> str:
         "- Agentic design patterns map (per-chapter evidence, proven/partial/gap): https://github.com/bamr87/bamr87/blob/main/docs/agentic-patterns/README.md",
         f"- Agentic design patterns index (JSON): {RAW_BASE}/docs/agentic-patterns/patterns.json",
         "",
-        f"Repo: https://github.com/bamr87/bamr87",
+        "Repo: https://github.com/bamr87/bamr87",
         "",
     ]
     hint = index.get("priority_hint")

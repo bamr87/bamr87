@@ -11,11 +11,13 @@ Fixes what `standardize-audit` finds, for a single repo. Pairs with the audit th
 
 1. `tools/dash audit <name>` — get the repo's tier and its missing **required** artifacts.
 2. Work **in the submodule's own repo** (commit there first, then bump the root pointer — see [`CLAUDE.md`](../../../CLAUDE.md)):
+
    ```bash
    cd projects/<name>
    git checkout <branch>            # read the branch from .gitmodules
    git checkout -b chore/standardize
    ```
+
 3. Add only what its tier requires (see [`docs/STANDARDS.md`](../../../docs/STANDARDS.md)):
    - `.editorconfig` → copy the root [`.editorconfig`](../../../.editorconfig) (canonical template).
    - `LICENSE` → the repo's SPDX license; also set `license:` in the registry.

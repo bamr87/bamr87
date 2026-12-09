@@ -88,11 +88,13 @@ Environment contract (illustrative):
 ## Phased delivery
 
 ### Phase 0 — Platform glue
+
 - Compose (or documented parallel) run of Gitorio against bamr87 devenv
 - Gitorio can read hub files + call dash job API + open Phoenix
 - `tools/dash cockpit` (or equivalent) documented in HARNESS-OPS
 
 ### Phase 1 — Absorb console (order matters)
+
 1. **Caps** — `fleet.yml` block editor with diff + confirm  
 2. **Deploy** — gaps dry-run → apply/PR  
 3. **Auth** — parity with console credential rules  
@@ -100,18 +102,22 @@ Environment contract (illustrative):
 Then stop sending operators to `:4001` by default (API may remain).
 
 ### Phase 2 — Unified Attention
+
 - One home board: trip wires ∪ harness gaps ∪ spend anomalies ∪ UX NEW fingerprints
 - Insight tab over lake review JSON
 
 ### Phase 3 — UX module
+
 - Inventory from `projects.yml` `ux:` + kit stamp
 - Evidence browser; critique only after caps + leaf gate exist (see UX-HARNESS.md)
 
 ### Phase 4 — Refine-in-product
+
 - From a failure → propose guide / sensor / cap / blueprint patch
 - Still lands as PR; ratchet remains file-based (HARNESS.md)
 
 ## Explicitly out of scope (for now)
+
 - Rewriting `tools/dash` in TypeScript
 - Replacing Phoenix with a custom trace product
 - Making Pages interactive
@@ -125,6 +131,7 @@ Then stop sending operators to `:4001` by default (API may remain).
 **Follow-up:** Gitorio epic tracks Phase 0–4; bamr87 tracks compose/`cockpit` entrypoint and any headless console API cleanup.
 
 ## Acceptance (Phase 0 done when)
+
 - [ ] Operator can start local stack and use **only Gitorio** to view Harness + Fleet against live hub data
 - [ ] At least one write path (Caps or Deploy) goes through allowlisted dash jobs with confirm + diff
 - [ ] Pages remains read-only; lake/Phoenix remain local

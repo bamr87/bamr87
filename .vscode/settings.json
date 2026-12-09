@@ -74,7 +74,9 @@
     "editor.tabSize": 2,
     "editor.autoIndent": "advanced"
   },
-  "yaml.format.enable": true,
+  // YAML is checked (yamllint, actionlint), never reformatted: the registries and
+  // workflows are hand-aligned (docs/LINTING.md).
+  "yaml.format.enable": false,
   "yaml.completion": true,
   "yaml.hover": true,
   "yaml.validate": true,
@@ -89,8 +91,16 @@
   "liquid.format.enable": true,
   "emmet.includeLanguages": { "liquid": "html" },
 
-  "[javascript][typescript][typescriptreact]": {
+  // One formatter per file type (docs/LINTING.md). The Prettier extension reads
+  // .prettierignore, so a path listed there is left as it is.
+  "[javascript][typescript][typescriptreact][css][json][jsonc]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff"
+  },
+  "[markdown][yaml]": {
+    "editor.formatOnSave": false
   },
   "[json][jsonc]": {
     "editor.tabSize": 2

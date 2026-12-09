@@ -681,7 +681,7 @@ install_deps_windows() {
         }
     done
 
-    log_warn "For pip packages (pre-commit, black, flake8), run:"
+    log_warn "For pip packages (pre-commit, ruff), run:"
     for pkg in "${PKGS_PIP[@]}"; do
         log_warn "  pip install ${pkg}"
     done
@@ -1083,8 +1083,17 @@ setup_precommit() {
     cd "${PROJECT_ROOT}"
 
     if command_exists pre-commit; then
-        run_cmd pre-commit install
-        log_info "Pre-commit hooks installed."
+        # pre-commit refuses to install while core.hooksPath is set, and
+        # tools/install-prose-hook.sh sets it globally (~/.git-hooks). That global
+        # hook forwards to this repo's .git/hooks/pre-commit, so the two compose:
+        # install with the global config out of view and both run on a commit.
+        if [[ -n "$(git config --get core.hooksPath 2>/dev/null || true)" ]] \
+           && [[ -z "$(git config --local --get core.hooksPath 2>/dev/null || true)" ]]; then
+            GIT_CONFIG_GLOBAL=/dev/null run_cmd pre-commit install
+        else
+            run_cmd pre-commit install
+        fi
+        log_info "Pre-commit hooks installed (docs/LINTING.md)."
     else
         log_warn "pre-commit not found. Install with: pipx install pre-commit"
     fi

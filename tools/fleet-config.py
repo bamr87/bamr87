@@ -1205,7 +1205,6 @@ def console_inventory(admin) -> tuple[dict[str, str], list[dict]]:
     workspaces = {w.name: w.id for w in admin.beta.organization.workspaces.list(limit=100)}
     keys = []
     for k in admin.beta.organization.api_keys.list(limit=100):
-        scope = getattr(k, "scope", None)
         keys.append({
             "id": k.id, "name": k.name, "status": k.status,
             "created_at": k.created_at, "expires_at": k.expires_at,

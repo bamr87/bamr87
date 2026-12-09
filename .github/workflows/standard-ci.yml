@@ -3,7 +3,8 @@ name: standard-ci
 # Reusable CI gate for bamr87 submodules — the shared "standard" a member repo
 # adopts with a short caller workflow (see templates/standard-ci/ci.yml, dropped
 # in by fanout.yml (kit: standardize)). Auto-detects the stack and runs lint + test +
-# build; every step is guarded so a repo only runs what applies to it.
+# build; every step is guarded so a repo only runs what applies to it. Lint is the
+# repo's own .pre-commit-config.yaml (the `lint` input; docs/LINTING.md).
 #
 # Call it from a member repo, pinned to the floating major tag (never @main;
 # tag scheme and bump rules: docs/WORKFLOW-VERSIONING.md, history: CHANGELOG.md):
@@ -74,6 +75,16 @@ on:
         description: Timeout for the ci job.
         type: number
         default: 30
+      # The repo's own lint and format hooks (docs/LINTING.md). Runs only where a
+      # .pre-commit-config.yaml exists (the lint kit seeds one: templates/lint/),
+      # on the files the push or pull request changed.
+      lint:
+        description: >-
+          `report` (default) runs the repo's pre-commit hooks on the changed files
+          and annotates what they find without failing the job; `gate` fails the
+          job when any hook fails; `off` skips the step.
+        type: string
+        default: "report"
 
 permissions:
   contents: read
@@ -136,6 +147,52 @@ jobs:
     timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - uses: actions/checkout@v7
+
+      # ---------------------------- Lint -----------------------------------
+      # One config, two places: the hooks a contributor runs on commit are the
+      # hooks CI runs here, at the versions the repo's `rev:` pins name. A commit
+      # made through the API or by an agent never ran them locally, so this is
+      # where its files are first read. It is a step of this job, not a job of
+      # its own, to keep the per-push runner count flat across the fleet.
+      - name: Lint (pre-commit hooks on the changed files)
+        if: ${{ inputs.lint != 'off' && hashFiles('.pre-commit-config.yaml') != '' }}
+        continue-on-error: ${{ inputs.lint != 'gate' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.lint }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          command -v pre-commit >/dev/null || pipx install pre-commit >/dev/null \
+            || python3 -m pip install --user --quiet pre-commit
+          # The changed files, from the API (a depth-1 checkout has no merge base).
+          # Any doubt (a new branch, an API error, 300 files or more) means all files.
+          files=""
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ]; then
+            files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$HEAD" \
+              --jq 'if (.files | length) >= 300 then empty else .files[] | select(.status != "removed") | .filename end' \
+              2>/dev/null) || files=""
+          fi
+          rc=0
+          if [ -n "$files" ]; then
+            mapfile -t list < <(printf '%s\n' "$files" | while read -r f; do if [ -f "$f" ]; then echo "$f"; fi; done)
+            if [ "${#list[@]}" -gt 0 ]; then
+              pre-commit run --color never --show-diff-on-failure --files "${list[@]}" || rc=$?
+            fi
+          else
+            pre-commit run --color never --show-diff-on-failure --all-files || rc=$?
+          fi
+          # A hook that fixes a file rewrote it in this checkout: put the pushed
+          # bytes back, so the tests and the build below read what was committed.
+          git checkout --quiet -- .
+          if [ "$rc" -ne 0 ]; then
+            if [ "$MODE" = "gate" ]; then
+              echo "::error::A lint hook failed. Run \`pre-commit run --all-files\` locally and commit the result."
+            else
+              echo "::warning::A lint hook failed (reported, not gating: this caller passes \`lint: report\`). Run \`pre-commit run --all-files\` locally and commit the result."
+            fi
+          fi
+          exit "$rc"
 
       # ---------------------------- Node -----------------------------------
       - name: Setup Ruby (for npm build)

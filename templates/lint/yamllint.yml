@@ -1,0 +1,35 @@
+# kit: lint v__KIT_VERSION__ — yamllint for a fleet repo (bamr87/bamr87 templates/lint/).
+# Lands at .yamllint.yml. It finds defects and formats nothing: a file that does
+# not parse, a key written twice in one mapping (the second silently wins), an
+# anchor that is never defined, `yes`/`on` read as a boolean and `010` read as
+# octal. Layout is the author's.
+extends: default
+
+ignore: |
+  node_modules/
+  vendor/
+  _site/
+
+rules:
+  # --- defects (errors) -------------------------------------------------------
+  key-duplicates: enable
+  anchors: enable
+  octal-values: enable
+  new-lines: {type: unix}
+  # GitHub Actions spells its trigger key `on:`, so keys are not checked.
+  truthy: {check-keys: false, level: error}
+  # --- layout: the author's, or another hook's ----------------------------------
+  braces: disable
+  brackets: disable
+  colons: disable
+  commas: disable
+  comments: disable
+  comments-indentation: disable
+  document-start: disable
+  empty-lines: disable
+  hyphens: disable
+  indentation: disable
+  line-length: disable
+  # trailing-whitespace and end-of-file-fixer fix these two; a second report of the same line is noise.
+  trailing-spaces: disable
+  new-line-at-end-of-file: disable

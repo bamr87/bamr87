@@ -13,7 +13,11 @@ prompts or secrets) — only the origin, pid, cpu, rss, age and cwd.
 """
 from __future__ import annotations
 
-import json, os, subprocess, sys, time
+import json
+import os
+import subprocess
+import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 

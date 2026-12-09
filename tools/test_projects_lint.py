@@ -1,4 +1,5 @@
-import copy, sys
+import copy
+import sys
 from pathlib import Path
 import yaml
 sys.path.insert(0, str(Path(__file__).parent))

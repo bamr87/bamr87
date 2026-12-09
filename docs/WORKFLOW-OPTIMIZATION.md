@@ -261,7 +261,6 @@ Not changed here, and each a decision of its own:
 - **`RELEASE_PLEASE_TOKEN` in four repos:** `ai-world-view.github.io`, `bash-365-apex`, `bash-365.com` and `year-of-ai.github.io`. Bots on `it-journey`, `zer0-mistakes` and the hub's `amend/` branches still open PRs that wait for approval.
 - **118 references call the hub at `@main`**, and 191 jobs across the fleet have no timeout. The atlas reads only the hub, so neither shows up there.
 
-
 ## 2026-11-07 — measured against the meter
 
 E1 of epic #773 (#775): before acting on any more numbers, make the numbers true. CI deep dives that day set the Actions analytics and the Claude ledger against GitHub's billing meter and against the runs' own logs, and found four ways the analytics under-counted and one way the ledger over-counted:

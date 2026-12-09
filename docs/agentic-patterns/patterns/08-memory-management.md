@@ -18,7 +18,6 @@ An agent that does more than answer one question needs memory. Gulli splits it i
 
 Terms: `§` numbers refer to sections of the fleet's constitution (`docs/constitution.md`), its written governance rules. MCP (Model Context Protocol) is the standard way tools and data are exposed to agents; an MCP server offers them as callable tools. ADK is Google's Agent Development Kit. The "lake" is the fleet's local SQLite data store of agent sessions and runs; the "spool" is a capped log file of activity events.
 
-
 - Use it for multi-step tasks, recurring bots that should not repeat past mistakes, and personalization.
 - Skip it for stateless one-shot transforms. Persisting those only adds privacy risk and staleness.
 

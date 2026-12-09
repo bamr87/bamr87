@@ -769,7 +769,6 @@ def cmd_apply(args) -> int:
         return 1
     decisions = load_decisions(Path(preview.get("decisions") or DECISIONS))
     allow = registry_repos()
-    repo = preview["repo"]
     gh = Gh()
     api = IssueApi(gh)
     board: Board | None = None

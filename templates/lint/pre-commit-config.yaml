@@ -1,0 +1,91 @@
+# kit: lint v__KIT_VERSION__ — the fleet's lint and format hooks (bamr87/bamr87 templates/lint/).
+# Lands at .pre-commit-config.yaml. Standard: bamr87/bamr87 docs/specs/QUALITY.md
+# UPS-QA-01..06; the map of which tool owns which file type is docs/LINTING.md.
+#
+#   pre-commit install            once per clone
+#   pre-commit run --all-files    the whole tree
+#
+# CI runs these same hooks on the files a push or pull request changes: the
+# shared gate (bamr87/bamr87 standard-ci.yml, input `lint`) reads this file. It
+# reports until the caller passes `lint: gate`.
+#
+# One owner per file type, so no two hooks rewrite the same bytes:
+#   JS · TS · CSS · JSON     prettier        (.prettierrc, .prettierignore)
+#   Python                   ruff            (ruff.toml or [tool.ruff])
+#   Markdown                 markdownlint-cli2 (.markdownlint-cli2.jsonc)
+#   YAML                     yamllint        (.yamllint.yml); workflows also actionlint
+#   Shell                    shellcheck
+# Markdown, YAML and HTML are never Prettier's: it corrupts inline code that
+# holds `{{ }}` (Liquid, GitHub Actions expressions) and cannot parse a template.
+#
+# A hook only runs on the file types it names, so this one file fits every stack.
+# Unedited, it is refreshed by `tools/fanout.sh --kit lint --upgrade`; edit it and
+# it is yours. Paths a hook must skip go in that tool's own ignore file, not here.
+
+minimum_pre_commit_version: '3.2.0'
+
+repos:
+  # ------------------------------------------------------------------ any file
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-symlinks
+      - id: check-added-large-files
+        args: ['--maxkb=1000']
+      # JSONC (JSON with comments) is what VS Code, Dev Containers and tsconfig read.
+      - id: check-json
+        exclude: ^(\.devcontainer/devcontainer\.json|\.vscode/[^/]+\.json|.*tsconfig[^/]*\.json)$
+      - id: check-toml
+      - id: detect-private-key
+
+  # ------------------------------------------------------------------ YAML
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+        args: [--strict, -c, .yamllint.yml, -f, parsable]
+
+  - repo: https://github.com/Mateusz-Grzelinski/actionlint-py
+    rev: v1.7.12.25
+    hooks:
+      - id: actionlint
+        additional_dependencies: [shellcheck-py]
+
+  # ------------------------------------------------------------------ Markdown
+  # Check only: markdownlint's fixes for emphasis and code spans change what text says.
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: v0.24.2
+    hooks:
+      - id: markdownlint-cli2
+
+  # ------------------------------------------------------------------ Shell
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+        args: [--severity=warning]
+
+  # ------------------------------------------------------------------ Python
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix, --output-format=concise]
+      - id: ruff-format
+
+  # ------------------------------------------------------------------ JS · TS · CSS · JSON
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier
+        language: node
+        additional_dependencies: ['prettier@3.10.2']
+        entry: prettier --write --ignore-unknown --no-error-on-unmatched-pattern
+        types_or: [javascript, jsx, ts, tsx, css, json]

@@ -15,7 +15,12 @@ Every section degrades to {"error": ...} rather than failing the document.
 """
 from __future__ import annotations
 
-import json, os, re, time, urllib.parse, urllib.request
+import json
+import os
+import re
+import time
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 
 # The variables compose sets on the console and devenv, by the names the rest of the hub reads them under

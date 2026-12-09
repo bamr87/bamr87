@@ -511,7 +511,8 @@ def live_snapshot() -> dict:
 @app.get("/api/live/stream", dependencies=[Depends(require_token)])
 async def live_stream(interval: float = Query(default=5.0, ge=1.0, le=60.0)) -> StreamingResponse:
     """Server-sent events: one /api/live snapshot every `interval` seconds."""
-    import asyncio, json as _json
+    import asyncio
+    import json as _json
     from starlette.concurrency import run_in_threadpool
 
     async def gen():

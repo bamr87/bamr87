@@ -28,6 +28,12 @@ release:
 
 # Waived requirements, each also listed in AGENTS.md § Standard deviations.
 deviations:
+  - id: UPS-QA-01
+    reason: "Hub Python is not yet ruff-formatted and tools/console/ and .github/site-quality/ are not yet Prettier-formatted; each is listed as format debt (.prettierignore, ruff.toml) and paid one pull request at a time per docs/LINTING.md."
+    until: "2027-04-01"
+  - id: UPS-QA-02
+    reason: "The hub selects Ruff's defect rules only (E4, E7, E9, F); the I, B, UP and E501 families are adopted one per pull request per docs/LINTING.md."
+    until: "2027-04-01"
   - id: UPS-REPO-21
     reason: "The hub's public interface (reusable workflows + checker) versions by hand-cut major tags (v1, v2) per docs/WORKFLOW-VERSIONING.md; CHANGELOG.md is maintained with those cuts, not by release-please."
     until: "2027-04-01"

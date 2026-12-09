@@ -854,7 +854,7 @@ def markdown(result: dict, preview: dict, out_dir: Path | None = None) -> str:
     lines += [f"- **Project:** {tracked}.",
               f"- **Roadmap:** {result['roadmap'].get('entries', 0)} entries, {result['roadmap'].get('linked', 0)} linked to an issue, "
               f"{result['roadmap'].get('active_unlinked', 0)} active with none.",
-              f"- **Releases:** " + ", ".join(f"{n} {s.replace('_', ' ')}" for s, n in Counter(r["state"] for r in result["releases"]).items()) + ".",
+              "- **Releases:** " + ", ".join(f"{n} {s.replace('_', ' ')}" for s, n in Counter(r["state"] for r in result["releases"]).items()) + ".",
               f"- **Needs Amr:** {len(result['queues']['needs_amr'])} item(s) wait on you"
               + (": " + ", ".join(q["ref"].replace(str(result.get("hub")) + "#", "#") for q in result["queues"]["needs_amr"][:15]) if result["queues"]["needs_amr"] else "") + ".",
               f"- **Findings:** {len(f)} ({', '.join(f'{n} {s}' for s, n in Counter(x['severity'] for x in f).items())})"

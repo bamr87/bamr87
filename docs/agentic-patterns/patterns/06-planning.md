@@ -18,7 +18,6 @@ Planning is an agent's ability to turn a goal into an ordered set of steps from 
 
 Terms: `§` numbers refer to sections of the fleet's constitution (`docs/constitution.md`), its written governance rules. JEV is the fleet's agent logic engine (`tools/jev`); today it assigns ids at merge and triages pull-request conflicts in cost tiers. HITL means human-in-the-loop (ADP-13).
 
-
 - Use when the task has several steps, the path depends on intermediate results, or the work spans tools and repos.
 - Avoid when a deterministic script already solves the problem. The fleet's rule, "decide in code, let the agent do only the judgment", applies this directly.
 

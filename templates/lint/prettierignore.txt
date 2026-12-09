@@ -1,0 +1,33 @@
+# What Prettier does not format in this repository, and why. Seeded once by the
+# fleet lint kit (bamr87/bamr87 templates/lint/); this file is the repo's own from
+# then on. Add a path here, with its reason, when Prettier must skip it.
+
+# --- file types another tool owns ---------------------------------------------
+# Markdown: Prettier treats `{{ … }}` as Liquid and drops the spaces around inline
+# code that holds one, which corrupts the text. markdownlint-cli2 checks Markdown.
+*.md
+*.markdown
+# YAML: hand-aligned, and a kit-seeded workflow must stay byte-identical to its
+# kit. yamllint and actionlint check YAML; nothing reformats it.
+*.yml
+*.yaml
+# HTML with Liquid, Jinja or Django tags is not HTML Prettier can parse.
+*.html
+
+# --- vendored from the hub: byte-identical across the fleet ---------------------
+fleet-feedback.js
+fleet-assist.js
+capture.js
+verify/runner.mjs
+verify/mcp.json
+
+# --- generated, built or installed ------------------------------------------------
+node_modules/
+vendor/
+_site/
+dist/
+build/
+coverage/
+package-lock.json
+*.min.js
+*.min.css

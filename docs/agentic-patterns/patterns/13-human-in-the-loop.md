@@ -18,7 +18,6 @@ Human-in-the-loop (HITL) deliberately combines human judgment with an agent's sp
 
 Terms: `§` numbers refer to sections of the fleet's constitution (`docs/constitution.md`), its written governance rules. `needs-amr` is the label that marks a decision only Amr (the maintainer) can make. `agent:hold` and `human-review` are labels the issue pipeline obeys. QA Lead is a planned reviewer bot (#492). "Earned autonomy" means an agent gets more freedom only after a track record on lower-risk work.
 
-
 - Use for irreversible, external, money, security or governance actions, and for anything ambiguous.
 - Avoid for routine reversible steps, where a human gate only adds latency. Earn autonomy instead.
 

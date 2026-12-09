@@ -338,6 +338,7 @@ Tests: `tools/test_jev_headless.py` (the 2.1.308 traceback echo, the permission-
 ## P3 amendment — the canary's probe grants (2026-11-03)
 
 The first live canary for `fleet-pulse/doctor` was judged inconclusive: the doctor's allowlist grants `cat` but no `python3`, so five of the seven probe commands were refused by Claude Code's permission layer before Seatbelt saw them, and the model stopped after two refusals. The probes test the sandbox, which wraps every child process alike, so `canary_flags` now appends `CANARY_GRANTS` (`Bash(cat:*)`, `Bash(python3:*)`) to `--allowedTools` when a step's allowlist lacks them, and nothing else: the settings document, the isolation flags, the tool families (`--tools`, which the init record is held to), the deny list and the environment stay the step's own, so the posture-template key stays honest; the verdict's `grants_added` records the addition. A posture with no Bash gets no grant (the canary refuses under `reduced`). Test: `tools/test_jev_loop.py` (the grants per step and an end-to-end doctor canary in the box).
+
 ## P3 — repo evolution (step 2)
 
 - **Status**: accepted
