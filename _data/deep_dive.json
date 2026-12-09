@@ -2,15 +2,15 @@
   "schema": "deep-dive/v1",
   "owner": "bamr87",
   "label": "deep-dive",
-  "refreshed_at": "2026-12-08T13:16:32Z",
+  "refreshed_at": "2026-12-09T12:31:47Z",
   "summary": {
-    "as_of": "2026-12-08",
+    "as_of": "2026-12-09",
     "cycle": 1,
     "cycle_start": "2026-10-30",
     "cycle_end": "2026-12-10",
     "cycle_days": 42,
     "total": 41,
-    "day": 40,
+    "day": 41,
     "processed": 29,
     "counts": {
       "pending": 9,
@@ -20,20 +20,20 @@
     },
     "progress": 0.7073,
     "today": {
-      "date": "2026-12-08",
-      "cycle": 1,
-      "day": 40,
-      "cycle_days": 42,
-      "kind": "scheduled",
-      "repo": "one-usb"
-    },
-    "next": {
       "date": "2026-12-09",
       "cycle": 1,
       "day": 41,
       "cycle_days": 42,
       "kind": "scheduled",
       "repo": "ryuoctl"
+    },
+    "next": {
+      "date": "2026-12-10",
+      "cycle": 1,
+      "day": 42,
+      "cycle_days": 42,
+      "kind": "catch_up",
+      "repo": "bashcrawl"
     },
     "last": "githubai",
     "last_date": "2026-12-08",
