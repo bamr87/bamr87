@@ -109,9 +109,9 @@ mode: deterministic         # or: model
 target: tools/jev/classify.py
 model: claude-sonnet-5-5    # model sets only; must be in _data/fleet.yml ai_models.allowed
 model_from: assistant.model # instead of model: the setting that pins this role's model
-under_test:                 # model sets: what the set tests (a recorded run is stale when any of it changes)
-  - tools/console/assist.prompt.txt     # a file, by its bytes
-  - fleet: assistant.max_turns          # a setting of _data/fleet.yml, by its value
+under_test: # model sets: what the set tests (a recorded run is stale when any of it changes)
+  - tools/console/assist.prompt.txt # a file, by its bytes
+  - fleet: assistant.max_turns # a setting of _data/fleet.yml, by its value
 min_cases: 20               # the runner fails the set below this
 cases:
   - id: console-lockfile    # unique within the set

@@ -1,21 +1,21 @@
 # docs/features/features.d/eval-stale-check.yml
 id: HUB-NEW
 slug: eval-stale-check
-title: "Eval sets say what they test, and a change that leaves one unmeasured is reported"
-description: "A model-backed eval set names the shipped prompt, step spec and caps it tests (`under_test`), a recorded run carries that digest, and a run is proof only of the text it ran. `tools/evals.py list` shows each set with what it is bound to and its last recorded run or `no baseline`; `tools/evals.py stale --base REF` reports, at $0 and with no model, the sets a change left unmeasured, and `python-tests` prints that on every pull request without failing it."
+title: 'Eval sets say what they test, and a change that leaves one unmeasured is reported'
+description: 'A model-backed eval set names the shipped prompt, step spec and caps it tests (`under_test`), a recorded run carries that digest, and a run is proof only of the text it ran. `tools/evals.py list` shows each set with what it is bound to and its last recorded run or `no baseline`; `tools/evals.py stale --base REF` reports, at $0 and with no model, the sets a change left unmeasured, and `python-tests` prints that on every pull request without failing it.'
 implemented: true
 status: shipped
 surface: cli
 link: tools/eval_status.py
 docs: docs/EVALS.md
-tags: [ evals, ai, governance ]
+tags: [evals, ai, governance]
 date: 2026-12-08
 tests:
   - tools/test_eval_status.py
   - tools/test_fleetcore_aimodels.py
   - tools/test_evals.py
-prd: ["FR-NEW:eval-stale-check"]
+prd: ['FR-NEW:eval-stale-check']
 prd_new:
   - key: eval-stale-check
     kind: FR
-    text: "The product must say, for every model-backed eval set, which prompt, step spec and caps it tests, and must report at no model cost when a change leaves a set without a recorded run on the changed text."
+    text: 'The product must say, for every model-backed eval set, which prompt, step spec and caps it tests, and must report at no model cost when a change leaves a set without a recorded run on the changed text.'

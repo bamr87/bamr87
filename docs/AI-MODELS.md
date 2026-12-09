@@ -84,7 +84,7 @@ runs:
     passed: 24
     failed: 0
     set: sha256:…               # the cases that ran: the file without its `model:` pin, and every set its `inputs_from:` names
-    under_test: sha256:…        # what the set tested: its prompt, step spec and caps (`under_test:` in the set), never the model
+    under_test: sha256:… # what the set tested: its prompt, step spec and caps (`under_test:` in the set), never the model
     cost_usd: 1.2345
     cost_label: API-equivalent (estimate)
 ```
