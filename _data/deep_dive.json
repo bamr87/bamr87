@@ -2,7 +2,7 @@
   "schema": "deep-dive/v1",
   "owner": "bamr87",
   "label": "deep-dive",
-  "refreshed_at": "2026-12-08T12:26:29Z",
+  "refreshed_at": "2026-12-08T13:16:32Z",
   "summary": {
     "as_of": "2026-12-08",
     "cycle": 1,
@@ -11,14 +11,14 @@
     "cycle_days": 42,
     "total": 41,
     "day": 40,
-    "processed": 28,
+    "processed": 29,
     "counts": {
-      "pending": 11,
+      "pending": 9,
       "in_progress": 0,
-      "done": 28,
-      "skipped": 2
+      "done": 29,
+      "skipped": 3
     },
-    "progress": 0.6829,
+    "progress": 0.7073,
     "today": {
       "date": "2026-12-08",
       "cycle": 1,
@@ -35,11 +35,11 @@
       "kind": "scheduled",
       "repo": "ryuoctl"
     },
-    "last": "recon-engine",
-    "last_date": "2026-12-07",
-    "avg_score": 59.4,
-    "open_issues": 159,
-    "open_prs": 8
+    "last": "githubai",
+    "last_date": "2026-12-08",
+    "avg_score": 59.6,
+    "open_issues": 163,
+    "open_prs": 9
   },
   "repos": [
     {
@@ -268,16 +268,23 @@
       "day": 8,
       "repo": "githubai",
       "scheduled": "2026-11-06",
-      "status": "pending",
-      "last_processed": null,
+      "status": "done",
+      "last_processed": "2026-12-08",
       "cycle": 1,
-      "issues": [],
-      "prs": [],
-      "open_issues": 0,
-      "open_prs": 0,
-      "findings": "",
-      "score": null,
-      "next_focus": ""
+      "issues": [
+        "https://github.com/bamr87/githubai/issues/158",
+        "https://github.com/bamr87/githubai/issues/159",
+        "https://github.com/bamr87/githubai/issues/160",
+        "https://github.com/bamr87/githubai/issues/161"
+      ],
+      "prs": [
+        "https://github.com/bamr87/githubai/pull/162"
+      ],
+      "open_issues": 4,
+      "open_prs": 1,
+      "findings": "Catch-up for day 8 (scheduled 2026-11-06), run on day 40 because one-usb was skipped. Public Python/Node repo, main @ 1bb6932 (0.7.0; release 0.7.1 open in #157). CI, Verify and Conformance are green, but the conformance job passes with 14 MUST failing (52/70 passed): 7 FE/BE false positives (no frontend in v1), 3 from the unused ai-seed/ import (tracked .env.development, package-lock), plus DOC-02, REPO-32 (no .env.example), REPO-18 and WORK-09 (#159). Bug: the issue forms apply type:bug/type:feature, which do not exist in the repo, so reports arrive untyped; the product taxonomy (type:*/priority:*) has drifted from the fleet taxonomy (bug/feature/P0-P3) (#158). Records: amendment 0002 still said proposed though #147 merged 2026-11-18, and GHAI-007 was planned while shipped (fixed in #162). Every shipped feature traces to the bare PRD \u00a71 (#160). The direction (2026-12-02) lives in draft P0 rebuild #156 (520 files, +104,885/-33,136, not mergeable). It conflicts with the v1 PRD OOS and invariants and carries amendment 0003 + PRD v2, but records 0002 as never ratified (#161). FR: GitHub Projects loop (#134) is planned as GHAI-014 / PRD PM1 in #162 (009-013 reserved by #156). Security: auto-merge lane is gated to same-repo PRs with a read-only verdict; no new finding. #111 health report blocked since Aug.",
+      "score": 64.0,
+      "next_focus": "Amr: split/rebase decision on #156 and the 0002 ratification record (#161); taxonomy call (#158); merge #162 after prd-sync. Then: conformance scoping and ratchet (#159), requirement IDs (#160, or fold into PRD v2), close stale #111, release #157."
     },
     {
       "day": 9,
@@ -1036,16 +1043,16 @@
       "day": 40,
       "repo": "one-usb",
       "scheduled": "2026-12-08",
-      "status": "pending",
+      "status": "skipped",
       "last_processed": null,
       "cycle": 1,
       "issues": [],
       "prs": [],
       "open_issues": 0,
       "open_prs": 0,
-      "findings": "",
+      "findings": "Skipped: bamr87/one-usb is not accessible (GitHub API 404 for repos/bamr87/one-usb with both connected accounts on 2026-12-08; not under bash-365 either). It was created private on 2026-11-15 and folded into bashOS (bamr87/bashos #103, closed). Amr confirmed on 2026-12-03 that one-usb is absorbed into bashOS as a tool, not kept as a standalone repo, so it leaves the rotation. Today's slot ran the earliest pending catch-up instead (day 8, githubai).",
       "score": null,
-      "next_focus": ""
+      "next_focus": "Drop one-usb from the rotation. Cover the one-USB tooling inside the bashos deep dive (day 19 catch-up; note bashos now lives at bash-365/bashos)."
     },
     {
       "day": 41,
