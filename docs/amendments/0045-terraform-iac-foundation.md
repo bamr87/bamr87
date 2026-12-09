@@ -1,11 +1,11 @@
 <!-- kit: governance v0.1.0 -->
 # 0045 — Terraform is the infrastructure-as-code foundation for every non-exempt repo, with a three-cloud module interface
 
-- **Status:** proposed
+- **Status:** ratified
 - **Number:** 0045
 - **Date:** 2026-11-28
 - **Proposed by:** Grok Bot, at Amr's request on 2026-11-28: add a new constitutional amendment; the goal is to apply Terraform as the infrastructure as code foundation for each repo, with infra code in every repo that is compatible with the three main cloud providers Google, Amazon and Microsoft, and that follows the platform standards
-- **Ratified by:** (leave blank until merged)
+- **Ratified by:** https://github.com/bamr87/bamr87/pull/1009 (merged 2026-12-08 by @bamr87)
 - **Affects:** constitution § 32 (new); AGENTS.md convention (pointer deferred: the always-on text is 7 characters under the 32,000 cap); feature `HUB-161`; requirement `FR166`; a new UPS-REPO row for the IaC baseline (follow-up)
 - **Supersedes:** none (adds § 32; does not replace ADR 0003, ADR 0018, ADR 0020, or § 30)
 - **Related:** [ADR 0003](../../adr/0003-fleet-platform-nodes-iac-and-scale-out.md), [ADR 0018](../../adr/0018-clouds-as-fleet-targets.md), proposed [ADR 0020](../../adr/0020-platform-on-google-cloud.md) in [bamr87/bamr87#1008](https://github.com/bamr87/bamr87/pull/1008), [bamr87/bamr87#1006](https://github.com/bamr87/bamr87/pull/1006) (x870e as the workload node), [docs/PLATFORM.md](../../PLATFORM.md), [docs/CLOUDS.md](../../CLOUDS.md), [docs/HOSTING.md](../../HOSTING.md) (on #1008), 0016's warn-then-fail rollout pattern, constitution § 10.5, § 10.7, § 13.6, § 26 and § 30
