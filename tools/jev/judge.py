@@ -75,6 +75,9 @@ class Verdict:
     error: str = ""
     #: `rule` when the computed evidence settled it without a model call, `model` otherwise
     decided_by: str = "model"
+    #: what the model call read and wrote (Ollama's prompt_eval_count / eval_count); 0 for a rule's verdict
+    tokens_in: int = 0
+    tokens_out: int = 0
 
     @property
     def score(self) -> float | None:
@@ -233,8 +236,10 @@ def judge_merge(judge: JudgeConfig, path: str, base: str, ours: str, theirs: str
     except (OSError, ValueError, urllib.error.URLError) as exc:
         return Verdict("unclear", "", judge.model, time.monotonic() - started, f"the judge call failed: {exc}")
     secs = time.monotonic() - started
+    read, wrote = (raw.get(k) if isinstance(raw.get(k), int) else 0 for k in ("prompt_eval_count", "eval_count"))
     ours, theirs_kept = answer.get("ours_kept"), answer.get("theirs_kept")
     if not isinstance(ours, bool) or not isinstance(theirs_kept, bool):
-        return Verdict("unclear", "", judge.model, secs, f"the judge answered no verdict ({str(answer)[:120]})")
+        return Verdict("unclear", "", judge.model, secs, f"the judge answered no verdict ({str(answer)[:120]})",
+                       tokens_in=read, tokens_out=wrote)
     label = "keeps_both" if ours and theirs_kept else "drops_a_side"
-    return Verdict(label, str(answer.get("explanation") or "")[:500], judge.model, secs)
+    return Verdict(label, str(answer.get("explanation") or "")[:500], judge.model, secs, tokens_in=read, tokens_out=wrote)

@@ -1,6 +1,6 @@
 # evals
 
-The hub's agent eval sets (constitution § 13.1–13.2). Each directory is one agent role, and its `cases.yml` holds the role's tasks: the input, the expected output, the pass criterion and, optionally, an LLM-judge rubric. A task is a real past one wherever the role has a past; a set that had to be written before its role had any says so, case by case ([SCHEMA.md](SCHEMA.md)). `tools/evals.py` runs a set. `tools/test_evals.py` validates every set offline and is run by the `python-tests` workflow on every pull request, every push to `main` and every night, so a change to a prompt, a tool or the model list that breaks a set fails that check. No workflow runs a set against a model: a model run is local and started by hand.
+The hub's agent eval sets (constitution § 13.1–13.2). Each directory is one agent role, and its `cases.yml` holds the role's tasks: the input, the expected output, the pass criterion and, optionally, an LLM-judge rubric. A task is a real past one wherever the role has a past; a set that had to be written before its role had any says so, case by case ([SCHEMA.md](SCHEMA.md)). `tools/evals.py` runs a set. `tools/test_evals.py` validates every set offline and is run by the `python-tests` workflow on every pull request, every push to `main` and every night, so a change to a prompt, a tool or the model list that breaks a set fails that check. No workflow runs a set against a model: a model run is local and started by hand. A model is asked through a runner picked by its provider, and a run on the node's local model states its runner, digest, turns, tokens, wall clock and energy ([docs/EVALS.md](../../docs/EVALS.md#runners)).
 
 | Role | Kind | Cases | Under test |
 | --- | --- | ---: | --- |
@@ -25,6 +25,8 @@ python3 tools/evals.py run jev-tier1-local --model claude-haiku-5-5 --judge --ph
 python3 tools/evals.py run jev-merge-judge --phoenix    # $0 metered: the judge's own set, as an experiment
 python3 tools/evals.py run --all --dry-run --json        # every set offline, as JSON
 python3 tools/evals.py run t1-intake                     # SPENDS: asks the set's pinned model, capped by budget.local_usd
+python3 tools/evals.py run t1-intake --model qwen3-8b-cc --record        # $0 metered: the node's pinned model, kept as a row
+python3 tools/evals.py run pr-ai-analysis --model qwen3-8b-cc --record   # $0 metered: the same for the CI failure analyst
 python3 tools/evals.py run console-assist --canary       # SPENDS: five capped sessions on assistant.model
 ```
 

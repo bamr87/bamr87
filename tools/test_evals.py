@@ -287,6 +287,250 @@ class ModelRuns(unittest.TestCase):
         self.assertGreater(json.loads(out)["cost_usd"], 0)
 
 
+class LocalRunner(unittest.TestCase):
+    """ADR 0027 L3: a model is asked through a runner the model's provider picks. A local pin goes to the
+    node's model through the fleet-langchain kit ($0 metered), never to `claude`; the run says the runner,
+    the served digest, its turns, tokens, wall clock and energy."""
+
+    PIN = "qwen3-8b-cc"
+
+    def cfg(self):
+        return evals.fleet_config()
+
+    def _fake_kit(self, calls, *, exit_code=0, stderr=""):
+        """The fleet-langchain runner, stubbed at the process boundary: it answers each t1-intake case right."""
+        data = evals.load_set(T1_SET)
+
+        def fake(cmd, **kw):
+            calls.append((cmd, kw))
+            if exit_code:
+                return mock.Mock(returncode=exit_code, stderr=stderr, stdout="")
+            request = json.loads(kw["input"])
+            case = next(c for c in data["cases"] if c["input"]["title"] in request["prompt"])
+            exit_ = "blocked" if "[human]" in request["prompt"] else "ready"
+            answer = json.dumps({"exit": exit_, "type": case["expected"]["type"]})
+            run = {"tier": "local", "usage": {"input": 300, "output": 20}, "duration_s": 0.4}
+            return mock.Mock(returncode=0, stderr="", stdout=json.dumps(
+                {"answer": answer, "runs": [run], "runner": "fleet-langchain 9.9.9"}))
+        return fake
+
+    def run_local(self, role, calls, pin_problem=None, **kit):
+        from tools.jev import conflicts
+        with mock.patch.object(conflicts, "local_pin_problem", return_value=pin_problem), \
+                mock.patch.object(evals.eval_runs, "served_digest", return_value="sha256:served"), \
+                mock.patch.object(evals.shutil, "which", side_effect=AssertionError("a local run needs no claude CLI")), \
+                mock.patch.object(evals.subprocess, "run", side_effect=self._fake_kit(calls, **kit)):
+            return evals.run_role(role, model=self.PIN, meter=FakeMeter(1.5))
+
+    def test_a_local_pin_is_asked_through_the_kit_and_never_through_claude(self):
+        calls: list = []
+        res = self.run_local("t1-intake", calls)
+        self.assertEqual((res.errors, res.failed, res.passed), ([], 0, len(evals.load_set(T1_SET)["cases"])))
+        self.assertEqual((res.model, res.runner, res.digest, res.cost_usd), (self.PIN, "fleet-langchain 9.9.9", "sha256:served", 0.0))
+        cmd, kw = calls[0]
+        self.assertEqual(Path(cmd[1]).name, "eval_local_ask.py")
+        self.assertNotIn("claude", cmd)
+        request = json.loads(kw["input"])
+        self.assertEqual(request["model"], self.PIN)
+        self.assertIn(self.PIN, request["ai_models"]["local"], "the kit is given the hub's live pins, not its snapshot")
+        self.assertTrue(kw["env"]["PYTHONPATH"].startswith(str(evals.eval_runs.KIT_DIR)), "the kit under test is the tree's")
+        self.assertEqual((res.energy_wh, res.energy_source), (1.5, FakeMeter.SOURCE))
+        how = res.to_json()["how"]
+        self.assertEqual(how["tokens"], {"input": 300 * res.passed, "output": 20 * res.passed})
+        self.assertEqual(how["turns"], res.passed)
+
+    def test_a_served_model_that_is_not_the_pinned_one_is_refused_before_any_call(self):
+        calls: list = []
+        res = self.run_local("t1-intake", calls, pin_problem="served with digest sha256:000…, not the pinned one")
+        self.assertEqual((calls, res.cases, res.model), ([], [], None))
+        self.assertIn("not the pinned one", res.errors[0])
+
+    def test_a_kit_that_refuses_or_cannot_start_stops_the_run_and_fails_no_case(self):
+        for role in ("t1-intake", "pr-ai-analysis"):
+            calls: list = []
+            res = self.run_local(role, calls, exit_code=2, stderr="refused: FLEET_LLM_ENABLED is false")
+            self.assertEqual((len(calls), res.cases), (1, []), role)
+            self.assertIn("FLEET_LLM_ENABLED is false", res.errors[0])
+            self.assertIsNone(res.energy_wh, "a run that asked no model has no energy to state")
+
+    def test_the_analyst_keeps_its_system_prompt_on_the_local_runner(self):
+        calls: list = []
+        self.run_local("pr-ai-analysis", calls, exit_code=1, stderr="failed: stop after the first call")
+        request = json.loads(calls[0][1]["input"])
+        self.assertEqual(request["system"], evals._analysis_module().SYSTEM)
+
+    def test_a_hosted_run_names_its_runner_and_states_no_energy(self):
+        calls: list = []
+        with mock.patch.object(evals.shutil, "which", return_value="/usr/bin/claude"), \
+                mock.patch.object(evals.eval_runs, "claude_version", return_value="2.1.999"), \
+                mock.patch.object(evals.subprocess, "run", side_effect=ModelRuns()._fake_claude(calls)):
+            res = evals.run_role("t1-intake", meter=FakeMeter(9.0))
+        self.assertEqual((res.runner, res.digest, res.energy_wh), ("claude-code 2.1.999", None, None))
+        self.assertEqual(calls[0][0], "claude")
+
+    def test_the_assistant_set_refuses_a_local_pin_until_it_has_a_local_adapter(self):
+        with nothing_starts()[0], nothing_starts()[1]:
+            res = evals.run_role("console-assist", model=self.PIN, select="canary")
+        self.assertIn("assist-local", res.errors[0])
+        self.assertEqual(res.cases, [])
+
+    def test_the_judge_and_the_local_tier_say_how_they_ran(self):
+        from tools.jev import conflicts, judge
+        said = judge.Verdict("drops_a_side", "x", self.PIN, 0.5, tokens_in=700, tokens_out=40)
+        expected = {c["id"]: c["expected"]["label"] for c in evals.load_set(JUDGE_SET)["cases"]}
+        answers = iter(judge.Verdict(label, "x", self.PIN, said.secs, tokens_in=700, tokens_out=40) for label in expected.values())
+        with mock.patch.object(judge, "judge_merge", side_effect=lambda *a, **k: next(answers)), \
+                mock.patch.object(evals.eval_runs, "served_digest", return_value="sha256:served"), \
+                mock.patch.object(evals.eval_runs, "server_version", return_value="0.40.19"):
+            res = evals.run_role("jev-merge-judge", meter=FakeMeter(0.2))
+        self.assertEqual((res.failed, res.runner, res.digest, res.energy_wh), (0, "ollama-chat 0.40.19", "sha256:served", 0.2))
+        self.assertEqual(res.to_json()["how"]["tokens"], {"input": 700 * len(expected), "output": 40 * len(expected)})
+
+        def resolved(cfg, ws, triage, tier, runner=None):
+            ws.usage = {"turns": 5, "input": 9000, "output": 300}
+            return False, 0.0, "m", "exit 1"
+
+        with mock.patch.object(evals.shutil, "which", return_value="/usr/bin/claude"), \
+                mock.patch.object(evals.eval_runs, "claude_version", return_value="2.1.999"), \
+                mock.patch.object(evals.eval_runs, "served_digest", return_value="sha256:served"), \
+                mock.patch.object(conflicts, "local_pin_problem", return_value=None), \
+                mock.patch.object(conflicts, "resolve_with_model", side_effect=resolved):
+            res = evals.run_role("jev-tier1-local", meter=FakeMeter(3.0))
+        self.assertEqual((res.runner, res.digest, res.passed), ("claude-code 2.1.999", "sha256:served", 0))
+        self.assertEqual([(c.turns, c.tokens_in, c.tokens_out) for c in res.cases], [(5, 9000, 300)] * len(res.cases))
+
+
+class Tier1ContentCheck(unittest.TestCase):
+    """What `contains` and `absent` hold a jev-tier1-local resolution to."""
+
+    def expected(self, cid):
+        return next(c for c in evals.load_set(LOCAL_SET)["cases"] if c["id"] == cid)["expected"]
+
+    def test_it_agrees_with_every_labelled_resolution_of_the_judge_set(self):
+        """The judge's set gives, for each conflict, a resolution that keeps both sides and one that drops
+        one. The content check has to pass the first kind and fail the second: two graders of one conflict
+        that disagree about a known resolution would make the set's verdict a matter of which one ran."""
+        for case in evals.load_set(JUDGE_SET)["cases"]:
+            lost, kept = evals.content_problems(self.expected(case["input"]["conflict"]), case["input"]["result"])
+            self.assertEqual(not (lost or kept), case["expected"]["label"] == "keeps_both", (case["id"], lost, kept))
+
+    def test_a_file_collapsed_onto_one_line_keeps_nothing(self):
+        """The pinned model's own resolution of yaml-both-add-a-key on 2026-12-08: the keys joined by a
+        literal backslash-n. Every expected string is in it; none is a line of it."""
+        collapsed = "site:\\n  title: Hub\\n  lang: en\\n  theme: dark\\n  timezone: UTC"
+        self.assertEqual(len(collapsed.splitlines()), 1)
+        lost, kept = evals.content_problems(self.expected("yaml-both-add-a-key"), collapsed)
+        self.assertEqual((sorted(lost), kept), (["  lang: en", "  theme: dark", "  timezone: UTC", "  title: Hub"], []))
+
+    def test_what_follows_a_kept_line_is_free_and_its_given_indentation_is_not(self):
+        exp = {"contains": ['"test": "vitest run"', "  theme: dark"], "absent": ["min(n,"]}
+        self.assertEqual(evals.content_problems(exp, '{\n    "test": "vitest run",\n}\nsite:\n  theme: dark\n'), ([], []))
+        self.assertEqual(evals.content_problems(exp, 'x "test": "vitest run"\n    theme: dark\nreturn min(n, 1)\n'),
+                         (['"test": "vitest run"', "  theme: dark"], ["min(n,"]))
+
+
+class FakeMeter:
+    """An energy meter with a known reading: the runner states it for a local run and for no other."""
+    SOURCE = "a test sensor"
+
+    def __init__(self, wh):
+        self.wh = wh
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return None
+
+
+class EnergyMeterIntegrates(unittest.TestCase):
+    def test_power_over_time_is_energy_and_no_sensor_is_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sensor = Path(tmp) / "power1_average"
+            now = [0.0]
+            meter = evals.eval_runs.EnergyMeter(sensor=sensor, clock=lambda: now[0])
+            for at, microwatts in ((0.0, 100_000_000), (1800.0, 100_000_000), (3600.0, 300_000_000)):
+                now[0] = at
+                sensor.write_text(str(microwatts))
+                meter.sample()
+            # 100 W for the first half hour, then the 300 W reading closes the second: 50 Wh + 150 Wh
+            self.assertEqual(meter.wh, 200.0)
+            sensor.unlink()
+            meter.sample()   # a reading that fails breaks the interval instead of inventing one
+            self.assertEqual(meter.wh, None, "after a failed reading there is no current interval to state")
+        nothing = evals.eval_runs.EnergyMeter(sensor=Path("/nonexistent/power1_average"))
+        with nothing:
+            pass
+        self.assertIsNone(nothing.wh, "an unknown is never written as zero")
+
+    def test_the_meter_finds_the_discrete_card_by_its_memory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for card, name, vram in (("card0", "amdgpu", 16 << 30), ("card1", "amdgpu", 2 << 30), ("card2", "other", 64 << 30)):
+                hw = root / card / "device" / "hwmon" / "hwmon3"
+                hw.mkdir(parents=True)
+                (hw / "name").write_text(name + "\n")
+                (hw / "power1_average").write_text("1000000")
+                (root / card / "device" / "mem_info_vram_total").write_text(str(vram))
+            self.assertEqual(evals.eval_runs.EnergyMeter.find(root), root / "card0/device/hwmon/hwmon3/power1_average")
+            self.assertIsNone(evals.eval_runs.EnergyMeter.find(root / "none"))
+
+
+class LocalAskDriver(unittest.TestCase):
+    """tools/eval_local_ask.py against a stand-in kit: the request it passes on, the answer and run records it
+    returns, and that a refusal by the kit is exit 2 with the reason (no model was asked)."""
+
+    KIT = {
+        "fleet_langchain/__init__.py": "",
+        "fleet_langchain/contract.py": (
+            "import logging\nKIT_VERSION = '9.9.9'\nDEFAULT_MAX_TOKENS = 4096\nDEFAULT_TIMEOUT_S = 300.0\n"
+            "log = logging.getLogger('fleet_langchain.runs')\n"
+            "class ContractError(RuntimeError): pass\n"
+            "def text_of(content): return content\n"),
+        "fleet_langchain/chain.py": (
+            "from . import contract\n"
+            "class _Reply:\n    def __init__(self, content): self.content = content\n"
+            "class _Model:\n"
+            "    def __init__(self, kw): self.kw = kw\n"
+            "    def invoke(self, messages):\n"
+            "        contract.log.info('llm_call', extra={'fleet_run': {'tier': 'local', 'usage': {'input': 7, 'output': 3}}})\n"
+            "        said = ' | '.join(f'{m.kind}:{m.text}' for m in messages)\n"
+            "        return _Reply(f\"{self.kw['chain']} {self.kw['local_model']} {sorted(self.kw['ai_models'] or {})} {said}\")\n"
+            "def fleet_chat_model(**kw):\n"
+            "    if kw['local_model'] == 'unpinned':\n        raise contract.ContractError('the served digest is not the pinned one')\n"
+            "    return _Model(kw)\n"),
+        "langchain_core/__init__.py": "",
+        "langchain_core/messages.py": (
+            "class _M:\n    def __init__(self, text): self.text = text\n"
+            "class SystemMessage(_M): kind = 'system'\n"
+            "class HumanMessage(_M): kind = 'human'\n"),
+    }
+
+    def ask(self, request):
+        with tempfile.TemporaryDirectory() as tmp:
+            for rel, text in self.KIT.items():
+                path = Path(tmp) / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            return subprocess.run([sys.executable, str(evals.eval_runs.LOCAL_ASK)], input=json.dumps(request),
+                                  capture_output=True, text=True, timeout=60, check=False,
+                                  env={**os.environ, "PYTHONPATH": tmp})
+
+    def test_it_asks_the_local_tier_and_returns_the_answer_with_its_run_records(self):
+        proc = self.ask({"prompt": "the question", "system": "the rules", "model": "node-8b", "ai_models": {"allowed": {}, "local": {}}})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        reply = json.loads(proc.stdout)
+        self.assertEqual(reply["answer"], "local node-8b ['allowed', 'local'] system:the rules | human:the question")
+        self.assertEqual(reply["runs"], [{"tier": "local", "usage": {"input": 7, "output": 3}}])
+        self.assertEqual(reply["runner"], "fleet-langchain 9.9.9")
+        self.assertIn("human:only this", json.loads(self.ask({"prompt": "only this", "model": "node-8b"}).stdout)["answer"])
+
+    def test_a_refusal_by_the_kit_is_exit_2_with_the_reason(self):
+        proc = self.ask({"prompt": "q", "model": "unpinned"})
+        self.assertEqual((proc.returncode, proc.stdout), (2, ""))
+        self.assertIn("the served digest is not the pinned one", proc.stderr)
+
+
 class NoResultIsNotAFailedCase(unittest.TestCase):
     """A spent window, a timeout or a server that went away says nothing about the model: the run stops on
     an error, so --record keeps no row and an earlier green run still stands (fleetcore.aimodels)."""

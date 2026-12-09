@@ -216,6 +216,9 @@ class Workspace:
     merge_failed: bool = False
     #: the Claude session id of the last model run here (its Phoenix `session.id`), "" before one
     session: str = ""
+    #: what the last model run here used, from the CLI's own JSON: {"turns", "input", "output"}; {} before
+    #: one or when the payload could not be read. The eval runner records it beside the run (ADR 0027 L3).
+    usage: dict = field(default_factory=dict)
 
     def cleanup(self) -> None:
         shutil.rmtree(self.path, ignore_errors=True)
@@ -546,6 +549,22 @@ def claude_argv(model: str, prompt: str, max_usd: float, max_turns: int) -> list
             "--max-turns", str(max_turns), "--max-budget-usd", f"{cap:g}", prompt]
 
 
+def cli_usage(payload: dict) -> dict:
+    """Turns and tokens of one headless run, from the CLI's JSON envelope (`num_turns`, `usage`). Input
+    counts what the model was sent, cached or not: a local server reports no cache, a hosted one bills
+    cached input separately, and the eval runner compares the two on what was read."""
+    raw = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
+
+    def n(key: str) -> int:
+        value = raw.get(key)
+        return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+    turns = payload.get("num_turns")
+    return {"turns": turns if isinstance(turns, int) and not isinstance(turns, bool) else 0,
+            "input": n("input_tokens") + n("cache_read_input_tokens") + n("cache_creation_input_tokens"),
+            "output": n("output_tokens")}
+
+
 def _denials(payload: dict) -> str:
     """The permission denials a run reports, as one short clause ('' for none).
 
@@ -624,7 +643,7 @@ def resolve_with_model(cfg: JevConfig, ws: Workspace, triage: cls.Triage, tier: 
     argv = claude_argv(policy.model, _prompt(ws, triage), policy.max_usd, policy.max_turns)
     res = runner(argv, cwd=ws.path, timeout=1800, **kw)
     usd, detail, denied = 0.0, "", ""
-    ws.session = ""
+    ws.session, ws.usage = "", {}
     try:
         payload = json.loads(res.out or "{}")
         if not isinstance(payload, dict):
@@ -632,6 +651,7 @@ def resolve_with_model(cfg: JevConfig, ws: Workspace, triage: cls.Triage, tier: 
         # The CLI's session id is the `session.id` its OTel spans carry in Phoenix: the ledger row
         # keeps it, and `dash observe evaluate` joins the row's outcome onto that session.
         ws.session = str(payload.get("session_id") or "")
+        ws.usage = cli_usage(payload)
         usd = float(payload.get("total_cost_usd") or 0.0)
         detail = str(payload.get("subtype") or payload.get("result") or "")[:200]
         if not res.ok or payload.get("is_error"):

@@ -29,6 +29,19 @@ podman exec ollama ollama create qwen3-8b-cc -f /tmp/qwen3-8b-cc.Modelfile
 curl -s http://127.0.0.1:11434/api/tags                  # compare each digest with ai_models.local
 ```
 
+## The eval runner's Python
+
+The eval runner asks a local pin through the fleet-langchain kit's `local` tier for its single-call sets ([docs/EVALS.md](../../docs/EVALS.md#runners)). The kit needs `langchain-core` and `langchain-ollama`, which the hub's tools do not, so a node keeps them in a small virtualenv beside the model store and names it:
+
+```bash
+python3 -m venv /mnt/fast/llm/venvs/fleet-langchain
+/mnt/fast/llm/venvs/fleet-langchain/bin/python -m pip install 'langchain-core>=1.0' 'langchain-ollama>=1.0'
+export FLEET_LANGCHAIN_PYTHON=/mnt/fast/llm/venvs/fleet-langchain/bin/python
+python3 tools/evals.py run t1-intake --model qwen3-8b-cc     # $0 metered
+```
+
+The kit itself is not installed there: the runner puts the tree's `templates/langchain` on `PYTHONPATH`, so what is measured is the kit in the checkout.
+
 ## Re-pinning a model
 
 A pin is the served manifest digest and the weights blob (`_data/fleet.yml` `ai_models.local.<tag>`). JEV's local tier and its eval set check both before they run (`tools/jev/conflicts.py` `local_pin_problem`) and refuse a mismatch. Rebuilding or re-pulling a model can change its digest; when it does, update the pin and re-run its eval set (`python3 tools/evals.py run jev-tier1-local`) in the same pull request. That change is gated (§ 13.3).

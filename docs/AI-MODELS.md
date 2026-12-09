@@ -86,11 +86,19 @@ runs:
     set: sha256:…               # the cases that ran: the file without its `model:` pin, and every set its `inputs_from:` names
     cost_usd: 1.2345
     cost_label: API-equivalent (estimate)
+    # how the run ran, each key only when the runner measured it (ADR 0027 L3, docs/EVALS.md#runners):
+    cost_source: local          # a run on a node's own model: $0 metered, never summed with an API figure
+    runner: <name> <version>    # how the model was asked
+    digest: sha256:…            # the manifest a node served for a local pin
+    turns: 31
+    tokens: {input: 120000, output: 4000}
+    secs: 412.5
+    energy_wh: 31.2             # with energy_source: what was measured, and what it leaves out
 ```
 
 The eval runner is its only writer: `python3 tools/evals.py run <role> --model <id> --record`. Never edit a row by hand. A dry run, a deterministic role and a run that stopped on an error (a spent usage window, a timeout, a refused credential) leave no row, and `--record` refuses `--dry-run` and `--cases`.
 
-The latest row for a role and a model decides how the set stands on that model:
+The latest row for a role and a model decides how the set stands on that model. A set can also be asked how it stands through one runner (`eval_state(..., runner=<name>)`): an executor on a node is held to the set passing on that model through that runner (constitution § 30.6 a), so a pass through one runner is not read as a pass through another.
 
 | State | Means |
 | --- | --- |
