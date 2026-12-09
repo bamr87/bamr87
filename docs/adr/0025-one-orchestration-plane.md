@@ -1,6 +1,7 @@
 # ADR 0025 — One orchestration plane: every loop in one record, one write path for its settings, and learning that advises before it steers
 
-- **Status**: proposed
+- **Status**: accepted
+- **Accepted in**: https://github.com/bamr87/bamr87/pull/1094 (merged 2026-12-08 by @bamr87)
 - **Date**: 2026-12-03
 - **Deciders**: proposed by an agent at the maintainer's request (2026-12-02: "focus on consolidating, organizing, centralizing, and refactoring how all of the schedules, loops, harnesses, graphs, tools, etc, in this platform. the goal is to have through the console, all the tools and configurations that can be set for AI agent orchestration and reinforced learning"), with four choices the maintainer made the same day: the plane lives in the hub's console, settings are joined where they are before any moves, learning advises now and steers later, and the read-only pages are built before this record is accepted
 - **Related**: constitution § 10.8 (prior art first), § 11 (write-back), § 12.3 (gated changes), § 17 (switches), § 22 (repository cap), § 29 (efficacy contract); [ADR 0002](0002-agent-step-specs-and-local-runner.md) (step specs), [ADR 0005](0005-console-as-fleet-portal.md) (the console is the portal), [ADR 0007](0007-workflow-studio.md) (Workflow Studio, S4 #724), [ADR 0009](0009-agentic-efficacy-model.md) (epic #773, E4 #778, E5 #779), [ADR 0010](0010-fleet-graph-and-outcome-learning.md) (graph and learning, decision 6), [ADR 0021](0021-one-settings-framework.md) (one settings framework); epic #632 (one agent-loop contract); [docs/prd/AGENTIC-LOOPS-DASHBOARD.md](../prd/AGENTIC-LOOPS-DASHBOARD.md); [docs/COCKPIT.md](../COCKPIT.md); the plan [docs/ORCHESTRATION.md](../ORCHESTRATION.md)

@@ -1,11 +1,11 @@
 <!-- kit: governance v0.1.0 -->
 # 0043 — Only constitution and amendment changes wait for the maintainer
 
-- **Status:** proposed
+- **Status:** ratified
 - **Number:** 0043
 - **Date:** 2026-12-08
 - **Proposed by:** Claude Code (agent), at Amr's request on 2026-12-08
-- **Ratified by:**
+- **Ratified by:** https://github.com/bamr87/bamr87/pull/1141 (merged 2026-12-08 by @bamr87)
 - **Affects:** constitution § 12.1, § 12.3, § 12.7, § 12.8 (new) and § 15.1; `AGENTS.md` (the merge-conflict rule); requirements none; feature ids none
 - **Supersedes:** none (amends § 12 as written by `agent-merge-review-gate` and `local-first-ai`)
 - **Related:** [docs/PR-QUEUE.md](../../PR-QUEUE.md), [docs/JEV.md](../../JEV.md), [ADR 0012](../../adr/0012-merge-readiness.md)

@@ -1,6 +1,7 @@
 # ADR 0019 — AI providers are switchable without regression: a class binds a kind of work to a model in one place, every other place that names a model is counted down to zero, and a switch needs its evals recorded on the target
 
-- **Status**: proposed
+- **Status**: accepted
+- **Accepted in**: https://github.com/bamr87/bamr87/pull/1005 (merged 2026-12-08 by @bamr87)
 - **Date**: 2026-11-28
 - **Deciders**: proposed by an agent at the maintainer's request (2026-11-28: "AI Agnostic means that providors can be easily switched without any regression")
 - **Related**: constitution § 12.3, § 13.1–13.4 (eval sets, pinned models, "cheaper only if green"), § 26, § 28 and § 30.3 (who executes); [docs/AI-MODELS.md](../AI-MODELS.md), [docs/EVALS.md](../EVALS.md), [docs/AI-INTEGRATION.md](../AI-INTEGRATION.md); [docs/prd/HARNESS-PROTOCOL.md](../prd/HARNESS-PROTOCOL.md) and epic #632 (the agent-loop contract); [ADR 0009](0009-agentic-efficacy-model.md) (the agent inventory), [ADR 0011](0011-one-framework-many-instances.md), [ADR 0018](0018-clouds-as-fleet-targets.md) (the same idea for clouds: the vendor in data, never in code); pull request #963 (a second route, OpenAI through the Codex CLI); `HUB-NEW:ai-model-switch`
