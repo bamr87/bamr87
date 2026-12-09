@@ -1,11 +1,11 @@
 <!-- kit: governance v0.1.0 -->
 # 0046 — The hub's standard, feature index, changelog fragments, diagrams, scenarios and evals leave the repository root
 
-- **Status:** proposed
+- **Status:** ratified
 - **Number:** 0046
 - **Date:** 2026-12-06
 - **Proposed by:** Claude Code, at Amr's request on 2026-12-06: clean the root; `specs`, `features` and `changelog.d` belong in `docs`, and `diagrams`, `evals` and `verify` need a new home
-- **Ratified by:**
+- **Ratified by:** https://github.com/bamr87/bamr87/pull/1132 (merged 2026-12-08 by @bamr87)
 - **Affects:** constitution § 3, § 5, § 6, § 20.2, § 25.3, § 26.2 (paths only); AGENTS.md; PRD and feature ids: none
 - **Supersedes:** none (the paths in 0002 and later records read as the new ones below)
 - **Related:** [docs/VERIFICATION.md](../../VERIFICATION.md), [docs/JEV.md](../../JEV.md), [SCHEMA.md](../../../SCHEMA.md)
