@@ -21,7 +21,15 @@ name: PR events
 
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review, converted_to_draft, synchronize, labeled, unlabeled, edited]
+    types:
+      - opened
+      - reopened
+      - ready_for_review
+      - converted_to_draft
+      - synchronize
+      - labeled
+      - unlabeled
+      - edited
 
 permissions: {}
 
