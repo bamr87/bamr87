@@ -209,6 +209,16 @@ test('captured lines are redacted before they can be previewed or filed', () => 
   assert.doesNotMatch(redact('token ghp_0123456789abcdefghij'), /ghp_0123456789abcdefghij/);
   assert.doesNotMatch(redact('mail to someone@example.com now'), /someone@example\.com/);
   assert.match(redact('plain log line'), /plain log line/);
+  // #1157: the kit's own stringify() emits JSON, so a JSON-quoted key must be read too.
+  assert.doesNotMatch(redact('{"apiKey":"FAKEVALUE123456"}'), /FAKEVALUE123456/);
+  assert.doesNotMatch(redact('{"password":"hunter2hunter2"}'), /hunter2hunter2/);
+  assert.doesNotMatch(redact("{ token: 'FAKETOKEN98765' }"), /FAKETOKEN98765/);
+  assert.doesNotMatch(redact('github_pat_11FAKEFAKEFAKEFAKEFAKE_abc'), /github_pat_11FAKE/);
+  assert.doesNotMatch(redact('sk_live_FAKEFAKEFAKE1234'), /sk_live_FAKE/);
+  assert.doesNotMatch(redact('key AKIAFAKEFAKEFAKEFAKE here'), /AKIAFAKEFAKEFAKEFAKE/);
+  assert.doesNotMatch(redact('xoxb-1234567890-FAKEFAKE'), /xoxb-1234567890/);
+  assert.doesNotMatch(redact('AIzaFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAK'), /AIzaFAKE/);
+  assert.doesNotMatch(redact('https://b.s3.amazonaws.com/o?X-Amz-Credential=AKFAKE%2F1&X-Amz-Signature=deadbeefcafe'), /deadbeefcafe|AKFAKE/);
 });
 
 test('the buffer is a bounded ring so a log storm cannot grow without limit', () => {

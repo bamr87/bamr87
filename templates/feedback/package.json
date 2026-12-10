@@ -1,6 +1,6 @@
 {
   "name": "@bamr87/fleet-feedback",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Universal 'Improve this page' widget: a zero-dependency <fleet-feedback> web component that files a prefilled GitHub issue with page context, environment, and captured console errors. Spec: bamr87/bamr87 specs/FEEDBACK.md.",
   "license": "MIT",
   "author": "bamr87",
