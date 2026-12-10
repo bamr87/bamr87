@@ -5,7 +5,7 @@ the caller's own question, inside hard limits, so an agent can audit raw
 telemetry without Grafana, Kibana or Phoenix:
 
   prom_query    PromQL against Prometheus /api/v1/query | /api/v1/query_range
-  logs_search   filters + simple_query_string against Elasticsearch logs-fleet.*
+  logs_search   filters + simple_query_string against Elasticsearch logs-fleet.*, a node's journal left out
   traces_query  spans or traces of the Phoenix project claude-code-otel
 
 The limits (each one held by test_telemetry_query.py):
@@ -16,8 +16,8 @@ The limits (each one held by test_telemetry_query.py):
     subquery inside the PromQL, and a log search's since..until;
   * at most 200 series (then truncated: true), 100 log hits, 50 spans or traces;
   * every HTTP call times out after 10 s;
-  * the index is always logs-fleet.* and the Phoenix project always
-    claude-code-otel: neither is a parameter;
+  * the index is always logs-fleet.* less a node's journal and its triage, and
+    the Phoenix project always claude-code-otel: neither is a parameter;
   * an identity label (email, account, organisation and user ids, the OS user)
     cannot be named anywhere in a query, so its value cannot be matched,
     grouped on or copied into another label (label_replace, label_join);
@@ -55,7 +55,9 @@ MAX_SPANS = 50
 MAX_QUERY_CHARS = 2000
 MAX_TEXT_CHARS = 200
 MAX_FIELD_CHARS = 2000    # one returned string (a log line, a status message)
-LOG_INDEX = "logs-fleet.*"
+# A node's systemd journal and its triage are left out: they hold the host's sshd, sudo and kernel lines,
+# text an outsider can write and command lines nobody masked. People read them in Kibana and Grafana.
+LOG_INDEX = "logs-fleet.*,-logs-fleet.journal-*,-logs-fleet.triage-*"
 PHOENIX_PROJECT = "claude-code-otel"
 
 # Prometheus' copy of Claude Code's identity attributes (dots became underscores),
@@ -442,7 +444,7 @@ def logs_search(repo: str | None = None, run: str | int | None = None, trace: st
                 session: str | None = None, event: str | None = None, level: str | None = None,
                 since: str | None = None, until: str | None = None, text: str | None = None,
                 limit: int = 20) -> dict:
-    """Newest-first log hits from logs-fleet.* (actions, containers, Claude Code events) matching every filter
+    """Newest-first log hits from logs-fleet.* (actions, containers, Claude Code events; never a node's journal) matching every filter
     given; `text` is a simple_query_string over `message`. At most MAX_HITS hits, allowlisted fields, redacted."""
     now = time.time()
     t0, t1 = window(since, until, now, default_since="24h")
