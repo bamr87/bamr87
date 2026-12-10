@@ -114,17 +114,17 @@ Each phase after P0 is a sub-issue of the tracking epic that follows acceptance;
 **Positive**
 
 - The question "can a local model do this work?" gets a number per class of work, on the fleet's own tasks, instead of an opinion.
-- Quality cannot drop: the local system only adds attempts, and a failed one is discarded.
+- Quality is held by the same gates as today: the local system only adds attempts, and a failed one is discarded. A fault a gate misses is the one way it can lower what lands, and decision 2 says how that is watched.
 - The ladder outlives every model. When a better open-weight base is released, trying it is one line and one run.
 - The fleet gains a coding eval large enough to judge any model change, hosted ones included, which § 13 asks for and the hub does not have.
-- The data rule keeps the project inside the hosted providers' terms by construction, and makes every training example's origin answerable.
+- The data rule is written to keep the project inside the hosted providers' terms, the provenance scan tests what it admits, and every training example's origin is answerable.
 - The knowledge base serves every agent from the day its first learnings land, the hosted ones included, because the context pack already feeds each local attempt. It is worth having even if no local model ever takes a rung.
 
 **Negative**
 
 - General parity with a frontier hosted model is not on offer on this hardware, and the plan says so. The likely outcome is that the lower rungs move and the upper ones do not.
 - The card cannot train the model it serves best. The strongest adapter needs a rented GPU or more memory, so "trained on the x870e" is true for small adapters and not for that one.
-- The data rule keeps the richest data the fleet holds, its own agent sessions, out of training, along with at least a fifth of its commits, most of them recent. What remains to train on is older history, public data and self-generated trajectories, and one study found the last can make a model worse. The sessions inform the knowledge base instead.
+- The data rule keeps the richest data the fleet holds, its own agent sessions, out of training, along with every commit since 2025-07-03 that the maintainer has not attested (in the hub, all but 19 of its 2,332 commits on 2026-12-10). What remains to train on is older history, public data and self-generated trajectories, and one study found the last can make a model worse. The sessions inform the knowledge base instead.
 - The knowledge base competes for a small window: the harness's own prompt takes 12,000 to 18,000 of the pinned model's 32,768 tokens. Published evidence that added context helps is mixed, so it has to earn its tokens item by item.
 - An adapter is trained without the knowledge base in its context and served with it. That mismatch is the price of the wall, and the ladder measures what it costs.
 - The yardstick is real work before any visible result, and its baseline spends on the subscription.
@@ -151,8 +151,8 @@ Each phase after P0 is a sub-issue of the tracking epic that follows acceptance;
 
 A second read after this record was accepted (constitution § 12.8) found three statements in it and its plan ([LOCAL-MODEL.md](../LOCAL-MODEL.md)) that the rules it cites do not allow:
 
-- **The training loop opened its own promotion pull request** from a scheduled timer. § 11.8 lets a scheduled run file nothing, as the plan's own reflector section says. The loop now leaves the pull request as a preview, and a person files it.
-- **Class A admitted agent-written work.** It was defined by a missing agent marker, but agent commits are not always marked, and some carry the `bamr87` login. That contradicted decision 7. Class A is now history shown to be written by people. Everything else is class E.
-- **Decision 2 said the local system cannot lower quality.** A deterministic check can miss a fault, and JEV has recorded one. The decision now says where the risk lies and how it is held.
+- **The training loop opened its own promotion pull request** from a scheduled timer. § 11.8 lets no unattended local run file anything, as the plan's own reflector section says. The loop now leaves the pull request as a preview, and a person files it.
+- **Class A admitted agent-written work.** It was defined by a missing agent marker, but agent commits are not always marked, and some carry the `bamr87` login. That contradicted decision 7. Class A is now history shown to be written by people: before the first agent trailer (2025-07-03) only from a repository with no model-calling workflow, a pull request or merge only when every commit it brings in qualifies, and a presumption the provenance scan tests; after it, only what the maintainer attests. Work that fails those tests is class E, and issues from before the cutoff count only by attestation. In the hub that leaves 19 commits in class A without an attestation. The positive and negative consequences now say so.
+- **Decision 2 said the local system cannot lower quality.** A deterministic check can miss a fault, and JEV has recorded one. The decision now says where the risk lies and how it is held, and so do the first positive consequence and the plan's opening.
 
 A rented GPU also receives nothing from a private repository.
