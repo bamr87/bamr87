@@ -544,10 +544,34 @@ class PaidReadTests(unittest.TestCase):
         self.assertEqual(args[:3], ("-X", "PUT", f"repos/{REPO}/pulls/7/reviews/41"))
         self.assertIn("the mobile page is not shown", payload["body"])
         self.assertNotIn("event", payload)
+        self.assertIn("<!-- fleet:qa-lead-run id=100 -->", payload["body"])
         # once it is there, nothing more
         again = FakeGh(fixture(ci_runs=[]), reviews=[dict(review, body=payload["body"])], notes=notes)
-        self.assertIn("already carries", quiet(again, qa_run(rid=101)))
+        self.assertIn("already carries", quiet(again, qa_run(rid=100)))
         self.assertEqual(again.writes, [])
+
+    def test_a_newer_run_with_the_same_verdict_is_recorded_once_and_then_costs_little(self):
+        """An edit or a label on a reviewed commit: QA Lead runs again and finds the same result."""
+        first = FakeGh(fixture(ci_runs=[]))
+        quiet(first, qa_run(rid=100))
+        body = posted(first)[0]["body"]
+        self.assertIn("<!-- fleet:qa-lead-run id=100 -->", body)
+        review = {"id": 41, "user": {"login": "github-actions[bot]"}, "state": "CHANGES_REQUESTED",
+                  "submitted_at": "2026-12-10T09:00:00Z", "body": body}
+        gh = FakeGh(fixture(ci_runs=[]), reviews=[review], qa_runs=[qa_run(rid=101), qa_run(rid=100)])
+        self.assertIn("recorded the newest QA Lead run", quiet(gh, qa_run(rid=101)))
+        (args, payload), = gh.writes
+        self.assertEqual(args[:3], ("-X", "PUT", f"repos/{REPO}/pulls/7/reviews/41"))
+        self.assertEqual(payload["body"], body.replace("id=100", "id=101"))   # only the record changes
+        # a later pass for another workflow finds the review up to date: three calls, nothing posted
+        later = FakeGh(fixture(ci_runs=[]), notes={"number": 7, "head_sha": SHA, "notes": []},
+                       qa_runs=[qa_run(rid=101)], reviews=[dict(review, body=payload["body"])])
+        self.assertEqual(quiet(later, qa_run(path=".github/workflows/labeler.yml", rid=5)), "")
+        self.assertEqual((later.writes, later.calls), ([], 3))
+        # a review written before the record existed still counts by its time
+        legacy = dict(review, body=body.replace("<!-- fleet:qa-lead-run id=100 -->\n", ""), submitted_at="2026-12-10T11:00:00Z")
+        old = FakeGh(fixture(ci_runs=[]), notes={"number": 7, "head_sha": SHA, "notes": []}, qa_runs=[qa_run(rid=101)], reviews=[legacy])
+        self.assertEqual(quiet(old, qa_run(path=".github/workflows/labeler.yml", rid=5)), "")
 
     def test_a_later_run_without_a_read_keeps_the_notes(self):
         # run 100 made the read; run 101 (an edit) made none: its pass still shows run 100's notes
@@ -599,6 +623,9 @@ class ForgeryTests(unittest.TestCase):
             self.assertNotIn("&", out.replace("\\&", ""), text)
             self.assertNotRegex(out, r"(?i)\bgh-\d", text)
         self.assertEqual(Q._escape("GH-12"), "GH-\u200b12")
+        # Python's \b counts any letter as a word: GitHub still links GH-1 after é or 中
+        for text in ("pages/éGH-1.html", "中GH-1", "xGH-1"):
+            self.assertIn("GH-\u200b1", Q._escape(text), text)
         # a file name a fork controls is quoted through the same escape
         facts = fixture(files=["pages/x &commat;someone y.html", "tools/console/test_pages.py"], ci_runs=[])
         body = Q.render(facts, Q.decide(facts, CFG), [], "sig", SHA)

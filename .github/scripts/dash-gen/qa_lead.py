@@ -68,6 +68,8 @@ CALL_SITE = "qa-lead.yml:review"
 MODEL = "claude-sonnet-5-5"          # the workflow's literal; test_qa_lead.py holds the two equal
 NOTES_ARTIFACT = "qa-lead-notes"
 MARKER_RX = re.compile(r"<!-- fleet:qa-lead sha=([0-9a-f]{40}) result=([0-9a-f]{12}) -->")
+#: the newest finished QA Lead run on the commit when the review was last brought up to date (`_lost`)
+RUN_RX = re.compile(r"<!-- fleet:qa-lead-run id=(\d+) -->")
 SHA_RX = re.compile(r"[0-9a-f]{40}")
 #: the only review events QA Lead ever builds; APPROVE is not among them (§ 15.5, § 19.5)
 EVENTS = ("COMMENT", "REQUEST_CHANGES")
@@ -80,7 +82,7 @@ MAX_DIFF_CHARS, MAX_BODY_CHARS = 30_000, 8_000
 DEPENDABOT, RELEASE_REF = "dependabot[bot]", "release-please--"
 #: The workflow step that makes the paid read: an earlier run on the same commit that ran it spends the commit's one read
 AI_STEP = "AI read"
-ZWSP = "​"
+ZWSP = "\u200b"
 
 DEFAULTS: dict = {
     "model": MODEL,
@@ -479,16 +481,16 @@ def _escape(text: str) -> str:
     write on no other issue's timeline, `https://…` is not a link. `&` is escaped too, or an entity
     (`&commat;`, `&num;`) would bring the `@` or `#` back after the break. File names a fork
     controls pass through here, so this holds for every pull request, not only the model's notes."""
-    flat = " ".join(re.sub(r"[​-‍⁠﻿]", "", str(text)).split())
+    flat = " ".join(re.sub(r"[\u200b-\u200d\u2060\ufeff]", "", str(text)).split())
     flat = re.sub(r"([\\`*_{}\[\]<>()#|!~&])", r"\\\1", flat)
     flat = flat.replace("@", "@" + ZWSP).replace("#", "#" + ZWSP)
-    flat = re.sub(r"(?i)\b(gh)-(?=\d)", lambda m: m.group(1) + "-" + ZWSP, flat)
+    flat = re.sub(r"(?i)(gh)-(?=\d)", lambda m: m.group(1) + "-" + ZWSP, flat)
     flat = re.sub(r"(?i)\b([a-z][a-z0-9+.-]*):(?=//)", lambda m: m.group(1) + ZWSP + ":", flat)
     return re.sub(r"(?i)\bwww\.", "www" + ZWSP + ".", flat)
 
 
 # ------------------------------------------------------------------- the review
-def render(facts: dict, decided: dict, notes: list[str], signature: str, sha: str) -> str:
+def render(facts: dict, decided: dict, notes: list[str], signature: str, sha: str, graded_run: int | None = None) -> str:
     mark = {"pass": "✅", "gap": "❌", "n/a": "➖"}
     if decided["status"] == "self":
         result = "self"
@@ -509,7 +511,13 @@ def render(facts: dict, decided: dict, notes: list[str], signature: str, sha: st
             parts += ["", "<details><summary>AI read (advisory: written by a model, never changes the verdict)</summary>", ""]
             parts += [f"- {_escape(n)}" for n in notes] + ["", "</details>"]
         parts += ["", "The only waiver is the `skip-evidence` label with a reason in the body, and it waives the visual line alone."]
-    return "\n".join(parts + ["", f"<!-- fleet:qa-lead sha={sha} result={result if result != 'self' else '0' * 12} -->", signature])
+    run_mark = [f"<!-- fleet:qa-lead-run id={int(graded_run)} -->"] if graded_run else []
+    return "\n".join(parts + ["", f"<!-- fleet:qa-lead sha={sha} result={result if result != 'self' else '0' * 12} -->", *run_mark, signature])
+
+
+def _recorded_run(body: str) -> int:
+    m = RUN_RX.search(str(body or ""))
+    return int(m.group(1)) if m else 0
 
 
 def _reviews(gh, number: int) -> list[dict]:
@@ -564,7 +572,7 @@ def _notes_from_run(gh, run: dict, number: int, sha: str) -> list[str]:
     return parse_notes(json.dumps({"notes": doc.get("notes")}))
 
 
-def _notes_for(gh, run: dict, facts: dict, sha: str) -> list[str]:
+def _notes_for(gh, run: dict, facts: dict, sha: str, qa_runs: list[dict]) -> list[str]:
     """The advisory notes for this head commit: from the newest successful QA Lead run on it that
     left any, so a read paid for on one run (a draft marked ready, the label) is not lost to a
     later run that made none, or to a pass for another workflow. Taken only from a trusted author's
@@ -573,7 +581,7 @@ def _notes_for(gh, run: dict, facts: dict, sha: str) -> list[str]:
         return []
     own = str(run.get("path") or "").split("@")[0] == WORKFLOW_PATH and run.get("event") == "pull_request"
     runs = [run] if own and run.get("conclusion") == "success" else []
-    runs += [r for r in _qa_runs(gh, sha) if r.get("conclusion") == "success" and r.get("id") != run.get("id")]
+    runs += [r for r in qa_runs if r.get("conclusion") == "success" and r.get("id") != run.get("id")]
     for r in runs[:3]:
         notes = _notes_from_run(gh, r, int(facts["number"]), sha)
         if notes:
@@ -584,16 +592,25 @@ def _notes_for(gh, run: dict, facts: dict, sha: str) -> list[str]:
 def _lost(gh, number: int, sha: str, cfg: dict) -> bool:
     """On a pass for a workflow that is neither QA Lead nor CI: was QA Lead's own pass for this head
     lost? pr-review.yml keeps one pending run per commit, and a newer one cancels it. Lost when the
-    newest finished QA Lead run on this head left notes (so it had a review to give) and ended after
-    QA Lead's newest review of this head, dismissed ones included, or there is none: a description
-    edited to fix a gap starts no CI run, so its QA Lead pass is the only one that grades it.
-    Two calls for a pull request QA Lead does not review, three for one it does."""
+    newest finished QA Lead run on this head left notes (so it had a review to give) and no review of
+    QA Lead's on this head, dismissed ones included, was brought up to date with it: a description
+    edited to fix a gap starts no CI run, so its QA Lead pass is the only one that grades it. A review
+    records the run it was last brought up to date with (`RUN_RX`); one written before that marker
+    counts when it was submitted after the run ended. Two calls for a pull request QA Lead does not
+    review, three for one it does."""
     done = [r for r in _qa_runs(gh, sha, per_page=1) if r.get("status") == "completed"]
     if not done or _notes_artifact(gh, done[0]) is None:
         return False
-    mine = [rv for rv in _own_reviews(gh, number, cfg) if MARKER_RX.search(str(rv.get("body") or "")).group(1) == sha]
-    # GitHub's timestamps share one format (ISO 8601, UTC), so they compare as text.
-    return not mine or str(mine[-1].get("submitted_at") or "") < str(done[0].get("updated_at") or "")
+    newest = int(done[0].get("id") or 0)
+    for rv in _own_reviews(gh, number, cfg):
+        body = str(rv.get("body") or "")
+        if MARKER_RX.search(body).group(1) != sha:
+            continue
+        recorded = _recorded_run(body)
+        # GitHub's timestamps share one format (ISO 8601, UTC), so they compare as text.
+        if recorded >= newest or (not recorded and str(rv.get("submitted_at") or "") >= str(done[0].get("updated_at") or "")):
+            return False
+    return True
 
 
 def post(gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, cfg: dict | None = None) -> str:
@@ -648,23 +665,38 @@ def post(gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, c
         n = dismiss_earlier(f"QA Lead no longer reviews this pull request: it is {decided['reason']} at {sha[:7]}.")
         return f"QA Lead: #{number} is {decided['reason']}" + (f"; {n} earlier request(s) for changes dismissed" if n and not dry_run else "")
     clean = f"QA Lead found nothing missing on {sha[:7]}."
-    notes = _notes_for(gh, run, facts, sha) if decided["status"] == "reviewed" else []
-    body = render(facts, decided, notes, f"<!-- fleet:source=qa-lead trigger={trigger} run={self_url} -->", sha)
+    qa_runs = _qa_runs(gh, sha)
+    # The newest finished QA Lead run this pass has seen, this run included when it is one.
+    seen = [int(r.get("id") or 0) for r in qa_runs if r.get("status") == "completed"]
+    seen += [int(run.get("id") or 0)] if own and run.get("event") == "pull_request" else []
+    graded = max(seen, default=0) or None
+    notes = _notes_for(gh, run, facts, sha, qa_runs) if decided["status"] == "reviewed" else []
+    body = render(facts, decided, notes, f"<!-- fleet:source=qa-lead trigger={trigger} run={self_url} -->", sha, graded)
     marker = MARKER_RX.search(body).group(0)
-    if previous and marker in str(previous[-1].get("body") or ""):  # reviews arrive oldest first
+    last = str(previous[-1].get("body") or "") if previous else ""
+    if previous and marker in last:  # reviews arrive oldest first
         if decided["event"] == "COMMENT":
             dismiss_earlier(clean)
         shown = "\n".join(f"- {_escape(n)}" for n in notes)
-        if notes and shown not in str(previous[-1].get("body") or ""):
+        new_read = bool(notes) and shown not in last
+        if not new_read and (not graded or _recorded_run(last) >= graded):
+            return f"QA Lead: #{number} already carries this review for {sha[:7]}"
+        if new_read:
             # The read was paid for after this review was posted (a draft marked ready, the label):
             # it goes into the review in place, since the verdict and the commit are unchanged.
-            say(body)
-            if dry_run:
-                return f"QA Lead: dry run, would add the AI read to its review of {sha[:7]} on #{number}"
-            gh._run("-X", "PUT", f"repos/{gh.repo}/pulls/{number}/reviews/{int(previous[-1]['id'])}", "--input", "-",
-                    stdin=json.dumps({"body": body}))
-            return f"QA Lead: added the AI read to its review of {sha[:7]} on #{number}"
-        return f"QA Lead: #{number} already carries this review for {sha[:7]}"
+            updated, what = body, "added the AI read to"
+        else:
+            # Same verdict, newer QA Lead run: record the run, so later passes know nothing was lost
+            # and do not grade again. The review's text, notes included, stays as it is.
+            mark = f"<!-- fleet:qa-lead-run id={int(graded)} -->"
+            updated = RUN_RX.sub(mark, last) if RUN_RX.search(last) else last.replace(marker, f"{marker}\n{mark}", 1)
+            what = "recorded the newest QA Lead run on"
+        say(updated)
+        if dry_run:
+            return f"QA Lead: dry run, would have {what} its review of {sha[:7]} on #{number}"
+        gh._run("-X", "PUT", f"repos/{gh.repo}/pulls/{number}/reviews/{int(previous[-1]['id'])}", "--input", "-",
+                stdin=json.dumps({"body": updated}))
+        return f"QA Lead: {what} its review of {sha[:7]} on #{number}"
     say(body)
     if dry_run:
         return f"QA Lead: dry run, would post {decided['event']} on #{number}"
