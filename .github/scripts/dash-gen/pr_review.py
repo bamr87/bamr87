@@ -777,7 +777,7 @@ def qa_lead_of(gh: Gh, run: dict, dry_run: bool, trigger: str, self_url: str, sa
     """QA Lead's review (§ 15.5, qa-lead.yml), when a run on a pull request finishes. QA Lead
     recomputes the review here from live GitHub with this branch's rules (qa_lead.post), so a pull
     request that edits its own copy of QA Lead cannot grade itself. QA Lead's own run and a CI
-    workflow's run grade the pull request; any other run only looks, in one to three calls, for a
+    workflow's run grade the pull request; any other run only looks, in two or three calls, for a
     QA Lead pass that a cancelled run of this workflow lost. The switch is read here too: the run
     that finished used the pull request's copy of the workflow, which can drop its own check. While
     it is off, no run costs anything, and a dry run previews QA Lead's own run only."""

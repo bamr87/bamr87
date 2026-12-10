@@ -78,10 +78,10 @@ permissions:
   contents: read
 
 # One run per commit at a time; GitHub keeps one more pending and a newer one cancels it. A skipped
-# run (a switched-off loop's) has nothing to report, so it waits in a group of its own and never
-# displaces a pending pass that has.
+# or cancelled run (a switched-off loop's, or one a newer run replaced) gets no job below, so it
+# waits in a group of its own and never displaces a pending pass that has work.
 concurrency:
-  group: pr-review-${{ github.event.workflow_run.conclusion == 'skipped' && format('skipped-{0}', github.run_id) || github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.run_id }}
+  group: pr-review-${{ contains(fromJSON('["skipped","cancelled"]'), github.event.workflow_run.conclusion) && format('idle-{0}', github.run_id) || github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.run_id }}
   cancel-in-progress: false
 
 jobs:

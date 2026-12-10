@@ -347,7 +347,9 @@ def out_of_scope(facts: dict) -> str:
     and template lines are such checks. A dependency bump or a release is graded by its own CI."""
     if str(facts.get("author") or "") == DEPENDABOT:
         return "a Dependabot pull request (§ 19.6)"
-    if str(facts.get("head_ref") or "").startswith(RELEASE_REF):
+    # A branch name anyone can pick: from a fork it claims nothing. Fleet release pull requests are
+    # opened from the repository itself, under the token the release workflow holds.
+    if str(facts.get("head_ref") or "").startswith(RELEASE_REF) and not facts.get("fork"):
         return "a release pull request (§ 19.6)"
     return ""
 
@@ -473,11 +475,14 @@ def _escape(text: str) -> str:
     """Model or artifact text made inert: no link, image, mention, reference or HTML renders.
     Markdown punctuation is backslash-escaped. GitHub links a mention, an issue reference, a bare
     URL and an e-mail address after the Markdown is rendered, where a backslash no longer counts,
-    so those are broken with a zero-width space instead: `@name` pings nobody, `#12` writes on no
-    other issue's timeline, `https://…` is not a link."""
+    so those are broken with a zero-width space instead: `@name` pings nobody, `#12` and `GH-12`
+    write on no other issue's timeline, `https://…` is not a link. `&` is escaped too, or an entity
+    (`&commat;`, `&num;`) would bring the `@` or `#` back after the break. File names a fork
+    controls pass through here, so this holds for every pull request, not only the model's notes."""
     flat = " ".join(re.sub(r"[​-‍⁠﻿]", "", str(text)).split())
-    flat = re.sub(r"([\\`*_{}\[\]<>()#|!~])", r"\\\1", flat)
+    flat = re.sub(r"([\\`*_{}\[\]<>()#|!~&])", r"\\\1", flat)
     flat = flat.replace("@", "@" + ZWSP).replace("#", "#" + ZWSP)
+    flat = re.sub(r"(?i)\b(gh)-(?=\d)", lambda m: m.group(1) + "-" + ZWSP, flat)
     flat = re.sub(r"(?i)\b([a-z][a-z0-9+.-]*):(?=//)", lambda m: m.group(1) + ZWSP + ":", flat)
     return re.sub(r"(?i)\bwww\.", "www" + ZWSP + ".", flat)
 
@@ -578,14 +583,17 @@ def _notes_for(gh, run: dict, facts: dict, sha: str) -> list[str]:
 
 def _lost(gh, number: int, sha: str, cfg: dict) -> bool:
     """On a pass for a workflow that is neither QA Lead nor CI: was QA Lead's own pass for this head
-    lost? pr-review.yml keeps one pending run per commit, and a newer one cancels it. Lost when a
-    finished QA Lead run on this head left notes (so it had a review to give) and no review of
-    QA Lead's, dismissed ones included, carries this head. One call when it is not; three at most."""
-    for rv in _own_reviews(gh, number, cfg):
-        if MARKER_RX.search(str(rv.get("body") or "")).group(1) == sha:
-            return False
+    lost? pr-review.yml keeps one pending run per commit, and a newer one cancels it. Lost when the
+    newest finished QA Lead run on this head left notes (so it had a review to give) and ended after
+    QA Lead's newest review of this head, dismissed ones included, or there is none: a description
+    edited to fix a gap starts no CI run, so its QA Lead pass is the only one that grades it.
+    Two calls for a pull request QA Lead does not review, three for one it does."""
     done = [r for r in _qa_runs(gh, sha, per_page=1) if r.get("status") == "completed"]
-    return bool(done) and _notes_artifact(gh, done[0]) is not None
+    if not done or _notes_artifact(gh, done[0]) is None:
+        return False
+    mine = [rv for rv in _own_reviews(gh, number, cfg) if MARKER_RX.search(str(rv.get("body") or "")).group(1) == sha]
+    # GitHub's timestamps share one format (ISO 8601, UTC), so they compare as text.
+    return not mine or str(mine[-1].get("submitted_at") or "") < str(done[0].get("updated_at") or "")
 
 
 def post(gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, cfg: dict | None = None) -> str:
@@ -598,7 +606,9 @@ def post(gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, c
     run grades only when QA Lead's own pass for this head was lost (`_lost`)."""
     cfg = cfg or config()
     path = str(run.get("path") or "").split("@")[0]
-    if run.get("event") not in ("pull_request", "pull_request_target") or run.get("conclusion") == "skipped":
+    # A skipped or cancelled run graded nothing (a cancelled QA Lead run gave way to a newer one on the
+    # same pull request, which has its own pass), and pr-review.yml runs no job for either.
+    if run.get("event") not in ("pull_request", "pull_request_target") or run.get("conclusion") in ("skipped", "cancelled"):
         return ""
     own = path == WORKFLOW_PATH
     import pr_review as P  # noqa: PLC0415  it imports this module

@@ -1193,7 +1193,7 @@ budget:
     # not the expected cost. It fires once per failed run attempt, not per push.
     pr-review.yml:ai-analysis: 1
     # QA Lead's advisory read (constitution § 15.5, qa_lead.py): one Sonnet call, no
-    # tools, ONE turn, on the asks only (opened, ready, a label; § 19.7), and only for a
+    # tools, ONE turn, on the asks only (opened, ready, the `review` label; § 19.7), and only for a
     # major or frontend pull request the deterministic gate let through. The prompt is
     # capped near 45 KB (~12k tokens): about $0.05 API-equivalent (estimate).
     qa-lead.yml:review: 1
@@ -3987,7 +3987,7 @@ switches:
       state: unverified
       verified: false
       dispatch_bypasses: true
-      note: QA Lead, the § 15.5 completeness review of major and frontend pull requests; event-driven, no cron; a manual dispatch is a dry run that posts nothing; also needs PR_REVIEW_ENABLED not 'false', because pr-review.yml posts it
+      note: QA Lead, the § 15.5 completeness review of major and frontend pull requests; event-driven, no cron; a manual dispatch is a dry run that posts nothing; also needs PR_REVIEW_ENABLED not 'false', because pr-review.yml posts it; switching it off leaves QA Lead's standing requests for changes, which `qa_lead.py withdraw --repo bamr87/bamr87 --apply` dismisses
       flip: 'gh variable set QA_LEAD_ENABLED -R bamr87/bamr87 --body true  # enable; record the flip here in the same PR'
     hub/pr-ai-review:
       repo: bamr87/bamr87

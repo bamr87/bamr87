@@ -130,7 +130,7 @@ class FakeGh(P.Gh):
 
 def qa_run(conclusion="success", path=Q.WORKFLOW_PATH, rid=99) -> dict:
     return {"id": rid, "path": path, "event": "pull_request", "head_sha": SHA, "conclusion": conclusion, "status": "completed",
-            "pull_requests": [{"number": 7}]}
+            "updated_at": "2026-12-10T10:00:00Z", "pull_requests": [{"number": 7}]}
 
 
 def quiet(gh, run, dry_run=False):
@@ -417,27 +417,39 @@ class PassTests(unittest.TestCase):
 
     def test_another_workflow_only_catches_up_a_lost_pass(self):
         other = ".github/workflows/labeler.yml"
+        left = {"number": 7, "head_sha": SHA, "notes": []}
         # no QA Lead run on the head yet: its own pass will come
         gh = FakeGh(fixture())
         self.assertEqual(quiet(gh, qa_run(path=other, rid=5)), "")
         self.assertEqual(gh.writes, [])
-        # QA Lead ran and left notes, but no review of it carries this head: its pass was lost
-        lost = FakeGh(fixture(), notes={"number": 7, "head_sha": SHA, "notes": []}, qa_runs=[qa_run()])
-        self.assertIn("posted COMMENT", quiet(lost, qa_run(path=other, rid=5)))
-        # its review of this head is there (even dismissed by a person): one call, nothing posted
-        review = {"id": 1, "user": {"login": "github-actions[bot]"}, "state": "DISMISSED",
-                  "body": posted(lost)[0]["body"]}
-        done = FakeGh(fixture(), qa_runs=[qa_run()], reviews=[review])
-        self.assertEqual(quiet(done, qa_run(path=other, rid=5)), "")
-        self.assertEqual((done.writes, done.calls), ([], 1))
-        # QA Lead had nothing to review (no notes artifact): nothing lost
+        # QA Lead had nothing to review (no notes artifact): nothing lost, in two calls
         skip = FakeGh(fixture(), qa_runs=[qa_run()])
         self.assertEqual(quiet(skip, qa_run(path=other, rid=5)), "")
+        self.assertEqual((skip.writes, skip.calls), ([], 2))
+        # QA Lead ran and left notes, but no review of it carries this head: its pass was lost
+        lost = FakeGh(fixture(), notes=left, qa_runs=[qa_run()])
+        self.assertIn("posted COMMENT", quiet(lost, qa_run(path=other, rid=5)))
+        # its review of this head came after the run (even dismissed by a person): three calls, nothing posted
+        review = {"id": 1, "user": {"login": "github-actions[bot]"}, "state": "DISMISSED",
+                  "submitted_at": "2026-12-10T10:01:00Z", "body": posted(lost)[0]["body"]}
+        done = FakeGh(fixture(), notes=left, qa_runs=[qa_run()], reviews=[review])
+        self.assertEqual(quiet(done, qa_run(path=other, rid=5)), "")
+        self.assertEqual((done.writes, done.calls), ([], 3))
+
+    def test_a_description_edit_whose_pass_was_lost_is_still_graded(self):
+        """The author fixes a gap in the description: no CI run follows, and its QA Lead pass was displaced."""
+        gap = Q.render(fixture(ci_runs=[]), Q.decide(fixture(ci_runs=[]), CFG), [], "sig", SHA)
+        old = {"id": 41, "user": {"login": "github-actions[bot]"}, "state": "CHANGES_REQUESTED",
+               "submitted_at": "2026-12-10T09:00:00Z", "body": gap}
+        gh = FakeGh(fixture(), notes={"number": 7, "head_sha": SHA, "notes": []}, qa_runs=[qa_run()], reviews=[old])
+        self.assertIn("posted COMMENT", quiet(gh, qa_run(path=".github/workflows/labeler.yml", rid=5)))
+        self.assertIn(f"repos/{REPO}/pulls/7/reviews/41/dismissals", [a[2] for a, _ in gh.writes])
 
     def test_skipped_runs_and_closed_prs_get_nothing(self):
-        gh = FakeGh(fixture())
-        self.assertEqual(quiet(gh, qa_run(conclusion="skipped")), "")
-        self.assertEqual(gh.calls, 0)
+        for conclusion in ("skipped", "cancelled"):
+            gh = FakeGh(fixture())
+            self.assertEqual(quiet(gh, qa_run(conclusion=conclusion)), "")
+            self.assertEqual(gh.calls, 0)
         closed = FakeGh(fixture(state="closed", ci_runs=[]))
         self.assertIn("closed", quiet(closed, qa_run()))
         self.assertEqual(closed.writes, [])
@@ -452,14 +464,19 @@ class PassTests(unittest.TestCase):
             gh = FakeGh(facts)
             self.assertIn("§ 19.6", quiet(gh, qa_run()))
             self.assertEqual(gh.writes, [])
-        # the same files from a person are reviewed
+        # the same files from a person are reviewed, and so is a fork that names its branch like a release
         self.assertEqual(Q.decide(fixture(files=["package.json"]), CFG)["status"], "reviewed")
+        claimed = fixture(head_ref="release-please--branches--main", fork=True, files=["package.json"])
+        self.assertEqual(Q.decide(claimed, CFG)["status"], "reviewed")
         self.assertEqual((Q.DEPENDABOT, Q.RELEASE_REF), (P.DEPENDABOT, P.RELEASE_REF))
 
     def test_skipped_runs_never_displace_a_pending_pr_review(self):
         wf = yaml.safe_load((ROOT / ".github/workflows/pr-review.yml").read_text())
         group = wf["concurrency"]["group"]
-        self.assertIn("github.event.workflow_run.conclusion == 'skipped' && format('skipped-{0}', github.run_id)", group)
+        self.assertIn("""contains(fromJSON('["skipped","cancelled"]'), github.event.workflow_run.conclusion) && format('idle-{0}', github.run_id)""", group)
+        # and the job below runs for neither, so the group of their own never races a real pass
+        cond = wf["jobs"]["ci-failure"]["if"]
+        self.assertIn("""!contains(fromJSON('["skipped","cancelled"]'), github.event.workflow_run.conclusion)""", cond)
         self.assertFalse(wf["concurrency"]["cancel-in-progress"])
 
 
@@ -575,6 +592,18 @@ class ForgeryTests(unittest.TestCase):
             self.assertNotIn(live, out)
         self.assertIn("@\u200boctocat", out)
         self.assertIn("https\u200b://evil.example", out)
+        # an entity cannot bring back what the break took, and GH-n is a reference too (checked against
+        # GitHub's own renderer by the second read of #1166)
+        for text in ("&commat;octocat", "&#64;octocat", "&num;12", "&#35;12", "GH-12", "gh-12"):
+            out = Q._escape(text)
+            self.assertNotIn("&", out.replace("\\&", ""), text)
+            self.assertNotRegex(out, r"(?i)\bgh-\d", text)
+        self.assertEqual(Q._escape("GH-12"), "GH-\u200b12")
+        # a file name a fork controls is quoted through the same escape
+        facts = fixture(files=["pages/x &commat;someone y.html", "tools/console/test_pages.py"], ci_runs=[])
+        body = Q.render(facts, Q.decide(facts, CFG), [], "sig", SHA)
+        self.assertIn("\\&commat;someone", body)
+        self.assertNotRegex(body, r"(?<!\\)&commat;")
         # zero-width characters a note brings are dropped first, so it cannot pre-break the breaks
         self.assertEqual(Q._escape("@\u200b\u200bx"), "@\u200bx")
 
