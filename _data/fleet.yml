@@ -2033,7 +2033,8 @@ orchestration:
       console: {id: backlog_fanout, outputs: [], ops: []}
     # agent workflows that run on an event, a mention or a call
     pr-ai-review: {title: "PR AI review — one capped read-only review per ready pull request", kind: event, blocks: [pr_ai_review], doc: templates/pr-review/README.md}
-    pr-review: {title: "PR review — why each check failed, readiness and the AI analysis", kind: event, blocks: [pr_review], doc: templates/pr-review/README.md}
+    # hub/pr-events is pr-events.yml's: the pull-request events that start this loop, on the readiness switch
+    pr-review: {title: "PR review — why each check failed, readiness and the AI analysis", kind: event, blocks: [pr_review], switches: [hub/pr-review, hub/pr-ai-analysis, hub/pr-readiness, hub/pr-events], doc: templates/pr-review/README.md}
     qa-lead: {title: "QA lead — the completeness review of major and frontend PRs", kind: event, blocks: [qa_lead], doc: docs/constitution.md}
     claude: {title: "@claude — the mention workflow", kind: mention, doc: docs/AI-INTEGRATION.md}
     ai-lane: {title: "AI lane — the reusable capped agent step", kind: event, doc: docs/AI-INTEGRATION.md}
@@ -3972,6 +3973,21 @@ switches:
       verified: false
       note: merge readiness in the one PR comment (ADR 0012); what is left before a pull request merges, and one review when nothing is; no AI and no cron
       flip: 'tools/dash config sync --apply  # projects variables: PR_READINESS_ENABLED ("true" fleet-wide since 2026-11-23); to keep one repo off, add it to variable_overrides: and record the flip here in the same PR'
+    hub/pr-events:
+      repo: bamr87/bamr87
+      workflow: .github/workflows/pr-events.yml
+      group: hub-maintenance
+      owner: bamr87
+      scope: loop
+      gate:
+        kind: repo_variable
+        name: PR_READINESS_ENABLED
+        semantics: opt_in
+      default: 'off'
+      state: unverified
+      verified: false
+      note: the pull-request events that start no CI (marked ready, labelled, edited), on pull_request; one job that does nothing and holds no token, so pr-review.yml runs and brings merge readiness up to date; it shares hub/pr-readiness's switch; no AI and no cron
+      flip: 'tools/dash config sync --apply  # projects variables: PR_READINESS_ENABLED (the switch hub/pr-readiness records); to keep one repo off, add it to variable_overrides: and record the flip here in the same PR'
     hub/qa-lead:
       repo: bamr87/bamr87
       workflow: .github/workflows/qa-lead.yml

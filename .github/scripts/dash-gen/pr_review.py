@@ -363,7 +363,12 @@ def describe_run(gh: Gh, run: dict, default_branch: str) -> dict:
     jobs = (gh.get(f"actions/runs/{run['id']}/jobs?per_page=100") or {}).get("jobs") or []
     if not jobs:
         actor = (run.get("actor") or {}).get("login") or ""
-        out["note"] = ("No job ran. GitHub held this run for a PR from `github-actions[bot]`, and it expired. Open these PRs "
+        out["note"] = ("No job ran, so GitHub refused the workflow before it started. GitHub refuses `pull_request_target` on a "
+                       "public repository unless an Actions policy allows it (since 2026-12-02), which is the likely cause, and "
+                       "nothing in this pull request is. The workflow needs another trigger, or the repository a policy "
+                       "(Settings → Actions → Policies). Open the run to see GitHub's message."
+                       if run.get("event") == "pull_request_target" else
+                       "No job ran. GitHub held this run for a PR from `github-actions[bot]`, and it expired. Open these PRs "
                        "with a token so CI runs by itself." if actor == "github-actions[bot]" else
                        "No job ran, so GitHub refused the workflow before it started. The usual cause is a `uses:` reference "
                        "that doesn't exist at that ref, or invalid YAML. Open the run to see GitHub's message.")

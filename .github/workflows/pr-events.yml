@@ -1,0 +1,42 @@
+name: PR events
+
+# kit: pr-review v0.5.0
+# Seeded from bamr87/bamr87 templates/pr-review/. The pull-request events that start no CI:
+# marked ready, converted to a draft, labelled, unlabelled, edited (and opened, reopened and
+# pushed to, so the comment is current before CI is). This workflow does nothing itself. When
+# its run finishes, pr-review.yml (a `workflow_run` of every workflow, which runs the default
+# branch's file with the token that writes on pull requests) reads the pull request through
+# the API and brings its one comment up to date: merge readiness (ADR 0012).
+#
+# WHY IT EXISTS. Until 2026-12-02 pr-review.yml took these events itself, through
+# pull_request_target. GitHub now refuses that event on a public repository unless an Actions
+# policy allows it. So the event starts this run, which holds no secret and a token that can
+# do nothing, and the write still happens in pr-review.yml, from the default branch. This file
+# is read from the pull request's merge commit, so a pull request can change or delete it: all
+# that costs is that pull request's own comment, which then updates when its CI finishes.
+#
+# It runs only while merge readiness is on (the repo variable PR_READINESS_ENABLED is 'true')
+# and pr-review is not off (PR_REVIEW_ENABLED is not 'false'). Otherwise the job is skipped,
+# no runner starts, and pr-review.yml ignores a skipped run.
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, converted_to_draft, synchronize, labeled, unlabeled, edited]
+
+permissions: {}
+
+# The newest event on a pull request replaces one in flight: pr-review.yml reads the live
+# state once, and it ignores a cancelled run.
+concurrency:
+  group: pr-events-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  signal:
+    name: Signal pr-review
+    if: ${{ vars.PR_REVIEW_ENABLED != 'false' && vars.PR_READINESS_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Nothing to do here
+        run: echo "pr-review.yml brings this pull request's comment up to date when this run finishes."

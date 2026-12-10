@@ -32,6 +32,11 @@ and puts every string through `pr_review.plain`. The actions it names are a fixe
 moves it); the command that hands one off is this file's, never the model's. Nothing here runs anything
 from the pull request.
 
+The workflow runs on `pull_request`, because GitHub refuses `pull_request_target` on a public repository
+unless an Actions policy allows it (2026-12-02). That event reads the workflow file from the pull
+request's merge commit, so post believes a run only when the pull request left that file as its base
+branch has it (`workflow_is_the_bases`); a fork's run gets no credential, so plan turns it away with a note.
+
 Settings: _data/fleet.yml `pr_ai_review`. Doc: templates/pr-review/README.md "AI review".
 """
 from __future__ import annotations
@@ -90,7 +95,11 @@ SKIPPED = {
     "daily-cap": "today's limit of AI reviews is used",
     "nothing-to-review": "the diff holds nothing a reviewer reads (generated, vendored or binary files only)",
     "moved": "a newer commit arrived after the review was asked for",
+    "fork": "it comes from a fork, and GitHub gives a fork's run no credential to review with",
+    "changed-workflow": "it changes the review's own workflow, so the run that reviewed it is not believed",
 }
+# The reasons a label cannot fix: the review is a maintainer's to run from a terminal.
+BY_HAND = ("fork", "changed-workflow")
 # How each kind of action is handed off. Fixed text: the model names who, this names how.
 HANDOFF = {
     "agent": ("An agent", "to hand these off, a maintainer comments "
@@ -181,8 +190,8 @@ def prompt_for(cfg: dict) -> str:
 def quiet_skip(pr: dict, event: str, cfg: dict, label: str | None = None) -> str:
     """Why this pull request gets no review and no note, or "". The workflow's `if:` holds the switch
     and, for a pull request that was opened or marked ready, its author's standing. Which label was
-    added is decided here and never in a job condition: a label checked in an `if:` on
-    pull_request_target is the pattern code scanning reports as a check a later push can outrun."""
+    added is decided here and never in a job condition: a label checked in an `if:` authorizes a pull
+    request at one moment, the pattern code scanning reports as a check a later push can outrun."""
     if event == LABELLED and label != cfg["label"]:
         return f"not the `{cfg['label']}` label"
     if pr.get("state") != "open":
@@ -285,6 +294,16 @@ def build_brief(repo: str, pr: dict, files: list[dict], cfg: dict, facts: list[d
     return {"brief": "\n".join(brief), "diff": "\n".join(sections) or "(no file is in this review)\n", "meta": meta}
 
 
+def from_fork(pr: dict) -> bool:
+    """A pull request whose head is in another repository. GitHub passes a fork's `pull_request` run no
+    secret, so the reviewer could not start. Unknown (a payload with no repositories) is not a fork."""
+    head, base = pr.get("head") or {}, pr.get("base") or {}
+    mine = str((base.get("repo") or {}).get("full_name") or "").lower()
+    if not mine or "repo" not in head:
+        return False
+    return str((head.get("repo") or {}).get("full_name") or "").lower() != mine   # a deleted fork is None
+
+
 def skipped_doc(repo: str, number: int, sha: str, reason: str) -> dict:
     return {"schema": REVIEW_SCHEMA, "status": "skipped", "repo": repo, "number": number, "head_sha": sha, "reason": reason}
 
@@ -313,7 +332,8 @@ def plan(gh: R.Gh, number: int, event: str, cfg: dict, out_dir: Path, say=print,
         return out
     out_dir.mkdir(parents=True, exist_ok=True)
     today = today or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
-    reason = ("moved" if moved else
+    reason = ("fork" if event not in MANUAL and from_fork(pr) else
+              "moved" if moved else
               "daily-cap" if event not in MANUAL and reviews_today(gh, today) >= int(cfg["max_per_day"]) else "")
     built = None
     if not reason:
@@ -512,9 +532,11 @@ def render_review(doc: dict, signature: str, current: bool = True, label: str = 
     were not placed, so they are listed here."""
     sha = doc["head_sha"]
     if doc["status"] == "skipped":
+        ask = (f"A maintainer can review it from a terminal: `tools/dash prs review --pr {doc['repo']}#{doc['number']}`."
+               if doc["reason"] in BY_HAND else
+               f"To ask for one, add the `{label}` label (remove it first if it is already on).")
         return "\n".join([SKIP_MARKER.format(sha=sha),
-                          f"**No AI review of `{sha[:7]}`:** {SKIPPED[doc['reason']]}. To ask for one, add the `{label}` label "
-                          "(remove it first if it is already on).", signature])
+                          f"**No AI review of `{sha[:7]}`:** {SKIPPED[doc['reason']]}. {ask}", signature])
     findings = doc["findings"]
     counts = {s: sum(1 for f in findings if f["severity"] == s) for s in P.FINDING_SEVERITIES}
     listed = findings if not current else [f for f in findings if not f["inline"]]
@@ -560,9 +582,41 @@ def _post_review(gh: P.Gh, number: int, sha: str, body: str) -> None:
 
 
 def is_ai_review_run(run: dict) -> bool:
-    """Only a `pull_request_target` run of the AI review workflow is believed: it ran the base
-    branch's file, so a pull request cannot supply the workflow that writes the artifact."""
-    return str(run.get("path") or "").split("@")[0] == AI_WORKFLOW_PATH and run.get("event") == "pull_request_target"
+    """A run of the AI review workflow on a pull request. A `pull_request_target` run used the base
+    branch's file. A `pull_request` run used the merge commit's, so `post` also asks
+    `workflow_is_the_bases` before it believes what the run wrote."""
+    return str(run.get("path") or "").split("@")[0] == AI_WORKFLOW_PATH and run.get("event") in P.PR_EVENTS
+
+
+def _blob_of(gh: P.Gh, path: str, ref: str) -> str:
+    """The git blob id of a file at a commit, or "" when the file is not there. Any other API error
+    is raised: an answer that could not be read is not a 'no'."""
+    try:
+        got = gh.get(f"contents/{path}?ref={ref}")
+    except RuntimeError as e:
+        if "HTTP 404" in str(e):
+            return ""
+        raise
+    return str(got.get("sha") or "") if isinstance(got, dict) else ""
+
+
+def workflow_is_the_bases(gh: P.Gh, pr: dict, sha: str) -> bool:
+    """Whether the pull request, at the commit the run reviewed, leaves the AI review's workflow file
+    as its base branch has it. A `pull_request` run reads its workflow from the pull request's merge
+    commit, so a pull request that edits the file supplies the workflow that writes the artifact, and
+    could write its own review. Unedited, the merge commit holds the base branch's copy, which is
+    what `pull_request_target` guaranteed. Both commits are pinned, so a later push changes nothing:
+    the file at the head equals the file at the base's tip, or at the commit the branch forked from."""
+    base_sha = str((pr.get("base") or {}).get("sha") or "")
+    if not SHA_RX.fullmatch(base_sha) or not SHA_RX.fullmatch(sha):
+        return False
+    at_head = _blob_of(gh, AI_WORKFLOW_PATH, sha)
+    if not at_head:
+        return False
+    if at_head == _blob_of(gh, AI_WORKFLOW_PATH, base_sha):
+        return True
+    fork_point = str((((gh.get(f"compare/{base_sha}...{sha}") or {}).get("merge_base_commit")) or {}).get("sha") or "")
+    return bool(SHA_RX.fullmatch(fork_point)) and at_head == _blob_of(gh, AI_WORKFLOW_PATH, fork_point)
 
 
 def post(gh: P.Gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, label: str | None = None) -> str:
@@ -581,11 +635,18 @@ def post(gh: P.Gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=pr
     art = next((a for a in arts if isinstance(a, dict) and a.get("name") == REVIEW_ARTIFACT and not a.get("expired")), None)
     if not art:
         return "the run left no review"
+    # A `pull_request` run that used the pull request's own copy of the workflow is not believed:
+    # the pull request hears that in this file's words, and nothing the run wrote is read.
+    believed = run.get("event") != "pull_request" or workflow_is_the_bases(gh, gh.get(f"pulls/{number}") or {}, sha)
     try:
-        _require(int(art.get("size_in_bytes") or 0) <= P.MAX_ARTIFACT_BYTES, f"the artifact is over {P.MAX_ARTIFACT_BYTES >> 20} MiB")
-        doc = parse_review(gh.blob(f"actions/artifacts/{int(art['id'])}/zip"))
-        _require((doc["repo"].lower(), doc["number"], doc["head_sha"]) == (gh.repo.lower(), number, sha),
-                 "it names another pull request or commit than the run that made it")
+        if believed:
+            _require(int(art.get("size_in_bytes") or 0) <= P.MAX_ARTIFACT_BYTES,
+                     f"the artifact is over {P.MAX_ARTIFACT_BYTES >> 20} MiB")
+            doc = parse_review(gh.blob(f"actions/artifacts/{int(art['id'])}/zip"))
+            _require((doc["repo"].lower(), doc["number"], doc["head_sha"]) == (gh.repo.lower(), number, sha),
+                     "it names another pull request or commit than the run that made it")
+        else:
+            doc = skipped_doc(gh.repo, number, sha, "changed-workflow")
     except P.BadArtifact as e:
         return f"rejected the `{REVIEW_ARTIFACT}` artifact, nothing posted: {P.scrub(str(e))[:200]}"
     seen_rx = SKIP_MARKER_RX if doc["status"] == "skipped" else MARKER_RX
@@ -598,9 +659,10 @@ def post(gh: P.Gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=pr
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write(body + "\n")
     if dry_run:
-        return f"dry run: would post the AI review on #{number}"
+        return f"dry run: would post the AI review on #{number}" if believed else f"dry run: would post a note on #{number}"
     _post_review(gh, number, sha, body)
-    return f"posted the AI review on #{number}"
+    return (f"posted the AI review on #{number}" if believed else
+            f"#{number} changes {AI_WORKFLOW_PATH}: posted a note, and nothing the run wrote")
 
 
 # ------------------------------------------------------------------- local: the same review from a terminal
