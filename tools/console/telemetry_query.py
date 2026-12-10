@@ -444,7 +444,7 @@ def logs_search(repo: str | None = None, run: str | int | None = None, trace: st
                 session: str | None = None, event: str | None = None, level: str | None = None,
                 since: str | None = None, until: str | None = None, text: str | None = None,
                 limit: int = 20) -> dict:
-    """Newest-first log hits from logs-fleet.* (actions, containers, Claude Code events; never a node's journal) matching every filter
+    """Newest-first log hits from logs-fleet.* (actions, apps, containers, Claude Code events; never a node's journal or triage) matching every filter
     given; `text` is a simple_query_string over `message`. At most MAX_HITS hits, allowlisted fields, redacted."""
     now = time.time()
     t0, t1 = window(since, until, now, default_since="24h")
