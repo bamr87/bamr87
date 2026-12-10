@@ -103,7 +103,7 @@ Five layers, each owned by the fleet and each measurable on its own.
 2. **Scaffold.** The runner that turns a model into an agent. It is adopted, not written. Three are in reach: the Claude Code CLI pointed at the local endpoint (JEV's local tier already runs this way), Kilo Code as the hub configures it (a local worker under a hosted orchestrator and validator), and OpenCode. Each is tried on the ladder, and the one that scores best and passes the conformance suite stays. A single-call path with schema-constrained output covers the classes that need no tool loop.
 3. **Context.** What the model is shown: the code index (Qdrant), the fleet context pack (`tools/dash-gen context`), a map of the repository and the knowledge base, which is the learnings and standards drawn from the fleet's own sessions, commits and context ([below](#the-knowledge-base-what-the-sessions-are-for)). The first three exist, and the experience library is the knowledge base's seed. This layer decides how much of each a small context window can afford.
 4. **Verify and hand up.** A deterministic check decides whether an attempt stands. A failure is discarded and the next tier takes the task, as JEV's ladder already does, and both attempts are recorded. The local system holds no GitHub credential: it proposes and a separate filer applies.
-5. **Learn.** The loop that makes the first four better: it collects outcomes, builds datasets, trains adapters, judges them on the ladder and opens a pull request to promote one. It never merges.
+5. **Learn.** The loop that makes the first four better: it collects outcomes, builds datasets, trains adapters, judges them on the ladder and previews a pull request to promote one, which a person files. It never merges.
 
 ### The knowledge base: what the sessions are for
 
@@ -209,7 +209,7 @@ Two cautions from the same work. Swapping one whole harness for another on a str
 
 | Class | What | Use in training | Default |
 | --- | --- | --- | --- |
-| **A** | History people wrote: commits and pull requests with no agent trailer and no bot author, and Amr's own issues | Tasks, statements and reference solutions | On |
+| **A** | History shown to be written by people: commits and pull requests dated before 2025-07-03 with no agent trailer and no bot author, and later commits, pull requests and issues the maintainer attests were written by hand. A missing marker, or the `bamr87` login, is not evidence; everything else is class E | Tasks, statements and reference solutions | On |
 | **B** | Public datasets and public repositories under a permissive license, each listed with its license | Tasks and environments | On, one entry at a time |
 | **C** | Trajectories that an open-weight model produces locally on A and B, kept only when execution verifies them | Training examples | On |
 | **D** | The maintainer's own labels and corrections | Labels | On |
@@ -397,7 +397,7 @@ The design is in [section 3](#the-knowledge-base-what-the-sessions-are-for) and 
 **Guardrails**
 
 - The lease is held for the whole run; serving falls back or waits, and says which.
-- A rented hour is approved before it is spent, and only class A to D data is uploaded.
+- A rented hour is approved before it is spent, and only class A to D data is uploaded, and nothing from a private repository.
 - No promotion without test-split evidence, and the test split is read once per candidate.
 
 ### P8 · The loop: collect, train, judge and propose, on a timer
@@ -405,7 +405,7 @@ The design is in [section 3](#the-knowledge-base-what-the-sessions-are-for) and 
 **Scope**
 
 - A systemd user timer on the node, off the hour, behind `vars.LOCAL_MODEL_TRAIN_ENABLED`, which ships off.
-- Each cycle collects outcomes (what landed, what was rejected, from the lake), rebuilds the dataset, trains a challenger, judges it and, if it wins, opens a promotion pull request.
+- Each cycle collects outcomes (what landed, what was rejected, from the lake), rebuilds the dataset, trains a challenger, judges it and, if it wins, leaves the promotion pull request as a preview. A scheduled run files nothing (§ 11.8): a person files it, and the filer, not the loop, holds the token.
 - A mining run each cycle that refreshes the knowledge base's candidates as a preview. A person files them.
 - A weekly re-run of the ladder on the champion, which catches a regression from a driver or runtime update.
 - Its entries in `_data/agents.yml` and its KPIs in `_data/fleet.yml` `harness.efficacy`.
@@ -419,7 +419,7 @@ The design is in [section 3](#the-knowledge-base-what-the-sessions-are-for) and 
 **Guardrails**
 
 - Caps in hours and energy per cycle; it never merges, and never changes its own KPIs, thresholds or caps (§ 13.9).
-- It opens at most one pull request per cycle.
+- It previews at most one promotion per cycle and holds no GitHub credential.
 
 ### P9 · Earned work: a rung moves on recorded parity
 

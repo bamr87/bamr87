@@ -78,7 +78,7 @@
 ## Decision
 
 1. **Home-grown means the parts the fleet can own.** The base is an open-weight model, chosen by evals and replaceable in one line. What the fleet builds and keeps is the yardstick (a coding eval ladder from its own history), the harness (the runner's configuration, context and verification), the knowledge base (learnings and standards drawn from the fleet's own sessions, commits and context), the data (verified tasks with recorded provenance), the adapters trained on that data, and the loop that improves them. The base improves on its own as open models are released; these parts are what compound.
-2. **The local system sits below the hosted tiers and hands every failure up.** A local attempt that fails a deterministic check is discarded and the next tier takes the task, as JEV does today. Adding the local system can therefore cost time and energy but cannot lower the quality of what lands. That holds from the first day, and is what "no regression" means here.
+2. **The local system sits below the hosted tiers and hands every failure up.** A local attempt that fails a deterministic check is discarded and the next tier takes the task, as JEV does today. Adding the local system can therefore cost time and energy, and it lowers the quality of what lands only where a deterministic check misses a fault: [JEV.md](../JEV.md) records a local resolution that passed `validate()` and still dropped a dependency. So a local result is read against what the next tier would have done until its rung is held (decision 4), and that is what "no regression" means here.
 3. **The yardstick comes first.** Before anything is trained, a coding eval ladder is mined from the fleet's own history, graded by tests and gates, split by time into train, dev and test, and run on the hosted models so the gap is a number. `test/evals/` holds it and `tools/evals.py` runs it; results are kept as ADR 0019 keeps them.
 4. **Parity is per rung, paired and recorded.** The ladder has rungs from classification to scoped implementation ([LOCAL-MODEL.md, section 4](../LOCAL-MODEL.md#4-the-yardstick-rungs-and-parity)). The local system holds a rung when, on the same test-split tasks, its pass rate is not worse than the hosted incumbent's by more than a margin fixed before the run, no guard case fails, and the runner passes conformance. A rung with too few tasks to show that states its minimum detectable difference and is not called parity.
 5. **Levers are pulled cheapest first, and kept only on a measured gain.** The order is: the base, the scaffold (constrained tool calls, context budget), retrieval and the knowledge base, test-time compute (several attempts selected by tests, in the node's idle hours), a verifier, then weights. Tuning reads the dev split only; the test split is read for promotion decisions and nothing else.
@@ -146,3 +146,13 @@ Each phase after P0 is a sub-issue of the tracking epic that follows acceptance;
 
 - Supersedes: none. It extends phase P6 of [ONPREM-COMPUTE.md](../ONPREM-COMPUTE.md#9-rollout), which stays the node's plan
 - Superseded by: none
+
+## Correction (2026-12-10)
+
+A second read after this record was accepted (constitution § 12.8) found three statements in it and its plan ([LOCAL-MODEL.md](../LOCAL-MODEL.md)) that the rules it cites do not allow:
+
+- **The training loop opened its own promotion pull request** from a scheduled timer. § 11.8 lets a scheduled run file nothing, as the plan's own reflector section says. The loop now leaves the pull request as a preview, and a person files it.
+- **Class A admitted agent-written work.** It was defined by a missing agent marker, but agent commits are not always marked, and some carry the `bamr87` login. That contradicted decision 7. Class A is now history shown to be written by people. Everything else is class E.
+- **Decision 2 said the local system cannot lower quality.** A deterministic check can miss a fault, and JEV has recorded one. The decision now says where the risk lies and how it is held.
+
+A rented GPU also receives nothing from a private repository.
