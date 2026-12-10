@@ -1,7 +1,7 @@
 # mcp-servers/v1 — hub registry of fleet MCP servers (constitution § 25)
 # Secret fields are NAMES only. Never commit token values.
 schema: mcp-servers/v1
-updated: '2026-11-05'
+updated: '2026-12-10'
 docs: docs/MCP-SERVERS.md
 inventory: docs/mcp-servers-inventory.md
 servers:
@@ -123,6 +123,16 @@ servers:
     entrypoint: 'gitnexus MCP route (app)'
     secret_env: []
     notes: 'App-served MCP; hub tracks only'
+
+  - id: email
+    role: spoke-server
+    status: spoke
+    owner: bamr87/email
+    path: src/fleetmail/mcp_server.py
+    transports: [http]
+    entrypoint: 'docker compose up -d in projects/email; MCP at http://127.0.0.1:8025/mcp'
+    secret_env: []
+    notes: 'Local mail for agents (send, wait, read, reply). Never relays; no auth, loopback only. Not in the hub .mcp.json: its container is started on demand, not kept running'
 
   - id: aieo-mcp-server
     role: spoke-server
