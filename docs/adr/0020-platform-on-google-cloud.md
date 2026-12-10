@@ -1,6 +1,7 @@
 # ADR 0020 — The platform is hosted on Google Cloud and entered through the main site: one machine that is a fleet node, one file that says what is hosted, and a sign-in page that links to each service's own sign-in
 
-- **Status**: proposed
+- **Status**: accepted
+- **Accepted in**: https://github.com/bamr87/bamr87/pull/1008 (merged 2026-12-08 by @bamr87)
 - **Date**: 2026-11-28
 - **Deciders**: proposed by an agent at the maintainer's request (2026-11-28: "make sure the main site has a login portal and option into the zer0-cms platform hosted on GCP", then "essentially, the whol bashos framework/platform and repos should be hosted on GCP and accessible through the main site")
 - **Related**: [ADR 0003](0003-fleet-platform-nodes-iac-and-scale-out.md) (nodes, and a cloud machine as one), [ADR 0005](0005-console-as-fleet-portal.md) (the portal), [ADR 0006](0006-django-management-backend.md) (private mode and the fleet's sign-in), [ADR 0018](0018-clouds-as-fleet-targets.md) (the contracts every deployment meets); constitution § 10.5, § 10.6, § 10.7, § 10.8 and § 13.6; [docs/HOSTING.md](../HOSTING.md), [infra/gcp/README.md](../../infra/gcp/README.md); zer0-CMS ADR 0004 (a cloud-agnostic deploy) and its PLAN milestone H1; pull request #993 (the portal on Azure); `HUB-NEW:platform-hosting`
