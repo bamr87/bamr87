@@ -1,0 +1,5 @@
+### Fixed
+
+- QA Lead (constitution § 15.5) no longer loses a review to a cancelled `pr-review.yml` run: a CI workflow's run grades the pull request again, so a linked run is graded once it is green, and any other run catches up a lost QA Lead pass. A pull request that deletes its copy of `qa-lead.yml` is still reviewed.
+- QA Lead skips Dependabot and release pull requests (§ 19.6), makes its AI read only on an ask (opened as ready, marked ready, or the `review` label; at most one automatic read per head commit; never on a closed pull request, § 19.7), adds a read that lands after its review to that review instead of dropping it, and skips the read rather than failing the check when GitHub refuses the diff.
+- QA Lead takes AI notes only from a trusted author's own branch, survives a corrupt notes artifact, and breaks mentions, issue references and bare URLs in what it quotes. `qa_lead.py withdraw --apply` dismisses its standing requests for changes after `vars.QA_LEAD_ENABLED` is switched off, and a skipped workflow run no longer displaces a pending `pr-review.yml` run.

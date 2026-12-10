@@ -86,9 +86,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number || inputs.pr }}
           EVENT: ${{ github.event.action || github.event_name }}
+          # The label a `labeled` event added: only qa_lead.ai_label asks for a read (§ 19.7).
+          LABEL: ${{ github.event.label.name }}
         run: |
           python .github/scripts/dash-gen/qa_lead.py plan --repo "$GITHUB_REPOSITORY" --pr "$PR" \
-            --event "$EVENT" --out "$RUNNER_TEMP/qa-lead"
+            --event "$EVENT" --label "$LABEL" --out "$RUNNER_TEMP/qa-lead"
 
       # Advisory, so a spent usage window or a failed call never fails the review (`usage-limit: skip`
       # is the runner's default for a 429; continue-on-error covers the rest).

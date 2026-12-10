@@ -834,6 +834,7 @@ decisions:
 qa_lead:
   model: claude-sonnet-5-5        # an exact id in ai_models.allowed (§ 13.3)
   usd: 1                          # per advisory read, API-equivalent (estimate)
+  ai_label: review                # § 19.7: the one label that asks for an AI read (pr-ai-review.yml answers it too)
   major_label: major              # § 15.1: the label overrides the heuristics (created by Amr, not by an agent)
   skip_evidence_label: skip-evidence   # verification.labels.skip_evidence: waives the visual line alone, with a reason
   identities: ['github-actions[bot]']  # who QA Lead posts as: it never reviews their pull requests (§ 15.5)
