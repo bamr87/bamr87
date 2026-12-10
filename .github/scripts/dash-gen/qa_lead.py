@@ -531,11 +531,20 @@ def _reviews(gh, number: int) -> list[dict]:
     return out
 
 
+#: Every review QA Lead writes starts with this; the AI review and the readiness review, which post as
+#: the same identity, start with their own marker
+OWN_HEADING = "## QA Lead"
+
+
 def _own_reviews(gh, number: int, cfg: dict) -> list[dict]:
     """The reviews QA Lead itself wrote, oldest first, dismissed ones included. The marker is
-    computable, so a review by anyone else (the author included) never counts."""
+    computable, so a review by anyone else (the author included) never counts, and neither does
+    another review by the same bot identity: the AI review quotes a model-chosen path in its body,
+    which could carry QA Lead's marker and run record. Only a body that starts as QA Lead's does
+    counts; inside one, `_escape` makes any quoted marker inert."""
     return [rv for rv in _reviews(gh, number)
-            if is_self(str((rv.get("user") or {}).get("login") or ""), cfg) and MARKER_RX.search(str(rv.get("body") or ""))]
+            if is_self(str((rv.get("user") or {}).get("login") or ""), cfg)
+            and str(rv.get("body") or "").startswith(OWN_HEADING) and MARKER_RX.search(str(rv.get("body") or ""))]
 
 
 def _qa_runs(gh, sha: str, per_page: int = 5) -> list[dict]:
