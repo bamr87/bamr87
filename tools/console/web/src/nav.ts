@@ -81,7 +81,7 @@ export const NAV: NavSection[] = [
       { label: 'Deep dive', to: '/deep-dive', icon: IconMicroscope, hint: 'one repo a day, every repo once per cycle' },
       { label: 'Refine', to: '/refine', icon: IconFlask, hint: 'the harness itself: surface check, Propose–Probe–Compose plans, evidence, the experience library, the review queue' },
       { label: 'Learning', to: '/learning', icon: IconSchool, hint: 'outcome learning, shadow only: what became of each loop’s output, landing estimates, the plan and the replay test' },
-      { label: 'Graph', to: '/graph', icon: IconAffiliate, hint: 'the fleet graph: search a node, its edges, what it impacts and what it depends on, and the parity check' },
+      { label: 'Graph', to: '/graph', icon: IconAffiliate, hint: 'the fleet graph, drawn: a node, what it impacts and needs, a path, the parity check, and the workbench (report, diff, export)' },
     ],
   },
   {

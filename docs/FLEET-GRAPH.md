@@ -10,7 +10,9 @@ The hub keeps a dozen maps, each correct about its own subject: the registry, th
 | **CLI** | `tools/dash graph [summary \| find \| show \| impact \| lineage \| path \| check \| report \| diff \| export]`, each with `--json` |
 | **MCP** | `fleet_graph` (`action`, `node`, `to`, `text`, `kind`, `depth`, `limit`, `base`); no console needed |
 | **API** | `GET /api/graph?action=…&node=…&base=…` · operation `graph-check` |
-| **Page** | Harnesses → **Graph** (`/graph`): an overview drawing of every kind and the relations between them (coloured by family, with its table twin), a search, one node drawn with its neighbourhood or its impact and lineage tree (click to recentre, + to open a node in place), the path between two nodes, the check (each rule's fix linked to its file, each finding copied as an issue to file, the check run as a job), and the workbench (every action with its terminal command and MCP call to copy, the change-impact report as Markdown for a PR, the diff against a branch, an export to download); the tab, node, mode, depth and workbench fields are in the address, so a view can be linked, and saved by name or pinned in this browser; each loop's own page shows its impact and lineage in its Lineage tab ([ORCHESTRATION.md](ORCHESTRATION.md)). On a running console only |
+| **Page** | Harnesses → **Graph** (`/graph`): the drawings, the check and the workbench ([below](#use-the-page)); each loop's own page shows its impact and lineage in its Lineage tab ([ORCHESTRATION.md](ORCHESTRATION.md)). On a running console only: the public site says the page needs one ([below](#the-public-site)) |
+| **Terminal** | `tools/dash tui`, tab **8 Graph**: the findings, or a node's neighbourhood, impact or lineage, through the same `view()` ([tools/tui/README.md](../tools/tui/README.md)) |
+| **Elsewhere** | `/harness:graph` in Claude Code; the console assistant's Graph brief; the command palette's **Graph** actions; four F5 entries in `.vscode/launch.json` (summary and check, impact of a node, report, diff) |
 | **Settings** | `_data/fleet.yml` `graph:` ([below](#settings)): the console's Config page edits the cache, the default depth and row limit and the diff base; severities, exemptions and builders change by pull request |
 | **Tests** | `python3 tools/test_fleetcore_graph.py` (the model, the builders on a fixture checkout, the settings, report and diff, a base read from git objects, the hub's own graph) · `python3 tools/test_fleetcore_mcp.py` · `python3 tools/console/test_console.py` |
 
@@ -43,6 +45,20 @@ A node is named `<kind>:<key>`, and any unique tail of an id is accepted: `claud
 - **A saved export** (`--base-file`, the terminal only): what `export --out` wrote earlier, rebuilt by `Graph.from_doc` with the settings it was built with, so its findings are the ones it had. The API and MCP take refs only, so neither reads a file path it is given.
 
 An input one side read and the other did not (a file added between the two, or one that is uncommitted or ignored here) is listed under `inputs`, because part of the difference may come from it.
+
+## Use the page
+
+Harnesses → **Graph** on a running console (`tools/dash console`). Everything it shows comes from `/api/graph`, so each view is the document `tools/dash graph … --json` prints. The tab, the node, the mode, the depth and the workbench's fields are in the address: a view can be linked, saved by name, or pinned, and the saved views and pins stay in this browser.
+
+- **Overview:** every kind as a box and every relation between two kinds as a line with its count, coloured by family; click a kind to list its nodes. The table under the drawing has the same lines.
+- **Node:** search, then draw one node. **Neighbourhood** shows its edges in and out; **impact** and **lineage** show the tree of what depends on it and what it needs, to the depth chosen. Click a node to recentre on it, or + to open it in place. A node with a finding carries its severity's colour. The lists under the drawing hold every row, including those the drawing leaves out.
+- **Path:** the shortest chain of relations between two nodes, each hop named.
+- **Check:** the findings by rule, each with the file its fix is made in, a button to copy one as an issue body (nothing is filed), and the check run as a console job.
+- **Workbench:** every action, with the terminal command and the MCP call that return the same document, ready to copy. `report` renders the change-impact report with its Markdown to copy into a pull request; `diff` compares this checkout with a branch, tag or commit; `export` downloads the JSON. It says which depth, row limit and diff base it uses when a field is left empty, and links to the `graph` block on the Config page.
+
+## The public site
+
+Pages serves the page as "needs a console" (`LocalOnly`), and that is the decision, recorded in G5 of epic #1106. Every question the page answers is `view()` run over a checkout, and a diff reads git objects, which a static site has neither of. Publishing one would mean either a TypeScript copy of `view()` over an export (733 KB, 69 KB gzipped, on 2026-12-11), which would be a second implementation of the module (ADR 0010 decision 7), or a document computed ahead for every node, mode and depth. The overview alone would fit in a small snapshot, but it answers what exists, not what depends on what, and no public page needs it yet. When one does, `build-pages.sh` writes that snapshot from the committed files, as ADR 0010 allows, and this section changes.
 
 ## The model
 

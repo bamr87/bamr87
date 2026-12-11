@@ -1,6 +1,6 @@
 ---
 description: The fleet graph — repos, workflows, loops, switches, agents, sources, features and the operator surfaces as one model; check it, or ask what depends on a node ($0, read-only)
-argument-hint: '[check | summary | find <text> | show <node> | impact <node> | lineage <node> | path <a> <b>]'
+argument-hint: '[check | summary | find <text> | show <node> | impact <node> | lineage <node> | path <a> <b> | report <node or file> | diff [--base <ref>]]'
 disable-model-invocation: true
 allowed-tools: Bash(tools/dash ops run graph-check *), Bash(tools/dash graph *)
 metadata:
@@ -13,8 +13,12 @@ Query: $ARGUMENTS (blank means `check`)
 
 - `check`: `tools/dash ops run graph-check`, the findings: dangling edges (an error), sources nobody writes, scheduled workflows with no switch entry, and the surface-parity notes (an API route no MCP tool reaches, a `dash` command no console operation runs).
 - `summary`, `find <text>`, `show <node>`, `impact <node>`, `lineage <node>`, `path <a> <b>`: `tools/dash graph <query>`. A node is `<kind>:<key>` or any unique tail of one; `find` lists them.
+- `report <node or hub file>`: `tools/dash graph report <ref>`, the change-impact report: what depends on it by kind, what to regenerate, the findings it touches, as Markdown for a pull request body.
+- `diff`: `tools/dash graph diff` (add `--base <ref>` for a branch, tag or commit other than `graph.diff_base`), what this checkout adds to or drops from the control plane: nodes, edges and findings. The base is read from git objects; nothing is checked out or fetched.
 
-Everything is read from the checkout: no network, no model, no write (docs/FLEET-GRAPH.md). For `impact`, say what would break or need regenerating if the node changed; for `check`, group the findings by rule with the fix the rule names.
+A depth, row limit or base left out is the `graph:` block's in `_data/fleet.yml` (`tools/dash config explain graph`).
+
+Everything is read from the checkout: no network, no model, no write (docs/FLEET-GRAPH.md). For `impact` and `report`, say what would break or need regenerating if the node changed; for `check`, group the findings by rule with the fix the rule names; for `diff`, say what the branch changes in the control plane and whether it adds a finding.
 
 ## Rules every /harness:, /loops: and /console: command follows
 

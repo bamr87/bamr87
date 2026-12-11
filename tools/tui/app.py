@@ -35,6 +35,7 @@ from textual.widgets import Button, DataTable, Footer, Header, Input, Log, Stati
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # tools/, for fleetcore
 from fleetcore import fleet as fl  # noqa: E402
+from fleetcore import graph as fgraph  # noqa: E402
 from fleetcore import instance as finstance  # noqa: E402
 
 ROOT = finstance.root()   # the instance shown (ADR 0011): FLEET_HOME, else this checkout
@@ -70,7 +71,10 @@ def _binding(k: fk.Key) -> Binding:
     action = f"tab({k.action.split(':')[1]})" if k.action.startswith("tab:") else KEY_ACTIONS[k.action]
     return Binding(k.key, action, k.label, show=k.show, key_display=k.dom if len(k.dom) == 1 else None)
 # Row keys carry what the open actions need: Apps rows are the registry name;
-# the other tabs prefix theirs (m:/a: name, i:<n>:<url>, h:<id>, d:<host>|<name>).
+# the other tabs prefix theirs (m:/a: name, i:<n>:<url>, h:<id>, d:<host>|<name>,
+# g:<n>:<node> on the Graph tab, where one node can sit on several rows).
+GRAPH_MODES = ("show", "impact", "lineage")   # `s` on the Graph tab steps through them
+GRAPH_LEVEL = {"error": "red", "warn": "amber"}
 
 
 def _fmt(v, empty="—"):
@@ -215,6 +219,8 @@ class DashTui(App):
     #jobs-split { height: 1fr; }
     #joblog-wrap { width: 1fr; }
     #joblog { height: 1fr; }
+    #graph-head { height: auto; padding: 0 1; }
+    #graph-node { margin: 0 1; }
     DataTable { height: 1fr; }
     .note { height: auto; color: $warning; padding: 0 1; display: none; }
     .note.-show { display: block; }
@@ -231,7 +237,7 @@ class DashTui(App):
         Binding("x", "clear_filters", "Clear", show=False),
         Binding("d", "cancel_job", "Cancel job", show=False),
     ]
-    TABS = ("tab-apps", "tab-inbox", "tab-attn", "tab-monitor", "tab-harness", "tab-docker", "tab-jobs")
+    TABS = ("tab-apps", "tab-inbox", "tab-attn", "tab-monitor", "tab-harness", "tab-docker", "tab-jobs", "tab-graph")
 
     def __init__(self, root: Path | None = None, hosts: list[str] | None = None,
                  console: ConsoleClient | None = None) -> None:
@@ -273,6 +279,14 @@ class DashTui(App):
         # off is named as off, and nothing here reaches it.
         self.host_nodes: dict[str, dict] = {}
         self._hosts = dh.docker_hosts() if hosts is None else hosts
+        # The Graph tab: fleetcore.graph built on first use, off the UI thread,
+        # and asked through view() like every other door; nothing here writes.
+        self.graph: fgraph.Graph | None = None
+        self.graph_check: dict = {}
+        self.graph_error: str | None = None
+        self._graph_loading = False
+        self.graph_node = ""
+        self.graph_mode = "show"
 
     @property
     def rows(self) -> list[fl.AppRow]:
@@ -311,6 +325,12 @@ class DashTui(App):
                     yield DataTable(id="jobs", cursor_type="row", zebra_stripes=True)
                     with Vertical(id="joblog-wrap"):
                         yield Log(id="joblog", highlight=False)
+            with TabPane("8 Graph", id="tab-graph"):
+                yield Static(id="graph-head")
+                yield Input(placeholder="A node: <kind>:<key>, a unique tail of one, or a hub file · enter draws it · "
+                                        "empty shows the findings", id="graph-node", compact=True)
+                yield Static(id="graph-note", classes="note")
+                yield DataTable(id="graph", cursor_type="row", zebra_stripes=True)
         yield Footer()
 
     def on_mount(self) -> None:
@@ -322,6 +342,7 @@ class DashTui(App):
             "harness": (" ", "Signal", "Value", "Detail"),
             "docker": ("Host", "Node", "State", "Name", "Project", "Status", "Ports"),
             "jobs": ("Status", "Operation", "Started", "Exit"),
+            "graph": (" ", "Node", "Kind", "Detail"),
         }
         for table_id, names in cols.items():
             self.query_one(f"#{table_id}", DataTable).add_columns(*names)
@@ -376,6 +397,7 @@ class DashTui(App):
         self._paint_harness()
         self._paint_docker()
         self._paint_jobs()
+        self._paint_graph()
         self._sync_selection()
 
     def _paint_header(self) -> None:
@@ -612,6 +634,68 @@ class DashTui(App):
             None if harness and harness.present else "No _data/harness_health.yml — `tools/dash harness` computes it.",
         )
 
+    @_ui
+    def _paint_graph(self) -> None:
+        head = self.query_one("#graph-head", Static)
+        g = self.graph
+        if g is None:
+            head.update(Text(self.graph_error or ("Reading the checkout…" if self._graph_loading
+                                                  else "Open this tab to build the graph."), style=DIM))
+            self._rebuild("graph", [], [])
+            return
+        note, doc = None, self.graph_check
+        if self.graph_node:
+            try:
+                doc = fgraph.view(self.root, self.graph_mode, node=self.graph_node, graph=g)
+            except (KeyError, ValueError) as exc:
+                note = f"{exc.args[0] if exc.args else exc} — showing the findings"
+        if note is None and g.problems:  # as the page's banner: part of the graph may be missing
+            note = "Some inputs did not read: " + " · ".join(g.problems)
+        rows = fgraph.lines(doc)
+        if doc is self.graph_check:
+            rank = {"error": 0, "warn": 1}
+            rows.sort(key=lambda r: rank.get(r["mark"], 2))
+        cells = [(Text(r["mark"], style=COLOR[GRAPH_LEVEL[r["mark"]]]) if r["mark"] in GRAPH_LEVEL else _plain(r["mark"]),
+                  _clip(r["node"], 64), _plain(r["kind"]), _clip(r["detail"], 90)) for r in rows]
+        t, cfg = self.graph_check.get("tally", {}), g.config
+        if doc is self.graph_check:
+            what = "the findings, worst first · type a node above, enter opens a row's node"
+        elif "mode" in doc:
+            what = (f"{doc['mode']} of {doc['node']['id']}: {doc['count']} node(s) within {doc['depth']} step(s)"
+                    " · s: neighbourhood → impact → lineage · esc: the findings")
+        else:
+            what = f"{doc['node']['id']} and every edge in and out · s: neighbourhood → impact → lineage · esc: the findings"
+        head.update(Text.assemble(
+            (f"{len(g.nodes):,} nodes · {len(g.edges):,} edges · check {t.get('error', 0)} error(s), "
+             f"{t.get('warn', 0)} warning(s), {t.get('info', 0)} note(s)", INK2),
+            ("  ·  " + what, DIM),
+            (f"\ndefaults: depth {cfg.depth}, {cfg.limit} rows (_data/fleet.yml graph:)", DIM)))
+        self._note("graph-note", note)
+        self._rebuild("graph", cells, [f"g:{i}:{r['node']}" for i, r in enumerate(rows)])
+
+    def _load_graph(self, force: bool = False) -> None:
+        """Build the graph off the UI thread (about a second for the hub): on the
+        tab's first opening, and again on `r`."""
+        if self._graph_loading or (self.graph is not None and not force):
+            return
+        self._graph_loading = True
+        root = self.root
+
+        def work() -> None:
+            try:
+                g = fgraph.build(root)
+                self.call_from_thread(self._graph_done, g, fgraph.check_doc(g), None)
+            except Exception as exc:  # noqa: BLE001 — shown on the tab, never a crash
+                self.call_from_thread(self._graph_done, None, {}, f"The graph did not build: {exc}")
+
+        threading.Thread(target=work, daemon=True).start()
+        self._paint_graph()
+
+    def _graph_done(self, g: fgraph.Graph | None, check: dict, err: str | None) -> None:
+        self._graph_loading = False
+        self.graph, self.graph_check, self.graph_error = g, check, err
+        self._paint_graph()
+
     def _node_cell(self, host: str) -> Text:
         """The node a Docker host is (fleetcore.nodes.host_nodes): `mac`, `x870e
         (off)` for a node that is not enabled, `—` for a host the model does not name."""
@@ -704,6 +788,10 @@ class DashTui(App):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id == "search":
             self._focus_table()
+        elif event.input.id == "graph-node":
+            self.graph_node = event.value.strip()
+            self._paint_graph()
+            self._focus_table()
 
     def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
         if event.data_table.id == "apps" and event.row_key is not None:
@@ -724,6 +812,8 @@ class DashTui(App):
     def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
         self._sync_selection()
         self._focus_table()
+        if event.pane.id == "tab-graph":
+            self._load_graph()
 
     def _sync_selection(self) -> None:
         """Point the open actions at the row under the visible tab's cursor."""
@@ -732,14 +822,14 @@ class DashTui(App):
         if table is None or not table.row_count:
             return
         key = str(table.coordinate_to_cell_key((table.cursor_row, 0)).row_key.value)
-        kind, _, rest = key.partition(":") if key[:2] in ("i:", "m:", "a:", "h:", "d:", "j:") else ("", "", key)
+        kind, _, rest = key.partition(":") if key[:2] in ("i:", "m:", "a:", "h:", "d:", "j:", "g:") else ("", "", key)
         if kind == "i":
             self._selected_url = rest.split(":", 1)[1]
         elif kind == "d":
             host, _, name = rest.partition("|")  # a tcp:// host label has its own colon
             box = next((c for c in self.containers if c.host == host and c.name == name), None)
             self._selected = box.owner if box else None
-        elif kind not in ("h", "j"):
+        elif kind not in ("h", "j", "g"):
             self._selected = rest
 
     # ----------------------------------------------------------------- actions
@@ -760,14 +850,22 @@ class DashTui(App):
         if 1 <= n <= len(self.TABS):
             self.query_one("#tabs", TabbedContent).active = self.TABS[n - 1]
 
+    def _on_graph_tab(self) -> bool:
+        tabs = self.query("#tabs")
+        return bool(tabs) and tabs.first(TabbedContent).active == "tab-graph"
+
     def action_focus_search(self) -> None:
-        self.query_one("#search", Input).focus()
+        self.query_one("#graph-node" if self._on_graph_tab() else "#search", Input).focus()
 
     def action_back(self) -> None:
         """esc, keys v1's one way back: leave the search box, else leave an
         inbox drill-down, else clear the filters."""
         if isinstance(self.focused, Input):
             self._focus_table()
+        elif self._on_graph_tab() and self.graph_node:
+            self.graph_node = ""
+            self.query_one("#graph-node", Input).value = ""
+            self._paint_graph()
         elif self.repo_filter:
             self.repo_filter = None
             self._paint()
@@ -809,6 +907,10 @@ class DashTui(App):
             self.action_show_help_panel()
 
     def action_cycle_sort(self) -> None:
+        if self._on_graph_tab():  # on the Graph tab, `s` steps the view instead
+            self.graph_mode = GRAPH_MODES[(GRAPH_MODES.index(self.graph_mode) + 1) % len(GRAPH_MODES)]
+            self._paint_graph()
+            return
         i = fl.SORTS.index(self.sort_key) if self.sort_key in fl.SORTS else 0
         self.sort_key = fl.SORTS[(i + 1) % len(fl.SORTS)]
         self._paint()
@@ -854,12 +956,21 @@ class DashTui(App):
         if table.id == "jobs":
             self._show_job(self._job_under_cursor())
             return
+        if table.id == "graph" and table.row_count:
+            node = str(table.coordinate_to_cell_key((table.cursor_row, 0)).row_key.value).split(":", 2)[2]
+            if node:  # recentre on the row's node, in the same view
+                self.graph_node = node
+                self.query_one("#graph-node", Input).value = node
+                self._paint_graph()
+            return
         if table.id in ("apps", "attn", "monitor") and self._selected:
             self.repo_filter = self._selected
             self.query_one("#tabs", TabbedContent).active = "tab-inbox"
             self._paint()
 
     def action_reload(self) -> None:
+        if self.graph is not None:
+            self._load_graph(force=True)
         self.reload()
         self.action_poll_host()
         self._poll_jobs(force=True)

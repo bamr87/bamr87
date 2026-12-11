@@ -53,6 +53,8 @@ The fleet already surveyed renderers for the activity replay ([FLEET-ACTIVITY-RE
 
 **Measured at G3 (2026-12-11):** the workbench, the check's actions, pins and saved views added 11.9 KB, so the chunk is 277.5 KB of JS (92.8 KB gzipped) and 15.5 KB of CSS; the main bundle did not move.
 
+**Measured at G4 and G5 (2026-12-11):** the settings line and its link added 0.55 KB, so the chunk is 278.05 KB of JS (93.0 KB gzipped); the command palette's Graph actions added 0.5 KB to the main bundle.
+
 ## G4 · Settings, as built
 
 The `graph:` block of `_data/fleet.yml` is the `Graph` model in `tools/fleetcore/settings/models.py`, and `graph.py` reads it through `fleetcore.settings` into one frozen `Config` that every builder, check and view takes from the graph it is given ([FLEET-GRAPH.md § Settings](../FLEET-GRAPH.md#settings)).
@@ -62,6 +64,14 @@ The `graph:` block of `_data/fleet.yml` is the `Graph` model in `tools/fleetcore
 - **Deferred to ADR 0021:** the four knobs save through today's `PUT /api/config` path (it splices the one block and never commits) until S4 gives every section one write path with a preview and a `plan_id`. The page's pins and saved views stay in their two browser keys until S3's preference registry gives them a home and a reset. Neither is a graph change; both land for every section at once.
 - **One side change:** `by_file` now writes a non-empty default into the schema, which the graph needs for `parts` and `severity`. Three existing fields gain a declared default as well (`issue_pipeline.assisted_types`, `assisted_sizes`, `ai_auth.methods`); their readers read the file, so nothing they do changes.
 - **A diff across the change:** `graph diff --base origin/main` from this branch drops 30 notes, because the base has no `graph:` block and so no exemptions. They are the 30 the exemptions silence. Once the block is on `main`, a diff compares like with like, and a pull request that adds an exemption shows the note it silences.
+
+## G5 · Every door, as built
+
+- **Terminal dash:** tab **8 Graph** in `tools/tui/app.py` calls `graph.view()` and draws its rows with `graph.lines()`, the one row function in `fleetcore` for a terminal: the findings first, a node typed after `/`, `s` stepping neighbourhood → impact → lineage, `enter` recentring and `esc` going back. Keys v1 already bound `1`–`9`, so the shared key table did not change.
+- **Claude Code, the assistant, the palette, the editor:** `/harness:graph` gained `report` and `diff`; the Graph brief names report, diff and export; the palette has four **Graph:** actions and the `graph:` block; `.vscode/launch.json` has F5 entries for the report and the diff.
+- **The public site:** kept "needs a console", for the reasons in [FLEET-GRAPH.md § The public site](../FLEET-GRAPH.md#the-public-site); the scenario `test/verify/scenarios/graph.yml` holds it.
+- **Parity:** `graph diff --base origin/main` adds no finding, so the epic brought no surface-parity note. The terminal dash is not one of the four surfaces the graph models, so its new tab is not a node.
+- **Records:** the feature fragment `docs/features/features.d/graph-module.yml` (with `FR-NEW:graph-every-door`) and `docs/changelog.d/graph-module.md`; the evidence is `test/evidence/graph/`.
 
 ## The module contract
 

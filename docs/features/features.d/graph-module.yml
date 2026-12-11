@@ -1,0 +1,26 @@
+id: HUB-NEW
+slug: graph-module
+title: "The Graph module: the fleet graph drawn, its tools and its settings, on every door"
+description: "The console's Graph page (/graph) draws the fleet graph (HUB-096): the kinds and how they join, a node's neighbourhood, impact and lineage trees, the path between two nodes and the check's findings on the drawing, each with its table twin and its state in the address. Its workbench runs every action with the terminal command and MCP call that return the same document; the change-impact report (Markdown for a pull request), the diff of this checkout against a branch read from git objects, and the export are on the page, `tools/dash graph`, /api/graph and the MCP's fleet_graph alike. Its defaults, severities and exemptions are `_data/fleet.yml` `graph:` (the Config page edits the four knobs). The terminal dash has a Graph tab over the same view, and /harness:graph, the assistant's brief, the command palette and the F5 entries reach it. The public site keeps it console-only, recorded in docs/FLEET-GRAPH.md. Offline, $0, read-only. Epic #1106."
+implemented: true
+status: shipped
+surface: ui
+link: tools/console/web/src/pages/Graph.tsx
+docs: docs/FLEET-GRAPH.md
+tags: [graph, console, fleetcore, settings, tui, mcp, parity]
+date: 2026-12-11
+tests:
+  - tools/test_fleetcore_graph.py
+  - tools/test_fleetcore_settings.py
+  - tools/console/test_mcp_aci.py
+  - tools/console/web/src/pages/graphView.test.ts
+  - tools/tui/test_app.py
+scenarios:
+  - test/verify/scenarios/graph.yml
+evidence:
+  - test/evidence/graph
+prd: ["FR96", "NFR20", "FR-NEW:graph-every-door"]
+prd_new:
+  - key: graph-every-door
+    kind: FR
+    text: "Every question the fleet graph answers (summary, find, show, impact, lineage, path, check, report, diff, export) must return the same document from one function on the console page, the CLI, the API, MCP and the terminal dash, and the defaults those doors use must be settings in _data/fleet.yml rather than constants in code."

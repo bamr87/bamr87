@@ -1214,6 +1214,29 @@ def view(root: Path | str = ROOT_DEFAULT, action: str = "summary", node: str = "
 # --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #
+def lines(doc: dict) -> list[dict]:
+    """A `show`, `impact`, `lineage` or `check` document as the rows a terminal
+    draws, in the document's order: {mark, node, kind, detail}. A `show` row's
+    mark is the relation, `—rel→` for an edge out of the node and `←rel—` for
+    one into it; a walk row's is its depth; a finding's is its severity. The
+    TUI's Graph tab tables these (tools/tui/app.py)."""
+    if "findings" in doc:
+        return [{"mark": f["severity"], "node": f["node"], "kind": f["rule"], "detail": f["message"]}
+                for f in doc["findings"]]
+    if "mode" in doc:
+        return [{"mark": str(n["depth"]), "node": n["id"], "kind": n["kind"],
+                 "detail": f"{n['via']['rel']} · {n['via']['from']}"} for n in doc["nodes"]]
+    out = []
+    for side, arrow in (("out", "—{}→"), ("in", "←{}—")):
+        for rel, part in sorted(doc.get(side, {}).items()):
+            rows = part["nodes"] if isinstance(part, dict) else part
+            count = part["count"] if isinstance(part, dict) else len(part)
+            out += [{"mark": arrow.format(rel), "node": n["id"], "kind": n["kind"], "detail": n["label"]} for n in rows]
+            if count > len(rows):
+                out.append({"mark": arrow.format(rel), "node": "", "kind": "", "detail": f"… {count - len(rows)} more"})
+    return out
+
+
 def _print_rows(rows: list[dict]) -> None:
     for r in rows:
         extra = f"  depth {r['depth']} via {r['via']['rel']}" if "depth" in r else ""

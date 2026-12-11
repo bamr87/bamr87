@@ -150,6 +150,8 @@ describe('to: one optional filter', () => {
     expect(parts(to.assist('why is CI red? #12 & co')).path).toBe('/assist');
     expect(parts(to.graph('workflow:bamr87/bamr87:repo-scout')).query).toEqual({ node: 'workflow:bamr87/bamr87:repo-scout' });
     expect(parts(to.graph('page:/loops/repo_scout#x')).path).toBe('/graph');
+    expect(parts(to.graphTool('diff')).query).toEqual({ tab: 'workbench', act: 'diff' });
+    expect(to.graphTool('check')).toBe('/graph?tab=check');
   });
 });
 
