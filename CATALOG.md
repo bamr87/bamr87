@@ -177,6 +177,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`docs_index.py`](tools/docs_index.py) | **The generated docs index** (docs/specs/DOCS.md UPS-DOC-02/03): writes the `AUTO:docs-index` span in a repo's `docs/README.md` from each document's own summary line (fr… |
 | [`eval_runs.py`](tools/eval_runs.py) | The model half of `evals.py`: one headless call, which tells a model that failed from a call that never reached one (a spent window, a timeout), and the row `--record` l… |
 | [`evals.py`](tools/evals.py) | **The eval runner** (constitution § 13.1–13.2, [docs/EVALS.md](../docs/EVALS.md)): `list`, and `run <role> |
+| [`evals_index.py`](tools/evals_index.py) | The `index-supplement` eval role (test/evals/index-supplement, docs/EVALS.md): |
 | [`fanout.sh`](tools/fanout.sh) | Shared fan-out engine — clone→branch→seed→commit→PR loop with dry-run and external-upstream guard, called by `.github/workflows/fanout.yml` (one dispatch for every kit)… |
 | [`features_index.py`](tools/features_index.py) | **The fleet features index** (`dash features`): `check <repo>` validates a `features/features.yml` (schema `features/v1`; the legacy zer0/it-journey shape is accepted as… |
 | [`fleet-compose.py`](tools/fleet-compose.py) | Projects [`_data/ports.yml`](../_data/ports.yml) onto that stack — generates `compose/fleet.env`, `compose/overrides/*.yml` and `compose/fleet.yml`, and gates the alloca… |

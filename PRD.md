@@ -212,6 +212,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-160](docs/features/features.yml) | One console layout, by the width a page has, and a visual audit that looks at every page whole | shipped | [`tools/console/web/src/components/Layout.tsx`](tools/console/web/src/components/Layout.tsx) · [`tools/console/ux/README.md`](tools/console/ux/README.md) | FR139 |
 | [HUB-161](docs/features/features.yml) | Terraform is the infrastructure-as-code foundation for every non-exempt repo, with a three-cloud module interface | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/terraform-iac-foundation.md` | FR166 |
 | [HUB-162](docs/features/features.yml) | Checked settings: validate fleet.yml, explain any setting, complete it in the editor | partial | [`tools/fleetcore/settings/models.py`](tools/fleetcore/settings/models.py) · [`docs/SETTINGS.md`](docs/SETTINGS.md) | FR167 |
+| [HUB-163](docs/features/features.yml) | Code index supplement: the dot-directories the scanner skips, indexed by the hub | shipped | [`.github/scripts/dash-gen/fleet_index.py`](.github/scripts/dash-gen/fleet_index.py) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR133, FR45 |
 
 **Requirement → feature trace**
 
@@ -272,7 +273,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR42 | HUB-045, HUB-108 |
 | FR43 | HUB-046 |
 | FR44 | HUB-047, HUB-159 |
-| FR45 | HUB-048, HUB-059 |
+| FR45 | HUB-048, HUB-059, HUB-163 |
 | FR46 | HUB-049, HUB-073 |
 | FR47 | HUB-050 |
 | FR48 | HUB-051 |
@@ -379,7 +380,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR130 | HUB-114, HUB-116 |
 | FR131 | HUB-115, HUB-116, HUB-143, HUB-145 |
 | FR132 | HUB-116 |
-| FR133 | HUB-116 |
+| FR133 | HUB-116, HUB-163 |
 | NFR32 | HUB-116 |
 | FR134 | HUB-117, HUB-144 |
 | FR135 | HUB-117, HUB-144 |
