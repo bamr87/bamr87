@@ -1,0 +1,20 @@
+# A 25-page trial of template mode across every game family, with its own ledger so its
+# numbers are not mixed with earlier runs. docs/FINDINGS.md records the result.
+task = "wargames-tutorials"
+repo = "~/bamr87/.fleet/wt/lifehacker-wargames-tutorials"
+state_dir = "~/.local/state/localloop/trials/templates-1"
+
+[run]
+mode = "templates"
+model = "qwen3-8b-cc"
+num_ctx = 10240
+workers = 4
+attempts = 5
+start_cmd = "systemctl --user start ollama"
+only = [
+  "bandit/bandit1.md", "bandit/bandit6.md", "bandit/bandit8.md", "bandit/bandit11.md", "bandit/bandit13.md", "bandit/bandit14.md", "bandit/bandit21.md",
+  "natas/natas0.md", "natas/natas3.md", "natas/natas5.md", "natas/natas9.md", "natas/natas14.md", "natas/natas18.md",
+  "krypton/krypton1.md", "krypton/krypton3.md",
+  "leviathan/leviathan1.md", "leviathan/leviathan2.md", "narnia/narnia1.md", "behemoth/behemoth1.md", "maze/maze1.md", "utumno/utumno1.md", "vortex/vortex5.md", "drifter/drifter3.md",
+  "abraxas/index.md", "semtex/semtex2.md",
+]
