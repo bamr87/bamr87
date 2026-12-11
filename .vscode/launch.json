@@ -976,6 +976,14 @@
       "presentation": { "group": "4-generate", "order": 16 }
     },
     {
+      "name": "🪜 Promote: where each stage stands and what stands before turning stages on (read-only)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash promote --fetch status && tools/dash promote ready",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 16 }
+    },
+    {
       "name": "⭐ Stars: refresh the open-source radar (stars, trending, like the fleet; read-only)",
       "type": "node-terminal",
       "request": "launch",

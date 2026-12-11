@@ -82,6 +82,8 @@ A pin reads `ok`, `ref-missing` (the hub has no such ref), `file-missing-at-ref`
 
 Releases are cut by hand from `main` until a release automation is adopted for the hub. Tags are created only after the change is merged, never from a PR branch.
 
+With [stage branches](BRANCHING.md#stages) in force (they are declared and off), a release is the maintainer's merge of the `chore(release): vX.Y.Z` promotion into `main`, and `promote.yml` creates step 2's immutable tag on that merge commit, with the version `tools/dash promote version` computes: a breaking change to a file listed under [What is versioned](#what-is-versioned) is a major, a `feat` a minor, anything else a patch. Step 1, the GitHub release, the floating major of step 3 and the pin check of step 4 stay the maintainer's; the tag step prints step 3's command. `vX.Y.Z-dev.N` and `vX.Y.Z-rc.N` tags name the integration and verification branches' states and are never what a caller pins.
+
 1. Move the `## [Unreleased]` entries in [`CHANGELOG.md`](../CHANGELOG.md) under a new `## [X.Y.Z] - YYYY-MM-DD` heading (in a PR, like any other change).
 2. After it merges, tag the merge commit and push the immutable tag:
 

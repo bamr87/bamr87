@@ -58,7 +58,7 @@ See [`SCHEMA.md`](SCHEMA.md) and the chain of `SCHEMA.md` files down to where yo
 ## Conventions
 
 - **Backlog of record:** GitHub Issues with the fleet labels; cross-repo initiatives in `_data/roadmap.yml`. **Definition of Done:** `.github/pull_request_template.md`. **Decisions:** `docs/adr/`.
-- **Commits:** Conventional Commits (`feat fix docs style refactor test chore perf ci`). **Branches:** `<type>/…` ([BRANCHING.md](docs/BRANCHING.md)).
+- **Commits:** Conventional Commits (`feat fix docs style refactor test chore perf ci`). **Branches:** `<type>/…`; stages (`tools/dash promote`) are declared, off ([BRANCHING.md](docs/BRANCHING.md)).
 - **README-First, README-Last:** read the nearest `README.md` before changing a directory and update it after.
 - **SCHEMA protocol:** place files per the nearest `SCHEMA.md` `## Placement`; a new directory is created with its `SCHEMA.md` (from `templates/schema/SCHEMA.template.md`) and a row in its parent; any add, remove or rename updates the local `SCHEMA.md` in the same commit. `python3 tools/schema_lint.py check . --fix` fixes mechanical drift. The kit is vendored from bamr87/SCHEMA: improvements go upstream first, then re-vendor ([docs/SCHEMA-FRAMEWORK.md](docs/SCHEMA-FRAMEWORK.md)).
 - **Dependencies are always latest:** no exact pins, no ceilings, no committed lockfiles. Actions ride major tags; pre-commit `rev:` pins and `toolchain:` versions are the exceptions ([docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)).
@@ -69,7 +69,7 @@ See [`SCHEMA.md`](SCHEMA.md) and the chain of `SCHEMA.md` files down to where yo
 - **Markdown** is one paragraph per line; respect `.prettierignore` (Prettier can desynchronize generated Markdown). Hooks compete through `core.hooksPath` — `bash tools/audit-git-hooks.sh` diagnoses.
 - **The editor is a front door (constitution § 20):** every dash subcommand, loop, gate, scenario, site and submodule has its F5 entry in `.vscode/launch.json`; entries call `tools/dash`, a tool's own entry point or `docker compose`, never a second implementation; pickers and ports follow the registries (`python3 tools/test_vscode_launch.py` holds them). A new surface adds its entry and the `.vscode/README.md` line in the same PR.
 - **Verify like a user:** a change to what someone sees or does follows [docs/VERIFICATION.md](docs/VERIFICATION.md) — feature index, scenario, evidence bundle under `test/evidence/<slug>/`; a non-visual change gets `skip-evidence` with a reason.
-- **Never:** push to `main`, merge a PR that is not mergeable or is held by the review gate (constitution § 12), commit lockfiles or secrets, suppress type errors, leave empty exception handlers, or edit generated files by hand.
+- **Never:** push to `main` or a stage branch, merge a PR that is not mergeable or is held by the review gate (constitution § 12), commit lockfiles or secrets, suppress type errors, leave empty exception handlers, or edit generated files by hand.
 
 ## Submodules
 
@@ -162,7 +162,7 @@ Amr's split (amendment 0032 `claude-code-executes`):
 
 **Fallback:** if Claude Code is unavailable or out of budget, stop and wait for Amr's explicit OK — do not silently implement as a Grok bot.
 
-Details: [`docs/constitution.md`](docs/constitution.md) § 26; [`docs/amendments/0032-claude-code-executes.md`](docs/amendments/0032-claude-code-executes.md).
+Details: [amendment 0032](docs/amendments/0032-claude-code-executes.md).
 
 ## Grok ↔ Claude Code governance (constitution § 28, amendment 0031)
 

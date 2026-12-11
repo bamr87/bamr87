@@ -1,0 +1,169 @@
+name: "Promote"
+
+# Staged promotion (docs/BRANCHING.md "Stages", ADR 0029, constitution § 12.9):
+# work lands on `devl`, is promoted to `staging` in batches a reviewer can read
+# whole, and is released to `main` by the maintainer's merge. This workflow is
+# the loop around tools/promote.py, which holds every decision and is tested in
+# tools/test_promote.py; the shell here only runs it.
+#
+#   schedule   the merge down (main into staging, staging into devl), then one
+#              promotion pull request for every stage that has a batch waiting
+#              and none open
+#   push       to a stage branch: tag what landed (vX.Y.Z-dev.N on devl,
+#              vX.Y.Z-rc.N on staging, vX.Y.Z on a release merge into main)
+#   dispatch   the same as the schedule, a dry run unless `dry-run` is unticked
+#
+# It NEVER merges a pull request, never force-pushes, never moves a tag and
+# never touches a ruleset. A promotion into `staging` is merged by an agent
+# under constitution § 12 after the stage gate and the batch review; a release
+# into `main` is merged by the maintainer (§ 4), and carries `needs-amr`.
+#
+# OFF TWICE. A new loop starts off (§ 17): every job needs
+# `vars.PROMOTE_ENABLED == 'true'` (a dispatch bypasses it, and is a dry run by
+# default). And while `_data/fleet.yml` `branches.stages.enabled` is false the
+# tool refuses every write whatever this workflow asks for.
+#
+# THE TOOL IS THE RELEASED ONE. A push to `devl` reads this file from `devl`,
+# but the steps check out the default branch: the policy and the tool that
+# decide a promotion are the ones that were themselves released.
+#
+# THE MERGE DOWN is a merge commit the tool pushes with the probed FLEET_TOKEN,
+# and a pull request from `promote/sync/<branch>` when the push is refused or
+# the merge conflicts, so it never ends in a bare push that can only fail
+# (docs/DAILY-ANALYSIS.md). The promotion pull request is opened with the same
+# token: one opened with GITHUB_TOKEN would get no CI (docs/ISSUE-PIPELINE.md).
+#
+# The branch names in `on.push.branches` are literals GitHub reads before any
+# step runs, so they cannot follow the policy by themselves:
+# tools/test_promote.py holds them equal to `branches.stages.chain`.
+
+on:
+  schedule:
+    - cron: '7 1 * * *'   # _data/fleet.yml schedule.promote
+  push:
+    branches: [devl, staging, main]
+  workflow_dispatch:
+    inputs:
+      to:
+        description: "The stage to promote into: a stage branch, or `all`"
+        type: string
+        default: all
+      dry-run:
+        description: "Plan only: push nothing, open nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote-${{ github.event_name == 'push' && github.ref_name || 'loop' }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: "Tag the stage"
+    # On the release branch only a promotion's merge is a release; every other
+    # push there is a record, and starts nothing.
+    if: >-
+      ${{ github.event_name == 'push' && vars.PROMOTE_ENABLED == 'true'
+          && (github.ref_name != github.event.repository.default_branch
+              || contains(github.event.head_commit.message, '/promote/')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write         # push one new tag; a tag is never moved
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0      # the version is counted from the last release tag
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Tag
+        env:
+          STAGE: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 tools/promote.py tag --stage "$STAGE" --apply | tee -a "$GITHUB_STEP_SUMMARY"
+
+  promote:
+    name: "Merge down and open promotions"
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.PROMOTE_ENABLED == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The job token only reads. The merge down, the cut branch and the pull
+    # request use the probed FLEET_TOKEN (see the header).
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pyyaml
+
+      # Probe, never presence-check. The job token is the unprobed fallback,
+      # enough to plan (public reads); writing needs the PAT (checked below).
+      - name: Probe the fleet token
+        id: token
+        uses: ./.github/actions/resolve-fleet-token
+        with:
+          fleet-token: ${{ secrets.FLEET_TOKEN }}
+          default-token: ${{ github.token }}
+
+      - name: Where each stage stands
+        run: |
+          set -euo pipefail
+          {
+            echo '### Staged promotion'
+            echo '```'
+            python3 tools/promote.py status
+            python3 tools/promote.py ready
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Merge down, then open the promotions
+        env:
+          APPLY: ${{ github.event_name == 'schedule' || !inputs.dry-run }}
+          TO: ${{ inputs.to || 'all' }}
+          PAT: ${{ steps.token.outputs.pat }}
+        run: |
+          set -euo pipefail
+          sync=() open=(--to "$TO" --online)
+          if [ "$APPLY" = true ]; then
+            if [ "$PAT" != 'true' ]; then
+              echo "::error::Something to write, but no working FLEET_TOKEN: a branch or pull request made with GITHUB_TOKEN gets no CI, so a promotion could never be proved. Re-mint FLEET_TOKEN (docs/TOKEN-ROTATION.md)."
+              exit 1
+            fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git config credential.helper '!gh auth git-credential'
+            sync+=(--apply --via push)
+            open+=(--apply)
+          fi
+          {
+            echo '### Merge down'
+            echo '```'
+            python3 tools/promote.py sync "${sync[@]}"
+            echo '```'
+            echo '### Promotions'
+            echo '```'
+            python3 tools/promote.py open "${open[@]}"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

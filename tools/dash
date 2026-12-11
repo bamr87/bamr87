@@ -118,7 +118,8 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash run <tool> [args]${c_off} run a scripts/ submodule tool (forkme, stashme, ...)
   ${c_bold}dash new <name> [args]${c_off}  scaffold a new project and register it
   ${c_bold}dash adopt-release <repo>${c_off} scaffold the release-please pipeline (--all for active repos)
-  ${c_bold}dash protect <repo>${c_off}    plan the fleet ruleset on a repo's default branch: merge commits only, the CI gate (--apply writes it after the maintainer types the repo's owner/name; under CI, an agent or a non-terminal stdin it exits 3 and writes nothing; --check audits; --all; docs/BRANCHING.md)
+  ${c_bold}dash protect <repo>${c_off}    plan the fleet ruleset on a repo's default branch: merge commits only, the CI gate (--apply writes it after the maintainer types the repo's owner/name; under CI, an agent or a non-terminal stdin it exits 3 and writes nothing; --check audits; --all; --stage BRANCH plans a stage branch's own ruleset; docs/BRANCHING.md)
+  ${c_bold}dash promote [status|plan|version|sync|guard|open|check-body|tag|ready]${c_off} STAGED PROMOTION (constitution § 12.9) — work lands on the integration branch, moves to the verify stage in batches a reviewer can read whole, and is released by the maintainer's merge: \`status\` where each stage stands, \`plan --to B [--online] [--body]\` the next batch grouped with its records, findings and pull-request body, \`version\` the next release and each stage's tag, \`sync\` the merge down, \`guard\` may a cut merge now (0 go, 3 not yet, 4 refuse), \`open --to B|all\` cut the batch and open its pull request, \`ready\` what stands between this repo and turning stages on; a dry run without --apply, every write refused while branches.stages.enabled is false; never merges, force-pushes or moves a tag (docs/BRANCHING.md)
   ${c_bold}dash evolve${c_off}            how to evolve the monorepo itself (the local /loops:evolution hub loop; the CI pass was retired)
   ${c_bold}dash evolve --repo <name>${c_off}  run the repo-evolution loop on one opted-in submodule now (draft PR in its own repo)
   ${c_bold}dash evolve --all${c_off}      run the weekly repo-evolution loop on every auto_evolve submodule now
@@ -881,6 +882,9 @@ cmd_decisions() { "$PY" "${TOOLS}/console/decision_index.py" "$@"; }
 cmd_uplift() { "$PY" "${TOOLS}/uplift.py" "$@"; }
 # The fleet link check (docs/LINK-CHECK.md): bare `dash links` scans the fleet.
 cmd_links() { "$PY" "${TOOLS}/link_check.py" "$@"; }
+# Staged promotion (docs/BRANCHING.md "Stages"): bare `dash promote` is the status.
+# It reads the remote-tracking refs: `dash promote --fetch status` fetches them first.
+cmd_promote() { "$PY" "${TOOLS}/promote.py" "${@:-status}"; }
 # The PR queue (docs/PR-QUEUE.md): the decision index plus one detail read per pull
 # request; plans read GitHub and write only .fleet/prqueue/; `apply --apply` is the
 # console's prs-act / prs-agent operations behind the confirm. `prs review` is the
@@ -1266,6 +1270,7 @@ main() {
     new)     cmd_new "$@" ;;
     adopt-release) cmd_adopt_release "$@" ;;
     protect) cmd_protect "$@" ;;
+    promote) cmd_promote "$@" ;;
     evolve)  cmd_evolve "$@" ;;
     scout)   cmd_scout "$@" ;;
     loop)    cmd_loop "$@" ;;

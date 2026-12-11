@@ -199,6 +199,8 @@ tools/dash protect <repo> --checks 'ci / ci'
 tools/dash protect <repo> --check
 ```
 
+A repo that declares stage branches plans each stage's own ruleset with `--stage <branch>`, and its releases are promotions the maintainer merges ([BRANCHING.md](BRANCHING.md#stages)). The hub is the only repo that declares them, and they are off.
+
 ## Reference & status
 
 - **Reference migration:** [zer0-mistakes](https://github.com/bamr87/zer0-mistakes) (`ruby`) — replaced ~1000 lines of bespoke release bash.
