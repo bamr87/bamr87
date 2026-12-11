@@ -27,8 +27,6 @@ import {
   type Drawing, type GraphState, type NodeMode,
 } from './graphView';
 
-const DEFAULT_DEPTH = 3;
-
 function Hidden({ d }: { d: Drawing }) {
   return d.hidden ? <Text size="xs" c="dimmed">{d.hidden} more not drawn: the lists below have every one.</Text> : null;
 }
@@ -55,8 +53,8 @@ function NodeDrawing({ s, st, set, sev, pinned, pin }: {
   s: GraphSummary; st: GraphState; set: (p: Partial<GraphState>) => void; sev: Map<string, Severity>; pinned: boolean; pin: () => void;
 }) {
   const walk = st.mode !== 'neighbourhood';
-  const focus = useGraph('show', { node: st.node, limit: 40 }, !walk);
-  const opened = useQueries({ queries: (walk ? [] : st.open).map((id) => graphQuery('show', { node: id, limit: 40 })) });
+  const focus = useGraph('show', { node: st.node }, !walk);  // no limit: the `graph.limit` setting's
+  const opened = useQueries({ queries: (walk ? [] : st.open).map((id) => graphQuery('show', { node: id })) });
   const tree = useGraph(st.mode === 'lineage' ? 'lineage' : 'impact', { node: st.node, depth: st.depth, limit: 200 }, walk);
   const open = useMemo(() => {
     const out: Record<string, GraphShow> = {};
@@ -182,9 +180,10 @@ function PathTab({ s, st, set, sev }: { s: GraphSummary; st: GraphState; set: (p
 
 function Body() {
   const [sp, setSp] = useSearchParams();
-  const st = readState(sp, DEFAULT_DEPTH);
-  const set = (patch: Partial<GraphState>) => setSp(writeState({ ...st, ...patch }, DEFAULT_DEPTH));
   const summary = useGraph('summary');
+  const depth = summary.data?.config?.depth ?? 3;  // `graph.depth`: a URL without one walks this far
+  const st = readState(sp, depth);
+  const set = (patch: Partial<GraphState>) => setSp(writeState({ ...st, ...patch }, depth));
   const check = useGraph('check', { limit: 500 });
   const sev = useMemo(() => worstByNode(check.data?.findings ?? []), [check.data]);
   const [kindPick, setKindPick] = useState('');
@@ -213,7 +212,7 @@ function Body() {
             </Tabs.Panel>
             <Tabs.Panel value="path" pt="md"><PathTab s={s} st={st} set={set} sev={sev} /></Tabs.Panel>
             <Tabs.Panel value="check" pt="md"><Check /></Tabs.Panel>
-            <Tabs.Panel value="workbench" pt="md"><Workbench key={writeState(st, DEFAULT_DEPTH).toString()} s={s} st={st} set={set} /></Tabs.Panel>
+            <Tabs.Panel value="workbench" pt="md"><Workbench key={writeState(st, depth).toString()} s={s} st={st} set={set} /></Tabs.Panel>
           </Tabs>
         </Stack>
       )}

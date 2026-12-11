@@ -314,10 +314,12 @@ PARAMS: dict[str, dict[str, str]] = {
         "text": "A substring of an id or label, for action=find.",
         "kind": "A node kind, for action=find (empty searches every kind) and action=export (empty exports the whole "
                 "graph, which is large).",
-        "depth": "How many edges to follow from the node, 1–6 (clamped). Default 3.",
-        "limit": "Nodes returned, 1–500 (clamped). Default 40. For diff, rows per list.",
+        "depth": "How many edges to follow from the node, 0–6 (clamped). 0 uses `graph.depth` in _data/fleet.yml "
+                 "(3 unless changed).",
+        "limit": "Nodes returned, 0–500 (clamped). 0 uses `graph.limit` in _data/fleet.yml (40 unless changed). For "
+                 "diff, rows per list.",
         "base": "For action=diff: the branch, tag or commit to compare this checkout with, read from git objects and "
-                "never checked out. Empty means origin/main."},
+                "never checked out. Empty means `graph.diff_base` in _data/fleet.yml (origin/main unless changed)."},
     "fleet_learning": {
         "loop": "One loop of `_data/fleet.yml` `learning.loops`, e.g. `repo-scout`. Empty keeps every loop.",
         "slots": "How many of the loop's next outputs to share out between repos, 1–50 (clamped). Default 5.",

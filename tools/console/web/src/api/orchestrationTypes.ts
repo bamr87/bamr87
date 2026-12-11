@@ -286,6 +286,18 @@ export interface GraphSummary {
   families?: Record<string, string>;
   family_order?: string[];
   check?: SeverityTally;
+  /** The `graph:` block of _data/fleet.yml as this graph read it: what a view uses when the caller gives no value. */
+  config?: GraphConfig;
+}
+
+export interface GraphConfig {
+  cache_s: number;
+  depth: number;
+  limit: number;
+  diff_base: string;
+  /** Where the values live: `file`'s `block:` (the Config page edits them). */
+  file: string;
+  block: string;
 }
 
 export interface GraphKindLink {

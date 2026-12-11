@@ -1457,7 +1457,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
 
     @mcp.tool(annotations=READ)
     def fleet_graph(action: str = "summary", node: str = "", to: str = "", text: str = "", kind: str = "",
-                    depth: int = 3, limit: int = 40, base: str = "") -> Any:
+                    depth: int = 0, limit: int = 0, base: str = "") -> Any:
         """The fleet graph (docs/FLEET-GRAPH.md): repos, workflows, actions, loops, kill switches, agents, the data
         sources they read and who writes them, features, requirements, decisions and the four operator surfaces as
         ONE model, read from the checkout. action: summary · find (text, kind) · show (node) · impact (node: what
@@ -1465,11 +1465,11 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         workflow with no switch entry, an API route no MCP tool reaches, a command no console operation runs; each
         with the file to fix) · report (node or a hub file path: impact by kind, what to regenerate, the findings it
         touches, and `markdown` for a PR body) · diff (what this checkout adds to or drops from `base`, a branch, tag
-        or commit read from git objects, default origin/main) · export (the whole graph, or one `kind`; large). A
+        or commit read from git objects, default `graph.diff_base`) · export (the whole graph, or one `kind`; large). A
         node is `<kind>:<key>` or any unique tail of one. Read `impact` or `report` before changing a shared action
         or data file, and `diff` to see what a branch changes in the control plane."""
         return local("t_graph", {"action": action, "node": node, "to": to, "text": text, "kind": kind,
-                                 "depth": max(1, min(depth, 6)), "limit": max(1, min(limit, 500)), "base": base})
+                                 "depth": max(0, min(depth, 6)), "limit": max(0, min(limit, 500)), "base": base})
 
     @mcp.tool(annotations=READ)
     def fleet_learning(loop: str = "", slots: int = 5, limit: int = 12) -> Any:

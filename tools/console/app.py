@@ -1412,13 +1412,14 @@ orchestration_api.add_routes(app, require_token)  # /api/orchestration, /api/orc
 def graph_view(action: str = Query(default="summary", pattern=r"^[a-z]{1,10}$"),
                node: str = Query(default="", max_length=200), to: str = Query(default="", max_length=200),
                text: str = Query(default="", max_length=120), kind: str = Query(default="", pattern=r"^[a-z]{0,12}$"),
-               depth: int = Query(default=3, ge=1, le=6), limit: int = Query(default=40, ge=1, le=500),
+               depth: int | None = Query(default=None, ge=1, le=6), limit: int | None = Query(default=None, ge=1, le=500),
                base: str = Query(default="", max_length=120, pattern=r"^[A-Za-z0-9._/@^~{}-]{0,120}$")) -> dict:
     """One question of the fleet graph (fleetcore.graph; docs/FLEET-GRAPH.md):
     what the control plane manages and how it relates, read from the checkout.
     `action` is summary · find · show · impact · lineage · path · check ·
     report · diff (against `base`, a ref read from git objects) · export — the
-    document `tools/dash graph --json` prints and the MCP's fleet_graph returns."""
+    document `tools/dash graph --json` prints and the MCP's fleet_graph returns.
+    A depth or limit left out is the `graph:` block's in _data/fleet.yml."""
     try:
         return fgraph.view(core.INSTANCE, action=action, node=node, to=to, text=text, kind=kind, depth=depth,
                            limit=limit, base=base)

@@ -53,6 +53,16 @@ The fleet already surveyed renderers for the activity replay ([FLEET-ACTIVITY-RE
 
 **Measured at G3 (2026-12-11):** the workbench, the check's actions, pins and saved views added 11.9 KB, so the chunk is 277.5 KB of JS (92.8 KB gzipped) and 15.5 KB of CSS; the main bundle did not move.
 
+## G4 · Settings, as built
+
+The `graph:` block of `_data/fleet.yml` is the `Graph` model in `tools/fleetcore/settings/models.py`, and `graph.py` reads it through `fleetcore.settings` into one frozen `Config` that every builder, check and view takes from the graph it is given ([FLEET-GRAPH.md § Settings](../FLEET-GRAPH.md#settings)).
+
+- **On the Config page:** `cache_s`, `depth`, `limit` and `diff_base`. They are ordinary `x-edit: console` fields, so the page lists them under **Fleet graph** with no page code of its own, and every door that is given no depth, limit or base uses them: the CLI, the API, `fleet_graph` (`0` means the setting) and the page, which also says which values it is using and links to the block.
+- **In the file only:** `severity`, `route_exempt`, `command_exempt` and `parts`. Raising a severity to error fails `dash graph check` and the hub's graph test, and an exemption hides a finding, so by the guardrail below these change by pull request. The model's default for each exemption list is empty: the lists are this hub's routes and commands, not the framework's, and they live in the file.
+- **Deferred to ADR 0021:** the four knobs save through today's `PUT /api/config` path (it splices the one block and never commits) until S4 gives every section one write path with a preview and a `plan_id`. The page's pins and saved views stay in their two browser keys until S3's preference registry gives them a home and a reset. Neither is a graph change; both land for every section at once.
+- **One side change:** `by_file` now writes a non-empty default into the schema, which the graph needs for `parts` and `severity`. Three existing fields gain a declared default as well (`issue_pipeline.assisted_types`, `assisted_sizes`, `ai_auth.methods`); their readers read the file, so nothing they do changes.
+- **A diff across the change:** `graph diff --base origin/main` from this branch drops 30 notes, because the base has no `graph:` block and so no exemptions. They are the 30 the exemptions silence. Once the block is on `main`, a diff compares like with like, and a pull request that adds an exemption shows the note it silences.
+
 ## The module contract
 
 What each later phase delivers, on which doors, and what proves it. A door is a way in: the page, the CLI (`tools/dash graph`), the API (`/api/graph`), MCP (`fleet_graph`), the terminal dash and the editor.

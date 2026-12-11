@@ -107,6 +107,12 @@ def _read(path: Path) -> tuple[dict, Problem | None]:
 FILE = "_data/fleet.yml"
 
 
+def default(key: str) -> Any:
+    """The committed schema's default for a dotted key, None when it declares none: a
+    reader's fallback, for one that merges the file's map over the default's."""
+    return (schema.find(key) or {}).get("default")
+
+
 def load(inst: Path | None = None, *, path: Path | None = None) -> Settings:
     """The settings of the instance shown (`FLEET_HOME`, else this checkout), or of the one at `inst`.
 

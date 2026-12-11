@@ -124,7 +124,6 @@ ledger:
     tools/fleetcore/aimodels.py: 1
     tools/fleetcore/clouds.py: 4
     tools/fleetcore/fleet.py: 1
-    tools/fleetcore/graph.py: 1
     tools/fleetcore/identity.py: 1
     tools/fleetcore/learn.py: 1
     tools/fleetcore/nodes.py: 2

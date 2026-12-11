@@ -17,7 +17,7 @@ in the console and in an agent's MCP host (ADR 0010, docs/FLEET-GRAPH.md). The
 one exception is `diff` against a git ref: its base is read from git objects by
 graph_base.py, which never checks anything out over the working tree.
 
-  build(root)        every node and edge, from the parts in PARTS
+  build(root)        every node and edge, from the builders `graph.parts` names
   Graph.show(id)     one node with its edges, grouped by relation
   Graph.walk(id, …)  impact (what depends on it) or lineage (what it depends on)
   Graph.path(a, b)   the shortest chain of relations between two nodes
@@ -33,15 +33,22 @@ graph_base.py, which never checks anything out over the working tree.
 
 A node id is `<kind>:<key>` and is stable across builds; KINDS and RELS below
 are the whole vocabulary, and a builder that needs a new one adds it there.
+
+What is tunable is the `graph:` block of _data/fleet.yml, read through
+fleetcore.settings (Config below): the console's cache, the default depth and
+limit, the diff's base, the builders that run, each rule's severity and the
+parity exemptions. A value the file leaves out is the committed schema's default.
 """
 from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import json
 import re
 import sys
 from collections import Counter, deque
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import yaml
@@ -123,7 +130,53 @@ RELS: dict[str, tuple[str, str | None]] = {
     "calls": ("an MCP tool calls a console API route", "src"),
 }
 
-PARTS = ("registry", "workflows", "switches", "fleet", "agents", "governance", "surfaces")
+SEVERITIES = ("error", "warn", "info")
+
+
+@dataclass(frozen=True)
+class Config:
+    """The `graph:` block of _data/fleet.yml (tools/fleetcore/settings/models.py `Graph`).
+    Each value the file leaves out, or gives in a shape the reader cannot use, is
+    the committed schema's default; `severity` is merged over the default's map."""
+    cache_s: float = 0.0
+    depth: int = 1
+    limit: int = 1
+    diff_base: str = ""
+    parts: tuple[str, ...] = ()
+    severity: dict[str, str] = field(default_factory=dict)
+    route_exempt: dict[str, str] = field(default_factory=dict)
+    command_exempt: dict[str, str] = field(default_factory=dict)
+
+    @classmethod
+    def read(cls, s: settings.Settings) -> "Config":
+        def get(key: str, kind: type, lo: int | None = None, hi: int | None = None):
+            value, fallback = s.get(f"graph.{key}"), settings.default(f"graph.{key}")
+            ok = isinstance(value, kind) and not isinstance(value, bool)
+            value = value if ok else fallback
+            return max(lo, min(hi, value)) if lo is not None else value
+
+        def names(key: str) -> dict[str, str]:
+            value = s.get(f"graph.{key}")
+            return {str(k): str(v) for k, v in value.items()} if isinstance(value, dict) else {}
+
+        sev = dict(settings.default("graph.severity") or {})
+        sev.update({k: v for k, v in names("severity").items() if v in SEVERITIES})
+        parts = s.get("graph.parts")
+        return cls(cache_s=float(get("cache_s", int)), depth=get("depth", int, 1, 6), limit=get("limit", int, 1, 500),
+                   diff_base=get("diff_base", str), severity=sev,
+                   parts=tuple(str(p) for p in (parts if isinstance(parts, list) else settings.default("graph.parts"))),
+                   route_exempt=names("route_exempt"), command_exempt=names("command_exempt"))
+
+
+@functools.cache
+def default_config() -> Config:
+    """Every value at its default: a graph built by hand (a test, a saved export) has this."""
+    return Config.read(settings.Settings({}, []))
+
+
+def load_config(root: Path | str = ROOT_DEFAULT) -> Config:
+    """The `graph:` block of the checkout at `root`, as that one file says (no instance overlay)."""
+    return Config.read(settings.load(path=Path(root) / settings.FILE))
 
 NWO_RX = re.compile(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$")
 ISSUE_URL_RX = re.compile(r"github\.com/([\w.-]+/[\w.-]+)/(?:issues|pull)/(\d+)")
@@ -139,8 +192,9 @@ HEADER_RX = re.compile(r"^- \*\*([A-Za-z ]+):?\*\*:?\s*(.*)$")
 class Graph:
     """Nodes by id and edges by (src, rel, dst). Mutated only by the builders."""
 
-    def __init__(self, hub: str = HUB_DEFAULT) -> None:
+    def __init__(self, hub: str = HUB_DEFAULT, config: Config | None = None) -> None:
         self.hub = hub
+        self.config = config or default_config()
         self.nodes: dict[str, dict] = {}
         self.edges: dict[tuple[str, str, str], dict] = {}
         self.inputs: list[dict] = []
@@ -295,7 +349,9 @@ class Graph:
         rels = Counter(rel for (_, rel, _) in self.edges)
         return {"schema": SCHEMA, "hub": self.hub, "nodes": len(self.nodes), "edges": len(self.edges),
                 "by_kind": dict(sorted(kinds.items())), "by_rel": dict(sorted(rels.items())),
-                "kind_links": self.kind_links(), "inputs": self.inputs, "problems": self.problems}
+                "kind_links": self.kind_links(), "inputs": self.inputs, "problems": self.problems,
+                "config": {"cache_s": self.config.cache_s, "depth": self.config.depth, "limit": self.config.limit,
+                           "diff_base": self.config.diff_base, "file": settings.FILE, "block": "graph"}}
 
     def starts(self, ref: str) -> list[str]:
         """The nodes a reference names: a file in the hub's checkout (its own node
@@ -315,14 +371,16 @@ class Graph:
                 "rels": {r: {"means": m, "dependent": d} for r, (m, d) in RELS.items()},
                 "nodes": [self.nodes[k] for k in keep],
                 "edges": [{"from": s, "rel": r, "to": d} | self.edges[(s, r, d)] for (s, r, d) in edges],
-                "inputs": self.inputs, "problems": self.problems}
+                "inputs": self.inputs, "problems": self.problems, "config": asdict(self.config)}
 
     @classmethod
     def from_doc(cls, doc: object) -> "Graph":
         """A graph again from what `export` wrote: the base of a diff against a saved export."""
         if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:
             raise ValueError(f"not a {SCHEMA} export")
-        g = cls(str(doc.get("hub") or HUB_DEFAULT))
+        cfg = doc.get("config")  # its severities and exemptions, so its findings are the ones it had
+        g = cls(str(doc.get("hub") or HUB_DEFAULT),
+                Config.read(settings.Settings({"graph": cfg}, [])) if isinstance(cfg, dict) else None)
         try:
             for n in doc.get("nodes") or []:
                 g.node(n["id"], n.get("label"), **(n.get("attrs") or {}))
@@ -831,20 +889,21 @@ BUILDERS = {"registry": build_registry, "workflows": build_workflows, "switches"
             "fleet": build_fleet, "agents": build_agents, "governance": build_governance, "surfaces": build_surfaces}
 
 
-def load_fleet(root: Path) -> dict:
-    try:
-        return yamlio.load(root / "_data" / "fleet.yml") or {}
-    except (OSError, yaml.YAMLError):
-        return {}
-
-
-def build(root: Path | str = ROOT_DEFAULT, parts: tuple[str, ...] = PARTS) -> Graph:
+def build(root: Path | str = ROOT_DEFAULT, parts: tuple[str, ...] | None = None) -> Graph:
+    """The graph of the checkout at `root`: the builders `parts` names, else the
+    ones its `graph.parts` setting names. An unknown part given here is a
+    KeyError; one in the file is skipped and reported among the problems."""
     root = Path(root)
-    fleet = load_fleet(root)
-    g = Graph(identity.from_settings(fleet).repo or HUB_DEFAULT)
-    for part in parts:
+    s = settings.load(path=root / settings.FILE)
+    fleet = s.values if isinstance(s.values, dict) else {}
+    cfg = Config.read(s)
+    g = Graph(identity.from_settings(fleet).repo or HUB_DEFAULT, cfg)
+    for part in parts if parts is not None else cfg.parts:
         if part not in BUILDERS:
-            raise KeyError(f"unknown part {part!r} (known: {', '.join(PARTS)})")
+            if parts is not None:
+                raise KeyError(f"unknown part {part!r} (known: {', '.join(BUILDERS)})")
+            g.problems.append(f"{settings.FILE} graph.parts: no builder called {part!r} (known: {', '.join(BUILDERS)})")
+            continue
         BUILDERS[part](g, root, fleet)
     return g
 
@@ -852,74 +911,34 @@ def build(root: Path | str = ROOT_DEFAULT, parts: tuple[str, ...] = PARTS) -> Gr
 # --------------------------------------------------------------------------- #
 # checks
 # --------------------------------------------------------------------------- #
-# id -> (severity, what it means, the fix)
-RULES: dict[str, tuple[str, str, str]] = {
+# id -> (what it means, the fix). Each rule's severity is the `graph.severity`
+# setting (Config): error fails `dash graph check`, warn fails it with --strict.
+RULES: dict[str, tuple[str, str]] = {
     "dangling-edge": (
-        "error", "an edge names a node that no builder declared",
+        "an edge names a node that no builder declared",
         "a builder bug: declare the node where the edge is added"),
     "source-without-writer": (
-        "warn", "an agent reads a data source that nothing is declared to write",
+        "an agent reads a data source that nothing is declared to write",
         "give it a writer in _data/fleet.yml harness.sources, or stop reading it (constitution § 29.4)"),
     "loop-without-workflow": (
-        "warn", "a switched hub loop names a workflow file the hub does not have",
+        "a switched hub loop names a workflow file the hub does not have",
         "fix the `workflow:` path in _data/fleet.yml switches.loops, or remove the entry"),
     "scheduled-without-loop": (
-        "warn", "a hub workflow runs on a cron and no entry of the switches map runs it",
+        "a hub workflow runs on a cron and no entry of the switches map runs it",
         "add it to _data/fleet.yml switches.loops (constitution § 17.1), or record its exemption there"),
     "uses-missing": (
-        "warn", "a workflow or action calls a hub action or workflow that does not exist",
+        "a workflow or action calls a hub action or workflow that does not exist",
         "fix the `uses:` path"),
     "feature-file-missing": (
-        "warn", "a feature names code, a doc, a test or a scenario that is not in the checkout",
+        "a feature names code, a doc, a test or a scenario that is not in the checkout",
         "fix the path in docs/features/features.yml"),
     "route-without-tool": (
-        "info", "a console API route that returns data has no MCP tool that calls it",
-        "add a read tool over it in tools/console/mcp_layer/server.py, or list it in ROUTE_EXEMPT with the reason"),
+        "a console API route that returns data has no MCP tool that calls it",
+        "add a read tool over it in tools/console/mcp_layer/server.py, or list it in _data/fleet.yml graph.route_exempt with the reason"),
     "command-without-operation": (
-        "info", "a dash command no console operation runs: the browser and an agent over MCP cannot start it",
-        "add an operation to tools/console/core.py OPS, or list it in COMMAND_EXEMPT with the reason"),
+        "a dash command no console operation runs: the browser and an agent over MCP cannot start it",
+        "add an operation to tools/console/core.py OPS, or list it in _data/fleet.yml graph.command_exempt with the reason"),
 }
-
-# Routes a person's browser needs and an agent does not, with why. A key ending
-# in `*` is a prefix; any other is the exact path.
-ROUTE_EXEMPT = {
-    "/api": "the route index",
-    "/api/health": "liveness; console_overview reports it",
-    "/api/keys": "the page's key bindings",
-    "/api/theme": "the page's colours",
-    "/api/capabilities": "which tools this host has; console_overview and ops_list cover it",
-    "/api/auth*": "credentials stay out of an agent's reach (§ 11.7)",
-    "/api/github/oauth*": "a person's sign-in flow",
-    "/api/github/status": "a person's sign-in state",
-    "/api/tui*": "the terminal page's pty",
-    "/api/site*": "the public profile pages' content",
-    "/api/live/stream": "a server-sent-event stream; live_snapshot reads the same state",
-    "/api/workflows*": "fleet_workflows and workflow_lint read the same atlas from the checkout, with no console",
-    "/api/graph": "fleet_graph serves the same view from the checkout, with no console",
-    "/api/learn": "fleet_learning serves the same view from the lake, with no console",
-}
-
-
-def route_exempt(path: str) -> str | None:
-    for key, why in ROUTE_EXEMPT.items():
-        if path == key or (key.endswith("*") and path.startswith(key[:-1])):
-            return why
-    return None
-
-
-# Commands that are a surface themselves, or act on this machine, with why.
-COMMAND_EXEMPT = {
-    "console": "starts the console itself", "serve": "starts the console's static build",
-    "tui": "starts the terminal surface", "mcp": "starts the MCP server",
-    "gen": "the generic generator runner; each generator has its own operation",
-    "foreach": "runs an arbitrary shell command in every submodule", "run": "runs a script from the scripts submodule",
-    "host": "changes the forge host", "infra": "changes infrastructure (OpenTofu); needs --yes at a terminal",
-    "up": "starts this machine's containers", "down": "stops this machine's containers",
-    "protect": "changes branch protection, which § 11.2 keeps off every surface",
-    "new": "scaffolds a new project interactively", "sync": "moves submodule pointers in this checkout",
-    "ops": "runs the console's operations from a terminal: it is that surface (tools/console/ops_cli.py)",
-}
-
 
 # rule -> the file its fix is made in: where a finding sends the person who acts on it
 RULE_FILES: dict[str, str] = {
@@ -934,16 +953,25 @@ RULE_FILES: dict[str, str] = {
 }
 
 
-def _finding(rule: str, node: str, message: str, file: str | None = None) -> dict:
-    return {"rule": rule, "severity": RULES[rule][0], "node": node, "message": message,
-            "file": file or RULE_FILES[rule]}
+def route_exempt(path: str, exempt: dict[str, str]) -> str | None:
+    """Why a route needs no MCP tool, from `graph.route_exempt`: a key ending in `*` is a prefix."""
+    for key, why in exempt.items():
+        if path == key or (key.endswith("*") and path.startswith(key[:-1])):
+            return why
+    return None
+
+
+def _finding(rule: str, severity: str, node: str, message: str, file: str | None = None) -> dict:
+    return {"rule": rule, "severity": severity, "node": node, "message": message, "file": file or RULE_FILES[rule]}
 
 
 def check(g: Graph) -> list[dict]:
     out: list[dict] = []
 
+    cfg = g.config
+
     def add(rule: str, node: str, message: str, file: str | None = None) -> None:
-        out.append(_finding(rule, node, message, file))
+        out.append(_finding(rule, cfg.severity.get(rule, "warn"), node, message, file))
 
     def tail(nid: str) -> str:
         return nid.split(":", 2)[-1]
@@ -979,9 +1007,9 @@ def check(g: Graph) -> list[dict]:
             if feats:
                 add("feature-file-missing", nid, f"{label} is named by {', '.join(feats[:4])}")
         if kind == "route" and label.startswith("GET /api") and not sources:
-            if route_exempt(label.split(" ", 1)[1]) is None:
+            if route_exempt(label.split(" ", 1)[1], cfg.route_exempt) is None:
                 add("route-without-tool", nid, f"{label} is served to the page and reachable by no MCP tool")
-        if kind == "cmd" and not sources and tail(nid) not in COMMAND_EXEMPT:
+        if kind == "cmd" and not sources and tail(nid) not in cfg.command_exempt:
             add("command-without-operation", nid, f"`tools/{label}` has no console operation")
     return out
 
@@ -997,8 +1025,8 @@ def check_doc(g: Graph) -> dict:
     findings = check(g)
     by_rule = Counter(f["rule"] for f in findings)
     return {"tally": tally(findings), "by_rule": dict(sorted(by_rule.items())), "findings": findings,
-            "rules": [{"id": r, "severity": s, "means": m, "fix": fx, "file": RULE_FILES[r]}
-                      for r, (s, m, fx) in RULES.items()]}
+            "rules": [{"id": r, "severity": g.config.severity.get(r, "warn"), "means": m, "fix": fx, "file": RULE_FILES[r]}
+                      for r, (m, fx) in RULES.items()]}
 
 
 # --------------------------------------------------------------------------- #
@@ -1117,9 +1145,7 @@ def diff(base: Graph, head: Graph, limit: int = 500, base_label: str = "base", h
 # the view every surface serves: /api/graph, the MCP's fleet_graph, the page
 # --------------------------------------------------------------------------- #
 ACTIONS = ("summary", "find", "show", "impact", "lineage", "path", "check", "report", "diff", "export")
-DIFF_BASE = "origin/main"  # what `diff` compares this checkout with when no base is given
 _CACHE: dict[str, tuple[float, Graph]] = {}
-CACHE_S = 30.0  # the console polls; the checkout does not change that fast
 
 
 def cached(root: Path | str = ROOT_DEFAULT, now: float | None = None) -> Graph:
@@ -1127,25 +1153,28 @@ def cached(root: Path | str = ROOT_DEFAULT, now: float | None = None) -> Graph:
     now = time.monotonic() if now is None else now
     key = str(Path(root).resolve())
     hit = _CACHE.get(key)
-    if hit is None or now - hit[0] > CACHE_S:
+    if hit is None or now - hit[0] > load_config(root).cache_s:  # `graph.cache_s`: the console polls
         hit = _CACHE[key] = (now, build(root))
     return hit[1]
 
 
 def view(root: Path | str = ROOT_DEFAULT, action: str = "summary", node: str = "", to: str = "", text: str = "",
-         kind: str = "", depth: int = 3, limit: int = 40, base: str = "", graph: Graph | None = None,
-         base_graph: Graph | None = None) -> dict:
+         kind: str = "", depth: int | None = None, limit: int | None = None, base: str = "",
+         graph: Graph | None = None, base_graph: Graph | None = None) -> dict:
     """One question of the graph as one document. Raises KeyError for a node
     that does not resolve and ValueError for a bad argument (a base that is no
     commit included); the caller turns those into its own kind of refusal.
     `diff` compares this checkout with `base_graph`, or with the commit `base`
-    names (DIFF_BASE when empty), read from git objects by graph_base.py."""
+    names (`graph.diff_base` when empty), read from git objects by graph_base.py.
+    A depth or limit left as None (or 0) is the `graph:` setting's."""
     if action not in ACTIONS:
         raise ValueError(f"action must be one of {', '.join(ACTIONS)}")
     if kind and kind not in KINDS:
         raise ValueError(f"kind must be one of {', '.join(sorted(KINDS))}")
-    depth, limit = max(1, min(int(depth), 6)), max(1, min(int(limit), 500))
     g = graph or cached(root)
+    cfg = g.config
+    depth = max(1, min(int(depth or cfg.depth), 6))
+    limit = max(1, min(int(limit or cfg.limit), 500))
     if action == "summary":
         s = g.summary()
         return s | {"kinds": KINDS, "rels": {r: {"means": m, "dependent": d} for r, (m, d) in RELS.items()},
@@ -1162,8 +1191,9 @@ def view(root: Path | str = ROOT_DEFAULT, action: str = "summary", node: str = "
         label, local = "a saved export", frozenset()
         if base_graph is None:
             from . import graph_base  # the one reader of git objects: this module runs no subprocess
-            sha, base_graph = graph_base.at(root, base or DIFF_BASE)
-            label, local = f"{base or DIFF_BASE} ({sha[:9]})", graph_base.local_files(root, g)
+            ref = base or cfg.diff_base
+            sha, base_graph = graph_base.at(root, ref)
+            label, local = f"{ref} ({sha[:9]})", graph_base.local_files(root, g)
         return diff(base_graph, g, limit, base_label=label, head_label="this checkout", local=local)
     if not node:
         raise ValueError(f"`{action}` needs a node")
@@ -1226,14 +1256,14 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("find", help="nodes whose id or label contains the text")
     p.add_argument("text", nargs="?", default="")
     p.add_argument("--kind", choices=sorted(KINDS))
-    p.add_argument("--limit", type=int, default=50)
+    p.add_argument("--limit", type=int, help="at most this many (default: graph.limit)")
     p = sub.add_parser("show", help="one node with every edge in and out")
     p.add_argument("node")
     for name, text in (("impact", "what depends on a node: what breaks or goes stale when it changes"),
                        ("lineage", "what a node depends on")):
         p = sub.add_parser(name, help=text)
         p.add_argument("node")
-        p.add_argument("--depth", type=int, default=3)
+        p.add_argument("--depth", type=int, help="steps to walk, 1-6 (default: graph.depth)")
     p = sub.add_parser("path", help="the shortest chain of relations between two nodes")
     p.add_argument("a")
     p.add_argument("b")
@@ -1242,10 +1272,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--rule", choices=sorted(RULES))
     p = sub.add_parser("report", help="the change-impact report for a node or a hub file, as Markdown for a PR body")
     p.add_argument("node")
-    p.add_argument("--depth", type=int, default=3)
+    p.add_argument("--depth", type=int, help="steps to walk, 1-6 (default: graph.depth)")
     p = sub.add_parser("diff", help="what this checkout adds to or drops from a base: nodes, edges, findings")
     src = p.add_mutually_exclusive_group()
-    src.add_argument("--base", default="", help=f"a branch, tag or commit, read from git objects (default {DIFF_BASE})")
+    src.add_argument("--base", default="", help="a branch, tag or commit, read from git objects (default: graph.diff_base)")
     src.add_argument("--base-file", help="a saved `export` instead of a commit")
     p.add_argument("--limit", type=int, default=500)
     p = sub.add_parser("export", help="the whole graph as JSON, to stdout or --out FILE")
@@ -1256,6 +1286,7 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     g = build(a.root)
     cmd = a.cmd or "summary"
+    depth = max(1, min(getattr(a, "depth", None) or g.config.depth, 6))
     try:
         if cmd == "summary":
             doc = g.summary()
@@ -1268,7 +1299,7 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"  input  {i['path']}: {state}")
                 return 0
         elif cmd == "find":
-            doc = g.find(a.text, a.kind, a.limit)
+            doc = g.find(a.text, a.kind, a.limit or g.config.limit)
             if not a.json:
                 print(f"{doc['count']} node(s)")
                 _print_rows(doc["nodes"])
@@ -1290,10 +1321,10 @@ def main(argv: list[str] | None = None) -> int:
                             print(f"      … {len(rows) - 25} more (--json for all)")
                 return 0
         elif cmd in ("impact", "lineage"):
-            doc = g.walk(a.node, cmd, a.depth)
+            doc = g.walk(a.node, cmd, depth)
             if not a.json:
                 verb = "depend on" if cmd == "impact" else "are needed by"
-                print(f"{doc['count']} node(s) {verb} {doc['node']['id']} within {a.depth} step(s): "
+                print(f"{doc['count']} node(s) {verb} {doc['node']['id']} within {depth} step(s): "
                       + " · ".join(f"{k} {v}" for k, v in doc["by_kind"].items()))
                 _print_rows(doc["nodes"])
                 return 0
@@ -1324,7 +1355,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(doc, indent=1, default=str))
             return 1 if failed else 0
         elif cmd == "report":
-            doc = report(g, a.node, max(1, min(a.depth, 6)))
+            doc = report(g, a.node, depth)
             if not a.json:
                 print(doc["markdown"], end="")
                 return 0

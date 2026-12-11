@@ -209,7 +209,8 @@ def t_graph(a: dict) -> dict:
     try:
         return fgraph.view(ROOT, action=str(a.get("action") or "summary"), node=str(a.get("node") or ""),
                            to=str(a.get("to") or ""), text=str(a.get("text") or ""), kind=str(a.get("kind") or ""),
-                           depth=int(a.get("depth") or 3), limit=int(a.get("limit") or 40), base=str(a.get("base") or ""))
+                           depth=int(a.get("depth") or 0), limit=int(a.get("limit") or 0),  # 0: the `graph:` setting
+                           base=str(a.get("base") or ""))
     except KeyError as exc:  # an unknown or ambiguous node: say which, as bad arguments
         raise ValueError(exc.args[0] if exc.args else str(exc)) from None
 

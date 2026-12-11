@@ -150,6 +150,11 @@ class ModelTests(unittest.TestCase):
         self.assertEqual([n["id"] for n in g.path("req:FR1", "source:usage")["nodes"]], ["req:FR1", "source:usage"])
 
 
+def configured(block: dict) -> fg.Config:
+    """The config a fleet.yml with this `graph:` block gives."""
+    return fg.Config.read(fg.settings.Settings({"graph": block}, []))
+
+
 class CheckTests(unittest.TestCase):
     def rules(self, g):
         return sorted({f["rule"] for f in fg.check(g)})
@@ -199,11 +204,12 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(self.rules(g), ["loop-without-workflow", "uses-missing"])
 
     def test_route_exemptions_are_exact_unless_they_end_in_a_star(self):
-        self.assertIsNotNone(fg.route_exempt("/api"))
-        self.assertIsNone(fg.route_exempt("/api/work"))  # `/api` must not exempt everything under it
-        self.assertIsNotNone(fg.route_exempt("/api/auth/credential"))
-        self.assertIsNone(fg.route_exempt("/api/healthz"))
-        g = fg.Graph()
+        ex = {"/api": "the index", "/api/health": "liveness", "/api/auth*": "credentials"}
+        self.assertIsNotNone(fg.route_exempt("/api", ex))
+        self.assertIsNone(fg.route_exempt("/api/work", ex))  # `/api` must not exempt everything under it
+        self.assertIsNotNone(fg.route_exempt("/api/auth/credential", ex))
+        self.assertIsNone(fg.route_exempt("/api/healthz", ex))
+        g = fg.Graph(config=configured({"route_exempt": ex}))
         for path in ("/api/work", "/api/health", "/api/auth"):
             g.node(f"route:GET {path}", f"GET {path}")
         g.node("route:POST /api/jobs", "POST /api/jobs")  # only reads are owed a tool
@@ -213,7 +219,7 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(fg.check(g), [])
 
     def test_a_command_with_no_operation_is_a_note_unless_exempt(self):
-        g = fg.Graph()
+        g = fg.Graph(config=configured({"command_exempt": {"console": "starts the console itself"}}))
         for c in ("agents", "console", "status"):
             g.node(f"cmd:{c}", f"dash {c}")
         g.node("op:status")
@@ -258,6 +264,70 @@ LAYER = textwrap.dedent('''
         def not_a_tool():
             return c.get("/api/secret")
 ''')
+
+
+class ConfigTests(unittest.TestCase):
+    """The `graph:` block of _data/fleet.yml: what each value does, and what a bad one falls back to."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        write_fixture(self.root)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def with_graph(self, block: str) -> None:
+        p = self.root / "_data/fleet.yml"
+        p.write_text(p.read_text(encoding="utf-8") + textwrap.dedent(block), encoding="utf-8")
+
+    def test_the_default_covers_every_rule_and_every_builder(self):
+        d = fg.default_config()
+        self.assertEqual(set(d.severity), set(fg.RULES))
+        self.assertEqual(d.parts, tuple(fg.BUILDERS))
+        self.assertEqual((d.depth, d.limit, d.diff_base), (3, 40, "origin/main"))
+
+    def test_no_block_is_the_default(self):
+        self.assertEqual(fg.build(self.root).config, fg.default_config())
+
+    def test_a_count_is_clamped_and_a_bad_value_is_the_default(self):
+        self.with_graph("graph: {depth: 99, limit: 0, cache_s: soon, diff_base: 7}\n")
+        c = fg.load_config(self.root)
+        self.assertEqual((c.depth, c.limit, c.cache_s, c.diff_base), (6, 1, 30.0, "origin/main"))
+
+    def test_severity_is_merged_over_the_default_and_an_unknown_level_is_ignored(self):
+        self.with_graph("graph: {severity: {source-without-writer: error, dangling-edge: loud}}\n")
+        g = fg.build(self.root, parts=("switches", "agents"))
+        self.assertEqual(g.config.severity["dangling-edge"], "error")
+        self.assertEqual(g.config.severity["uses-missing"], "warn")
+        found = {f["rule"]: f["severity"] for f in fg.check(g)}
+        self.assertEqual(found["source-without-writer"], "error")
+        self.assertEqual(fg.check_doc(g)["tally"]["error"], 1)
+
+    def test_an_exemption_in_the_file_silences_its_finding(self):
+        g = fg.Graph("o/hub")
+        g.node("route:GET /api/x", "GET /api/x")
+        before = [f["rule"] for f in fg.check(g)]
+        g.config = configured({"route_exempt": {"/api/x": "why"}})
+        self.assertIn("route-without-tool", before)
+        self.assertNotIn("route-without-tool", [f["rule"] for f in fg.check(g)])
+
+    def test_the_view_takes_depth_and_limit_from_the_block(self):
+        self.with_graph("graph: {depth: 1, limit: 2}\n")
+        g = fg.build(self.root, parts=("registry", "switches", "fleet", "agents"))
+        doc = fg.view(self.root, "impact", node="var:NIGHTLY_ENABLED", graph=g)
+        self.assertEqual(doc["depth"], 1)
+        self.assertEqual(len(fg.view(self.root, "find", graph=g)["nodes"]), 2)
+        self.assertEqual(fg.view(self.root, "impact", node="var:NIGHTLY_ENABLED", depth=2, graph=g)["depth"], 2)
+        self.assertEqual(fg.view(self.root, "summary", graph=g)["config"]["depth"], 1)
+
+    def test_parts_choose_the_builders(self):
+        self.with_graph("graph: {parts: [registry, bogus]}\n")
+        g = fg.build(self.root)
+        self.assertTrue(any("bogus" in p for p in g.problems))
+        self.assertFalse([n for n in g.nodes.values() if n["kind"] == "agent"])
+        with self.assertRaises(KeyError):
+            fg.build(self.root, parts=("bogus",))
 
 
 class SurfaceParserTests(unittest.TestCase):
@@ -489,11 +559,18 @@ class HubGraphTests(unittest.TestCase):
 
     def test_every_exemption_names_something_that_exists(self):
         routes = {n["label"].split(" ", 1)[1] for n in self.g.nodes.values() if n["kind"] == "route"}
-        for key in fg.ROUTE_EXEMPT:
+        cfg = self.g.config  # the hub's `graph:` block: the exemptions are data, reviewed by pull request
+        self.assertTrue(cfg.route_exempt and cfg.command_exempt)
+        for key in cfg.route_exempt:
             stem = key.rstrip("*")
             self.assertTrue(any(r == stem or (key.endswith("*") and r.startswith(stem)) for r in routes), key)
         cmds = {n.split(":", 1)[1] for n in self.g.nodes if n.startswith("cmd:")}
-        self.assertEqual(sorted(set(fg.COMMAND_EXEMPT) - cmds), [])
+        self.assertEqual(sorted(set(cfg.command_exempt) - cmds), [])
+
+    def test_the_hub_reads_its_own_graph_block(self):
+        self.assertEqual(self.g.config, fg.load_config(HUB))
+        self.assertEqual(self.g.config.parts, tuple(fg.BUILDERS))
+        self.assertEqual(self.g.summary()["config"]["block"], "graph")
 
     def test_the_merged_fleet_tools_are_in_the_graph(self):
         for tool in ("fleet_overview", "fleet_work", "fleet_workflows", "workflow_lint", "work_board", "console_run"):

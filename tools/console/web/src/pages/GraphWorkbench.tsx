@@ -7,19 +7,19 @@
 // in graphView.ts.
 import { useState, type ReactNode } from 'react';
 import {
-  Badge, Button, Code, CopyButton, Group, List, Select, SegmentedControl, Stack, Table, Text, TextInput,
+  Anchor, Badge, Button, Code, CopyButton, Group, List, Select, SegmentedControl, Stack, Table, Text, TextInput,
 } from '@mantine/core';
+import { Link } from 'react-router';
 import { IconCheck, IconCopy, IconDownload, IconPlayerPlay } from '@tabler/icons-react';
 import { useGraph } from '../api/hooks';
 import type { GraphCheckFinding, GraphDiff, GraphExport, GraphNodeRef, GraphReport, GraphSummary } from '../api/orchestrationTypes';
 import { Banner, Load, Mono, Section, Status } from '../components/ui';
+import { to } from '../lib/links';
 import u from '../styles/utils.module.css';
 import { SeverityPill } from './OrchestrationParts';
 import { Copyable, NodePicker } from './GraphParts';
 import { DEPTHS, WB_ACTIONS, WB_FIELDS, WB_SAYS, cliFor, mcpFor, wbReady, type GraphState, type WbAction, type WbQuery } from './graphView';
 import css from './GraphParts.module.css';
-
-const DEFAULT_DEPTH = 3;
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -32,7 +32,9 @@ function download(name: string, text: string) {
 
 const queryOf = (st: GraphState): WbQuery => ({ act: st.act, node: st.node, to: st.to, text: st.text, kind: st.kind, depth: st.depth, base: st.base });
 
-function Form({ draft, setDraft, kinds, run }: { draft: WbQuery; setDraft: (q: WbQuery) => void; kinds: string[]; run: () => void }) {
+function Form({ draft, setDraft, kinds, run, depth, base }: {
+  draft: WbQuery; setDraft: (q: WbQuery) => void; kinds: string[]; run: () => void; depth: number; base: string;
+}) {
   const f = WB_FIELDS[draft.act];
   const put = (p: Partial<WbQuery>) => setDraft({ ...draft, ...p });
   return (
@@ -52,7 +54,7 @@ function Form({ draft, setDraft, kinds, run }: { draft: WbQuery; setDraft: (q: W
             onChange={(v) => put({ kind: v ?? '' })} />
         ) : null}
         {f.includes('base') ? (
-          <TextInput size="xs" label="base: a branch, tag or commit" placeholder="origin/main" value={draft.base} data-testid="graph-wb-base"
+          <TextInput size="xs" label="base: a branch, tag or commit" placeholder={base} value={draft.base} data-testid="graph-wb-base"
             onChange={(e) => put({ base: e.currentTarget.value.trim() })} onKeyDown={(e) => { if (e.key === 'Enter') run(); }} />
         ) : null}
         {f.includes('depth') ? (
@@ -65,8 +67,8 @@ function Form({ draft, setDraft, kinds, run }: { draft: WbQuery; setDraft: (q: W
         <Button size="xs" leftSection={<IconPlayerPlay size={14} />} onClick={run} disabled={!wbReady(draft)} data-testid="graph-wb-run">Run</Button>
       </Group>
       <Stack gap={4} data-testid="graph-wb-twins">
-        <Copyable label="terminal" value={cliFor(draft, DEFAULT_DEPTH)} testId="graph-wb-cli" />
-        <Copyable label="MCP" value={mcpFor(draft, DEFAULT_DEPTH)} testId="graph-wb-mcp" />
+        <Copyable label="terminal" value={cliFor(draft, depth)} testId="graph-wb-cli" />
+        <Copyable label="MCP" value={mcpFor(draft, depth)} testId="graph-wb-mcp" />
       </Stack>
     </Stack>
   );
@@ -225,8 +227,12 @@ export function Workbench({ s, st, set }: { s: GraphSummary; st: GraphState; set
   const run = () => { if (wbReady(draft)) set({ ...draft }); };
   return (
     <Stack gap="md" data-testid="graph-workbench">
-      <Text size="sm" c="dimmed">Every question the graph answers, run here. Each shows the command a terminal runs and the MCP call an agent makes for the same document.</Text>
-      <Form draft={draft} setDraft={setDraft} kinds={Object.keys(s.by_kind).sort()} run={run} />
+      <Text size="sm" c="dimmed">
+        Every question the graph answers, run here. Each shows the command a terminal runs and the MCP call an agent makes for the same document.
+        {s.config ? <> Left empty, depth is {s.config.depth}, a list holds {s.config.limit} rows and diff compares with <Mono>{s.config.diff_base}</Mono>: <Anchor component={Link} to={to.config(s.config.block)} data-testid="graph-wb-config">the {s.config.block} block</Anchor> of {s.config.file}.</> : null}
+      </Text>
+      <Form draft={draft} setDraft={setDraft} kinds={Object.keys(s.by_kind).sort()} run={run}
+        depth={s.config?.depth ?? 3} base={s.config?.diff_base || 'origin/main'} />
       {wbReady(ran) ? <Result q={ran} set={set} /> : <Text size="sm" c="dimmed">Pick a node, then Run.</Text>}
     </Stack>
   );

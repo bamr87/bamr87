@@ -164,7 +164,7 @@ export function LinkTable({ s }: { s: GraphSummary }) {
 
 /** One node in full: its attributes, every edge in and out, and the two walks as lists (the drawings' twin). */
 export function NodeView({ node, depth, setDepth }: { node: string; depth: number; setDepth: (d: number) => void }) {
-  const q = useGraph('show', { node, limit: 40 });
+  const q = useGraph('show', { node });
   return (
     <Section title={<>Node <Mono>{node}</Mono></>} description="Its attributes, every edge in and out, and the two walks: what depends on it (impact) and what it depends on (lineage).">
       <div data-testid="graph-node">
