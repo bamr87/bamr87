@@ -122,6 +122,31 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(out["schema"], "fleet-graph/v1")
         self.assertEqual([n["id"] for n in out["nodes"]], sorted(g.nodes))
         self.assertEqual(json.loads(json.dumps(out))["rels"]["uses"]["dependent"], "src")
+        self.assertEqual(out["families"]["workflow"], "code")
+
+    def test_every_kind_has_one_family_and_every_family_a_place(self):
+        self.assertEqual(set(fg.FAMILIES), set(fg.KINDS))
+        self.assertEqual(set(fg.FAMILIES.values()), set(fg.FAMILY_ORDER))
+        self.assertEqual(len(fg.FAMILY_ORDER), len(set(fg.FAMILY_ORDER)))
+
+    def test_kind_links_count_edges_by_kind_relation_and_kind(self):
+        g = tiny()
+        links = {(x["from"], x["rel"], x["to"]): x["count"] for x in g.kind_links()}
+        self.assertEqual(links[("repo", "owns", "workflow")], 2)
+        self.assertEqual(links[("workflow", "uses", "action")], 1)
+        self.assertEqual(sum(links.values()), len(g.edges))
+        doc = fg.view(action="summary", graph=g)
+        self.assertEqual(doc["kind_links"], g.kind_links())
+        self.assertEqual((doc["families"]["loop"], doc["family_order"][0]), ("control", "repos"))
+
+    def test_a_path_names_every_node_it_passes_in_order(self):
+        g = tiny()
+        p = g.path("var:PULSE_ENABLED", "source:usage")
+        self.assertEqual([n["id"] for n in p["nodes"]],
+                         ["var:PULSE_ENABLED", "loop:hub/pulse", "workflow:o/hub:pulse", "file:_data/usage.yml", "source:usage"])
+        self.assertEqual(p["nodes"][1]["kind"], "loop")
+        g.node("req:FR1")
+        self.assertEqual([n["id"] for n in g.path("req:FR1", "source:usage")["nodes"]], ["req:FR1", "source:usage"])
 
 
 class CheckTests(unittest.TestCase):

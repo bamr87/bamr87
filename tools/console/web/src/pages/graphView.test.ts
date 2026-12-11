@@ -3,10 +3,17 @@
 // node's edges are rows (outgoing first), its attributes read in one line, and
 // the check's findings are grouped by rule with errors first and the
 // surface-parity notes last. A search waits for two characters; a depth stays
-// in 1–6. Shapes are trimmed copies of real /api/graph answers.
+// in 1–6. And how it reads as drawings: the neighbourhood (in on the left, out on
+// the right, under relation headings, capped, neighbours opened further out),
+// a walk as a tree, a path as a row, the overview of kinds, the findings per
+// node, and the page's state in the URL. Shapes are trimmed copies of real
+// /api/graph answers.
 import { describe, expect, it } from 'vitest';
-import type { GraphCheck, GraphShow, GraphWalkNode } from '../api/orchestrationTypes';
-import { attrRows, clampDepth, edgeRows, findReady, groupByKind, groupCheck, searchReady, viaText } from './graphView';
+import type { GraphCheck, GraphPath, GraphShow, GraphSummary, GraphWalk, GraphWalkNode } from '../api/orchestrationTypes';
+import {
+  DRAW_MAX, attrRows, clampDepth, edgeRows, familyColor, findReady, groupByKind, groupCheck, linkRows, neighbourhood, overview,
+  pathRow, readState, relClass, searchReady, viaText, walkTree, worstByNode, writeState,
+} from './graphView';
 
 const W = 'workflow:bamr87/bamr87:repo-scout';
 const walked = (id: string, kind: string, depth: number, rel: string, from = W): GraphWalkNode =>
@@ -117,5 +124,190 @@ describe('inputs', () => {
     expect(clampDepth(0)).toBe(1);
     expect(clampDepth(9)).toBe(6);
     expect(clampDepth('deep')).toBe(3);
+  });
+});
+
+const RELS: GraphSummary['rels'] = {
+  uses: { means: 'calls', dependent: 'src' },
+  publishes: { means: 'writes a file', dependent: 'dst' },
+  owns: { means: 'holds', dependent: null },
+  runs: { means: 'runs', dependent: 'src' },
+  gated_by: { means: 'switched by', dependent: 'src' },
+};
+const ref = (id: string) => ({ id, kind: id.split(':')[0], label: id.split(':').slice(1).join(':') });
+const showOf = (id: string, out: Record<string, string[]>, inn: Record<string, string[]>, counts: Record<string, number> = {}): GraphShow => ({
+  node: ref(id),
+  out: Object.fromEntries(Object.entries(out).map(([rel, ids]) => [rel, { count: counts[rel] ?? ids.length, nodes: ids.map(ref) }])),
+  in: Object.fromEntries(Object.entries(inn).map(([rel, ids]) => [rel, { count: counts[rel] ?? ids.length, nodes: ids.map(ref) }])),
+});
+
+describe('relClass', () => {
+  it('reads a relation\'s dependent end as depends, produces or none', () => {
+    expect([relClass('src'), relClass('dst'), relClass(null), relClass(undefined)]).toEqual(['depends', 'produces', 'none', 'none']);
+  });
+});
+
+describe('neighbourhood', () => {
+  const focus = showOf(W, { uses: ['action:o/h:cost', 'ext:actions/checkout'], publishes: ['file:_data/x.yml'] }, { owns: ['repo:o/h'], runs: ['loop:hub/scout'] });
+
+  it('puts what points in on the left and what it points to on the right, under relation headings', () => {
+    const d = neighbourhood(focus, {}, RELS);
+    const col = (id: string) => d.nodes.find((n) => n.id === id)?.col;
+    expect(col(W)).toBe(0);
+    expect([col('repo:o/h'), col('loop:hub/scout')]).toEqual([-1, -1]);
+    expect([col('action:o/h:cost'), col('file:_data/x.yml')]).toEqual([1, 1]);
+    expect(d.nodes.filter((n) => n.kind === 'head').map((n) => n.label)).toEqual(['← owns', '← runs', 'publishes →', 'uses →']);
+    expect(d.nodes.find((n) => n.id === W)?.focus).toBe(true);
+    expect(d.hidden).toBe(0);
+  });
+
+  it('stores every edge left to right with the arrow on the end the relation points at, and styles it by dependency', () => {
+    const d = neighbourhood(focus, {}, RELS);
+    const e = (rel: string) => d.edges.find((x) => x.rel === rel)!;
+    expect([e('uses').source, e('uses').target, e('uses').arrow, e('uses').cls]).toEqual([W, 'action:o/h:cost', 'end', 'depends']);
+    expect([e('runs').source, e('runs').target, e('runs').arrow]).toEqual(['loop:hub/scout', W, 'end']);
+    expect([e('publishes').cls, e('owns').cls]).toEqual(['produces', 'none']);
+  });
+
+  it('counts what the API left out, and what the cap leaves out, in a "+N more" stand-in', () => {
+    const many = showOf('repo:o/h', { owns: Array.from({ length: 40 }, (_, i) => `workflow:o/h:w${i}`) }, {}, { owns: 449 });
+    const d = neighbourhood(many, {}, RELS);
+    const more = d.nodes.find((n) => n.kind === 'more')!;
+    expect([more.count, more.label, d.hidden]).toEqual([409, '+409 more', 409]);
+    const capped = neighbourhood(many, {}, RELS, undefined, 10);
+    expect(capped.nodes.filter((n) => n.node && !n.focus)).toHaveLength(10);
+    expect(capped.hidden).toBe(439);
+  });
+
+  it('draws a neighbour opened in place one column further out, and joins nodes already drawn without repeating them', () => {
+    const opened = { 'action:o/h:cost': showOf('action:o/h:cost', { uses: ['ext:actions/cache', 'ext:actions/checkout'] }, { uses: [W] }) };
+    const d = neighbourhood(focus, opened, RELS);
+    expect(d.nodes.find((n) => n.id === 'ext:actions/cache')?.col).toBe(2);
+    expect(d.nodes.filter((n) => n.id === 'ext:actions/checkout')).toHaveLength(1);
+    const back = d.edges.find((x) => x.source === 'action:o/h:cost' && x.target === 'ext:actions/checkout')!;
+    expect(back.arrow).toBe('end');
+    const left = neighbourhood(focus, { 'loop:hub/scout': showOf('loop:hub/scout', { runs: [W] }, { owns: ['repo:o/h'] }) }, RELS);
+    expect(left.nodes.find((n) => n.id === 'repo:o/h')?.col).toBe(-1);   // already drawn: not moved
+  });
+
+  it('marks a node the check reports with its worst finding', () => {
+    const sev = worstByNode([
+      { rule: 'route-without-tool', severity: 'info', node: 'action:o/h:cost', message: '' },
+      { rule: 'uses-missing', severity: 'warn', node: 'action:o/h:cost', message: '' },
+      { rule: 'dangling-edge', severity: 'error', node: null, message: '' },
+    ]);
+    expect([...sev.entries()]).toEqual([['action:o/h:cost', 'warn']]);
+    expect(neighbourhood(focus, {}, RELS, sev).nodes.find((n) => n.id === 'action:o/h:cost')?.severity).toBe('warn');
+  });
+});
+
+describe('walkTree', () => {
+  const w = (mode: 'impact' | 'lineage', nodes: GraphWalkNode[], count = nodes.length): GraphWalk =>
+    ({ node: ref('action:o/h:cost'), mode, depth: 3, count, by_kind: {}, nodes, truncated: count > nodes.length });
+  const A = 'action:o/h:cost';
+
+  it('puts each node one column right of the one it was reached from, a parent level with the middle of its children', () => {
+    const d = walkTree(w('impact', [
+      walked('workflow:o/h:a', 'workflow', 1, 'uses', A), walked('workflow:o/h:b', 'workflow', 1, 'uses', A),
+      walked('file:x.yml', 'file', 2, 'publishes', 'workflow:o/h:a'),
+    ]), RELS);
+    const at = (id: string) => d.nodes.find((n) => n.id === id)!;
+    expect([at(A).col, at('workflow:o/h:a').col, at('file:x.yml').col]).toEqual([0, 1, 2]);
+    expect(at('workflow:o/h:a').y).toBe(at('file:x.yml').y);
+    expect(at(A).y).toBe((at('workflow:o/h:a').y + at('workflow:o/h:b').y) / 2);
+    expect(at(A).focus).toBe(true);
+  });
+
+  it('draws each step the way its relation really runs', () => {
+    const impact = walkTree(w('impact', [walked('workflow:o/h:a', 'workflow', 1, 'uses', A), walked('file:x.yml', 'file', 2, 'publishes', 'workflow:o/h:a')]), RELS);
+    // the workflow uses the action: written workflow → action, so the arrow points left, at the action
+    const uses = impact.edges.find((e) => e.rel === 'uses')!;
+    expect([uses.source, uses.target, uses.arrow]).toEqual([A, 'workflow:o/h:a', 'start']);
+    // the workflow publishes the file: written workflow → file
+    const pub = impact.edges.find((e) => e.rel === 'publishes')!;
+    expect([pub.source, pub.target, pub.arrow]).toEqual(['workflow:o/h:a', 'file:x.yml', 'end']);
+    const lineage = walkTree(w('lineage', [walked('ext:actions/checkout', 'ext', 1, 'uses', A)]), RELS);
+    expect(lineage.edges[0].arrow).toBe('end');
+  });
+
+  it('counts what the walk\'s limit cut', () => {
+    expect(walkTree(w('impact', [walked('workflow:o/h:a', 'workflow', 1, 'uses', A)], 7), RELS).hidden).toBe(6);
+  });
+});
+
+describe('pathRow', () => {
+  it('lays a path out in one row and points each hop the way its relation runs', () => {
+    const p: GraphPath = {
+      from: 'var:X', to: 'source:usage', length: 2, containment: false,
+      hops: [{ from: 'var:X', rel: 'gated_by', direction: '<-', to: 'loop:hub/p' }, { from: 'loop:hub/p', rel: 'runs', direction: '->', to: 'source:usage' }],
+      nodes: [ref('var:X'), { id: 'loop:hub/p', kind: 'loop', label: 'pulse' }, ref('source:usage')],
+    };
+    const d = pathRow(p, RELS);
+    expect(d.nodes.map((n) => [n.id, n.col])).toEqual([['var:X', 0], ['loop:hub/p', 1], ['source:usage', 2]]);
+    expect(d.nodes[1].label).toBe('pulse');
+    expect([d.edges[0].arrow, d.edges[1].arrow]).toEqual(['start', 'end']);
+    expect(d.nodes.filter((n) => n.focus).map((n) => n.id)).toEqual(['var:X', 'source:usage']);
+  });
+});
+
+describe('overview', () => {
+  const s: GraphSummary = {
+    schema: 'fleet-graph/v1', hub: 'o/h', nodes: 10, edges: 9, by_rel: {}, inputs: [], problems: [], rels: RELS,
+    by_kind: { repo: 1, workflow: 5, action: 2, loop: 2 },
+    families: { repo: 'repos', workflow: 'code', action: 'code', loop: 'control' },
+    family_order: ['repos', 'code', 'control'],
+    kind_links: [
+      { from: 'repo', rel: 'owns', to: 'workflow', count: 5 }, { from: 'repo', rel: 'owns', to: 'loop', count: 2 },
+      { from: 'workflow', rel: 'uses', to: 'action', count: 3 }, { from: 'workflow', rel: 'uses', to: 'workflow', count: 1 },
+      { from: 'loop', rel: 'runs', to: 'workflow', count: 2 }, { from: 'loop', rel: 'gated_by', to: 'workflow', count: 1 },
+    ],
+  };
+
+  it('draws one node per kind in columns by family, most nodes first', () => {
+    const d = overview(s);
+    expect(d.nodes.map((n) => [n.label, n.col, n.count])).toEqual([['repo', 0, 1], ['workflow', 1, 5], ['action', 1, 2], ['loop', 2, 2]]);
+  });
+
+  it('joins each pair of kinds once, leaves a kind\'s links to itself to the table, and names the relations on the line', () => {
+    const d = overview(s);
+    expect(d.edges.map((e) => e.id).sort()).toEqual(['loop|workflow', 'repo|loop', 'repo|workflow', 'workflow|action']);
+    const back = d.edges.find((e) => e.id === 'loop|workflow')!;
+    expect([back.source, back.target, back.arrow, back.label, back.weight]).toEqual(['kind:workflow', 'kind:loop', 'start', '2 relations · 3', 3]);
+    expect(linkRows(s).find((r) => r.from === 'workflow' && r.to === 'workflow')?.count).toBe(1);
+  });
+
+  it('leaves out a hidden family with its lines', () => {
+    const d = overview(s, new Set(['code']));
+    expect(d.nodes.map((n) => n.label)).toEqual(['repo', 'loop']);
+    expect(d.edges.map((e) => e.id)).toEqual(['repo|loop']);
+  });
+});
+
+describe('familyColor', () => {
+  it('maps a family to a theme role and anything else to the muted one', () => {
+    expect(familyColor('code')).toBe('var(--series-1)');
+    expect(familyColor(undefined)).toBe('var(--muted)');
+  });
+});
+
+describe('the page state in the URL', () => {
+  it('opens the node a bare ?node= names, on its neighbourhood, at the default depth', () => {
+    expect(readState(new URLSearchParams('node=fleet-pulse'))).toEqual(
+      { tab: 'node', node: 'fleet-pulse', mode: 'neighbourhood', depth: 3, to: '', hide: [], open: [] });
+    expect(readState(new URLSearchParams('')).tab).toBe('overview');
+    expect(readState(new URLSearchParams('tab=nonsense&mode=sideways&depth=99')).tab).toBe('overview');
+    expect(readState(new URLSearchParams('mode=sideways&depth=99'))).toMatchObject({ mode: 'neighbourhood', depth: 6 });
+  });
+
+  it('writes the shortest URL that reads back to the same state', () => {
+    const st = readState(new URLSearchParams('tab=path&node=a&to=b&mode=impact&depth=2&hide=code,control&open=x,y'));
+    const qs = writeState(st);
+    expect(readState(qs)).toEqual(st);
+    expect(writeState(readState(new URLSearchParams('node=a'))).toString()).toBe('node=a');
+    expect(writeState({ ...readState(new URLSearchParams('')), depth: 5 }, 5).toString()).toBe('');
+  });
+
+  it('caps a drawing at DRAW_MAX graph nodes by default', () => {
+    expect(DRAW_MAX).toBe(200);
   });
 });

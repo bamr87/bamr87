@@ -276,11 +276,42 @@ export interface GraphSummary {
   edges: number;
   by_kind: Record<string, number>;
   by_rel: Record<string, number>;
+  /** Every (kind, relation, kind) the edges use, with how many edges: the overview's lines. */
+  kind_links?: GraphKindLink[];
   inputs: { path: string; present: boolean; count: number; problem: string | null }[];
   problems: string[];
   kinds?: Record<string, string>;
   rels?: Record<string, { means: string; dependent: string | null }>;
+  /** kind -> family (fleetcore.graph.FAMILIES): how a drawing groups and colours the kinds. */
+  families?: Record<string, string>;
+  family_order?: string[];
   check?: SeverityTally;
+}
+
+export interface GraphKindLink {
+  from: string;
+  rel: string;
+  to: string;
+  count: number;
+}
+
+export interface GraphHop {
+  from: string;
+  rel: string;
+  /** `->`: the edge runs from `from` to `to`; `<-`: the other way. */
+  direction: '->' | '<-';
+  to: string;
+}
+
+export interface GraphPath {
+  from: string;
+  to: string;
+  /** null: nothing connects the two. */
+  length: number | null;
+  hops: GraphHop[];
+  /** The path had to go through containment (`owns`, `manages`): nothing else connects them. */
+  containment: boolean;
+  nodes?: GraphNodeRef[];
 }
 
 export interface GraphFind {

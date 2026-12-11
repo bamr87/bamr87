@@ -15,7 +15,7 @@ import type {
 } from './types';
 import type { SwitchesDoc } from './switchTypes';
 import type {
-  GraphCheck, GraphFind, GraphShow, GraphSummary, GraphWalk, LearnDoc, OrchestrationIndex, OrchestrationLoopDoc,
+  GraphCheck, GraphFind, GraphPath, GraphShow, GraphSummary, GraphWalk, LearnDoc, OrchestrationIndex, OrchestrationLoopDoc,
 } from './orchestrationTypes';
 
 const minute = 60_000;
@@ -345,25 +345,31 @@ export const useLearn = (q: LearnQuery = {}, enabled = true) =>
 
 export interface GraphQuery {
   node?: string;
+  /** `path`: the other end. */
+  to?: string;
   text?: string;
   kind?: string;
   depth?: number;
   limit?: number;
 }
-type GraphAnswer = { summary: GraphSummary; find: GraphFind; show: GraphShow; impact: GraphWalk; lineage: GraphWalk; check: GraphCheck };
+export type GraphAnswer = {
+  summary: GraphSummary; find: GraphFind; show: GraphShow; impact: GraphWalk; lineage: GraphWalk; path: GraphPath; check: GraphCheck;
+};
+/** The query for one question of the graph: what useGraph runs, and what a page asking several at once (useQueries) passes. */
+export const graphQuery = <A extends keyof GraphAnswer>(action: A, q: GraphQuery = {}) => ({
+  queryKey: ['graph', action, q.node ?? '', q.to ?? '', q.text ?? '', q.kind ?? '', q.depth ?? 0, q.limit ?? 0],
+  queryFn: () => {
+    const qs = new URLSearchParams({ action });
+    if (q.node) qs.set('node', q.node);
+    if (q.to) qs.set('to', q.to);
+    if (q.text) qs.set('text', q.text);
+    if (q.kind) qs.set('kind', q.kind);
+    if (q.depth) qs.set('depth', String(q.depth));
+    if (q.limit) qs.set('limit', String(q.limit));
+    return api<GraphAnswer[A]>(`/api/graph?${qs}`);
+  },
+  staleTime: 5 * minute,
+});
 /** One question of the fleet graph (docs/FLEET-GRAPH.md), read from a console's checkout: never on the public page. */
 export const useGraph = <A extends keyof GraphAnswer>(action: A, q: GraphQuery = {}, enabled = true) =>
-  useQuery({
-    queryKey: ['graph', action, q.node ?? '', q.text ?? '', q.kind ?? '', q.depth ?? 0, q.limit ?? 0],
-    enabled,
-    queryFn: () => {
-      const qs = new URLSearchParams({ action });
-      if (q.node) qs.set('node', q.node);
-      if (q.text) qs.set('text', q.text);
-      if (q.kind) qs.set('kind', q.kind);
-      if (q.depth) qs.set('depth', String(q.depth));
-      if (q.limit) qs.set('limit', String(q.limit));
-      return api<GraphAnswer[A]>(`/api/graph?${qs}`);
-    },
-    staleTime: 5 * minute,
-  });
+  useQuery({ ...graphQuery(action, q), enabled });

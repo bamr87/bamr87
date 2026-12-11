@@ -73,6 +73,20 @@ KINDS = {
     "page": "a console page",
 }
 
+# kind -> family: how a drawing groups and colours the kinds (the console's Graph
+# page, the terminal dash), so both say the same. Closed like KINDS: a new kind
+# names its family here. FAMILY_ORDER is the order the overview lays them out in.
+FAMILIES: dict[str, str] = {
+    "repo": "repos",
+    "workflow": "code", "action": "code", "ext": "code", "file": "code",
+    "loop": "control", "group": "control", "var": "control", "secret": "control",
+    "agent": "agents", "source": "agents",
+    "cmd": "surfaces", "op": "surfaces", "route": "surfaces", "tool": "surfaces", "page": "surfaces",
+    "feature": "governance", "req": "governance", "roadmap": "governance", "adr": "governance",
+    "amendment": "governance", "issue": "governance",
+}
+FAMILY_ORDER = ("repos", "code", "control", "agents", "surfaces", "governance")
+
 # rel -> (what it says, which end depends on the other). "src": the source of
 # the edge breaks when its target does; "dst": the target is produced or
 # governed by the source; None: containment or reference, never traversed for
@@ -261,18 +275,25 @@ class Graph:
                     p, rel, arrow = prev[cur]
                     hops.append({"from": p, "rel": rel, "direction": arrow, "to": cur})
                     cur = p
-                return {"from": src, "to": dst, "length": len(hops), "hops": hops[::-1], "containment": not skip}
-        return {"from": src, "to": dst, "length": None, "hops": [], "containment": False}
+                return {"from": src, "to": dst, "length": len(hops), "hops": hops[::-1], "containment": not skip,
+                        "nodes": [self.brief(n) for n in [src, *(h["to"] for h in hops[::-1])]]}
+        return {"from": src, "to": dst, "length": None, "hops": [], "containment": False,
+                "nodes": [self.brief(src), self.brief(dst)]}
+
+    def kind_links(self) -> list[dict]:
+        """Every (kind, relation, kind) the edges use, with how many edges: the overview's lines."""
+        links = Counter((s.split(":", 1)[0], rel, d.split(":", 1)[0]) for (s, rel, d) in self.edges)
+        return [{"from": a, "rel": r, "to": b, "count": n} for (a, r, b), n in sorted(links.items())]
 
     def summary(self) -> dict:
         kinds = Counter(n["kind"] for n in self.nodes.values())
         rels = Counter(rel for (_, rel, _) in self.edges)
         return {"schema": SCHEMA, "hub": self.hub, "nodes": len(self.nodes), "edges": len(self.edges),
                 "by_kind": dict(sorted(kinds.items())), "by_rel": dict(sorted(rels.items())),
-                "inputs": self.inputs, "problems": self.problems}
+                "kind_links": self.kind_links(), "inputs": self.inputs, "problems": self.problems}
 
     def to_doc(self) -> dict:
-        return {"schema": SCHEMA, "hub": self.hub, "kinds": KINDS,
+        return {"schema": SCHEMA, "hub": self.hub, "kinds": KINDS, "families": FAMILIES,
                 "rels": {r: {"means": m, "dependent": d} for r, (m, d) in RELS.items()},
                 "nodes": [self.nodes[k] for k in sorted(self.nodes)],
                 "edges": [{"from": s, "rel": r, "to": d} | self.edges[(s, r, d)] for (s, r, d) in sorted(self.edges)],
@@ -958,7 +979,7 @@ def view(root: Path | str = ROOT_DEFAULT, action: str = "summary", node: str = "
     if action == "summary":
         s = g.summary()
         return s | {"kinds": KINDS, "rels": {r: {"means": m, "dependent": d} for r, (m, d) in RELS.items()},
-                    "check": check_doc(g)["tally"]}
+                    "families": FAMILIES, "family_order": list(FAMILY_ORDER), "check": check_doc(g)["tally"]}
     if action == "find":
         return g.find(text, kind or None, limit)
     if action == "check":

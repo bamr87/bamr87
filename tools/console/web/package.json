@@ -26,6 +26,7 @@
     "@xterm/addon-unicode11": "*",
     "@xterm/addon-web-links": "*",
     "@xterm/xterm": "*",
+    "@xyflow/react": "*",
     "dompurify": "*",
     "highlight.js": "*",
     "katex": "*",
