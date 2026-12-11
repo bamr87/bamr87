@@ -1,0 +1,72 @@
+id: FF-NEW
+slug: console-production-bamr87-com
+title: "Host the production Harness Console at bamr87.com on Azure: the public view open, the tools and harness services behind a Microsoft sign-in"
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P2
+effort: XL
+category: feature
+problem: >-
+  The Harness Console exists in two forms: a read-only static build on GitHub
+  Pages (bamr87.github.io/bamr87) and a write-capable console on 127.0.0.1:4001
+  that has no sign-in (ADR 0020). There is no hosted console a person can sign
+  in to. On 2026-12-11 the maintainer said: "i've decided that bamr87.com will
+  also be the host for the production version of the harness console. the
+  public view will be the same as bamr87.github.io/bamr87, but there will be an
+  authentication layer for access all the tools, and services for
+  running/monitoring harness activity. this is a different project, but keep it
+  in mind." The same day he decided four things about it. Azure hosts the
+  console. bamr87.com does not replace bash-365.com: the two are the same
+  framework and platform for two different organizations or accounts, and are
+  to be aligned and built from the same codebase. The sign-in uses Microsoft's
+  identity service on Azure, read here as Microsoft Entra ID. Harness runs
+  execute in Azure; where and how is not decided, and it has to be
+  cost-effective. Nothing of it is built or tracked, and ADR 0020 does not yet
+  agree with it: that record puts the Harness Console on the Google Cloud node,
+  on loopback until its phase G4, entered through bash-365.com.
+proposal: >-
+  The decisions above are the maintainer's; the phasing is proposed. P0, a
+  decision record (constitution § 10.8) that turns the four decisions into a
+  design. It says what an instance of the platform is, so that bamr87.com and
+  bash-365.com are two instances of one codebase that differ only in data: the
+  address, the organization, the cloud, the sign-in tenant and the services. It
+  names the Azure services that host the console, the sign-in through Microsoft
+  Entra ID and who may sign in, and where runs execute, chosen from costed
+  options. It says what changes in ADR 0020 (decisions 1, 6 and 7, phase G4),
+  in ADR 0006 (private mode) and in `_data/hosting.yml`, which describes one
+  instance today. P1, the public view at bamr87.com: a site build of the
+  console (`_data/profile.yml` `sites:`, docs/CONSOLE-PAGES.md) served at the
+  domain, with the domain and `www` pointed at it from the zone's file. P2, the
+  sign-in in front of every tool, never a bearer token in a browser (ADR 0020,
+  decision 7). P3, the services that run and monitor harness activity, in Azure
+  behind that sign-in, with the § 11 gates unchanged. Each phase is its own
+  pull request and a sub-issue of one epic.
+acceptance:
+  - "P0: an ADR, accepted by the maintainer's merge, records the four decisions of 2026-12-11 and names the Azure services that host the console, the Microsoft Entra tenant and who may sign in, where harness runs execute, and what changes in ADR 0020, ADR 0006 and `_data/hosting.yml`; the epic and its sub-issues are filed after it and this entry's issue_url names the epic."
+  - "The ADR compares the ways to host the console and to execute runs in Azure by cost while idle, cost of a run and what each cannot do, from prices read that day; the one chosen is the cheapest that meets the need, and its monthly cost is stated before anything is created."
+  - "bamr87.com and bash-365.com are built from one codebase: what differs between the two instances is data, and a test builds both from it. Nothing is forked or copied to make the second."
+  - "https://bamr87.com/ serves the same pages as https://bamr87.github.io/bamr87 to a signed-out visitor, from a build that needs no backend and publishes nothing `tools/console/test_pages.py` forbids."
+  - "A signed-out request to any route that writes, runs a job, reads the lake or touches a credential is refused; sign-in is through Microsoft Entra ID, only accounts the maintainer has named get in, and no route is protected only by a shared token."
+  - "A signed-in operator can start an allowlisted operation and follow a harness run (job list, live log, loop status) from bamr87.com; the run executes in Azure, and every write still passes its dry run, confirm and audit record (constitution § 11)."
+  - "The records for the domain and `www` change by pull request to the zone's file after the DNS move (the plan in pull request #1195); the mail records (`mail`, `MX`) are untouched."
+  - "Every cloud change is a plan the maintainer reads and applies (§ 10.5, § 13.6), with a cost note and a budget alert, declared as § 32 requires or under a recorded deviation."
+  - "The ADR says what becomes of bamr87.github.io/bamr87 (kept, redirected, or the canonical address moved)."
+scope:
+  in:
+    - "the decision record, the description of an instance, the bamr87.com site build, the sign-in, the hosted run and monitor services, and their infrastructure as code"
+  out:
+    - "the mail host and the DNS move themselves (bamr87/email, pull request #1195)"
+    - "merging or closing from a hosted console (amendment 0040, FF-0055)"
+    - "hosting zer0-CMS, and moving the bash-365 instance or its Google Cloud host (ADR 0020), beyond what building both instances from one codebase requires"
+risks:
+  - "Open, the maintainer's: where and how runs execute in Azure. Two candidates to cost in P0, neither priced yet: containers started for a run and billed only while it runs, and a small machine started for a run and stopped after it. The console as built runs jobs as subprocesses beside a checkout of the hub (ADR 0020, needs assessment), so the cheapest option to run may be the costliest to build."
+  - "Open, the maintainer's: how runs in Azure fit FF-0072 (ADR 0027), which moves every agent run to the x870e node and onto a local model. Azure may carry the hosted console's runs while the node carries the rest, or one may replace the other."
+  - "Open, the maintainer's: whether the bash-365 instance stays on Google Cloud (ADR 0020) or follows to Azure. One codebase on two clouds needs the shared interface § 32 describes; the mail host on this domain is a recorded deviation from it."
+  - "Open, the maintainer's: which Microsoft Entra tenant signs people in to each instance, who signs in (only him, or other people and agents with roles), and whether the email server's inbox sits behind the same sign-in. ADR 0006 planned GitHub sign-in for private mode, and one identity provider for the fleet is undecided (ADR 0020, G6)."
+  - "Open, the maintainer's: whether the console sends mail as @bamr87.com (a notice, a sign-in message). The DNS plan (pull request #1195) holds back the `v=spf1 -all` and DMARC reject records until this is answered."
+  - "A write-capable control plane on the internet is the fleet's largest exposure: it holds the fleet's GitHub credentials, and agent runs in Azure would need a Claude credential there too. ADR 0020 kept the console on loopback for that reason."
+  - "A hosted service is billed while it exists; the static site costs nothing today."
+source: scout
+created: 2026-12-11
+issue_url: null
