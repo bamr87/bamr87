@@ -605,8 +605,11 @@ def workflow_is_the_bases(gh: P.Gh, pr: dict, sha: str) -> bool:
     as its base branch has it. A `pull_request` run reads its workflow from the pull request's merge
     commit, so a pull request that edits the file supplies the workflow that writes the artifact, and
     could write its own review. Unedited, the merge commit holds the base branch's copy, which is
-    what `pull_request_target` guaranteed. Both commits are pinned, so a later push changes nothing:
-    the file at the head equals the file at the base's tip, or at the commit the branch forked from."""
+    what `pull_request_target` guaranteed. The test: the file at the head equals the file at the
+    base's tip, or at the commit the branch forked from. The head is the run's own commit, so a
+    later push to the pull request changes nothing. The base is read as the pull request names it
+    when this runs, not as it was when the run started: only someone who can push to the base branch
+    moves it, and when it has moved on, the fork-point comparison still answers."""
     base_sha = str((pr.get("base") or {}).get("sha") or "")
     if not SHA_RX.fullmatch(base_sha) or not SHA_RX.fullmatch(sha):
         return False

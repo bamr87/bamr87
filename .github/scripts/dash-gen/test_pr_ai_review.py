@@ -653,6 +653,23 @@ def test_an_api_error_while_posting_does_not_cost_the_comment():
     out = P.report(gh, "1", False, "workflow_run", "https://example.test/run", say=lambda _b: None)
     assert "nothing failing and no comment" in out and "AI review not posted" in out and "ghp_" not in out
 
+    # The same when the question about the workflow file cannot be read (post raises before any
+    # artifact is opened): the pass reports it, keeps its own result, and posts neither review nor note.
+    class Unreadable(WireGh):
+        def get(self, path):
+            if path.startswith("contents/"):
+                raise RuntimeError("gh api contents: HTTP 502 ghp_" + "b" * 36)
+            return super().get(path)
+    for entry in (lambda g: P.report(g, "1", False, "workflow_run", "https://example.test/run", say=lambda _b: None),
+                  lambda g: R.report(g, "1", False, "workflow_run", "https://example.test/run", say=lambda _b: None,
+                                     row_of=lambda _r, _n: {"head_sha": SHA, "readiness": {"verdict": "waiting", "left": 0,
+                                                                                            "merge": "agent", "items": []}})):
+        flaky = hooked_world(conclusion="success")
+        flaky.__class__ = Unreadable
+        out = entry(flaky)
+        assert "AI review not posted" in out and "502" in out and "ghp_" not in out, out
+        assert not [w for w in flaky.writes if w[0] == "api"], "no review and no note on an answer that could not be read"
+
 
 def test_pr_review_needs_no_step_of_its_own():
     text = workflow("pr-review.yml")[0]
