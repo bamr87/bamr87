@@ -5,6 +5,7 @@ The hub's agent eval sets (constitution § 13.1–13.2). Each directory is one a
 | Role | Kind | Cases | Under test |
 | --- | --- | ---: | --- |
 | [`console-assist/`](console-assist/cases.yml) | model | 24 | the console's assistant (the `assist` op): its shipped prompt, tool allowlist and the real MCP layer, against a recorded page |
+| [`index-supplement/`](index-supplement/cases.yml) | model | 20 | the code index's embedder (§ 30.3) on the dot-directories the hub indexes itself: 20 questions local sessions had about `.github`, each passing when its file is in the first 10 hits; the set passes at 13, the baseline it was served at |
 | [`jev-classify/`](jev-classify/cases.yml) | deterministic | 31 | `tools/jev/classify.py` `classify()` + `kind_of()`: JEV's conflict tier ladder |
 | [`jev-merge-judge/`](jev-merge-judge/cases.yml) | model | 18 | the merge-intent judge (§ 30.3): the pinned local model labelling resolutions of the jev-tier1-local conflicts `keeps_both` or `drops_a_side`, the check JEV's `validate()` cannot make |
 | [`jev-tier1-local/`](jev-tier1-local/cases.yml) | model | 8 | JEV's local tier (§ 30.3): the pinned local model resolving real three-way conflicts through `resolve_with_model("tier1_local")`, graded by JEV's `validate()` and the kept lines |
@@ -19,6 +20,8 @@ python3 tools/evals.py run qa-lead                       # offline, no model
 python3 tools/evals.py run t1-intake --dry-run           # schema only, no model
 python3 tools/evals.py run console-assist --dry-run      # recordings, sources and rules, no model
 python3 tools/evals.py run jev-tier1-local --dry-run     # builds every case and proves it conflicts, no model
+python3 tools/evals.py run index-supplement --dry-run    # every case names a file the supplement indexes, no model
+python3 tools/evals.py run index-supplement              # $0 metered: the node's pinned embedder against the built index
 python3 tools/evals.py run jev-tier1-local               # $0 metered: the node's pinned local model resolves each case
 python3 tools/evals.py run jev-tier1-local --judge --phoenix   # …and judge each resolution; record the run as a Phoenix experiment
 python3 tools/evals.py run jev-tier1-local --model claude-haiku-5-5 --judge --phoenix   # SPENDS (~$0.02): the same cases on hosted tier 1, to compare

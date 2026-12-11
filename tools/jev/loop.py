@@ -100,7 +100,7 @@ from .loop_common import (COST_LABEL, DAY_RX, EXIT, OUTER_GRACE_S, SEVERITY, TAR
 from .loop_context import (CONTEXT_GRACE_S, REFRESH_ARGV, _finite, claude_projects_dir,  # noqa: F401 - re-exported
                            context_backstop, context_bits, context_mode, context_preview, context_request,
                            context_settings, context_status, host_ctx, item_pack, place_inputs, refresh_context)
-from .loop_host import (PAUSE_VARIABLE, SANDBOX_EXEC, HostReport, _is_off, _map,  # noqa: F401 - re-exported
+from .loop_host import (LINUX_SANDBOX_TOOLS, PAUSE_VARIABLE, SANDBOX_EXEC, HostReport, _is_off, _map,  # noqa: F401 - re-exported
                         auth_choice, cache_key, cached, canary_key, gates, head_sha, host_check, map_paused, pause_gate,
                         posture_breach, private_work_root, repo_paused, resolve_claude, store, switch_entries,
                         work_root_problem)
@@ -339,8 +339,15 @@ class RunContext:
 # the sandbox check, the hub's state, the ai-run argv and the plan's prompts
 # --------------------------------------------------------------------------- #
 def sandbox_available() -> bool:
-    """P1's sandbox posture is Seatbelt: macOS with sandbox-exec."""
-    return sys.platform == "darwin" and SANDBOX_EXEC.is_file()
+    """The sandbox posture needs Claude Code's sandbox runtime under it:
+    Seatbelt on macOS (sandbox-exec), bubblewrap and socat on Linux (the
+    enrolled on-premise node, amendment 0033). The settings document is the
+    same on both; the probe and canary prove the wrap per host either way."""
+    if sys.platform == "darwin":
+        return SANDBOX_EXEC.is_file()
+    if sys.platform.startswith("linux"):
+        return all(shutil.which(tool) for tool in LINUX_SANDBOX_TOOLS)
+    return False
 
 
 def hub_state(paths: list[str]) -> dict:

@@ -2552,6 +2552,31 @@ observability:
     analysis:
       min_score: 0.66
       limit: 40
+    # The dot-directories Kilo's scanner skips (it globs with dot: false and has
+    # no setting for it), embedded by the hub into a collection of its own beside
+    # Kilo's and searched with it. `.github` is the control plane: 0 chunks until
+    # this ran. `tools/dash index supplement` says what is stale; `--apply`
+    # embeds it with the model above, which must be pinned in ai_models.local
+    # (constitution § 30.3). Tracked files only; the caps stop a runaway.
+    #
+    # `serve` is what lets a search read it. The embedder's eval set
+    # (test/evals/index-supplement, 20 real questions about .github) scored 13 on
+    # 2026-11-30 against the pass mark of 16 it was written with, and the
+    # maintainer chose that day to serve it at the measured baseline: the set's
+    # pass mark is 13, a floor a later change must hold, not a bar that was met
+    # (§ 30.3). Unrelated questions bring nothing back from it: their best hit
+    # scored 0.645, under the 0.66 floor.
+    supplement:
+      collection: fleet-dotdirs
+      paths: [.github]
+      serve: true
+      max_file_bytes: 262144
+      chunk_lines: 40
+      chunk_overlap: 8
+      chunk_chars: 2400
+      max_chunks: 20000
+      batch: 32
+      deadline_s: 600
 
   # ---- The portal: the Console's Observe tab ------------------------------- #
   # Saved-object ids are PINNED in the committed dashboards. Letting Kibana and
@@ -4936,6 +4961,7 @@ ai_models:
     # default model of a session, and it receives no secret.
     local:
       - qwen3-8b-cc
+      - nomic-embed-text   # the code index's embedder: an embedding job, never a session or a step
 
   # The pins behind `allowed.local`. `digest` is the served manifest (Ollama
   # /api/tags); `weights` is the GGUF blob, the part that decides behaviour and
@@ -4954,6 +4980,19 @@ ai_models:
       # Each role this model may take, by the eval set it must pass (§ 30.3):
       # JEV's local tier, and the merge-intent judge of the Phoenix evaluators.
       evals: [jev-tier1-local, jev-merge-judge]
+    # The embedder of the code index (observability.indexing.model). Kilo embeds
+    # the workspace with it; the hub embeds the dot-directories Kilo's scanner
+    # skips (`tools/dash index supplement --apply`), and that job checks this pin
+    # before it writes. Pulled from the Ollama library, so there is no Modelfile:
+    # `ollama pull nomic-embed-text` gives this manifest or the check refuses.
+    nomic-embed-text:
+      tag: nomic-embed-text:latest
+      digest: sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f
+      weights: sha256:970aa74c0a90ef7482477cf803618e776e173c007bf957f635f1015bfcfef0e6
+      endpoint: http://127.0.0.1:11434   # the node's loopback Ollama (§ 30.1)
+      context: 2048
+      output: 768        # embedding dimensions: an embedder generates no tokens
+      evals: [index-supplement]
 
   # Classes — the ONE place a kind of work is bound to a model (ADR 0019,
   # docs/AI-MODELS.md). AI-agnostic means a provider can be switched easily and
@@ -4971,6 +5010,7 @@ ai_models:
     standard: claude-sonnet-5-5 # the default: review, triage, content, the assistant
     fast: claude-haiku-5-5 # mechanical edits and classification
     local: qwen3-8b-cc # node-served and pinned in `local:` above; § 30.3 limits it to the roles its evals pass
+    embed: nomic-embed-text # the code index's embedder, node-served and pinned in `local:` above
 
   # Which agents each eval set covers (ids from _data/agents.yml). A switch is
   # safe for an agent only when every set that covers it has a recorded run on
