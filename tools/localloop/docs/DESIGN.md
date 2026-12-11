@@ -57,7 +57,7 @@ The ledger is the record of what happened; it is never the source of truth for w
 
 A run file (`targets/*.toml`) holds `task`, `repo`, an optional `state_dir`, and a `[run]` table of option defaults under their option names with underscores (`num_ctx`, `start_cmd`). Paths are relative to the run file. Unknown keys are refused, so a typo does not silently run with the default. Command-line options win.
 
-The model server and the model's parameters live in [config/ollama/](../config/ollama/); the user service in [config/systemd/](../config/systemd/).
+The model server and the model's parameters are the hub's [infra/ollama/](../../../infra/ollama/README.md); the user service is in [systemd/](../systemd/README.md).
 
 ## Stopping
 

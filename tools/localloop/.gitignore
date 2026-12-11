@@ -1,6 +1,0 @@
-__pycache__/
-*.pyc
-# Ledgers and logs live in $XDG_STATE_HOME/localloop, never here; keep stray ones out.
-*.jsonl
-*.log
-.localloop/

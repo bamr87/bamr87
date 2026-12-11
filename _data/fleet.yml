@@ -1670,6 +1670,10 @@ harness:
       path: the GitHub API at run time (the triggering event, the repo, its issues, PRs and run logs)
       writer: GitHub
       slo: live
+    localloop-ledger:
+      path: ledger.jsonl in each run file's state_dir (default $XDG_STATE_HOME/localloop/<repo>/<task>; outside the repo)
+      writer: local:localloop (tools/localloop/localloop.py, one event per line)
+      slo: on-change
 
   # The per-agent facts the code cannot show, keyed by inventory id. `reads`
   # adds to the kind's sources; a loop step also inherits its CI twin's.
@@ -1813,6 +1817,23 @@ harness:
       switch: {config: langchain.enabled}
       run_record: none
       local_entry: tools/dash up --profile langchain
+    local:localloop:
+      # localloop (tools/localloop/, its ADR 0008): the node's pinned local model drafts content in a
+      # repository a run file names, in JSON only, and code checks, applies, verifies and reverts; the
+      # first task writes the lifehacker.dev wargames tutorials from verified lab templates. It never
+      # commits: a person screens (screen.py), reads and commits what is kept. No schedule, no installer:
+      # a person starts a run file, or its systemd user unit. $0 metered. Its records are its own JSONL
+      # ledger, not the AI ledger: `run_record: none` says so, and the inventory reports the gap.
+      declare:
+        kind: local-job
+        where: tools/localloop/localloop.py
+        trigger: "on demand: a person runs a run file (python3 tools/localloop/localloop.py run --config tools/localloop/targets/<name>.toml), or starts its systemd user unit"
+        runs: ["tools/localloop/localloop.py run (workers share one Ollama stream; each item: draft, check, repair, review, apply, verify)"]
+      reads: [localloop-ledger]
+      model: qwen3-8b-cc            # the run file's `model`; served by infra/ollama/
+      budget: {per_run_usd: 0.0}    # the local model: no metered spend
+      run_record: none
+      local_entry: python3 tools/localloop/localloop.py run --config tools/localloop/targets/lifehacker-wargames.toml --dry-run
 
 # --------------------------------------------------------------------------- #
 # Harness refinement — JEV capability three: recursive harness refinement after
@@ -2056,6 +2077,7 @@ orchestration:
     console-assist: {title: "Console assistant — questions answered over the fleet MCP server", kind: local, entry: tools/console/core.py, blocks: [assistant], agents: ["local:console-assist"], doc: docs/adr/0013-console-page-assistant.md}
     console-assist-local: {title: "Local assistant — the LangChain agent on the node's pinned model, as a console job and on the LangGraph server", kind: local, entry: tools/console/assist_local.py, blocks: [langchain], agents: ["local:console-assist-local", "local:langgraph-server"], doc: docs/adr/0024-langchain-in-the-harness.md}
     workspace-sync: {title: "Workspace sync — keep this machine's checkouts current", kind: local, entry: tools/install-workspace-sync.sh, agents: ["local:workspace-sync"]}
+    localloop: {title: "localloop — the local model on long, checkable content work (first task: the wargames tutorials)", kind: local, entry: tools/localloop/localloop.py, agents: ["local:localloop"], doc: tools/localloop/README.md}
 
 # --------------------------------------------------------------------------- #
 # Learning — what happened to each loop's output, and where its next slots would

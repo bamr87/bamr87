@@ -33,7 +33,7 @@ The loop runs unattended and its output is published. A small model told to expl
 
 When reading what the loop wrote, screen before you read:
 
-- Run `python3 tools/screen.py --config targets/NAME.toml --changed`. It holds every changed, loop-stamped tutorial to the task's current rules (the command rules, attack words, repair talk, game names, Liquid, and errors in what a step printed, except in a template's intended-error step) and prints only rule names, never a page's words, commands or output.
+- Run `python3 screen.py --config targets/NAME.toml --changed`. It holds every changed, loop-stamped tutorial to the task's current rules (the command rules, attack words, repair talk, game names, Liquid, and errors in what a step printed, except in a template's intended-error step) and prints only rule names, never a page's words, commands or output.
 - Do not print a flagged page, or quote it in a tool result or a chat. Revert it: `--revert` does that for every flagged loop page.
 - Then read the pages that passed, in full, as a reader would.
 

@@ -1,6 +1,6 @@
 # 0006. A repository of its own
 
-- Status: accepted
+- Status: superseded by [0008](0008-live-in-the-hub.md) in where the code lives
 - Date: 2026-12-11
 
 ## Context

@@ -4,7 +4,7 @@ How to run localloop on this machine: the model server, the model, the practice 
 
 ## The model server
 
-Ollama runs as a rootless Podman Quadlet, `~/.config/containers/systemd/ollama.container`. The hub repository (bamr87/bamr87) owns that file; [config/ollama/ollama.container](../config/ollama/ollama.container) is a reference copy. It listens on `127.0.0.1:11434` only, and does not start at boot:
+Ollama runs as a rootless Podman Quadlet, `~/.config/containers/systemd/ollama.container`, installed from the hub's [infra/ollama/](../../../infra/ollama/README.md) (its README has the install steps). It listens on `127.0.0.1:11434` only. On the node this was built on it does not start at boot, so start it first:
 
 ```bash
 systemctl --user start ollama          # localloop's start_cmd does this when the server is down
@@ -16,13 +16,7 @@ The settings that matter to the loop: `OLLAMA_NUM_PARALLEL=1` (one request at a 
 
 ## The model
 
-`qwen3-8b-cc` is `qwen3:8b` (8.2B parameters, Q4_K_M) with the parameters in [config/ollama/qwen3-8b-cc.Modelfile](../config/ollama/qwen3-8b-cc.Modelfile). To create it on a new machine:
-
-```bash
-podman exec ollama ollama pull qwen3:8b
-podman cp config/ollama/qwen3-8b-cc.Modelfile ollama:/tmp/qwen3-8b-cc.Modelfile
-podman exec ollama ollama create qwen3-8b-cc -f /tmp/qwen3-8b-cc.Modelfile
-```
+`qwen3-8b-cc` is `qwen3:8b` (8.2B parameters, Q4_K_M) built with the hub's [infra/ollama/qwen3-8b-cc.Modelfile](../../../infra/ollama/qwen3-8b-cc.Modelfile), which sets a 32,768-token context; its sampling defaults (temperature 0.6, top_k 20, top_p 0.95, repeat_penalty 1) come from the base model (`ollama show qwen3:8b --parameters`). The hub pins it in `_data/fleet.yml` `ai_models.local`, and infra/ollama's README says how to create it on a node.
 
 It generates about 82 tokens a second here. The loop asks for a 10,240-token context (`num_ctx` in the run file) instead of the model's 32,768: that takes 5.5 GiB of GPU memory instead of 7.2, which leaves room for another model beside it. Thinking is used only for the review pass. `qwen2.5:14b` and thinking for every answer were tried and did no better ([FINDINGS.md](FINDINGS.md)).
 
@@ -39,7 +33,7 @@ The task uses the site's `verify-tutorials.py` to replay labs, so the loop and t
 ## Running
 
 ```bash
-cd ~/Projects/localloop
+cd tools/localloop                                                                # in a hub checkout
 python3 localloop.py run --config targets/lifehacker-wargames.toml --dry-run      # the work list and why
 python3 localloop.py selftest --config targets/lifehacker-wargames.toml           # templates and examples, in the lab
 python3 localloop.py run --config targets/lifehacker-wargames.toml --only 'krypton/*'
@@ -52,13 +46,13 @@ The wargames run file points at a worktree of the site, `~/bamr87/.fleet/wt/life
 A run longer than a few minutes belongs in a systemd user service, so it outlives the terminal and can be stopped cleanly:
 
 ```bash
-systemctl --user link ~/Projects/localloop/config/systemd/localloop@.service   # once
+systemctl --user link ~/bamr87/tools/localloop/systemd/localloop@.service      # once
 systemctl --user start localloop@lifehacker-wargames                           # runs targets/lifehacker-wargames.toml
 journalctl --user -u localloop@lifehacker-wargames -f                          # or: tail -f ~/.local/state/localloop/lifehacker-wargames.log
 systemctl --user stop localloop@lifehacker-wargames                            # finishes the attempts in flight, then exits
 ```
 
-Without linking the unit, a transient service does the same: `systemd-run --user --unit=localloop-NAME -p KillSignal=SIGTERM -p TimeoutStopSec=300 -p StandardOutput=append:/ABSOLUTE/run.log /usr/bin/python3 -B ~/Projects/localloop/localloop.py run --config …` (systemd-run wants absolute log paths).
+Without linking the unit, a transient service does the same: `systemd-run --user --unit=localloop-NAME -p KillSignal=SIGTERM -p TimeoutStopSec=300 -p StandardOutput=append:/ABSOLUTE/run.log /usr/bin/python3 -B ~/bamr87/tools/localloop/localloop.py run --config …` (systemd-run wants absolute log paths).
 
 To keep content current, add `watch = 900` to the run file's `[run]` table: after each pass the loop looks again in 15 minutes, and a pass with nothing to do costs a directory scan.
 
@@ -79,7 +73,7 @@ Other callers use the same Ollama server: the triage service calls `qwen2.5:14b`
 
 ## After a run
 
-1. Screen the changed pages, printing rule names only: `python3 tools/screen.py --config targets/NAME.toml --changed --revert` ([SAFETY.md](SAFETY.md#operator-protocol)). A flagged page is reverted without being printed.
+1. Screen the changed pages, printing rule names only: `python3 screen.py --config targets/NAME.toml --changed --revert` ([SAFETY.md](SAFETY.md#operator-protocol)). A flagged page is reverted without being printed.
 2. Read every remaining page in full, as a reader would: do the words say what the commands do and what the output shows? Revert what is wrong (`git checkout -- <page>`).
 3. In the site: `python3 agencies/wargames/tools/verify-tutorials.py <pages>`, the prose lint, and the site build.
 4. Commit what is kept, by hand, on a branch, and open a pull request. The loop never commits.

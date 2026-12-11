@@ -37,4 +37,5 @@ A pin is the served manifest digest and the weights blob (`_data/fleet.yml` `ai_
 
 - [docs/KILO.md](../../docs/KILO.md): Kilo Code's routing — the Opus orchestrator, the local worker, the Sonnet validator.
 - [docs/JEV.md](../../docs/JEV.md): the local tier and its shadow.
+- [tools/localloop/](../../tools/localloop/README.md): a content loop on the pinned model, which asks each request for a fixed 10,240-token context so the model stays resident beside other callers.
 - [docs/ONPREM-COMPUTE.md](../../docs/ONPREM-COMPUTE.md): the node plan this serves.

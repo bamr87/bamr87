@@ -2,6 +2,8 @@
 
 > Keep a small local model busy with long, checkable work on a repository: generate, update and fix content page by page, where code, not the model, decides what is kept.
 
+localloop is part of the bamr87 hub, at `tools/localloop/`; it began as a repository of its own and was imported with its history. The hub registers it as the local job `local:localloop` ([_data/fleet.yml](../../_data/fleet.yml)), and its tests run in the hub's CI through [tools/test_localloop.py](../test_localloop.py).
+
 A big model is asked to be right. A small one is asked to try, and something that is not a model decides whether the attempt is kept. localloop is that arrangement, built to put a desktop GPU's idle hours to work with an 8B model:
 
 ```text
@@ -23,7 +25,7 @@ The content is purely educational and benign by construction: build, observe, in
 
 ## Quick start
 
-It needs Python 3.11 or newer (standard library only), an [Ollama](https://ollama.com) server on loopback, and for the wargames task Podman (or Docker) with the site's practice-lab image.
+It needs Python 3.11 or newer (standard library only), the hub's local model server ([infra/ollama/](../../infra/ollama/README.md)) on loopback, and for the wargames task Podman (or Docker) with the site's practice-lab image. The commands run from `tools/localloop/`.
 
 ```bash
 python3 localloop.py tasks                                                  # the tasks this checkout has
@@ -45,9 +47,8 @@ The loop writes only to the working tree of the repository it is pointed at. It 
 | `localloop.py` | The engine and command line: the loop, the Ollama client, workers, the ledger, `status`, run files |
 | `tasks/wargames_tutorials/` | The first task, with its lab templates in `templates/*.toml` |
 | `targets/` | Run files: one repository, one task, and the options for it |
-| `config/ollama/` | The model server and the pinned model's parameters |
-| `config/systemd/` | A user service that runs one run file |
-| `tools/screen.py` | The first step after a run: screens what it wrote against the content rules, printing rule names only |
+| `systemd/` | A user service that runs one run file |
+| `screen.py` | The first step after a run: screens what it wrote against the content rules, printing rule names only |
 | `tests/` | Offline tests and a small fixture site |
 | `docs/` | Design, tasks, templates, safety, operations, findings, and decision records |
 
@@ -63,4 +64,4 @@ The loop writes only to the working tree of the repository it is pointed at. It 
 
 ## License
 
-MIT; see [LICENSE](LICENSE).
+MIT, like the rest of the hub; see the hub's [LICENSE](../../LICENSE).

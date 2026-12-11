@@ -1,4 +1,4 @@
-"""tools/screen.py: the screen names the rules a page trips, and honours a template's intended-error step."""
+"""screen.py: the screen names the rules a page trips, and honours a template's intended-error step."""
 from __future__ import annotations
 
 import argparse
@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import localloop  # noqa: E402
 
-spec = importlib.util.spec_from_file_location("localloop_screen", ROOT / "tools" / "screen.py")
+spec = importlib.util.spec_from_file_location("localloop_screen", ROOT / "screen.py")
 screen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(screen)
 TASK = localloop.load_task("wargames-tutorials")(ROOT / "tests" / "fixtures" / "site", argparse.Namespace(mode="templates"))

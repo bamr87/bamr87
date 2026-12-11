@@ -15,26 +15,26 @@ contract:
     R5: its run records reach the reflector
     R6: a local entry point
 totals:
-  agents: 146
+  agents: 147
   by_category:
     ci-agent-step: 128
     local-loop-step: 5
     jev-tier: 4
-    scheduled-local-job: 9
+    scheduled-local-job: 10
   by_kind:
     ci-scheduled: 49
     ci-event: 39
     ci-mention: 40
     loop-step: 5
     jev-tier: 4
-    local-job: 9
-  with_gaps: 135
+    local-job: 10
+  with_gaps: 136
   gaps_by_rule:
-    R1: 57
-    R2: 135
+    R1: 58
+    R2: 136
     R3: 0
     R4: 0
-    R5: 7
+    R5: 8
     R6: 74
 kpis:
   accepted_per_usd:
@@ -220,6 +220,10 @@ sources:
     path: the GitHub API at run time (the triggering event, the repo, its issues, PRs and run logs)
     writer: GitHub
     slo: live
+  localloop-ledger:
+    path: ledger.jsonl in each run file's state_dir (default $XDG_STATE_HOME/localloop/<repo>/<task>; outside the repo)
+    writer: local:localloop (tools/localloop/localloop.py, one event per line)
+    slo: on-change
 agents:
 - id: ci:bamr87:ai-lane
   kind: ci-event
@@ -4372,6 +4376,37 @@ agents:
   local_entry: tools/dash up --profile langchain
   first_seen: '2026-12-04'
   gaps:
+  - R2:no-record
+  - R5:no-reflector
+- id: local:localloop
+  kind: local-job
+  category: scheduled-local-job
+  repo: bamr87/bamr87
+  where: tools/localloop/localloop.py
+  owner: bamr87
+  trigger: 'on demand: a person runs a run file (python3 tools/localloop/localloop.py run --config tools/localloop/targets/<name>.toml),
+    or starts its systemd user unit'
+  runs:
+  - 'tools/localloop/localloop.py run (workers share one Ollama stream; each item: draft, check, repair, review, apply, verify)'
+  switch: null
+  budget:
+    per_run_usd: 0.0
+  model: qwen3-8b-cc
+  kpis:
+    accepted_per_usd: null
+    accepted_per_actions_min: null
+    time_to_outcome_h: null
+    false_signal_pct: 20
+    silent_failure_pct: 5
+  reads:
+    fleet-config: maintainer (reviewed PR)
+    localloop-ledger: local:localloop (tools/localloop/localloop.py, one event per line)
+  run_record: null
+  feeds_reflector: false
+  local_entry: python3 tools/localloop/localloop.py run --config tools/localloop/targets/lifehacker-wargames.toml --dry-run
+  first_seen: '2026-12-11'
+  gaps:
+  - R1:switch
   - R2:no-record
   - R5:no-reflector
 - id: local:pr-queue-agent

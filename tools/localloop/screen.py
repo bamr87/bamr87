@@ -6,9 +6,9 @@ The first step after a run, before anyone reads a page (docs/SAFETY.md#operator-
 words, commands or output, only which rules each page trips, so a page that crossed the content boundary is never
 reproduced by reading it. A flagged page is reverted (--revert), not read.
 
-  python3 tools/screen.py --config targets/lifehacker-wargames.toml --changed      # every page with uncommitted changes
-  python3 tools/screen.py --repo SITE pages/_wargames/bandit/bandit1.md …          # named pages
-  python3 tools/screen.py --config … --changed --revert                            # and put flagged loop pages back
+  python3 screen.py --config targets/lifehacker-wargames.toml --changed      # every page with uncommitted changes
+  python3 screen.py --repo SITE pages/_wargames/bandit/bandit1.md …          # named pages
+  python3 screen.py --config … --changed --revert                            # and put flagged loop pages back
 
 Only tutorials carrying the loop's stamp are screened unless --all is given. Exit status: the number of flagged pages.
 """
@@ -20,9 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-import localloop  # noqa: E402  (the task finds the engine under this name)
+import localloop  # beside this script, so already on the path when it runs; the task finds the engine under this name
 
 TUTORIAL = re.compile(r"^### Tutorial:.*?(?=^<nav class=\"sg-nav\"|^</section>)", re.S | re.M)
 BLOCK = re.compile(r"```(bash|text)\n(.*?)```", re.S)

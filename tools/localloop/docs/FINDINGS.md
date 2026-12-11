@@ -40,14 +40,14 @@ Other services call the same Ollama server with other models and context sizes (
 
 `targets/lifehacker-wargames-trial.toml`: 7 Bandit, 6 Natas, 2 Krypton, 8 pages from binary games, 1 from a VM game, 1 Semtex; `qwen3-8b-cc`, 4 workers, 5 attempts, `num_ctx` 10240.
 
-| Measure | Template trial | Invent mode, full run 2 |
-| --- | --- | --- |
-| Accepted by the checks | 20 of 25 (80%) | 23 of 79 (29%) |
-| Accepted on the first draft | 16 | 1 |
-| Attempts per accepted page | 1.20 | 4.48 |
-| Accepted pages an hour | 83 | 22 |
-| Model time spent generating | 66% of 14 min | 71% of 62 min |
-| Kept after a person's read | 12 of 20 | 0 of 23 |
+| Measure                     | Template trial | Invent mode, full run 2 |
+| --------------------------- | -------------- | ----------------------- |
+| Accepted by the checks      | 20 of 25 (80%) | 23 of 79 (29%)          |
+| Accepted on the first draft | 16             | 1                       |
+| Attempts per accepted page  | 1.20           | 4.48                    |
+| Accepted pages an hour      | 83             | 22                      |
+| Model time spent generating | 66% of 14 min  | 71% of 62 min           |
+| Kept after a person's read  | 12 of 20       | 0 of 23                 |
 
 Why the five failures failed:
 
@@ -74,7 +74,7 @@ Re-checked with the rules added after the trial, 5 of the 8 are refused by code,
 
 Each trial ran only the sample's pages that still had no kept tutorial, after the fixes the previous one prompted, with its own ledger (`targets/lifehacker-wargames-trial2.toml`, `-trial3.toml`). These are the hardest pages of the sample by selection.
 
-| | Trial 2 | Trial 3 |
+|  | Trial 2 | Trial 3 |
 | --- | --- | --- |
 | Pages | 14 (13 left from trial 1, and natas4, reverted by the screen) | 10 |
 | Accepted by the checks | 5 | 6 |
