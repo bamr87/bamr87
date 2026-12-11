@@ -100,7 +100,7 @@ Each standard below is also a rule in the [workflow atlas](../../docs/WORKFLOW-A
 - **`node-version` is a number, never `lts/*`.** An alias needs `setup-node`'s manifest from the GitHub API and has no fallback, so a spent quota fails the step; a number checks the runner's cache and falls back to nodejs.org.
 - **Fan-outs go through `tools/fanout.sh`** (dry-run default, PRs only, external-upstream guard). Do not inline a new clone → seed → PR loop.
 - **Bot identity:** `bamr87-bot <10567847+bamr87@users.noreply.github.com>`; the noreply form is required by email-privacy push protection.
-- Update this README, `AGENTS.md`'s loop table and `_data/fleet.yml` `schedule:` when adding, removing or renaming a workflow.
+- Update this README, the loop table in [`docs/LOOPS.md`](../../docs/LOOPS.md) and `_data/fleet.yml` `schedule:` when adding, removing or renaming a workflow.
 
 ## Retired
 
