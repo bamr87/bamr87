@@ -1,6 +1,7 @@
 # ADR 0024 — LangChain in the harness: one contract-bound adapter for the fleet, and a local-model agent the console runs
 
-- **Status**: proposed
+- **Status**: accepted
+- **Accepted in**: https://github.com/bamr87/bamr87/pull/1088 (merged 2026-12-08 by @bamr87)
 - **Date**: 2026-12-01
 - **Deciders**: proposed by an agent at the maintainer's request (2026-12-01: "implement langchain into the fleet"; then "the goal is to have langchain integrated with the AI harness design/logic, and accessible through the console and leveraging the local LLM server")
 - **Related**: constitution § 10.8 (prior art first), § 10.9 (local first), § 13.3 (pinned models), § 17 (switches), § 26 (Claude Code executes), § 29 (the efficacy contract), § 30.1, § 30.3 and § 30.4 (on-premise compute); UPS-OPS-16; [ADR 0009](0009-agentic-efficacy-model.md), [ADR 0013](0013-console-page-assistant.md), ADR 0019 (proposed in #1005: model ids are data, a switch is proven by evals), ADR 0022 (proposed in #1028: a home-grown coding model on the node); [templates/langchain/](../../templates/langchain/README.md), [tools/console/assist_local.py](../../tools/console/assist_local.py)

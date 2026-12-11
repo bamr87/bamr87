@@ -1,11 +1,11 @@
 <!-- kit: governance v0.1.0 -->
 # 0042 — Value enters JEV as advisory input: time value, value vectors and velocity, with the valuation library vendored from its spoke
 
-- **Status:** proposed
+- **Status:** ratified
 - **Number:** 0042
 - **Date:** 2026-12-03
 - **Proposed by:** Grok Bot (agent), at Amr's request on 2026-12-03: a new `jevv` repository idea building "a foundational factor of value into the decision making harness", then his picks 1 to 4 the same day
-- **Ratified by:**
+- **Ratified by:** https://github.com/bamr87/bamr87/pull/1120 (merged 2026-12-08 by @bamr87)
 - **Affects:** constitution § 35 (new; extends § 10.8, § 10.9, § 12.3, § 13.6 to § 13.9, § 17, § 22, § 26 and § 29); requirements `FR161`, `FR162`, `NFR35`; features `HUB-154`, `HUB-153`, `HUB-152`
 - **Supersedes:** none
 - **Related:** [docs/JEV.md](../../JEV.md), [docs/ESTIMATION.md](../../ESTIMATION.md), [docs/ISSUE-PIPELINE.md](../../ISSUE-PIPELINE.md), [docs/PM.md](../../PM.md), [docs/WORK-BOARD.md](../../WORK-BOARD.md), [ADR 0009](../../adr/0009-agentic-efficacy-model.md), [ADR 0010](../../adr/0010-fleet-graph-and-outcome-learning.md); the proposed ADR `jevv-value-model` (docs/adr, numbered when filed); the fredgar-ai amendment `0004-jevv-valuation-toolkit` (a separate pull request in bamr87/fredgar-ai, ratified by its own merge); the draft Django amendment (§ 34 in its draft), which this one reads with (item 12); issue [#1047](https://github.com/bamr87/bamr87/issues/1047) (no new scheduled model spend)
