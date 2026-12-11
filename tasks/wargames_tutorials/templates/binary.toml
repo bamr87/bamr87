@@ -1,0 +1,455 @@
+# Binary labs (Leviathan, Narnia, Behemoth, Utumno, Maze, Vortex, Drifter, Semtex, ...).
+#
+# These games are about how compiled programs work and where they go wrong. The labs here
+# only OBSERVE: build a small, correct program and look at it with the standard tools
+# (file, strings, nm, objdump, gdb, strace, ltrace), audit setuid bits, follow PATH and
+# symlinks. None feeds a program oversized input, writes shellcode, disables a protection,
+# or changes user. That boundary is deliberate (docs/SAFETY.md); do not add templates that
+# cross it. Format: docs/TEMPLATES.md. Every option is replayed by `localloop.py selftest`.
+
+[[template]]
+id = "inspect-a-binary"
+families = ["binary"]
+default = true
+skill = "Finding out what a compiled program contains before running it: its type, its strings and its symbols."
+topics = ['reverse.engineer', '\bstrings\b', '\belf\b|readelf|\bnm\b|symbols?', 'file type|\bfile\b command', 'compiled|executable|binary', 'hard.?coded|embedded']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "inspect"
+  prog = "greeter"
+  banner = "practice tool version 1.0"
+  func = "add_offset"
+  n = "7"
+
+  [[template.option]]
+  dir = "binary"
+  prog = "counter"
+  banner = "lab counter build 3"
+  func = "next_value"
+  n = "12"
+
+  [[template.option]]
+  dir = "static"
+  prog = "badge"
+  banner = "visitor badge printer"
+  func = "badge_number"
+  n = "40"
+
+  [[template.step]]
+  purpose = "A small C program with a text constant (the banner) and one function of its own, @func@. gcc -g compiles it with debugging information, and running it prints the banner and @func@(1)."
+  commands = '''
+cat > @prog@.c <<'EOF'
+#include <stdio.h>
+static const char banner[] = "@banner@";
+int @func@(int x) { return x + @n@; }
+int main(void) {
+    printf("%s %d\n", banner, @func@(1));
+    return 0;
+}
+EOF
+gcc -g -o @prog@ @prog@.c
+./@prog@
+'''
+
+  [[template.step]]
+  purpose = "file recognises the program from its first bytes; cut keeps the first two descriptions it gives: the format (a 64-bit ELF executable) and the processor."
+  commands = '''
+file -b @prog@ | cut -d, -f1,2
+'''
+
+  [[template.step]]
+  purpose = "strings prints every run of 8 or more printable characters in the file. The banner is there in plain text, so anything written into a program can be read without running it."
+  commands = '''
+strings -n 8 @prog@ | grep -F '@banner@'
+'''
+
+  [[template.step]]
+  purpose = "nm lists the symbols the compiler left in the program; T marks a function in the program's code. Your own function @func@ and main are listed by name, each with its address."
+  commands = '''
+nm @prog@ | grep -E ' T (main|@func@)$'
+'''
+
+
+[[template]]
+id = "watch-variables-in-gdb"
+families = ["binary"]
+default = true
+skill = "Stopping a running program with gdb and reading its variables, then watching its library calls with ltrace."
+topics = ['\bgdb\b', 'debugg', 'breakpoints?', 'step through|single.step', 'registers?|stack frame', 'ltrace|library calls?']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "debugging"
+  prog = "sum"
+  limit = "3"
+  factor = "2"
+
+  [[template.option]]
+  dir = "gdblab"
+  prog = "tally"
+  limit = "4"
+  factor = "5"
+
+  [[template.option]]
+  dir = "watching"
+  prog = "steps"
+  limit = "5"
+  factor = "3"
+
+  [[template.step]]
+  purpose = "The program adds i times @factor@ to total for i from 1 to @limit@ and prints the result. gcc -g keeps line numbers and variable names, which is what lets a debugger talk about your source code."
+  commands = '''
+cat > @prog@.c <<'EOF'
+#include <stdio.h>
+int main(void) {
+    int total = 0;
+    for (int i = 1; i <= @limit@; i++) {
+        total += i * @factor@;
+    }
+    printf("total is %d\n", total);
+    return 0;
+}
+EOF
+gcc -g -O0 -o @prog@ @prog@.c
+./@prog@
+'''
+
+  [[template.step]]
+  purpose = "gdb -batch runs the commands given with -ex and exits, so nothing waits for the keyboard. The breakpoint is on line 5, the line that adds to total; the program stops there the first time round the loop, and print shows i and total at that moment. grep keeps the stop line and the two values."
+  commands = '''
+gdb -q -batch -ex 'break 5' -ex 'run' -ex 'print i' -ex 'print total' ./@prog@ 2>&1 | grep -E '^(Breakpoint 1,|\$)'
+'''
+
+  [[template.step]]
+  purpose = "Each continue runs on to the breakpoint again, so after two of them the program is on its third time round the loop, just before i times @factor@ is added for i = 3."
+  commands = '''
+gdb -q -batch -ex 'break 5' -ex 'run' -ex 'continue' -ex 'continue' -ex 'print i' -ex 'print total' ./@prog@ 2>&1 | grep -E '^\$'
+'''
+
+  [[template.step]]
+  purpose = "ltrace needs no source code: it reports each call the program makes into a shared library, with its arguments and return value (printf returns the number of characters it printed). The program's own output goes to /dev/null so only the trace is left."
+  commands = '''
+ltrace -e printf ./@prog@ > /dev/null
+'''
+
+
+  [[template.misconception]]
+  pattern = '\bltrace\b[^.]{0,50}\bsystem calls?\b|\bsystem calls?\b[^.]{0,30}\bltrace\b'
+  fact = "ltrace reports calls into shared libraries, such as printf; it is strace that reports system calls."
+
+[[template]]
+id = "trace-file-access"
+families = ["binary"]
+default = true
+skill = "Watching which files a program opens and what it reads, with strace."
+topics = ['strace', 'system calls?|syscalls?', 'file descriptors?', '\bopen(?:s|ed|at)?\b|\breads?\b', '/proc', 'configuration|config file']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "tracing"
+  prog = "settings"
+  conf = "app.conf"
+  key = "port"
+  val = "8080"
+
+  [[template.option]]
+  dir = "strace"
+  prog = "reader"
+  conf = "colour.cfg"
+  key = "colour"
+  val = "green"
+
+  [[template.option]]
+  dir = "syscalls"
+  prog = "loader"
+  conf = "level.ini"
+  key = "volume"
+  val = "11"
+
+  [[template.step]]
+  purpose = "The program opens @conf@, reads its first line and prints it; if the file is missing it says so and uses defaults. The settings file holds one line, @key@=@val@."
+  commands = '''
+printf '@key@=@val@\n' > @conf@
+cat > @prog@.c <<'EOF'
+#include <stdio.h>
+int main(void) {
+    char line[64];
+    FILE *f = fopen("@conf@", "r");
+    if (f == NULL) {
+        puts("no settings file, using defaults");
+        return 0;
+    }
+    if (fgets(line, sizeof line, f) != NULL) {
+        printf("setting %s", line);
+    }
+    fclose(f);
+    return 0;
+}
+EOF
+gcc -o @prog@ @prog@.c
+./@prog@
+'''
+
+  [[template.step]]
+  purpose = "strace -e trace=openat,read lists those two system calls as the program makes them (on stderr, so 2>&1 sends them into the pipe while the program's own output goes to /dev/null). grep -A1 keeps the openat of @conf@, which returns file descriptor 3, and the read from descriptor 3 right after it."
+  commands = '''
+strace -e trace=openat,read ./@prog@ 2>&1 >/dev/null | grep -A1 '@conf@'
+'''
+
+  [[template.step]]
+  purpose = "With the file moved away, the program falls back to its defaults, and strace shows why: openat returned -1 with the error ENOENT, no such file. Reading a trace like this is how you find out which files a program depends on."
+  allow_error = true
+  commands = '''
+mv @conf@ @conf@.off
+./@prog@
+strace -e trace=openat ./@prog@ 2>&1 >/dev/null | grep '@conf@'
+'''
+
+
+[[template]]
+id = "read-the-disassembly"
+families = ["binary"]
+default = true
+skill = "Reading a small function's machine code with objdump, and seeing what the compiler's optimiser does to it."
+topics = ['objdump', 'disassembl', 'assembly', 'instructions?', 'reverse.engineer', 'registers?']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "disasm"
+  prog = "scale"
+  func = "scale"
+  k = "3"
+
+  [[template.option]]
+  dir = "assembly"
+  prog = "triple"
+  func = "times_and_one"
+  k = "7"
+
+  [[template.option]]
+  dir = "objdump"
+  prog = "maths"
+  func = "linear"
+  k = "5"
+
+  [[template.step]]
+  purpose = "@func@ returns x times @k@ plus 1, and main prints @func@(5). gcc -O0 compiles it without optimising, so the machine code follows the source closely."
+  commands = '''
+cat > @prog@.c <<'EOF'
+#include <stdio.h>
+int @func@(int x) {
+    return x * @k@ + 1;
+}
+int main(void) {
+    printf("%d\n", @func@(5));
+    return 0;
+}
+EOF
+gcc -O0 -o @prog@ @prog@.c
+./@prog@
+'''
+
+  [[template.step]]
+  purpose = "objdump -d disassembles the program; --no-show-raw-insn leaves out the bytes and keeps the instructions. awk prints from the line that starts @func@ to its ret. Unoptimised, the function stores its argument (it arrives in %edi) on the stack, loads it back, works out x times @k@ (the compiler may use add, shift or imul instructions for that), adds 1 and returns with the result in %eax."
+  commands = '''
+objdump -d --no-show-raw-insn @prog@ | awk '/<@func@>:/,/ret/'
+'''
+
+  [[template.step]]
+  purpose = "Built with -O2, the optimiser keeps the value in registers and the same function takes far fewer instructions."
+  commands = '''
+gcc -O2 -o @prog@-fast @prog@.c
+objdump -d --no-show-raw-insn @prog@-fast | awk '/<@func@>:/,/ret/'
+'''
+
+  [[template.step]]
+  purpose = "In the unoptimised main, each call instruction names the function it calls: your @func@, and printf through the PLT, the table a program uses to reach functions in shared libraries."
+  commands = '''
+objdump -d --no-show-raw-insn @prog@ | awk '/<main>:/,/ret/' | grep call
+'''
+
+
+[[template]]
+id = "audit-setuid-programs"
+families = ["binary", "shell"]
+skill = "Finding the programs that run with their owner's rights (the setuid bit), the way a system administrator audits them."
+topics = ['setuid|\bsuid\b|set.user.id', 'privilege', 'effective (?:user|uid)|\beuid\b', 'runs? as (?:root|another user|the owner)', 'permission bits?|special permissions?']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "audit"
+  other = "chsh"
+  script = "hello.sh"
+
+  [[template.option]]
+  dir = "setuid"
+  other = "gpasswd"
+  script = "greet.sh"
+
+  [[template.option]]
+  dir = "permbits"
+  other = "newgrp"
+  script = "wave.sh"
+
+  [[template.step]]
+  purpose = "stat %A prints a file's permission string and %U its owner. An s where the owner's x would be is the setuid bit: when anyone runs the program, it runs with its owner's rights, here root's."
+  commands = '''
+stat -c '%A %U %n' /usr/bin/passwd /usr/bin/@other@
+'''
+
+  [[template.step]]
+  purpose = "find -perm -4000 lists every file under /usr/bin that has the setuid bit. This is the list an administrator reviews, because each of these programs can do things its user cannot."
+  commands = '''
+find /usr/bin -perm -4000 -type f | sort
+'''
+
+  [[template.step]]
+  purpose = "On a file of your own, chmod u+s sets the bit and the owner's x becomes s. The file belongs to you, so running it gives nobody rights they did not have; and Linux ignores the bit on scripts anyway."
+  commands = '''
+printf '#!/bin/sh\necho hello\n' > @script@
+chmod 755 @script@
+stat -c '%A %U %n' @script@
+chmod u+s @script@
+stat -c '%A %U %n' @script@
+'''
+
+  [[template.step]]
+  purpose = "id prints who you are; every program you start runs as this user unless it has the setuid bit."
+  commands = '''
+id -un
+id -u
+'''
+
+
+[[template]]
+id = "environment-and-path"
+families = ["binary", "shell"]
+skill = "How a program finds other commands through PATH, and which environment variables it receives."
+topics = ['\bpath\b', 'environment variables?', '\benv\b', 'getenv', 'relative path|which command|command -v']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "pathlab"
+  tool = "greet"
+  var = "LAB_MODE"
+  value = "quiet"
+
+  [[template.option]]
+  dir = "environment"
+  tool = "hello"
+  var = "PRACTICE_LEVEL"
+  value = "beginner"
+
+  [[template.option]]
+  dir = "envlab"
+  tool = "wave"
+  var = "APP_COLOUR"
+  value = "orange"
+
+  [[template.step]]
+  purpose = "A small script in a bin folder inside your working directory. That folder is not on PATH, so command -v finds nothing and the || runs the echo."
+  commands = '''
+mkdir -p bin
+printf '#!/bin/sh\necho "@tool@ says hello from $0"\n' > bin/@tool@
+chmod 755 bin/@tool@
+command -v @tool@ || echo 'not on PATH: @tool@'
+'''
+
+  [[template.step]]
+  purpose = "PATH is a list of folders the shell searches in order. Putting $PWD/bin first makes the shell find @tool@ there, both for command -v and when you run it."
+  commands = '''
+PATH="$PWD/bin:$PATH" command -v @tool@
+PATH="$PWD/bin:$PATH" @tool@
+'''
+
+  [[template.step]]
+  purpose = "show reads the environment variable @var@ with getenv. Run plainly it is not set; written before the command (@var@=@value@), it is set for that one run only."
+  commands = '''
+cat > show.c <<'EOF'
+#include <stdio.h>
+#include <stdlib.h>
+int main(void) {
+    const char *v = getenv("@var@");
+    printf("@var@ is %s\n", v ? v : "(not set)");
+    return 0;
+}
+EOF
+gcc -o show show.c
+./show
+@var@=@value@ ./show
+'''
+
+  [[template.step]]
+  purpose = "env -i starts a program with an empty environment apart from any NAME=value written after it: show still sees @var@ because it is given there, while /usr/bin/env, given nothing, has no variables at all to print, so wc -l counts 0 lines."
+  commands = '''
+env -i @var@=@value@ ./show
+env -i /usr/bin/env | wc -l
+'''
+
+
+[[template]]
+id = "follow-a-symlink"
+families = ["binary", "shell"]
+skill = "How a symbolic link redirects a path, and how a careful program refuses to follow one."
+topics = ['symlinks?|symbolic links?|soft links?', '\brace\b|toctou|time.of.check', '\bln\b', 'readlink|realpath', 'temporary files?|/tmp\b']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "links"
+  real = "target.txt"
+  link = "shortcut"
+  a = "first line"
+  b = "added through the link"
+
+  [[template.option]]
+  dir = "symlinks"
+  real = "data.log"
+  link = "current"
+  a = "monday entry"
+  b = "tuesday entry"
+
+  [[template.option]]
+  dir = "pointers"
+  real = "notes.md"
+  link = "latest"
+  a = "draft one"
+  b = "draft two"
+
+  [[template.step]]
+  purpose = "ln -s makes @link@, a symbolic link: a small file that holds only the path @real@. stat %N shows where it points, and readlink prints the stored path."
+  commands = '''
+printf '@a@\n' > @real@
+ln -s @real@ @link@
+stat -c '%A %N' @link@
+readlink @link@
+'''
+
+  [[template.step]]
+  purpose = "Writing to the link writes to the file it points to: the line appended through @link@ appears in @real@."
+  commands = '''
+printf '@b@\n' >> @link@
+cat @real@
+'''
+
+  [[template.step]]
+  purpose = "stat describes the link itself; stat -L follows it and describes the file at the end of it."
+  commands = '''
+stat -c '%F' @link@
+stat -L -c '%F' @link@
+'''
+
+  [[template.step]]
+  purpose = "A program that must open only the file it names can refuse links: opening with O_NOFOLLOW works for the regular file and fails with ELOOP for the symbolic link. The Python script catches the error and prints its name."
+  commands = '''
+cat > nofollow.py <<'EOF'
+import errno, os
+for name in ("@real@", "@link@"):
+    try:
+        os.close(os.open(name, os.O_RDONLY | os.O_NOFOLLOW))
+        print(name, "opened")
+    except OSError as e:
+        print(name, "refused with", errno.errorcode[e.errno])
+EOF
+python3 nofollow.py
+'''

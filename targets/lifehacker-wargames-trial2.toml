@@ -1,0 +1,18 @@
+# Template mode, second trial: the 14 pages the first trial failed or a person's read reverted, after the fixes
+# that trial prompted (docs/FINDINGS.md). Its own ledger, so its numbers stay separate.
+task = "wargames-tutorials"
+repo = "~/bamr87/.fleet/wt/lifehacker-wargames-tutorials"
+state_dir = "~/.local/state/localloop/trials/templates-2"
+
+[run]
+mode = "templates"
+model = "qwen3-8b-cc"
+num_ctx = 10240
+workers = 4
+attempts = 5
+start_cmd = "systemctl --user start ollama"
+only = [
+  "bandit/bandit1.md", "bandit/bandit8.md", "bandit/bandit13.md", "bandit/bandit14.md",
+  "natas/natas0.md", "natas/natas3.md", "natas/natas4.md", "natas/natas9.md", "natas/natas18.md",
+  "leviathan/leviathan1.md", "narnia/narnia1.md", "behemoth/behemoth1.md", "vortex/vortex5.md", "semtex/semtex2.md",
+]

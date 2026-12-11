@@ -1,0 +1,17 @@
+# Template mode, third trial: the 10 pages of the 25-page sample still without a tutorial after trials 1 and 2,
+# after the fixes trial 2 prompted (template misconceptions, quote repair, hint dropping). docs/FINDINGS.md.
+task = "wargames-tutorials"
+repo = "~/bamr87/.fleet/wt/lifehacker-wargames-tutorials"
+state_dir = "~/.local/state/localloop/trials/templates-3"
+
+[run]
+mode = "templates"
+model = "qwen3-8b-cc"
+num_ctx = 10240
+workers = 4
+attempts = 5
+start_cmd = "systemctl --user start ollama"
+only = [
+  "bandit/bandit1.md", "bandit/bandit8.md", "bandit/bandit13.md", "bandit/bandit14.md", "natas/natas3.md", "natas/natas9.md",
+  "leviathan/leviathan1.md", "narnia/narnia1.md", "behemoth/behemoth1.md", "semtex/semtex2.md",
+]

@@ -1,0 +1,14 @@
+# The war games tutorials on lifehacker.dev, written in a worktree of the site (never in the
+# hub's main checkout). Run with:
+#   python3 localloop.py run --config targets/lifehacker-wargames.toml --dry-run
+#   systemctl --user start localloop@lifehacker-wargames      # config/systemd/README.md
+task = "wargames-tutorials"
+repo = "~/bamr87/.fleet/wt/lifehacker-wargames-tutorials"
+
+[run]
+mode = "templates"           # code picks a verified lab; the model writes only the words
+model = "qwen3-8b-cc"        # qwen3:8b, Q4_K_M, with the parameters in config/ollama/
+num_ctx = 10240              # 5.5 GiB of GPU memory instead of 7.2 at the model's 32768
+workers = 4                  # lab replays overlap the model's turns
+attempts = 5
+start_cmd = "systemctl --user start ollama"
