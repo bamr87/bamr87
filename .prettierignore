@@ -29,3 +29,9 @@ projects/*/
 # receipt; the HTML is generated). See docs/HARNESS.md.
 .claude/skills/archify/
 docs/diagrams/
+
+# The mirror of .claude/skills for agent hosts that read .agents/skills. Its bytes
+# come from the source and drift check (v) compares them, so formatting a copy
+# here would fail the gate. Format the file in .claude/skills, then copy it over
+# (rsync -a --checksum --delete .claude/skills/ .agents/skills/).
+.agents/skills/
