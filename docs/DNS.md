@@ -55,7 +55,7 @@ Steps 1 to 4 change nothing a visitor or a mail server can see, apart from the t
 
 Squarespace: Domains, `bamr87.com`, DNS, DNS Settings. Every record there must be in the table above. Anything extra (a verification record, a preset) is added to the zone in step 3 before going on.
 
-**Decide here what the domain should show afterwards.** Squarespace says a domain on custom name servers "will disconnect from your site", so the "Coming Soon" page will probably stop answering. The plan carries the two site records over unchanged, so that the move changes one thing; whether `bamr87.com` should then point at a real site, or at nothing, is a choice to make before step 6 and a one-line change to the zone.
+**What the domain is for afterwards is decided** (Amr, 2026-12-11): `bamr87.com` is to be the address of the production Harness Console, the public view <https://bamr87.github.io/bamr87> shows today with a sign-in in front of its tools and services. That is a separate project and is not built, so the move does not wait for it. Squarespace says a domain on custom name servers "will disconnect from your site", so the "Coming Soon" page will probably stop answering in between. The plan carries the two site records over unchanged, so that the move changes one thing; pointing the domain at the console is later a change to the zone's file, with no visit to Squarespace. Mail uses only the name `mail` and the `MX` record, and leaves the domain itself and `www` to the console.
 
 ### 2. The mail records
 
@@ -70,7 +70,7 @@ These are what the mail host needs, and they belong in both places until the mov
 
 ### 3. The zone in Azure
 
-An agent declares it and plans it; Amr applies it (constitution § 10.5 and § 32.5). It goes in `infra/azure/dns/` as OpenTofu (§ 32): one resource group, the zone `bamr87.com`, and these record sets.
+An agent declares it and plans it; Amr applies it (constitution § 10.5 and § 32.5). It goes in `infra/azure/dns/`: one resource group, the zone `bamr87.com`, and these record sets. Which tool declares it is Amr's to say before it is written: § 32 asks for OpenTofu, and the mail host and the hub's other Azure deployment are Bicep, the mail host by his decision of 2026-12-11.
 
 | Name | Type | Value |
 | --- | --- | --- |
@@ -138,4 +138,4 @@ Azure DNS list prices on 2026-12-10: $0.50 a month for the zone and $0.40 for ea
 
 ## After the move
 
-Worth adding once the zone is a file, and not part of the move: the mail host only receives, so nothing legitimate ever sends as `@bamr87.com`. A `TXT` record `v=spf1 -all` at the domain and `v=DMARC1; p=reject` at `_dmarc` tell every mail server to refuse mail that claims to.
+Worth adding once the zone is a file, and not part of the move: the mail host only receives, so nothing legitimate ever sends as `@bamr87.com`. A `TXT` record `v=spf1 -all` at the domain and `v=DMARC1; p=reject` at `_dmarc` tell every mail server to refuse mail that claims to. If the Harness Console is to send mail from the domain (a sign-in link, a notice), these records are decided with it instead: as written they would refuse its mail too.
