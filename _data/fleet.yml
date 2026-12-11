@@ -2368,6 +2368,20 @@ observability:
     # whichever is hit first wins.
     retention: { time: 90d, size: 2GB }
     scrape_interval: 30s
+    # A NODE's metrics ride the same Prometheus and Grafana (bamr87/bamr87#1200):
+    # its scrape jobs live under scrape_dir/<node>/ and reach the server through
+    # prometheus.yml's scrape_config_files when the node's compose overlay
+    # (compose/<node>.yml) mounts that directory; the panels over them are the
+    # generated fleet-node dashboard (fleet_observe_node.py, `observe verify
+    # --write`). The GPU is read by node-exporter's own collectors — adopted
+    # over rocm-smi or a custom exporter (§ 10.8). Every target port is a row in
+    # _data/ports.yml `nodes:`.
+    node:
+      dashboard: { uid: fleet-node, title: 'Fleet node — host and GPU' }
+      scrape_dir: tools/observability/prometheus/nodes
+      job: node # the node-exporter job's name in every node's scrape file
+      gpu: { driver: amdgpu, collector: drm } # RX 9070 XT on x870e; hwmon gives temperature and power
+      stores: [/var/mnt/fast, /var/mnt/llm, /] # the model stores whose free space the dashboard shows
 
   # ---- Claude Code's native OpenTelemetry → the three planes --------------- #
   # Claude Code exports its own telemetry over OTLP: METRICS (cost/token/time

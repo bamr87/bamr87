@@ -1,0 +1,40 @@
+# ---------------------------------------------------------------------------
+# XE (node x870e: Ryzen 9 9950X3D2, RX 9070 XT 16 GB, SteamOS, rootless Podman)
+# — the scrape jobs compose/x870e.yml layers onto the hub's one Prometheus by
+# mounting this directory at /etc/prometheus/scrape.d (prometheus.yml's
+# scrape_config_files). Every target's port is a row in _data/ports.yml
+# `nodes.x870e.services`, and test_observe_contract.py holds the two equal; the
+# panels over these series are the generated fleet-node Grafana dashboard.
+#
+# Build vs adopt (constitution § 10.8; bamr87/bamr87#1200 scope 1): the GPU is
+# read by node-exporter's own `drm` collector (amdgpu sysfs: VRAM used and size,
+# GTT, busy %) and its default `hwmon` collector (temperature, power, fan), so
+# no ROCm library, no rocm-smi on the host and no custom exporter. AMD's
+# device-metrics-exporter is the upgrade path if per-process VRAM or clocks are
+# ever needed; Ollama exposes no /metrics, so its request log in Kibana
+# (fleet.stack: ollama) stays the record of what it served.
+#
+# Host processes bind the node's loopback (§ 30.1), so a container reaches them
+# only where Podman maps host.containers.internal onto it (pasta does).
+# docs/XE-RUNBOOK.md step 3 says how to check and what to do when it does not.
+# ---------------------------------------------------------------------------
+scrape_configs:
+  # The node's own exporter: a compose service of the overlay, on the fleet
+  # network, publishing nothing on the host. `--collector.drm` is what turns
+  # the GPU on (node_drm_*); hwmon is on by default (node_hwmon_*).
+  - job_name: node
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels: { node: x870e }
+
+  # twindash: the node's journal exporter and the triage agent that posts
+  # alerts and verdicts to Logstash :8090 (docs/OBSERVABILITY.md, "A node's
+  # systemd journal, and its triage"). Both are systemd user units on the host.
+  - job_name: twindash-exporter
+    static_configs:
+      - targets: ['host.containers.internal:9105']
+        labels: { node: x870e }
+  - job_name: twindash-triage
+    static_configs:
+      - targets: ['host.containers.internal:9107']
+        labels: { node: x870e }
