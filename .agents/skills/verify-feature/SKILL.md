@@ -5,7 +5,7 @@ description: "Verify a feature, change, or fix the way a USER experiences it —
 
 # verify-feature (hub)
 
-The agent verification loop, runnable from a Codex session in the hub — against the dash itself or against a submodule. Full doc: [`docs/VERIFICATION.md`](../../../docs/VERIFICATION.md). The repo-local twin this skill seeds into fleet repos is [`templates/verify/SKILL.template.md`](../../../templates/verify/SKILL.template.md); follow the same eight steps so a hub pass and an in-repo pass produce the same shape.
+The agent verification loop, runnable from a Claude Code session in the hub — against the dash itself or against a submodule. Full doc: [`docs/VERIFICATION.md`](../../../docs/VERIFICATION.md). The repo-local twin this skill seeds into fleet repos is [`templates/verify/SKILL.template.md`](../../../templates/verify/SKILL.template.md); follow the same eight steps so a hub pass and an in-repo pass produce the same shape.
 
 | Piece | Where |
 | --- | --- |
@@ -15,7 +15,7 @@ The agent verification loop, runnable from a Codex session in the hub — agains
 | Evidence | `<repo>/test/evidence/<slug>/` (screenshots, `report.json`, README) |
 | Browser | Playwright MCP — `browser_navigate`, `browser_snapshot`, `browser_click`, `browser_fill_form`, `browser_resize`, `browser_console_messages`, `browser_take_screenshot` (hub `.mcp.json` registers it; a repo's `verify/mcp.json` is the same server) |
 | CI | `fleet-verify.yml` (reusable) ← each repo's `verify.yml`; the `verify` PR label requests the agent pass |
-| Kit + fan-out | `templates/verify/` · `tools/dash verify deploy [--gaps|--target N] [--apply]` · `verify-fanout.yml` |
+| Kit + fan-out | `templates/verify/` · `tools/dash verify deploy [--gaps|--target N] [--apply]` · `fanout.yml` (kit `verify`) |
 | Config | `_data/fleet.yml` → `verification:` (labels, agent model/turns, coverage floors, fan-out caps) |
 
 ## Steps
@@ -34,11 +34,11 @@ The agent verification loop, runnable from a Codex session in the hub — agains
 
 7. **Link back + stamp.** `scenarios:` and `evidence:` on the entry; `node verify/runner.mjs --feature <ID> --stamp --by agent` (or `--by human` when the user drove). `tools/dash features check <repo>` must be clean.
 
-8. **Deliver per the submodule rule.** Changes in a submodule are committed and pushed there first (`SUBMODULES.md`), one repo per PR; the hub bumps the pointer. Never bundle several submodules. Then `tools/dash features fleet --write` so the fleet index reflects it.
+8. **Deliver per the submodule rule.** Changes in a submodule are committed and pushed there first (`docs/SUBMODULES.md`), one repo per PR; the hub bumps the pointer. Never bundle several submodules. Then `tools/dash features fleet --write` so the fleet index reflects it.
 
 ## Seeding the kit
 
-`tools/dash verify deploy --target <name>` (dry run; `--apply` opens the PR on `test/agent-verification`), or `--gaps` for every repo the committed index grades as user-facing with no index/kit. Additive-only, external upstreams skipped, `.Codex/` artifacts only when no verification skill exists. After merge the repo owner (or an `@Codex` mention) fills `verify/verify.yml` `app:` and replaces the `TODO-001` entry — the fan-out PR body lists the steps.
+`tools/dash verify deploy --target <name>` (dry run; `--apply` opens the PR on `test/agent-verification`), or `--gaps` for every repo the committed index grades as user-facing with no index/kit. Additive-only, external upstreams skipped, `.claude/` artifacts only when no verification skill exists. After merge the repo owner (or an `@claude` mention) fills `verify/verify.yml` `app:` and replaces the `TODO-001` entry — the fan-out PR body lists the steps.
 
 ## Report shape
 

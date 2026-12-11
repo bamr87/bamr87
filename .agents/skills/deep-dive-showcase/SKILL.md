@@ -20,7 +20,7 @@ The per-day procedure of the Quest Log campaign ([`docs/SHOWCASE.md`](../../../d
 - **Truth rule.** Every factual claim (features, numbers, dates, stack, status) comes from the repo, its live site, the deep-dive ledger or its issues and PRs, or the Badwill Impairment kickoff post (already fact-checked). Count numbers yourself and date them ("as of 3 November 2026"). Never invent users, adoption, metrics, clients, employers, testimonials or biography. Name a plan as a plan.
 - **Humor** stays dry and aimed at corporate process in general. Never at a real named company or person, and never at the reader.
 - **Approval is a merge.** Draft, open PRs, record. Never merge, post, approve a draft (`status: approved` is Amr's edit), set `ZER0_LINKEDIN_PUBLISH`, change a repo setting (About box, topics, social preview, Pages), or read, print or touch a secret or `.env`.
-- **Work in a scratch clone or worktree of each repo, off its default branch.** Never in the hub's `projects/` submodule working trees. Read each repo's `AGENTS.md` / `AGENTS.md` before writing there; its rules win inside it. Never hand-edit a generated file there: change the source and regenerate.
+- **Work in a scratch clone or worktree of each repo, off its default branch.** Never in the hub's `projects/` submodule working trees. Read each repo's `AGENTS.md` / `CLAUDE.md` before writing there; its rules win inside it. Never hand-edit a generated file there: change the source and regenerate.
 - **Gates are reported, not assumed.** A gate that cannot run here (no Ruby, no zer0-CMS checkout, no browser) is written as "not run, because …" in the PR body, never as passed.
 
 ## 1. Inputs
@@ -259,7 +259,7 @@ On a branch in the deep-dived repo, following its `AGENTS.md`, its generators an
 
 ## 9. Pull requests
 
-Open them in this order, each with a Conventional Commit title in its repo's convention. When an agent opens one, its commits end with a blank line and the agent's `Co-Authored-By:` trailer, and its body ends with the line `🤖 Generated with [Codex](https://claude.com/claude-code)`. Add each to the Fleet project (constitution § 10.1) when the token has the `project` scope, and say so when it does not.
+Open them in this order, each with a Conventional Commit title in its repo's convention. When an agent opens one, its commits end with a blank line and the agent's `Co-Authored-By:` trailer, and its body ends with the line `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. Add each to the Fleet project (constitution § 10.1) when the token has the `project` scope, and say so when it does not.
 
 | PR | Title | Label | Body says |
 | --- | --- | --- | --- |

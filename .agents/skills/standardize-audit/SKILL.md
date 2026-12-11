@@ -11,7 +11,7 @@ description: Audit the submodule fleet against the tiered standardization baseli
 2. For each repo with **required** gaps (red `✗`), name the missing artifact and the fix, tiered by what the repo is:
    - README / LICENSE / .gitignore → add the file (LICENSE: pick an SPDX id, add it to the registry `license:` field).
    - CI → adopt the reusable gate (`/standardize-project <repo>` seeds the caller).
-   - agent context → add `AGENTS.md` (+ `AGENTS.md`).
+   - agent context → add `CLAUDE.md` (+ `AGENTS.md`).
    - release automation → `tools/adopt-release.sh <repo>`.
 3. Recommended (amber `!`) gaps are surfaced but not blocking — mention them.
 4. Offer to open the fixes as PRs via `/standardize-project` (one repo) or the `fanout.yml` (kit `standardize`) workflow (fleet-wide `.editorconfig` + CI).
