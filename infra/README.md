@@ -8,6 +8,8 @@ Each kind of resource has one owner. **Ansible** bootstraps a node's operating s
 
 **Google Cloud** is where the platform is hosted ([ADR 0020](../docs/adr/0020-platform-on-google-cloud.md)): [`gcp/`](gcp/README.md) holds the landing zone and the machine the platform runs on, in OpenTofu, read from `_data/hosting.yml`. Nothing there is applied by CI.
 
+**Two node services are Podman Quadlets, not OpenTofu:** [`ollama/`](ollama/README.md), the local-model server, and [`cloudflared/`](cloudflared/README.md), the tunnel that lets a remote agent reach the fleet MCP server on the node. A node gets each by a deploy step the maintainer approves ([docs/XE-RUNBOOK.md](../docs/XE-RUNBOOK.md)); `infra.yml` skips both.
+
 [OpenTofu](https://opentofu.org) is the MPL-2.0 fork of Terraform under the Linux Foundation. Terraform itself has been under the Business Source License since 1.6 (August 2023), which is not open source. The HCL is Terraform-compatible, and nothing here depends on an OpenTofu-only feature yet.
 
 ## Operate

@@ -327,6 +327,10 @@ services:
       - DASH_CONSOLE_HOST_HEADER=127.0.0.1:4001
       - HARNESS_MCP_ALLOW_WRITES=${HARNESS_MCP_ALLOW_WRITES:-0}
       - HARNESS_MCP_SCOPES=${HARNESS_MCP_SCOPES:-}
+      # A NAMED tunnel's hostname joins the Host allowlist (a quick tunnel rewrites
+      # Host to loopback and needs none). Read from the environment only, so it
+      # has to be passed through here; the token is read from the mounted .env.
+      - HARNESS_MCP_ALLOW_HOSTS=${HARNESS_MCP_ALLOW_HOSTS:-}
       - HARNESS_MCP_AUDIT=/audit/audit.jsonl
       - PYTHONDONTWRITEBYTECODE=1
       - PIP_DISABLE_PIP_VERSION_CHECK=1
