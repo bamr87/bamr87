@@ -62,6 +62,8 @@ export interface CheckGroup {
   severity: Severity;
   means: string | null;
   fix: string | null;
+  /** The file the fix is made in. */
+  file: string | null;
   findings: GraphCheckFinding[];
 }
 
@@ -75,7 +77,7 @@ export function groupCheck(doc: Pick<GraphCheck, 'findings' | 'rules'>): CheckGr
     let g = groups.get(f.rule);
     if (!g) {
       const r = rules.get(f.rule);
-      g = { rule: f.rule, severity: f.severity, means: r?.means ?? null, fix: r?.fix ?? null, findings: [] };
+      g = { rule: f.rule, severity: f.severity, means: r?.means ?? null, fix: r?.fix ?? null, file: r?.file ?? null, findings: [] };
       groups.set(f.rule, g);
     }
     g.findings.push(f);
@@ -389,7 +391,7 @@ export const familyColor = (family: string | undefined): string => FAMILY_COLOR[
 // --------------------------------------------------------------------------- //
 // the page's state, in the URL so a drawing can be shared
 // --------------------------------------------------------------------------- //
-export const TABS = ['overview', 'node', 'path', 'check'] as const;
+export const TABS = ['overview', 'node', 'path', 'check', 'workbench'] as const;
 export type GraphTab = (typeof TABS)[number];
 export const MODES = ['neighbourhood', 'impact', 'lineage'] as const;
 export type NodeMode = (typeof MODES)[number];
@@ -405,6 +407,11 @@ export interface GraphState {
   hide: string[];
   /** Neighbours opened in place on the neighbourhood drawing. */
   open: string[];
+  /** The workbench's action and the fields only it uses (node, to and depth are shared). */
+  act: WbAction;
+  text: string;
+  kind: string;
+  base: string;
 }
 
 const pick = <T extends string>(v: string | null, all: readonly T[], fallback: T): T => (all as readonly string[]).includes(v ?? '') ? (v as T) : fallback;
@@ -421,6 +428,10 @@ export function readState(sp: URLSearchParams, depth = 3): GraphState {
     to: sp.get('to') ?? '',
     hide: list(sp.get('hide')),
     open: list(sp.get('open')),
+    act: pick(sp.get('act'), WB_ACTIONS, 'report'),
+    text: sp.get('text') ?? '',
+    kind: sp.get('kind') ?? '',
+    base: sp.get('base') ?? '',
   };
 }
 
@@ -434,5 +445,113 @@ export function writeState(s: GraphState, depth = 3): URLSearchParams {
   if (s.to) qs.set('to', s.to);
   if (s.hide.length) qs.set('hide', s.hide.join(','));
   if (s.open.length) qs.set('open', s.open.join(','));
+  if (s.act !== 'report') qs.set('act', s.act);
+  if (s.text) qs.set('text', s.text);
+  if (s.kind) qs.set('kind', s.kind);
+  if (s.base) qs.set('base', s.base);
   return qs;
 }
+
+// --------------------------------------------------------------------------- //
+// the workbench — every action of the graph, with its CLI and MCP twins
+// --------------------------------------------------------------------------- //
+export const WB_ACTIONS = ['report', 'diff', 'find', 'show', 'impact', 'lineage', 'path', 'check', 'export', 'summary'] as const;
+export type WbAction = (typeof WB_ACTIONS)[number];
+export type WbField = 'node' | 'to' | 'text' | 'kind' | 'depth' | 'base';
+
+/** What each action asks for, in the order the form shows it. */
+export const WB_FIELDS: Record<WbAction, WbField[]> = {
+  report: ['node', 'depth'], diff: ['base'], find: ['text', 'kind'], show: ['node'], impact: ['node', 'depth'],
+  lineage: ['node', 'depth'], path: ['node', 'to'], check: [], export: ['kind'], summary: [],
+};
+
+/** One line on what an action answers: the workbench's picker says it. */
+export const WB_SAYS: Record<WbAction, string> = {
+  report: 'What depends on a node or a hub file, what to regenerate and the findings it touches, as Markdown for a PR',
+  diff: 'What this checkout adds to or drops from a branch, tag or commit: nodes, edges, findings',
+  find: 'Nodes whose id or label holds the text',
+  show: 'One node with every edge in and out',
+  impact: 'What depends on a node: what breaks or goes stale when it changes',
+  lineage: 'What a node depends on',
+  path: 'The shortest chain of relations between two nodes',
+  check: 'The findings, each with its fix and the file to make it in',
+  export: 'The whole graph as JSON, or one kind of node and the edges that touch it',
+  summary: 'Counts by kind and relation, and every input read',
+};
+
+export interface WbQuery { act: WbAction; node: string; to: string; text: string; kind: string; depth: number; base: string }
+
+/** Whether the action has what it needs to run. */
+export const wbReady = (q: WbQuery): boolean =>
+  !WB_FIELDS[q.act].includes('node') || (Boolean(q.node.trim()) && (q.act !== 'path' || Boolean(q.to.trim())));
+
+/** A word as the shell needs it: bare when it is safe, else single-quoted. */
+export const shq = (s: string): string => /^[A-Za-z0-9_./:@%+=,-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`;
+
+/** The same question at a terminal: `tools/dash graph …`, printing the document the page shows. */
+export function cliFor(q: WbQuery, depth = 3): string {
+  const f = WB_FIELDS[q.act];
+  const words = ['tools/dash', 'graph', q.act];
+  if (q.act === 'find' && q.text) words.push(shq(q.text));
+  if (f.includes('node')) words.push(q.node ? shq(q.node) : '<node>');
+  if (q.act === 'path') words.push(q.to ? shq(q.to) : '<node>');
+  if (f.includes('kind') && q.kind) words.push('--kind', q.kind);
+  if (f.includes('depth') && q.depth !== depth) words.push('--depth', String(q.depth));
+  if (q.act === 'diff' && q.base) words.push('--base', shq(q.base));
+  if (q.act !== 'export') words.push('--json');
+  return words.join(' ');
+}
+
+/** The same question from an agent: the `fleet_graph` MCP tool's arguments. */
+export function mcpFor(q: WbQuery, depth = 3): string {
+  const args: Record<string, string | number> = { action: q.act };
+  const f = WB_FIELDS[q.act];
+  if (f.includes('node') && q.node) args.node = q.node;
+  if (f.includes('to') && q.to) args.to = q.to;
+  if (f.includes('text') && q.text) args.text = q.text;
+  if (f.includes('kind') && q.kind) args.kind = q.kind;
+  if (f.includes('depth') && q.depth !== depth) args.depth = q.depth;
+  if (f.includes('base') && q.base) args.base = q.base;
+  return `fleet_graph(${JSON.stringify(args)})`;
+}
+
+/** A finding as a GitHub issue's title and body, to copy: the page files nothing. */
+export function issueFor(f: GraphCheckFinding, g: Pick<CheckGroup, 'means' | 'fix' | 'file'>): { title: string; body: string } {
+  const where = f.file ?? g.file;
+  const node = f.node ? f.node.split(':').slice(1).join(':') : f.rule;
+  const lines = [
+    `The fleet graph's check reports a **${f.severity}** \`${f.rule}\`${f.node ? ` on \`${f.node}\`` : ''}:`, '', `> ${f.message}`, '',
+    ...(g.means ? [`**What it means:** ${g.means}.`, ''] : []),
+    ...(g.fix ? [`**Fix:** ${g.fix}.`, ''] : []),
+    ...(where ? [`**Where:** \`${where}\``, ''] : []),
+    '## Acceptance criteria', '', `- [ ] \`tools/dash graph check --rule ${f.rule}\` no longer reports ${f.node ? `\`${f.node}\`` : 'it'}.`, '',
+    `Found by \`tools/dash graph check\` (docs/FLEET-GRAPH.md).`,
+  ];
+  return { title: `graph: ${f.rule} — ${node}`, body: lines.join('\n') };
+}
+
+// --------------------------------------------------------------------------- //
+// pins and saved views — this browser's own (lib/prefs), never the server's
+// --------------------------------------------------------------------------- //
+export const PINS_KEY = 'graph.pins';
+export const VIEWS_KEY = 'graph.views';
+export const PINS_MAX = 12;
+export const VIEWS_MAX = 20;
+export interface SavedView { name: string; search: string }
+
+/** A node pinned, or unpinned when it already is; the newest first, at most PINS_MAX. */
+export const togglePin = (pins: string[], id: string, max = PINS_MAX): string[] =>
+  pins.includes(id) ? pins.filter((p) => p !== id) : [id, ...pins].slice(0, max);
+
+/** A view saved under a name (the same name replaces it); the newest first, at most VIEWS_MAX. */
+export function saveView(views: SavedView[], name: string, search: string, max = VIEWS_MAX): SavedView[] {
+  const n = name.trim();
+  if (!n) return views;
+  return [{ name: n, search }, ...views.filter((v) => v.name !== n)].slice(0, max);
+}
+
+/** Only well-formed entries survive a read: a browser's storage is not trusted to hold what we wrote. */
+export const cleanPins = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, PINS_MAX) : [];
+export const cleanViews = (v: unknown): SavedView[] => Array.isArray(v)
+  ? v.filter((x): x is SavedView => Boolean(x) && typeof x.name === 'string' && typeof x.search === 'string').slice(0, VIEWS_MAX)
+  : [];

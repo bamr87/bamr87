@@ -51,6 +51,8 @@ The fleet already surveyed renderers for the activity replay ([FLEET-ACTIVITY-RE
 
 **Measured at G2 (2026-12-11, `vite build`, against `origin/main`):** the Graph chunk went from 7.9 KB to 265.6 KB of JS (89.7 KB gzipped), **58 KB over the budget**, and from none to 15.2 KB of CSS. The estimate counted React Flow's own 149 KB file and missed `@xyflow/system`, which brings d3's zoom, drag and selection with it. The main bundle grew by 0.5 KB, all of it the shared query hook (`api/hooks.ts`). Whether to accept the overrun or look for a lighter renderer is the maintainer's call; nothing outside `/graph` pays for it.
 
+**Measured at G3 (2026-12-11):** the workbench, the check's actions, pins and saved views added 11.9 KB, so the chunk is 277.5 KB of JS (92.8 KB gzipped) and 15.5 KB of CSS; the main bundle did not move.
+
 ## The module contract
 
 What each later phase delivers, on which doors, and what proves it. A door is a way in: the page, the CLI (`tools/dash graph`), the API (`/api/graph`), MCP (`fleet_graph`), the terminal dash and the editor.

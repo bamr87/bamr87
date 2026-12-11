@@ -13,7 +13,9 @@ person do in the terminal that an agent cannot do over MCP".
 
 This module joins them. It reads only committed files and the checkout — no
 network, no model, no write, no subprocess — so it gives the same answer in CI,
-in the console and in an agent's MCP host (ADR 0010, docs/FLEET-GRAPH.md).
+in the console and in an agent's MCP host (ADR 0010, docs/FLEET-GRAPH.md). The
+one exception is `diff` against a git ref: its base is read from git objects by
+graph_base.py, which never checks anything out over the working tree.
 
   build(root)        every node and edge, from the parts in PARTS
   Graph.show(id)     one node with its edges, grouped by relation
@@ -23,8 +25,11 @@ in the console and in an agent's MCP host (ADR 0010, docs/FLEET-GRAPH.md).
                      no workflow, scheduled workflows with no switch entry, and
                      the surface-parity gaps (an API route no MCP tool reaches,
                      a dash command no console operation runs)
+  report(graph, ref) the change-impact report: impact grouped by kind, what to
+                     regenerate, the findings it touches, as Markdown for a PR
+  diff(base, head)   the nodes, edges and findings one graph adds or drops
 
-  python3 -m fleetcore.graph [summary|find|show|impact|lineage|path|check|export]   (tools/dash graph)
+  python3 -m fleetcore.graph [summary|find|show|impact|lineage|path|check|report|diff|export]   (tools/dash graph)
 
 A node id is `<kind>:<key>` and is stable across builds; KINDS and RELS below
 are the whole vocabulary, and a builder that needs a new one adds it there.
@@ -41,7 +46,7 @@ from pathlib import Path
 
 import yaml
 
-from . import identity, yamlio
+from . import identity, settings, yamlio
 
 SCHEMA = "fleet-graph/v1"  # bump on a breaking (non-additive) change
 ROOT_DEFAULT = Path(__file__).resolve().parents[2]
@@ -292,12 +297,41 @@ class Graph:
                 "by_kind": dict(sorted(kinds.items())), "by_rel": dict(sorted(rels.items())),
                 "kind_links": self.kind_links(), "inputs": self.inputs, "problems": self.problems}
 
-    def to_doc(self) -> dict:
+    def starts(self, ref: str) -> list[str]:
+        """The nodes a reference names: a file in the hub's checkout (its own node
+        and every hub node defined in it; another repo's file of the same name is
+        not this one), else one node by id or unique tail."""
+        path, hub = ref.removeprefix("file:"), self.hub.lower()
+        hits = sorted(nid for nid, n in self.nodes.items() if nid == f"file:{path}" or (
+            n["attrs"].get("file") == path and (n["kind"] not in ("workflow", "action") or nid.split(":")[1] == hub)))
+        return hits or [self.resolve(ref)]
+
+    def to_doc(self, kind: str | None = None) -> dict:
+        """The whole graph, or one kind's nodes and every edge that touches them."""
+        keep = sorted(k for k, n in self.nodes.items() if not kind or n["kind"] == kind)
+        ids = set(keep)
+        edges = sorted(e for e in self.edges if not kind or e[0] in ids or e[2] in ids)
         return {"schema": SCHEMA, "hub": self.hub, "kinds": KINDS, "families": FAMILIES,
                 "rels": {r: {"means": m, "dependent": d} for r, (m, d) in RELS.items()},
-                "nodes": [self.nodes[k] for k in sorted(self.nodes)],
-                "edges": [{"from": s, "rel": r, "to": d} | self.edges[(s, r, d)] for (s, r, d) in sorted(self.edges)],
+                "nodes": [self.nodes[k] for k in keep],
+                "edges": [{"from": s, "rel": r, "to": d} | self.edges[(s, r, d)] for (s, r, d) in edges],
                 "inputs": self.inputs, "problems": self.problems}
+
+    @classmethod
+    def from_doc(cls, doc: object) -> "Graph":
+        """A graph again from what `export` wrote: the base of a diff against a saved export."""
+        if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:
+            raise ValueError(f"not a {SCHEMA} export")
+        g = cls(str(doc.get("hub") or HUB_DEFAULT))
+        try:
+            for n in doc.get("nodes") or []:
+                g.node(n["id"], n.get("label"), **(n.get("attrs") or {}))
+            for e in doc.get("edges") or []:
+                g.edge(e["from"], e["rel"], e["to"], **{k: v for k, v in e.items() if k not in ("from", "rel", "to")})
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise ValueError(f"the export is malformed: {exc}") from None
+        g.inputs, g.problems = list(doc.get("inputs") or []), list(doc.get("problems") or [])
+        return g
 
 
 # --------------------------------------------------------------------------- #
@@ -372,6 +406,9 @@ def build_registry(g: Graph, root: Path, fleet: dict) -> None:
 
 
 def _atlas(root: Path):
+    loaded = sys.modules.get("workflow_atlas")
+    if loaded is not None:  # one reader for every tree, a diff's base included: it is given the root it reads
+        return loaded
     gen = str(root / ".github" / "scripts" / "dash-gen")
     if gen not in sys.path:  # once: a console that rebuilds the graph must not grow sys.path each time
         sys.path.insert(0, gen)
@@ -884,15 +921,29 @@ COMMAND_EXEMPT = {
 }
 
 
-def _finding(rule: str, node: str, message: str) -> dict:
-    return {"rule": rule, "severity": RULES[rule][0], "node": node, "message": message}
+# rule -> the file its fix is made in: where a finding sends the person who acts on it
+RULE_FILES: dict[str, str] = {
+    "dangling-edge": "tools/fleetcore/graph.py",
+    "source-without-writer": settings.FILE,
+    "loop-without-workflow": settings.FILE,
+    "scheduled-without-loop": settings.FILE,
+    "uses-missing": ".github/workflows",
+    "feature-file-missing": "docs/features/features.yml",
+    "route-without-tool": "tools/console/mcp_layer/server.py",
+    "command-without-operation": "tools/console/core.py",
+}
+
+
+def _finding(rule: str, node: str, message: str, file: str | None = None) -> dict:
+    return {"rule": rule, "severity": RULES[rule][0], "node": node, "message": message,
+            "file": file or RULE_FILES[rule]}
 
 
 def check(g: Graph) -> list[dict]:
     out: list[dict] = []
 
-    def add(rule: str, node: str, message: str) -> None:
-        out.append(_finding(rule, node, message))
+    def add(rule: str, node: str, message: str, file: str | None = None) -> None:
+        out.append(_finding(rule, node, message, file))
 
     def tail(nid: str) -> str:
         return nid.split(":", 2)[-1]
@@ -920,7 +971,9 @@ def check(g: Graph) -> list[dict]:
         if kind in ("workflow", "action") and nid.split(":")[1] == hub and "file" not in attrs:
             callers = sorted(tail(src) for rel, src in sources if rel == "uses")
             if callers:
-                add("uses-missing", nid, f"called by {', '.join(callers[:4])} and not in the hub")
+                first = next((src for rel, src in sources if rel == "uses"), "")
+                add("uses-missing", nid, f"called by {', '.join(callers[:4])} and not in the hub",
+                    g.nodes.get(first, {}).get("attrs", {}).get("file"))
         if kind == "file" and attrs.get("exists") is False:
             feats = sorted({tail(src) for _, src in sources if src.startswith("feature:")})
             if feats:
@@ -944,13 +997,127 @@ def check_doc(g: Graph) -> dict:
     findings = check(g)
     by_rule = Counter(f["rule"] for f in findings)
     return {"tally": tally(findings), "by_rule": dict(sorted(by_rule.items())), "findings": findings,
-            "rules": [{"id": r, "severity": s, "means": m, "fix": fx} for r, (s, m, fx) in RULES.items()]}
+            "rules": [{"id": r, "severity": s, "means": m, "fix": fx, "file": RULE_FILES[r]}
+                      for r, (s, m, fx) in RULES.items()]}
+
+
+# --------------------------------------------------------------------------- #
+# the change-impact report and the diff of two graphs
+# --------------------------------------------------------------------------- #
+REPORT_ROWS = 40  # per kind in the Markdown; the data keeps every row
+
+
+def report(g: Graph, ref: str, depth: int = 3) -> dict:
+    """What depends on a node, or on every hub node a file defines, grouped by
+    kind; what would need regenerating or refreshing (a file a workflow
+    publishes, a source a writer keeps); and the open findings on any of it.
+    `markdown` is the same, ready for a pull request body."""
+    starts = g.starts(ref)
+    rows: dict[str, dict] = {}
+    for s in starts:
+        for r in g.walk(s, "impact", depth, limit=len(g.nodes))["nodes"]:
+            if r["id"] not in starts and (r["id"] not in rows or r["depth"] < rows[r["id"]]["depth"]):
+                rows[r["id"]] = r
+    by_kind: dict[str, list[dict]] = {}
+    for r in sorted(rows.values(), key=lambda r: (r["depth"], r["id"])):
+        by_kind.setdefault(r["kind"], []).append(r)
+    regen = []
+    for nid in sorted(rows):
+        if nid.startswith("file:"):
+            for rel, src in g.into(nid):
+                if rel == "publishes":
+                    regen.append({"node": nid, "label": g.nodes[nid]["label"], "by": src, "how": "published by"})
+        elif nid.startswith("source:"):
+            writer = g.nodes[nid]["attrs"].get("writer")
+            regen.append({"node": nid, "label": g.nodes[nid]["label"], "by": writer or "nobody",
+                          "how": "written by" if writer else "declared writer: none"})
+    touched = set(rows) | set(starts)
+    findings = [f for f in check(g) if f["node"] in touched]
+    doc = {"ref": ref, "nodes": [g.brief(s) for s in starts], "depth": depth, "count": len(rows),
+           "by_kind": {k: len(v) for k, v in sorted(by_kind.items())},
+           "groups": [{"kind": k, "nodes": v} for k, v in sorted(by_kind.items())],
+           "regenerate": regen, "findings": findings}
+    return doc | {"markdown": report_markdown(doc)}
+
+
+def report_markdown(doc: dict) -> str:
+    head = ", ".join(f"`{n['id']}`" for n in doc["nodes"][:6]) + (" …" if len(doc["nodes"]) > 6 else "")
+    kinds = " · ".join(f"{k} {n}" for k, n in doc["by_kind"].items()) or "nothing"
+    lines = [f"### Change impact: `{doc['ref']}`", "",
+             f"{doc['count']} node(s) depend on {head} within {doc['depth']} step(s): {kinds}. "
+             f"From the fleet graph: `tools/dash graph report {doc['ref']} --depth {doc['depth']}`.", ""]
+    if doc["regenerate"]:
+        lines += ["**Needs regenerating or refreshing**", ""]
+        lines += [f"- `{r['node']}`: {r['how']} `{r['by']}`" for r in doc["regenerate"]] + [""]
+    if doc["findings"]:
+        lines += ["**Open findings on what it touches**", ""]
+        lines += [f"- {f['severity']} `{f['rule']}`: {f['message']}" for f in doc["findings"]] + [""]
+    for grp in doc["groups"]:
+        rows = grp["nodes"]
+        lines += [f"<details><summary>{grp['kind']} ({len(rows)})</summary>", ""]
+        for r in rows[:REPORT_ROWS]:
+            label = f" {r['label']}" if r["label"] != r["id"].split(":", 1)[1] else ""
+            lines.append(f"- `{r['id']}`{label} (via `{r['via']['rel']}`, {r['depth']} step(s))")
+        if len(rows) > REPORT_ROWS:
+            lines.append(f"- … {len(rows) - REPORT_ROWS} more")
+        lines += ["", "</details>", ""]
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def diff(base: Graph, head: Graph, limit: int = 500, base_label: str = "base", head_label: str = "head",
+         local: frozenset[str] = frozenset()) -> dict:
+    """What `head` adds to, drops from or changes in `base`: nodes (with the
+    attributes that changed), edges, check findings (one per rule and node),
+    and the inputs one side read and the other did not. `local` names file
+    nodes that only this machine has (git ignores them): whether they exist is
+    left out of the comparison, and the ones that differ are listed instead."""
+    bn, hn = set(base.nodes), set(head.nodes)
+    changed, skipped = [], []
+    for nid in sorted(bn & hn):
+        a, b = base.nodes[nid], head.nodes[nid]
+        keys = set(a["attrs"]) | set(b["attrs"])
+        if nid in local and a["attrs"].get("exists") != b["attrs"].get("exists"):
+            keys.discard("exists")
+            skipped.append(nid)
+        delta = {k: {"base": a["attrs"].get(k), "head": b["attrs"].get(k)}
+                 for k in sorted(keys) if a["attrs"].get(k) != b["attrs"].get(k)}
+        if a["label"] != b["label"]:
+            delta["label"] = {"base": a["label"], "head": b["label"]}
+        if delta:
+            changed.append(head.brief(nid) | {"changes": delta})
+    nodes = {"added": [head.brief(n) for n in sorted(hn - bn)], "removed": [base.brief(n) for n in sorted(bn - hn)],
+             "changed": changed}
+    edges = {"added": [{"from": s, "rel": r, "to": d} for (s, r, d) in sorted(set(head.edges) - set(base.edges))],
+             "removed": [{"from": s, "rel": r, "to": d} for (s, r, d) in sorted(set(base.edges) - set(head.edges))]}
+    bf = {(f["rule"], f["node"]): f for f in check(base)}
+    hf = {(f["rule"], f["node"]): f for f in check(head)}
+    findings = {"added": [hf[k] for k in sorted(hf.keys() - bf.keys())],
+                "removed": [bf[k] for k in sorted(bf.keys() - hf.keys())]}
+    seen_b, seen_h = ({i["path"]: bool(i["present"]) for i in g.inputs} for g in (base, head))
+    inputs = [{"path": p, "base": seen_b.get(p, False), "head": seen_h.get(p, False)}
+              for p in sorted(set(seen_b) | set(seen_h)) if seen_b.get(p, False) != seen_h.get(p, False)]
+    by_kind: dict[str, Counter] = {}
+    for side, rows in nodes.items():
+        for r in rows:
+            by_kind.setdefault(r["kind"], Counter())[side] += 1
+    parts = {"nodes": nodes, "edges": edges, "findings": findings}
+    tally = {name: {side: len(rows) for side, rows in part.items()} for name, part in parts.items()}
+    truncated = any(len(rows) > limit for part in parts.values() for rows in part.values())
+    for part in parts.values():
+        for side in part:
+            part[side] = part[side][:limit]
+    return {"schema": SCHEMA, "base": {"label": base_label, "nodes": len(base.nodes), "edges": len(base.edges)},
+            "head": {"label": head_label, "nodes": len(head.nodes), "edges": len(head.edges)},
+            "same": not any(n for t in tally.values() for n in t.values()), "tally": tally,
+            "by_kind": {k: {s: c.get(s, 0) for s in ("added", "removed", "changed")} for k, c in sorted(by_kind.items())},
+            **parts, "inputs": inputs, "local": skipped, "truncated": truncated}
 
 
 # --------------------------------------------------------------------------- #
 # the view every surface serves: /api/graph, the MCP's fleet_graph, the page
 # --------------------------------------------------------------------------- #
-ACTIONS = ("summary", "find", "show", "impact", "lineage", "path", "check")
+ACTIONS = ("summary", "find", "show", "impact", "lineage", "path", "check", "report", "diff", "export")
+DIFF_BASE = "origin/main"  # what `diff` compares this checkout with when no base is given
 _CACHE: dict[str, tuple[float, Graph]] = {}
 CACHE_S = 30.0  # the console polls; the checkout does not change that fast
 
@@ -966,10 +1133,13 @@ def cached(root: Path | str = ROOT_DEFAULT, now: float | None = None) -> Graph:
 
 
 def view(root: Path | str = ROOT_DEFAULT, action: str = "summary", node: str = "", to: str = "", text: str = "",
-         kind: str = "", depth: int = 3, limit: int = 40, graph: Graph | None = None) -> dict:
+         kind: str = "", depth: int = 3, limit: int = 40, base: str = "", graph: Graph | None = None,
+         base_graph: Graph | None = None) -> dict:
     """One question of the graph as one document. Raises KeyError for a node
-    that does not resolve and ValueError for a bad argument; the caller turns
-    those into its own kind of refusal."""
+    that does not resolve and ValueError for a bad argument (a base that is no
+    commit included); the caller turns those into its own kind of refusal.
+    `diff` compares this checkout with `base_graph`, or with the commit `base`
+    names (DIFF_BASE when empty), read from git objects by graph_base.py."""
     if action not in ACTIONS:
         raise ValueError(f"action must be one of {', '.join(ACTIONS)}")
     if kind and kind not in KINDS:
@@ -986,6 +1156,15 @@ def view(root: Path | str = ROOT_DEFAULT, action: str = "summary", node: str = "
         doc = check_doc(g)
         doc["findings"] = doc["findings"][:limit] if limit < len(doc["findings"]) else doc["findings"]
         return doc
+    if action == "export":
+        return g.to_doc(kind or None)
+    if action == "diff":
+        label, local = "a saved export", frozenset()
+        if base_graph is None:
+            from . import graph_base  # the one reader of git objects: this module runs no subprocess
+            sha, base_graph = graph_base.at(root, base or DIFF_BASE)
+            label, local = f"{base or DIFF_BASE} ({sha[:9]})", graph_base.local_files(root, g)
+        return diff(base_graph, g, limit, base_label=label, head_label="this checkout", local=local)
     if not node:
         raise ValueError(f"`{action}` needs a node")
     if action == "show":
@@ -993,6 +1172,8 @@ def view(root: Path | str = ROOT_DEFAULT, action: str = "summary", node: str = "
         for side in ("out", "in"):
             doc[side] = {rel: {"count": len(rows), "nodes": rows[:limit]} for rel, rows in doc[side].items()}
         return doc
+    if action == "report":
+        return report(g, node, depth)
     if action == "path":
         if not to:
             raise ValueError("`path` needs `to`")
@@ -1007,6 +1188,30 @@ def _print_rows(rows: list[dict]) -> None:
     for r in rows:
         extra = f"  depth {r['depth']} via {r['via']['rel']}" if "depth" in r else ""
         print(f"  {r['id']:<64} {r['label'][:60] if r['label'] != r['id'].split(':', 1)[1] else ''}{extra}".rstrip())
+
+
+def _print_diff(doc: dict) -> None:
+    t = doc["tally"]
+    print(f"graph diff · {doc['base']['label']} → {doc['head']['label']}")
+    print(f"  nodes +{t['nodes']['added']} −{t['nodes']['removed']} ~{t['nodes']['changed']} · "
+          f"edges +{t['edges']['added']} −{t['edges']['removed']} · "
+          f"findings +{t['findings']['added']} −{t['findings']['removed']}")
+    for mark, side in (("+", "added"), ("−", "removed")):
+        for r in doc["nodes"][side]:
+            print(f"  {mark} {r['id']}")
+    for r in doc["nodes"]["changed"]:
+        print(f"  ~ {r['id']}  " + "; ".join(f"{k}: {v['base']!r} → {v['head']!r}" for k, v in r["changes"].items())[:160])
+    for mark, side in (("+", "added"), ("−", "removed")):
+        for e in doc["edges"][side]:
+            print(f"  {mark} {e['from']} —{e['rel']}→ {e['to']}")
+        for f in doc["findings"][side]:
+            print(f"  {mark} {f['severity']:<5} {f['rule']:<26} {f['message']}")
+    for i in doc["inputs"]:
+        print(f"  ! input {i['path']}: read {'only by the base' if i['base'] else 'only by this checkout'}")
+    if doc["local"]:
+        print(f"  (not compared, git ignores them here: {', '.join(doc['local'])})")
+    if doc["truncated"]:
+        print("  … lists cut at --limit; --json for the rest")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1035,8 +1240,17 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("check", help="findings; exits 1 on an error, or on a warning with --strict")
     p.add_argument("--strict", action="store_true")
     p.add_argument("--rule", choices=sorted(RULES))
+    p = sub.add_parser("report", help="the change-impact report for a node or a hub file, as Markdown for a PR body")
+    p.add_argument("node")
+    p.add_argument("--depth", type=int, default=3)
+    p = sub.add_parser("diff", help="what this checkout adds to or drops from a base: nodes, edges, findings")
+    src = p.add_mutually_exclusive_group()
+    src.add_argument("--base", default="", help=f"a branch, tag or commit, read from git objects (default {DIFF_BASE})")
+    src.add_argument("--base-file", help="a saved `export` instead of a commit")
+    p.add_argument("--limit", type=int, default=500)
     p = sub.add_parser("export", help="the whole graph as JSON, to stdout or --out FILE")
     p.add_argument("--out")
+    p.add_argument("--kind", choices=sorted(KINDS), help="only this kind's nodes and the edges that touch them")
     for name, parser in sub.choices.items():  # `--json` reads the same before or after the subcommand
         parser.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="print JSON")
     a = ap.parse_args(argv)
@@ -1109,11 +1323,30 @@ def main(argv: list[str] | None = None) -> int:
                 return 1 if failed else 0
             print(json.dumps(doc, indent=1, default=str))
             return 1 if failed else 0
+        elif cmd == "report":
+            doc = report(g, a.node, max(1, min(a.depth, 6)))
+            if not a.json:
+                print(doc["markdown"], end="")
+                return 0
+        elif cmd == "diff":
+            base_graph = None
+            if a.base_file:
+                try:
+                    base_graph = Graph.from_doc(json.loads(Path(a.base_file).read_text(encoding="utf-8")))
+                except (OSError, json.JSONDecodeError) as exc:
+                    raise ValueError(f"cannot read {a.base_file}: {exc}") from None
+            doc = view(a.root, "diff", base=a.base, limit=a.limit, graph=g, base_graph=base_graph)
+            if a.base_file:
+                doc["base"]["label"] = a.base_file
+            if not a.json:
+                _print_diff(doc)
+                return 0
         elif cmd == "export":
-            text = json.dumps(g.to_doc(), indent=1, default=str)
+            exported = g.to_doc(a.kind)
+            text = json.dumps(exported, indent=1, default=str)
             if a.out:
                 Path(a.out).write_text(text + "\n", encoding="utf-8")
-                print(f"wrote {a.out} ({len(g.nodes)} nodes, {len(g.edges)} edges)")
+                print(f"wrote {a.out} ({len(exported['nodes'])} nodes, {len(exported['edges'])} edges)")
             else:
                 print(text)
             return 0

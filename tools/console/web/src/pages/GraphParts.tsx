@@ -2,21 +2,28 @@
 // kind tiles, the search, one node with its attributes and edges, the check, and
 // the parts every drawing shares — the legend, the node picker and the overview's
 // table twin. The rules they apply live in graphView.ts.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
-  Accordion, Anchor, Autocomplete, Badge, Chip, Group, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Tooltip, UnstyledButton,
+  Accordion, ActionIcon, Anchor, Autocomplete, Badge, Button, Chip, Code, CopyButton, Group, Paper, Popover, SegmentedControl, Select, Stack, Table, Text,
+  TextInput, Tooltip, UnstyledButton,
 } from '@mantine/core';
 import { SimpleGrid } from '../components/Layout';
 import { useDebouncedValue } from '@mantine/hooks';
-import { IconSearch } from '@tabler/icons-react';
+import { IconBookmark, IconCheck, IconCopy, IconFileText, IconHeading, IconSearch, IconTrash } from '@tabler/icons-react';
 import { useGraph } from '../api/hooks';
-import type { GraphSummary } from '../api/orchestrationTypes';
+import type { GraphCheckFinding, GraphSummary } from '../api/orchestrationTypes';
 import { Empty, Load, Mono, Section, Status } from '../components/ui';
-import { to } from '../lib/links';
+import { RunButton } from '../jobs/RunButton';
+import { gh, to } from '../lib/links';
+import { readPref, writePref } from '../lib/prefs';
 import u from '../styles/utils.module.css';
 import { severityTone } from './agentsView';
-import { DEPTHS, attrRows, clampDepth, edgeRows, familyColor, findReady, groupCheck, linkRows, searchReady, type RelClass } from './graphView';
+import {
+  DEPTHS, VIEWS_KEY, attrRows, clampDepth, cleanViews, edgeRows, familyColor, findReady, groupCheck, issueFor, linkRows, saveView, searchReady,
+  type CheckGroup, type RelClass, type SavedView,
+} from './graphView';
+import css from './GraphParts.module.css';
 import { SeverityPill, WalkList } from './OrchestrationParts';
 
 /** One tile per kind, most nodes first; a click lists that kind's nodes in the search. */
@@ -71,14 +78,16 @@ export function Search({ kinds, kind, setKind, pick }: { kinds: string[]; kind: 
 }
 
 /** A node by search: type part of an id or label, pick one of the matches (or press Enter to let the graph resolve a unique tail). */
-export function NodePicker({ label, value, onPick, testId }: { label: string; value: string; onPick: (node: string) => void; testId?: string }) {
+export function NodePicker({ label, value, onPick, onType, testId }: {
+  label: string; value: string; onPick: (node: string) => void; /** Every keystroke, for a form that submits later. */ onType?: (text: string) => void; testId?: string;
+}) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   const [debounced] = useDebouncedValue(text, 250);
   const q = useGraph('find', { text: debounced.trim(), limit: 20 }, searchReady(debounced) && debounced !== value);
   return (
     <Autocomplete
-      size="xs" label={label} value={text} onChange={setText} placeholder="an id or a label" className={u.flexFillWide}
+      size="xs" label={label} value={text} onChange={(v) => { setText(v); onType?.(v); }} placeholder="an id or a label" className={u.flexFillWide}
       data={(q.data?.nodes ?? []).map((n) => n.id)} limit={20} onOptionSubmit={onPick} data-testid={testId}
       styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
       onKeyDown={(e) => { if (e.key === 'Enter' && text.trim()) onPick(text.trim()); }}
@@ -217,7 +226,8 @@ export function NodeView({ node, depth, setDepth }: { node: string; depth: numbe
 export function Check() {
   const q = useGraph('check', { limit: 500 });
   return (
-    <Section title="Check" description="What the graph finds wrong: an edge to a node nobody declared (error), a reference that does not resolve (warning), and the surface-parity notes — a route no MCP tool calls, a dash command no console operation runs (info).">
+    <Section title="Check" description="What the graph finds wrong: an edge to a node nobody declared (error), a reference that does not resolve (warning), and the surface-parity notes — a route no MCP tool calls, a dash command no console operation runs (info). Each rule names its fix and the file to make it in; a finding copies as an issue to file."
+      actions={<RunButton op="graph-check">Run the check as a job</RunButton>}>
       <div data-testid="graph-check">
         <Load q={q}>
           {(c) => {
@@ -237,12 +247,18 @@ export function Check() {
                       </Accordion.Control>
                       <Accordion.Panel>
                         {g.means ? <Text size="sm">{g.means}</Text> : null}
-                        {g.fix ? <Text size="xs" c="dimmed" mb="xs">Fix: {g.fix}</Text> : null}
+                        {g.fix ? (
+                          <Text size="xs" c="dimmed" mb="xs">
+                            Fix: <FixText fix={g.fix} file={g.file} />
+                          </Text>
+                        ) : null}
                         <Stack gap={2}>
                           {g.findings.map((f, i) => (
                             <Group key={`${f.node ?? ''}:${i}`} gap={6} wrap="wrap">
                               {f.node ? <Anchor component={Link} to={to.graph(f.node)} size="sm" ff="monospace" className={u.anywhere}>{f.node}</Anchor> : null}
                               <Text span size="sm" className={u.anywhere}>{f.message}</Text>
+                              {f.file && f.file !== g.file ? <Text span size="xs" c="dimmed">in <FileLink path={f.file} /></Text> : null}
+                              <IssueCopy f={f} g={g} />
                             </Group>
                           ))}
                         </Stack>
@@ -256,5 +272,94 @@ export function Check() {
         </Load>
       </div>
     </Section>
+  );
+}
+
+/** A value with a button that copies it. */
+export function Copyable({ label, value, testId }: { label: string; value: string; testId?: string }) {
+  return (
+    <Group gap="xs" wrap="nowrap" align="flex-start" data-testid={testId}>
+      <Text size="xs" c="dimmed" className={css.twinLabel}>{label}</Text>
+      <Code className={`${u.anywhere} ${u.flexFill}`}>{value}</Code>
+      <CopyIcon value={value} what={label} />
+    </Group>
+  );
+}
+
+export function CopyIcon({ value, what, icon }: { value: string; what: string; icon?: ReactNode }) {
+  return (
+    <CopyButton value={value} timeout={1500}>
+      {({ copied, copy }) => (
+        <Tooltip label={copied ? 'Copied' : `Copy the ${what}`}>
+          <ActionIcon size="sm" variant="subtle" color={copied ? 'teal' : 'gray'} onClick={copy} aria-label={`Copy the ${what}`}>
+            {copied ? <IconCheck size={14} /> : icon ?? <IconCopy size={14} />}
+          </ActionIcon>
+        </Tooltip>
+      )}
+    </CopyButton>
+  );
+}
+
+/** A rule's fix with its file linked: in place when the text names it, else after it. */
+function FixText({ fix, file }: { fix: string; file: string | null }) {
+  if (!file) return <>{fix}</>;
+  const at = fix.indexOf(file);
+  if (at < 0) return <>{fix} · in <FileLink path={file} /></>;
+  return <>{fix.slice(0, at)}<FileLink path={file} />{fix.slice(at + file.length)}</>;
+}
+
+/** A hub file, linked to where it is read on GitHub. */
+export function FileLink({ path }: { path: string }) {
+  return <Anchor href={gh.hubFile(path)} target="_blank" rel="noreferrer" size="xs" ff="monospace" className={u.anywhere}>{path}</Anchor>;
+}
+
+/** A finding as an issue's title and body, to copy: the page files nothing (docs/prd/GRAPH-MODULE.md guardrails). */
+function IssueCopy({ f, g }: { f: GraphCheckFinding; g: CheckGroup }) {
+  const issue = issueFor(f, g);
+  return (
+    <Group gap={0} wrap="nowrap" data-testid="graph-issue-copy">
+      <CopyIcon value={issue.title} what="issue title" icon={<IconHeading size={14} />} />
+      <CopyIcon value={issue.body} what="issue body" icon={<IconFileText size={14} />} />
+    </Group>
+  );
+}
+
+/** A list this browser keeps (lib/prefs), read back through `clean` so a stale or foreign value is dropped. */
+export function usePrefList<T>(key: string, clean: (v: unknown) => T[]): [T[], (next: T[]) => void] {
+  const [value, setValue] = useState<T[]>(() => clean(readPref<unknown>(key, [])));
+  return [value, (next) => { setValue(next); writePref(key, next); }];
+}
+
+/** Views of the page saved by name in this browser, each the URL's query string. */
+export function SavedViews({ search, go }: { search: string; go: (search: string) => void }) {
+  const [views, setViews] = usePrefList<SavedView>(VIEWS_KEY, cleanViews);
+  const [name, setName] = useState('');
+  const save = () => { setViews(saveView(views, name, search)); setName(''); };
+  return (
+    <Popover position="bottom-end" shadow="md" width={320} trapFocus>
+      <Popover.Target>
+        <Button size="xs" variant="default" leftSection={<IconBookmark size={14} />} data-testid="graph-views">
+          Views{views.length ? ` (${views.length})` : ''}
+        </Button>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <Stack gap="xs">
+          <Group gap="xs" wrap="nowrap" align="flex-end">
+            <TextInput size="xs" label="Save this view as" value={name} onChange={(e) => setName(e.currentTarget.value)} className={u.flexFill}
+              onKeyDown={(e) => { if (e.key === 'Enter') save(); }} data-testid="graph-views-name" />
+            <Button size="xs" onClick={save} disabled={!name.trim()}>Save</Button>
+          </Group>
+          {views.length ? views.map((v) => (
+            <Group key={v.name} gap={4} wrap="nowrap" justify="space-between">
+              <Button variant="subtle" size="compact-xs" onClick={() => go(v.search)} className={u.flexFill} justify="flex-start">{v.name}</Button>
+              <ActionIcon size="sm" variant="subtle" color="gray" aria-label={`Forget the view ${v.name}`} onClick={() => setViews(views.filter((x) => x.name !== v.name))}>
+                <IconTrash size={14} />
+              </ActionIcon>
+            </Group>
+          )) : <Text size="xs" c="dimmed">None saved yet.</Text>}
+          <Text size="xs" c="dimmed">Kept in this browser only.</Text>
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
   );
 }

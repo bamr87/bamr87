@@ -3,23 +3,27 @@
 // features, decisions and the four operator surfaces as one model — drawn and
 // explorable (docs/prd/GRAPH-MODULE.md): the overview of kinds and how they
 // join, a node's neighbourhood with neighbours opened in place, what it impacts
-// and what it depends on as trees, the path between two nodes, and the check.
-// Every drawing keeps its lists below it as the keyboard and screen-reader twin.
-// The state lives in the URL, so a drawing can be shared. It reads the
-// checkout, so it needs a console. Layouts and rules live in graphView.ts.
+// and what it depends on as trees, the path between two nodes, the check with
+// each finding's fix, and the workbench (every action, with its terminal and
+// MCP twins; the change-impact report; the diff against a branch). Every
+// drawing keeps its lists below it as the keyboard and screen-reader twin. The
+// state lives in the URL, so a view can be shared or saved (in this browser,
+// with the pins). It reads the checkout, so it needs a console. Layouts and
+// rules live in graphView.ts.
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueries } from '@tanstack/react-query';
-import { ActionIcon, Accordion, Badge, Group, SegmentedControl, Stack, Tabs, Text, Tooltip } from '@mantine/core';
-import { IconArrowsExchange } from '@tabler/icons-react';
+import { ActionIcon, Accordion, Badge, Button, Group, SegmentedControl, Stack, Tabs, Text, Tooltip } from '@mantine/core';
+import { IconArrowsExchange, IconFileText, IconPin, IconPinnedOff } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
 import { graphQuery, useGraph } from '../api/hooks';
 import type { GraphShow, GraphSummary, Severity } from '../api/orchestrationTypes';
 import { Banner, Empty, Load, LocalOnly, Mono, PageHeader, Section } from '../components/ui';
 import { GraphCanvas } from './GraphCanvas';
-import { Check, KindTiles, Legend, LinkTable, NodePicker, NodeView, Search } from './GraphParts';
+import { Check, KindTiles, Legend, LinkTable, NodePicker, NodeView, SavedViews, Search, usePrefList } from './GraphParts';
+import { Workbench } from './GraphWorkbench';
 import {
-  MODES, neighbourhood, overview, pathRow, readState, walkTree, worstByNode, writeState,
+  MODES, PINS_KEY, cleanPins, neighbourhood, overview, pathRow, readState, togglePin, walkTree, worstByNode, writeState,
   type Drawing, type GraphState, type NodeMode,
 } from './graphView';
 
@@ -47,7 +51,9 @@ function OverviewTab({ s, hide, setHide, pickKind }: { s: GraphSummary; hide: st
   );
 }
 
-function NodeDrawing({ s, st, set, sev }: { s: GraphSummary; st: GraphState; set: (p: Partial<GraphState>) => void; sev: Map<string, Severity> }) {
+function NodeDrawing({ s, st, set, sev, pinned, pin }: {
+  s: GraphSummary; st: GraphState; set: (p: Partial<GraphState>) => void; sev: Map<string, Severity>; pinned: boolean; pin: () => void;
+}) {
   const walk = st.mode !== 'neighbourhood';
   const focus = useGraph('show', { node: st.node, limit: 40 }, !walk);
   const opened = useQueries({ queries: (walk ? [] : st.open).map((id) => graphQuery('show', { node: id, limit: 40 })) });
@@ -64,7 +70,17 @@ function NodeDrawing({ s, st, set, sev }: { s: GraphSummary; st: GraphState; set
       <Group gap="sm" wrap="wrap" justify="space-between">
         <SegmentedControl size="xs" value={st.mode} onChange={(v) => set({ mode: v as NodeMode, open: [] })} aria-label="What to draw"
           data={MODES.map((m) => ({ value: m, label: m === 'neighbourhood' ? 'Neighbourhood' : m === 'impact' ? 'Impact — what depends on it' : 'Lineage — what it needs' }))} />
-        {st.open.length && !walk ? <Badge variant="light" tt="none">{st.open.length} opened in place</Badge> : null}
+        <Group gap="xs">
+          {st.open.length && !walk ? <Badge variant="light" tt="none">{st.open.length} opened in place</Badge> : null}
+          <Tooltip label={pinned ? 'Unpin it' : 'Pin it: pinned nodes stay above the search, in this browser'}>
+            <ActionIcon variant={pinned ? 'light' : 'default'} onClick={pin} aria-label={pinned ? `Unpin ${st.node}` : `Pin ${st.node}`} aria-pressed={pinned} data-testid="graph-pin">
+              {pinned ? <IconPinnedOff size={16} /> : <IconPin size={16} />}
+            </ActionIcon>
+          </Tooltip>
+          <Button size="xs" variant="default" leftSection={<IconFileText size={14} />} onClick={() => set({ tab: 'workbench', act: 'report' })} data-testid="graph-report">
+            Change-impact report
+          </Button>
+        </Group>
       </Group>
       <Legend s={s} />
       {walk ? (
@@ -102,14 +118,23 @@ function NodeDrawing({ s, st, set, sev }: { s: GraphSummary; st: GraphState; set
 
 function NodeTab({ s, st, set, sev, initialKind }: { s: GraphSummary; st: GraphState; set: (p: Partial<GraphState>) => void; sev: Map<string, Severity>; initialKind: string }) {
   const [kind, setKind] = useState(initialKind);
+  const [pins, setPins] = usePrefList(PINS_KEY, cleanPins);
   return (
     <Stack gap="md">
+      {pins.length ? (
+        <Group gap={6} wrap="wrap" data-testid="graph-pins">
+          <Text size="xs" c="dimmed">Pinned</Text>
+          {pins.map((p) => (
+            <Button key={p} size="compact-xs" variant={p === st.node ? 'light' : 'default'} ff="monospace" onClick={() => set({ node: p, open: [] })}>{p}</Button>
+          ))}
+        </Group>
+      ) : null}
       <Section title="Find a node">
         <Search kinds={Object.keys(s.by_kind).sort()} kind={kind} setKind={setKind} pick={(n) => set({ tab: 'node', node: n, open: [] })} />
       </Section>
       {st.node ? (
         <>
-          <NodeDrawing s={s} st={st} set={set} sev={sev} />
+          <NodeDrawing s={s} st={st} set={set} sev={sev} pinned={pins.includes(st.node)} pin={() => setPins(togglePin(pins, st.node))} />
           <NodeView node={st.node} depth={st.depth} setDepth={(d) => set({ depth: d })} />
         </>
       ) : <Empty>Search for a node, or click one on a drawing, to draw what is around it.</Empty>}
@@ -167,7 +192,10 @@ function Body() {
     <Load q={summary}>
       {(s) => (
         <Stack gap="md">
-          <Text size="sm" c="dimmed">{s.nodes.toLocaleString()} nodes · {s.edges.toLocaleString()} edges · {s.inputs.length} inputs read</Text>
+          <Group justify="space-between" gap="sm" wrap="wrap">
+            <Text size="sm" c="dimmed">{s.nodes.toLocaleString()} nodes · {s.edges.toLocaleString()} edges · {s.inputs.length} inputs read</Text>
+            <SavedViews search={sp.toString()} go={(q) => setSp(new URLSearchParams(q))} />
+          </Group>
           {s.problems.length ? <Banner tone="warn" title="Some inputs did not read">{s.problems.join(' · ')}</Banner> : null}
           <Tabs value={st.tab} onChange={(t) => t && set({ tab: t as GraphState['tab'] })} keepMounted={false}>
             <Tabs.List>
@@ -175,6 +203,7 @@ function Body() {
               <Tabs.Tab value="node">Node</Tabs.Tab>
               <Tabs.Tab value="path">Path</Tabs.Tab>
               <Tabs.Tab value="check" rightSection={s.check && (s.check.error || s.check.warn) ? <Badge size="xs" variant="light" color={s.check.error ? 'red' : 'yellow'}>{s.check.error + s.check.warn}</Badge> : null}>Check</Tabs.Tab>
+              <Tabs.Tab value="workbench">Workbench</Tabs.Tab>
             </Tabs.List>
             <Tabs.Panel value="overview" pt="md">
               <OverviewTab s={s} hide={st.hide} setHide={(h) => set({ hide: h })} pickKind={(k) => { setKindPick(k); set({ tab: 'node' }); }} />
@@ -184,6 +213,7 @@ function Body() {
             </Tabs.Panel>
             <Tabs.Panel value="path" pt="md"><PathTab s={s} st={st} set={set} sev={sev} /></Tabs.Panel>
             <Tabs.Panel value="check" pt="md"><Check /></Tabs.Panel>
+            <Tabs.Panel value="workbench" pt="md"><Workbench key={writeState(st, DEFAULT_DEPTH).toString()} s={s} st={st} set={set} /></Tabs.Panel>
           </Tabs>
         </Stack>
       )}
@@ -196,7 +226,7 @@ export function Graph() {
     <div data-testid="graph-page">
       <PageHeader
         title="Graph"
-        description="The fleet graph: what the control plane manages and how it relates, read from the checkout and drawn. See how the kinds join, draw a node's neighbourhood, what it impacts and what it needs, the path between two nodes, and the check."
+        description="The fleet graph: what the control plane manages and how it relates, read from the checkout and drawn. See how the kinds join, draw a node's neighbourhood, what it impacts and what it needs, the path between two nodes and the check; run any question in the workbench, with its terminal and MCP twins, a change-impact report for a PR, and the diff against a branch."
       />
       {hasConsole() ? <Body /> : <LocalOnly what="The fleet graph is read from the checkout on the operator's machine" />}
     </div>

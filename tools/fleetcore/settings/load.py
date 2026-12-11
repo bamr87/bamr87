@@ -102,6 +102,11 @@ def _read(path: Path) -> tuple[dict, Problem | None]:
     return doc, None
 
 
+# The settings file, relative to an instance's root: what a finding, a link or
+# a doc names when it sends a person to edit it. Only this package reads it.
+FILE = "_data/fleet.yml"
+
+
 def load(inst: Path | None = None, *, path: Path | None = None) -> Settings:
     """The settings of the instance shown (`FLEET_HOME`, else this checkout), or of the one at `inst`.
 
@@ -111,10 +116,10 @@ def load(inst: Path | None = None, *, path: Path | None = None) -> Settings:
         doc, problem = _read(Path(path))
         return Settings(doc, [(FRAMEWORK, doc)], (problem,) if problem else ())
     inst = (inst or instance.root()).resolve()
-    own, own_problem = _read(inst / "_data" / "fleet.yml")
+    own, own_problem = _read(inst / FILE)
     if instance.is_framework(inst):
         return Settings(own, [(FRAMEWORK, own)], (own_problem,) if own_problem else ())
-    full, full_problem = _read(instance.FRAMEWORK / "_data" / "fleet.yml")
+    full, full_problem = _read(instance.FRAMEWORK / FILE)
     defaults = instance.framework_defaults(full)
     return Settings(instance.merge(defaults, own), [(FRAMEWORK, defaults), (OVERLAY, own)],
                     tuple(p for p in (full_problem, own_problem) if p))

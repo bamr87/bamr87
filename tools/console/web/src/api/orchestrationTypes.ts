@@ -344,11 +344,55 @@ export interface GraphCheckFinding {
   severity: Severity;
   node: string | null;
   message: string;
+  /** The file its fix is made in. */
+  file?: string;
 }
 
 export interface GraphCheck {
   tally: SeverityTally;
   by_rule: Record<string, number>;
   findings: GraphCheckFinding[];
-  rules: { id: string; severity: Severity; means: string; fix: string }[];
+  rules: { id: string; severity: Severity; means: string; fix: string; file?: string }[];
+}
+
+/** `report`: the change-impact report — impact by kind, what to regenerate, the findings it touches. */
+export interface GraphReport {
+  ref: string;
+  nodes: GraphNodeRef[];
+  depth: number;
+  count: number;
+  by_kind: Record<string, number>;
+  groups: { kind: string; nodes: GraphWalkNode[] }[];
+  regenerate: { node: string; label: string; by: string; how: string }[];
+  findings: GraphCheckFinding[];
+  /** The same, ready for a pull request body. */
+  markdown: string;
+}
+
+export interface GraphDiffSides<T> { added: T[]; removed: T[] }
+export interface GraphEdgeRef { from: string; rel: string; to: string }
+/** `diff`: what this checkout adds to, drops from or changes in a base (a git ref, or a saved export at the CLI). */
+export interface GraphDiff {
+  schema: string;
+  base: { label: string; nodes: number; edges: number };
+  head: { label: string; nodes: number; edges: number };
+  same: boolean;
+  tally: { nodes: { added: number; removed: number; changed: number }; edges: { added: number; removed: number }; findings: { added: number; removed: number } };
+  by_kind: Record<string, { added: number; removed: number; changed: number }>;
+  nodes: GraphDiffSides<GraphNodeRef> & { changed: (GraphNodeRef & { changes: Record<string, { base: unknown; head: unknown }> })[] };
+  edges: GraphDiffSides<GraphEdgeRef>;
+  findings: GraphDiffSides<GraphCheckFinding>;
+  /** Inputs one side read and the other did not. */
+  inputs: { path: string; base: boolean; head: boolean }[];
+  /** File nodes git ignores here (the lake, run records): whether they exist is not compared. */
+  local: string[];
+  truncated: boolean;
+}
+
+/** `export`: the whole graph, or one kind's nodes and the edges that touch them. */
+export interface GraphExport {
+  schema: string;
+  hub: string;
+  nodes: { id: string; kind: string; label: string; attrs: Record<string, unknown> }[];
+  edges: (GraphEdgeRef & Record<string, unknown>)[];
 }

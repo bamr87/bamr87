@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -289,83 +290,88 @@ def write(root: Path, rel: str, text: str) -> None:
     p.write_text(textwrap.dedent(text).lstrip("\n"), encoding="utf-8")
 
 
+def write_fixture(root: Path) -> None:
+    """A fixture checkout with one of everything the hub-independent builders read."""
+    write(root, "_data/fleet.yml", """
+        hub: {repo: o/hub, owners: [o]}
+        schedule: {nightly: "7 3 * * *"}
+        switches:
+          groups: {hub-loops: {state: "on"}}
+          loops:
+            hub/nightly:
+              repo: o/hub
+              workflow: .github/workflows/nightly.yml
+              group: hub-loops
+              gate: {kind: repo_variable, name: NIGHTLY_ENABLED, semantics: opt_out}
+              default: "on"
+              cron: "7 3 * * *"
+    """)
+    write(root, "_data/projects.yml", """
+        - {name: site, repo_url: "https://github.com/o/Site", category: sites, status: active, auto_evolve: true}
+        - {name: upstream, repo_url: "https://github.com/else/upstream", status: active}
+    """)
+    write(root, "_data/agents.yml", """
+        sources:
+          usage: {path: _data/usage.yml, writer: "nightly.yml (dash-gen usage)", slo_days: 3}
+          lake: {path: .dash-lake/fleet.sqlite, writer: "local:review", slo: 2d}
+          conformance: {path: _data/conformance.yml, writer: null, slo: 14d}
+        agents:
+          - id: ci:hub:nightly
+            kind: ci-scheduled
+            repo: o/hub
+            where: .github/workflows/nightly.yml
+            switch: {variable: NIGHTLY_ENABLED, loop: hub/nightly}
+            reads: {usage: x, conformance: x}
+            counterparts: [loop:nightly/step]
+            gaps: ["R1:model"]
+          - {id: "loop:nightly/step", kind: loop-step, repo: o/hub, where: tools/jev/steps/nightly/step.yml,
+             reads: {lake: x}}
+          - {id: "local:review", kind: local-job, repo: o/hub, where: tools/install-review.sh}
+          - {id: "ci:Site:claude", kind: ci-mention, repo: o/Site, where: .github/workflows/claude.yml}
+    """)
+    write(root, "_data/harness_registry.yml", """
+        repos:
+          - repo: site
+            nwo: o/Site
+            harnesses:
+              - {workflow: claude, path: .github/workflows/claude.yml, kind: mention-handler, crons: [],
+                 switch: null, model: claude-x}
+        schedule:
+          - {repo: site, workflow: deploy, path: .github/workflows/deploy.yml, cron: "5 4 * * *", ai: false}
+    """)
+    write(root, "docs/features/features.yml", """
+        features:
+          - {id: HUB-001, title: One, status: shipped, surface: ui, link: /work, docs: "docs/ONE.md#top",
+             prd: [FR1, NFR2, TBD], tests: [tools/test_one.py, {na: none yet}], scenarios: [verify/one.yml]}
+          - {id: HUB-002, title: Two, status: planned, link: tools/two.py}
+    """)
+    write(root, "tools/two.py", "x = 1\n")
+    write(root, "_data/roadmap.yml", """
+        - {id: FF-0001, title: Idea, status: proposed, priority: P2, repo_url: "https://github.com/o/site",
+           issue_url: "https://github.com/o/hub/issues/12"}
+    """)
+    write(root, "docs/adr/0001-first.md", """
+        # ADR 0001 — The first decision
+
+        - **Status**: accepted
+        - **Tracking**: #77
+    """)
+    write(root, "docs/adr/0000-template.md", "# ADR NNNN — Title\n")
+    write(root, "docs/amendments/0001-rule.md", """
+        # 0001 — A rule
+
+        - **Status:** ratified
+        - **Affects:** constitution § 9; FR1; HUB-001; HUB-999
+    """)
+
+
 class BuilderTests(unittest.TestCase):
     """A fixture checkout with one of everything the hub-independent builders read."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        write(self.root, "_data/fleet.yml", """
-            hub: {repo: o/hub, owners: [o]}
-            schedule: {nightly: "7 3 * * *"}
-            switches:
-              groups: {hub-loops: {state: "on"}}
-              loops:
-                hub/nightly:
-                  repo: o/hub
-                  workflow: .github/workflows/nightly.yml
-                  group: hub-loops
-                  gate: {kind: repo_variable, name: NIGHTLY_ENABLED, semantics: opt_out}
-                  default: "on"
-                  cron: "7 3 * * *"
-        """)
-        write(self.root, "_data/projects.yml", """
-            - {name: site, repo_url: "https://github.com/o/Site", category: sites, status: active, auto_evolve: true}
-            - {name: upstream, repo_url: "https://github.com/else/upstream", status: active}
-        """)
-        write(self.root, "_data/agents.yml", """
-            sources:
-              usage: {path: _data/usage.yml, writer: "nightly.yml (dash-gen usage)", slo_days: 3}
-              lake: {path: .dash-lake/fleet.sqlite, writer: "local:review", slo: 2d}
-              conformance: {path: _data/conformance.yml, writer: null, slo: 14d}
-            agents:
-              - id: ci:hub:nightly
-                kind: ci-scheduled
-                repo: o/hub
-                where: .github/workflows/nightly.yml
-                switch: {variable: NIGHTLY_ENABLED, loop: hub/nightly}
-                reads: {usage: x, conformance: x}
-                counterparts: [loop:nightly/step]
-                gaps: ["R1:model"]
-              - {id: "loop:nightly/step", kind: loop-step, repo: o/hub, where: tools/jev/steps/nightly/step.yml,
-                 reads: {lake: x}}
-              - {id: "local:review", kind: local-job, repo: o/hub, where: tools/install-review.sh}
-              - {id: "ci:Site:claude", kind: ci-mention, repo: o/Site, where: .github/workflows/claude.yml}
-        """)
-        write(self.root, "_data/harness_registry.yml", """
-            repos:
-              - repo: site
-                nwo: o/Site
-                harnesses:
-                  - {workflow: claude, path: .github/workflows/claude.yml, kind: mention-handler, crons: [],
-                     switch: null, model: claude-x}
-            schedule:
-              - {repo: site, workflow: deploy, path: .github/workflows/deploy.yml, cron: "5 4 * * *", ai: false}
-        """)
-        write(self.root, "docs/features/features.yml", """
-            features:
-              - {id: HUB-001, title: One, status: shipped, surface: ui, link: /work, docs: "docs/ONE.md#top",
-                 prd: [FR1, NFR2, TBD], tests: [tools/test_one.py, {na: none yet}], scenarios: [verify/one.yml]}
-              - {id: HUB-002, title: Two, status: planned, link: tools/two.py}
-        """)
-        write(self.root, "tools/two.py", "x = 1\n")
-        write(self.root, "_data/roadmap.yml", """
-            - {id: FF-0001, title: Idea, status: proposed, priority: P2, repo_url: "https://github.com/o/site",
-               issue_url: "https://github.com/o/hub/issues/12"}
-        """)
-        write(self.root, "docs/adr/0001-first.md", """
-            # ADR 0001 — The first decision
-
-            - **Status**: accepted
-            - **Tracking**: #77
-        """)
-        write(self.root, "docs/adr/0000-template.md", "# ADR NNNN — Title\n")
-        write(self.root, "docs/amendments/0001-rule.md", """
-            # 0001 — A rule
-
-            - **Status:** ratified
-            - **Affects:** constitution § 9; FR1; HUB-001; HUB-999
-        """)
+        write_fixture(self.root)
         self.g = fg.build(self.root, parts=("registry", "switches", "fleet", "agents", "governance"))
 
     def tearDown(self):
@@ -506,6 +512,179 @@ class HubGraphTests(unittest.TestCase):
         self.assertEqual([f["message"] for f in self.findings if f["rule"] == "route-without-tool" and "/api/prs" in f["message"]], [])
 
 
+class ReportTests(unittest.TestCase):
+    def test_a_file_names_the_hub_nodes_defined_in_it_and_no_other_repos(self):
+        g = tiny()
+        g.node("workflow:o/else:cost", file=".github/cost.yml")  # another repo's file of the same name
+        self.assertEqual(g.starts(".github/cost.yml"), ["action:o/hub:cost"])
+        self.assertEqual(g.starts("file:_data/usage.yml"), ["file:_data/usage.yml"])
+        self.assertEqual(g.starts("hub/pulse"), ["loop:hub/pulse"])  # not a file: one node by its tail
+        with self.assertRaises(KeyError):
+            g.starts("no/such/file.yml")
+
+    def test_the_report_groups_impact_names_what_to_regenerate_and_the_findings(self):
+        g = tiny()
+        g.nodes["source:usage"]["attrs"].pop("writer")  # so the report carries one finding
+        doc = fg.report(g, ".github/cost.yml", depth=3)
+        self.assertEqual([n["id"] for n in doc["nodes"]], ["action:o/hub:cost"])
+        self.assertEqual(doc["by_kind"], {"agent": 1, "file": 1, "loop": 1, "source": 1, "workflow": 1})
+        self.assertEqual([(r["node"], r["how"], r["by"]) for r in doc["regenerate"]],
+                         [("file:_data/usage.yml", "published by", "workflow:o/hub:pulse"),
+                          ("source:usage", "declared writer: none", "nobody")])
+        self.assertEqual([(f["rule"], f["node"]) for f in doc["findings"]], [("source-without-writer", "source:usage")])
+        md = doc["markdown"]
+        self.assertTrue(md.startswith("### Change impact: `.github/cost.yml`"))
+        self.assertIn("- `file:_data/usage.yml`: published by `workflow:o/hub:pulse`", md)
+        self.assertIn("<summary>workflow (1)</summary>", md)
+        self.assertIn("`tools/dash graph report .github/cost.yml --depth 3`", md)
+
+    def test_a_finding_names_the_file_its_fix_is_made_in(self):
+        g = tiny()
+        g.nodes["source:usage"]["attrs"].pop("writer")
+        g.node("workflow:o/hub:caller", file=".github/workflows/caller.yml")
+        g.node("action:o/hub:gone")
+        g.edge("workflow:o/hub:caller", "uses", "action:o/hub:gone")
+        files = {f["rule"]: f["file"] for f in fg.check(g)}
+        self.assertEqual(files["source-without-writer"], "_data/fleet.yml")
+        self.assertEqual(files["uses-missing"], ".github/workflows/caller.yml")  # the caller, not the rule's default
+        self.assertEqual(set(fg.RULE_FILES), set(fg.RULES))
+        self.assertTrue(all(r["file"] for r in fg.check_doc(g)["rules"]))
+
+    def test_an_export_of_one_kind_keeps_its_nodes_and_the_edges_that_touch_them(self):
+        doc = tiny().to_doc("loop")
+        self.assertEqual([n["id"] for n in doc["nodes"]], ["loop:hub/pulse"])
+        self.assertEqual(sorted((e["from"], e["rel"]) for e in doc["edges"]),
+                         [("loop:hub/pulse", "gated_by"), ("loop:hub/pulse", "runs"), ("repo:o/hub", "owns")])
+
+    def test_the_view_serves_report_and_export(self):
+        g = tiny()
+        self.assertEqual(fg.view(action="report", node="action:o/hub:cost", graph=g)["count"], 5)
+        self.assertEqual(len(fg.view(action="export", kind="var", graph=g)["nodes"]), 1)
+        with self.assertRaises(ValueError):
+            fg.view(action="report", graph=g)  # needs a node
+
+
+class DiffTests(unittest.TestCase):
+    """The fixture checkout, then a change to it: a workflow added, an edge dropped, a finding new."""
+
+    PARTS = ("registry", "switches", "fleet", "agents", "governance")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        write_fixture(self.root)
+        self.base = fg.build(self.root, parts=self.PARTS)
+        reg = yaml.safe_load((self.root / "_data/harness_registry.yml").read_text())
+        reg["schedule"].append({"repo": "site", "workflow": "audit", "path": ".github/workflows/audit.yml",
+                                "cron": "9 5 * * 1", "ai": False})
+        (self.root / "_data/harness_registry.yml").write_text(yaml.safe_dump(reg))
+        agents = yaml.safe_load((self.root / "_data/agents.yml").read_text())
+        agents["agents"][0]["reads"] = {"conformance": "x"}                      # no longer reads usage
+        (self.root / "_data/agents.yml").write_text(yaml.safe_dump(agents))
+        feats = yaml.safe_load((self.root / "docs/features/features.yml").read_text())
+        feats["features"][1]["tests"] = ["tools/test_two.py"]                     # a test that is not there
+        (self.root / "docs/features/features.yml").write_text(yaml.safe_dump(feats))
+        self.head = fg.build(self.root, parts=self.PARTS)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_a_diff_lists_what_was_added_dropped_and_newly_found(self):
+        d = fg.diff(self.base, self.head)
+        self.assertFalse(d["same"])
+        self.assertIn("workflow:o/site:audit", [n["id"] for n in d["nodes"]["added"]])
+        self.assertIn({"from": "repo:o/site", "rel": "owns", "to": "workflow:o/site:audit"}, d["edges"]["added"])
+        self.assertEqual(d["edges"]["removed"], [{"from": "agent:ci:hub:nightly", "rel": "reads", "to": "source:usage"}])
+        self.assertEqual([(f["rule"], f["node"]) for f in d["findings"]["added"]],
+                         [("feature-file-missing", "file:tools/test_two.py")])
+        self.assertEqual(d["findings"]["removed"], [])
+        self.assertEqual(d["by_kind"]["workflow"], {"added": 1, "removed": 0, "changed": 0})
+        self.assertEqual(d["tally"]["edges"]["removed"], 1)
+
+    def test_a_diff_the_other_way_round_swaps_added_and_removed(self):
+        d, back = fg.diff(self.base, self.head), fg.diff(self.head, self.base)
+        self.assertEqual(d["edges"]["added"], back["edges"]["removed"])
+        self.assertEqual(d["findings"]["added"], back["findings"]["removed"])
+
+    def test_a_changed_attribute_is_named_with_both_values(self):
+        head = fg.build(self.root, parts=self.PARTS)
+        head.nodes["source:usage"]["attrs"]["slo"] = "9d"
+        changed = fg.diff(self.head, head)["nodes"]["changed"]
+        self.assertEqual(changed, [{"id": "source:usage", "kind": "source", "label": "usage",
+                                    "changes": {"slo": {"base": "3d", "head": "9d"}}}])
+
+    def test_a_saved_export_is_a_base_and_a_graph_is_the_same_as_its_own_export(self):
+        again = fg.Graph.from_doc(json.loads(json.dumps(self.base.to_doc())))
+        self.assertTrue(fg.diff(again, self.base)["same"])
+        d = fg.view(action="diff", graph=self.head, base_graph=again)
+        self.assertEqual((d["base"]["label"], d["head"]["label"]), ("a saved export", "this checkout"))
+        self.assertEqual(d["tally"]["findings"]["added"], 1)
+        for bad in ({"schema": "other/v1"}, [], {"schema": fg.SCHEMA, "nodes": [{"label": "no id"}]},
+                    {"schema": fg.SCHEMA, "nodes": [{"id": "widget:x"}]}):
+            with self.assertRaises(ValueError):
+                fg.Graph.from_doc(bad)
+
+    def test_lists_are_cut_at_the_limit_and_say_so(self):
+        d = fg.diff(fg.Graph("o/hub"), self.head, limit=2)
+        self.assertEqual(len(d["nodes"]["added"]), 2)
+        self.assertGreater(d["tally"]["nodes"]["added"], 2)
+        self.assertTrue(d["truncated"])
+
+
+class BaseTests(unittest.TestCase):
+    """The base of a diff read from git objects: the fixture committed, then changed in the working tree."""
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                               "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
+                              capture_output=True, text=True, check=True).stdout
+
+    def setUp(self):
+        from fleetcore import graph_base
+        self.gb = graph_base
+        fg._atlas(HUB)  # the checkout's atlas, as the console has it loaded
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        write_fixture(self.root)
+        write(self.root, ".gitignore", ".dash-lake/\n")  # the lake the fixture's `lake` source is stored at
+        self.git("init", "-q", "-b", "main")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "fixture")
+        agents = self.root / "_data/agents.yml"
+        self.changed = agents.read_text().replace("reads: {usage: x, conformance: x}", "reads: {conformance: x}")
+        agents.write_text(self.changed)
+        write(self.root, ".dash-lake/fleet.sqlite", "local state\n")  # this machine's only: never in a commit
+
+    def tearDown(self):
+        self.tmp.cleanup()
+        fg._CACHE.pop(str(self.root.resolve()), None)
+
+    def test_a_diff_against_a_commit_reads_git_objects_and_leaves_the_tree_alone(self):
+        status = self.git("status", "--porcelain")
+        path_before = list(sys.path)
+        d = fg.view(self.root, action="diff", base="main")
+        self.assertTrue(d["base"]["label"].startswith("main ("))
+        self.assertIn({"from": "agent:ci:hub:nightly", "rel": "reads", "to": "source:usage"}, d["edges"]["removed"])
+        self.assertEqual(d["edges"]["added"], [])
+        # the ignored lake exists here and can never be in a commit: listed as local, not as a change
+        self.assertEqual(d["nodes"]["changed"], [])
+        self.assertEqual(d["local"], ["file:.dash-lake/fleet.sqlite"])
+        # nothing checked out: the change is still in the working tree, and nothing else moved
+        self.assertEqual(self.git("status", "--porcelain"), status)
+        self.assertEqual((self.root / "_data/agents.yml").read_text(), self.changed)
+        self.assertEqual(sys.path, path_before)
+        sha, again = self.gb.at(self.root, "HEAD")
+        self.assertIs(again, self.gb.at(self.root, sha)[1])  # one build per commit
+
+    def test_a_ref_that_is_an_option_a_range_or_unknown_is_refused(self):
+        for ref in ("--output=/tmp/x", "-p", "main..HEAD", "a b", "main;rm"):
+            with self.assertRaises(ValueError, msg=ref):
+                self.gb.commit_of(self.root, ref)
+        with self.assertRaises(self.gb.BaseError) as caught:
+            self.gb.commit_of(self.root, "no-such-branch")
+        self.assertIn("fetch it first", str(caught.exception))
+
+
 class CliTests(unittest.TestCase):
     def run_cli(self, *argv):
         out, err = io.StringIO(), io.StringIO()
@@ -560,6 +739,31 @@ class CliTests(unittest.TestCase):
             ids = {n["id"] for n in doc["nodes"]}
             self.assertEqual([e for e in doc["edges"] if e["from"] not in ids or e["to"] not in ids], [])
 
+
+    def test_report_prints_markdown_and_json_carries_it_too(self):
+        code, out, _ = self.run_cli("report", ".github/workflows/fleet-pulse.yml", "--depth", "1")
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("### Change impact: `.github/workflows/fleet-pulse.yml`"))
+        self.assertIn("published by `workflow:bamr87/bamr87:fleet-pulse`", out)
+        code, out, _ = self.run_cli("--json", "report", "loop:hub/fleet-pulse")
+        self.assertEqual(json.loads(out)["markdown"].splitlines()[0], "### Change impact: `loop:hub/fleet-pulse`")
+
+    def test_diff_against_a_saved_export_of_the_same_checkout_is_empty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            saved = Path(tmp) / "graph.json"
+            self.assertEqual(self.run_cli("export", "--out", str(saved))[0], 0)
+            code, out, _ = self.run_cli("diff", "--base-file", str(saved))
+            self.assertEqual(code, 0)
+            self.assertEqual(out.splitlines()[1].strip(), "nodes +0 −0 ~0 · edges +0 −0 · findings +0 −0")
+            saved.write_text("{}")
+            code, _, err = self.run_cli("diff", "--base-file", str(saved))
+            self.assertEqual(code, 2)
+            self.assertIn("not a fleet-graph/v1 export", err)
+
+    def test_export_of_one_kind(self):
+        code, out, _ = self.run_cli("export", "--kind", "loop")
+        self.assertEqual(code, 0)
+        self.assertEqual({n["kind"] for n in json.loads(out)["nodes"]}, {"loop"})
 
 if __name__ == "__main__":
     unittest.main()

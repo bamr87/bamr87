@@ -11,8 +11,9 @@
 import { describe, expect, it } from 'vitest';
 import type { GraphCheck, GraphPath, GraphShow, GraphSummary, GraphWalk, GraphWalkNode } from '../api/orchestrationTypes';
 import {
-  DRAW_MAX, attrRows, clampDepth, edgeRows, familyColor, findReady, groupByKind, groupCheck, linkRows, neighbourhood, overview,
-  pathRow, readState, relClass, searchReady, viaText, walkTree, worstByNode, writeState,
+  DRAW_MAX, PINS_MAX, WB_ACTIONS, WB_FIELDS, attrRows, clampDepth, cleanPins, cleanViews, cliFor, edgeRows, familyColor, findReady,
+  groupByKind, groupCheck, issueFor, linkRows, mcpFor, wbReady, neighbourhood, overview, pathRow, readState, relClass, saveView, searchReady, shq,
+  togglePin, viaText, walkTree, worstByNode, writeState, type WbQuery,
 } from './graphView';
 
 const W = 'workflow:bamr87/bamr87:repo-scout';
@@ -293,7 +294,7 @@ describe('familyColor', () => {
 describe('the page state in the URL', () => {
   it('opens the node a bare ?node= names, on its neighbourhood, at the default depth', () => {
     expect(readState(new URLSearchParams('node=fleet-pulse'))).toEqual(
-      { tab: 'node', node: 'fleet-pulse', mode: 'neighbourhood', depth: 3, to: '', hide: [], open: [] });
+      { tab: 'node', node: 'fleet-pulse', mode: 'neighbourhood', depth: 3, to: '', hide: [], open: [], act: 'report', text: '', kind: '', base: '' });
     expect(readState(new URLSearchParams('')).tab).toBe('overview');
     expect(readState(new URLSearchParams('tab=nonsense&mode=sideways&depth=99')).tab).toBe('overview');
     expect(readState(new URLSearchParams('mode=sideways&depth=99'))).toMatchObject({ mode: 'neighbourhood', depth: 6 });
@@ -309,5 +310,108 @@ describe('the page state in the URL', () => {
 
   it('caps a drawing at DRAW_MAX graph nodes by default', () => {
     expect(DRAW_MAX).toBe(200);
+  });
+
+  it('keeps the workbench in the URL too, and leaves its defaults out', () => {
+    const st = readState(new URLSearchParams('tab=workbench&act=diff&base=v2&text=pulse&kind=loop'));
+    expect(st).toMatchObject({ tab: 'workbench', act: 'diff', base: 'v2', text: 'pulse', kind: 'loop' });
+    expect(readState(writeState(st))).toEqual(st);
+    expect(readState(new URLSearchParams('act=rm')).act).toBe('report');
+    expect(writeState(readState(new URLSearchParams('tab=workbench'))).toString()).toBe('tab=workbench');
+  });
+});
+
+const wq = (p: Partial<WbQuery>): WbQuery => ({ act: 'report', node: '', to: '', text: '', kind: '', depth: 3, base: '', ...p });
+
+describe('the workbench', () => {
+  it('offers every action the graph answers, each with its fields', () => {
+    expect([...WB_ACTIONS].sort()).toEqual(['check', 'diff', 'export', 'find', 'impact', 'lineage', 'path', 'report', 'show', 'summary']);
+    expect(WB_FIELDS.path).toEqual(['node', 'to']);
+    expect(WB_FIELDS.diff).toEqual(['base']);
+  });
+
+  it('runs an action only when it has the node it needs', () => {
+    expect(wbReadyCase('check')).toBe(true);
+    expect(wbReadyCase('diff')).toBe(true);
+    expect(wbReadyCase('report')).toBe(false);
+    expect(wbReadyCase('report', { node: 'fleet-pulse' })).toBe(true);
+    expect(wbReadyCase('path', { node: 'a' })).toBe(false);
+    expect(wbReadyCase('path', { node: 'a', to: 'b' })).toBe(true);
+  });
+
+  it('quotes for the shell only what needs it', () => {
+    expect(shq('workflow:bamr87/bamr87:fleet-pulse')).toBe('workflow:bamr87/bamr87:fleet-pulse');
+    expect(shq('route:GET /api/work')).toBe("'route:GET /api/work'");
+    expect(shq('issue:o/hub#77')).toBe("'issue:o/hub#77'");
+    expect(shq("it's")).toBe("'it'\\''s'");
+    expect(shq('$(rm -rf ~)')).toBe("'$(rm -rf ~)'");
+  });
+
+  it('gives the CLI twin of each question, printing the document the page shows', () => {
+    expect(cliFor(wq({ act: 'report', node: '.github/workflows/fleet-pulse.yml' }))).toBe('tools/dash graph report .github/workflows/fleet-pulse.yml --json');
+    expect(cliFor(wq({ act: 'impact', node: 'claude-cost', depth: 2 }))).toBe('tools/dash graph impact claude-cost --depth 2 --json');
+    expect(cliFor(wq({ act: 'path', node: 'a', to: 'route:GET /api/x' }))).toBe("tools/dash graph path a 'route:GET /api/x' --json");
+    expect(cliFor(wq({ act: 'find', text: 'pulse', kind: 'loop' }))).toBe('tools/dash graph find pulse --kind loop --json');
+    expect(cliFor(wq({ act: 'diff', base: 'v2' }))).toBe('tools/dash graph diff --base v2 --json');
+    expect(cliFor(wq({ act: 'diff' }))).toBe('tools/dash graph diff --json');
+    expect(cliFor(wq({ act: 'export', kind: 'agent' }))).toBe('tools/dash graph export --kind agent');
+    expect(cliFor(wq({ act: 'show' }))).toBe('tools/dash graph show <node> --json');
+    // a field another action uses is not carried over
+    expect(cliFor(wq({ act: 'check', node: 'x', base: 'v2', kind: 'loop' }))).toBe('tools/dash graph check --json');
+  });
+
+  it('gives the MCP twin with only the arguments the action takes', () => {
+    expect(mcpFor(wq({ act: 'report', node: 'n', depth: 4, base: 'ignored' }))).toBe('fleet_graph({"action":"report","node":"n","depth":4})');
+    expect(mcpFor(wq({ act: 'diff', base: 'origin/main' }))).toBe('fleet_graph({"action":"diff","base":"origin/main"})');
+    expect(mcpFor(wq({ act: 'summary', node: 'x' }))).toBe('fleet_graph({"action":"summary"})');
+  });
+});
+
+const wbReadyCase = (act: WbQuery['act'], p: Partial<WbQuery> = {}) => wbReady(wq({ act, ...p }));
+
+describe('a finding to act on', () => {
+  const group = { means: 'an agent reads a data source that nothing is declared to write', fix: 'give it a writer', file: '_data/fleet.yml' };
+
+  it('becomes an issue to copy: what, why, the fix, where, and how to know it is done', () => {
+    const { title, body } = issueFor({ rule: 'source-without-writer', severity: 'warn', node: 'source:usage', message: 'usage is read by 2 agent(s)' }, group);
+    expect(title).toBe('graph: source-without-writer — usage');
+    expect(body).toContain('reports a **warn** `source-without-writer` on `source:usage`');
+    expect(body).toContain('> usage is read by 2 agent(s)');
+    expect(body).toContain('**Fix:** give it a writer.');
+    expect(body).toContain('**Where:** `_data/fleet.yml`');
+    expect(body).toContain('- [ ] `tools/dash graph check --rule source-without-writer` no longer reports `source:usage`.');
+  });
+
+  it("names the finding's own file over the rule's", () => {
+    const { body } = issueFor({ rule: 'uses-missing', severity: 'warn', node: 'action:o/hub:gone', message: 'm', file: '.github/workflows/caller.yml' }, group);
+    expect(body).toContain('**Where:** `.github/workflows/caller.yml`');
+  });
+
+  it('carries the file into each check group', () => {
+    const groups = groupCheck({ findings: [{ rule: 'r', severity: 'warn', node: null, message: 'm' }], rules: [{ id: 'r', severity: 'warn', means: 'x', fix: 'y', file: 'a.yml' }] });
+    expect(groups[0].file).toBe('a.yml');
+  });
+});
+
+describe('pins and saved views', () => {
+  it('pins a node newest first, unpins it again, and keeps at most PINS_MAX', () => {
+    expect(togglePin(['a'], 'b')).toEqual(['b', 'a']);
+    expect(togglePin(['b', 'a'], 'b')).toEqual(['a']);
+    const many = Array.from({ length: PINS_MAX }, (_, i) => `n${i}`);
+    expect(togglePin(many, 'new')).toHaveLength(PINS_MAX);
+    expect(togglePin(many, 'new')[0]).toBe('new');
+  });
+
+  it('saves a view by name, replacing one of the same name, and ignores a blank name', () => {
+    const v = saveView([{ name: 'a', search: 'tab=check' }], 'b', 'node=x');
+    expect(v.map((x) => x.name)).toEqual(['b', 'a']);
+    expect(saveView(v, ' a ', 'tab=path')).toEqual([{ name: 'a', search: 'tab=path' }, { name: 'b', search: 'node=x' }]);
+    expect(saveView(v, '  ', 'x')).toBe(v);
+  });
+
+  it('reads back only well-formed entries from storage', () => {
+    expect(cleanPins(['a', 3, null, 'b'])).toEqual(['a', 'b']);
+    expect(cleanPins('a')).toEqual([]);
+    expect(cleanViews([{ name: 'a', search: 'x' }, { name: 1 }, null, 'z'])).toEqual([{ name: 'a', search: 'x' }]);
   });
 });
