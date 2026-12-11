@@ -165,6 +165,23 @@
       "fleet_status": "active"
     },
     {
+      "id": "fleet-bookstore",
+      "name": "bookstore",
+      "description": "Scan, catalog, track, search, organize and analyze a bookstore's stock: barcode and inventory-card intake, Open Library matching with a review queue, a web app and an API.",
+      "technologies": [
+        "python",
+        "fastapi",
+        "sqlite",
+        "typer",
+        "open-library",
+        "barcode"
+      ],
+      "github": "https://github.com/bamr87/bookstore",
+      "startDate": "",
+      "featured": false,
+      "fleet_status": "active"
+    },
+    {
       "id": "fleet-csv-vscoode",
       "name": "csv-vscoode",
       "description": "CSV Grid Editor: a VS Code extension that edits CSV and TSV files in a spreadsheet grid, with Excel-style filters, SQL queries and re-runnable pipelines.",
@@ -352,6 +369,7 @@
         "android",
         "appsec",
         "arch-linux",
+        "barcode",
         "bash",
         "bootstrap",
         "bubbletea",
@@ -404,6 +422,7 @@
         "ocr",
         "oidc",
         "ollama",
+        "open-library",
         "opencode",
         "opentelemetry",
         "osdev",
@@ -422,9 +441,11 @@
         "sast",
         "security",
         "shell",
+        "sqlite",
         "statistics",
         "terraform",
         "tui",
+        "typer",
         "typescript",
         "vite",
         "vscode",
