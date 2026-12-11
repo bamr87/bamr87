@@ -15,7 +15,7 @@ import type {
 } from './types';
 import type { SwitchesDoc } from './switchTypes';
 import type {
-  GraphCheck, GraphDiff, GraphExport, GraphFind, GraphPath, GraphReport, GraphShow, GraphSummary, GraphWalk, LearnDoc, OrchestrationIndex, OrchestrationLoopDoc,
+  GraphCheck, GraphDiff, GraphExport, GraphFind, GraphModules, GraphPath, GraphReport, GraphShow, GraphSummary, GraphWalk, LearnDoc, OrchestrationIndex, OrchestrationLoopDoc,
 } from './orchestrationTypes';
 
 const minute = 60_000;
@@ -356,7 +356,7 @@ export interface GraphQuery {
 }
 export type GraphAnswer = {
   summary: GraphSummary; find: GraphFind; show: GraphShow; impact: GraphWalk; lineage: GraphWalk; path: GraphPath; check: GraphCheck;
-  report: GraphReport; diff: GraphDiff; export: GraphExport;
+  report: GraphReport; diff: GraphDiff; export: GraphExport; modules: GraphModules;
 };
 /** The query for one question of the graph: what useGraph runs, and what a page asking several at once (useQueries) passes. */
 export const graphQuery = <A extends keyof GraphAnswer>(action: A, q: GraphQuery = {}) => ({

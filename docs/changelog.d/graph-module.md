@@ -1,6 +1,7 @@
 ### Added
 
 - The Graph module (epic #1106). The console's **Graph** page draws the fleet graph: the kinds and how they join, a node's neighbourhood, impact and lineage, the path between two nodes and the check, with the state in the address, saved views and pins. Its workbench runs every action with its terminal and MCP twins. Three actions are new on every door (`tools/dash graph`, `/api/graph`, MCP `fleet_graph`): `report`, the change-impact report for a node or a hub file as Markdown for a pull request; `diff`, what this checkout adds to or drops from a branch, tag or commit read from git objects (nothing checked out or fetched) or from a saved export; and `export`. The terminal dash gains a Graph tab (8). Docs: `docs/FLEET-GRAPH.md`.
+- The module build-out routine, piloted by the Graph module: `docs/MODULE-BUILDOUT.md` (six phases and their evidence), the **Module build-out** issue form, and the module scorecard, which rates every console module 0-2 on visuals, tools, configuration, doors and evidence, the lowest first (`tools/dash graph modules`, `fleet_graph` action `modules`, the Graph page's workbench).
 
 ### Changed
 

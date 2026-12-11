@@ -152,6 +152,7 @@ describe('to: one optional filter', () => {
     expect(parts(to.graph('page:/loops/repo_scout#x')).path).toBe('/graph');
     expect(parts(to.graphTool('diff')).query).toEqual({ tab: 'workbench', act: 'diff' });
     expect(to.graphTool('check')).toBe('/graph?tab=check');
+    expect(parts(to.graphTool('modules')).query).toEqual({ tab: 'workbench', act: 'modules' });
   });
 });
 

@@ -842,5 +842,112 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual({n["kind"] for n in json.loads(out)["nodes"]}, {"loop"})
 
+class ModulesTests(unittest.TestCase):
+    """The module scorecard (fleetcore/modules.py): its parsers over a fixture console, and the hub's own card."""
+
+    FILES = {
+        "tools/console/web/src/nav.ts": """
+            export const NAV: NavSection[] = [
+              { label: 'Fleet', items: [
+                  { label: 'Map', to: '/map', icon: IconMap },
+                  { label: 'Desk', to: to.desk(), icon: IconDesk },
+              ] },
+              { label: 'Profile', items: [
+                  { label: 'Home', to: '/', icon: IconHome },
+              ] },
+            ];
+            """,
+        "tools/console/web/src/lib/links.ts": """
+            export const to = {
+              map: () => '/map',
+              desk: () => (FIRST ? '/' : '/desk'),
+            };
+            """,
+        "tools/console/web/src/main.tsx": """
+            import { Map } from './pages/Map';
+            const Desk = lazy(() => import('./pages/Desk'));
+            const desk = <ErrorBoundary resetKey="desk"><Desk /></ErrorBoundary>;
+            <Route path="map" element={<Map />} />
+            <Route path="desk" element={desk} />
+            """,
+        "tools/console/web/src/pages/Map.tsx": "import { Flow } from '../components/Flow';\n",
+        "tools/console/web/src/components/Flow.tsx": "import { ReactFlow } from '@xyflow/react';\n",
+        "tools/console/web/src/pages/Desk.tsx": "import { Bars } from '../components/Charts';\n",
+        "tools/console/assist_briefs.py": """
+            BRIEFS = [{"id": "map", "paths": ["/map"], "focus": "the map", "files": ["docs/MAP.md"],
+                       "tools": [("fleet_graph", "the graph")], "ops": ["graph-check"]}]
+            """,
+        "schemas/settings/fleet.schema.json": json.dumps({
+            "properties": {"map": {"$ref": "#/$defs/Map"}},
+            "$defs": {"Map": {"x-docs": "docs/MAP.md", "properties": {"depth": {"x-edit": "console"}}}}}),
+        ".claude/commands/harness/map.md": "---\nmetadata:\n  ops: [graph-check]\n---\nbody\n",
+        ".vscode/launch.json": '{"configurations": [{"command": "tools/dash graph check"}]}',
+        "tools/tui/app.py": 'TAB_PAGES = {"tab-map": "/map"}\n',
+        "test/verify/scenarios/map.yml": "id: map\nsteps:\n  - goto: /map?tab=x\n",
+        "test/evidence/map/README.md": "# map\n",
+    }
+
+    def fixture(self, tmp: str) -> Path:
+        root = Path(tmp)
+        for rel, text in self.FILES.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(textwrap.dedent(text).lstrip())
+        return root
+
+    def graph(self) -> fg.Graph:
+        g = fg.Graph("o/hub")
+        for nid in ("page:/map", "page:/desk", "op:graph-check", "cmd:graph", "feature:HUB-1", "file:docs/DESK.md"):
+            g.node(nid)
+        g.edge("op:graph-check", "runs", "cmd:graph")
+        g.edge("feature:HUB-1", "implemented_in", "page:/desk")
+        g.edge("feature:HUB-1", "documented_in", "file:docs/DESK.md")
+        return g
+
+    def test_the_parsers_read_the_fixture(self):
+        from fleetcore import modules
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.fixture(tmp)
+            self.assertEqual([(i["label"], i["path"], i["section"]) for i in modules.nav(root)],
+                             [("Map", "/map", "Fleet"), ("Desk", "/desk", "Fleet"), ("Home", "/", "Profile")])
+            pages = modules.page_files(root)
+            self.assertEqual(sorted(pages), ["/desk", "/map"])
+            self.assertEqual(modules.visuals(root, pages["/map"])[0], 2)       # React Flow, one import down
+            self.assertEqual(modules.visuals(root, pages["/desk"])[0], 1)      # the chart components
+            self.assertEqual(modules.visuals(root, None)[0], 0)
+            self.assertEqual(modules.sections(root), {"docs/MAP.md": {"key": "map", "console_fields": 1}})
+            self.assertEqual(modules.slash_ops(root), {"graph-check": "/harness:map"})
+            self.assertEqual(modules.tui_pages(root), {"/map"})
+            self.assertEqual(modules.brief_for("/map/deeper", modules.briefs(root))["id"], "map")
+            self.assertEqual(modules.brief_for("/mapping", modules.briefs(root)), {})   # whole segments only
+
+    def test_a_full_module_scores_ten_and_the_lowest_comes_first(self):
+        from fleetcore import modules
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = modules.scorecard(self.fixture(tmp), self.graph())
+        self.assertEqual((doc["schema"], doc["count"], doc["max"]), ("module-scorecard/v1", 2, 10))
+        desk, full = doc["modules"]                                           # Profile is the site's, not a module
+        self.assertEqual(full["scores"], dict.fromkeys(modules.DIMENSIONS, 2))
+        self.assertEqual(sorted(k for k, v in full["doors"].items() if v),
+                         ["cli", "editor", "mcp", "operation", "slash", "terminal"])
+        self.assertEqual((desk["path"], desk["total"], desk["docs"]), ("/desk", 1, ["docs/DESK.md"]))
+        self.assertIn("docs/DESK.md", desk["why"]["config"])                  # the doc the feature edge named
+        self.assertIn("Fleet / Desk", modules.table(doc).splitlines()[2])    # the table's first row is the lowest
+
+    def test_the_hub_card_covers_every_module_and_graph_is_whole(self):
+        from fleetcore import modules
+        doc = fg.view(HUB, "modules", graph=fg.build(HUB))
+        expect = [i["path"] for i in modules.nav(HUB) if i["section"] not in modules.SKIP_SECTIONS]
+        self.assertEqual(sorted(r["path"] for r in doc["modules"]), sorted(expect))
+        self.assertEqual([r["path"] for r in doc["modules"] if not r["path"] or not r["in_graph"] or not r["file"]], [])
+        self.assertTrue(all(v in (0, 1, 2) for r in doc["modules"] for v in r["scores"].values()))
+        totals = [r["total"] for r in doc["modules"]]
+        self.assertEqual(totals, sorted(totals))
+        graph = next(r for r in doc["modules"] if r["path"] == "/graph")
+        self.assertEqual(graph["total"], doc["max"], graph["why"])
+        code, out, _ = CliTests.run_cli(self, "modules")
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith(f"module scorecard · {doc['count']} modules"))
+
+
 if __name__ == "__main__":
     unittest.main()

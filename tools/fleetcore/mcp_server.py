@@ -334,11 +334,12 @@ TOOLS: dict[str, dict] = {
         "report (`node` or a hub file path: its impact by kind, what to regenerate and the findings it touches, with "
         "`markdown` for a PR body) · diff (what this checkout adds to or drops from `base`, a branch, tag or commit "
         "read from git objects, default origin/main: nodes, edges, findings) · export (the whole graph, or one "
-        "`kind`; large). A node is `<kind>:<key>` (workflow:bamr87/bamr87:fleet-pulse, file:_data/agents.yml) or "
+        "`kind`; large) · modules (every console module scored 0-2 on visuals, tools, config, doors and evidence, the "
+        "lowest first: the order of the next build-out). A node is `<kind>:<key>` (workflow:bamr87/bamr87:fleet-pulse, file:_data/agents.yml) or "
         "any unique tail of one. Read `impact` or `report` before changing a shared action, a data file or a "
         "source, and `diff` to see what a branch changes in the control plane."), schema=_schema({
             "action": {"type": "string", "enum": ["summary", "find", "show", "impact", "lineage", "path", "check",
-                                                  "report", "diff", "export"]},
+                                                  "report", "diff", "export", "modules"]},
             "node": {"type": "string", "description": "a node id or a unique tail of one"},
             "to": {"type": "string", "description": "the other node, for path"},
             "text": {"type": "string", "description": "substring of an id or label, for find"},

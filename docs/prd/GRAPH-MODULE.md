@@ -73,6 +73,80 @@ The `graph:` block of `_data/fleet.yml` is the `Graph` model in `tools/fleetcore
 - **Parity:** `graph diff --base origin/main` adds no finding, so the epic brought no surface-parity note. The terminal dash is not one of the four surfaces the graph models, so its new tab is not a node.
 - **Records:** the feature fragment `docs/features/features.d/graph-module.yml` (with `FR-NEW:graph-every-door`) and `docs/changelog.d/graph-module.md`; the evidence is `test/evidence/graph/`.
 
+## G6 · Retro and the routine
+
+The routine is [docs/MODULE-BUILDOUT.md](../MODULE-BUILDOUT.md), the next epic is filed from [the Module build-out issue form](../../.github/ISSUE_TEMPLATE/module-buildout.yml), and the order comes from the scorecard.
+
+### The scorecard, as built
+
+- **One function, every door.** `tools/fleetcore/modules.py` (`module-scorecard/v1`) scores each module, and `graph.view(action="modules")` serves it, so it is on the CLI (`tools/dash graph modules`), the API, both MCP servers (`aci.py` lists the action), the workbench (action **modules**), the palette (**Graph: modules**), `/harness:graph` and an F5 entry. It reads the checkout and the graph it is handed: no network, no model, no write.
+- **A module is a nav item.** The graph has a `page` node for every route, Profile's and the sub-routes included, so the card lists what a person picks in the nav and checks that each one is a `page` node; `ModulesTests` fails if one is not, or has no path or no page file.
+- **Config is matched through docs.** A settings section names its doc (`x-docs`), and a module's docs are the ones its brief names plus the ones its features are documented in (the graph's `implemented_in` and `documented_in` edges). Reading the briefs alone found 2 modules with settings; the edges found 7.
+- **The terminal dash says which page each tab mirrors.** `TAB_PAGES` in `tools/tui/app.py` is the one new constant there, read by the card as a door.
+- **Measured (2026-12-11, `vite build`):** the modules view added 1.45 KB, so the Graph chunk is 279.50 KB of JS (93.4 KB gzipped); the main bundle gained one palette row.
+
+The first card, 2026-12-11: 46 modules. Zeros by dimension: visuals 36, tools 10, config 39, doors 31, evidence 14. The bottom: Toolbox and Terminal at 0; GitHub, Deep dive, Live activity, Logs and Metrics at 1. The top: Graph at 10, Health at 8, Overview at 7.
+
+### Retro
+
+Measured, not estimated. Wall-clock is from `git log --date=iso`: each phase runs from the previous phase's commit, and G1 from the request to implement (2026-12-11 16:40 UTC). Claude use comes from the one Claude Code session that ran the epic: its transcript, each message counted once by id, plus its three context compactions. It is priced with `.github/scripts/dash-gen/ai_activity.py` `PRICING` for `claude-opus-5-5`. The session ran on OAuth, so nothing was billed per token: each figure is an **API-equivalent (estimate)**.
+
+| Phase | Wall-clock | Model calls | Output tokens | API-equivalent (estimate) | Share spent re-reading cached context |
+| --- | --- | --- | --- | --- | --- |
+| Epic and sub-issues filed (2026-12-03) | 9 min | 29 | 42,561 | $2.50 | 25% |
+| G1 · Frame | 7 min | 37 | 38,692 | $4.71 | 38% |
+| G2 · Visuals | 11 min | 36 | 74,323 | $4.75 | 42% |
+| G3 · Tools | 23 min | 108 | 125,372 | $9.22 | 54% |
+| G4 · Configuration | 14 min | 104 | 84,932 | $7.59 | 52% |
+| G5 · Every door | 15 min | 85 | 67,593 | $7.16 | 66% |
+| G6 · Retro and the routine | 21 min | 114 | 112,403 | $8.96 | 50% |
+| **G1–G6** | **1 h 32 min** | **484** | **503,315** | **$42.39** ($44.89 with the filing) | |
+
+G6 is measured to 18:11 UTC, the last call before its commit. One long session carried every phase, and no subagent ran.
+
+**What slipped.**
+
+- **G2's bundle budget, by 58 KB.** The estimate counted React Flow's own file and missed `@xyflow/system` and the d3 parts it brings. Whether to accept it is still the maintainer's call (§ G1 · Decision).
+- **A diff across a new settings block.** Until `graph:` is on `main`, `graph diff --base origin/main` drops the 30 notes the exemptions silence, because the base has none (§ G4).
+- **The changelog rule.** The changelog's README says a dash change needs no fragment, but console features have been adding them, so G5 added one. The playbook now says to add one.
+- **The editor picker.** The new scenario's id was missing from `verifyScenario` until `tools/focus.py` failed G5; the playbook names the picker.
+- **Pre-commit and evidence.** The hooks rewrote trailing whitespace in the terminal captures (SVG) and the end of the runner's report (JSON), which stopped G5's first commit; re-adding them was enough.
+- **The browser walks.** The first G5 walk read the Config page before it loaded, picked a node name two nodes share, and typed into the palette before it opened. Each step now waits on a test id, and evidence uses full node ids.
+- **G6's own parsers.** The first card gave Desktop an empty path, because its link is a ternary, and an empty path matched every scenario. The hub-wide test (every module has a path, a page file and a page node) now holds that.
+
+**What the routine changes.**
+
+- **Budget the renderer against a measured build**, transitive dependencies included, before choosing it.
+- **One session per phase, as an experiment.** Re-reading cached context rose from 38% of G1's cost to 66% of G5's as one session carried the whole epic, and it needed three compactions. The next module runs each phase in a fresh session, handed the record and the phase's issue, and its retro compares the two.
+- **Tests go in the module's existing test file**, because a new file that adds a `sys.path` entry grows the architecture ledger, which only shrinks.
+- **The playbook carries the rest:** the editor picker with the scenario, the changelog fragment, re-adding what the hooks rewrite.
+
+### The next module, drafted for the maintainer
+
+**Recommendation: Deep dive** (`/deep-dive`, 1 of 10). It is in the card's lowest band, and it is a running loop with its own ledger, doc and MCP tool, so every phase has something real to build on. Toolbox and Terminal score lower, but the dimensions fit them poorly. Toolbox is a catalog whose data is `CATALOG.md`, a main-only generated file, and the Terminal page is itself a door into the terminal dash. GitHub, Live activity, Logs and Metrics are the alternatives at 1. The maintainer picks.
+
+The draft, as the issue form would file it (not filed):
+
+> **epic: the Deep dive module — interactive visuals, tools and configuration in the Harness Console**
+>
+> **Module:** Harnesses / Deep dive — `/deep-dive`
+>
+> **Scorecard today (2026-12-11):** total 1 of 10. Visuals 0 (tables and text only); tools 1 (one MCP tool, `deep_dive`, and no console operation); config 0 (no settings section names `docs/DEEP-DIVE.md`); doors 0 (MCP only); evidence 0 (no scenario).
+>
+> **What the module is today:** one bamr87 repo a day, every repo once per 42-day cycle ([docs/DEEP-DIVE.md](../DEEP-DIVE.md), HUB-029, FR24–FR25). The ledger is `_data/deep-dive.yml` (`deep-dive/v1`), edited only by `tools/deep_dive.py` (`today`, `record`, `refresh`, `rollover`). The page renders its projection `_data/deep_dive.json` as a cycle calendar and a per-repo table, on the console and the public site alike. The `deep-dive.yml` workflow refreshes the tracker daily (`schedule.deep_dive`), and the Quest Log showcase (HUB-066, the `deep-dive-showcase` skill) records each repo's article and posts. There is no `tools/dash` command and no console operation.
+>
+> **Governed by:** ADR 0021 (settings); constitution § 10.8, § 18, § 20; FR24–FR25.
+>
+> **Phases:**
+> 1. Frame: what the maintainer, an agent and a Grok bot ask of the deep dive (today's repo, the cycle's progress and its catch-up days, what each run found and filed, the showcase's state); prior art; the module contract, with the view over the ledger as one `fleetcore` function.
+> 2. Visuals: the cycle as a calendar strip (done, missed, catch-up), each repo's score across cycles, and the issues and PRs per run, each with its table twin, published from the committed ledger like today's page.
+> 3. Tools: `today`, a `record` preview and `refresh --dry-run` on the page through console operations, each beside its CLI and MCP twins; no new GitHub write.
+> 4. Configuration: a `deep_dive:` block for the knobs now in the ledger's header (the owner, the label, the cycle's length) and any constant the Frame record finds in `tools/deep_dive.py`, with the ledger's rows staying data and the workflow's time staying in `schedule:`.
+> 5. Every door: `tools/dash deep-dive`, the API, MCP, a terminal dash view, an F5 entry, a slash command, a scenario and its bundle, and the public page kept.
+> 6. Retro: measured, with the one-session-per-phase experiment's result, then the next module.
+>
+> **Guardrails:** the playbook's. The routine's runs and the ledger's writes stay `tools/deep_dive.py`'s, the epic and its phases carry `agent:hold`, and agents never merge.
+
 ## The module contract
 
 What each later phase delivers, on which doors, and what proves it. A door is a way in: the page, the CLI (`tools/dash graph`), the API (`/api/graph`), MCP (`fleet_graph`), the terminal dash and the editor.

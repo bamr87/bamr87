@@ -1417,7 +1417,8 @@ def graph_view(action: str = Query(default="summary", pattern=r"^[a-z]{1,10}$"),
     """One question of the fleet graph (fleetcore.graph; docs/FLEET-GRAPH.md):
     what the control plane manages and how it relates, read from the checkout.
     `action` is summary · find · show · impact · lineage · path · check ·
-    report · diff (against `base`, a ref read from git objects) · export — the
+    report · diff (against `base`, a ref read from git objects) · export ·
+    modules (the console's module scorecard, docs/MODULE-BUILDOUT.md) — the
     document `tools/dash graph --json` prints and the MCP's fleet_graph returns.
     A depth or limit left out is the `graph:` block's in _data/fleet.yml."""
     try:

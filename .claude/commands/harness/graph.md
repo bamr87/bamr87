@@ -1,6 +1,6 @@
 ---
 description: The fleet graph — repos, workflows, loops, switches, agents, sources, features and the operator surfaces as one model; check it, or ask what depends on a node ($0, read-only)
-argument-hint: '[check | summary | find <text> | show <node> | impact <node> | lineage <node> | path <a> <b> | report <node or file> | diff [--base <ref>]]'
+argument-hint: '[check | summary | find <text> | show <node> | impact <node> | lineage <node> | path <a> <b> | report <node or file> | diff [--base <ref>] | modules]'
 disable-model-invocation: true
 allowed-tools: Bash(tools/dash ops run graph-check *), Bash(tools/dash graph *)
 metadata:
@@ -15,6 +15,7 @@ Query: $ARGUMENTS (blank means `check`)
 - `summary`, `find <text>`, `show <node>`, `impact <node>`, `lineage <node>`, `path <a> <b>`: `tools/dash graph <query>`. A node is `<kind>:<key>` or any unique tail of one; `find` lists them.
 - `report <node or hub file>`: `tools/dash graph report <ref>`, the change-impact report: what depends on it by kind, what to regenerate, the findings it touches, as Markdown for a pull request body.
 - `diff`: `tools/dash graph diff` (add `--base <ref>` for a branch, tag or commit other than `graph.diff_base`), what this checkout adds to or drops from the control plane: nodes, edges and findings. The base is read from git objects; nothing is checked out or fetched.
+- `modules`: `tools/dash graph modules`, the console's module scorecard: every module scored 0-2 on visuals, tools, config, doors and evidence, the lowest first, which is the order of the next build-out epics (docs/MODULE-BUILDOUT.md).
 
 A depth, row limit or base left out is the `graph:` block's in `_data/fleet.yml` (`tools/dash config explain graph`).
 

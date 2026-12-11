@@ -238,6 +238,10 @@ class DashTui(App):
         Binding("d", "cancel_job", "Cancel job", show=False),
     ]
     TABS = ("tab-apps", "tab-inbox", "tab-attn", "tab-monitor", "tab-harness", "tab-docker", "tab-jobs", "tab-graph")
+    # The console page each tab is the terminal twin of; Attention and Monitor
+    # have no single one. Read by the module scorecard (fleetcore/modules.py).
+    TAB_PAGES = {"tab-apps": "/projects", "tab-inbox": "/inbox", "tab-harness": "/harnesses/health",
+                 "tab-docker": "/containers", "tab-jobs": "/jobs", "tab-graph": "/graph"}
 
     def __init__(self, root: Path | None = None, hosts: list[str] | None = None,
                  console: ConsoleClient | None = None) -> None:

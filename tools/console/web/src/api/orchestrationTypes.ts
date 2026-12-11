@@ -401,6 +401,32 @@ export interface GraphDiff {
   truncated: boolean;
 }
 
+/** `modules`: every console module scored 0-2 on five dimensions, the lowest first (docs/MODULE-BUILDOUT.md). */
+export type ModuleDimension = 'visuals' | 'tools' | 'config' | 'doors' | 'evidence';
+export interface ModuleRow {
+  path: string;
+  label: string;
+  section: string;
+  file: string | null;
+  in_graph: boolean;
+  scores: Record<ModuleDimension, number>;
+  total: number;
+  why: Record<ModuleDimension, string>;
+  tools: string[];
+  ops: string[];
+  docs: string[];
+  features: string[];
+}
+export interface GraphModules {
+  schema: string;
+  dimensions: Record<ModuleDimension, string>;
+  max: number;
+  count: number;
+  tally: Record<ModuleDimension, Record<'0' | '1' | '2', number>>;
+  modules: ModuleRow[];
+  inputs: string[];
+}
+
 /** `export`: the whole graph, or one kind's nodes and the edges that touch them. */
 export interface GraphExport {
   schema: string;

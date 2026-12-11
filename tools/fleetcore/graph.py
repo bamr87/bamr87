@@ -1144,7 +1144,7 @@ def diff(base: Graph, head: Graph, limit: int = 500, base_label: str = "base", h
 # --------------------------------------------------------------------------- #
 # the view every surface serves: /api/graph, the MCP's fleet_graph, the page
 # --------------------------------------------------------------------------- #
-ACTIONS = ("summary", "find", "show", "impact", "lineage", "path", "check", "report", "diff", "export")
+ACTIONS = ("summary", "find", "show", "impact", "lineage", "path", "check", "report", "diff", "export", "modules")
 _CACHE: dict[str, tuple[float, Graph]] = {}
 
 
@@ -1187,6 +1187,9 @@ def view(root: Path | str = ROOT_DEFAULT, action: str = "summary", node: str = "
         return doc
     if action == "export":
         return g.to_doc(kind or None)
+    if action == "modules":
+        from . import modules  # the console's modules scored from this graph and the checkout
+        return modules.scorecard(root, g)
     if action == "diff":
         label, local = "a saved export", frozenset()
         if base_graph is None:
@@ -1304,6 +1307,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("export", help="the whole graph as JSON, to stdout or --out FILE")
     p.add_argument("--out")
     p.add_argument("--kind", choices=sorted(KINDS), help="only this kind's nodes and the edges that touch them")
+    sub.add_parser("modules", help="every console module scored on visuals, tools, config, doors and evidence, "
+                                   "the lowest first (docs/MODULE-BUILDOUT.md)")
     for name, parser in sub.choices.items():  # `--json` reads the same before or after the subcommand
         parser.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="print JSON")
     a = ap.parse_args(argv)
@@ -1394,6 +1399,12 @@ def main(argv: list[str] | None = None) -> int:
                 doc["base"]["label"] = a.base_file
             if not a.json:
                 _print_diff(doc)
+                return 0
+        elif cmd == "modules":
+            doc = view(a.root, "modules", graph=g)
+            if not a.json:
+                from . import modules
+                print(modules.table(doc), end="")
                 return 0
         elif cmd == "export":
             exported = g.to_doc(a.kind)

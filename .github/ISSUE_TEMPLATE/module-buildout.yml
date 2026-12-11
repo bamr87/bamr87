@@ -1,0 +1,92 @@
+name: Module build-out (epic)
+description: One Harness Console module through the six-phase build-out — visuals, tools, configuration, every door, evidence (docs/MODULE-BUILDOUT.md).
+title: "epic: the <Module> module — interactive visuals, tools and configuration in the Harness Console"
+labels: ["epic", "feature", "agent:hold"]
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The routine is [docs/MODULE-BUILDOUT.md](https://github.com/bamr87/bamr87/blob/main/docs/MODULE-BUILDOUT.md); the pilot was the Graph module (epic #1106).
+        Run `tools/dash graph modules` first and pick a module from the bottom of the card. After filing, file the six phases below as sub-issues (labels `agent:hold` plus the phase's type), put the epic and each phase on the Fleet project with Status and Priority, and replace each checklist line with its issue number.
+
+  - type: input
+    id: module
+    attributes:
+      label: Module
+      description: The nav label and its path, as the scorecard prints them.
+      placeholder: "Harnesses / Deep dive — /deep-dive"
+    validations:
+      required: true
+
+  - type: textarea
+    id: scorecard
+    attributes:
+      label: Scorecard today
+      description: The module's row and reasons from `tools/dash graph modules --json` (its `scores` and `why`), with the date.
+      render: json
+    validations:
+      required: true
+
+  - type: textarea
+    id: today
+    attributes:
+      label: What the module is today
+      description: What the page shows, the data and code behind it, the loop or tool that feeds it, and its doors. Start where the module is; the epic does not redo it.
+    validations:
+      required: true
+
+  - type: input
+    id: governed
+    attributes:
+      label: Governed by
+      description: The ADRs, amendments and requirement ids the work answers to (ADR 0021 for configuration; the module's own).
+      placeholder: "ADR 0021 (settings); constitution § 10.8, § 18, § 20; FR24-FR25"
+    validations:
+      required: true
+
+  - type: textarea
+    id: phases
+    attributes:
+      label: Phases (in order)
+      description: One sub-issue per phase. Each carries its scope, acceptance criteria and guardrails, from the playbook's phase section.
+      value: |
+        - [ ] 1 · frame: needs, prior art, build-vs-adopt and the module contract (docs/prd/<MODULE>-MODULE.md)
+        - [ ] 2 · visuals: the module's data drawn, each view with its list twin, both themes, desktop and phone
+        - [ ] 3 · tools: every CLI action on the page, beside its CLI command and MCP call
+        - [ ] 4 · configuration: the module's block declared once as an ADR 0021 model
+        - [ ] 5 · every door and evidence: CLI, API, MCP, terminal dash, editor, slash command, docs, the public-site decision
+        - [ ] 6 · retro: measured time and Claude use (API-equivalent estimate), the playbook updated, the scorecard rerun, the next module drafted
+    validations:
+      required: true
+
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      value: |
+        - `tools/dash graph modules` scores the module at or near 10, and every score short of 2 has its reason in the record.
+        - A scenario under `test/verify/scenarios/` and its evidence bundle under `test/evidence/<slug>/`.
+        - The graph's parity notes do not grow; `tools/check-drift.sh` and the focused tests are green.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Guardrails
+      description: The playbook's rules, which every phase keeps.
+      options:
+        - label: One implementation — every action is one `fleetcore` function that every door calls.
+          required: true
+        - label: One renderer and one write path — React Flow and `components/Charts`; settings through ADR 0021; no new GitHub write.
+          required: true
+        - label: $0 at run time, and `agent:hold` on the epic and its phases (Claude Code runs them locally; agents never merge).
+          required: true
+
+  - type: textarea
+    id: related
+    attributes:
+      label: Related
+      description: Issues, PRs, roadmap entries and docs the module touches.

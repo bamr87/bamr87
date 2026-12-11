@@ -44,7 +44,7 @@ WORK_KINDS = ("issue", "pr", "roadmap", "spec", "backlog")                      
 PRIORITIES = ("P0", "P1", "P2", "P3")                                               # server.WORK_PRIORITIES
 JOB_STATUSES = ("queued", "running", "succeeded", "failed", "cancelled", "interrupted")  # core_jobs.py
 GRAPH_ACTIONS = ("summary", "find", "show", "impact", "lineage", "path", "check", "report", "diff",
-                 "export")                                                           # fleetcore.graph.ACTIONS
+                 "export", "modules")                                                # fleetcore.graph.ACTIONS
 GRAPH_KINDS = ("repo", "workflow", "action", "ext", "loop", "group", "var", "secret", "file", "source", "agent",
                "feature", "req", "roadmap", "adr", "amendment", "issue", "cmd", "op", "route", "tool",
                "page")                                                               # fleetcore.graph.KINDS

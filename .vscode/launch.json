@@ -845,6 +845,14 @@
       "presentation": { "group": "4-generate", "order": 8 }
     },
     {
+      "name": "🕸️ Fleet graph: module scorecard (every console module, the lowest first)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash graph modules",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 8 }
+    },
+    {
       "name": "🎛️ Console operations: the allowlist + the loops table (tools/dash ops, what the slash commands run)",
       "type": "node-terminal",
       "request": "launch",

@@ -33,6 +33,17 @@ Raw data: [`report.json`](report.json).
 | `console-config-graph--desktop.png` | the link's landing: Config → **Fleet graph** (`/config/graph`), the block's description and its four console fields, `cache_s` 30, `depth` 3, `limit` 40, `diff_base` origin/main; severity, exemptions and builders are not fields (the file only) |
 | `console-palette--desktop.png` | the command palette with `Graph:` typed: **Graph: report**, **diff**, **check** and **export**, the `graph-check` operation and the `graph:` config block; picking **Graph: diff** opened `/graph?tab=workbench&act=diff` |
 
+## The module scorecard (G6)
+
+Captured the same day on the same worktree console, after G5's commit.
+
+| Image | What it shows |
+| --- | --- |
+| `console-wb-modules--desktop.png`, `console-wb-modules-dark--desktop.png` | the workbench's `modules` action: 46 modules, the lowest first, each with its total and its five scores (red 0, yellow 1, green 2), the zeros per dimension above the table, and the terminal and MCP twins `tools/dash graph modules --json` and `fleet_graph({"action":"modules"})` |
+| `console-wb-modules--mobile.png` | the same at phone width, full page; the total sits beside the module's name and the five scores scroll inside the table, the page itself does not |
+
+The walk read 46 rows, Toolbox first at 0 and Graph last at 10; the first row's tools score carries its reason for assistive technology (`tools 0: 0 MCP tool(s), 0 operation(s)`); the Toolbox link opened `/toolbox`; and **Graph: modules** in the command palette opened `/graph?tab=workbench&act=modules`. No console error, and no sideways scroll at either width. `GET /api/graph?action=modules` returned the same `module-scorecard/v1` document as `tools/dash graph modules --json`.
+
 A save of the Config page's write path was checked on a scratch copy of `_data/fleet.yml`: `graph.depth` 4 and `graph.diff_base` `origin/develop` changed those two lines and kept their comments, and `graph.severity` was refused as not editable from the console.
 
 ## The terminal dash
@@ -52,4 +63,5 @@ A save of the Config page's write path was checked on a scratch copy of `_data/f
 - **Claude Code:** `/harness:graph` takes `report` and `diff` (`.claude/commands/harness/graph.md`).
 - **Assistant:** the Graph brief names report, diff and export (`tools/console/test_assist_briefs.py`).
 - **Editor:** F5 entries for the report and the diff beside summary-and-check and impact (`tools/test_vscode_launch.py`).
+- **The scorecard (G6):** `modules` on the CLI, API, MCP (both servers and `aci.py`), the workbench, the palette, `/harness:graph` and an F5 entry (`tools/test_fleetcore_graph.py` `ModulesTests`).
 - **Parity:** the diff against `origin/main` adds no finding, so no surface-parity note came with the epic.

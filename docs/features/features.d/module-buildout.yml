@@ -1,0 +1,24 @@
+id: HUB-NEW
+slug: module-buildout
+title: "The module build-out: the routine, its scorecard and its issue form"
+description: "The routine every Harness Console module goes through, one at a time, piloted by the Graph module (epic #1106): six phases (frame, visuals, tools, configuration, every door, retro) in docs/MODULE-BUILDOUT.md, an issue form for a module's epic (.github/ISSUE_TEMPLATE/module-buildout.yml) and the module scorecard. The scorecard rates every console module 0-2 on visuals, tools, configuration, doors and evidence, read from the checkout and the fleet graph at $0, the lowest first, each score with its reason; it is refreshed by running it (`tools/dash graph modules`, `/api/graph?action=modules`, MCP `fleet_graph` action `modules`, the Graph page's workbench), never by editing it. Read-only."
+implemented: true
+status: shipped
+surface: cli
+link: tools/fleetcore/modules.py
+docs: docs/MODULE-BUILDOUT.md
+tags: [console, graph, fleetcore, routine, scorecard]
+date: 2026-12-11
+tests:
+  - tools/test_fleetcore_graph.py
+  - tools/console/test_mcp_aci.py
+  - tools/console/web/src/pages/graphView.test.ts
+scenarios:
+  - test/verify/scenarios/graph.yml
+evidence:
+  - test/evidence/graph
+prd: ["FR96", "FR-NEW:module-scorecard"]
+prd_new:
+  - key: module-scorecard
+    kind: FR
+    text: "Every Harness Console module must be scored on visuals, tools, configuration, doors and evidence by one command that reads the checkout at no cost and returns the same document on the CLI, the API, MCP and the console page, the lowest first and each score with its reason, so the order of the module build-out epics is read rather than kept by hand."

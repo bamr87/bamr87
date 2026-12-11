@@ -325,7 +325,7 @@ const wq = (p: Partial<WbQuery>): WbQuery => ({ act: 'report', node: '', to: '',
 
 describe('the workbench', () => {
   it('offers every action the graph answers, each with its fields', () => {
-    expect([...WB_ACTIONS].sort()).toEqual(['check', 'diff', 'export', 'find', 'impact', 'lineage', 'path', 'report', 'show', 'summary']);
+    expect([...WB_ACTIONS].sort()).toEqual(['check', 'diff', 'export', 'find', 'impact', 'lineage', 'modules', 'path', 'report', 'show', 'summary']);
     expect(WB_FIELDS.path).toEqual(['node', 'to']);
     expect(WB_FIELDS.diff).toEqual(['base']);
   });
@@ -358,12 +358,14 @@ describe('the workbench', () => {
     expect(cliFor(wq({ act: 'show' }))).toBe('tools/dash graph show <node> --json');
     // a field another action uses is not carried over
     expect(cliFor(wq({ act: 'check', node: 'x', base: 'v2', kind: 'loop' }))).toBe('tools/dash graph check --json');
+    expect(cliFor(wq({ act: 'modules', node: 'x', kind: 'loop' }))).toBe('tools/dash graph modules --json');
   });
 
   it('gives the MCP twin with only the arguments the action takes', () => {
     expect(mcpFor(wq({ act: 'report', node: 'n', depth: 4, base: 'ignored' }))).toBe('fleet_graph({"action":"report","node":"n","depth":4})');
     expect(mcpFor(wq({ act: 'diff', base: 'origin/main' }))).toBe('fleet_graph({"action":"diff","base":"origin/main"})');
     expect(mcpFor(wq({ act: 'summary', node: 'x' }))).toBe('fleet_graph({"action":"summary"})');
+    expect(mcpFor(wq({ act: 'modules', depth: 5 }))).toBe('fleet_graph({"action":"modules"})');
   });
 });
 

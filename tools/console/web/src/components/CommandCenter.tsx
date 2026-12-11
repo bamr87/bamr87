@@ -68,6 +68,7 @@ export function CommandCenter() {
       ['report', 'what depends on a node or a hub file, as Markdown for a PR'],
       ['diff', 'what this checkout adds to or drops from a branch'],
       ['check', 'the findings, each with its fix'],
+      ['modules', 'every console module scored, the lowest first'],
       ['export', 'the whole graph as JSON'],
     ] as const).map(([act, says]) => ({
       id: `graph:${act}`, label: `Graph: ${act}`, description: says, keywords: ['graph', act, 'impact', 'lineage'],

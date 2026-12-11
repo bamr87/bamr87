@@ -2,7 +2,8 @@
 // fleet graph run from the page, each beside the command a terminal runs and the
 // MCP call an agent makes for the same answer, so the page teaches the other
 // doors. `report` gives Markdown to paste into a pull request, `diff` what this
-// checkout adds to or drops from a branch, `export` a file to download. It reads
+// checkout adds to or drops from a branch, `modules` the console's scorecard (G6),
+// `export` a file to download. It reads
 // and writes nothing on the server; its state is the URL's, and its rules live
 // in graphView.ts.
 import { useState, type ReactNode } from 'react';
@@ -12,7 +13,9 @@ import {
 import { Link } from 'react-router';
 import { IconCheck, IconCopy, IconDownload, IconPlayerPlay } from '@tabler/icons-react';
 import { useGraph } from '../api/hooks';
-import type { GraphCheckFinding, GraphDiff, GraphExport, GraphNodeRef, GraphReport, GraphSummary } from '../api/orchestrationTypes';
+import type {
+  GraphCheckFinding, GraphDiff, GraphExport, GraphModules, GraphNodeRef, GraphReport, GraphSummary, ModuleDimension,
+} from '../api/orchestrationTypes';
 import { Banner, Load, Mono, Section, Status } from '../components/ui';
 import { to } from '../lib/links';
 import u from '../styles/utils.module.css';
@@ -184,6 +187,38 @@ function DiffView({ d, open }: { d: GraphDiff; open: (id: string) => void }) {
   );
 }
 
+const SCORE_COLOR = ['red', 'yellow', 'teal'] as const;
+
+function ModulesView({ m }: { m: GraphModules }) {
+  const dims = Object.keys(m.dimensions) as ModuleDimension[];
+  return (
+    <Stack gap="xs" data-testid="graph-wb-modules">
+      <Text size="sm">{m.count} modules, each dimension 0-2 ({m.max} at most), the lowest first: the order of the next build-out epics (<Mono>docs/MODULE-BUILDOUT.md</Mono>). A score's reason is its title.</Text>
+      <Group gap="xs" wrap="wrap">
+        {dims.map((d) => <Badge key={d} variant="light" tt="none" title={m.dimensions[d]}>{d}: {m.tally[d]['0']} at 0</Badge>)}
+      </Group>
+      <Table.ScrollContainer minWidth={560}>
+        <Table striped withTableBorder fz="sm" data-testid="graph-wb-modules-table">
+          <Table.Thead>
+            <Table.Tr><Table.Th>module</Table.Th><Table.Th>total</Table.Th>{dims.map((d) => <Table.Th key={d}>{d}</Table.Th>)}</Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {m.modules.map((r) => (
+              <Table.Tr key={r.path}>
+                <Table.Td><Anchor component={Link} to={r.path} size="sm">{r.label}</Anchor> <Text span size="xs" c="dimmed">{r.section}</Text></Table.Td>
+                <Table.Td><Text size="sm" fw={600}>{r.total}</Text></Table.Td>
+                {dims.map((d) => (
+                  <Table.Td key={d}><Badge size="sm" variant="light" color={SCORE_COLOR[r.scores[d]] ?? 'gray'} title={r.why[d]} aria-label={`${d} ${r.scores[d]}: ${r.why[d]}`}>{r.scores[d]}</Badge></Table.Td>
+                ))}
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </Stack>
+  );
+}
+
 function ExportView({ x, kind }: { x: GraphExport; kind: string }) {
   const name = `fleet-graph${kind ? `-${kind}` : ''}.json`;
   return (
@@ -206,6 +241,7 @@ function Result({ q, set }: { q: WbQuery; set: (p: Partial<GraphState>) => void 
         if (q.act === 'report') return <ReportView r={doc as GraphReport} draw={(id) => set({ tab: 'node', node: id, mode: 'impact', open: [] })} />;
         if (q.act === 'diff') return <DiffView d={doc as GraphDiff} open={open} />;
         if (q.act === 'export') return <ExportView x={doc as GraphExport} kind={q.kind} />;
+        if (q.act === 'modules') return <ModulesView m={doc as GraphModules} />;
         return (
           <Stack gap="xs" data-testid="graph-wb-json">
             {q.act === 'path' ? <Group><Button size="xs" variant="default" onClick={() => set({ tab: 'path' })}>Draw the path</Button></Group> : null}

@@ -455,14 +455,14 @@ export function writeState(s: GraphState, depth = 3): URLSearchParams {
 // --------------------------------------------------------------------------- //
 // the workbench — every action of the graph, with its CLI and MCP twins
 // --------------------------------------------------------------------------- //
-export const WB_ACTIONS = ['report', 'diff', 'find', 'show', 'impact', 'lineage', 'path', 'check', 'export', 'summary'] as const;
+export const WB_ACTIONS = ['report', 'diff', 'find', 'show', 'impact', 'lineage', 'path', 'check', 'modules', 'export', 'summary'] as const;
 export type WbAction = (typeof WB_ACTIONS)[number];
 export type WbField = 'node' | 'to' | 'text' | 'kind' | 'depth' | 'base';
 
 /** What each action asks for, in the order the form shows it. */
 export const WB_FIELDS: Record<WbAction, WbField[]> = {
   report: ['node', 'depth'], diff: ['base'], find: ['text', 'kind'], show: ['node'], impact: ['node', 'depth'],
-  lineage: ['node', 'depth'], path: ['node', 'to'], check: [], export: ['kind'], summary: [],
+  lineage: ['node', 'depth'], path: ['node', 'to'], check: [], modules: [], export: ['kind'], summary: [],
 };
 
 /** One line on what an action answers: the workbench's picker says it. */
@@ -475,6 +475,7 @@ export const WB_SAYS: Record<WbAction, string> = {
   lineage: 'What a node depends on',
   path: 'The shortest chain of relations between two nodes',
   check: 'The findings, each with its fix and the file to make it in',
+  modules: "Every console module scored on visuals, tools, config, doors and evidence, the lowest first: the next build-out's order",
   export: 'The whole graph as JSON, or one kind of node and the edges that touch it',
   summary: 'Counts by kind and relation, and every input read',
 };

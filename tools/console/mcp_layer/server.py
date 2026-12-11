@@ -1465,7 +1465,8 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         workflow with no switch entry, an API route no MCP tool reaches, a command no console operation runs; each
         with the file to fix) · report (node or a hub file path: impact by kind, what to regenerate, the findings it
         touches, and `markdown` for a PR body) · diff (what this checkout adds to or drops from `base`, a branch, tag
-        or commit read from git objects, default `graph.diff_base`) · export (the whole graph, or one `kind`; large). A
+        or commit read from git objects, default `graph.diff_base`) · export (the whole graph, or one `kind`; large) ·
+        modules (every console module scored 0-2 on visuals, tools, config, doors and evidence, the lowest first). A
         node is `<kind>:<key>` or any unique tail of one. Read `impact` or `report` before changing a shared action
         or data file, and `diff` to see what a branch changes in the control plane."""
         return local("t_graph", {"action": action, "node": node, "to": to, "text": text, "kind": kind,

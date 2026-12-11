@@ -7,12 +7,12 @@ The hub keeps a dozen maps, each correct about its own subject: the registry, th
 | | |
 | --- | --- |
 | **Module** | [`tools/fleetcore/graph.py`](../tools/fleetcore/graph.py) (`fleet-graph/v1`) |
-| **CLI** | `tools/dash graph [summary \| find \| show \| impact \| lineage \| path \| check \| report \| diff \| export]`, each with `--json` |
+| **CLI** | `tools/dash graph [summary \| find \| show \| impact \| lineage \| path \| check \| report \| diff \| export \| modules]`, each with `--json` |
 | **MCP** | `fleet_graph` (`action`, `node`, `to`, `text`, `kind`, `depth`, `limit`, `base`); no console needed |
 | **API** | `GET /api/graph?action=…&node=…&base=…` · operation `graph-check` |
 | **Page** | Harnesses → **Graph** (`/graph`): the drawings, the check and the workbench ([below](#use-the-page)); each loop's own page shows its impact and lineage in its Lineage tab ([ORCHESTRATION.md](ORCHESTRATION.md)). On a running console only: the public site says the page needs one ([below](#the-public-site)) |
 | **Terminal** | `tools/dash tui`, tab **8 Graph**: the findings, or a node's neighbourhood, impact or lineage, through the same `view()` ([tools/tui/README.md](../tools/tui/README.md)) |
-| **Elsewhere** | `/harness:graph` in Claude Code; the console assistant's Graph brief; the command palette's **Graph** actions; four F5 entries in `.vscode/launch.json` (summary and check, impact of a node, report, diff) |
+| **Elsewhere** | `/harness:graph` in Claude Code; the console assistant's Graph brief; the command palette's **Graph** actions; five F5 entries in `.vscode/launch.json` (summary and check, impact of a node, report, diff, the module scorecard) |
 | **Settings** | `_data/fleet.yml` `graph:` ([below](#settings)): the console's Config page edits the cache, the default depth and row limit and the diff base; severities, exemptions and builders change by pull request |
 | **Tests** | `python3 tools/test_fleetcore_graph.py` (the model, the builders on a fixture checkout, the settings, report and diff, a base read from git objects, the hub's own graph) · `python3 tools/test_fleetcore_mcp.py` · `python3 tools/console/test_console.py` |
 
@@ -28,6 +28,7 @@ tools/dash graph lineage agent:ci:bamr87:fleet-pulse   # what an agent needs: so
 tools/dash graph path var:FLEET_PULSE_ENABLED source:actions-usage
 tools/dash graph check                             # the findings; exit 1 on an error, or on a warning with --strict
 tools/dash graph report .github/workflows/fleet-pulse.yml   # the change-impact report, as Markdown for a PR body
+tools/dash graph modules                           # every console module scored, the lowest first (MODULE-BUILDOUT.md)
 tools/dash graph diff --base origin/main           # what this checkout adds to or drops from a branch
 tools/dash graph export --out /tmp/graph.json      # the whole graph (--kind loop for one kind), when another tool wants it
 tools/dash graph diff --base-file /tmp/graph.json  # ...and later, what changed since that export
@@ -54,7 +55,7 @@ Harnesses → **Graph** on a running console (`tools/dash console`). Everything 
 - **Node:** search, then draw one node. **Neighbourhood** shows its edges in and out; **impact** and **lineage** show the tree of what depends on it and what it needs, to the depth chosen. Click a node to recentre on it, or + to open it in place. A node with a finding carries its severity's colour. The lists under the drawing hold every row, including those the drawing leaves out.
 - **Path:** the shortest chain of relations between two nodes, each hop named.
 - **Check:** the findings by rule, each with the file its fix is made in, a button to copy one as an issue body (nothing is filed), and the check run as a console job.
-- **Workbench:** every action, with the terminal command and the MCP call that return the same document, ready to copy. `report` renders the change-impact report with its Markdown to copy into a pull request; `diff` compares this checkout with a branch, tag or commit; `export` downloads the JSON. It says which depth, row limit and diff base it uses when a field is left empty, and links to the `graph` block on the Config page.
+- **Workbench:** every action, with the terminal command and the MCP call that return the same document, ready to copy. `report` renders the change-impact report with its Markdown to copy into a pull request; `diff` compares this checkout with a branch, tag or commit; `modules` is the console's module scorecard ([MODULE-BUILDOUT.md](MODULE-BUILDOUT.md#the-scorecard)); `export` downloads the JSON. It says which depth, row limit and diff base it uses when a field is left empty, and links to the `graph` block on the Config page.
 
 ## The public site
 
