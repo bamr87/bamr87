@@ -2,6 +2,11 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh run view:*)",
       "Bash(tools/check-drift.sh:*)",
       "Bash(./tools/check-drift.sh:*)",
       "Bash(python3 tools/schema_lint.py check:*)",
@@ -10,6 +15,14 @@
       "Bash(shellcheck:*)",
       "Bash(tools/audit-standards.sh:*)",
       "Bash(./tools/audit-standards.sh:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.bak-*)",
+      "mcp__github__merge_pull_request",
+      "mcp__github__push_files",
+      "mcp__github__create_or_update_file",
+      "mcp__github__create_repository"
     ]
   },
   "hooks": {
