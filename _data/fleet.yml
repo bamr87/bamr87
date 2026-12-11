@@ -2068,6 +2068,7 @@ orchestration:
     console-assist: {title: "Console assistant — questions answered over the fleet MCP server", kind: local, entry: tools/console/core.py, blocks: [assistant], agents: ["local:console-assist"], doc: docs/adr/0013-console-page-assistant.md}
     console-assist-local: {title: "Local assistant — the LangChain agent on the node's pinned model, as a console job and on the LangGraph server", kind: local, entry: tools/console/assist_local.py, blocks: [langchain], agents: ["local:console-assist-local", "local:langgraph-server"], doc: docs/adr/0024-langchain-in-the-harness.md}
     workspace-sync: {title: "Workspace sync — keep this machine's checkouts current", kind: local, entry: tools/install-workspace-sync.sh, agents: ["local:workspace-sync"]}
+    live-collector: {title: "Live collector — this host's Claude Code processes for the console's /live page", kind: local, entry: tools/install-live-collector.sh, agents: ["local:live-collector"], doc: tools/console/docs/realtime-bot-dashboard-spec.md}
 
 # --------------------------------------------------------------------------- #
 # Learning — what happened to each loop's output, and where its next slots would
