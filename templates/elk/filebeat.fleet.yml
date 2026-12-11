@@ -54,8 +54,18 @@ filebeat.autodiscover:
                     ignore_decoding_error: true
 
 processors:
-  - add_docker_metadata:
-      host: 'unix:///var/run/docker.sock'
+  # No add_docker_metadata here, on purpose. Autodiscover already attaches the
+  # container's id, name, image and (dedotted) labels to every event of the
+  # inputs it starts — that is where `container.labels.com_bamr87_fleet_repo`
+  # comes from — so the processor only opened a SECOND Docker API client on the
+  # same socket. On a rootless Podman node that second client failed on every
+  # retry (an absent DOCKER_SOCK becomes an empty directory under Podman; the
+  # socket-activated API service closes an idle events stream) and filled the
+  # shipper's own log with add_docker_metadata errors while shipping nothing
+  # new. One client, autodiscover's, is enough (docs/OBSERVABILITY.md,
+  # "Rootless Podman"; the enrich pipeline also reads the legacy
+  # docker.container.labels shape as a fallback).
+  #
   # Beats' own noise: host/agent/ecs blocks re-added downstream from the fleet
   # labels, which are the attribution that actually matters here.
   - drop_fields:

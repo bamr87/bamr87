@@ -1413,6 +1413,16 @@ def test_the_local_environment_carries_no_credential_and_the_pinned_limits():
     assert env["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:11434"
     assert "CLAUDE_CODE_USE_BEDROCK" not in env and "OTEL_EXPORTER_OTLP_ENDPOINT" not in env
     assert env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "32768" and env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "8192"
+    # The one OTEL_* variable a local tier carries is built here, never inherited: the labels that
+    # tell this tier's sessions apart in Prometheus, Elasticsearch and Phoenix (docs/OBSERVABILITY.md).
+    otel = {k for k in env if k.startswith("OTEL_")}
+    assert otel == {cf.TELEMETRY_ENV}, otel
+    labels = dict(p.split("=", 1) for p in env[cf.TELEMETRY_ENV].split(","))
+    assert labels == {"fleet.source": "jev-conflicts", "fleet.call_site": "local", "fleet.tier": "tier1_local",
+                      "fleet.cost_source": "local"}, labels
+    parent["OTEL_RESOURCE_ATTRIBUTES"] = "team=ops,fleet.source=elsewhere"
+    assert cf.local_env(pin, parent, tier="Tier 2 Local")[cf.TELEMETRY_ENV].split(",")[2] == "fleet.tier=tier-2-local", \
+        "the parent's labels are dropped with the rest of OTEL_*, and a tier name is made label-safe"
 
 
 def test_a_local_tier_runs_in_its_own_environment_and_records_no_spend():
@@ -1430,6 +1440,7 @@ def test_a_local_tier_runs_in_its_own_environment_and_records_no_spend():
     assert ok and usd == 0.0 and model == "tiny" and detail == "success", (ok, usd, detail)
     assert all(call["inherit_env"] is False for call in seen), "a local run must not inherit the parent environment"
     assert all(call["env"]["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:11434" for call in seen)
+    assert all("fleet.tier=tier1_local" in call["env"][cf.TELEMETRY_ENV] for call in seen), "the tier labels its sessions"
     run_argv = seen[-1]["argv"]
     assert run_argv[run_argv.index("--model") + 1] == "tiny"
     assert run_argv[run_argv.index("--max-budget-usd") + 1] == "5", "the runaway-turn stop from budget.jev"

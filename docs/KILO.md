@@ -73,6 +73,20 @@ kilo debug agent orchestrator          # model anthropic/claude-opus-5-5, varian
 kilo run --agent local "…"             # one bounded subtask, $0
 ```
 
+## Observing Kilo
+
+Kilo's engine (7.8.x, the OpenCode V1 engine) exports no OpenTelemetry the hub has seen, so its calls to the local model are observed from the server side: Ollama's request log reaches Kibana through the Quadlet's labels (`logs-fleet.container-*`, `fleet.stack: ollama`), the node's GPU and host panels show the card while a run is in flight (`fleet-node` in Grafana), and `kilo stats` keeps Kilo's own spend. Set the standard OpenTelemetry environment on the process that starts Kilo anyway, so a build or plugin that does export lands in the fleet's collector as its own Phoenix project rather than nowhere:
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+export OTEL_SERVICE_NAME=kilo
+export OTEL_RESOURCE_ATTRIBUTES=fleet.source=kilo,fleet.call_site=local,fleet.cost_source=local
+kilo --version 2>&1 | head -1; kilo --help 2>&1 | grep -ci 'otel\|telemetry' || echo 'no OTel switch in this build'
+```
+
+The collector maps GenAI-convention spans (`gen_ai.*`) onto what Phoenix renders and labels an `ollama` provider `local` at $0 metered, so nothing on the consumer side changes when Kilo starts exporting ([OBSERVABILITY.md](OBSERVABILITY.md#local-model-callers-observed--jev-kilo-the-genai-conventions)). The labels are names, never values.
+
 ## Related
 
 - [JEV.md](JEV.md#the-local-tier): the same model as JEV's `tier1_local`, in shadow.

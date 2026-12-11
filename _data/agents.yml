@@ -15,19 +15,19 @@ contract:
     R5: its run records reach the reflector
     R6: a local entry point
 totals:
-  agents: 146
+  agents: 147
   by_category:
     ci-agent-step: 128
     local-loop-step: 5
     jev-tier: 4
-    scheduled-local-job: 9
+    scheduled-local-job: 10
   by_kind:
     ci-scheduled: 49
     ci-event: 39
     ci-mention: 40
     loop-step: 5
     jev-tier: 4
-    local-job: 9
+    local-job: 10
   with_gaps: 135
   gaps_by_rule:
     R1: 57
@@ -4304,6 +4304,7 @@ agents:
   - tools/dash-gen lake sessions --days 2
   - tools/dash-gen lake assist --days 7
   - tools/dash-gen lake sync --days 2 --jobs ai --logs ai
+  - tools/dash-gen observe ship --days 2
   - tools/dash-gen lake review --days 7 --json
   - tools/dash refine reflect --scheduled
   switch:
@@ -4374,6 +4375,33 @@ agents:
   gaps:
   - R2:no-record
   - R5:no-reflector
+- id: local:live-collector
+  kind: local-job
+  category: scheduled-local-job
+  repo: bamr87/bamr87
+  where: tools/install-live-collector.sh
+  owner: bamr87
+  trigger: 'launchd com.bamr87.live-collector: always (started at login, restarted by launchd)'
+  runs:
+  - tools/console/live_collector.py
+  switch:
+    uninstall: tools/install-live-collector.sh --uninstall
+  budget:
+    per_run_usd: 0.0
+  model: none
+  kpis:
+    accepted_per_usd: null
+    accepted_per_actions_min: null
+    time_to_outcome_h: null
+    false_signal_pct: 20
+    silent_failure_pct: 5
+  reads:
+    fleet-config: maintainer (reviewed PR)
+  run_record: null
+  feeds_reflector: false
+  local_entry: python3 tools/console/live_collector.py --once
+  first_seen: '2026-12-11'
+  gaps: []
 - id: local:pr-queue-agent
   kind: local-job
   category: scheduled-local-job

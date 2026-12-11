@@ -966,11 +966,46 @@ METRICS_SERVICES=(otel-collector prometheus)
 
 cmd_index() { dash_gen index "$@"; }
 
+# Filebeat reads two host paths the compose file takes from .env: the container
+# engine's socket (DOCKER_SOCK) and the container log root (CONTAINER_LOG_ROOT).
+# Unset, both are Docker's. On a rootless Podman node Docker's paths do not
+# exist, and an absent bind-mount SOURCE becomes an empty directory under
+# Podman: the shipper then started, logged a connection error on every retry
+# (the add_docker_metadata errors XE showed) and shipped nothing, while the
+# rest of the plane looked healthy. Refuse to start the shipper into that state
+# and name the two lines instead (docs/OBSERVABILITY.md#rootless-podman).
+_observe_shipper_preflight() {
+  local sock root engine
+  sock="$(grep -E '^DOCKER_SOCK=' "$ROOT/.env" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"'"'")"
+  root="$(grep -E '^CONTAINER_LOG_ROOT=' "$ROOT/.env" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"'"'")"
+  sock="${DOCKER_SOCK:-$sock}"; root="${CONTAINER_LOG_ROOT:-$root}"
+  engine="$(docker version --format '{{.Server.Platform.Name}}' 2>/dev/null || true)"
+  local podman=0
+  [[ "$engine" == *[Pp]odman* ]] && podman=1
+  if [[ -n "$sock" && ! -S "$sock" ]]; then
+    echo "observe up: DOCKER_SOCK=$sock is not a socket — Filebeat would mount an empty directory and ship nothing" >&2
+    [[ $podman -eq 1 ]] && echo "  rootless Podman: systemctl --user enable --now podman.socket; DOCKER_SOCK=/run/user/$(id -u)/podman/podman.sock" >&2
+    return 1
+  fi
+  if [[ -n "$root" && ! -d "$root" ]]; then
+    echo "observe up: CONTAINER_LOG_ROOT=$root is not a directory — Filebeat would find no container log" >&2
+    return 1
+  fi
+  if [[ $podman -eq 1 && ( -z "$sock" || -z "$root" ) ]]; then
+    echo "observe up: the engine is Podman but .env leaves Filebeat on Docker's paths — set both lines (docs/OBSERVABILITY.md#rootless-podman):" >&2
+    echo "  DOCKER_SOCK=/run/user/$(id -u)/podman/podman.sock" >&2
+    echo "  CONTAINER_LOG_ROOT=\$HOME/.local/share/containers/storage/overlay-containers" >&2
+    return 1
+  fi
+  return 0
+}
+
 cmd_observe() {
   local sub="${1:-status}"; shift || true
   case "$sub" in
     up)
       cd "$ROOT" || return 1
+      _observe_shipper_preflight || return 1
       docker compose --profile elk --profile metrics up -d "${ELK_SERVICES[@]}" "${METRICS_SERVICES[@]}" || return 1
       echo "waiting for elasticsearch + kibana to report healthy…"
       "${TOOLS}/observability/bootstrap.sh"

@@ -1721,6 +1721,18 @@ harness:
       budget: {per_run_usd: 0.0}  # no spend
       local_entry: tools/update-submodules.sh --no-commit --no-push
       run_record: none
+    local:live-collector:
+      # tools/install-live-collector.sh: the host-side process lister behind the
+      # console's /live page (a LaunchAgent, or a systemd user service with
+      # --systemd on a node). It reads the host's process table, which is not
+      # a fleet source, so `reads` is empty and the inventory shows that gap
+      # honestly rather than naming a source it does not read.
+      reads: []
+      model: none                 # ps and /proc only: no model call
+      budget: {per_run_usd: 0.0}  # no spend
+      switch: {uninstall: tools/install-live-collector.sh --uninstall}
+      local_entry: python3 tools/console/live_collector.py --once
+      run_record: none
     local:harness-review:
       reads: [claude-transcripts, github-live, lake, harness-health, loop-runs, jev-ledger, harness-library, assist-page-audit]
       model_from: harness_refinement.model

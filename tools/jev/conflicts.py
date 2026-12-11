@@ -613,7 +613,7 @@ def resolve_with_model(cfg: JevConfig, ws: Workspace, triage: cls.Triage, tier: 
         pin = cfg.pin(tier)
         if pin is None:
             return False, 0.0, policy.model, f"{tier}: {policy.model} has no pin in ai_models.local"
-        kw = {"env": local_env(pin), "inherit_env": False}
+        kw = {"env": local_env(pin, tier=tier), "inherit_env": False}
     probe = runner(["claude", "--version"], cwd=ws.path, timeout=60, **kw)
     if probe.code == 127:
         return False, 0.0, policy.model, "the `claude` CLI is not installed"
@@ -689,14 +689,40 @@ def stage_resolved(ws: Workspace) -> list[str]:
 _LOCAL_DROP_PREFIXES = ("ANTHROPIC_", "CLAUDE_CODE_", "OTEL_")
 
 
-def local_env(pin: LocalPin, environ: dict | None = None) -> dict[str, str]:
+#: The one OTEL_* variable a local tier DOES carry, built here and never inherited:
+#: the resource labels Claude Code attaches to every metric datapoint, event and
+#: span it exports, so the node's local-tier sessions can be told from any other
+#: session in Prometheus, Elasticsearch and Phoenix (the same keys ai-run sets on
+#: the loop runner's sessions, ai_activity.telemetry_attributes). The exporter
+#: endpoint itself stays out of this environment: Claude Code reads it from the
+#: user's ~/.claude/settings.json (`dash observe claude enable`), which is why
+#: the local tier's spans reached the collector at all (docs/OBSERVABILITY.md).
+TELEMETRY_ENV = "OTEL_RESOURCE_ATTRIBUTES"
+_LABEL_RX = re.compile(r"[^a-z0-9._/:-]+")
+
+
+def telemetry_label(value: str) -> str:
+    """One label value in the form OTEL_RESOURCE_ATTRIBUTES allows: lowercase, no
+    spaces, commas, quotes, semicolons, backslashes or `=`."""
+    return re.sub(r"-{2,}", "-", _LABEL_RX.sub("-", str(value or "").strip().lower())).strip("-")[:80]
+
+
+def telemetry_attributes(tier: str) -> str:
+    """The labels of one local-tier session: the fleet source, the call site and the tier."""
+    pairs = {"fleet.source": "jev-conflicts", "fleet.call_site": "local", "fleet.tier": telemetry_label(tier),
+             "fleet.cost_source": "local"}
+    return ",".join(f"{k}={v}" for k, v in pairs.items() if v)
+
+
+def local_env(pin: LocalPin, environ: dict | None = None, tier: str = "tier1_local") -> dict[str, str]:
     """The WHOLE environment of a local-tier `claude -p` (run with
     inherit_env=False): the parent's minus every credential in
     headless.SECRET_ENV and every ANTHROPIC_*/CLAUDE_CODE_*/OTEL_* variable,
     plus the pinned endpoint and the context limits that keep Claude Code from
     assuming a 1M window and a 32k output reserve for an unknown model (with
     those defaults a multi-turn session never fit a 32k window and every
-    attempt ended "Autocompact is thrashing")."""
+    attempt ended "Autocompact is thrashing"), plus the telemetry labels that
+    name the session as this tier's (TELEMETRY_ENV; never an exporter setting)."""
     src = os.environ if environ is None else environ
     env = {k: v for k, v in src.items()
            if k not in headless.SECRET_ENV and not k.startswith(_LOCAL_DROP_PREFIXES)}
@@ -707,6 +733,7 @@ def local_env(pin: LocalPin, environ: dict | None = None) -> dict[str, str]:
         "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(pin.output),
         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
         "DISABLE_AUTOUPDATER": "1",
+        TELEMETRY_ENV: telemetry_attributes(tier),
     })
     return env
 
