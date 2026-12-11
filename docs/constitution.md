@@ -183,6 +183,7 @@ _(amendment `agent-merge-review-gate`, numbered at merge — see the [amendment 
    5. **Three lanes still reach the default branch directly:** a loop's own records and state, from a branch the policy declares for automation; a direction-setting pull request (§ 26.2), which changes this constitution or an amendment record and nothing but what § 26.2 lets it carry; and a fix that carries the `hotfix` label, which only the maintainer gives. Items 1 to 8 apply to each as before.
    6. **The merge down** — what the default branch holds is merged into the verification branch, and that into the integration branch, with a merge commit, before the next cut. The promotion loop may push that merge commit; nothing else is pushed to an integration or verification branch, and an agent session never pushes to one. A conflict in it is resolved under item 7.
    7. **Numbers** — ids are still assigned on the default branch (§ 8.1). A record that travels with work keeps its slug through the stages and gets its number when the release that carries it is merged; the ratification, acceptance or completion the maintainer's merges decided (§ 8.3) is recorded then.
+
 ## 14. Public documentation site
 
 _(amendment `public-docs-site`, numbered at merge — see the [amendment log](amendments/README.md); section number contingent on § 12 from `agent-merge-review-gate` (#481) and § 13 from `eval-baseline-risk-tiers` (#482) landing first; extends UPS-DOC)_

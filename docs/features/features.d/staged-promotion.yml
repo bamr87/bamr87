@@ -1,18 +1,18 @@
 id: HUB-NEW
 slug: staged-promotion
-title: "Staged promotion: an integration branch, a verification branch and a release the maintainer merges"
+title: 'Staged promotion: an integration branch, a verification branch and a release the maintainer merges'
 description: "A repo may declare stage branches (`_data/fleet.yml` `branches.stages`; the hub declares `devl`, `staging`, `main` and ships them off). `tools/dash promote` says where each stage stands, plans the next promotion as a batch a reviewer can read whole (capped at the AI review's own size), generates its description (pull requests grouped by type, the records and second-read paths it carries, findings, a marker the gate checks), computes the next version and each stage's tag, plans the merge down, and answers whether a cut may merge (`guard`: 0 go, 3 not yet, 4 refuse); `tools/branch_policy.py lane` says whether a pull request targets the right base. `promote.yml` (daily, off behind `vars.PROMOTE_ENABLED`) merges down, opens the promotion pull requests and tags what lands; `stage-gate.yml` holds a promotion to a cut of the stage above. Nothing merges a pull request, and every write is refused while `branches.stages.enabled` is false. Proven offline by `tools/test_promote.py` (real git in a scratch repository) and `tools/test_branch_policy.py`."
 implemented: true
-status: partial             # declared, tested and off: turning it on is the maintainer's (docs/BRANCHING.md, Turning it on; ADR 0029 P1-P2)
+status: partial # declared, tested and off: turning it on is the maintainer's (docs/BRANCHING.md, Turning it on; ADR 0029 P1-P2)
 surface: cli
 link: tools/promote.py
 docs: docs/BRANCHING.md
-tags: [ branching, sdlc, release, governance ]
+tags: [branching, sdlc, release, governance]
 date: 2026-12-11
 tests:
   - tools/test_promote.py
   - tools/test_branch_policy.py
-prd: ["FR-NEW:staged-promotion"]
+prd: ['FR-NEW:staged-promotion']
 prd_new:
   - key: staged-promotion
     kind: FR

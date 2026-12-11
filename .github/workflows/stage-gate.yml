@@ -1,4 +1,4 @@
-name: "Stage Gate"
+name: 'Stage Gate'
 
 # The gate on a pull request into a stage branch (docs/BRANCHING.md "Stages",
 # ADR 0029, constitution § 12.9). Two questions, both answered by tested tools:
@@ -50,7 +50,7 @@ concurrency:
 
 jobs:
   lane:
-    name: "Lane"
+    name: 'Lane'
     if: ${{ vars.PROMOTE_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -90,7 +90,7 @@ jobs:
           python3 tools/branch_policy.py lane "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
 
   batch:
-    name: "Promotion batch"
+    name: 'Promotion batch'
     # A promotion's head is this repository's own `promote/<to>/…` branch. A
     # fork's branch of that name is work, and the lane job says so. The merge
     # down (`promote/sync/…`) carries no batch.
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
-          fetch-depth: 0          # every stage branch, and the tags the version is counted from
+          fetch-depth: 0 # every stage branch, and the tags the version is counted from
           persist-credentials: false
 
       - uses: actions/setup-python@v7

@@ -1,4 +1,4 @@
-name: "Promote"
+name: 'Promote'
 
 # Staged promotion (docs/BRANCHING.md "Stages", ADR 0029, constitution § 12.9):
 # work lands on `devl`, is promoted to `staging` in batches a reviewer can read
@@ -39,17 +39,17 @@ name: "Promote"
 
 on:
   schedule:
-    - cron: '7 1 * * *'   # _data/fleet.yml schedule.promote
+    - cron: '7 1 * * *' # _data/fleet.yml schedule.promote
   push:
     branches: [devl, staging, main]
   workflow_dispatch:
     inputs:
       to:
-        description: "The stage to promote into: a stage branch, or `all`"
+        description: 'The stage to promote into: a stage branch, or `all`'
         type: string
         default: all
       dry-run:
-        description: "Plan only: push nothing, open nothing"
+        description: 'Plan only: push nothing, open nothing'
         type: boolean
         default: true
 
@@ -62,7 +62,7 @@ concurrency:
 
 jobs:
   tag:
-    name: "Tag the stage"
+    name: 'Tag the stage'
     # On the release branch only a promotion's merge is a release; every other
     # push there is a record, and starts nothing.
     if: >-
@@ -72,12 +72,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write         # push one new tag; a tag is never moved
+      contents: write # push one new tag; a tag is never moved
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
-          fetch-depth: 0      # the version is counted from the last release tag
+          fetch-depth: 0 # the version is counted from the last release tag
 
       - uses: actions/setup-python@v7
         with:
@@ -96,7 +96,7 @@ jobs:
           python3 tools/promote.py tag --stage "$STAGE" --apply | tee -a "$GITHUB_STEP_SUMMARY"
 
   promote:
-    name: "Merge down and open promotions"
+    name: 'Merge down and open promotions'
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.PROMOTE_ENABLED == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

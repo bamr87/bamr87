@@ -2131,6 +2131,7 @@ orchestration:
     ai-lane: {title: "AI lane — the reusable capped agent step", kind: event, doc: docs/AI-INTEGRATION.md}
     fleet-verify: {title: "Fleet verify — scenarios driven in a browser", kind: event, blocks: [verification], doc: docs/VERIFICATION.md}
     jev-number: {title: "JEV numbering and ratification records", kind: event, doc: docs/JEV.md}
+    stage-gate: {title: "Stage gate — the base branch of a pull request into a stage, and a promotion's batch", kind: event, blocks: [branches], doc: docs/BRANCHING.md}
     # scheduled housekeeping that calls no model
     api-keys: {title: "API keys — Anthropic Console key expiry", kind: scheduled, blocks: [api_keys], doc: docs/TOKEN-ROTATION.md}
     drift-check: {title: "Drift check — the hub gate, daily", kind: scheduled, doc: docs/DASH.md}
@@ -2139,6 +2140,7 @@ orchestration:
     deep-dive: {title: "Deep dive — one repo a day", kind: scheduled, doc: docs/DEEP-DIVE.md}
     scorecard-sweep: {title: "Scorecard sweep — weekly harness scorecard", kind: scheduled}
     link-check: {title: "Link check — every published link, weekly", kind: scheduled, blocks: [links], doc: docs/LINK-CHECK.md}
+    promote: {title: "Staged promotion — the merge down, the promotion pull requests and the stage tags, daily", kind: scheduled, blocks: [branches], doc: docs/BRANCHING.md}
     fleet-snapshots: {title: "Fleet snapshots — weekly committed snapshots", kind: scheduled}
     # jobs that run on a machine, not in Actions
     weekly: {title: "Weekly routine — close, prepare, plan (LaunchAgent)", kind: local, entry: tools/weekly/cli.py, blocks: [weekly], agents: ["local:weekly"], switches: [hub/weekly], doc: docs/WEEKLY.md}
