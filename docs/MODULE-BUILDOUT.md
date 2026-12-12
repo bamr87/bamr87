@@ -4,7 +4,7 @@
 
 The maintainer asked for it on 2026-12-03: "build out the Graph module/node in the harness console. the goal is to have interactive visuals, tools, and configurations. this will be a routine exercise across all the modules/nodes." The Graph module was the pilot (epic #1106, phases G1–G6), and its record, [docs/prd/GRAPH-MODULE.md](prd/GRAPH-MODULE.md), holds the decisions, the measurements and the retro this playbook was written from.
 
-| | |
+|  |  |
 | --- | --- |
 | **Scorecard** | `tools/dash graph modules` (`--json` for the document) · `fleet_graph(action="modules")` · `/api/graph?action=modules` · the Graph page's workbench, action **modules** · module [`tools/fleetcore/modules.py`](../tools/fleetcore/modules.py) (`module-scorecard/v1`) |
 | **Issue form** | [`.github/ISSUE_TEMPLATE/module-buildout.yml`](../.github/ISSUE_TEMPLATE/module-buildout.yml): the epic, with the six phases to file as its sub-issues |

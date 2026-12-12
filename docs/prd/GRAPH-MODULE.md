@@ -185,7 +185,7 @@ Measured, not estimated. Wall-clock is from `git log --date=iso`: each phase run
 | G4 · Configuration | 14 min | 104 | 84,932 | $7.59 | 52% |
 | G5 · Every door | 15 min | 85 | 67,593 | $7.16 | 66% |
 | G6 · Retro and the routine | 21 min | 114 | 112,403 | $8.96 | 50% |
-| **G1–G6** | **1 h 32 min** | **484** | **503,315** | **$42.39** ($44.89 with the filing) | |
+| **G1–G6** | **1 h 32 min** | **484** | **503,315** | **$42.39** ($44.89 with the filing) |  |
 
 G6 is measured to 18:11 UTC, the last call before its commit. One long session carried every phase, and no subagent ran.
 
@@ -223,6 +223,7 @@ The draft, as the issue form would file it (not filed):
 > **Governed by:** ADR 0021 (settings); constitution § 10.8, § 18, § 20; FR24–FR25.
 >
 > **Phases:**
+>
 > 1. Frame: what the maintainer, an agent and a Grok bot ask of the deep dive (today's repo, the cycle's progress and its catch-up days, what each run found and filed, the showcase's state); prior art; the module contract, with the view over the ledger as one `fleetcore` function.
 > 2. Visuals: the cycle as a calendar strip (done, missed, catch-up), each repo's score across cycles, and the issues and PRs per run, each with its table twin, published from the committed ledger like today's page.
 > 3. Tools: `today`, a `record` preview and `refresh --dry-run` on the page through console operations, each beside its CLI and MCP twins; no new GitHub write.

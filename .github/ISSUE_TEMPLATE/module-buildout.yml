@@ -1,7 +1,7 @@
 name: Module build-out (epic)
 description: One Harness Console module through the six-phase build-out — visuals, tools, configuration, every door, evidence (docs/MODULE-BUILDOUT.md).
-title: "epic: the <Module> module — interactive visuals, tools and configuration in the Harness Console"
-labels: ["epic", "feature", "agent:hold"]
+title: 'epic: the <Module> module — interactive visuals, tools and configuration in the Harness Console'
+labels: ['epic', 'feature', 'agent:hold']
 assignees: []
 
 body:
@@ -16,7 +16,7 @@ body:
     attributes:
       label: Module
       description: The nav label and its path, as the scorecard prints them.
-      placeholder: "Harnesses / Deep dive — /deep-dive"
+      placeholder: 'Harnesses / Deep dive — /deep-dive'
     validations:
       required: true
 
@@ -42,7 +42,7 @@ body:
     attributes:
       label: Governed by
       description: The ADRs, amendments and requirement ids the work answers to (ADR 0021 for configuration; the module's own).
-      placeholder: "ADR 0021 (settings); constitution § 10.8, § 18, § 20; FR24-FR25"
+      placeholder: 'ADR 0021 (settings); constitution § 10.8, § 18, § 20; FR24-FR25'
     validations:
       required: true
 
