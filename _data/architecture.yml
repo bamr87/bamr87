@@ -119,7 +119,6 @@ ledger:
     tools/console/switches.py: 1
     tools/docker_harmonize.py: 2
     tools/evals.py: 1
-    tools/fleet-compose.py: 2
     tools/fleet-config.py: 1
     tools/fleetcore/aimodels.py: 1
     tools/fleetcore/clouds.py: 4

@@ -702,6 +702,14 @@
       "presentation": { "group": "3-observe", "order": 13 }
     },
     {
+      "name": "🔎 Index: the dot-directories the scanner skips (dry run)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash index supplement",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "3-observe", "order": 13 }
+    },
+    {
       "name": "📰 Content: report (the atlas)",
       "type": "node-terminal",
       "request": "launch",
@@ -1948,8 +1956,8 @@
       "default": "it-journey"
     },
     {
-      // Several at once; `--all` is avoided because it also starts the
-      // `fleet-hub` pseudo-project, which collides with the running core.
+      // Several at once; `--all` is avoided because it starts every
+      // checked-out project (capped by containers.max_projects).
       "id": "fleetProjects",
       "description": "Projects to dev up, space-separated",
       "type": "promptString",

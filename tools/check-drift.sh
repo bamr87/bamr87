@@ -32,7 +32,7 @@
 #       without a `fleet-pin` comment (docs/DEPENDENCIES.md, `dependencies:` in
 #       _data/fleet.yml). Offline and hub-scoped, so it gates on every PR.
 #   (m) fleet dev-stack port allocation: _data/ports.yml has no collisions and
-#       is in band, and compose/overrides/* + compose/fleet.yml are in sync
+#       is in band, and compose/overrides/* are in sync
 #       with it. Offline, so it gates every PR. Advisory half: submodules
 #       still publishing a hardcoded port or setting a container_name.
 #   (o) frontend registry: every submodule's `frontend:` block is valid (§ 18)

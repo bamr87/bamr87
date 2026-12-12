@@ -163,7 +163,8 @@
 #                machine seeds (archive/<file>-<ver>.yml).
 #   pr-review    branch ci/pr-review; the fleet's one PR comment (templates/pr-review/,
 #                constitution § 19): the stub that calls the hub's reusable
-#                pr-review.yml. An upgradeable machine seed.
+#                pr-review.yml, and pr-events.yml, which starts it on the
+#                pull-request events that start no CI. Upgradeable machine seeds.
 #   backlog      branch backlog/<item-id> (FANOUT_BRANCH); ONE hub backlog
 #                item per call, driven by tools/backlog_fanout.py — seeds
 #                FANOUT_BACKLOG_FILE at FANOUT_BACKLOG_PATH, PR title/body from
@@ -410,7 +411,7 @@ case "$KIT" in
     BRANCH="ci/pr-review"
     COMMIT_MSG="ci: adopt the fleet PR review stub (CI failures and merge readiness on the PR)"
     PR_TITLE="ci: summarize CI failures and merge readiness on the PR"
-    PR_BODY="$(printf 'Automated by bamr87 fanout.yml (tools/fanout.sh --kit pr-review): adds the stub that calls the hub reusable pr-review.yml (constitution § 19). Every CI failure on a pull request is summarized in one sticky comment: the job, the reason from its log, whether the PR probably caused it, an AI analysis, and what to do; the comment is deleted when nothing is failing. With PR_READINESS_ENABLED (projected from the hub, _data/fleet.yml variables) the comment also says what is left before the merge, and stays current when a pull request is only marked ready. Doc: bamr87/bamr87 templates/pr-review/README.md.')"
+    PR_BODY="$(printf 'Automated by bamr87 fanout.yml (tools/fanout.sh --kit pr-review): adds the stub that calls the hub reusable pr-review.yml (constitution § 19). Every CI failure on a pull request is summarized in one sticky comment: the job, the reason from its log, whether the PR probably caused it, an AI analysis, and what to do; the comment is deleted when nothing is failing. With PR_READINESS_ENABLED (projected from the hub, _data/fleet.yml variables) the comment also says what is left before the merge, and pr-events.yml keeps it current when a pull request is only marked ready, labelled or edited: it runs on pull_request, holds no token and does nothing itself (GitHub refuses pull_request_target on a public repository). Doc: bamr87/bamr87 templates/pr-review/README.md.')"
     ;;
   site-quality)
     BRANCH="ci/site-quality"
@@ -767,6 +768,9 @@ seed_elk() {
 seed_pr_review() {
   seed_workflow_artifact "pr-review.yml" .github/workflows/pr-review.yml \
     "$HUB/templates/pr-review/pr-review.yml" "$1" "$2" "$PRR_VERSION"
+  # Kit 0.5.0: the pull-request events that start no CI. pr-review.yml runs when it finishes.
+  seed_workflow_artifact "pr-events.yml" .github/workflows/pr-events.yml \
+    "$HUB/templates/pr-review/pr-events.yml" "$1" "$2" "$PRR_VERSION"
 }
 
 seed_site_quality() {

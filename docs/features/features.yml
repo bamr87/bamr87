@@ -1230,9 +1230,12 @@ features:
       PR check, post one sticky summary updated in place (silent when clean), severity-tagged deduplicated
       inline findings and a fleet signature footer, as github-actions or the fleet app, never Amr's token;
       proposed by amendment fleet-pr-review. Shipped so far are the CI-failure sticky (amendment
-      ci-failure-summary), inline findings from each check's fleet-findings artifact, and the AI review
-      of § 19.7 in the hub (pr-ai-review.yml, feature ai-pr-review), which this workflow posts; the fleet
-      stub for that review and the fleet-app identity (bamr87/bamr87#565) are still to come.
+      ci-failure-summary), inline findings from each check's fleet-findings artifact (all of a pass's
+      new ones in one comment-only review, at most 5 open per check and 10 per pull request, the rest
+      counted in the sticky and listed in the job summary; Prettier's one finding per file, bamr87/bamr87#1225),
+      and the AI review of § 19.7 in the hub (pr-ai-review.yml, feature ai-pr-review), which this workflow
+      posts; the fleet stub for that review and the fleet-app identity (bamr87/bamr87#565) are still to
+      come.
     implemented: true
     status: partial
     surface: infra
@@ -1246,6 +1249,7 @@ features:
     tests:
     - .github/scripts/dash-gen/test_pr_review.py
     - .github/scripts/dash-gen/test_workflow_atlas.py
+    - tools/test_prettier_findings.py
     prd:
     - FR61
   - id: HUB-066
@@ -4320,3 +4324,63 @@ features:
     - tools/test_fleetcore_settings.py
     prd:
     - FR167
+  - id: HUB-163
+    title: 'Code index supplement: the dot-directories the scanner skips, indexed by the hub'
+    description: 'Kilo''s scanner globs with dot: false, so .github (the workflows, the actions and the
+      dash-gen generator) held 0 chunks in the code index. tools/dash index supplement embeds the tracked
+      files of those trees into a Qdrant collection of the hub''s own beside Kilo''s (fleet-dotdirs; about
+      2,900 chunks), with the embedder the contract names and only when ai_models.local pins it by tag,
+      manifest digest and weights (constitution § 30.3); it is a dry run until --apply, stops at a chunk
+      cap and a deadline, and writes nowhere else. A search reads the supplement only when observability.indexing.supplement.serve
+      is true, and then the two collections take turns in the ranking. The embedder''s eval set (test/evals/index-supplement,
+      20 questions local sessions had about .github) scored 13 on 2026-11-30 against the pass mark of 16
+      it was written with; the maintainer chose to serve it at that baseline, so the set''s pass mark is
+      13, a regression floor.'
+    implemented: true
+    status: shipped
+    surface: cli
+    link: .github/scripts/dash-gen/fleet_index.py
+    docs: docs/OBSERVABILITY.md
+    tags:
+    - index
+    - search
+    - observability
+    - evals
+    - local-model
+    date: 2026-11-30
+    tests:
+    - .github/scripts/dash-gen/test_fleet_index.py
+    - tools/test_evals.py
+    prd:
+    - FR133
+    - FR45
+  - id: HUB-164
+    title: A fleet node's host and GPU on the one Prometheus and Grafana, with every node listener registered
+    description: 'A node''s scrape jobs (its node-exporter with the amdgpu drm and hwmon collectors, its
+      twindash exporter and triage agent) ride the hub''s Prometheus through prometheus.yml''s scrape_config_files
+      and a node overlay (compose/x870e.yml) that mounts tools/observability/prometheus/nodes/x870e/ over
+      the base file''s empty scrape.d; the generated fleet-node Grafana dashboard shows VRAM, GPU busy,
+      temperature, power, CPU, memory, the model stores and up-by-job; _data/ports.yml gained a nodes: block
+      that names the owner, bind, probe, scrape job and status of every port a node holds beside the compose
+      stack, held to the scrape files by test_observe_contract.py and to constitution § 30.1 by tools/fleet-compose.py.
+      Folds XE''s second Prometheus and Grafana into the hub''s; stopping the old pair is an approved runbook
+      step (bamr87/bamr87#1200, #1205).'
+    implemented: true
+    status: partial
+    surface: infra
+    link: compose/x870e.yml
+    docs: docs/OBSERVABILITY.md
+    tags:
+    - observability
+    - prometheus
+    - grafana
+    - node
+    - gpu
+    - x870e
+    - ports
+    date: 2026-12-11
+    tests:
+    - .github/scripts/dash-gen/test_observe_contract.py
+    - .github/scripts/dash-gen/test_fleet_compose.py
+    prd:
+    - FR168

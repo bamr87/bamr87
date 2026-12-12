@@ -6,8 +6,9 @@
 # reformat. This runs the same hook (the same pin, args and .prettierignore) on
 # the pull request's changed files and reports where Prettier would rewrite
 # them: tools/prettier_findings.py turns the diff into a `fleet-findings`
-# artifact, which pr-review.yml posts inline on the lines the pull request adds,
-# and the job summary lists every file.
+# artifact with one finding per unformatted file, which pr-review.yml posts
+# inline when the pull request adds the file's first rewritten line, and the job
+# summary lists every file and its hunk count.
 #
 # REPORT ONLY: it never pushes and never fails. Every automated pull request here
 # is authored as bamr87 (FLEET_TOKEN), so a push-back fix like markdown-oneline's

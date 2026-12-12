@@ -972,7 +972,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
     def logs_search(repo: str = "", run: str = "", trace: str = "", session: str = "", event: str = "",
                     level: str = "", since: str = "24h", until: str = "", text: str = "", limit: int = 20) -> Any:
         """Log lines from the fleet's Elasticsearch, read-only: always the logs-fleet.* data streams (Actions
-        logs, labelled containers, Claude Code OTel events), newest first. Filters (all optional, ANDed):
+        logs, labelled containers, Claude Code OTel events; never a node's journal or its triage), newest first. Filters (all optional, ANDed):
         repo (owner/name or project), run (Actions run id), trace (hex trace id), session (Claude Code session
         id or prefix), event (event.action, e.g. api_request, tool_result, api_error), level (error, warn,
         info…), since/until (window ≤ 30 days, default the last 24h), text (simple_query_string over the

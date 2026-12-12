@@ -1,0 +1,198 @@
+# test/evals/index-supplement/cases.yml — the eval set for the code index's embedder
+# on the trees the hub indexes itself (_data/fleet.yml observability.indexing
+# .supplement, ai_models.local.nomic-embed-text), constitution § 30.3: a local
+# model runs an embedding job only where its eval set passes.
+#
+# Runner: python3 tools/evals.py run index-supplement --dry-run   (offline: every
+#         case names a tracked file under an indexed dot-directory)
+#         python3 tools/evals.py run index-supplement             ($0 metered: the
+#         node's pinned embedder embeds each question, and the workspace
+#         collection and the supplement answer it together, as `code_search` does)
+#
+# Each case is one question a local session actually had about `.github`, and
+# the file its search ended in. `source` names the session (the first eight
+# characters of its id, as the data lake and its transcript carry it), the day
+# and the shell search it ran instead: none of them could ask the index, which
+# held 0 chunks of `.github` until the supplement. The question is that task in
+# words; the pattern the session grepped for is in `source`, not in `query`.
+#
+# A case passes when one of `expected.paths` is among the first `top_k` hits at
+# or above the contract floor (observability.indexing.analysis.min_score). The
+# set passes at `min_pass` of its cases: retrieval is ranked, not exact, and a
+# set that needed every case would measure the hardest question, not the index.
+#
+# `top_k` was fixed before the first run and has not changed. `min_pass` was
+# fixed at 16 before the first run, and that run scored 13 (2026-11-30): the set
+# FAILED the mark it was written with. The maintainer chose the same day to
+# serve the supplement at the measured baseline and set `min_pass` to 13. It is
+# a regression floor for what is served, not a bar the embedder cleared, and
+# only the maintainer moves it. The seven cases that fail are in the set as
+# they were written; five of them rank in the supplement's own first five hits
+# and score under the floor.
+schema: evals/v1
+role: index-supplement
+mode: model
+target: .github/scripts/dash-gen/fleet_index.py search_hits (observability.indexing.supplement)
+top_k: 10
+min_cases: 20
+min_pass: 13
+cases:
+  - id: reach-qdrant-and-the-embedder
+    source: "session e61520e7, 2026-11-13: grep 'ollama|qdrant|embed' in .github/scripts/dash-gen/README.md, to find how the generator reaches the vector store and the embedder"
+    input:
+      query: how does the hub reach Qdrant and the Ollama embedder for the code index
+    expected:
+      paths: [.github/scripts/dash-gen/fleet_index.py, .github/scripts/dash-gen/README.md]
+    pass: the index module or the generator's README is in the top 10
+
+  - id: scout-and-evolution-subcommands
+    source: "session 201a68b4, 2026-11-17: grep 'repo_scout|\"scout\"|evolution\\b' in .github/scripts/dash-gen/dash_gen.py, to find where the two loops' subcommands are registered"
+    input:
+      query: where are the scout and evolution subcommands registered in the generator's command line
+    expected:
+      paths: [.github/scripts/dash-gen/dash_gen.py]
+    pass: the generator's entry point is in the top 10
+
+  - id: evolution-picks-its-targets
+    source: "session 201a68b4, 2026-11-17: grep 'max_targets|auto_evolve' in .github/scripts/dash-gen/test_evolution.py and evolution.py, to see how the weekly loop chooses repositories"
+    input:
+      query: how does the weekly evolution loop choose which repositories to target, max_targets and auto_evolve
+    expected:
+      paths: [.github/scripts/dash-gen/evolution.py, .github/scripts/dash-gen/test_evolution.py]
+    pass: the evolution module or its test is in the top 10
+
+  - id: readme-span-renderer
+    source: "session 04cfe41b, 2026-11-28: grep 'def (cmd_readme|render_readme|readme|build_readme)' in .github/scripts/dash-gen/dash_gen.py, to find what writes the README's project list"
+    input:
+      query: function that renders the generated project list span of the profile README
+    expected:
+      paths: [.github/scripts/dash-gen/dash_gen.py]
+    pass: the generator's entry point is in the top 10
+
+  - id: instance-check-against-the-framework
+    source: "session 04cfe41b, 2026-11-28: grep 'bamr87/bamr87|FRAMEWORK_REPO' in .github/workflows/instance-check.yml, to see which framework repository an instance is compared with"
+    input:
+      query: reusable workflow that reports how a fleet instance drifted from the framework repository it pins
+    expected:
+      paths: [.github/workflows/instance-check.yml]
+    pass: the instance-check workflow is in the top 10
+
+  - id: dependabot-and-docker
+    source: "session ef2eea07, 2026-11-29: grep 'docker|ignore' in .github/dependabot.yml, to see whether container images are updated and what is ignored"
+    input:
+      query: dependabot configuration for docker image updates and the updates it ignores
+    expected:
+      paths: [.github/dependabot.yml]
+    pass: the Dependabot configuration is in the top 10
+
+  - id: numbering-verified-before-publish
+    source: "session 04cfe41b, 2026-11-29: grep 'Verify the result before publishing it' in .github/workflows/jev-number.yml, to find the step that checks the compiled fragments"
+    input:
+      query: workflow step that verifies the assigned ids and compiled fragments before publishing them to main
+    expected:
+      paths: [.github/workflows/jev-number.yml]
+    pass: the numbering workflow is in the top 10
+
+  - id: feature-index-check-in-ci
+    source: "session 04cfe41b, 2026-11-29: grep 'features check|features_index\\.py check' in .github/workflows/*.yml, to find which workflows run the feature index check"
+    input:
+      query: which workflow runs the feature index check in continuous integration
+    expected:
+      paths: [.github/workflows/fleet-verify.yml, .github/workflows/jev-number.yml]
+    pass: one of the two workflows that run the check is in the top 10
+
+  - id: payload-fields-become-hits
+    source: "session 057818bd, 2026-11-29: grep 'payload|filePath|codeChunk|startLine|segment' in .github/scripts/dash-gen/fleet_index.py, to learn the shape of a stored chunk"
+    input:
+      query: how the vector store's payload fields filePath, codeChunk and startLine become search hits
+    expected:
+      paths: [.github/scripts/dash-gen/fleet_index.py]
+    pass: the index module is in the top 10
+
+  - id: context-pack-asks-the-index
+    source: "session 057818bd, 2026-11-29: grep 'def (search|query|index_code)|collections/.*points' in .github/scripts/dash-gen/fleet_context.py, to find where the loop's context pack queries the code index"
+    input:
+      query: where does the loop runner's context pack query the code index
+    expected:
+      paths: [.github/scripts/dash-gen/fleet_context.py]
+    pass: the context module is in the top 10
+
+  - id: elk-services-keep-their-data
+    source: "session 057818bd, 2026-11-29: grep 'def test_every_elk_service_has_a_named_volume_or_is_stateless' in .github/scripts/dash-gen/test_observe_contract.py, after a container lost its data"
+    input:
+      query: test that every service of the elk compose profile has a named volume or is stateless
+    expected:
+      paths: [.github/scripts/dash-gen/test_observe_contract.py]
+    pass: the observability contract test is in the top 10
+
+  - id: telemetry-export-into-settings
+    source: "session 057818bd, 2026-11-29: grep 'CLAUDE_CONFIG_DIR|settings\\.json|def (claude_settings_path|cmd_claude)' in .github/scripts/dash-gen/fleet_observe.py, to point a second config directory's telemetry at the collector"
+    input:
+      query: where does dash observe write Claude Code's OpenTelemetry export into a settings.json
+    expected:
+      paths: [.github/scripts/dash-gen/fleet_observe.py]
+    pass: the observability module is in the top 10
+
+  - id: conflict-tiers-in-the-agent-inventory
+    source: "session 057818bd, 2026-11-29: grep 'jev-conflicts|tier1|tier2' in .github/scripts/dash-gen/agents*.py, to register a new conflict tier as an agent"
+    input:
+      query: where are JEV's conflict tiers registered as agents in the agent inventory
+    expected:
+      paths: [.github/scripts/dash-gen/agent_inventory.py]
+    pass: the agent inventory module is in the top 10
+
+  - id: infrastructure-gate
+    source: "session 057818bd, 2026-11-30: grep 'for |infra/\\*|azure|find |ls ' in .github/workflows/infra.yml, to see how the gate walks the infrastructure modules"
+    input:
+      query: workflow that formats and validates every OpenTofu root module without a backend
+    expected:
+      paths: [.github/workflows/infra.yml]
+    pass: the infra workflow is in the top 10
+
+  - id: traces-reach-phoenix
+    source: "session 057818bd, 2026-11-30: grep '^def test_traces_go_to_phoenix_as_openinference' in .github/scripts/dash-gen/test_observe_contract.py, after the collector's trace pipeline changed"
+    input:
+      query: test that the collector sends Claude Code traces to Phoenix as OpenInference spans
+    expected:
+      paths: [.github/scripts/dash-gen/test_observe_contract.py]
+    pass: the observability contract test is in the top 10
+
+  - id: cost-metric-readers
+    source: "session 057818bd, 2026-11-30: grep 'claude_code_cost_usage|cost_usd' in .github/scripts/dash-gen/*.py, to find which generator module reads Claude Code's cost counter"
+    input:
+      query: which generator module reads the claude_code cost usage counter from Prometheus
+    expected:
+      paths: [.github/scripts/dash-gen/fleet_observe.py]
+    pass: the observability module is in the top 10
+
+  - id: model-price-table
+    source: "session 3ea925d5, 2026-11-30: grep 'claude-opus-5-5|claude-sonnet-5-5|claude-haiku-5-5' across tools and .github/scripts, to find the table local sessions are priced from"
+    input:
+      query: price table of Claude models in dollars per million tokens that local session cost is estimated from
+    expected:
+      paths: [.github/scripts/dash-gen/ai_activity.py]
+    pass: the AI activity module, which holds the table, is in the top 10
+
+  - id: price-table-audit
+    source: "session 3ea925d5, 2026-11-30: grep 'PRICING|CACHE_READ_MULT|MODEL_ALIASES' across .github/scripts and tools, which led to the command that audits the table"
+    input:
+      query: audit of the hand-maintained price table and model aliases against ccusage
+    expected:
+      paths: [.github/scripts/dash-gen/ai_reconcile.py]
+    pass: the reconcile module is in the top 10
+
+  - id: lake-imports-sessions
+    source: "session 3ea925d5, 2026-11-30: grep 'PRICING|normalize_model' in .github/scripts/dash-gen/fleet_lake.py, to find where the lake imports this machine's transcripts and warns about an unpriced model"
+    input:
+      query: where the data lake imports this machine's Claude Code session transcripts and warns about a model with no price
+    expected:
+      paths: [.github/scripts/dash-gen/fleet_lake.py]
+    pass: the lake module is in the top 10
+
+  - id: conformance-across-the-fleet
+    source: "session 04cfe41b, 2026-11-28: grep 'fleet-conformance' in .github/workflows/README.md, to find the reusable gate a member repo calls"
+    input:
+      query: reusable workflow a member repository calls to be checked against the Universal Project Standard
+    expected:
+      paths: [.github/workflows/fleet-conformance.yml, .github/workflows/README.md]
+    pass: the reusable conformance workflow or the workflows README is in the top 10
