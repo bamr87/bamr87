@@ -12,7 +12,8 @@
       "gpt-image-2"
     ],
     "local": [
-      "qwen3-8b-cc"
+      "qwen3-8b-cc",
+      "nomic-embed-text"
     ]
   },
   "local": {
@@ -22,6 +23,13 @@
       "endpoint": "http://127.0.0.1:11434",
       "context": 32768,
       "output": 8192
+    },
+    "nomic-embed-text": {
+      "tag": "nomic-embed-text:latest",
+      "digest": "sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "endpoint": "http://127.0.0.1:11434",
+      "context": 2048,
+      "output": 768
     }
   }
 }

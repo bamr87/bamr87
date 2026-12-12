@@ -8,7 +8,7 @@ label: deep-dive
 cycle: 1
 cycle_start: '2026-10-30'
 cycle_days: 42
-refreshed_at: '2026-12-10T12:32:19Z'
+refreshed_at: '2026-12-11T12:30:37Z'
 repos:
 - day: 1
   repo: it-journey
@@ -69,8 +69,9 @@ repos:
   - https://github.com/bamr87/bamr87/pull/1079
   - https://github.com/bamr87/bamr87/pull/1093
   - https://github.com/bamr87/bamr87/pull/1155
+  - https://github.com/bamr87/bamr87/pull/1162
   open_issues: 10
-  open_prs: 1
+  open_prs: 2
   findings: 'Cycle 1 day 2, final. Outcomes: Amr merged #508 (docs_index --lint fix) and #509 (governance-records-lint feature); issues #500-#505 filed (dead amendment links + FR45/HUB-049 #500, amendment status/§ 13 ordering #501, NFR11 budget mismatch #502, ungated docs_index lint #503, console a11y #504, governance-records-lint #505). Previously known python-tests and v1/v2 tag items were already fixed. HUB-039 has no PRD requirement (warning).'
   score: 78.0
   next_focus: 'Amr: go-ahead on #500 and #501 status flips; budget decision in #502. Gate docs_index --lint in CI (#503); console a11y pass (#504) with § 15 evidence; land #494/#496 so § 15/§ 16 numbering is final.'
@@ -227,16 +228,29 @@ repos:
 - day: 9
   repo: bashcrawl
   scheduled: '2026-11-07'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-12-10'
   cycle: 1
-  issues: []
-  prs: []
-  open_issues: 0
-  open_prs: 0
-  findings: ''
-  score: null
-  next_focus: ''
+  issues:
+  - https://github.com/bamr87/bashcrawl/issues/161
+  - https://github.com/bamr87/bashcrawl/issues/162
+  - https://github.com/bamr87/bashcrawl/issues/163
+  - https://github.com/bamr87/bashcrawl/issues/164
+  - https://github.com/bamr87/bashcrawl/issues/165
+  - https://github.com/bamr87/bashcrawl/issues/166
+  - https://github.com/bamr87/bashcrawl/issues/167
+  - https://github.com/bamr87/bashcrawl/issues/168
+  - https://github.com/bamr87/bashcrawl/issues/169
+  prs:
+  - https://github.com/bamr87/bashcrawl/pull/170
+  - https://github.com/bamr87/bashcrawl/pull/171
+  open_issues: 9
+  open_prs: 2
+  findings: 'Public game + learning platform (GPL-3.0-only, derivative of Seth Kenlon''s bashcrawl), main @ d1d3954 (release 0.4.0, game 3.2): POSIX-bash dungeon, React 19/Vite web trainer (4 doors), TermForge framework, courses, MCP playtest harness. Strong: CI green on main (lint, contracts+pytest+node+vitest+vite, macOS bash 3.2 smoke, hub standard-ci@v2), main protected with 3 required checks, Verify kit v0.3.0, AGENTS.md/PRD/31-feature catalog/constitution/3 ADRs all present and governance_lint check passes, live site healthy (/healthz ok, /version 0.4.0). Already open: #160 yamllint .fleet-hub + long lines, #140 Verify cancel (stale: kit now v0.3.0, push runs dropped), #138 fleet tokens (agent:blocked on bamr87#705), #109 first-load UX (likely superseded by #157). Governance #161 (needs Amr): amendment 0003 still ''proposed'' though #153 merged; merge-gate amendment merged in #137 but never numbered (0002 gap); BASHCRAWL-027 still planned; constitution says no ADRs; ratified merge-authority
+    section conflicts with the ''merge only when Amr names the PR'' rule. Bug #162: pages.yml paths miss public/, components/, Makefile, VERSION, write_build_info.py (azure-swa.yml has them), so asset/widget changes never deploy. Perf #163: 40 parser-blocking classic scripts + one 585 KB (187 KB gz) entry chunk, only PostHog lazy. Privacy #164 (needs Amr): session replay records typed prompt commands (maskAllInputs only) vs ''never send text a person typed''. Release #165 (needs Amr): v3.2.0 tag vs release-please 0.x, semver-latest wrong, no release assets. Security #166 (needs Amr): npm ''*'' ranges/no lockfile outside Dependabot, CodeQL not configured, PVR unconfirmed. Research: GameShell (self-extracting archive, en/fr/it, teacher archives, Codespaces) -> FRs #167 BASHCRAWL-032 educator class kit (FR16), #168 BASHCRAWL-033 localised content (FR17), #169 BASHCRAWL-034 one-file release + dev container (FR18); PR #170 plans them in PRD + catalog and flips 027 to shipped; PR #171 README hosting
+    + Security section.'
+  score: 66.0
+  next_focus: 'Amr: #161 number the merge-gate record and decide whether to supersede its agent-merge clause; #164 replay posture before the Azure go-live; #165 version line; #166 CodeQL/PVR + npm supply-chain policy; close stale #140 and #109 if agreed; merge #170/#171. Next: #162 Pages paths + drift test, #160 lint, #163 deferred engine + lazy doors with a budget test, then FR16-FR18 (#167-#169).'
 - day: 10
   repo: zer0-CMS
   scheduled: '2026-11-08'
@@ -901,8 +915,8 @@ repos:
 - day: 41
   repo: ryuoctl
   scheduled: '2026-12-09'
-  status: pending
-  last_processed: null
+  status: done
+  last_processed: '2026-12-09'
   cycle: 1
   issues:
   - https://github.com/bamr87/ryuoctl/issues/12
@@ -919,6 +933,7 @@ repos:
   - https://github.com/bamr87/ryuoctl/pull/13
   open_issues: 9
   open_prs: 2
-  findings: ''
-  score: null
-  next_focus: ''
+  findings: 'Public Python app (GPL-3.0-or-later), main @ 88e6fa0 (0.3.0: CLI + systemd user service + GTK/Flatpak app + on-cooler dex renderer + Prometheus exporter for the ASUS ROG Ryuo IV AMOLED). Strong: stdlib-only runtime, 41 hardware-free unit tests pass (py3.13), CI green on 3.11-3.14 + shellcheck + renderer compile, thorough README, FoxPodZ 7(b) attribution honoured. Already open: #2 absorb sensor-mesh as firmware/, #3 game mode + launcher fix (both mergeable, CI green). Bug (needs Amr, #4): no tag or release was ever published, so install.sh one-liner (releases/latest/download/ryuoctl.pyz -> 404), the Flatpak download and PKGBUILD v0.3.0 all fail. Bug #5: media.convert leaks /tmp/ryuoctl-* with partial HEVC when ffmpeg fails; stderr PIPE deadlock risk. Security (needs Amr, #6): main unprotected/0 rulesets, PVR off, CodeQL not configured, no SECURITY.md/dependabot.yml; matters because the cooler''s adb is an unauthenticated root shell and the Flatpak has --device=all + systemd1.
+    Supply chain #7: committed renderer jar never compared with source; CI pulls newest r8 and android.jar unpinned/unchecksummed; actions tag-pinned. #8 metrics :9787 binds all interfaces without warning. #10 media.py adb-safety docstring understates dash.py root shell use. Conformance #9: no AGENTS.md (PR #14), no PRD/feature catalog (PR #13 seeds FR1-FR13, RYUO-001..017), no constitution/amendments/sdlc/editorconfig, not yet registered in hub (bamr87#1091 open). Research: liquidctl 1.16 has Ryujin II/III and Ryuo I but no Ryuo IV screen; liquidctl#913 asks for Ryuo IV SLC 360 ARGB with the same 0b05:1c76, so ryuoctl is likely the only open driver. FRs: #11 RYUO-016 night schedule + idle-aware screen (FR12), #12 RYUO-017 ryuoctl report + support matrix (FR13).'
+  score: 62.0
+  next_focus: 'Amr: #4 cut the first release (v0.3.0, or v0.4.0 after #3), #6 settings (ruleset, PVR, CodeQL), merge bamr87#1091 to register the repo, decide on a liquidctl#913 pointer (#12). Merge docs PRs #13/#14, then #2/#3. Next: #5 temp-leak fix, #7 renderer provenance + pins, #8 metrics warning, governance fan-out with constitution ratification (#9), then FR12/FR13.'

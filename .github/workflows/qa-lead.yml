@@ -10,8 +10,8 @@ name: QA Lead
 #            It grades the four lines — tests listed, a green CI link for the head commit, visual
 #            evidence at two or more viewports (frontend only), the PR template's docs and feature
 #            index — and the verdict follows from them alone.
-#   read     ADVISORY. On the asks only (opened, reopened, ready for review, a label: § 19.7, never a
-#            push) and only for a collaborator's pull request, one claude-run call — an exact model,
+#   read     ADVISORY. On the asks only (opened, ready for review, the `review` label: § 19.7, never a
+#            push or a reopen; one automatic read per commit) and only for a collaborator's own branch, one claude-run call — an exact model,
 #            no tools, ONE turn, a dollar cap — reads the description and the diff and may add notes.
 #            The notes are shown as AI-written and never change the verdict (§ 15.5: a bot reviewer
 #            cannot waive a requirement).
@@ -86,9 +86,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number || inputs.pr }}
           EVENT: ${{ github.event.action || github.event_name }}
+          # The label a `labeled` event added: only qa_lead.ai_label asks for a read (§ 19.7).
+          LABEL: ${{ github.event.label.name }}
         run: |
           python .github/scripts/dash-gen/qa_lead.py plan --repo "$GITHUB_REPOSITORY" --pr "$PR" \
-            --event "$EVENT" --out "$RUNNER_TEMP/qa-lead"
+            --event "$EVENT" --label "$LABEL" --out "$RUNNER_TEMP/qa-lead"
 
       # Advisory, so a spent usage window or a failed call never fails the review (`usage-limit: skip`
       # is the runner's default for a 429; continue-on-error covers the rest).
