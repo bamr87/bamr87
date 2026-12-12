@@ -74,6 +74,10 @@
 	path = projects/rewind-arcade
 	url = https://github.com/bamr87/rewind-arcade.git
 	branch = main
+[submodule "projects/ryuoctl"]
+	path = projects/ryuoctl
+	url = https://github.com/bamr87/ryuoctl.git
+	branch = main
 [submodule "projects/scripts"]
 	path = projects/scripts
 	url = https://github.com/bamr87/scripts.git
@@ -126,10 +130,6 @@
 [submodule "projects/sec-lab"]
 	path = projects/sec-lab
 	url = https://github.com/bamr87/sec-lab.git
-	branch = main
-[submodule "projects/sensor-mesh"]
-	path = projects/sensor-mesh
-	url = https://github.com/bamr87/sensor-mesh.git
 	branch = main
 [submodule "projects/fleet-mobile"]
 	path = projects/fleet-mobile

@@ -116,8 +116,8 @@ VS Code extensions and terminal tooling.
 - **[kvlite](https://github.com/bamr87/kvlite)**: A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster. · `🧪 experimental`
 - **[label-studio](https://github.com/bash-365/label-studio)**: Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels.
 - **[netprobe](https://github.com/bamr87/netprobe)**: A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP probes. · `🧪 experimental`
+- **[ryuoctl](https://github.com/bamr87/ryuoctl)**: Linux control for the ASUS ROG Ryuo IV cooler screen (live telemetry, a desktop app, Prometheus metrics), with ESP32 sensor firmware that publishes readings over MQTT.
 - **[sec-lab](https://github.com/bamr87/sec-lab)**: A deliberately vulnerable practice app with SAST/DAST pipelines and CTF-style challenges. Local use only. · `🧪 experimental`
-- **[sensor-mesh](https://github.com/bamr87/sensor-mesh)**: ESP32 sensor firmware that publishes readings over MQTT, with a host-testable core. · `🧪 experimental`
 - **[vs-sonic-pi](https://github.com/bamr87/vs-sonic-pi)**: VS Code extension to write and perform Sonic Pi music live: IntelliSense, hover docs, built-in tutorial, OSC control. · `🛠️ maintenance mode`
 
 ### 🕹️ Games & retro computing

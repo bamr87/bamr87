@@ -56,7 +56,7 @@ One line per repository that was listed under the owners above on 2026-11-16, pl
 
 The about column is the one-line description a visitor should see in GitHub About and in the README tagline. Prefer the registry wording when both exist.
 
-### bamr87 (44)
+### bamr87 (45)
 
 | Repo | About | Category | Submodule | Notes |
 | --- | --- | --- | --- | --- |
@@ -86,11 +86,12 @@ The about column is the one-line description a visitor should see in GitHub Abou
 | [README](https://github.com/bamr87/README) | Context engine for the bamr87 fleet: crawlers and distillers that build queryable docs for every project, incl. MCP. | docs | yes | — |
 | [recon-engine](https://github.com/bamr87/recon-engine) | Recon Engine: operational events reconciled against the general ledger — one monthly residual, six gross-not-net buckets, a statistical layer scoring where interpretation drifts from fact. Spec stage; Django ERP adapter first. | full-stack-ai | yes | — |
 | [rewind-arcade](https://github.com/bamr87/rewind-arcade) | Retro gaming workspace: browser arcade recreations, console emulation via ES-DE, and a physical game catalog. | dev-tools | yes | — |
+| [ryuoctl](https://github.com/bamr87/ryuoctl) | Linux control for the ASUS ROG Ryuo IV cooler screen (live telemetry, a desktop app, Prometheus metrics), with ESP32 sensor firmware that publishes readings over MQTT. | dev-tools | yes | created 2026-11-30; absorbed sensor-mesh as `firmware/` on 2026-12-03 |
 | [SCHEMA](https://github.com/bamr87/SCHEMA) | Pyramid Schema: the SCHEMA.md protocol and linter that let AI agents look up repo structure instead of guessing it. | dev-tools | no | — |
 | [schema-lang](https://github.com/bamr87/schema-lang) | A Rust DSL and compiler for gitorio/SCHEMA blueprints: parse, type-check and emit SCHEMA.md contracts. | dev-tools | yes | — |
 | [scripts](https://github.com/bamr87/scripts) | Standalone Bash utilities for project scaffolding, GitHub repository management and multi-repo maintenance. | dev-tools | yes | — |
 | [sec-lab](https://github.com/bamr87/sec-lab) | A deliberately vulnerable practice app with SAST/DAST pipelines and CTF-style challenges. Local use only. | dev-tools | yes | — |
-| [sensor-mesh](https://github.com/bamr87/sensor-mesh) | ESP32 sensor firmware that publishes readings over MQTT, with a host-testable core. | dev-tools | yes | — |
+| [sensor-mesh](https://github.com/bamr87/sensor-mesh) | ESP32 sensor firmware that publishes readings over MQTT, with a host-testable core. | not in registry | no | merged into ryuoctl `firmware/` on 2026-12-03 ([CONSOLIDATION.md](CONSOLIDATION.md)); archive after cutover |
 | [vs-sonic-pi](https://github.com/bamr87/vs-sonic-pi) | VS Code extension to write and perform Sonic Pi music live: IntelliSense, hover docs, built-in tutorial, OSC control. | dev-tools | yes | — |
 | [zer0-CMS](https://github.com/bamr87/zer0-CMS) | The zer0 stack in one repository: an agent-native headless CMS (Django/Wagtail content plane, Rails experience plane, VS Code extension) plus the image generator, books app, barodybroject and the zer0 sites, each imported with its history; the theme is developed in bamr87/zer0-mistakes again (ADR 0005). | dev-tools | yes | — |
 | [zer0-id](https://github.com/bamr87/zer0-id) | A small OpenID Connect identity provider in Go with passkey (WebAuthn) login. | dev-tools | yes | — |

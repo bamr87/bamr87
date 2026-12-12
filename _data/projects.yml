@@ -1127,28 +1127,29 @@
     entry_url: null
     shell: none
 
-- name: sensor-mesh
-  slug: sensor-mesh
-  submodule_path: projects/sensor-mesh
+- name: ryuoctl
+  slug: ryuoctl
+  # Absorbed bamr87/sensor-mesh on 2026-12-03: the ESP32 firmware lives in
+  # firmware/ with its full history (bamr87/ryuoctl#2, docs/CONSOLIDATION.md).
+  submodule_path: projects/ryuoctl
   branch: main
-  repo_url: https://github.com/bamr87/sensor-mesh
-  description: "ESP32 sensor firmware that publishes readings over MQTT, with a host-testable core."
-  stack: [c, esp32, platformio, mqtt, iot]
+  repo_url: https://github.com/bamr87/ryuoctl
+  description: "Linux control for the ASUS ROG Ryuo IV cooler screen (live telemetry, a desktop app, Prometheus metrics), with ESP32 sensor firmware that publishes readings over MQTT."
+  stack: [python, linux, gtk, flatpak, prometheus, c, esp32, platformio, mqtt, iot]
   category: dev-tools
-  status: experiment
+  status: active
   featured: false
   maintained: true
-  auto_evolve: false   # within evolution.max_targets; its own evolve lane is wired (off)
   live_url: null
   docs_url: null
   schema:
     status: none
-  license: MIT
-  frontend:
+  license: GPL-3.0-or-later   # firmware/ stays MIT (firmware/LICENSE)
+  frontend:   # a native GTK app for local hardware: exempt from § 18 like bashos/netprobe
     type: none
     tier: none
-    framework: none
-    surfaces: []
+    framework: gtk4-libadwaita
+    surfaces: [desktop]
     token_version: none
     entry_url: null
     shell: none
