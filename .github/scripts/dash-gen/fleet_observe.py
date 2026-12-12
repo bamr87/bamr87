@@ -1127,6 +1127,12 @@ def dataset_stats(contract: dict) -> list[dict]:
 # --------------------------------------------------------------------------- #
 # commands
 # --------------------------------------------------------------------------- #
+def _node_dashboard(contract: dict) -> dict:
+    """fleet_observe_node imports this module's datasource uid, so it is imported here, lazily."""
+    import fleet_observe_node  # noqa: WPS433
+    return fleet_observe_node.node_dashboard(contract)
+
+
 def cmd_verify(args) -> int:
     """Offline: render the cluster config out of the contract and diff it
     against the committed files. No network, no running stack — this is the
@@ -1148,6 +1154,9 @@ def cmd_verify(args) -> int:
             "".join(json.dumps(o, sort_keys=True) + "\n" for o in kibana_saved_objects(contract)),
         CONFIG_DIR / "grafana" / "dashboards" / "fleet-logs.json":
             json.dumps(grafana_dashboard(contract), indent=2, sort_keys=True) + "\n",
+        # The node half (host + GPU + scrape targets), from observability.metrics.node.
+        CONFIG_DIR / "grafana" / "dashboards" / "fleet-node.json":
+            json.dumps(_node_dashboard(contract), indent=2, sort_keys=True) + "\n",
     }
     drift = 0
     for path, text in want.items():

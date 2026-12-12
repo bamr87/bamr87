@@ -19,6 +19,7 @@ Full guide: **[`docs/FLEET-COMPOSE.md`](../docs/FLEET-COMPOSE.md)**.
 | `fleet.env` | **Generated** from [`_data/ports.yml`](../_data/ports.yml): one namespaced variable per allocation, passed to each project as `--env-file` by `tools/fleet-dev.sh`. |
 | `overrides/*.yml` | **Generated** from [`_data/ports.yml`](../_data/ports.yml) by `tools/fleet-compose.py sync`. One per compose-hosted project. Never hand-edit — drift check (m) fails on divergence. |
 | `forge.yml` | Overlay that retargets the hub stack at the `forge` LAN Docker host (`dash host rebuild`). |
+| `x870e.yml` | Hand-written node overlay for a checkout that runs the stack on XE: Prometheus reads `tools/observability/prometheus/nodes/x870e/` and a node-exporter with the GPU collectors joins the metrics profile. Layered by the node's own `docker compose -f docker-compose.yml -f compose/x870e.yml …`, never by `dash up` ([docs/OBSERVABILITY.md](../docs/OBSERVABILITY.md#a-nodes-metrics--one-prometheus-one-grafana)). |
 
 The hub's half is the root `docker-compose.yml` itself (the core); until 2026-12-03 a second copy, `fleet-hub`, was assembled here from `fleet.yml`, `shared.yml`, `overrides/hub.yml` and `initdb/`. The shared services are now the core's, attached to `fleet-net` by `tools/fleet-dev.sh`, and the per-project databases are `tools/fleet/db-init/`.
 

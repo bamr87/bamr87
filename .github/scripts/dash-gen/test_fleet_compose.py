@@ -175,6 +175,41 @@ def test_the_dev_stack_gate_keeps_devenv_on_the_workspace_block():
     assert any("overlap" in p for p in problems("compose", "jekyll", 4010, bands=overlapping))
 
 
+def test_the_node_block_registers_every_listener_with_an_owner_and_a_lawful_bind():
+    """`nodes:` in _data/ports.yml: what listens on a fleet node beside the compose
+    stack (bamr87/bamr87#1205). Every row names an owner and a bind; a LAN bind
+    is only a recorded exception (constitution § 30.1); an unidentified port cites
+    its issue; a host-bound port is claimed against the allocation, a container
+    port is not; and the committed block validates clean."""
+    gate = _dev_stack_gate()
+    assert gate.validate(PORTS_REGISTRY) == [], gate.validate(PORTS_REGISTRY)
+    x870e = PORTS_REGISTRY["nodes"]["x870e"]["services"]
+    assert {"node-exporter", "twindash-exporter", "twindash-triage"} <= set(x870e), sorted(x870e)
+    assert x870e["unidentified-8081"]["status"] == "unidentified" and "#1197" in x870e["unidentified-8081"]["issue"]
+    bands = {"api": {"range": [8100, 8149]}}
+
+    def problems(svc, project_port=None):
+        reg = {"bands": bands, "nodes": {"n": {"services": {"s": svc}}}}
+        if project_port:
+            reg["projects"] = {"p": {"host": "hub", "services": {"web": {"port": project_port, "band": "api", "var": "P"}}}}
+        return gate.validate(reg)
+
+    ok = {"port": 9105, "bind": "loopback", "owner": "twindash"}
+    assert problems(ok) == []
+    assert any("no owner" in p for p in problems({"port": 9105, "bind": "loopback"}))
+    assert any("bind must be one of" in p for p in problems({"port": 9105, "bind": "0.0.0.0", "owner": "x"}))
+    assert any("port must be an integer" in p for p in problems({"port": "9105", "bind": "loopback", "owner": "x"}))
+    assert any("status must be one of" in p for p in problems({**ok, "status": "mystery"}))
+    assert any("§ 30.1" in p for p in problems({"port": 8123, "bind": "lan", "owner": "ha"}))
+    assert problems({"port": 8123, "bind": "lan", "owner": "ha", "status": "personal"}) == []
+    assert problems({"port": 8123, "bind": "lan", "owner": "ha", "token": True}) == []
+    assert any("cites the issue" in p for p in problems({"port": 8081, "bind": "lan", "owner": "unknown", "status": "unidentified"}))
+    # a host-bound node port collides with an allocation on the same number; a container port does not
+    assert any("claimed twice" in p for p in problems({"port": 8123, "bind": "loopback", "owner": "ha"}, project_port=8123))
+    assert problems({"port": 8123, "bind": "fleet", "owner": "c"}, project_port=8123) == []
+    assert any("no services" in p for p in gate.validate({"bands": bands, "nodes": {"n": {}}}))
+
+
 def test_a_service_joining_fleet_net_keeps_its_default_network():
     """A service that names no networks is on the implicit `default`; an
     override listing only fleet-net REPLACED that, and law-ai's backend lost

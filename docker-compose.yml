@@ -837,6 +837,11 @@ services:
       - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
     volumes:
       - ./tools/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      # A node's scrape jobs (prometheus.yml `scrape_config_files`). The hub's
+      # directory holds no job; a node's overlay (compose/<node>.yml) mounts
+      # its own tools/observability/prometheus/nodes/<node>/ at this target,
+      # which compose takes over the base entry. One Prometheus per bench.
+      - ./tools/observability/prometheus/scrape.d:/etc/prometheus/scrape.d:ro
       - prometheus-data:/prometheus
     depends_on:
       - otel-collector

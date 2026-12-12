@@ -157,10 +157,13 @@ jobs:
           key: ai-usage-scan-${{ github.run_id }}
           restore-keys: ai-usage-scan-
 
+      # The window is listed once (#1087): the analytics step above wrote its
+      # listing to the lake, and the ledger reuses it instead of listing every
+      # repo again (~9 min). A missing, stale or other-window file lists live.
       - name: Claude usage ledger
         id: g_ai
         continue-on-error: true
-        run: tools/dash-gen ai-usage --days "$DAYS"
+        run: tools/dash-gen ai-usage --days "$DAYS" --runs-listing .dash-lake/actions_runs_listing.json
 
       - name: Save the Claude log-scan cache
         if: ${{ !cancelled() && hashFiles('.dash-lake/ai_usage_scan_cache.json') != '' }}

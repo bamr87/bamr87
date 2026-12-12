@@ -80,13 +80,13 @@ The maintainer chose, on 2026-12-02: the control plane lives in the hub's consol
 | --- | --- | --- | --- |
 | **O1** | the index, the read model, the Agents, Learning and Graph pages, the Loops page read from the index | ADR 0009 (E5 #779), ADR 0010 | this change |
 | O2 | the truth pass: the contradictions the 2026-12-02 inventory found (a model and turn caps that exist only as workflow literals, a block no code reads, stale doc lines, an on-the-hour cron outside `schedule:`) | the existing rules (§ 17, `test_schedule.py`) | next |
-| O3 | the settings of every block a loop names modelled on ADR 0021's framework (S1), so each has a type, a default and a description, and the private `DEFAULTS` copies go | ADR 0021; ADR 0025 decision 3–4 (proposed) | proposed |
-| O4 | one write path from the agent page: every setting marked editable, a switch flip and a cap change, each previewed, confirmed and audited (ADR 0021 S4), and the same as MCP tools | ADR 0021, § 11; ADR 0025 decision 4 (proposed) | proposed |
-| O5 | CI agent steps on step specs, so a model, a turn cap, a tool allowlist and a dollar cap are declared once and the workflow literals are generated and held equal | ADR 0002, epic #632 (P3); ADR 0025 decision 5 (proposed) | proposed |
-| O6 | learning in `advise` mode — the plan shown in a loop's brief — then, per loop and behind a kill switch, `steer` within the loop's caps | ADR 0025 decision 6 (proposed), after `learn replay` shows skill | proposed |
-| O7 | the console's sections regrouped around the record, the Loops page folded into Agents, `docs/COCKPIT.md` superseded, and gitorio reading the published `orchestration/v1` document | ADR 0025 decisions 1 and 7 (proposed) | proposed |
+| O3 | the settings of every block a loop names modelled on ADR 0021's framework (S1), so each has a type, a default and a description, and the private `DEFAULTS` copies go | ADR 0021; ADR 0025 decision 3–4 | proposed |
+| O4 | one write path from the agent page: every setting marked editable, a switch flip and a cap change, each previewed, confirmed and audited (ADR 0021 S4), and the same as MCP tools | ADR 0021, § 11; ADR 0025 decision 4 | proposed |
+| O5 | CI agent steps on step specs, so a model, a turn cap, a tool allowlist and a dollar cap are declared once and the workflow literals are generated and held equal; fleet-verify, `claude.yml` and `ai-lane` / `claude-run` stay out | ADR 0002, epic #632 (P3); ADR 0025 decision 5 | proposed |
+| O6 | learning that advises, then steers, one loop at a time: *advise* prints the loop's plan in its run summary and on its page, never in its brief; *steer* orders its candidates within its caps, behind a kill switch; each step one loop's `needs-amr` pull request | ADR 0010 decision 6; ADR 0025 decision 6, after `learn replay` shows skill | proposed |
+| O7 | the console's sections regrouped around the record, the Loops page folded into Agents, `docs/COCKPIT.md` superseded, and gitorio reading the published `orchestration/v1` document | ADR 0025 decisions 1 and 7 | proposed |
 
-O3 to O7 change what the hub decides, so they wait on ADR 0025, proposed in [#1094](https://github.com/bamr87/bamr87/pull/1094), which the maintainer accepts by merging; O1 and O2 apply decisions already accepted.
+O3 to O7 change what the hub decides, so they rest on ADR 0025, which the maintainer accepted by merging [#1094](https://github.com/bamr87/bamr87/pull/1094) on 2026-12-08 and which was corrected after a second read (its decisions 5 and 6); O1 and O2 apply decisions accepted before it.
 
 ## Adding a loop
 
