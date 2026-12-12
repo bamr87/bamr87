@@ -97,6 +97,7 @@ ledger:
     .github/scripts/dash-gen/fleet_observe.py: 1
     .github/scripts/dash-gen/harness.py: 1
     .github/scripts/dash-gen/harness_registry.py: 1
+    .github/scripts/dash-gen/independent_review.py: 1
     .github/scripts/dash-gen/issue_pipeline.py: 1
     .github/scripts/dash-gen/phoenix_evals.py: 1
     .github/scripts/dash-gen/pr_ai_analysis.py: 1
@@ -154,7 +155,7 @@ ledger:
     tools/console/mcp_layer/server.py: 1900
     tools/console/web/src/api/types.ts: 1600
     tools/fanout.sh: 1600
-    tools/fleet-config.py: 2500
+    tools/fleet-config.py: 2515
     tools/jev/headless.py: 2050
     tools/jev/loop.py: 1750
     tools/weekly/core.py: 1900
