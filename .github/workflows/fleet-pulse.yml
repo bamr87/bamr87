@@ -121,12 +121,26 @@ jobs:
       # --- gather ---------------------------------------------------------
       # Each signal is independent; `continue-on-error` keeps one degraded API
       # call from costing the other three. The summary step reports what landed.
-      # Job-minutes cost one jobs request per run, so a completed run's are
-      # cached (.dash-lake/actions_jobs_cache.json) and only runs new since the
-      # last sweep are fetched, under the analytics' own call ceiling; a cache
-      # miss costs one sampled day, never a wrong number. Keys are immutable,
-      # so each run saves under its own id and restores the newest by prefix.
+      # Job-minutes cost one jobs request per run, so each run is downloaded
+      # once and what was downloaded is kept: the run store (run_store.py, the
+      # `data/actions-runs` branch) holds every measured run with its jobs and
+      # their steps. It is fetched before the sweep, so a run it holds costs no
+      # request, and published straight after it, so a later step that times
+      # out loses nothing. Both steps may fail: the sweep then measures from
+      # the job-minute cache as it did before the store, and `coverage.store`
+      # in the snapshot is null. The cache (.dash-lake/actions_jobs_cache.json;
+      # keys are immutable, so each run saves under its own id and restores the
+      # newest by prefix) stays: it holds the minutes of runs measured before
+      # the store and of runs in repos that are not public, which the store,
+      # a public branch, never keeps.
+      # Runs new since the last sweep are fetched on several threads under the
+      # analytics' own ceilings, so a normal day is measured whole, not sampled.
       # The window is listed whole: no --max-runs (docs/WORKFLOW-OPTIMIZATION.md).
+      - name: Fetch the run store
+        id: g_store
+        continue-on-error: true
+        run: tools/dash-gen runs fetch --days "$DAYS"
+
       - name: Restore the Actions job-minute cache
         uses: actions/cache/restore@v6
         with:
@@ -145,6 +159,14 @@ jobs:
         with:
           path: .dash-lake/actions_jobs_cache.json
           key: actions-jobs-${{ github.run_id }}
+
+      # Only ever adds files, and its commit says [skip ci]. No hub workflow
+      # listens to the branch, so this push starts no run.
+      - name: Publish the run store
+        id: p_store
+        if: ${{ !cancelled() && inputs.skip_publish != true }}
+        continue-on-error: true
+        run: tools/dash-gen runs publish
 
       # Same pattern for the ledger: a completed run's log never changes, so
       # its parsed usage records are cached per run and only new runs cost a
@@ -233,6 +255,7 @@ jobs:
             echo "| Signal | Result |"
             echo "| --- | --- |"
             echo "| Actions analytics | ${{ steps.g_actions.outcome }} |"
+            echo "| Run store | fetch ${{ steps.g_store.outcome }}, publish ${{ steps.p_store.outcome }} |"
             echo "| Claude usage ledger | ${{ steps.g_ai.outcome }} |"
             echo "| Engagement actuals | ${{ steps.g_ledger.outcome }} |"
             echo "| Activity digest | ${{ steps.g_daily.outcome }} |"

@@ -130,6 +130,7 @@ import ai_activity
 import ai_reconcile
 import ai_usage_collector
 import actions_analytics
+import run_store
 import agent_inventory
 import cv_fragment
 import daily_report
@@ -620,6 +621,14 @@ def main(argv: list[str] | None = None) -> int:
         "actions", help="GitHub Actions usage analytics -> actions_usage.yml (daily-refreshed)"
     )
     actions_analytics.add_arguments(p_actions)
+
+    p_runs = sub.add_parser(
+        "runs",
+        help="the Actions run store on the `data/actions-runs` branch: `fetch` its recent months "
+             "into .dash-lake/run-store, `status` reports them, `publish` commits and pushes the "
+             "sweep `actions` just wrote (fleet-pulse)",
+    )
+    run_store.add_arguments(p_runs)
 
     p_daily = sub.add_parser(
         "daily",
