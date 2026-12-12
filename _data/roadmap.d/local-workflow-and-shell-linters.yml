@@ -1,0 +1,38 @@
+id: FF-NEW
+slug: local-workflow-and-shell-linters
+title: Run actionlint and shellcheck wherever focus.py runs, and have a fleet.yml change owe the orchestration-index tests
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P2
+effort: S
+category: enhancement
+problem: >-
+  A green local pass of `tools/focus.py --run` does not yet mean CI will be green, for two reasons found on bamr87/bamr87#1224 on 2026-12-11. First, `_data/checks.yml` gives the `actionlint` and `shellcheck` checks a `needs:` executable on PATH. The on-prem Linux node has neither, so `focus.py` reports both as not run, `tools/run-all-tests.sh` skips its shellcheck step, and two new workflows got their first actionlint run in the pull request's CI. Both tools are already fetched elsewhere: pre-commit pulls `shellcheck-py`, and `drift-check.yml` downloads actionlint with its release script. Second, seven checks own `_data/fleet.yml` and none of them runs the orchestration-index tests. A pull request that added two loop switches and a `schedule:` key passed every local check that could run, then failed `tests (rest)` in CI because the switches belonged to no loop in `orchestration.loops`.
+proposal: >-
+  Two small changes to the local check pass. (1) One hub-owned, rootless way to get both linters, used by every local runner: either the hub venv that `tools/dash` already falls back to (`.venv-dashgen`) carries them (the `shellcheck-py` wheel, and actionlint from a wheel or from the release script CI uses) and `focus.py` resolves a `needs:` executable from that venv after PATH, or an actionlint hook joins `.pre-commit-config.yaml` and `focus.py` falls back to `pre-commit run <hook> --files` when the executable is missing. The pull request picks one route. A tool found nowhere is still reported as not run, never as passed, and `run-all-tests.sh` uses the same resolution. (2) A check in `_data/checks.yml` so a change to `_data/fleet.yml` owes `tools/test_fleetcore_orchestration.py`.
+acceptance:
+  - 'On a host with neither tool on PATH, after the documented bootstrap, `python3 tools/focus.py --run` on a change that touches `.github/workflows/*.yml` and `tools/*.sh` runs both checks and reports neither as not run.'
+  - '`tools/run-all-tests.sh` runs its tools shellcheck step on that host instead of printing `shellcheck not installed`.'
+  - 'shellcheck runs at `--severity=warning`, the level `_data/checks.yml` and the pre-commit hook already use, and each of the two checks prints the version of the tool it ran.'
+  - 'A test holds the resolution order (PATH, then the hub-provided copy) and that a tool found nowhere is reported as not run.'
+  - '`python3 tools/focus.py` on a change to `_data/fleet.yml` lists the orchestration-index tests, and a `switches.loops` record that no loop in `orchestration.loops` claims fails that local pass.'
+  - 'The bootstrap needs no root, works on macOS and on the Linux node, and is documented in `tools/README.md` (AGENTS.md is at its character cap).'
+scope:
+  in:
+    - 'executable resolution in `tools/focus.py` and `tools/run-all-tests.sh`'
+    - 'the venv bootstrap or the pre-commit hook that provides the two binaries'
+    - 'one `_data/checks.yml` entry for the orchestration-index tests'
+  out:
+    - 'how CI installs actionlint in `drift-check.yml`'
+    - "linting inside submodules (FF-0065 covers the fleet's own suites)"
+    - 'new lint rules or a change of severity'
+    - 'a general audit of which CI test files no local check owes'
+risks:
+  - 'A packaged actionlint can lag the release CI downloads, so a local pass can differ from CI; printing the version makes the skew visible.'
+  - 'Dependencies are always latest (docs/DEPENDENCIES.md), so the venv route adds no pin; a pre-commit `rev:` is the sanctioned exception if the hook route is taken.'
+  - "The hook route needs pre-commit on PATH and the network on first use, and pre-commit's PATH has been a trap in hub worktrees."
+  - 'The orchestration entry closes one gap in the check map, not the class: another CI test that no check owes can still surprise a pull request.'
+source: scout
+created: 2026-12-11
+issue_url: null
