@@ -12,15 +12,28 @@ itself: which projects share a pattern, and which do not.
 is a harmonization gap the harness can act on. Coverage is the other half:
 a declared submodule with no chunks, or a dot-directory the scanner skips,
 is code the harness cannot see.
+
+The dot-directories are the one thing this module does write. Kilo's scanner
+globs with `dot: false` and has no setting for it, so `.github` — the control
+plane — never reaches Kilo's collection. `dash index supplement` embeds the
+tracked files of those trees into a collection of the hub's own, beside
+Kilo's, and every search here reads both. It is a dry run until `--apply`,
+and it embeds only with the model `ai_models.local` pins (constitution § 30.3).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
+import subprocess
+import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
+
+import yaml
 
 import fleet_observe as fo
 
@@ -36,6 +49,47 @@ BLIND_SPOTS = (".github",)
 # instead, and this env var is the operator's override when it guesses wrong.
 COLLECTION_ENV = "QDRANT_COLLECTION"
 WORKSPACE_PREFIX = "ws-"
+# The trees the scanner skips go into a collection of the hub's own, never into
+# Kilo's: Kilo clears its collection whenever it rebuilds, and the points would
+# go with it. Same model, same distance, so one query vector scores both.
+SUPPLEMENT_DEFAULTS = {"collection": "fleet-dotdirs", "paths": list(BLIND_SPOTS), "serve": False,
+                       "max_file_bytes": 262144,
+                       "chunk_lines": 40, "chunk_overlap": 8, "chunk_chars": 2400, "max_chunks": 20000,
+                       "batch": 32, "deadline_s": 600}
+_SUPPLEMENT_BOUNDS = (("max_file_bytes", 1024, 4 * 1024 * 1024), ("chunk_lines", 5, 400), ("chunk_overlap", 0, 100),
+                      ("chunk_chars", 400, 8000), ("max_chunks", 1, 200000), ("batch", 1, 128),
+                      ("deadline_s", 10, 3600))
+# A lockfile is thousands of chunks that answer no question.
+SKIP_NAMES = frozenset({"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "Gemfile.lock", "uv.lock", "poetry.lock"})
+MIN_CHUNK_CHARS = 40
+DISTANCE = "Cosine"
+_SHA256 = re.compile(r"^sha256:[0-9a-f]{64}$")
+
+
+def supplement_config(indexing: dict | None = None) -> dict:
+    """`observability.indexing.supplement`, clamped: which dot-directories the hub indexes itself, and the caps."""
+    if indexing is None:
+        indexing = fo.load_contract().get("indexing") or {}
+    raw = indexing.get("supplement") or {}
+    out = dict(SUPPLEMENT_DEFAULTS)
+    name = str(raw.get("collection") or "").strip()
+    # Never a `ws-` name: that prefix is how the workspace's own collection is recognised.
+    if name and not name.startswith(WORKSPACE_PREFIX):
+        out["collection"] = name
+    paths = [str(p).strip().strip("/") for p in (raw.get("paths") or []) if str(p).strip()]
+    # Only a dot-directory at the root. Anything else is the scanner's, and a tree indexed twice answers twice.
+    out["paths"] = ([p for p in paths if p.startswith(".") and "/" not in p and p not in (".", "..", ".git")]
+                    or list(BLIND_SPOTS))
+    for key, low, high in _SUPPLEMENT_BOUNDS:
+        try:
+            out[key] = min(high, max(low, int(raw.get(key, out[key]))))
+        except (TypeError, ValueError):
+            out[key] = SUPPLEMENT_DEFAULTS[key]
+    out["chunk_overlap"] = min(out["chunk_overlap"], out["chunk_lines"] - 1)
+    # Built is not served. A search reads the supplement only when the contract says so, and the contract
+    # says so only once the embedder's eval set passes (constitution § 30.3); `true`, never a truthy string.
+    out["serve"] = raw.get("serve") is True
+    return out
 
 
 def analysis_config(contract: dict | None = None) -> dict:
@@ -61,6 +115,7 @@ def analysis_config(contract: dict | None = None) -> dict:
         "qdrant": fo.probe_url("qdrant", indexing.get("qdrant") or ""),
         "embedder": fo.probe_url("ollama", indexing.get("embedder") or ""),
         "model": indexing.get("model") or "nomic-embed-text",
+        "supplement": supplement_config(indexing),
     }
 
 
@@ -137,7 +192,9 @@ def coverage_report(counts: dict[str, int], projects: list[str], blind: dict[str
         "projects": rows,
         "missing": missing,
         "hub_chunks": int(counts.get(HUB) or 0),
-        "blind_spots": [{"path": path, "chunks": int(blind.get(path) or 0)} for path in BLIND_SPOTS],
+        # Every tree the scanner skips, whether or not the supplement was asked to cover it.
+        "blind_spots": [{"path": path, "chunks": int(blind.get(path) or 0)}
+                        for path in dict.fromkeys((*BLIND_SPOTS, *blind))],
     }
 
 
@@ -149,14 +206,18 @@ def _get(url: str, timeout: int = 15) -> dict | None:
         return None
 
 
-def _post(url: str, payload: dict, timeout: int = 60) -> dict | None:
+def _send(method: str, url: str, payload: dict, timeout: int = 60) -> dict | None:
     data = json.dumps(payload).encode()
-    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"}, method=method)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as fh:
             return json.loads(fh.read().decode())
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
         return None
+
+
+def _post(url: str, payload: dict, timeout: int = 60) -> dict | None:
+    return _send("POST", url, payload, timeout)
 
 
 def collection_env() -> str:
@@ -206,8 +267,13 @@ def points_count(qdrant: str, name: str) -> int:
     return int((detail.get("result") or {}).get("points_count") or 0)
 
 
-def resolve_collection(qdrant: str) -> tuple[str | None, str | None, list[str]]:
-    """(collection, error, names_seen). Never raises; a down store is a document."""
+def resolve_collection(qdrant: str, supplement: str | None = None) -> tuple[str | None, str | None, list[str]]:
+    """(collection, error, names_seen). Never raises; a down store is a document.
+
+    The hub's own supplement is never the answer: it holds the dot-directories
+    only, and with Kilo's collection gone it would otherwise be picked as the
+    workspace's index. It stays in `names_seen`, which is how a caller knows
+    it is there to search."""
     override = collection_env()
     names = list_collections(qdrant)
     if names is None:
@@ -216,10 +282,13 @@ def resolve_collection(qdrant: str) -> tuple[str | None, str | None, list[str]]:
             return override, None, []
         return None, (f"Qdrant is not reachable at {qdrant} — set QDRANT_URL to an address this process "
                       f"can reach (the fleet containers use http://qdrant:6333)"), []
-    if not names and not override:
-        return None, f"Qdrant at {qdrant} holds no collection — the workspace scan has not written one yet", []
-    counts = {n: points_count(qdrant, n) for n in names} if len(names) > 1 else {}
-    return pick_collection(names, counts, override), None, names
+    supplement = supplement or supplement_config()["collection"]
+    own = [n for n in names if n != supplement]
+    if not own and not override:
+        return None, (f"Qdrant at {qdrant} holds no collection — "
+                      f"the workspace scan has not written one yet"), names
+    counts = {n: points_count(qdrant, n) for n in own} if len(own) > 1 else {}
+    return pick_collection(own, counts, override), None, names
 
 
 def collection_name(qdrant: str) -> str | None:
@@ -265,38 +334,67 @@ def _search_vector(qdrant: str, name: str, vector: list[float], limit: int, filt
     return _hits_from(_post(f"{qdrant}/collections/{name}/points/search", body))
 
 
-def _ready(cfg: dict) -> tuple[str, str, list[float]] | str:
-    """Embed the query once. A string return is the error."""
+def _supplement_of(cfg: dict) -> dict:
+    return cfg.get("supplement") or supplement_config()
+
+
+def _ready(cfg: dict) -> tuple[str, str, list[float], str | None] | str:
+    """Embed the query once. A string return is the error; the last item is
+    the supplement collection, when the store holds one."""
     qdrant = (cfg.get("qdrant") or "").rstrip("/")
     embedder = cfg.get("embedder") or ""
     if not qdrant or not embedder:
         return "indexing contract has no qdrant or embedder URL"
-    name, error, _ = resolve_collection(qdrant)
+    supplement = _supplement_of(cfg)["collection"]
+    name, error, seen = resolve_collection(qdrant, supplement)
     if error or not name:
         return error or f"Qdrant at {qdrant} holds no collection"
     vector = embed(cfg["_query"], embedder, cfg.get("model") or "nomic-embed-text")
     if not vector:
         return (f"the embedder at {embedder} returned no embedding — is native Ollama running on the Mac? "
                 f"(a containerised caller needs OLLAMA_URL, e.g. http://host.docker.internal:11434)")
-    return qdrant, name, vector
+    served = _supplement_of(cfg)["serve"] and supplement in seen
+    return qdrant, name, vector, supplement if served else None
+
+
+def merge_hits(first: list[dict], second: list[dict], limit: int) -> list[dict]:
+    """The two rankings taken in turn, each in its own order: first[0], second[0], first[1], …
+
+    By rank, not by score. One ranking by score let the workspace's 443k chunks
+    outrank the control plane's 2.9k on almost every question about it: prose
+    in docs and in forty submodules scores above the workflow it describes. On
+    the eval set's 20 real questions, one score ranking put the right `.github`
+    file in the first ten hits for 5; taking turns, for 13 (2026-11-30). It is
+    the reason `harmonize` asks each project separately."""
+    out: list[dict] = []
+    for i in range(max(len(first), len(second))):
+        out.extend(hits[i] for hits in (first, second) if i < len(hits))
+    return out[:max(1, limit)]
 
 
 def search_hits(query: str, cfg: dict, limit: int | None = None) -> tuple[list[dict], str | None]:
-    """Embed once, search the workspace collection, tag each hit with its project."""
+    """Embed once, search the workspace collection and the hub's supplement, tag each hit with its project."""
     ready = _ready({**cfg, "_query": query})
     if isinstance(ready, str):
         return [], ready
-    qdrant, name, vector = ready
-    hits = _search_vector(qdrant, name, vector, limit or cfg["limit"])
+    qdrant, name, vector, supplement = ready
+    limit = limit or cfg["limit"]
+    hits = _search_vector(qdrant, name, vector, limit)
     if hits is None:
         return [], "Qdrant search did not answer"
+    if supplement:
+        # A supplement that does not answer costs the dot-directories, not the search. Its hits under the
+        # floor go before the turn-taking: the floor would drop them anyway, and each would cost the
+        # workspace a place first.
+        own = [h for h in _search_vector(qdrant, supplement, vector, limit) or [] if h["score"] >= cfg["min_score"]]
+        hits = merge_hits(hits, own, limit)
     return hits, None
 
 
-def _count(qdrant: str, name: str, key: str, value: str) -> int | None:
+def _count(qdrant: str, name: str, key: str, value: str, exact: bool = False) -> int | None:
     doc = _post(
         f"{qdrant.rstrip('/')}/collections/{name}/points/count",
-        {"filter": {"must": [{"key": key, "match": {"value": value}}]}, "exact": False},
+        {"filter": {"must": [{"key": key, "match": {"value": value}}]}, "exact": exact},
     )
     if not doc:
         return None
@@ -307,8 +405,12 @@ def coverage(cfg: dict | None = None, root: Path | str | None = None) -> dict:
     cfg = cfg or analysis_config()
     projects = declared_projects(root)
     qdrant = (cfg.get("qdrant") or "").rstrip("/")
-    name, error, seen = (resolve_collection(qdrant) if qdrant
+    sup = _supplement_of(cfg)
+    name, error, seen = (resolve_collection(qdrant, sup["collection"]) if qdrant
                          else (None, "indexing contract has no qdrant URL", []))
+    built = sup["collection"] in seen
+    # A tree is covered when a search can reach it: a supplement that is built but not served covers nothing.
+    supplement = sup["collection"] if built and sup["serve"] else None
     counts: dict[str, int] = {}
     blind: dict[str, int] = {}
     if not name:
@@ -326,10 +428,17 @@ def coverage(cfg: dict | None = None, root: Path | str | None = None) -> dict:
                 n = _count(qdrant, name, "pathSegments.0", top)
                 hub += n or 0
             counts[HUB] = hub
-            for path in BLIND_SPOTS:
+            for path in dict.fromkeys((*BLIND_SPOTS, *sup["paths"])):
                 blind[path] = _count(qdrant, name, "pathSegments.0", path) or 0
+                if supplement:
+                    blind[path] += _count(qdrant, supplement, "pathSegments.0", path, exact=True) or 0
     report = coverage_report(counts, projects, blind)
     report["collection"] = name
+    # The hub's own collection for the trees the scanner skips: absent until
+    # `dash index supplement --apply` has run against this store.
+    report["supplement"] = {"collection": sup["collection"], "paths": sup["paths"], "present": built,
+                            "served": bool(supplement),
+                            "chunks": points_count(qdrant, sup["collection"]) if built else 0}
     # What the store actually holds and where it was asked, so a wrong pick (or a
     # QDRANT_COLLECTION typo) is visible in the document instead of looking like
     # an index that covers nothing.
@@ -368,7 +477,7 @@ def harmonize(query: str, cfg: dict | None = None, root: Path | str | None = Non
         report = harmonize_report(projects, [], cfg["min_score"])
         report.update({"present": False, "error": ready, "query": query})
         return report
-    qdrant, name, vector = ready
+    qdrant, name, vector, supplement = ready
     hits = []
     error = None
     for project in projects:
@@ -385,8 +494,275 @@ def harmonize(query: str, cfg: dict | None = None, root: Path | str | None = Non
         {"must_not": [{"key": "pathSegments.0", "match": {"value": "projects"}}]},
     ) or []
     hits.extend(hub_hits)
+    if supplement:
+        # The hub's dot-directories are hub code too; group_hits keeps the stronger of the two.
+        hits.extend(_search_vector(qdrant, supplement, vector, 1) or [])
     report = harmonize_report(projects, hits, cfg["min_score"])
     report.update({"present": error is None, "error": error, "query": query})
+    return report
+
+
+# --------------------------------------------------------------------------- #
+# The supplement: the dot-directories the scanner skips, embedded by the hub
+# --------------------------------------------------------------------------- #
+def tracked_files(root: Path, paths: list[str]) -> list[str] | None:
+    """Tracked files under `paths`, or None when git could not say.
+
+    Tracked only: a committed file is public already, and an untracked one
+    (a local settings file, a scratch note) has no business in a shared store."""
+    try:
+        out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", *paths],
+                             capture_output=True, timeout=30, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return sorted(p for p in out.decode("utf-8", "replace").split("\0") if p)
+
+
+def read_indexable(path: Path, max_bytes: int) -> tuple[str, str] | None:
+    """(text, sha256) of a file worth embedding; None for a link, a binary, or one over the size cap."""
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > max_bytes:
+            return None
+        raw = path.read_bytes()
+    except OSError:
+        return None
+    if b"\0" in raw:
+        return None
+    try:
+        return raw.decode("utf-8"), hashlib.sha256(raw).hexdigest()
+    except UnicodeDecodeError:
+        return None
+
+
+def chunk_lines(text: str, max_lines: int, overlap: int, max_chars: int) -> list[dict]:
+    """Line windows of at most `max_lines` lines and about `max_chars` characters, sharing up to `overlap` lines.
+
+    One over-long line (Markdown here is one paragraph per line) is its own
+    chunk, cut at `max_chars`: the embedder would truncate it anyway."""
+    lines = text.splitlines()
+    chunks: list[dict] = []
+    start = 0
+    while start < len(lines):
+        end, size = start, 0
+        while end < len(lines) and end - start < max_lines:
+            size += len(lines[end]) + 1
+            if size > max_chars and end > start:
+                break
+            end += 1
+        body = "\n".join(lines[start:end])[:max_chars]
+        if len(body.strip()) >= MIN_CHUNK_CHARS:
+            chunks.append({"startLine": start + 1, "endLine": end, "codeChunk": body})
+        if end >= len(lines):
+            break
+        # Never step back over more than half a window: a window cut short by its length would otherwise
+        # repeat nearly all of itself.
+        start = max(end - min(overlap, (end - start) // 2), start + 1)
+    return chunks
+
+
+def supplement_plan(root: Path | str | None, sup: dict) -> dict:
+    """What the supplement should hold, read from the tree alone: no store, no embedder."""
+    root = Path(root or REPO_ROOT)
+    files = tracked_files(root, sup["paths"])
+    if files is None:
+        return {"error": f"git could not list the tracked files under {', '.join(sup['paths'])} in {root}",
+                "files": {}, "skipped": 0}
+    planned: dict[str, dict] = {}
+    skipped = 0
+    for rel in files:
+        got = None if Path(rel).name in SKIP_NAMES else read_indexable(root / rel, sup["max_file_bytes"])
+        chunks = chunk_lines(got[0], sup["chunk_lines"], sup["chunk_overlap"], sup["chunk_chars"]) if got else []
+        if chunks:
+            planned[rel] = {"hash": got[1], "chunks": chunks}
+        else:
+            skipped += 1
+    return {"error": None, "files": planned, "skipped": skipped}
+
+
+def stored_files(qdrant: str, name: str) -> dict[str, dict] | None:
+    """filePath -> {hash, chunks} for what the supplement holds; None when the store did not answer."""
+    seen: dict[str, dict] = {}
+    offset = None
+    for _ in range(1000):
+        body: dict = {"limit": 1000, "with_payload": ["filePath", "fileHash"], "with_vector": False}
+        if offset is not None:
+            body["offset"] = offset
+        doc = _post(f"{qdrant}/collections/{name}/points/scroll", body)
+        if not doc:
+            return None
+        result = doc.get("result") or {}
+        for point in result.get("points") or []:
+            payload = point.get("payload") or {}
+            path = payload.get("filePath")
+            if path:
+                row = seen.setdefault(path, {"hash": payload.get("fileHash") or "", "chunks": 0})
+                row["chunks"] += 1
+        offset = result.get("next_page_offset")
+        if offset is None:
+            break
+    return seen
+
+
+def supplement_diff(planned: dict[str, dict], stored: dict[str, dict]) -> dict:
+    """Which files to embed again and which to drop.
+
+    A file is current only when the store holds its hash AND every one of its
+    chunks: a run that stopped part-way through a file left the hash on the
+    chunks it did write."""
+    changed = sorted(path for path, plan in planned.items()
+                     if (stored.get(path) or {}).get("hash") != plan["hash"]
+                     or (stored.get(path) or {}).get("chunks") != len(plan["chunks"]))
+    return {"changed": changed, "removed": sorted(path for path in stored if path not in planned),
+            "chunks": sum(len(planned[path]["chunks"]) for path in changed)}
+
+
+def embed_many(texts: list[str], embedder: str, model: str) -> list[list[float]] | None:
+    doc = _post(f"{embedder.rstrip('/')}/api/embed", {"model": model, "input": texts}, timeout=180)
+    vectors = (doc or {}).get("embeddings")
+    if not isinstance(vectors, list) or len(vectors) != len(texts):
+        return None
+    return vectors
+
+
+def pin_problem(cfg: dict, fleet: dict | None = None) -> str | None:
+    """Why the embedder may not run an indexing job, or None when it may.
+
+    Constitution § 30.3: a local model runs an embedding job only when it is
+    listed in `ai_models.allowed.local` and pinned by tag, manifest digest and
+    weights in `ai_models.local`, and it is served under exactly those. The
+    same three comparisons as JEV's `local_pin_problem` (tools/jev/conflicts.py),
+    made here because a generator does not import an engine. The pin's own
+    endpoint is the node's loopback; this process asks the embedder where it
+    can reach it, which inside a container is another address for the same
+    server."""
+    model = cfg.get("model") or ""
+    if fleet is None:
+        try:
+            fleet = yaml.safe_load(fo.FLEET_DEFAULT.read_text()) or {}
+        except (OSError, yaml.YAMLError) as exc:
+            return f"_data/fleet.yml could not be read ({exc})"
+    models = fleet.get("ai_models") or {}
+    spec = (models.get("local") or {}).get(model)
+    if model not in ((models.get("allowed") or {}).get("local") or []) or not isinstance(spec, dict):
+        return (f"{model} is not pinned in _data/fleet.yml ai_models.local: a local model runs an embedding job "
+                f"only when it is listed in ai_models.allowed.local and pinned by tag and digest (constitution § 30.3)")
+    tag = str(spec.get("tag") or f"{model}:latest")
+    digest, weights = str(spec.get("digest") or ""), str(spec.get("weights") or "")
+    if not _SHA256.match(digest) or not _SHA256.match(weights):
+        return f"_data/fleet.yml ai_models.local.{model} needs digest and weights as sha256:<64 hex> (§ 30.3)"
+    embedder = (cfg.get("embedder") or "").rstrip("/")
+    tags = _get(f"{embedder}/api/tags")
+    show = _post(f"{embedder}/api/show", {"model": tag}, timeout=15)
+    if tags is None or show is None:
+        return f"the embedder at {embedder} did not answer, so its pin could not be checked"
+    served = next((m for m in (tags.get("models") or []) if m.get("name") == tag), None)
+    if served is None:
+        return f"{tag} is not served at {embedder} (ollama pull {model})"
+    if "sha256:" + str(served.get("digest") or "") != digest:
+        return f"{tag} is served with digest sha256:{str(served.get('digest'))[:12]}…, not the pinned {digest[:19]}…"
+    if weights.replace("sha256:", "sha256-") not in str(show.get("modelfile") or ""):
+        return f"{tag}'s weights are not the pinned {weights[:19]}…"
+    return None
+
+
+def _points(path: str, digest: str, chunks: list[dict], vectors: list[list[float]]) -> list[dict]:
+    segments = {str(i): part for i, part in enumerate(Path(path).parts)}
+    return [{
+        # Stable per file and span, so writing a file again replaces its points instead of adding to them.
+        "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{path}#{chunk['startLine']}-{chunk['endLine']}")),
+        "vector": vector,
+        # Kilo's payload shape, so one reader (`_hits_from`, `_count`) serves both collections.
+        "payload": {"filePath": path, "fileHash": digest, "codeChunk": chunk["codeChunk"],
+                    "startLine": chunk["startLine"], "endLine": chunk["endLine"],
+                    "segmentHash": hashlib.sha256(chunk["codeChunk"].encode()).hexdigest(),
+                    "pathSegments": segments},
+    } for chunk, vector in zip(chunks, vectors)]
+
+
+def _drop_file(qdrant: str, name: str, path: str) -> bool:
+    return _post(f"{qdrant}/collections/{name}/points/delete?wait=true",
+                 {"filter": {"must": [{"key": "filePath", "match": {"value": path}}]}}) is not None
+
+
+def supplement_sync(cfg: dict | None = None, root: Path | str | None = None, apply: bool = False,
+                    fleet: dict | None = None) -> dict:
+    """Bring the supplement level with the tree. A dry run unless `apply`.
+
+    Reads: the tracked files of the configured dot-directories, and what the
+    store holds. Writes, only with `apply` and only into the supplement
+    collection: the changed files' chunks, embedded by the pinned model. It
+    stops at the chunk cap and the deadline, and a run that stops is finished
+    by running it again."""
+    cfg = cfg or analysis_config()
+    sup = _supplement_of(cfg)
+    qdrant, name = (cfg.get("qdrant") or "").rstrip("/"), sup["collection"]
+    plan = supplement_plan(root, sup)
+    report = {"collection": name, "paths": sup["paths"], "qdrant": qdrant, "model": cfg.get("model"),
+              "present": False, "applied": False, "files": len(plan["files"]),
+              "chunks": sum(len(f["chunks"]) for f in plan["files"].values()), "skipped": plan["skipped"],
+              "changed": [], "removed": [], "to_embed": 0, "embedded": 0, "seconds": 0.0, "error": plan["error"]}
+    if report["error"]:
+        return report
+    if report["chunks"] > sup["max_chunks"]:
+        report["error"] = (f"{report['chunks']} chunks is over the cap of {sup['max_chunks']} "
+                           f"(observability.indexing.supplement.max_chunks)")
+        return report
+    names = list_collections(qdrant) if qdrant else None
+    if names is None:
+        report["error"] = (f"Qdrant is not reachable at {qdrant or '(no URL in the contract)'} — set QDRANT_URL "
+                           f"to an address this process can reach")
+        return report
+    report["present"] = name in names
+    stored = stored_files(qdrant, name) if report["present"] else {}
+    if stored is None:
+        report["error"] = f"Qdrant did not list the points of {name}"
+        return report
+    diff = supplement_diff(plan["files"], stored)
+    report.update(changed=diff["changed"], removed=diff["removed"], to_embed=diff["chunks"])
+    if not apply or not (diff["changed"] or diff["removed"]):
+        return report
+    report["error"] = pin_problem(cfg, fleet)
+    if report["error"]:
+        return report
+    embedder, model = cfg.get("embedder") or "", cfg.get("model") or ""
+    started = time.monotonic()
+    if not report["present"]:
+        probe = embed_many([name], embedder, model)
+        if not probe or _send("PUT", f"{qdrant}/collections/{name}",
+                              {"vectors": {"size": len(probe[0]), "distance": DISTANCE}}) is None:
+            report["error"] = (f"could not create {name}: "
+                               f"{'Qdrant refused it' if probe else f'the embedder at {embedder} returned nothing'}")
+            return report
+        report["present"] = True
+    for path in diff["removed"]:
+        if not _drop_file(qdrant, name, path):
+            report["error"] = f"Qdrant did not delete the points of {path}"
+            break
+    for path in diff["changed"] if not report["error"] else []:
+        if time.monotonic() - started > sup["deadline_s"]:
+            report["error"] = (f"stopped at the {sup['deadline_s']}s deadline with {report['embedded']} of "
+                               f"{diff['chunks']} chunks written — run it again to finish")
+            break
+        entry = plan["files"][path]
+        if not _drop_file(qdrant, name, path):
+            report["error"] = f"Qdrant did not delete the points of {path}"
+            break
+        for at in range(0, len(entry["chunks"]), sup["batch"]):
+            part = entry["chunks"][at:at + sup["batch"]]
+            # The path leads each text: a chunk of a workflow says little about which workflow it is.
+            vectors = embed_many([f"{path}\n{chunk['codeChunk']}" for chunk in part], embedder, model)
+            if vectors is None:
+                report["error"] = f"the embedder at {embedder} returned no embeddings for {path}"
+                break
+            if _send("PUT", f"{qdrant}/collections/{name}/points?wait=true",
+                     {"points": _points(path, entry["hash"], part, vectors)}) is None:
+                report["error"] = f"Qdrant did not accept the points of {path}"
+                break
+            report["embedded"] += len(part)
+        if report["error"]:
+            break
+    report["seconds"] = round(time.monotonic() - started, 1)
+    report["applied"] = report["error"] is None
     return report
 
 
@@ -415,6 +791,11 @@ def cmd_status(_args) -> int:
     for spot in report["blind_spots"]:
         mark = "BLIND" if spot["chunks"] == 0 else "ok"
         print(f"  [{mark}] {spot['path']}  {spot['chunks']} chunks")
+    sup = report["supplement"]
+    state = ("not built — tools/dash index supplement --apply" if not sup["present"]
+             else f"{sup['chunks']} chunks" + ("" if sup["served"] else
+                                               ", built but not served (observability.indexing.supplement.serve)"))
+    print(f"supplement  {sup['collection']}  {state}")
     missing = report["missing"]
     if missing:
         print("  not in the index: " + ", ".join(missing))
@@ -469,9 +850,36 @@ def cmd_harmonize(args) -> int:
     return 0
 
 
+def cmd_supplement(args) -> int:
+    report = supplement_sync(apply=bool(getattr(args, "apply", False)))
+    if getattr(args, "json", False):
+        print(json.dumps(report, indent=2))
+        return 1 if report["error"] else 0
+    print(f"collection  {report['collection']}  ({'present' if report['present'] else 'not created yet'})")
+    print(f"trees       {', '.join(report['paths'])}")
+    print(f"tracked     {report['files']} files, {report['chunks']} chunks "
+          f"({report['skipped']} skipped: binary, over the size cap, a lockfile or empty)")
+    print(f"stale       {len(report['changed'])} files to embed ({report['to_embed']} chunks), "
+          f"{len(report['removed'])} to drop")
+    for path in (report["changed"] + report["removed"])[:12]:
+        print(f"  {path}")
+    if len(report["changed"]) + len(report["removed"]) > 12:
+        print(f"  … and {len(report['changed']) + len(report['removed']) - 12} more")
+    if report["error"]:
+        print(f"ERROR       {report['error']}")
+        return 1
+    if report["applied"]:
+        print(f"embedded    {report['embedded']} chunks with {report['model']} in {report['seconds']}s")
+    elif report["changed"] or report["removed"]:
+        print("dry run     nothing was written — add --apply")
+    else:
+        print("up to date")
+    return 0
+
+
 def run(args) -> int:
     return {"status": cmd_status, "coverage": cmd_coverage, "search": cmd_search,
-            "harmonize": cmd_harmonize}[args.index_cmd](args)
+            "harmonize": cmd_harmonize, "supplement": cmd_supplement}[args.index_cmd](args)
 
 
 def add_arguments(parser) -> None:
@@ -482,4 +890,9 @@ def add_arguments(parser) -> None:
     p_search.add_argument("query", nargs="*")
     p_harm = sub.add_parser("harmonize", help="which submodules share a pattern, and which do not")
     p_harm.add_argument("query", nargs="*")
+    p_sup = sub.add_parser("supplement", help="index the dot-directories the scanner skips (.github): "
+                                              "what is stale, and with --apply embed it")
+    p_sup.add_argument("--apply", action="store_true",
+                       help="write to the hub's own collection (default: a dry run that writes nothing)")
+    p_sup.add_argument("--json", action="store_true", help="the report as JSON")
     parser.set_defaults(func=run)
