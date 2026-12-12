@@ -1,0 +1,65 @@
+id: FF-NEW
+slug: new-repo-kit-preflight
+title: Seed a new repository from the kits and hold it to the fleet checks before its first push
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P2
+effort: M
+category: infra
+problem: >-
+  A new repository reaches GitHub without the hub's kits and is checked only
+  after it becomes a submodule. On 2026-12-11 bamr87/bookstore was
+  scaffolded by hand: its .github/dependabot.yml listed pip and docker
+  ecosystems, contrary to UPS-QA-41 (github-actions only, the community
+  kit's copy), and Dependabot opened five floor-raising PRs within minutes;
+  its compose.yml published a fixed `127.0.0.1:8040:8040`, contrary to
+  UPS-REPO-34. Only drift checks (m) and (n) noticed, as warnings, after the
+  submodule was added (fixed in bookstore#6). The official path is no
+  better: `tools/dash new` wraps projects/scripts/project-init.sh, which
+  writes its own docker-compose.yml with a bare `3000:3000` and its own CI,
+  can create and push the GitHub repository, and only then prints "Remember
+  to register". The checks already take a path (`tools/conformance.py check
+  DIR --gate`; `tools/docker_harmonize.py check DIR --project NAME`), but
+  tools/fanout.sh seeds only registry names and only through PRs, so nothing
+  can seed a directory that is not yet a repository.
+proposal: >-
+  (1) Give tools/fanout.sh a local mode, `--local DIR`: the same seeders
+  write into a local directory, additive-only and dry-run by default, with
+  no git remote, branch or PR, so a new repository is seeded by the kit code
+  rather than a copy of it. (2) `tools/dash new check DIR [--tier T]
+  [--kinds K]`: conformance.py check --gate at that tier plus
+  docker_harmonize.py check, each failure listed as rule id and file:line.
+  (3) Rework `tools/dash new NAME`: the cap pre-flight
+  (FF-NEW:repo-cap-sentinel); project-init.sh with CREATE_GITHUB_REPO,
+  PUSH_TO_GITHUB, SETUP_DOCKER and SETUP_CI off (the kits own those); a
+  `_data/ports.yml` allocation when the stack serves; the kits that seed the
+  tier's artifacts through `fanout.sh --local`; then `dash new check`. Only
+  when that is green does it print the `gh repo create` and registration
+  steps for the maintainer; it never creates the repository itself. (4) The
+  new-project skill, the register-project command and the update-registry
+  skill run `dash new check` on the local checkout before the first push or
+  `git submodule add`.
+acceptance:
+  - "`tools/fanout.sh --local DIR --kit community --apply` writes the kit files (a stamped, github-actions-only dependabot.yml) into DIR, changes no git state, makes no gh call and opens no PR; without --apply it only prints the plan."
+  - "On a fixture with bookstore's two faults (pip and docker Dependabot ecosystems; a fixed published port), `tools/dash new check DIR` exits 1 naming UPS-QA-41 and UPS-REPO-34 with file and line; on the corrected fixture it exits 0."
+  - "`tools/dash new demo` in a sandboxed HOME with a stub gh yields a directory that passes `dash new check` and never invokes gh."
+  - "The kits applied are derived from the tier's artifacts in `_data/standards.yml` and each UPS row's `seed:` in `_data/specs.yml`, not from a second list in tools/dash."
+  - "The new-project skill, register-project command and update-registry skill name `dash new check` as the step before the first push or submodule add."
+  - "docs/DASH.md is regenerated, `dash new check` has its .vscode/launch.json entry (constitution § 20), and check-drift.sh and the focused tests pass."
+scope:
+  in:
+    - "tools/fanout.sh --local, the `dash new` rework and `dash new check`"
+    - "the new-project, register-project and update-registry text"
+    - "a `_data/ports.yml` allocation at creation"
+  out:
+    - "creating or pushing the GitHub repository (stays a maintainer step under § 22)"
+    - "fixing project-init.sh's own compose and CI templates (a scripts-repo issue; `dash new` bypasses them)"
+risks:
+  - "Guardrail: local writes only, dry-run by default, additive-only like every fan-out; nothing in this item calls GitHub."
+  - "Guardrail: one seeding implementation: `--local` reuses fanout.sh's seeders, never a second copy of kit content."
+  - "An unregistered directory has no registry tier or kinds; detection can guess wrong, so --tier and --kinds must be overridable and printed."
+  - "Some project-init.sh stack paths may write docker or CI files regardless of SETUP_DOCKER or SETUP_CI; the smoke test must catch it, and the fix belongs in the scripts repo."
+source: scout
+created: 2026-12-11
+issue_url: null
