@@ -17,7 +17,7 @@ tools/dash status                                   # submodules, registry and d
 tools/dash issues --print                           # the issue queues the pipeline will take next
 python3 tools/focus.py --run                        # every check this change owes, run together
 tools/check-drift.sh                                # the hub gate CI runs (bash 4 or newer)
-gh pr create --draft                                # propose; the template carries the Definition of Done
+gh pr create --draft                                # propose; fill in the repository's pull-request template
 tools/dash prs ready --pr owner/repo#123            # what is left before this pull request merges
 tools/dash decisions                                # what waits on the maintainer, fleet-wide, in one call
 tools/dash prs --who amr                            # the pull requests that wait on the maintainer
@@ -45,19 +45,19 @@ This page sits below all of them. In the specs, MUST means the conformance gate 
 
 | # | Stage | What happens | The record it leaves | The gate |
 | --- | --- | --- | --- | --- |
-| 1 | Direct | A rule, a requirement or a hard-to-reverse decision is proposed | An amendment, a PRD requirement, a roadmap entry or an ADR | The maintainer's merge ratifies or accepts it (§ 8, § 12.3) |
+| 1 | Direct | A rule, a requirement or a hard-to-reverse decision is proposed | An amendment, a PRD requirement, a roadmap entry or an ADR | Only the maintainer's merge ratifies an amendment (§ 8); an ADR is accepted by its merge, after a second read if an agent merges it (§ 12.8) |
 | 2 | Capture | Work becomes an issue; multi-phase work becomes an `epic` with ordered sub-issues | A GitHub issue with one type label, on the Fleet project | The issue form (UPS-WORK-09) |
 | 3 | Triage | Priority, size and state are set; a person may pin the order | Labels, project fields, `_data/work_queue.yml` | The handoff contract: checkbox acceptance criteria, an owner repo, a size |
 | 4 | Build | A short-lived branch carries the change, its tests, its docs and its fragments | Conventional Commits on `<type>/<slug>` | README-first, the SCHEMA protocol, no number picked in a pull request |
 | 5 | Verify | The author runs the checks the change owes and, for a visible change, uses the product | Passing checks, an evidence bundle under `test/evidence/<slug>/` | `tools/focus.py`, `tools/check-drift.sh`, the scenarios |
-| 6 | Propose | A pull request, a draft until it is finished | The template: governance trace, Definition of Done, evidence | A Conventional title; `Governed by:` (§ 28.4, warn-only) |
+| 6 | Propose | A pull request, a draft until it is finished | The pull-request template: the Definition of Done in a fleet repository; the governance trace and evidence sections in the hub | A Conventional title; `Governed by:` (§ 28.4, warn-only) |
 | 7 | Check | CI runs; one sticky comment explains every failure and what is left | Check runs, the `fleet:pr-review` comment | The required checks; an eval regression fails (§ 13.2) |
 | 8 | Review | The review gate, the second read and the completeness review are applied | `needs-amr`, review threads, a recorded second read | § 12.3, § 12.8, § 15.5 |
 | 9 | Merge | A merge commit lands the change on `main` | The merge commit | Mergeable under § 12.1; an agent merges only what is not gated |
 | 10 | Land | `main` assigns ids, compiles fragments, regenerates main-only files and records ratifications | `chore(jev): …` commits, numbered records | `jev-number.yml`, serialized on `main` |
 | 11 | Release | release-please turns commits into a version, a changelog and a release pull request | `vX.Y.Z` tag, GitHub Release, `CHANGELOG.md`, a published package | The release pull request is the maintainer's merge |
 | 12 | Deploy | The site publishes; images are promoted by digest; infrastructure is planned, then applied | Pages deployment, an image digest per environment | The site publishes from `main` on its own; an infrastructure apply, a setting, a secret and any change to the maintainer's machines wait for the maintainer (§ 4, § 10.5, § 32) |
-| 13 | Operate | Scheduled loops read the fleet, file work and measure themselves | Committed snapshots in `_data/`, issues, draft pull requests | Every loop has a kill switch, a cap and a registered agent (§ 17, § 29) |
+| 13 | Operate | Scheduled loops read the fleet, file work and measure themselves | Committed snapshots in `_data/`, issues, draft pull requests | Every scheduled or AI-calling loop must have a kill switch (§ 17.1) and every agent a registry entry with its cap (§ 29.1); the loops still without a switch are recorded in `_data/fleet.yml` `switches:` |
 
 The loop closes at stage 13: the scout, the doctor, the PM review and the weekly routine file what they find as issues, which enter at stage 2.
 
@@ -78,7 +78,7 @@ Where each stage is done:
 
 ### Ready, done, mergeable
 
-**Ready (an issue an agent may implement).** The issue carries `agent:ready`, and its handoff passes: at least one checkbox acceptance criterion under an `Acceptance criteria` heading, an owner repository, a size label, and no gap only a person can close; a readiness score below `issue_pipeline.readiness.min_score` keeps it at intake ([ISSUE-PIPELINE.md](ISSUE-PIPELINE.md#contracts-between-tiers)). Check one with `tools/dash issues handoff check --repo R --issue N`.
+**Ready (an issue an agent may implement).** The issue carries `agent:ready`, and its handoff passes: at least one checkbox acceptance criterion (the checkboxes under an `Acceptance criteria`, `Definition of done` or `Done when` heading, or every checkbox when there is no such heading), an owner repository, a size label, and no gap only a person can close; a readiness score below `issue_pipeline.readiness.min_score` keeps it at intake ([ISSUE-PIPELINE.md](ISSUE-PIPELINE.md#contracts-between-tiers)). Check one with `tools/dash issues handoff check --repo R --issue N`.
 
 **Done (a change).** The fleet Definition of Done is the block the community kit's pull-request template carries between `<!-- fleet-dod:start v1 -->` and `<!-- fleet-dod:end -->`, which a fleet repository carries itself or inherits from its owner's `.github` repository: a Conventional title, CI green, tests, docs and features updated, `AGENTS.md` updated, an ADR if the change is hard to reverse, the backlog of record updated, and a clean diff with no secrets (UPS-WORK-03, [specs/WORK.md](specs/WORK.md)). The hub's own template is not the kit's and has no such block (see _Known differences_). In the hub a change is done when `tools/check-drift.sh` is green, the focused tests for what was touched pass, the nearest `README.md` and `SCHEMA.md` say what changed, and every generated projection the change affected has been regenerated ([`AGENTS.md`](../AGENTS.md)).
 
@@ -90,7 +90,7 @@ Where each stage is done:
 
 | Term | Meaning | Owner |
 | --- | --- | --- |
-| ADR | A record of one hard-to-reverse decision, `docs/adr/NNNN-slug.md`; the maintainer's merge accepts it | [adr/README.md](adr/README.md) |
+| ADR | A record of one hard-to-reverse decision, `docs/adr/NNNN-slug.md`; its merge accepts it, after a second read if an agent merges it | [adr/README.md](adr/README.md), constitution § 12.8 |
 | Amendment | A numbered, append-only record of a change to the constitution; ratified only by the maintainer merging it | constitution § 8 |
 | Backlog of record | The one place a repository's work items live: GitHub Issues with the fleet labels, unless `.github/sdlc.yml` declares a linted file | UPS-WORK-02 |
 | Brake | A label that stops automation: `agent:hold` (nothing touches the issue) and `human-review` (the pull request is left a draft for a person) | [ISSUE-PIPELINE.md](ISSUE-PIPELINE.md#the-two-human-brakes) |
@@ -107,12 +107,12 @@ Where each stage is done:
 | Harness | Everything around a model that makes an agent: guides, sensors, the loop, memory, permissions and budgets, observability | [HARNESS.md](HARNESS.md) |
 | Hub, spoke | The hub is `bamr87/bamr87`; a spoke is a registry repository, a submodule under `projects/` | [SUBMODULES.md](SUBMODULES.md) |
 | JEV | The hub's harness-level agent logic engine: numbering at merge, conflict tiers, loop step specs, harness refinement | [JEV.md](JEV.md) |
-| Kill switch | A `vars.<NAME>_ENABLED` repository variable a loop checks before working; its state of record is `_data/fleet.yml` `switches:` | constitution § 17 |
+| Kill switch | What a loop checks before working, usually a `vars.<NAME>_ENABLED` repository variable (a few loops read a `_data/fleet.yml` key instead); its state of record is `_data/fleet.yml` `switches:` | constitution § 17 |
 | Kit | A versioned set of files under `templates/` that seeds a standard into a repository | [`templates/`](../templates/README.md) |
 | Loop | A scheduled or dispatched workflow (or local job) that reads the fleet and files work | [ORCHESTRATION.md](ORCHESTRATION.md) |
 | Main-only file | A fully generated file (`CATALOG.md`, `docs/README.md`) regenerated only on `main`; CI fails a pull request that edits it | [JEV.md](JEV.md#main-only-generated-files) |
-| Plan, apply | The shape of every console write: a preview with a `plan_id`, then an apply that needs `confirm=true` and refuses if the target moved | constitution § 11.4 |
-| Ratification | The maintainer's merge of an amendment, a PRD change or an ADR; recorded afterwards by the `ratify` job | constitution § 8 |
+| Plan, apply | The shape of a console write to GitHub Projects, issues and pull requests: a preview with a `plan_id`, then an apply that needs `confirm=true` and refuses if the target moved. The console's other GitHub writes take the OPS remote-write path: a dry run first, then only the reviewed bytes, behind a confirm | constitution § 11.4, § 11.8 |
+| Ratification | The maintainer's merge of an amendment or a PRD change; recorded afterwards by the `ratify` job, which also records an ADR's acceptance | constitution § 4, § 8 |
 | Registry | `_data/projects.yml`, the list of fleet projects; `.gitmodules` must agree with it | constitution § 2 |
 | Release pull request | The pull request release-please keeps open with the next version and changelog; merging it tags and publishes | [RELEASES.md](RELEASES.md) |
 | Risk tier | Low runs alone, medium runs with an audit record, high waits for the maintainer; irreversible, external and money actions start high | constitution § 13.6 |
@@ -138,21 +138,21 @@ Where each stage is done:
 | Trace | `direction-setting`, `executor:claude-code`, `trace-exempt` | A Grok bot's direction pull request; a handoff to Claude Code; a maintainer's waiver of the trace |
 | Automation | `jev:needs-human`, `jev-ratify`, `ai-scout`, `autorelease: pending` | A conflict JEV could not resolve; a ratification-record pull request; a scout proposal; an open release pull request |
 
-The taxonomy of record is `_data/fleet.yml` `issue_pipeline.labels`; `tools/dash issues --sync-labels` previews what a repository lacks, and `--apply` creates it.
+The state, type, priority and size labels are defined in `_data/fleet.yml` `issue_pipeline.labels`; `tools/dash issues --sync-labels` previews creating each of them in every repository, and `--apply` creates them. The gate labels are in `decisions.labels`, the evidence labels in `verification.labels`, and the rest where the loop or the constitution section that uses them defines them.
 
 ### Project fields
 
-The Fleet project is [user project #14](https://github.com/users/bamr87/projects/14). Every item carries Status, Priority, Area and Repo, plus Feature ID and PRD req when it changes a feature or a requirement. Status moves Inbox → Triaged → Ready → In progress → In review → Done, with Blocked and Won't do, and _Needs Amr_ for a gated item. Labels mirror the fields, and the project wins on a conflict (constitution § 9, [PROJECTS-FRAMEWORK.md](PROJECTS-FRAMEWORK.md)).
+The Fleet project is [user project #14](https://github.com/users/bamr87/projects/14). Every item carries Status, Priority, Area and Repo, plus Feature ID and PRD req when it changes a feature or a requirement. Status moves Inbox → Triaged → Ready → In progress → In review → Done, with Blocked and Won't do, and a gated item goes to _Needs Amr_ where the project has that option, else to Blocked (§ 12.4). Labels mirror the fields, and the project wins on a conflict (constitution § 9, [PROJECTS-FRAMEWORK.md](PROJECTS-FRAMEWORK.md)).
 
 ## Policy
 
-Each row is a rule that is already in force; the last column is where it is written and changed.
+Each row is a rule that is already ratified; the last column is where it is written and changed. Many fleet-wide checks roll out warn-only, per repository, until that repository's fan-out pull request lands (for example § 15.7, § 17.6, § 24.8, § 28.4, § 32.7 and the UPS rows marked `rollout: warn`), so a rule can be ratified and not yet gate a given repository.
 
 ### Authority
 
 | Rule | Source |
 | --- | --- |
-| The maintainer ratifies amendments, PRD changes, ADRs and releases by merging; only the maintainer changes settings, secrets and branch protection | constitution § 4, § 8 |
+| The maintainer ratifies amendments, PRD changes and releases by merging; only the maintainer changes settings, secrets and branch protection | constitution § 4, § 8 |
 | Claude Code executes every software change and every console job; Grok bots set direction (constitution, amendments, PRD, features, roadmap, research) and hand work off as a Fleet issue with a goal, acceptance criteria and constraints | constitution § 26, § 28 |
 | An agent never merges a gated pull request, pushes to a default branch, force-pushes, changes settings or prints a secret; an unknown is written **TBD**, never invented | constitution § 4 |
 | If Claude Code is unavailable or out of budget, the work stops until the maintainer approves another path | constitution § 28.6 |
@@ -173,12 +173,12 @@ Each row is a rule that is already in force; the last column is where it is writ
 | Rule | Source |
 | --- | --- |
 | `main` is the only long-lived branch; every other branch is short-lived and its prefix says what made it | [BRANCHING.md](BRANCHING.md), UPS-QA-35 |
-| Nothing is pushed to `main`; every change arrives by pull request. The two exceptions (data snapshots and submodule pointer bumps) go through `publish-data` | [BRANCHING.md](BRANCHING.md) |
+| Nothing is pushed to `main`; every change arrives by pull request. The sanctioned exceptions go through `publish-data`: the data snapshots the loops publish, the daily submodule pointer bumps, and JEV's numbering and compile commits | [BRANCHING.md](BRANCHING.md) |
 | Commits and pull-request titles are Conventional Commits (`feat fix docs style refactor test chore perf ci`) | [`AGENTS.md`](../AGENTS.md), UPS-WORK-03 |
 | A pull request never assigns a sequential id; it writes a fragment and `main` assigns the number | constitution § 2, amendment 0002 |
 | A generated file is regenerated, never hand-edited or hand-merged; main-only files are not edited in a pull request | constitution § 2, amendment 0004 |
 | A change inside a submodule is committed and pushed in its own repository first, then the hub records the pointer; one submodule per pull request | [SUBMODULES.md](SUBMODULES.md) |
-| A file added, removed or renamed updates the nearest `SCHEMA.md` in the same commit; read the nearest `README.md` before a change and update it after | constitution § 2, [SCHEMA-FRAMEWORK.md](SCHEMA-FRAMEWORK.md) |
+| A file added, removed or renamed updates the nearest `SCHEMA.md` in the same change; read the nearest `README.md` before a change and update it after | constitution § 2, [`AGENTS.md`](../AGENTS.md) Conventions |
 | Dependencies are always latest: no exact pins, no ceilings, no committed lockfiles; Actions ride major tags | [DEPENDENCIES.md](DEPENDENCIES.md), UPS-QA-40 |
 | Reusable workflows and composite actions are referenced at `@vMAJOR`, `@vX.Y.Z` or a full SHA, never `@main` | UPS-WORK-10 |
 | Secrets are never printed, logged or committed; `_data/` is public and names secrets without holding them | constitution § 2 |
@@ -194,7 +194,7 @@ What a change owes in the same pull request (constitution § 6):
 | A hard-to-reverse technical decision | An ADR in `docs/adr/` |
 | A change to the constitution | `docs/amendments/proposed/<slug>.md` with `**Number:** NEW`, and the edit it describes |
 | A new `tools/dash` subcommand, loop, gate, scenario, site or submodule | Its `.vscode/launch.json` entry and its `.vscode/README.md` line (§ 20) |
-| A new scheduled or AI-calling workflow | Its kill switch, its `_data/agents.yml` entry and its row in `_data/fleet.yml` `schedule:` (§ 17, § 29) |
+| A new scheduled or AI-calling workflow, or another new agent | Its kill switch (§ 17); its `_data/agents.yml` entry if it is an agent (§ 29.1); its row in `_data/fleet.yml` `schedule:` if it is a hub workflow with a `schedule:` ([`AGENTS.md`](../AGENTS.md)) |
 | A change to a user interface a guide shows | The guide's screenshots, re-captured (§ 24.6) |
 
 ### Quality
@@ -220,7 +220,7 @@ What a change owes in the same pull request (constitution § 6):
 | An ungated pull request needs a second read before an agent merges it when it touches a fleet standard, an ADR, secrets or budgets, settings or permissions, security-sensitive code, deploys, a non-trivial conflict resolution or destructive changes | constitution § 12.8 |
 | A branch that falls behind has its base merged in, never rebased | [BRANCHING.md](BRANCHING.md) |
 | A conflict on a trusted author's pull request is resolved by JEV: by script where the files allow, otherwise by a capped model in a local session, whose resolution needs the second read | constitution § 12.7 |
-| The console never merges or closes a pull request; the maintainer merges on GitHub | constitution § 11.2, [amendment 0040](amendments/0040-pr-queue-actions-stay-disabled.md) |
+| The console's merge and close actions stay disabled until a new ratified amendment enables them; the maintainer merges on GitHub | constitution § 11.2, [amendment 0040](amendments/0040-pr-queue-actions-stay-disabled.md) |
 | Every software change traces to a ratified amendment or a PRD requirement in a `Governed by:` line; warn-only until adoption | constitution § 28.4 |
 
 What the tools hold for the maintainer today is wider than § 12.3. The PR queue and the weekly close-out share one verdict (`closeout.gate_verdict` in [`tools/weekly/closeout.py`](../tools/weekly/closeout.py)), and it holds a pull request that carries a gate or hold label, changes a ratification path, comes from a `release-please--` branch, comes from an untrusted author, is a major or unversioned Dependabot bump, could not have all its files read, or touches a gated path:
@@ -232,7 +232,7 @@ What the tools hold for the maintainer today is wider than § 12.3. The PR queue
 | `_data/fleet.yml`, `agents.yml`, `standards.yml`, `agent_roles.yml`, `specs.yml`, `mcp_servers.yml` | Budgets, switches, models, roles and standards |
 | `.claude/settings*.json`, `.claude/hooks/`, `.mcp.json`, `.env*`, `.pre-commit-config.yaml`, `.vscode/`, `.devcontainer/`, `.gitmodules`, `.gitattributes` | Credentials, permissions and what runs on a machine |
 | `infra/`, `compose/`, compose files, Dockerfiles | What deploys |
-| `tools/dash`, `tools/dash-gen`, `tools/*.sh`, `tools/weekly/`, `tools/jev/`, `tools/fleetcore/`, `tools/console/*.py`, a Python module at a repository's root | Code that runs unattended on the maintainer's machine |
+| `tools/dash`, `tools/dash-gen`, `tools/*.sh`, `tools/weekly/`, `tools/jev/`, `tools/fleetcore/`, `tools/console/*.py`, `tools/pm_review.py`, `tools/projects_backfill.py`, `tools/check_rollup.py`, a Python module at a repository's root | Code that runs unattended on the maintainer's machine, and the rule the gate's own check reads |
 
 A repository adds its own paths under `_data/fleet.yml` `weekly.closeout.repo_gate_paths`; the list only grows.
 
@@ -240,7 +240,7 @@ A repository adds its own paths under `_data/fleet.yml` `weekly.closeout.repo_ga
 
 | Rule | Source |
 | --- | --- |
-| Every fleet repository has a `CHANGELOG.md` written by release-please through the hub's reusable workflow, and nobody edits it by hand; the hub is the one recorded exception (two rows down) | UPS-REPO-21, UPS-QA-32, UPS-QA-33 |
+| Every fleet repository has a `CHANGELOG.md` written by release-please through the hub's reusable workflow, and nobody edits it by hand; the hub records an exception (two rows down). UPS-REPO-21 is still `rollout: warn` | UPS-REPO-21, UPS-QA-32, UPS-QA-33 |
 | The release type follows the repository type: `node`, `python` or `ruby` for a package, `simple` for sites, docs, demos and the control plane | [specs/WORK.md](specs/WORK.md) |
 | The hub versions its public interface (reusable workflows and the checker) by hand-cut tags, an immutable `vX.Y.Z` and a floating `vX`. Its `CHANGELOG.md` tracks that interface only and is not release-please's: entries arrive as `docs/changelog.d/` fragments folded into `[Unreleased]` at merge, and a version heading is cut by hand with each tag. This is the hub's recorded deviation from UPS-REPO-21, until 2027-04-01 | [WORKFLOW-VERSIONING.md](WORKFLOW-VERSIONING.md), [`.github/sdlc.yml`](../.github/sdlc.yml), [changelog.d/](changelog.d/README.md) |
 | A production image is built once per release commit and promoted through `dev`, `staging` and `prod` by digest; a published version tag is never moved; no image holds a secret | constitution § 21 |
@@ -250,12 +250,12 @@ A repository adds its own paths under `_data/fleet.yml` `weekly.closeout.repo_ga
 | Rule | Source |
 | --- | --- |
 | Nothing running on the maintainer's Mac changes before a deploy step the maintainer approves | constitution § 10.5 |
-| Infrastructure is declared as OpenTofu-compatible Terraform; CI plans and never applies; apply is a human-gated step the maintainer runs | constitution § 32 |
+| Infrastructure is declared as OpenTofu-compatible Terraform; CI plans and never applies; apply is a human-gated step the maintainer runs. Existing Azure Bicep may stay, some repositories are exempt, and the check is follow-up work | constitution § 32 |
 | Every scheduled or AI-calling workflow has a kill switch whose state is managed in `_data/fleet.yml` `switches:`; a flip is previewed, confirmed and audited | constitution § 17 |
 | No hub cron fires on the hour, and every hub schedule is declared in `_data/fleet.yml` `schedule:` | [`AGENTS.md`](../AGENTS.md) |
 | AI work runs in a local session when one can do the job; a CI agent step is the fallback | constitution § 10.9 |
-| Models are pinned to exact versions from `_data/fleet.yml` `ai_models.allowed`, every headless call has a dollar cap, and every agent is registered with its owner, trigger, switch, cap and KPIs | constitution § 13.3, § 29 |
-| The console writes to GitHub only through an allowlist, off by default, as a plan that is confirmed, capped at 50 operations a plan and 200 an hour, and audited | constitution § 11 |
+| Models are pinned to exact versions from `_data/fleet.yml` `ai_models.allowed` (§ 13.3); every headless call is capped by `--max-budget-usd` ([`AGENTS.md`](../AGENTS.md)); every agent is registered with its owner, trigger, switch, cap and model (§ 29.1) and declares KPIs, whose gaps warn until enforcement starts (§ 29.3, § 29.7) | constitution § 13.3, § 29 |
+| The console writes to GitHub Projects, issues and pull requests only through the Projects editing service: an allowlist, off by default, a plan that is confirmed, at most 50 operations a plan and 200 an hour, and audited. Every other GitHub write goes through the OPS remote-write path: marked remote, a dry run first, only the reviewed bytes, behind a confirm, one job at a time | constitution § 11 |
 | A fan-out is a dry run by default, PR-only and additive; agents open pull requests and never merge them | [`AGENTS.md`](../AGENTS.md) |
 | A workflow never ends in a bare `git push` to a protected branch; it publishes through `publish-data`, which falls back to a pull request | [DAILY-ANALYSIS.md](DAILY-ANALYSIS.md) |
 
@@ -285,12 +285,13 @@ Fill every section of [the template](../.github/pull_request_template.md):
 | --- | --- |
 | Description | What changed and why |
 | Governance Trace | `Governed by:` an amendment or a requirement id, and the handoff issue if there is one |
-| Related Issues | `Fixes #n`, which moves the issue to `agent:in-pr` and closes it at merge |
+| Related Issues | `Fixes #n`: the pipeline reads the issue as in a pull request while that pull request is open, and GitHub closes the issue at merge |
 | Type Of Change | Tick one |
 | Verification | The checks you ran; an unticked box that is real work counts as open in the PR queue |
 | Test Evidence | For a major or frontend change: the tests added, and the green run of the head commit |
 | Visual Evidence | Before and after screenshots, or `skip-evidence: <reason>` and the label |
-| Feature index | The `HUB-NNN` id, the fragment, or `n/a` with a reason |
+| Feature index (a line under Visual Evidence) | The `HUB-NNN` id, the fragment, or `n/a` with a reason |
+| Notes For Reviewers | Risks, tradeoffs and follow-up work |
 
 A gated pull request shows the gate where everyone can see it: the `needs-amr` label.
 
@@ -298,7 +299,7 @@ A gated pull request shows the gate where everyone can see it: the `needs-amr` l
 
 ### 4. Checks
 
-The hub runs these on a pull request; most are filtered by path, so a pull request runs only what its files touch:
+The hub runs these on a pull request. Some are filtered by path (Prettier, the console page, the site build, the scenarios, conformance), so they run only when the pull request touches their files; the others run on every pull request:
 
 | Workflow | What it proves |
 | --- | --- |
@@ -341,7 +342,7 @@ A submodule's new commit reaches the hub within a day: `update-submodules.yml` c
 
 ### 7. A release
 
-In a repository that has adopted the release pipeline, release-please keeps one release pull request open with the next version and the changelog it computed from the commits since the last tag (`fix:` is a patch, `feat:` a minor, `feat!:` or a `BREAKING CHANGE:` footer a major). Merging it tags `vX.Y.Z`, creates the GitHub Release and publishes the package where a registry credential exists.
+In a repository that has adopted the release pipeline, release-please keeps one release pull request open with the next version and the changelog it computed from the commits since the last tag (`fix:` is a patch, `feat:` a minor, `feat!:` or a `BREAKING CHANGE:` footer a major, or a minor while the version is below 1.0.0, as every kit config sets `bump-minor-pre-major`). Merging it tags `vX.Y.Z`, creates the GitHub Release and publishes the package where a registry credential exists.
 
 ![A release pull request opened by release-please in a fleet repository: the title chore(main): release 0.5.2, the generated changelog for that version in the body, and the autorelease: pending label](assets/guides/SDLC/github-release-pr--desktop.png)
 
@@ -439,7 +440,7 @@ Operate → **Operations** (`/ops`) is the allowlist of everything the console c
 
 | Step | What happens |
 | --- | --- |
-| Plan | The server reads the target as it is now and returns the exact change and a `plan_id` |
+| Plan | The server reads the target as it is now and returns the exact change and a `plan_id` (for the OPS remote-write path: the exact bytes it would write) |
 | Preview | The page shows before and after; nothing is written |
 | Confirm | A person says yes to that plan; an operation without `confirm=true` is refused |
 | Apply | The job plans again and refuses if the target moved; then it writes. A Projects plan holds at most 50 operations (§ 11.5), a PR-queue plan at most 50 pull requests |
@@ -644,7 +645,7 @@ Each step is its own pull request in that repository.
 
 ### Propose a rule or record a decision
 
-A rule: add `docs/amendments/proposed/<slug>.md` from [`0000-template.md`](amendments/0000-template.md) with `**Number:** NEW`, and the constitution edit it describes, in one pull request. It is gated; the maintainer's merge ratifies it and the post-merge job numbers and records it. A decision: add `docs/adr/NNNN-slug.md` from the ADR template with its index row; the maintainer's merge accepts it. A waived SHOULD row: add it to `.github/sdlc.yml` `deviations:` with a reason and an `until` date, and to `## Standard deviations` in `AGENTS.md`.
+A rule: add `docs/amendments/proposed/<slug>.md` from [`0000-template.md`](amendments/0000-template.md) with `**Number:** NEW`, and the constitution edit it describes, in one pull request. It is gated; the maintainer's merge ratifies it and the post-merge job numbers and records it. A decision: add `docs/adr/NNNN-slug.md` from the ADR template with its index row; its merge accepts it, after a second read if an agent merges it (the tools still hold ADR pull requests for the maintainer; see _Known differences_). A waived SHOULD row: add it to `.github/sdlc.yml` `deviations:` with a reason and an `until` date, and to `## Standard deviations` in `AGENTS.md`.
 
 ### An expedite sprint
 
@@ -698,6 +699,8 @@ These are places where two documents this page cites say different things. Each 
 - **Squash or merge commit.** [RELEASES.md](RELEASES.md) and the community kit's [`CONTRIBUTING.md`](../templates/community/CONTRIBUTING.md) still describe the pull-request title as the squash subject, while constitution § 12.2 and [BRANCHING.md](BRANCHING.md) require a merge commit. BRANCHING.md records the kit wording as ADR 0015's second phase. Until then, write both the branch's commits and the pull-request title as Conventional Commits, so the history release-please reads is right whichever way a repository merges.
 - **Where the release workflow lives.** [RELEASES.md](RELEASES.md) opens by placing the shared release workflows in `bamr87/.github`, and its pipeline listing still names them there; decision D3 in [specs/WORK.md](specs/WORK.md) and the sdlc kit call the hub's own `release-please.yml@v2`, and specs/WORK.md calls a caller of the `bamr87/.github` one a UPS-REPO-21 failure that only warns during the rollout.
 - **The review gate's reach.** Constitution § 12.3 gates constitution and amendment changes, labelled pull requests, and any change another rule of the constitution or of the repository's own calls gated; the tools hold a longer list of paths, and no single rule names that list (see _Review and merge_ above).
+- **Who accepts an ADR.** Constitution § 12.3 and § 12.8, as amendment 0043 left them, let an agent merge an ADR after a second read. [adr/README.md](adr/README.md#lifecycle) and [JEV.md](JEV.md) still call an ADR pull request gated, and `tools/weekly/closeout.py` still holds `docs/adr/`; amendment 0043 names updating them as follow-up work, and until then the tools are stricter than the rule.
+- **Pushes to `main`.** [BRANCHING.md](BRANCHING.md) names two sanctioned exceptions to "nothing is pushed to `main`" in its model and a third, JEV's numbering commits, in its limits.
 - **The hub's pull-request template.** UPS-WORK-03 asks every repository except a fork for the `fleet-dod` block; the hub's own template is a different one and has none.
 - **The evolution loop's cron.** `_data/fleet.yml` `schedule.repo_evolution` and the header of [EVOLUTION.md](EVOLUTION.md) agree; that document's configuration section still lists `0 9 * * 1` as the default.
 
