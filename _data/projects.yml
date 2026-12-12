@@ -1231,6 +1231,32 @@
     entry_url: null
     shell: own
 
+- name: email
+  slug: email
+  submodule_path: projects/email
+  branch: main
+  repo_url: https://github.com/bamr87/email
+  description: "Basic local email server for people and AI agents: SMTP in, an HTTP API, MCP tools and a web inbox in one Docker container. It never relays."
+  stack: [python, fastapi, aiosmtpd, mcp, sqlite, docker]
+  category: dev-tools
+  status: experiment
+  featured: false
+  maintained: true
+  auto_evolve: false
+  live_url: null
+  docs_url: null
+  schema:
+    status: none
+  license: MIT
+  frontend:
+    type: app
+    tier: shell
+    framework: static-html+fastapi
+    surfaces: [browser]
+    token_version: none
+    entry_url: null
+    shell: own
+
 # Registry-only (no submodule): shown on the dash, not drift-checked. amrchy is a
 # 248 MB personal fork; the two demo sites already live in zer0-CMS sites/.
 # zer0-kernel was absorbed into amrchy's zer0-kernel/ on 2026-12-03 (docs/CONSOLIDATION.md).
