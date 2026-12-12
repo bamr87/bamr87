@@ -1,0 +1,63 @@
+# Labs for the downloadable virtual-machine games (Abraxas, HES2010, Kishi, Monxla): handling a
+# download safely before running anything from it. Format: docs/TEMPLATES.md.
+
+[[template]]
+id = "check-before-you-unpack"
+families = ["vm"]
+default = true
+skill = "Checking a download's SHA-256 checksum and looking inside an archive before unpacking it."
+topics = ['download', 'checksum|sha256|sha-256|\bhash', 'virtual machine|\bvm\b|\bimage\b', '\btar\b|archive|unpack', 'verif']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "download"
+  pkg = "toolkit"
+  a = "read me first"
+  b = "mode = safe"
+
+  [[template.option]]
+  dir = "checksums"
+  pkg = "release"
+  a = "installation notes"
+  b = "colour = blue"
+
+  [[template.option]]
+  dir = "verify"
+  pkg = "bundle"
+  a = "what is inside"
+  b = "level = 1"
+
+  [[template.step]]
+  purpose = "Build a small archive the way a project would publish one. The tar options fix the order, the time and the owner, and gzip -n leaves out the name and time, so the archive and its checksum are the same on every run. sha256sum prints the checksum and tee saves it in @pkg@.sha256."
+  commands = '''
+mkdir -p @pkg@
+printf '@a@\n' > @pkg@/README
+printf '@b@\n' > @pkg@/settings.cfg
+tar --sort=name --mtime=2024-01-01 --owner=0 --group=0 --numeric-owner -cf - @pkg@ | gzip -n > @pkg@.tar.gz
+sha256sum @pkg@.tar.gz | tee @pkg@.sha256
+'''
+
+  [[template.step]]
+  purpose = "sha256sum -c recomputes the checksum of the file named in @pkg@.sha256 and compares: OK means not one byte differs."
+  commands = '''
+sha256sum -c @pkg@.sha256
+'''
+
+  [[template.step]]
+  purpose = "tar -tzf lists what an archive contains without unpacking anything, so you can see where its files would go first."
+  commands = '''
+tar -tzf @pkg@.tar.gz
+'''
+
+  [[template.step]]
+  purpose = "One extra byte at the end of the archive is enough: the checksum no longer matches, and sha256sum -c says FAILED and warns. Never run what fails this check."
+  allow_error = true
+  commands = '''
+printf 'x' >> @pkg@.tar.gz
+sha256sum -c @pkg@.sha256 || true
+'''
+
+  # A person's read found the model saying the opposite (it confuses -n with -N); words that do are refused with the fact.
+  [[template.misconception]]
+  pattern = '-n`?\s+(?:keeps?|preserves?|stores?|saves?|records?|retains?|includes?)\b'
+  fact = "gzip -n leaves the original file name and time out of the archive; that is what makes the archive the same on every run."

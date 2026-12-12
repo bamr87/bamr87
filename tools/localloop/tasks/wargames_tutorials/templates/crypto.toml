@@ -1,0 +1,207 @@
+# Classical-cipher labs (Krypton, and binary games whose levels use XOR or encodings).
+# The reader encrypts and decrypts their own short messages with a known key and looks at
+# what each cipher preserves. No game ciphertexts, no password cracking. Format:
+# docs/TEMPLATES.md. Every option is replayed by `localloop.py selftest`.
+
+[[template]]
+id = "caesar-shift"
+families = ["crypto"]
+default = true
+skill = "Shifting letters along the alphabet with tr, and undoing the shift with the same two ranges swapped."
+topics = ['caesar', '\bshift', 'rotat', 'substitution', 'rot ?13', '\btr\b', 'alphabet']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "caesar"
+  file = "message.txt"
+  msg = "Meet me by the river"
+  n = "3"
+  to = "D-ZA-Cd-za-c"
+
+  [[template.option]]
+  dir = "shifting"
+  file = "note.txt"
+  msg = "The parcel arrives on Tuesday"
+  n = "7"
+  to = "H-ZA-Gh-za-g"
+
+  [[template.option]]
+  dir = "alphabet"
+  file = "plain.txt"
+  msg = "Bring the green umbrella"
+  n = "11"
+  to = "L-ZA-Kl-za-k"
+
+  [[template.step]]
+  purpose = "tr replaces each character of the first set with the character at the same place in the second. With these two sets every letter moves @n@ places along the alphabet, wrapping round from Z to A, and capitals stay capitals."
+  commands = '''
+printf '@msg@\n' > @file@
+tr 'A-Za-z' '@to@' < @file@ | tee @file@.enc
+'''
+
+  [[template.step]]
+  purpose = "Swapping the two sets moves every letter back @n@ places, which gives the original text again."
+  commands = '''
+tr '@to@' 'A-Za-z' < @file@.enc
+'''
+
+  [[template.step]]
+  purpose = "Spaces and punctuation are left alone, so the length of every word survives encryption: awk prints the length of each word, first for the plain text and then for the encrypted text."
+  commands = '''
+awk '{for (i = 1; i <= NF; i++) printf "%d%s", length($i), (i < NF ? " " : "\n")}' @file@ @file@.enc
+'''
+
+
+[[template]]
+id = "letter-frequency"
+families = ["crypto"]
+skill = "Counting letter frequencies, and seeing that a substitution cipher moves the counts to other letters without changing them."
+topics = ['frequenc', 'substitution', 'analys', 'most common|english', 'monoalphabetic', 'ciphertext|cipher text']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "frequency"
+  file = "text.txt"
+  text = "the cat sat on the mat and the dog sat by the door"
+  to = "defghijklmnopqrstuvwxyzabc"
+
+  [[template.option]]
+  dir = "counts"
+  file = "sample.txt"
+  text = "a small boat sails past the tall stone tower at noon"
+  to = "hijklmnopqrstuvwxyzabcdefg"
+
+  [[template.option]]
+  dir = "letters"
+  file = "words.txt"
+  text = "every evening seven green geese fly over the river"
+  to = "lmnopqrstuvwxyzabcdefghijk"
+
+  [[template.step]]
+  purpose = "tr -cd 'a-z' deletes everything that is not a lower-case letter, fold -w1 puts each letter on its own line, and sort | uniq -c | sort -rn counts them with the commonest first; head keeps the top five."
+  commands = '''
+printf '@text@\n' > @file@
+tr -cd 'a-z' < @file@ | fold -w1 | sort | uniq -c | sort -rn | head -n 5
+'''
+
+  [[template.step]]
+  purpose = "tr swaps every letter for the letter at the same place in a shifted alphabet: a simple substitution cipher."
+  commands = '''
+tr 'a-z' '@to@' < @file@ > @file@.enc
+cat @file@.enc
+'''
+
+  [[template.step]]
+  purpose = "The same count on the encrypted text gives the same numbers on different letters: the commonest letter of the cipher text stands for the commonest letter of the plain text."
+  commands = '''
+tr -cd 'a-z' < @file@.enc | fold -w1 | sort | uniq -c | sort -rn | head -n 5
+'''
+
+
+[[template]]
+id = "vigenere-by-hand"
+families = ["crypto"]
+skill = "Encrypting with a repeating key (the Vigenère cipher) and seeing the key's length show through."
+topics = ['vigen', 'polyalphabetic', 'key ?(?:word|length)|repeating key', 'periodic', '\bkeys?\b']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "vigenere"
+  key = "lemon"
+  msg = "attack the problem at dawn"
+
+  [[template.option]]
+  dir = "repeating"
+  key = "cobalt"
+  msg = "plant the seeds in rows"
+
+  [[template.option]]
+  dir = "keyword"
+  key = "oak"
+  msg = "walk to the old bridge"
+
+  [[template.step]]
+  purpose = "vig.py shifts each letter by the matching letter of the key (a = 0, b = 1, ...), using the key over and over and skipping spaces; enc adds the shift and dec takes it away."
+  commands = '''
+cat > vig.py <<'EOF'
+import sys
+def shift(text, key, sign):
+    out, k = [], 0
+    for ch in text:
+        if ch.isalpha():
+            s = ord(key[k % len(key)]) - ord("a")
+            out.append(chr((ord(ch) - ord("a") + sign * s) % 26 + ord("a")))
+            k += 1
+        else:
+            out.append(ch)
+    return "".join(out)
+mode, key, text = sys.argv[1], sys.argv[2], sys.argv[3]
+print(shift(text, key, 1 if mode == "enc" else -1))
+EOF
+python3 vig.py enc @key@ '@msg@'
+'''
+
+  [[template.step]]
+  purpose = "Decrypting the encrypted text with the same key gives the message back."
+  commands = '''
+python3 vig.py dec @key@ "$(python3 vig.py enc @key@ '@msg@')"
+'''
+
+  [[template.step]]
+  purpose = "Encrypting a run of the letter a shows the key itself, repeated, because shifting a by a key letter gives that key letter. In real cipher text, repeats at a fixed distance give the key's length away in the same way."
+  commands = '''
+python3 vig.py enc @key@ aaaaaaaaaa
+'''
+
+
+[[template]]
+id = "xor-with-a-key"
+families = ["crypto", "binary"]
+skill = "XOR-ing bytes with a repeating key, getting them back with the same key, and seeing why a key must not be reused."
+topics = ['\bxor\b', 'exclusive or', 'one.time pad|keystream|key stream', 'bitwise', '\bencrypt']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "xor"
+  key = "lab"
+  msg = "meet at six"
+
+  [[template.option]]
+  dir = "bitwise"
+  key = "key"
+  msg = "the gate code changes daily"
+
+  [[template.option]]
+  dir = "keystream"
+  key = "pad"
+  msg = "bring the blue folder"
+
+  [[template.step]]
+  purpose = "xor.py XORs every byte of its input with the bytes of the key, used over and over. xxd shows the result in hex, because XOR-ed bytes are mostly not printable."
+  commands = '''
+cat > xor.py <<'EOF'
+import sys
+key = sys.argv[1].encode()
+data = sys.stdin.buffer.read()
+sys.stdout.buffer.write(bytes(b ^ key[i % len(key)] for i, b in enumerate(data)))
+EOF
+printf '@msg@' > plain.txt
+python3 xor.py @key@ < plain.txt > secret.bin
+xxd secret.bin
+'''
+
+  [[template.step]]
+  purpose = "XOR with the same key a second time cancels the first, so the original text comes back; echo adds the line break the message does not have."
+  commands = '''
+python3 xor.py @key@ < secret.bin; echo
+'''
+
+  [[template.step]]
+  purpose = "XOR-ing the plain text with the encrypted text gives the key back, repeated. Anyone who knows or guesses part of a message encrypted this way learns that part of the key, which is why a key must never be reused."
+  commands = '''
+python3 - <<'EOF'
+a = open("plain.txt", "rb").read()
+b = open("secret.bin", "rb").read()
+print(bytes(x ^ y for x, y in zip(a, b)).decode())
+EOF
+'''

@@ -1,0 +1,499 @@
+# Shell labs (Bandit, and other games where the command line is the skill).
+#
+# Every option of every template is replayed by `localloop.py selftest`, twice, in fresh lab
+# containers; a template that prints an error, prints something different on each run, or
+# trips a content rule fails there, not in a run. Format: docs/TEMPLATES.md.
+#
+# The commands never change. The model writes only the words, looking at the commands, the
+# purpose notes below, and what the lab really printed. A purpose note is a vetted fact: the
+# words may repeat what it says, so it must be true.
+
+[[template]]
+id = "odd-file-names"
+families = ["shell"]
+default = true
+skill = "Reading files whose names start with a dot or a dash, or contain spaces."
+topics = ['hidden', 'dot ?files?', '\bdash', '\bspaces?\b', 'special characters?', 'file ?names?', '\bls\b', '\bcat\b']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "names"
+  plain = "notes"
+  dash = "report"
+  spaced = "shopping list"
+  hidden = "settings"
+
+  [[template.option]]
+  dir = "oddnames"
+  plain = "journal"
+  dash = "draft"
+  spaced = "meeting notes"
+  hidden = "profile"
+
+  [[template.option]]
+  dir = "awkward"
+  plain = "summary"
+  dash = "backup"
+  spaced = "to do"
+  hidden = "history"
+
+  [[template.step]]
+  purpose = "Create four files: an ordinary one (@plain@), one whose name starts with a dash (-@dash@), one with spaces in its name (@spaced@), and a hidden one whose name starts with a dot (.@hidden@). ls -1 lists one name per line and leaves the hidden file out."
+  commands = '''
+printf 'an ordinary file\n' > @plain@
+printf 'a name that starts with a dash\n' > ./-@dash@
+printf 'a name with spaces\n' > '@spaced@'
+printf 'a hidden file\n' > .@hidden@
+ls -1
+'''
+
+  [[template.step]]
+  purpose = "ls -A lists every entry except . and .., so the hidden file .@hidden@ appears as well."
+  commands = '''
+ls -A -1
+'''
+
+  [[template.step]]
+  purpose = "A name that starts with a dash looks like an option to cat; writing ./ in front makes it a path. Quotes keep a name with spaces together as one argument. A hidden file is read like any other once you name it."
+  commands = '''
+cat ./-@dash@
+cat '@spaced@'
+cat .@hidden@
+'''
+
+
+[[template]]
+id = "find-by-attributes"
+families = ["shell"]
+skill = "Picking out files by size, type and permissions with find, instead of by name."
+topics = ['\bfind\b', '\bsize\b|\bbytes\b', 'permission|executable', '\bowner\b|\bowned\b|\bgroup\b', 'human-readable', 'propert(?:y|ies)|attributes']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "finding"
+  f1 = "alpha.log"
+  f2 = "beta.log"
+  f3 = "gamma.sh"
+  s1 = "120"
+  s2 = "345"
+  s3 = "78"
+
+  [[template.option]]
+  dir = "searching"
+  f1 = "monday.txt"
+  f2 = "tuesday.txt"
+  f3 = "rotate.sh"
+  s1 = "210"
+  s2 = "96"
+  s3 = "150"
+
+  [[template.option]]
+  dir = "sizes"
+  f1 = "small.dat"
+  f2 = "medium.dat"
+  f3 = "tidy.sh"
+  s1 = "64"
+  s2 = "512"
+  s3 = "33"
+
+  [[template.step]]
+  purpose = "Make two folders and three files of exactly @s1@, @s2@ and @s3@ bytes: printf '%0Nd' 0 writes N zeros. chmod 750 makes @f3@ executable by its owner. find . -type f lists every file, and sort puts them in order."
+  commands = '''
+mkdir -p inbox archive
+printf '%0@s1@d' 0 > inbox/@f1@
+printf '%0@s2@d' 0 > inbox/@f2@
+printf '%0@s3@d' 0 > archive/@f3@
+chmod 750 archive/@f3@
+find . -type f | sort
+'''
+
+  [[template.step]]
+  purpose = "-size with a c suffix counts bytes, so only the file of exactly @s2@ bytes matches."
+  commands = '''
+find . -type f -size @s2@c
+'''
+
+  [[template.step]]
+  purpose = "-perm -u+x matches files whose owner may execute them; after chmod 750 that is only @f3@."
+  commands = '''
+find . -type f -perm -u+x
+'''
+
+  [[template.step]]
+  purpose = "stat prints each file's size in bytes, its permissions and its name, so you can check what find matched. sort -n orders the lines by size."
+  commands = '''
+find . -type f -exec stat -c '%s %A %n' {} + | sort -n
+'''
+
+
+[[template]]
+id = "count-and-filter-lines"
+families = ["shell"]
+skill = "Counting, sorting and filtering lines with sort, uniq, grep and wc."
+topics = ['\bsort\b', '\buniq\b', '\bgrep\b', 'only once|occurs once|unique|duplicate|repeated', '\bwc\b', 'next to the word|containing|search']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "counting"
+  file = "fruit.txt"
+  words = "apple pear apple fig pear apple pear apple"
+  find = "pear"
+
+  [[template.option]]
+  dir = "tally"
+  file = "colours.txt"
+  words = "blue red blue green red blue amber red blue"
+  find = "red"
+
+  [[template.option]]
+  dir = "lines"
+  file = "birds.txt"
+  words = "wren robin wren heron robin wren robin wren"
+  find = "robin"
+
+  [[template.step]]
+  purpose = "printf repeats its format for every word, so each word lands on its own line in @file@. wc -l counts the lines."
+  commands = '''
+printf '%s\n' @words@ > @file@
+wc -l @file@
+'''
+
+  [[template.step]]
+  purpose = "uniq only merges lines that are next to each other, so sort comes first. uniq -c puts a count in front of each line, and sort -rn puts the biggest count first."
+  commands = '''
+sort @file@ | uniq -c | sort -rn
+'''
+
+  [[template.step]]
+  purpose = "uniq -u keeps only the lines that are not repeated once the file is sorted: the word that occurs exactly once."
+  commands = '''
+sort @file@ | uniq -u
+'''
+
+  [[template.step]]
+  purpose = "grep -n prints each line that contains @find@, with its line number; grep -c counts those lines."
+  commands = '''
+grep -n @find@ @file@
+grep -c @find@ @file@
+'''
+
+
+[[template]]
+id = "encode-and-decode"
+families = ["shell", "crypto"]
+skill = "Turning text into base64, ROT13 and hex, and back again."
+topics = ['base64', '\bencod', '\bdecod', 'rot ?13', 'rotat', '\btr\b', '\bhex', '\bxxd\b']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "encoding"
+  file = "message.txt"
+  msg = "meet at the old mill"
+
+  [[template.option]]
+  dir = "codes"
+  file = "note.txt"
+  msg = "the key is under the mat"
+
+  [[template.option]]
+  dir = "decoding"
+  file = "plan.txt"
+  msg = "bring two maps and a torch"
+
+  [[template.step]]
+  purpose = "base64 turns any bytes into letters, digits, + and /, with = as padding when the length needs it. tee shows the result and saves it in @file@.b64."
+  commands = '''
+printf '@msg@\n' > @file@
+base64 @file@ | tee @file@.b64
+'''
+
+  [[template.step]]
+  purpose = "base64 -d reverses the encoding exactly."
+  commands = '''
+base64 -d @file@.b64
+'''
+
+  [[template.step]]
+  purpose = "tr with these two ranges moves every letter 13 places along the alphabet (ROT13). Doing it twice gives the original back, because 13 + 13 = 26."
+  commands = '''
+tr 'A-Za-z' 'N-ZA-Mn-za-m' < @file@ | tee @file@.rot13
+tr 'A-Za-z' 'N-ZA-Mn-za-m' < @file@.rot13
+'''
+
+  [[template.step]]
+  purpose = "xxd shows the bytes in hex beside the text; xxd -p prints plain hex, and xxd -r -p turns plain hex back into bytes."
+  commands = '''
+xxd @file@
+xxd -p @file@ | xxd -r -p
+'''
+
+
+[[template]]
+id = "unwrap-archives"
+families = ["shell"]
+skill = "Recognising gzip, bzip2 and tar by their content with file, and unpacking them layer by layer."
+topics = ['compress', '\bgzip\b', '\bbzip2\b', '\btar\b', 'archive', 'hexdump', 'repeatedly', 'layers?']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "layers"
+  base = "letter"
+  mystery = "parcel"
+  msg = "you reached the middle"
+
+  [[template.option]]
+  dir = "unpacking"
+  base = "memo"
+  mystery = "bundle"
+  msg = "three wrappers and a note"
+
+  [[template.option]]
+  dir = "wrapped"
+  base = "postcard"
+  mystery = "package"
+  msg = "nothing but a greeting"
+
+  [[template.step]]
+  purpose = "gzip -n leaves the original name and time out, so the archive is the same on every run. file recognises gzip by the first bytes of the file, not by its name."
+  commands = '''
+printf '@msg@\n' > @base@.txt
+gzip -n -c @base@.txt > @base@.gz
+file @base@.gz
+'''
+
+  [[template.step]]
+  purpose = "tar packs the gzip file into an archive and bzip2 compresses that into a file whose name, @mystery@, says nothing. file still names the outer layer."
+  commands = '''
+tar --mtime=2024-01-01 -cf bundle.tar @base@.gz
+bzip2 -c bundle.tar > @mystery@
+file @mystery@
+'''
+
+  [[template.step]]
+  purpose = "Unwrap from the outside in: bunzip2 gives the tar archive, tar -xO prints the file inside it, and gunzip gives the text. file names each layer before the next command opens it."
+  commands = '''
+bunzip2 -c @mystery@ > layer1
+file layer1
+tar -xOf layer1 > layer2
+file layer2
+gunzip -c layer2
+'''
+
+
+  # A person's read found the model saying the opposite (it confuses -n with -N); words that do are refused with the fact.
+  [[template.misconception]]
+  pattern = '-n`?\s+(?:keeps?|preserves?|stores?|saves?|records?|retains?|includes?)\b'
+  fact = "gzip -n leaves the original file name and time out of the archive; that is what makes the archive the same on every run."
+
+[[template]]
+id = "local-listener"
+families = ["shell", "binary"]
+skill = "Starting a listener on your own machine with nc, sending it a line, and seeing which ports are open."
+topics = ['\bnc\b|netcat', '\bports?\b', '\blisten', 'socket', '\bconnect', 'localhost|127\.0\.0\.1', 'telnet', 'network']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "listening"
+  port = "4011"
+  msg = "hello from the other terminal"
+
+  [[template.option]]
+  dir = "ports"
+  port = "4127"
+  msg = "testing one two three"
+
+  [[template.option]]
+  dir = "sockets"
+  port = "4250"
+  msg = "a line for the listener"
+
+  [[template.step]]
+  purpose = "nc -l waits for one connection on 127.0.0.1 port @port@ and writes what it receives into got.txt; the & runs it in the background and sleep 1 gives it time to start. ss -ltn lists the TCP ports that are listening, and grep keeps port @port@."
+  commands = '''
+nc -l 127.0.0.1 @port@ > got.txt &
+sleep 1
+ss -ltn | grep ':@port@ '
+'''
+
+  [[template.step]]
+  purpose = "A second nc connects to the listener and sends one line; -N closes the connection when its input ends, which lets the listener finish. wait waits for the background job, and cat shows what the listener received."
+  commands = '''
+printf '@msg@\n' | nc -N 127.0.0.1 @port@
+wait
+cat got.txt
+'''
+
+  [[template.step]]
+  purpose = "The listener has finished, so nothing listens on port @port@ any more. nc -z only tests whether a connection can be made; its exit status picks which echo runs."
+  commands = '''
+nc -z 127.0.0.1 @port@ && echo open || echo closed
+'''
+
+
+[[template]]
+id = "ssh-key-pair"
+families = ["shell"]
+skill = "Making an SSH key pair and checking the permissions that keep the private half private."
+topics = ['\bssh\b', 'private key|public key|key pair|sshkey', 'permissions?', 'identity file|-i ', 'authori[sz]ed_keys']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "keys"
+  key = "lab_key"
+  comment = "practice-key"
+
+  [[template.option]]
+  dir = "sshkeys"
+  key = "demo_ed25519"
+  comment = "demo-key"
+
+  [[template.option]]
+  dir = "keypair"
+  key = "test_key"
+  comment = "test-only"
+
+  [[template.step]]
+  purpose = "ssh-keygen makes a new Ed25519 key pair with no passphrase (-N ''): the private key in @key@ and the public key in @key@.pub. -q keeps it quiet."
+  commands = '''
+ssh-keygen -q -t ed25519 -N '' -C '@comment@' -f ./@key@
+ls -1
+'''
+
+  [[template.step]]
+  purpose = "stat %a prints the permissions as a number: ssh-keygen made the private key readable and writable by its owner only (600), and the public key readable by everyone (644). ssh refuses a private key that others can read."
+  commands = '''
+stat -c '%a %n' @key@ @key@.pub
+'''
+
+  [[template.step]]
+  purpose = "The public key is one line: the key type, the key itself, and the comment. cut keeps the first and third fields, because the key itself is different every time."
+  commands = '''
+cut -d' ' -f1,3 @key@.pub
+'''
+
+  [[template.step]]
+  purpose = "ssh-keygen -y works the public key out from the private key, which is one reason the private key must never leave your machine. cut keeps the key type."
+  commands = '''
+ssh-keygen -y -f @key@ | cut -d' ' -f1
+'''
+
+
+[[template]]
+id = "git-history"
+families = ["shell"]
+skill = "Reading a Git repository's history: commits, an old version of a file, branches and tags."
+topics = ['\bgit\b', '\bcommits?\b', '\bbranch', '\btags?\b', 'history', 'repositor', '\blog\b']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "history"
+  file = "recipe.txt"
+  first = "two eggs"
+  second = "three eggs and a pinch of salt"
+  branch = "experiment"
+
+  [[template.option]]
+  dir = "repo"
+  file = "todo.txt"
+  first = "water the plants"
+  second = "water the plants and feed the cat"
+  branch = "weekend"
+
+  [[template.option]]
+  dir = "versions"
+  file = "poem.txt"
+  first = "roses are red"
+  second = "roses are red, violets are blue"
+  branch = "drafts"
+
+  [[template.step]]
+  purpose = "Fixed names and dates make the commit ids the same on every run. git init -q -b main makes a repository whose first branch is main; git add and git commit record @file@. git log --oneline prints one line per commit: a short id and the message."
+  commands = '''
+export GIT_AUTHOR_NAME=Player GIT_AUTHOR_EMAIL=player@lab.example GIT_COMMITTER_NAME=Player GIT_COMMITTER_EMAIL=player@lab.example
+export GIT_AUTHOR_DATE='2024-01-01T00:00:00Z' GIT_COMMITTER_DATE='2024-01-01T00:00:00Z'
+git init -q -b main
+printf '@first@\n' > @file@
+git add @file@
+git commit -q -m 'add @file@'
+git log --oneline
+'''
+
+  [[template.step]]
+  purpose = "Changing the file and committing again adds a second commit on top of the first; git log lists the newest first."
+  commands = '''
+printf '@second@\n' > @file@
+git commit -q -am 'change @file@'
+git log --oneline
+'''
+
+  [[template.step]]
+  purpose = "History keeps every committed version: git show HEAD~1:@file@ prints the file as it was one commit ago, while cat prints it as it is now."
+  commands = '''
+git show HEAD~1:@file@
+cat @file@
+'''
+
+  [[template.step]]
+  purpose = "A branch and a tag are names for commits. git branch @branch@ makes a new branch and git tag v1.0 HEAD~1 names the first commit; the star marks the branch you are on."
+  commands = '''
+git branch @branch@
+git tag v1.0 HEAD~1
+git branch --list
+git tag --list
+'''
+
+
+[[template]]
+id = "read-a-crontab"
+families = ["shell"]
+skill = "Reading a cron line: when it runs, as whom, and which script it starts."
+topics = ['\bcron', 'crontab', 'schedul', 'every minute|regular intervals|periodically', '/etc/cron']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "schedules"
+  table = "cleanup.cron"
+  script = "cleanup.sh"
+  every = "5"
+
+  [[template.option]]
+  dir = "jobs"
+  table = "backup.cron"
+  script = "backup.sh"
+  every = "15"
+
+  [[template.option]]
+  dir = "timers"
+  table = "report.cron"
+  script = "report.sh"
+  every = "10"
+
+  [[template.step]]
+  purpose = "A line in a system crontab has five time fields (minute, hour, day of month, month, day of week), then the user to run as, then the command. */@every@ in the minute field means every @every@ minutes."
+  commands = '''
+printf '*/@every@ * * * * player %s/@script@\n' "$PWD" > @table@
+cat @table@
+'''
+
+  [[template.step]]
+  purpose = "The script the line names: it appends one line to log.txt saying which user ran it. chmod 755 makes it executable."
+  commands = '''
+cat > @script@ <<'EOF'
+#!/bin/sh
+echo "@script@ ran as $(id -un)" >> "$HOME/@dir@/log.txt"
+EOF
+chmod 755 @script@
+'''
+
+  [[template.step]]
+  purpose = "awk splits the line on spaces: field 1 is the minute field, field 6 the user and field 7 the command."
+  commands = '''
+awk '{print "minute field:", $1; print "runs as:", $6; print "runs:", $7}' @table@
+'''
+
+  [[template.step]]
+  purpose = "Running the command by hand does what cron would do at the next matching minute; cat shows the line the script wrote."
+  commands = '''
+"$(awk '{print $7}' @table@)"
+cat log.txt
+'''

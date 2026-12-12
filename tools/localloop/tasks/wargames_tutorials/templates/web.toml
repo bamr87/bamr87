@@ -1,0 +1,459 @@
+# Web labs (Natas). Each serves a tiny PHP page on 127.0.0.1 with PHP's built-in server and
+# looks at it with curl. Benign by construction: they show what a client sends and receives
+# and how a careful server handles it; none sends an injection string or attacks a check.
+# Format: docs/TEMPLATES.md. Every option is replayed by `localloop.py selftest`.
+
+[[template]]
+id = "page-source-comments"
+families = ["web"]
+default = true
+skill = "Reading what a web page sends to the browser, including HTML comments, and what the server keeps to itself."
+topics = ['source', '\bcomments?\b', 'view.source|page source', '\bhtml\b', 'inspect', '\bcurl\b']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "source"
+  port = "8081"
+  greeting = "Welcome to the practice shop"
+  comment = "TODO remove the old price list"
+  kept = "staff discount code is in the database"
+
+  [[template.option]]
+  dir = "comments"
+  port = "8082"
+  greeting = "Hello from the lab server"
+  comment = "note to self: the beta page is at /beta"
+  kept = "build number 4417"
+
+  [[template.option]]
+  dir = "viewsource"
+  port = "8083"
+  greeting = "Opening hours: nine to five"
+  comment = "hide this banner after the sale"
+  kept = "internal reference QX-12"
+
+  [[template.step]]
+  purpose = "index.php sets a PHP variable, contains an HTML comment and prints a paragraph. php -S serves the folder on 127.0.0.1 port @port@ in the background, and curl -s fetches the page as the browser would receive it."
+  commands = '''
+cat > index.php <<'EOF'
+<?php $kept = "@kept@"; ?>
+<html><body>
+<!-- @comment@ -->
+<p>@greeting@</p>
+</body></html>
+EOF
+php -S 127.0.0.1:@port@ >/dev/null 2>&1 &
+sleep 1
+curl -s http://127.0.0.1:@port@/
+'''
+
+  [[template.step]]
+  purpose = "grep -o prints only the part of the page that matches: the HTML comment. A browser does not draw a comment, but it is in what every visitor receives."
+  commands = '''
+curl -s http://127.0.0.1:@port@/ | grep -o '<!--.*-->'
+'''
+
+  [[template.step]]
+  purpose = "The PHP code ran on the server, so its variable's value never reaches the client: grep -c counts 0 matching lines in the page and 1 in the file on the server. kill %1 stops the server."
+  commands = '''
+curl -s http://127.0.0.1:@port@/ | grep -c '@kept@' || true
+grep -c '@kept@' index.php
+kill %1
+'''
+
+
+  [[template.misconception]]
+  pattern = '\bsends?\b[^.]{0,40}\bPHP variables?\b|\bPHP variables?\b[^.]{0,30}\b(?:are|is)\s+sent\b'
+  fact = "the PHP code runs on the server, so its variable's value never reaches the client: step 3 counts 0 matching lines in the page."
+
+[[template]]
+id = "request-headers"
+families = ["web"]
+skill = "Seeing which request headers a client sends, and that the client chooses them."
+topics = ['headers?', 'referr?er', 'user.agent', '\brequests?\b', '-H ', 'spoof|forge|pretend']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "headers"
+  port = "8084"
+  agent = "lab-browser/1.0"
+  site = "shop"
+
+  [[template.option]]
+  dir = "requests"
+  port = "8085"
+  agent = "practice-client/2.3"
+  site = "news"
+
+  [[template.option]]
+  dir = "referer"
+  port = "8086"
+  agent = "my-test-agent/0.9"
+  site = "portal"
+
+  [[template.step]]
+  purpose = "index.php prints the Referer and User-Agent headers of the request it receives, or (none). curl -A sets the User-Agent; this request sends no Referer."
+  commands = '''
+cat > index.php <<'EOF'
+<?php
+$referer = $_SERVER['HTTP_REFERER'] ?? '(none)';
+$agent = $_SERVER['HTTP_USER_AGENT'] ?? '(none)';
+echo "Referer: $referer\nUser-Agent: $agent\n";
+EOF
+php -S 127.0.0.1:@port@ >/dev/null 2>&1 &
+sleep 1
+curl -s -A '@agent@' http://127.0.0.1:@port@/
+'''
+
+  [[template.step]]
+  purpose = "curl -H adds any header the client likes. Here it claims the request came from a page on @site@.example, a name that does not exist, and the server simply reports what it was told."
+  commands = '''
+curl -s -A '@agent@' -H 'Referer: http://@site@.example/start' http://127.0.0.1:@port@/
+'''
+
+  [[template.step]]
+  purpose = "curl -v prints the request it sends on lines starting with > (on stderr, so 2>&1 brings them into the pipe and grep keeps them). These lines are all the server has to go on. kill %1 stops the server."
+  commands = '''
+curl -sv -A '@agent@' -H 'Referer: http://@site@.example/start' http://127.0.0.1:@port@/ 2>&1 >/dev/null | grep '^> '
+kill %1
+'''
+
+
+[[template]]
+id = "cookies-are-client-side"
+families = ["web"]
+skill = "Watching a server set a cookie, sending it back, and seeing that the client can change it."
+topics = ['cookies?', '\bsession', 'logged.?in|log ?in|authenticat', '\bstate\b', 'tamper']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "cookies"
+  port = "8087"
+  name = "theme"
+  value = "dark"
+  other = "light"
+
+  [[template.option]]
+  dir = "jar"
+  port = "8088"
+  name = "language"
+  value = "en"
+  other = "fr"
+
+  [[template.option]]
+  dir = "prefs"
+  port = "8089"
+  name = "fontsize"
+  value = "medium"
+  other = "large"
+
+  [[template.step]]
+  purpose = "index.php reports the @name@ cookie if the request carries one; otherwise it sets it to @value@ with setcookie. curl -i includes the response headers, and grep keeps the Set-Cookie header and the page's line."
+  commands = '''
+cat > index.php <<'EOF'
+<?php
+if (isset($_COOKIE['@name@'])) {
+    echo "cookie @name@ is " . htmlspecialchars($_COOKIE['@name@']) . "\n";
+} else {
+    setcookie('@name@', '@value@');
+    echo "no cookie yet, so one was set\n";
+}
+EOF
+php -S 127.0.0.1:@port@ >/dev/null 2>&1 &
+sleep 1
+curl -s -i http://127.0.0.1:@port@/ | grep -i 'cookie'
+'''
+
+  [[template.step]]
+  purpose = "curl -c saves the cookies a response sets into jar.txt, and curl -b jar.txt sends them back with the next request, as a browser does."
+  commands = '''
+curl -s -c jar.txt http://127.0.0.1:@port@/ > /dev/null
+curl -s -b jar.txt http://127.0.0.1:@port@/
+'''
+
+  [[template.step]]
+  purpose = "A cookie is only a header the client sends, so the client can send any value it likes, here @other@. A server must not trust a cookie's value to decide what someone may do. kill %1 stops the server."
+  commands = '''
+curl -s -b '@name@=@other@' http://127.0.0.1:@port@/
+kill %1
+'''
+
+
+[[template]]
+id = "robots-txt-is-not-a-lock"
+families = ["web"]
+skill = "Reading robots.txt and checking the HTTP status of the paths it mentions."
+topics = ['robots', 'crawler|search engine|spider', 'hidden (?:directory|folder|path)|directory listing|not linked|unlinked', 'status codes?|\b404\b|\b403\b']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "robots"
+  port = "8090"
+  hidden = "drafts"
+  file = "plan.txt"
+  note = "the spring catalogue is not ready yet"
+
+  [[template.option]]
+  dir = "crawling"
+  port = "8091"
+  hidden = "private"
+  file = "notes.txt"
+  note = "remember to rename the old folder"
+
+  [[template.option]]
+  dir = "listing"
+  port = "8092"
+  hidden = "staging"
+  file = "todo.txt"
+  note = "test the new layout on Friday"
+
+  [[template.step]]
+  purpose = "robots.txt asks crawlers to stay out of /@hidden@/. The folder holds one file. php -S serves everything in the folder, and curl fetches robots.txt."
+  commands = '''
+mkdir -p @hidden@
+printf 'User-agent: *\nDisallow: /@hidden@/\n' > robots.txt
+printf '@note@\n' > @hidden@/@file@
+php -S 127.0.0.1:@port@ >/dev/null 2>&1 &
+sleep 1
+curl -s http://127.0.0.1:@port@/robots.txt
+'''
+
+  [[template.step]]
+  purpose = "Disallow is a request to polite crawlers, not a lock: the server sends the file to anyone who asks for it."
+  commands = '''
+curl -s http://127.0.0.1:@port@/@hidden@/@file@
+'''
+
+  [[template.step]]
+  purpose = "curl -o /dev/null -w prints only the HTTP status code: 200 for the file that exists and 404 for the path that does not, and for / because the folder has no index page. kill %1 stops the server."
+  commands = '''
+for path in / /@hidden@/@file@ /missing.txt; do
+  printf '%s ' "$path"
+  curl -s -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:@port@$path"
+done
+kill %1
+'''
+
+
+[[template]]
+id = "undo-an-encoding-chain"
+families = ["web", "crypto"]
+skill = "Recognising a chain of encodings and undoing it in the reverse order."
+topics = ['encod', 'base64', 'bin2hex|\bhex\b', 'strrev|revers', '\bdecod', 'obfuscat']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "layers"
+  secret = "open sesame"
+
+  [[template.option]]
+  dir = "chain"
+  secret = "blue hat friday"
+
+  [[template.option]]
+  dir = "unwind"
+  secret = "the owl flies at noon"
+
+  [[template.step]]
+  purpose = "PHP applies three steps one after another and prints the result of each: base64_encode, then strrev (reverse the string), then bin2hex (write each byte as two hex digits)."
+  commands = '''
+php -r '$a = base64_encode("@secret@"); $b = strrev($a); echo "$a\n$b\n", bin2hex($b), "\n";'
+'''
+
+  [[template.step]]
+  purpose = "The same chain in one expression, saved in encoded.txt. Looking at it, only hex digits are left; nothing says what came before."
+  commands = '''
+php -r 'echo bin2hex(strrev(base64_encode("@secret@"))), "\n";' > encoded.txt
+cat encoded.txt
+'''
+
+  [[template.step]]
+  purpose = "Undo the last step first: hex2bin, then strrev, then base64_decode gives back the original text."
+  commands = '''
+php -r '$h = trim(file_get_contents("encoded.txt")); echo base64_decode(strrev(hex2bin($h))), "\n";'
+'''
+
+
+[[template]]
+id = "quote-input-for-the-shell"
+families = ["web"]
+skill = "Seeing how quoting keeps a shell from reading data as part of a command, and how PHP's escapeshellarg does the quoting."
+topics = ['inject', '\bshell\b', 'passthru|system\(|shell_exec|\bexec\b', 'escapeshell', 'sanitis|sanitiz|filter(?:ed|ing)?\b', 'user input']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "quoting"
+  words = "two words"
+
+  [[template.option]]
+  dir = "escaping"
+  words = "a plain phrase"
+
+  [[template.option]]
+  dir = "arguments"
+  words = "one value here"
+
+  [[template.step]]
+  purpose = "printf prints each argument in brackets. Unquoted, the shell splits the text into separate words and replaces $HOME with your home folder; inside single quotes the text stays exactly as typed, as one argument."
+  commands = '''
+printf '[%s]\n' @words@ $HOME
+printf '[%s]\n' '@words@ $HOME'
+'''
+
+  [[template.step]]
+  purpose = "Here a PHP script builds a command line by joining a fixed value straight onto it. The shell that shell_exec starts splits the value into words and expands $HOME in it, just as in the first step, so printf receives three arguments where the script meant to pass one value."
+  commands = '''
+cat > joined.php <<'EOF'
+<?php
+$value = '@words@ $HOME';
+echo shell_exec('printf "[%s]\n" ' . $value);
+EOF
+php joined.php
+'''
+
+  [[template.step]]
+  purpose = "escapeshellarg wraps the value in single quotes, escaping any quote inside it, so the shell receives it as one argument and leaves it alone. That is the safe way to put a value into a command line, though avoiding the shell altogether is safer still."
+  commands = '''
+cat > quoted.php <<'EOF'
+<?php
+$value = '@words@ $HOME';
+echo escapeshellarg($value), "\n";
+echo shell_exec('printf "[%s]\n" ' . escapeshellarg($value));
+EOF
+php quoted.php
+'''
+
+
+  [[template.misconception]]
+  step = 2
+  pattern = '\b(?:without|not|never|no|does not|doesn.t|is not|isn.t)\s+(?:being\s+)?expan(?:d|ds|ding|ded|sion)\b'
+  fact = "in step 2 the shell does expand $HOME: the output shows /home/player on a line of its own."
+
+  [[template.misconception]]
+  step = 1
+  pattern = '\b(?:three|3|two|2)\s+(?:separate\s+)?commands\b|\bseparate commands\b'
+  fact = "printf runs once, as one command; the shell hands it three arguments, and printf prints each in brackets."
+
+  [[template.misconception]]
+  pattern = '\bfrom\s+(?:the\s+)?(?:user(?:\x27s)?|untrusted)\s+input\b'
+  fact = "the scripts here use a fixed value written in the script, not input from a user."
+
+[[template]]
+id = "sql-with-parameters"
+families = ["web"]
+skill = "Querying a small SQLite database, and passing values as parameters so they stay data."
+topics = ['\bsql\b|sqlite|mysql|database', 'quer(?:y|ies)', 'inject', 'prepared|parameteri[sz]ed|placeholder', '\bselect\b|where clause']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "sqlite"
+  db = "shop.db"
+  n1 = "ada"
+  r1 = "editor"
+  n2 = "lin"
+  r2 = "viewer"
+  r3 = "author"
+
+  [[template.option]]
+  dir = "queries"
+  db = "club.db"
+  n1 = "sam"
+  r1 = "treasurer"
+  n2 = "kim"
+  r2 = "member"
+  r3 = "secretary"
+
+  [[template.option]]
+  dir = "params"
+  db = "library.db"
+  n1 = "noor"
+  r1 = "librarian"
+  n2 = "eli"
+  r2 = "reader"
+  r3 = "volunteer"
+
+  [[template.step]]
+  purpose = "sqlite3 creates the database file @db@ with one table, users, adds two rows, and prints every row; sqlite3 separates the columns with |."
+  commands = '''
+sqlite3 @db@ "CREATE TABLE users(name TEXT, role TEXT); INSERT INTO users VALUES ('@n1@', '@r1@'), ('@n2@', '@r2@');"
+sqlite3 @db@ "SELECT name, role FROM users ORDER BY name;"
+'''
+
+  [[template.step]]
+  purpose = "A WHERE clause picks rows. Here the value @n1@ is written into the text of the SQL itself, between single quotes."
+  commands = '''
+sqlite3 @db@ "SELECT role FROM users WHERE name = '@n1@';"
+'''
+
+  [[template.step]]
+  purpose = "PHP's PDO sends the SQL with a ? placeholder and the value separately, so the value is only ever data. A name with an apostrophe in it, which would end the quoted text in the second step's style, is stored and found without trouble."
+  commands = '''
+cat > add.php <<'EOF'
+<?php
+$db = new PDO('sqlite:@db@');
+$add = $db->prepare('INSERT INTO users (name, role) VALUES (?, ?)');
+$add->execute(["o'brien", '@r3@']);
+$get = $db->prepare('SELECT role FROM users WHERE name = ?');
+$get->execute(["o'brien"]);
+echo $get->fetchColumn(), "\n";
+EOF
+php add.php
+'''
+
+  [[template.step]]
+  purpose = "The table now has three rows, and the apostrophe is part of the stored name."
+  commands = '''
+sqlite3 @db@ "SELECT name, role FROM users ORDER BY name;"
+'''
+
+
+[[template]]
+id = "server-side-sessions"
+families = ["web"]
+skill = "Keeping login state on the server with a PHP session, so the client holds only an opaque id."
+topics = ['\bsessions?\b', 'cookies?', 'phpsessid|session id', 'logged.?in|log ?in', '\badmin\b']
+workdir = "@dir@"
+
+  [[template.option]]
+  dir = "sessions"
+  port = "8093"
+
+  [[template.option]]
+  dir = "state"
+  port = "8094"
+
+  [[template.option]]
+  dir = "visits"
+  port = "8095"
+
+  [[template.step]]
+  purpose = "count.php keeps a visit counter in the PHP session, stored in files in the sessions folder. curl -c and -b keep the session cookie in jar.txt between requests, so the second request continues the same session and the count goes from 1 to 2."
+  commands = '''
+mkdir sessions
+cat > count.php <<'EOF'
+<?php
+session_save_path(__DIR__ . '/sessions');
+session_start();
+$_SESSION['visits'] = ($_SESSION['visits'] ?? 0) + 1;
+echo "visits in this session: " . $_SESSION['visits'] . "\n";
+EOF
+php -S 127.0.0.1:@port@ >/dev/null 2>&1 &
+sleep 1
+curl -s -c jar.txt -b jar.txt http://127.0.0.1:@port@/count.php
+curl -s -c jar.txt -b jar.txt http://127.0.0.1:@port@/count.php
+'''
+
+  [[template.step]]
+  purpose = "The counter lives in one file on the server. The client's cookie holds only the session's id, under the name PHPSESSID (awk skips the jar's comment lines and prints the sixth field, the name, of the cookie line); the id itself is left out here because it is different every time."
+  commands = '''
+ls sessions | wc -l
+cat sessions/sess_*; echo
+awk '!/^#/ && NF >= 7 {print $6}' jar.txt
+'''
+
+  [[template.step]]
+  purpose = "Without the cookie the server cannot find the session, so it starts a new one and the count is back at 1. kill %1 stops the server."
+  commands = '''
+curl -s http://127.0.0.1:@port@/count.php
+kill %1
+'''

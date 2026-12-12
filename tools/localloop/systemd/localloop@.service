@@ -1,0 +1,24 @@
+# One localloop run per run file: `systemctl --user start localloop@NAME` runs
+# targets/NAME.toml. Link it once with
+#   systemctl --user link ~/bamr87/tools/localloop/systemd/localloop@.service
+# The log is ~/.local/state/localloop/NAME.log; stop with `systemctl --user stop localloop@NAME`
+# (the loop finishes the items in flight, then exits). Assumes the hub is checked out at ~/bamr87.
+# See tools/localloop/docs/OPERATIONS.md.
+[Unit]
+Description=localloop run %i: a small local model working through a repository
+Documentation=file://%h/bamr87/tools/localloop/docs/OPERATIONS.md
+Wants=ollama.service
+After=ollama.service
+
+[Service]
+Type=exec
+WorkingDirectory=%h/bamr87/tools/localloop
+ExecStart=/usr/bin/python3 -B %h/bamr87/tools/localloop/localloop.py run --config %h/bamr87/tools/localloop/targets/%i.toml
+StateDirectory=localloop
+StandardOutput=append:%S/localloop/%i.log
+StandardError=inherit
+# Exit status 1 means some items failed; that is a result, not a broken service.
+SuccessExitStatus=1
+Nice=5
+KillSignal=SIGTERM
+TimeoutStopSec=300

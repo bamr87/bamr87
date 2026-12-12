@@ -1,0 +1,13 @@
+id: HUB-NEW
+slug: localloop
+title: "localloop — the node's local model on long, checkable content work in a repository"
+description: "tools/localloop/ keeps the pinned local model (qwen3-8b-cc, infra/ollama/) busy on content work a run file names: a task lists what needs work from the files alone, the model drafts only words in JSON, and code checks, applies, verifies and reverts, so nothing reaches the repository unchecked and the loop never commits. Its first task writes a practice-lab tutorial for each Wargames study guide on lifehacker.dev from 29 hand-written lab templates replayed in a container, under a content boundary enforced in code (benign, defender's-eye labs only). Proof: 56 offline tests (tools/test_localloop.py), the task's selftest of all 87 template options in the lab, and three measured trials on a 25-page sample (tools/localloop/docs/FINDINGS.md). Registered as local:localloop; $0 metered."
+implemented: true
+status: partial
+surface: cli
+link: tools/localloop/localloop.py
+docs: tools/localloop/README.md
+tags: [local-model, content, wargames, ollama]
+date: 2026-12-11
+tests:
+  - tools/test_localloop.py

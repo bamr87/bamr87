@@ -1138,6 +1138,32 @@
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "5-loops", "order": 44 }
     },
+    // localloop (tools/localloop/README.md): the local model on long, checkable content work. These
+    // entries change nothing; a run itself writes into the run file's worktree, so a person starts it.
+    {
+      "name": "🔁 localloop: what the wargames run would work on (dry run; no model call)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "python3 tools/localloop/localloop.py run --config tools/localloop/targets/lifehacker-wargames.toml --dry-run",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "5-loops", "order": 50 }
+    },
+    {
+      "name": "🔁 localloop: status of the wargames run (results, tokens, GPU time)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "python3 tools/localloop/localloop.py status --config tools/localloop/targets/lifehacker-wargames.toml",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "5-loops", "order": 51 }
+    },
+    {
+      "name": "🔁 localloop: screen the pages a run changed (rule names only; reverts nothing)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "python3 tools/localloop/screen.py --config tools/localloop/targets/lifehacker-wargames.toml --changed",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "5-loops", "order": 52 }
+    },
     // The routine PM review (docs/PM.md): read-only on GitHub. `review` writes
     // only .fleet/pm/; applying its plan is `tools/dash projects apply`, typed.
     {
