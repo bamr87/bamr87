@@ -76,8 +76,8 @@ Decisions are written to `_data/feature_decisions.yml` (`feature-decisions/v1`) 
 
 `tools/dash features review apply` (and the page's **Apply approved**, which shows the files first) turns every approved or modified decision not yet applied into the record that already drives work:
 
-- a **roadmap fragment** `_data/roadmap.d/fr-<key>.yml` (`id: FF-NEW`, status `approved`, `source: feature-review:<key>`, the problem, proposal and acceptance criteria, with an exact field edit or requirement text where the finding carries one) for every kind, targeting the finding's repository; the PM review, the Work board, the backlog fan-out and the issue pipeline take it from there, and Claude Code executes it (§ 26);
-- for a new feature in the hub itself, a **feature fragment** `docs/features/features.d/fr-<key>.yml` (`id: HUB-NEW`, status `planned`, its requirement under `prd_new:`), so the hub's index and PRD gain both at merge (amendment 0002).
+- a **roadmap fragment** `_data/roadmap.d/<title-slug>-<six hex digits of the key>.yml` (`id: FF-NEW`, status `approved`, `source: feature-review:<key>`, the problem, proposal and acceptance criteria, with an exact field edit or requirement text where the finding carries one) for every kind, targeting the finding's repository; the PM review, the Work board, the backlog fan-out and the issue pipeline take it from there, and Claude Code executes it (§ 26);
+- for a new feature in the hub itself, a **feature fragment** `docs/features/features.d/` under the same name (`id: HUB-NEW`, status `planned`, its requirement under `prd_new:`), so the hub's index and PRD gain both at merge (amendment 0002).
 
 `apply` writes the working tree and marks the decisions applied; it never commits, pushes or opens anything. The maintainer commits the week (one PR, which the weekly routine's `confirm` can carry), and the merge numbers what it holds.
 
@@ -90,7 +90,7 @@ Decisions are written to `_data/feature_decisions.yml` (`feature-decisions/v1`) 
 
 ### 6. Documentation
 
-The pass documents what it found, not only the maintainer: `_data/feature_review.yml` is public site data (the published `/features/review` renders it), `.fleet/feature-review/<week>/report.md` is the week's report in Markdown, and the docs are [docs/FEATURE-REVIEW.md](../FEATURE-REVIEW.md) and the package README. The README submodule's context engine reads the same file so the fleet knowledge base and its MCP server can answer "which repositories do X" and "what did last week's review find" (its own pull request).
+The pass documents what it found, not only the maintainer: `_data/feature_review.yml` is public site data (the published `/features/review` renders it), `.fleet/feature-review/<week>/report.md` is the week's report in Markdown, and the docs are [docs/FEATURE-REVIEW.md](../FEATURE-REVIEW.md) and the package README. The README submodule's context engine already collects these docs with the rest of the hub's Markdown; its own pull request adds the other half, every repo's feature index as a catalog its MCP server searches (`find_features`), so the fleet knowledge base can answer "which repositories already do X". The week's findings themselves are read through the hub (the page, the CLI, the committed ledger); an MCP read of the ledger is a follow-up.
 
 ## Consequences
 

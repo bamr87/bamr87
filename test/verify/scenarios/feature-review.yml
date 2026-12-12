@@ -1,0 +1,47 @@
+# The weekly feature review on the published site: the committed _data/feature_review.yml is public data, so the public build renders the whole page read-only (no bulk bar, no checkboxes, no Decide buttons).
+id: feature-review
+feature: HUB-NEW:feature-review
+title: "The feature review shows the week's findings read-only, groups them by kind or by repo, filters them and opens a finding's drawer"
+description: "/features/review reads the committed _data/feature_review.yml (through /api/features/review on a console, snapshot/features/review.json on the published build) and renders the header, six tiles (Pending, Held, Approved, Applied, Dismissed, Last run), the filters (status, kind, repo, role, By kind / By repo), the 'Runs on a console' banner in place of the bulk bar, the findings grouped in sections, the roles table and, when a finding row is activated, a drawer with its Proposal. Switching to By repo swaps the repo column for a kind column; choosing a kind narrows the rows and records it in the address. The published page has no bulk bar, no selection column and no Approve button. No badge in the first rows is clipped. Nothing scrolls sideways at phone width; the roles table scrolls inside its own frame. Assertions name sections and labels, never counts or repos, because the findings change weekly."
+viewports: [desktop, mobile]
+steps:
+  - goto: /features/review
+  - expect: { status: 200 }
+  - wait: { selector: "h1:has-text('Feature review')" }
+  - expect: { visible: "div:text-is('Pending')" }
+  - expect: { visible: "div:text-is('Last run')" }
+  - expect: { visible: "text=Runs on a console" }
+  - expect: { count: { selector: "[data-bulk-bar]", max: 0 } }
+  - expect: { count: { selector: "main input[type=checkbox]", max: 0 } }
+  - expect: { visible: "h2:has-text('Validate — claims the files do not back')" }
+  - expect: { visible: "h2:has-text('The roles')" }
+  # Read-only has no selection column, and no badge in the first rows is clipped or spills out of its cell.
+  - eval: { name: badges_fit_by_kind, script: "(() => { const rows = [...document.querySelectorAll('main tr[data-clickable]')].slice(0, 5); if (!rows.length) throw new Error('no finding rows'); const bad = []; let n = 0; for (const tr of rows) { if (tr.cells[0].querySelector('input[type=checkbox]') || !tr.cells[0].querySelector('.mantine-Badge-root')) bad.push('the first column is not the priority'); for (const l of tr.querySelectorAll('.mantine-Badge-label')) { n += 1; const td = l.closest('td').getBoundingClientRect(); const b = l.closest('.mantine-Badge-root').getBoundingClientRect(); if (l.scrollWidth > l.clientWidth) bad.push(l.textContent + ' clipped ' + l.scrollWidth + '>' + l.clientWidth); if (b.right > td.right + 0.5) bad.push(l.textContent + ' spills out of its cell'); } } if (bad.length) throw new Error(bad.slice(0, 5).join('; ')); return n; })()" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: feature-review-by-kind
+  - eval: "([...document.querySelectorAll('h2')].find((h) => h.textContent.startsWith('The roles'))?.scrollIntoView({ block: 'center' }), null)"
+  - wait: { ms: 300 }
+  - screenshot: feature-review-roles
+  - click: "label:has-text('By repo')"
+  - expect: { visible: "th:has-text('kind')" }
+  - expect: { hidden: "h2:has-text('Validate — claims the files do not back')" }
+  - expect: { url: "by=repo" }
+  - eval: { name: badges_fit_by_repo, script: "(() => { const rows = [...document.querySelectorAll('main tr[data-clickable]')].slice(0, 5); if (!rows.length) throw new Error('no finding rows'); const bad = []; let n = 0; for (const tr of rows) { if (tr.cells[0].querySelector('input[type=checkbox]') || !tr.cells[0].querySelector('.mantine-Badge-root')) bad.push('the first column is not the priority'); for (const l of tr.querySelectorAll('.mantine-Badge-label')) { n += 1; const td = l.closest('td').getBoundingClientRect(); const b = l.closest('.mantine-Badge-root').getBoundingClientRect(); if (l.scrollWidth > l.clientWidth) bad.push(l.textContent + ' clipped ' + l.scrollWidth + '>' + l.clientWidth); if (b.right > td.right + 0.5) bad.push(l.textContent + ' spills out of its cell'); } } if (bad.length) throw new Error(bad.slice(0, 5).join('; ')); return n; })()" }
+  - screenshot: feature-review-by-repo
+  - click: "input[aria-label='Kind']"
+  - click: "[role=option]:has-text('validate')"
+  - wait: { url: "kind=validate" }
+  # The address changes a frame before the rows re-render, so wait for the other kinds to leave, then count.
+  - expect: { hidden: "td .mantine-Badge-label:text-is('spec')" }
+  - expect: { count: { selector: "td .mantine-Badge-label:text-is('spec')", max: 0 } }
+  - expect: { visible: "td .mantine-Badge-label:text-is('validate')" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: feature-review-filtered
+  # The finding cell (its title and proposal), whatever column it sits in: the repo cell is a link and would navigate.
+  - click: "tr[data-clickable] td:has(.mantine-Stack-root)"
+  - expect: { visible: "[role=dialog] :text-is('Proposal')" }
+  - expect: { count: { selector: "[role=dialog] button:has-text('Approve')", max: 0 } }
+  - screenshot: feature-review-drawer
+  - press: Escape
+  - expect: { hidden: "[role=dialog]" }
+  - expect: { no_console_errors: true }

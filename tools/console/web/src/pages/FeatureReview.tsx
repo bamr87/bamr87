@@ -174,18 +174,21 @@ function ApplyPanel({ waiting }: { waiting: number }) {
 }
 
 function Roles({ s }: { s: FrSummary }) {
+  // The table scrolls inside its own container on a narrow screen, never the page.
   return (
-    <Table striped withTableBorder fz="sm">
-      <Table.Thead><Table.Tr><Table.Th>Role</Table.Th><Table.Th>Raised</Table.Th><Table.Th>Pending</Table.Th><Table.Th>Approved</Table.Th><Table.Th>Dismissed</Table.Th><Table.Th>Acceptance</Table.Th><Table.Th>Cost</Table.Th></Table.Tr></Table.Thead>
-      <Table.Tbody>
-        {Object.entries(s.roles ?? {}).map(([name, r]) => (
-          <Table.Tr key={name}>
-            <Table.Td><Mono>{name}</Mono></Table.Td><Table.Td>{r.raised}</Table.Td><Table.Td>{r.pending}</Table.Td><Table.Td>{r.approved}</Table.Td>
-            <Table.Td>{r.dismissed}</Table.Td><Table.Td>{r.acceptance_pct === null ? '—' : `${r.acceptance_pct}%`}</Table.Td><Table.Td>${(r.cost_usd ?? 0).toFixed(2)}</Table.Td>
-          </Table.Tr>
-        ))}
-      </Table.Tbody>
-    </Table>
+    <Table.ScrollContainer minWidth={560}>
+      <Table striped withTableBorder fz="sm">
+        <Table.Thead><Table.Tr><Table.Th>Role</Table.Th><Table.Th>Raised</Table.Th><Table.Th>Pending</Table.Th><Table.Th>Approved</Table.Th><Table.Th>Dismissed</Table.Th><Table.Th>Acceptance</Table.Th><Table.Th>Cost</Table.Th></Table.Tr></Table.Thead>
+        <Table.Tbody>
+          {Object.entries(s.roles ?? {}).map(([name, r]) => (
+            <Table.Tr key={name}>
+              <Table.Td><Mono>{name}</Mono></Table.Td><Table.Td>{r.raised}</Table.Td><Table.Td>{r.pending}</Table.Td><Table.Td>{r.approved}</Table.Td>
+              <Table.Td>{r.dismissed}</Table.Td><Table.Td>{r.acceptance_pct === null ? '—' : `${r.acceptance_pct}%`}</Table.Td><Table.Td>${(r.cost_usd ?? 0).toFixed(2)}</Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+    </Table.ScrollContainer>
   );
 }
 
@@ -205,13 +208,15 @@ function Review({ doc }: { doc: FeatureReviewDoc }) {
   const st = s.by_status ?? {};
   const toggle = (keys: string[], on: boolean) => setSelected((cur) => { const n = new Set(cur); keys.forEach((k) => (on ? n.add(k) : n.delete(k))); return n; });
   const repos = [...new Set(doc.rows.map((r) => r.repo))].sort();
+  // Read-only (the published snapshot) has no selection column at all. Badge columns get the width
+  // their longest label needs, so a pill is never clipped to "P.." or "n…".
   const cols = (group: FrRow[]): Column<FrRow>[] => [
-    {
+    ...(doc.writable ? [{
       key: 'sel', width: 32,
-      header: doc.writable ? <Checkbox size="xs" aria-label="Select the group" checked={group.every((r) => selected.has(r.key))} indeterminate={!group.every((r) => selected.has(r.key)) && group.some((r) => selected.has(r.key))} onChange={(e) => toggle(group.map((r) => r.key), e.currentTarget.checked)} /> : '',
-      render: (r) => (doc.writable ? <Checkbox size="xs" aria-label={`Select ${r.key}`} checked={selected.has(r.key)} onChange={(e) => toggle([r.key], e.currentTarget.checked)} /> : null),
-    },
-    { key: 'p', header: 'pri', width: 50, sort: (r) => r.priority, render: (r) => <Badge size="sm" variant="default">{r.priority}</Badge> },
+      header: <Checkbox size="xs" aria-label="Select the group" checked={group.every((r) => selected.has(r.key))} indeterminate={!group.every((r) => selected.has(r.key)) && group.some((r) => selected.has(r.key))} onChange={(e) => toggle(group.map((r) => r.key), e.currentTarget.checked)} />,
+      render: (r: FrRow) => <Checkbox size="xs" aria-label={`Select ${r.key}`} checked={selected.has(r.key)} onChange={(e) => toggle([r.key], e.currentTarget.checked)} />,
+    }] : []),
+    { key: 'p', header: 'pri', width: 64, sort: (r) => r.priority, render: (r) => <Badge size="sm" variant="default" style={{ overflow: 'visible' }}>{r.priority}</Badge> },
     {
       key: 't', header: 'finding', sort: (r) => r.title,
       render: (r) => (
@@ -221,9 +226,9 @@ function Review({ doc }: { doc: FeatureReviewDoc }) {
         </Stack>
       ),
     },
-    { key: 'r', header: f.by === 'repo' ? 'kind' : 'repo', sort: (r) => (f.by === 'repo' ? r.kind : r.repo), render: (r) => (f.by === 'repo' ? <Badge variant="light" size="sm">{r.kind}</Badge> : <RepoLink name={r.repo} />) },
-    { key: 'w', header: 'by', sort: (r) => r.role, render: (r) => <Mono dim>{r.role}</Mono> },
-    { key: 's', header: 'status', sort: (r) => r.status, render: (r) => <Status tone={STATUS_TONE[r.status]} title={r.decision?.note}>{r.status}</Status> },
+    { key: 'r', header: f.by === 'repo' ? 'kind' : 'repo', width: 140, sort: (r) => (f.by === 'repo' ? r.kind : r.repo), render: (r) => (f.by === 'repo' ? <Badge variant="light" size="sm" style={{ overflow: 'visible' }}>{r.kind}</Badge> : <RepoLink name={r.repo} />) },
+    { key: 'w', header: 'by', width: 100, sort: (r) => r.role, render: (r) => <Mono dim>{r.role}</Mono> },
+    { key: 's', header: 'status', width: 120, sort: (r) => r.status, render: (r) => <Status tone={STATUS_TONE[r.status]} title={r.decision?.note}>{r.status}</Status> },
   ];
   return (
     <>
