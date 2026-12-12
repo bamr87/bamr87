@@ -77,7 +77,7 @@ Every open pull request comes from the [decision index](DECISION-INDEX.md) (a ha
 | **Stale** | An issue untouched for 30 days with no priority above P2, a draft untouched for 14, a blocked pull request untouched for 30 | The close-out agent proposes; you decide and act |
 | **Carried** | Open and moving | Sunday ranks it |
 
-**Ready to merge is read, not assumed.** GitHub's "mergeable and green" says nothing about what a pull request changes, and constitution § 12.3 gates on exactly that. So the close-out reads each candidate from live GitHub once (its files, labels, author, base and head branches and every check) and moves the held ones to *Waiting on Amr* with the reason. On its first real run, 74 pull requests were mergeable and green and 1 was ready.
+**Ready to merge is read, not assumed.** GitHub's "mergeable and green" says nothing about what a pull request changes, and constitution § 12.3 and § 12.8 decide on exactly that. So the close-out reads each candidate from live GitHub once (its files, labels, author, base and head branches and every check) and moves the held ones to *Waiting on Amr*, and the ones that need a second reader (§ 12.8) to *Needs a second read*, each with the reason. On its first real run, under the wider gate of the time, 74 pull requests were mergeable and green and 1 was ready.
 
 The gate holds a pull request that:
 

@@ -474,7 +474,7 @@ class Plan(Hub):
         def gh(cmd, **kwargs):
             asked.append(list(cmd))
             if cmd[:3] == ["gh", "pr", "view"]:
-                return done(0, json.dumps({**Confirm.LIVE, "files": [{"path": ".github/workflows/ci.yml", "changeType": "MODIFIED"}]}))
+                return done(0, json.dumps({**Confirm.LIVE, "files": [{"path": "docs/constitution.md", "changeType": "MODIFIED"}]}))
             return done(0, json.dumps(Confirm.FACTS))
         with mock.patch.object(core, "run_pm", return_value={"ok": True, "error": None}):
             code, out = self.quiet(cli.cmd_plan, argparse.Namespace(scheduled=False, offline=False), self.repo, self.state, now=NOW,
@@ -727,7 +727,7 @@ class CloseOutWiring(Hub):
             if cmd[:3] == ["gh", "pr", "view"]:
                 doc = dict(Confirm.LIVE)
                 if cmd[3] == "2":
-                    doc["files"] = [{"path": ".github/workflows/ci.yml", "changeType": "MODIFIED"}]
+                    doc["files"] = [{"path": "docs/constitution.md", "changeType": "MODIFIED"}]
                 return done(0, json.dumps(doc))
             if cmd[:2] == ["gh", "api"]:
                 return done(0, json.dumps(Confirm.FACTS))

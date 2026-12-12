@@ -656,6 +656,8 @@ class JevConfig:
     monthly_usd: float = 10.0
     scheduled_stop_pct: int = 80
     needs_human_label: str = "jev:needs-human"
+    #: `weekly.closeout.own_gate_repos`, lower case: a model's resolution there is the maintainer's.
+    own_gate_repos: frozenset[str] = frozenset()
     enforce_numbering: bool = False
     tiers: dict[str, TierPolicy] = field(default_factory=dict)
     generated_paths: list[str] = field(default_factory=list)
@@ -774,6 +776,7 @@ def load_config(fleet: dict | None = None) -> JevConfig:
     if isinstance(pct, bool) or not isinstance(pct, int) or not 0 < pct <= 100:
         raise JevError(f"_data/fleet.yml budget.jev.scheduled_stop_pct must be an integer in 1..100, not {pct!r} "
                        "— a scheduled run stops there, below the monthly cap")
+    own_gate = ((data.get("weekly") or {}).get("closeout") or {}).get("own_gate_repos") or []
     return JevConfig(
         enabled=bool(jev.get("enabled", False)),
         orgs=[str(o) for o in (jev.get("orgs") or [])],
@@ -784,6 +787,7 @@ def load_config(fleet: dict | None = None) -> JevConfig:
                                "_data/fleet.yml budget.jev.monthly_usd (the engine's monthly ceiling)"),
         scheduled_stop_pct=pct,
         needs_human_label=str(jev.get("needs_human_label") or "jev:needs-human"),
+        own_gate_repos=frozenset(str(r).lower() for r in ([own_gate] if isinstance(own_gate, str) else own_gate)),
         enforce_numbering=bool((jev.get("numbering") or {}).get("enforce", False)),
         tiers=tiers,
         generated_paths=[str(p) for p in (jev.get("generated_paths") or [])],

@@ -48,8 +48,10 @@ from .common import JevConfig, JevError, LocalPin, finite_usd, git, git_bytes, g
     load_config, load_fleet, registry_repos, run
 from .ledger import Ledger, Resolution, budget_state
 
-#: The review-gate label (constitution § 12.4).
-REVIEW_LABEL = "needs-amr"
+#: What a model's resolution is labelled (§ 12.8), and the review-gate label (§ 12.4) it gets instead in
+#: a repo whose own constitution still keeps it with the maintainer (`weekly.closeout.own_gate_repos`).
+REVIEW_LABEL = "second-read"
+GATE_LABEL = "needs-amr"
 PR_REF = re.compile(r"^(?P<owner>[\w.-]+)/(?P<repo>[\w.-]+)#(?P<number>\d+)$")
 
 #: What a tier-1/2 model may do in the throwaway clone: read the tree, edit the
@@ -1083,16 +1085,24 @@ def deferred(pr: PullRequest, triage: cls.Triage, tiers: list[str]) -> Resolutio
                       reason=f"needs {tiers[0]}, which runs in a local session (tools/dash conflicts sweep)")
 
 
-def gate_for_review(pr: PullRequest, tier: str) -> None:
+def gate_for_review(pr: PullRequest, tier: str, own_gate: bool = False) -> None:
     """A model chose how two changes fit together, which is a non-trivial conflict
-    resolution, so the maintainer reviews it before it can merge (§ 12.3)."""
-    gh(["label", "create", REVIEW_LABEL, "--repo", pr.repo, "--color", "B60205",
-        "--description", "Needs Amr's decision (secrets, budget, settings, standards)", "--force"])
+    resolution, so a second reader reads it before an agent merges it (§ 12.7, § 12.8)."""
+    if own_gate:
+        gh(["label", "create", GATE_LABEL, "--repo", pr.repo, "--color", "B60205",
+            "--description", "Needs Amr's decision", "--force"])
+        gh(["pr", "edit", str(pr.number), "--repo", pr.repo, "--add-label", GATE_LABEL])
+        gh(["pr", "comment", str(pr.number), "--repo", pr.repo, "--body",
+            f"JEV resolved this PR's merge conflicts with a model ({tier}) and validated the result with the repo's own "
+            f"checks. This repo's constitution keeps such a resolution with the maintainer: the merge commit is the one to read."])
+        return
+    gh(["label", "create", REVIEW_LABEL, "--repo", pr.repo, "--color", "FBCA04",
+        "--description", "A session that wrote none of it reads it before an agent merges it", "--force"])
     gh(["pr", "edit", str(pr.number), "--repo", pr.repo, "--add-label", REVIEW_LABEL])
     gh(["pr", "comment", str(pr.number), "--repo", pr.repo, "--body",
         f"JEV resolved this PR's merge conflicts with a model ({tier}) and validated the result with the repo's own "
-        f"checks. A model chose how the two sides fit, so this needs a human review before it merges (§ 12.3): the "
-        f"merge commit is the one to read."])
+        f"checks. A model chose how the two sides fit, so this needs a second read before an agent merges it (§ 12.8): "
+        f"start with the merge commit, and take the `{REVIEW_LABEL}` label off when the read is recorded here."])
 
 
 def sweep(cfg: JevConfig, repos: list[str] | None, *, dry_run: bool = False, scheduled: bool = False,
@@ -1250,7 +1260,7 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
             outcome = "resolved" if pushed else "failed"
             notes.append(f"push: {detail}")
             if pushed and tier != cls.TIER0:
-                gate_for_review(pr, tier)
+                gate_for_review(pr, tier, pr.repo.lower() in cfg.own_gate_repos)
             res = Resolution(repo=pr.repo, pr=pr.number, tier=tier, outcome=outcome, model=model,
                              cost_usd=round(spent, 4),
                              cost_source="reported" if spent else "no-spend",
