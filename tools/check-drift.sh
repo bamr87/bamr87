@@ -68,9 +68,12 @@
 #       UNREAD rather than counted clean.
 #   (s) the branch model (_data/fleet.yml `branches:`, docs/BRANCHING.md): the
 #       policy loads and honours constitution § 12.2 (merge commits, no
-#       linear history), which gates; and the branch under test (the pull
-#       request's head in CI, the checked-out branch locally) matches a
-#       declared prefix (UPS-QA-35), which warns. Offline.
+#       linear history) and, where stage branches are declared, § 12.9 (a
+#       chain git can hold, a release only the maintainer merges), which
+#       gates; and the branch under test (the pull request's head in CI, the
+#       checked-out branch locally) matches a declared prefix (UPS-QA-35),
+#       which warns. Offline. Whether a pull request's BASE is right is
+#       stage-gate.yml's question, which has the changed paths and labels.
 #
 #   (t) pending fragments compile into a valid index: `python3 -m tools.jev number
 #       verify` runs what jev-number.yml's verification runs on main, in a scratch
@@ -1112,7 +1115,8 @@ if [[ -f "$ROOT/tools/branch_policy.py" ]] && "$PY" -c 'import yaml' >/dev/null 
   s_rc=0
   s_out="$("$PY" "$ROOT/tools/branch_policy.py" "${s_args[@]}" 2>&1)" || s_rc=$?
   if [[ $s_rc -eq 0 ]]; then
-    ok "policy loads; ${s_branch:-a detached HEAD} is $(printf '%s' "$s_out" | head -1 | cut -f2)"
+    s_stages="$("$PY" "$ROOT/tools/branch_policy.py" stages 2>/dev/null | head -1 || true)"
+    ok "policy loads; ${s_branch:-a detached HEAD} is $(printf '%s' "$s_out" | head -1 | cut -f2)${s_stages:+; ${s_stages}}"
   elif [[ $s_rc -eq 1 ]]; then
     printf '%s\n' "$s_out" | grep '^::warning' || true
     warn "${s_branch} matches no declared branch prefix (UPS-QA-35): use a work prefix, or declare the loop's in _data/fleet.yml branches:"

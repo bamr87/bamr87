@@ -1,0 +1,146 @@
+name: 'Stage Gate'
+
+# The gate on a pull request into a stage branch (docs/BRANCHING.md "Stages",
+# ADR 0029, constitution § 12.9). Two questions, both answered by tested tools:
+#
+#   lane    is this the right base branch? Work targets `devl`; `staging` and
+#           `main` take a promotion, the merge down, and on `main` the three
+#           direct lanes (loop records, direction-setting changes, a `hotfix`
+#           the maintainer labelled). tools/branch_policy.py `lane` says which
+#           lane a pull request is in and the one command that fixes a wrong
+#           base. It warns until `branches.stages.enforce` is true.
+#   batch   on a promotion only: is the head a cut of the stage above and
+#           nothing else, does it merge cleanly, has it soaked, was everything
+#           in it a pull request, and does the description name exactly the
+#           batch the head carries (tools/promote.py `guard`, `plan`,
+#           `check-body`).
+#
+# What it does NOT do is run the suites again. Every pull-request workflow in
+# this repository runs on any base branch, so a promotion already runs each
+# suite its batch touches, on the batch as one tree; the merge then waits for
+# all of them (`promote.py guard --online` reads every check on the head).
+#
+# NO SECRET AND NO PULL-REQUEST CODE. Both jobs check out the default branch:
+# the policy and the tool that judge a pull request are the released ones,
+# never the ones the pull request brings. The head is fetched as data and read
+# with git; nothing from it is executed. `pull_request`, not
+# `pull_request_target`: a fork's run gets a read-only token and nothing else.
+# Every value from the event reaches the shell through `env:`.
+#
+# Off unless `vars.PROMOTE_ENABLED` is `true`, the same switch as promote.yml,
+# so a repository with no stages in force pays nothing for it.
+#
+# The branch names below are literals GitHub reads before any step runs:
+# tools/test_promote.py holds them equal to `branches.stages.chain`, and the
+# `promote/` prefix equal to `branches.stages.promotion.prefix`.
+
+on:
+  pull_request:
+    branches: [devl, staging, main]
+    # `edited` covers a changed base and a changed description; the labels
+    # cover `hotfix` being given or taken away.
+    types: [opened, reopened, synchronize, ready_for_review, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stage-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lane:
+    name: 'Lane'
+    if: ${{ vars.PROMOTE_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Is this the right base branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          set -euo pipefail
+          files="$RUNNER_TEMP/files.txt"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' > "$files"
+          args=(--head "$HEAD_REF" --base "$BASE_REF" --files-from "$files" --github)
+          if [ "$FORK" = true ]; then args+=(--fork); fi
+          while IFS= read -r label; do
+            if [ -n "$label" ]; then args+=(--label "$label"); fi
+          done < <(jq -r '.[]' <<<"$LABELS")
+          python3 tools/branch_policy.py lane "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  batch:
+    name: 'Promotion batch'
+    # A promotion's head is this repository's own `promote/<to>/…` branch. A
+    # fork's branch of that name is work, and the lane job says so. The merge
+    # down (`promote/sync/…`) carries no batch.
+    if: >-
+      ${{ vars.PROMOTE_ENABLED == 'true'
+          && startsWith(github.head_ref, 'promote/')
+          && !startsWith(github.head_ref, 'promote/sync/')
+          && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0 # every stage branch, and the tags the version is counted from
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Is it a cut of the stage above, and nothing else
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 tools/promote.py guard --to "$BASE_REF" --head "$HEAD_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Was everything in it a pull request
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          {
+            echo '```'
+            python3 tools/promote.py plan --to "$BASE_REF" --cut "$HEAD_SHA"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Does the description name the batch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/body.md"
+          python3 tools/promote.py check-body --to "$BASE_REF" --head "$HEAD_SHA" --body-file "$RUNNER_TEMP/body.md" \
+            | tee -a "$GITHUB_STEP_SUMMARY"

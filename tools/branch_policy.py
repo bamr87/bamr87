@@ -2,12 +2,15 @@
 """The fleet's branch model as code: classify a branch name, and plan, apply or audit the
 default branch's protection as ONE named ruleset per repo.
 
-    python3 tools/branch_policy.py classify NAME...             work | session | automation | default | unknown
+    python3 tools/branch_policy.py classify NAME...             work | session | automation | stage | default | unknown
     python3 tools/branch_policy.py protect REPO [--apply] ...    plan the fleet ruleset; --apply writes it
     python3 tools/branch_policy.py check REPO...                 audit the live protection, read-only
+    python3 tools/branch_policy.py stages [--json]               the declared stage chain (ADR 0029)
+    python3 tools/branch_policy.py lane --head H --base B ...    which lane a pull request is in, and whether its base is right
 
-The policy is `_data/fleet.yml` `branches:` (docs/BRANCHING.md, ADR 0015). `tools/protect-branch.sh`
-and `tools/dash protect` call `protect`, and `check` with `--check`.
+The policy is `_data/fleet.yml` `branches:` (docs/BRANCHING.md, ADR 0015, ADR 0029). `tools/protect-branch.sh`
+and `tools/dash protect` call `protect`, and `check` with `--check`. `protect` and `check` take `--stage BRANCH`
+for a stage branch's own ruleset; `tools/promote.py` reads the chain through `load_policy`.
 
 Why a ruleset and not classic branch protection: a ruleset's pull-request rule can name the merge
 methods it allows, so constitution § 12.2 (a merge commit, never squash or rebase) is enforced by
@@ -35,7 +38,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import quote
 
@@ -47,8 +50,12 @@ REGISTRY = ROOT / "_data" / "projects.yml"
 ADMIN_ROLE_ID = 5  # GitHub's built-in repository admin role, as a ruleset bypass actor
 EXIT_CONFIRM = 3  # the hub's "needs confirmation" code (tools/console/ops_cli.py)
 AGENT_ENV = ("CI", "GITHUB_ACTIONS", "CLAUDECODE")  # set in CI runners and in Claude Code sessions
-KINDS = ("default", "work", "session", "automation", "unknown")
+KINDS = ("default", "stage", "work", "session", "automation", "unknown")
 METHODS = ("merge", "squash", "rebase")
+ROLES = ("integrate", "verify", "release")
+TAGS = ("dev", "rc", "release")
+MERGERS = ("agent", "maintainer")
+STAGE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
 class PolicyError(ValueError):
@@ -59,6 +66,53 @@ class GhError(RuntimeError):
     def __init__(self, status: int, message: str):
         super().__init__(message)
         self.status = status
+
+
+@dataclass(frozen=True)
+class Stage:
+    branch: str
+    role: str        # integrate | verify | release
+    ruleset: str     # the stage's own ruleset; the release branch keeps the policy's
+    merges: str      # agent | maintainer
+    tag: str         # dev | rc | release
+    soak_hours: int
+
+
+@dataclass(frozen=True)
+class Stages:
+    """The staged-promotion chain (ADR 0029): upstream first, the release branch last."""
+    enabled: bool
+    enforce: bool
+    chain: tuple[Stage, ...]
+    prefix: str
+    label: str
+    max_prs: int
+    max_diff_bytes: int
+    hold_labels: tuple[str, ...]
+    direct_automation: bool
+    direction_paths: tuple[str, ...]
+    direction_requires: tuple[str, ...]
+    hotfix_label: str
+    interface_paths: tuple[str, ...]
+    second_read_paths: tuple[str, ...]
+
+    @property
+    def branches(self) -> tuple[str, ...]:
+        return tuple(s.branch for s in self.chain)
+
+    def stage(self, branch: str) -> Stage | None:
+        return next((s for s in self.chain if s.branch == branch), None)
+
+    def above(self, branch: str) -> Stage | None:
+        """The stage a promotion into `branch` is cut from; None for the first."""
+        i = self.branches.index(branch) if branch in self.branches else 0
+        return self.chain[i - 1] if i > 0 else None
+
+    def cut_prefix(self, to: str) -> str:
+        return f"{self.prefix}{to}/"
+
+    def sync_branch(self, to: str) -> str:
+        return f"{self.prefix}sync/{to}"
 
 
 @dataclass(frozen=True)
@@ -74,6 +128,7 @@ class Policy:
     admin_bypass: bool
     block_force_push: bool
     block_deletion: bool
+    stages: Stages | None = None
 
 
 def _prefixes(raw, where: str) -> tuple[str, ...]:
@@ -114,7 +169,81 @@ def policy_from(doc: dict) -> Policy:
             if pre in seen:
                 raise PolicyError(f"branch prefix {pre!r} is declared twice ({seen[pre]} and {kind})")
             seen[pre] = kind
+    if b.get("stages") is not None:
+        p = replace(p, stages=stages_from(b["stages"], p, seen))
     return p
+
+
+def _paths(raw, where: str) -> tuple[str, ...]:
+    out = []
+    for item in raw or []:
+        if not isinstance(item, str) or not item or item.startswith("/") or ".." in item.split("/"):
+            raise PolicyError(f"branches.stages.{where}: {item!r} is not a repo-relative path")
+        out.append(item)
+    return tuple(out)
+
+
+def _count(raw, where: str, default: int, low: int = 0) -> int:
+    v = default if raw is None else raw
+    if not isinstance(v, int) or isinstance(v, bool) or v < low:
+        raise PolicyError(f"branches.stages.{where} must be an integer of at least {low}, not {raw!r}")
+    return v
+
+
+def stages_from(raw, policy: Policy, prefixes: dict[str, str]) -> Stages:
+    """The `branches.stages:` block, refused where it contradicts git or the constitution."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("chain"), list):
+        raise PolicyError("branches.stages needs a `chain:` list of stage branches")
+    chain: list[Stage] = []
+    for i, item in enumerate(raw["chain"]):
+        if not isinstance(item, dict):
+            raise PolicyError(f"branches.stages.chain[{i}] is not a mapping")
+        name, role = item.get("branch"), item.get("role")
+        if not isinstance(name, str) or not STAGE_NAME.match(name):
+            raise PolicyError(f"branches.stages.chain[{i}].branch {name!r} is not a plain branch name (no slash)")
+        if role not in ROLES:
+            raise PolicyError(f"branches.stages.chain[{i}].role must be one of {ROLES}, not {role!r}")
+        if item.get("merges", "agent") not in MERGERS or item.get("tag") not in TAGS:
+            raise PolicyError(f"branches.stages.chain[{i}] ({name}): merges is one of {MERGERS} and tag one of {TAGS}")
+        # git keeps `test` and `test/x` at the same path: one of them can never be created.
+        clash = sorted(pre for pre in prefixes if pre.startswith(name + "/"))
+        if clash:
+            raise PolicyError(f"stage branch {name!r} cannot exist beside branches under {clash[0]!r} "
+                              f"(git stores both at refs/heads/{name}): rename the stage or retire the prefix")
+        chain.append(Stage(branch=name, role=role, ruleset=str(item.get("ruleset") or ""),
+                           merges=item.get("merges", "agent"), tag=item["tag"],
+                           soak_hours=_count(item.get("soak_hours"), f"chain[{i}].soak_hours", 0)))
+    names = [s.branch for s in chain]
+    if len(chain) < 2 or len(set(names)) != len(names):
+        raise PolicyError("branches.stages.chain needs at least two different branches")
+    if [s.role for s in chain] not in (["integrate", "release"], ["integrate", "verify", "release"]):
+        raise PolicyError("branches.stages.chain runs integrate, then verify (optional), then release")
+    last = chain[-1]
+    if last.branch != policy.default:
+        raise PolicyError(f"the release stage must be the default branch {policy.default!r}, not {last.branch!r}: "
+                          "schedules, issue events and the site all run from the default branch")
+    if last.merges != "maintainer":
+        raise PolicyError("the release stage's merges must be `maintainer`: constitution § 4 gives releases to the maintainer")
+    if last.tag != "release" or any(s.tag == "release" for s in chain[:-1]):
+        raise PolicyError("only the release stage carries the `release` tag")
+    for s in chain[:-1]:
+        if not s.ruleset or s.ruleset == policy.ruleset:
+            raise PolicyError(f"stage {s.branch!r} names its own ruleset (not {policy.ruleset!r}, the default branch's)")
+    promo, direct = raw.get("promotion") or {}, raw.get("direct") or {}
+    prefix = promo.get("prefix")
+    if prefixes.get(prefix) != "automation":
+        raise PolicyError(f"branches.stages.promotion.prefix {prefix!r} must be declared under branches.automation")
+    return Stages(enabled=bool(raw.get("enabled", False)), enforce=bool(raw.get("enforce", False)), chain=tuple(chain),
+                  prefix=prefix, label=str(promo.get("label") or "promotion"),
+                  max_prs=_count(promo.get("max_prs"), "promotion.max_prs", 25, low=1),
+                  max_diff_bytes=_count(promo.get("max_diff_bytes"), "promotion.max_diff_bytes", 240000, low=1),
+                  hold_labels=tuple(str(x) for x in promo.get("hold_labels") or ()),
+                  direct_automation=bool(direct.get("automation", True)),
+                  direction_paths=_paths(direct.get("direction_paths"), "direct.direction_paths"),
+                  direction_requires=_paths(direct.get("direction_requires"), "direct.direction_requires"),
+                  hotfix_label=str(direct.get("hotfix_label") or "hotfix"),
+                  interface_paths=_paths(raw.get("interface_paths"), "interface_paths"),
+                  second_read_paths=_paths(raw.get("second_read_paths"), "second_read_paths"))
 
 
 def load_policy(path: Path = FLEET) -> Policy:
@@ -130,6 +259,8 @@ def classify(name: str, policy: Policy) -> tuple[str, str]:
     name = name.removeprefix("refs/heads/")
     if name == policy.default:
         return "default", ""
+    if policy.stages and name in policy.stages.branches:
+        return "stage", ""
     best = ("unknown", "")
     for kind, prefixes in (("work", policy.work), ("session", policy.sessions), ("automation", policy.automation)):
         for pre in prefixes:
@@ -139,9 +270,78 @@ def classify(name: str, policy: Policy) -> tuple[str, str]:
 
 
 # --------------------------------------------------------------------------- #
+# Lanes: which base a pull request may target (ADR 0029, constitution § 12.9)
+# --------------------------------------------------------------------------- #
+def loop_branches(root: Path = ROOT) -> frozenset[str]:
+    """Every literal `branch:` a hub workflow publishes through (publish-data's fallback
+    branches): a loop's own, whatever prefix it sits under."""
+    names: set[str] = set()
+    for wf in sorted((root / ".github" / "workflows").glob("*.yml")):
+        names.update(re.findall(r"^\s+branch:\s*([A-Za-z0-9._/-]+)\s*$", wf.read_text(encoding="utf-8"), re.MULTILINE))
+    return frozenset(names)
+
+
+def _under(path: str, roots: tuple[str, ...]) -> bool:
+    return any(path == r or (r.endswith("/") and path.startswith(r)) for r in roots)
+
+
+def lane(policy: Policy, head: str, base: str, *, files: list[str] | None = None, labels: tuple[str, ...] = (),
+         loops: frozenset[str] = frozenset(), fork: bool = False) -> dict:
+    """Which lane a pull request from `head` into `base` is in, whether that base is right, and the
+    fix when it is not. `files` is the pull request's changed paths (None: not known, so a
+    direction-setting pull request cannot be recognised); `loops` the workflows' own branches.
+    With `fork`, the head is another repository's branch, so its name proves nothing: anyone can
+    call a branch `promote/main/x`. Only its paths and the maintainer's label still count."""
+    head, base = head.removeprefix("refs/heads/"), base.removeprefix("refs/heads/")
+    st = policy.stages
+
+    def out(name, ok, why, fix=""):
+        return {"lane": name, "ok": ok, "why": why, "fix": fix, "head": head, "base": base}
+
+    if st is None or not st.enabled:
+        return out("trunk", True, "no stage branches are in force: every pull request targets the default branch")
+    if base not in st.branches:
+        return out("other", True, f"{base} is not a stage branch")
+    first, last = st.chain[0].branch, st.chain[-1].branch
+    kind = "work" if fork else classify(head, policy)[0]
+    if fork:
+        loops = frozenset()
+    if not fork and head == st.sync_branch(base):
+        return out("sync", True, f"the merge down into {base} of what the stage after it holds")
+    cut = st.cut_prefix(base)
+    is_cut = not fork and base != first and head.startswith(cut) and len(head) > len(cut)
+    if not fork and head.startswith(st.prefix) and not is_cut:
+        # The promotion prefix is the loop's, but only the cut made for this base belongs on it.
+        return out("promotion", False, f"{head} is neither a cut for {base}"
+                   + (f" ({cut}…)" if base != first else "") + f" nor its merge down ({st.sync_branch(base)})",
+                   "tools/dash promote open --to <branch>   # cuts the batch and names the branch")
+    if base == first:
+        if kind in ("stage", "default"):
+            return out("work", False, f"{head} is a stage branch: it reaches {first} only by the merge down "
+                       f"({st.sync_branch(first)})", "tools/dash promote sync   # plans the merge down")
+        return out("work", True, f"work lands on {first}")
+    above = st.above(base).branch
+    if is_cut:
+        return out("release" if base == last else "promotion", True, f"a cut of {above} promoted into {base}")
+    if base == last:
+        if st.direct_automation and (kind == "automation" or head in loops):
+            return out("records", True, "a loop's own state or records")
+        if st.hotfix_label in labels:
+            return out("hotfix", True, f"labelled {st.hotfix_label} by the maintainer; merge it down the same day")
+        if (files and all(_under(f, st.direction_paths) for f in files)
+                and any(_under(f, st.direction_requires) for f in files)):
+            return out("direction", True, "a direction-setting pull request (§ 26.2): the maintainer's merge ratifies it")
+    return out("work", False, f"{base} takes only a promotion cut from {above} ({st.cut_prefix(base)}…)"
+               + ("" if base != last else f", a loop's own records, a direction-setting pull request or a {st.hotfix_label}"),
+               f"gh pr edit <number> --base {first}   # work lands on {first} and is promoted")
+
+
+# --------------------------------------------------------------------------- #
 # The ruleset the policy asks for
 # --------------------------------------------------------------------------- #
-def desired_ruleset(policy: Policy, *, checks: list[str], approvals: int, strict: bool, admin_bypass: bool) -> dict:
+def desired_ruleset(policy: Policy, *, checks: list[str], approvals: int, strict: bool, admin_bypass: bool,
+                    name: str | None = None, branch: str | None = None) -> dict:
+    """The fleet ruleset on the default branch, or with `name` and `branch` a stage branch's own."""
     rules: list[dict] = []
     if policy.block_deletion:
         rules.append({"type": "deletion"})
@@ -162,8 +362,9 @@ def desired_ruleset(policy: Policy, *, checks: list[str], approvals: int, strict
             "required_status_checks": [{"context": c} for c in checks],
         }})
     bypass = [{"actor_id": ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "always"}] if admin_bypass else []
-    return {"name": policy.ruleset, "target": "branch", "enforcement": "active",
-            "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+    include = [f"refs/heads/{branch}"] if branch else ["~DEFAULT_BRANCH"]
+    return {"name": name or policy.ruleset, "target": "branch", "enforcement": "active",
+            "conditions": {"ref_name": {"include": include, "exclude": []}},
             "bypass_actors": bypass, "rules": rules}
 
 
@@ -193,7 +394,7 @@ def diff_ruleset(live: dict | None, want: dict) -> list[str]:
         if live.get(key) != want[key]:
             out.append(f"{key}: {live.get(key)} -> {want[key]}")
     if (live.get("conditions") or {}).get("ref_name", {}).get("include") != want["conditions"]["ref_name"]["include"]:
-        out.append(f"targets: {(live.get('conditions') or {}).get('ref_name')} -> the default branch")
+        out.append(f"targets: {(live.get('conditions') or {}).get('ref_name')} -> {want['conditions']['ref_name']['include']}")
 
     def actors(rs):
         return sorted((a.get("actor_type"), a.get("actor_id"), a.get("bypass_mode", "always")) for a in rs or [])
@@ -257,18 +458,28 @@ def resolve_repo(arg: str, owner: str | None, registry: Path = REGISTRY) -> str:
     return f"bamr87/{name}"
 
 
-def read_state(gh: Gh, slug: str, policy: Policy) -> dict:
-    """Everything the plan and the audit need, from GETs only."""
+def read_state(gh: Gh, slug: str, policy: Policy, stage: Stage | None = None) -> dict:
+    """Everything the plan and the audit need, from GETs only. With `stage`, that stage branch
+    and its own ruleset instead of the default branch and the fleet ruleset."""
     repo = gh.call(f"repos/{slug}")
-    branch = repo.get("default_branch") or policy.default
+    branch = stage.branch if stage else (repo.get("default_branch") or policy.default)
+    name = stage.ruleset if stage else policy.ruleset
     b = quote(branch, safe="")
-    st = {"slug": slug, "branch": branch, "private": repo.get("private"),
+    st = {"slug": slug, "branch": branch, "private": repo.get("private"), "stage": bool(stage), "ruleset_name": name,
+          "exists": True,
           "admin": (repo.get("permissions") or {}).get("admin"),
           "methods": {m: repo.get(f"allow_{m}_merge" if m != "merge" else "allow_merge_commit") for m in METHODS},
           "ruleset": None, "effective": None, "classic": None, "classic_note": "", "seen": [], "head": None, "notes": []}
+    if stage:
+        try:
+            gh.call(f"repos/{slug}/branches/{b}")
+        except GhError as e:
+            if e.status != 404:
+                raise
+            st["exists"] = False
     try:
         for rs in gh.call(f"repos/{slug}/rulesets?includes_parents=false&per_page=100") or []:
-            if rs.get("name") == policy.ruleset:
+            if rs.get("name") == name:
                 st["ruleset"] = gh.call(f"repos/{slug}/rulesets/{rs['id']}")
     except GhError as e:
         st["notes"].append(f"rulesets could not be read ({e.status or 'error'}): a private repo needs GitHub Pro for rulesets")
@@ -317,7 +528,12 @@ def findings(policy: Policy, st: dict) -> list[dict]:
                     + (f" (seen there: {', '.join(sorted(seen))})" if seen else ""),
                     f"tools/dash protect {slug} --checks '<a name from the seen list>' --apply")
 
-    if branch != policy.default:
+    what = f"the stage branch {branch}" if st.get("stage") else "the default branch"
+    flag = f" --stage {branch}" if st.get("stage") else ""
+    if st.get("stage") and not st.get("exists", True):
+        add("warn", f"{branch} does not exist on {slug}: the maintainer creates it (docs/BRANCHING.md, Turning it on)")
+        return out
+    if not st.get("stage") and branch != policy.default:
         add("warn", f"the default branch is {branch!r}, not {policy.default!r} (UPS-QA-35)")
     if st["methods"].get(policy.merge_method) is False:
         add("error", f"the repo does not allow a {policy.merge_method} commit, which § 12.2 gives every agent merge",
@@ -333,7 +549,7 @@ def findings(policy: Policy, st: dict) -> list[dict]:
                 "cannot be approved by its author, so each one waits on an admin bypass",
                 f"tools/dash protect {slug} --apply --drop-classic")
         if (c.get("allow_force_pushes") or {}).get("enabled"):
-            add("warn", "classic protection allows force pushes to the default branch")
+            add("warn", f"classic protection allows force pushes to {what}")
         unseen((c.get("required_status_checks") or {}).get("contexts") or [], "classic protection")
     for rule in st["effective"] or []:
         src = rule.get("ruleset_source") or "a ruleset"
@@ -350,13 +566,13 @@ def findings(policy: Policy, st: dict) -> list[dict]:
         elif t == "required_status_checks":
             unseen(_rule_checks(rule), f"ruleset {rule.get('ruleset_id')}")
     if st["ruleset"] is None:
-        add("warn", f"the fleet ruleset {policy.ruleset!r} is not applied (UPS-QA-36)",
-            f"tools/dash protect {slug}   # the plan; add --apply")
+        add("warn", f"the ruleset {st.get('ruleset_name') or policy.ruleset!r} is not applied to {what} (UPS-QA-36)",
+            f"tools/dash protect {slug}{flag}   # the plan; add --apply")
     gated = any(r.get("type") == "required_status_checks" for r in st["effective"] or []) or \
         bool(((c or {}).get("required_status_checks") or {}).get("contexts"))
     if not gated:
-        add("warn", "no required status check guards the default branch (UPS-QA-24)",
-            f"tools/dash protect {slug} --checks '<the CI gate>'" + (f"   # seen on {head}: {', '.join(sorted(seen))}" if seen else ""))
+        add("warn", f"no required status check guards {what} (UPS-QA-24)",
+            f"tools/dash protect {slug}{flag} --checks '<the CI gate>'" + (f"   # seen on {head}: {', '.join(sorted(seen))}" if seen else ""))
     return out
 
 
@@ -380,8 +596,13 @@ def plan(policy: Policy, st: dict, args) -> dict:
     else:
         approvals, approvals_from = policy.approvals, "the policy"
     want = desired_ruleset(policy, checks=checks, approvals=approvals, strict=args.strict or policy.strict,
-                           admin_bypass=policy.admin_bypass and not args.enforce_admins)
+                           admin_bypass=policy.admin_bypass and not args.enforce_admins,
+                           name=st["ruleset_name"] if st.get("stage") else None,
+                           branch=st["branch"] if st.get("stage") else None)
     refusals = []
+    if st.get("stage") and not st.get("exists", True):
+        refusals.append(f"{st['branch']} does not exist on {st['slug']}: the maintainer creates the stage branch first "
+                        "(docs/BRANCHING.md, Turning it on)")
     missing = [c for c in checks if c not in set(st["seen"])]
     if missing and not args.allow_unseen:
         refusals.append(f"{', '.join(map(repr, missing))} has not reported on {st['branch']}@{(st['head'] or '?')[:7]}, so "
@@ -391,7 +612,7 @@ def plan(policy: Policy, st: dict, args) -> dict:
         refusals.append(f"the repo does not allow a {policy.merge_method} commit: the ruleset would leave no way to merge "
                         f"(gh api -X PATCH repos/{st['slug']} -F allow_merge_commit=true, the maintainer's setting)")
     changes = diff_ruleset(live, want)
-    drop = bool(args.drop_classic and st["classic"])
+    drop = bool(args.drop_classic and st["classic"] and not st.get("stage"))
     return {"repo": st["slug"], "branch": st["branch"], "ruleset": want, "changes": changes, "drop_classic": drop,
             "refusals": refusals, "checks": checks, "checks_from": checks_from, "approvals": approvals,
             "approvals_from": approvals_from, "admin_bypass": bool(want["bypass_actors"]), "seen": st["seen"],
@@ -438,6 +659,46 @@ def cmd_classify(args, policy: Policy) -> int:
     return rc
 
 
+def cmd_stages(args, policy: Policy) -> int:
+    st = policy.stages
+    if args.json:
+        doc = None if st is None else {
+            "enabled": st.enabled, "enforce": st.enforce, "prefix": st.prefix, "label": st.label,
+            "chain": [{"branch": s.branch, "role": s.role, "ruleset": s.ruleset or policy.ruleset, "merges": s.merges,
+                       "tag": s.tag, "soak_hours": s.soak_hours} for s in st.chain]}
+        print(json.dumps(doc, indent=2))
+        return 0
+    if st is None:
+        print("no stage branches are declared: one trunk (docs/BRANCHING.md)")
+        return 0
+    print(f"staged promotion: {'on' if st.enabled else 'off (declared; every promote verb only plans)'}; "
+          f"lane findings {'gate' if st.enforce else 'warn'}")
+    for s in st.chain:
+        print(f"  {s.branch:<10} {s.role:<10} merged by {s.merges:<11} tag {s.tag:<8} "
+              f"ruleset {s.ruleset or policy.ruleset}" + (f"  soak {s.soak_hours}h" if s.soak_hours else ""))
+    return 0
+
+
+def cmd_lane(args, policy: Policy) -> int:
+    files = None
+    if args.files_from:
+        text = sys.stdin.read() if args.files_from == "-" else Path(args.files_from).read_text(encoding="utf-8")
+        files = [line.strip() for line in text.splitlines() if line.strip()]
+    v = lane(policy, args.head, args.base, files=files, labels=tuple(args.label or ()), loops=loop_branches(),
+             fork=args.fork)
+    if args.json:
+        print(json.dumps(v, indent=2))
+    else:
+        print(f"{v['lane']}\t{'ok' if v['ok'] else 'wrong base'}\t{v['why']}")
+        if v["fix"]:
+            print(f"  fix: {v['fix']}")
+    gate = bool(args.strict or (policy.stages and policy.stages.enforce))
+    if not v["ok"] and args.github:
+        print(f"::{'error' if gate else 'warning'} title=Wrong base branch (constitution § 12.9)::"
+              f"{v['head']} into {v['base']}: {v['why']}. {v['fix']}")
+    return 1 if (not v["ok"] and gate) else 0
+
+
 @dataclass(frozen=True)
 class Caller:
     """Who is running `protect --apply`: the environment, whether stdin is a terminal, and how to ask."""
@@ -473,10 +734,22 @@ def maintainer_refusal(args, slug: str, caller: Caller) -> str | None:
     return f"typed {typed!r}, not {slug}"
 
 
+def _stage_arg(args, policy: Policy) -> Stage | None:
+    """The stage `--stage BRANCH` names; None for the default branch (the release stage included)."""
+    name = getattr(args, "stage", None)
+    if not name or name == policy.default:
+        return None
+    stage = policy.stages.stage(name) if policy.stages else None
+    if stage is None:
+        declared = ", ".join(policy.stages.branches) if policy.stages else "none"
+        raise PolicyError(f"--stage {name!r} is not a declared stage branch (declared: {declared})")
+    return stage
+
+
 def cmd_protect(args, policy: Policy, gh: Gh, caller: Caller | None = None) -> int:
     slug = resolve_repo(args.repo, args.owner)
     try:
-        st = read_state(gh, slug, policy)
+        st = read_state(gh, slug, policy, _stage_arg(args, policy))
     except GhError as e:
         print(f"✗ {slug}: {e}", file=sys.stderr)
         return 2
@@ -485,7 +758,7 @@ def cmd_protect(args, policy: Policy, gh: Gh, caller: Caller | None = None) -> i
         print(json.dumps(p, indent=2))
     else:
         mode = "apply" if args.apply else "plan (dry run: nothing is written; add --apply)"
-        print(f"▸ {slug}@{st['branch']} — ruleset {policy.ruleset!r}, {mode}")
+        print(f"▸ {slug}@{st['branch']} — ruleset {st['ruleset_name']!r}, {mode}")
         print(f"  required checks: {', '.join(p['checks']) or 'none'} (from {p['checks_from']}); "
               f"approvals: {p['approvals']} (from {p['approvals_from']}); merge method: {policy.merge_method} only; "
               f"admin bypass: {'yes' if p['admin_bypass'] else 'no'}; classic protection: {p['classic']}")
@@ -516,7 +789,7 @@ def cmd_protect(args, policy: Policy, gh: Gh, caller: Caller | None = None) -> i
             print(f"✗ {slug}: {e}" + (" (applying a ruleset needs admin on the repo)" if e.status in (403, 404) else ""),
                   file=sys.stderr)
             return 1
-        print(f"✓ verify: tools/dash protect {slug} --check")
+        print(f"✓ verify: tools/dash protect {slug} --check" + (f" --stage {st['branch']}" if st.get("stage") else ""))
     return 0
 
 
@@ -525,7 +798,7 @@ def cmd_check(args, policy: Policy, gh: Gh) -> int:
     for repo in args.repos:
         slug = resolve_repo(repo, args.owner)
         try:
-            st = read_state(gh, slug, policy)
+            st = read_state(gh, slug, policy, _stage_arg(args, policy))
         except GhError as e:
             report.append({"repo": slug, "error": str(e)})
             print(f"✗ {slug}: {e}", file=sys.stderr)
@@ -557,6 +830,7 @@ def parser() -> argparse.ArgumentParser:
     p = sub.add_parser("protect", help="plan (or with --apply, write) the fleet ruleset on a repo's default branch")
     p.add_argument("repo", help="owner/name, a registry name, or projects/<dir>")
     p.add_argument("--owner", help="owner for a bare name not in the registry (default bamr87)")
+    p.add_argument("--stage", metavar="BRANCH", help="plan a declared stage branch's own ruleset instead of the default branch's")
     p.add_argument("--checks", help="comma list of required check names; omitted, the live ruleset's are kept")
     p.add_argument("--approvals", type=int, choices=range(11), metavar="N",
                    help="required approvals (default: the live ruleset's, else the policy's 0)")
@@ -573,7 +847,19 @@ def parser() -> argparse.ArgumentParser:
     k = sub.add_parser("check", help="audit the live protection of one or more repos, read-only")
     k.add_argument("repos", nargs="+")
     k.add_argument("--owner")
+    k.add_argument("--stage", metavar="BRANCH", help="audit a declared stage branch instead of the default branch")
     k.add_argument("--json", action="store_true")
+    s = sub.add_parser("stages", help="the declared stage chain (ADR 0029)")
+    s.add_argument("--json", action="store_true")
+    ln = sub.add_parser("lane", help="which lane a pull request is in, and whether its base branch is right")
+    ln.add_argument("--head", required=True, help="the pull request's head branch")
+    ln.add_argument("--base", required=True, help="the pull request's base branch")
+    ln.add_argument("--files-from", metavar="FILE", help="its changed paths, one per line (- for stdin)")
+    ln.add_argument("--label", action="append", help="a label it carries (repeatable)")
+    ln.add_argument("--fork", action="store_true", help="the head is another repository's branch: its name proves nothing")
+    ln.add_argument("--strict", action="store_true", help="exit 1 on a wrong base even while the policy only warns")
+    ln.add_argument("--github", action="store_true", help="also emit a GitHub Actions annotation")
+    ln.add_argument("--json", action="store_true")
     return ap
 
 
@@ -586,8 +872,16 @@ def main(argv: list[str] | None = None, runner: Runner = run, caller: Caller | N
         return 2
     if args.cmd == "classify":
         return cmd_classify(args, policy)
+    if args.cmd == "stages":
+        return cmd_stages(args, policy)
+    if args.cmd == "lane":
+        return cmd_lane(args, policy)
     gh = Gh(runner)
-    return cmd_protect(args, policy, gh, caller) if args.cmd == "protect" else cmd_check(args, policy, gh)
+    try:
+        return cmd_protect(args, policy, gh, caller) if args.cmd == "protect" else cmd_check(args, policy, gh)
+    except PolicyError as e:
+        print(f"✗ branch policy: {e}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
