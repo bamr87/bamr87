@@ -1,20 +1,33 @@
-# Prettier on the files a pull request changes (docs/specs/QUALITY.md UPS-QA-01).
+# Prettier on the lines a pull request changes, fixed by the formatter instead of
+# reported for review (docs/specs/QUALITY.md UPS-QA-01: "Formatting is enforced by a
+# formatter, not by review").
 #
-# The pre-commit hook formats a file only where the committer has hooks
-# installed. Agents that commit through the API or from CI never run it, so their
-# unformatted files land and the next person to touch one inherits a whole-file
-# reformat. This runs the same hook (the same pin, args and .prettierignore) on
-# the pull request's changed files and reports where Prettier would rewrite
-# them: tools/prettier_findings.py turns the diff into a `fleet-findings`
-# artifact, which pr-review.yml posts inline on the lines the pull request adds,
-# and the job summary lists every file.
+# The pre-commit hook formats a file only where the committer has hooks installed.
+# Agents that commit from CI or through the API never run it, and neither does a
+# machine whose hooks are not installed. This job runs the same hook (the same pin,
+# arguments and .prettierignore) on the pull request's changed files. It keeps only the
+# places on lines the pull request changed (tools/prettier_fix.py) and pushes them as one
+# `style:` commit to the branch. Places that predate the pull request are left alone,
+# because a whole-file rewrite would add hundreds of unrelated lines (1,498 in
+# _data/fleet.yml) and conflict with every other pull request touching the file. Nothing
+# is posted on the pull request; the job summary lists every file.
 #
-# REPORT ONLY: it never pushes and never fails. Every automated pull request here
-# is authored as bamr87 (FLEET_TOKEN), so a push-back fix like markdown-oneline's
-# cannot tell a bot's branch from a person's, and a pushed commit breaks
-# Dependabot's rebases and the JEV ratify guard (one commit, the diff exactly
-# its plan). Advisory and never required, so a `paths:` filter is safe here
-# (the #952 hazard is a required check that never reports).
+# It pushes with FLEET_TOKEN, never GITHUB_TOKEN, for two reasons. GitHub starts no
+# workflow for a GITHUB_TOKEN push, so the formatted head would carry no checks, and the
+# decision index lists a mergeable head with no checks as ready to merge. And GitHub
+# refuses a GITHUB_TOKEN push that changes a workflow file. The push restarts CI on the
+# formatted head; the runs on the old head are cancelled by their concurrency groups.
+#
+# Nothing is pushed, and the summary says why, when the branch is a fork's; when a bot
+# or one of the hub's own jobs writes the branch (jev ratify's automation set:
+# chore/jev-*, the publish-data branches, dependabot/, wtd/; and release-please, wip/);
+# when the head is already this job's commit, so it never loops; or when FLEET_TOKEN
+# fails `gh api user`. It never fails a pull request. Anyone still committing to a branch
+# it pushed to pulls first, as after the daily merge of main. To switch it off:
+# `gh workflow disable prettier.yml`.
+#
+# Advisory and never required, so a `paths:` filter is safe here (the #952 hazard is a
+# required check that never reports).
 name: prettier
 
 on:
@@ -31,7 +44,7 @@ on:
       - '**.markdown'
       - '**.yml'
       - '**.yaml'
-      - 'tools/prettier_findings.py'
+      - 'tools/prettier_fix.py'
 
 permissions:
   contents: read
@@ -41,7 +54,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  report:
+  fix:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -68,10 +81,12 @@ jobs:
       - uses: actions/checkout@v7
         if: steps.changes.outputs.count != '0'
         with:
-          # The PR's head commit, not the merge commit: findings carry line
-          # numbers in the PR's version of each file.
+          # The PR's head commit, not the merge commit: the fix is committed onto it. Full
+          # history (blobs on demand) so the tool finds the merge base with the base branch.
           ref: ${{ github.event.pull_request.head.sha }}
           repository: ${{ github.event.pull_request.head.repo.full_name }}
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-python@v7
         if: steps.changes.outputs.count != '0'
@@ -82,27 +97,66 @@ jobs:
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-prettier-${{ hashFiles('.pre-commit-config.yaml') }}
-      - name: Run the hook and report what it would change
+      - name: Format the lines this pull request changed
+        id: fix
         if: steps.changes.outputs.count != '0'
         # An install hiccup must not turn a bot's pull request red either.
         continue-on-error: true
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           python3 -m pip install --quiet pre-commit
           mapfile -t files < <(while read -r f; do [ -f "$f" ] && echo "$f"; done < "$RUNNER_TEMP/files.txt")
           [ "${#files[@]}" -gt 0 ] || { echo "No formattable file left in the checkout."; exit 0; }
-          # pre-commit exits 1 when the hook rewrote a file; only an error with
-          # no rewrite is a hook failure, reported as a warning.
-          rc=0
-          pre-commit run prettier --files "${files[@]}" || rc=$?
-          git -c core.quotePath=false diff -U0 --no-color --ignore-submodules=all \
-            | python3 tools/prettier_findings.py --findings fleet-findings.jsonl --summary "$GITHUB_STEP_SUMMARY"
-          if [ "$rc" -ne 0 ] && git diff --quiet --ignore-submodules=all; then
-            echo "::warning::The prettier hook failed without rewriting anything (a file it cannot parse?). See the log above."
+          python3 tools/prettier_fix.py fix --base "$BASE" --summary "$GITHUB_STEP_SUMMARY" -- "${files[@]}"
+          if git diff --quiet --ignore-submodules=all; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Report findings to pr-review
-        if: ${{ !cancelled() && steps.changes.outputs.count != '0' && hashFiles('fleet-findings.jsonl') != '' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: fleet-findings
-          path: fleet-findings.jsonl
-          retention-days: 7
+      - name: Push the fix to the pull request
+        if: steps.fix.outputs.changed == 'true'
+        continue-on-error: true
+        # The branch name reaches the script through the environment, never interpolated
+        # into it: a branch name is text anyone who can push a branch chooses.
+        env:
+          TOKEN: ${{ secrets.FLEET_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          SUBJECT: 'style: format the lines this pull request changed (prettier)'
+        run: |
+          not_pushed() {
+            printf "\n**Not pushed:** %s. To apply it on the branch, run \`python3 tools/prettier_fix.py fix --base origin/main\` and commit.\n" "$1" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Prettier's fix was not pushed: $1"
+            exit 0
+          }
+          [ "$HEAD_REPO" = "$REPO" ] || not_pushed "the branch is in a fork"
+          why=$(python3 tools/prettier_fix.py skip-reason "$HEAD_REF") || why="the branch's owner could not be read"
+          [ -z "$why" ] || not_pushed "$why"
+          [ "$(git log -1 --format=%s)" != "$SUBJECT" ] || not_pushed "the head is already this job's commit, and a second pass could loop"
+          { [ -n "$TOKEN" ] && GH_TOKEN="$TOKEN" gh api user --jq .login >/dev/null 2>&1; } \
+            || not_pushed "FLEET_TOKEN is missing or refused by \`gh api user\`"
+          url="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          mapfile -t files < <(while read -r f; do [ -f "$f" ] && echo "$f"; done < "$RUNNER_TEMP/files.txt")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            # A deleted branch means the pull request merged or closed: a push would recreate it.
+            git ls-remote --exit-code --heads "$url" "refs/heads/$HEAD_REF" >/dev/null || not_pushed "the branch is gone"
+            git commit -q -a -m "$SUBJECT" \
+              -m "prettier.yml ran the repository's prettier hook on this pull request's changed files and kept only the places on lines the pull request changed (tools/prettier_fix.py)."
+            if git -c core.hooksPath=/dev/null push -q "$url" "HEAD:refs/heads/$HEAD_REF"; then
+              printf "\n**Pushed** as \`%s\`; CI restarts on it.\n" "$(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            # The branch moved (markdown-oneline's fix, or a new push): redo the fix on its new head.
+            echo "Attempt $attempt was refused; fetching the branch again."
+            git fetch -q "$url" "refs/heads/$HEAD_REF" || not_pushed "the branch could not be fetched again"
+            git reset -q --hard FETCH_HEAD
+            [ "$(git log -1 --format=%s)" != "$SUBJECT" ] || not_pushed "the branch's new head is already this job's commit"
+            python3 tools/prettier_fix.py fix --base "$BASE" -- "${files[@]}" > /dev/null
+            if git diff --quiet --ignore-submodules=all; then not_pushed "the branch's new head needs nothing"; fi
+          done
+          echo "::warning::Prettier's fix could not be pushed after three tries: the branch kept moving."
