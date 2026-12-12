@@ -1,0 +1,56 @@
+id: FF-NEW
+slug: vscode-extension-kit
+title: "vscode-extension kit in templates/: one build, test and publish shape for the fleet's VS Code extensions (closes the UPS-QA-13 gap)"
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P2
+effort: M
+category: infra
+problem: >-
+  UPS-QA-13 is a MUST for every `ext` repo and names
+  `templates/vscode-extension/` as its seed, marked a gap in
+  docs/specs/QUALITY.md and `_data/specs.yml`. docs/specs/CONFORMANCE.md
+  records four toolchains, one extension with no tests and committed
+  `node_modules` in three repos. The inventory itself disagrees:
+  docs/specs/STACKS.md names four extensions, the registry marks two
+  `frontend.type: ext`, csv-vscoode is registered but not checked out, and
+  `projects/zpl-viewer/` is an untracked checkout of the repo that became
+  label-studio on 2026-12-03. A hub extension built today would be one more
+  hand-rolled toolchain.
+proposal: >-
+  A `templates/vscode-extension/` kit lifted from vs-sonic-pi to the STACKS.md
+  `ext` profile: esbuild bundle, vitest units, `@vscode/test-electron`
+  integration, ESLint flat, `tokens.css` as the only file naming `--vscode-*`,
+  a strict Content-Security-Policy with a nonce, and a release-please `node`
+  plus vsce and ovsx publish workflow behind a switch. Versioned like the
+  other kits (VERSION, an upgrade path), graded by a conformance check for
+  UPS-QA-13, and added to the fan-out's kit list. The first step reconciles
+  the extension inventory in the registry so the fan-out's targets are derived
+  from it. The hub extension (FF-NEW:hub-vscode-extension) is the first
+  consumer: the kit's skeleton lands with that extension's first phase, and
+  the conformance check and the fan-out follow.
+acceptance:
+  - "`templates/vscode-extension/` exists with README.md, SCHEMA.md, VERSION and its parent row; UPS-QA-13 in docs/specs/QUALITY.md and the regenerated `_data/specs.yml` no longer say gap."
+  - "The registry is the one list of extensions: every extension repo or sub-package is marked, docs/specs/STACKS.md agrees with it, and the untracked `projects/zpl-viewer/` checkout is explained or removed by the maintainer."
+  - "`tools/conformance.py` grades UPS-QA-13 for each `ext` repo, warn-only at first."
+  - "`tools/fanout.sh --kit vscode-extension` in dry-run lists one additive PR per registered extension repo; a real run opens PRs only and merges nothing."
+  - "A scaffold from the kit builds a VSIX, and its unit and integration suites each collect at least one test (UPS-QA-10)."
+  - "The kit commits no lockfile and no exact pin, and reads its Node version from `_data/fleet.yml` `toolchain:`."
+  - "No workflow in the kit publishes unless its switch is on; publish secrets are named in `_data/fleet.yml`, never held."
+scope:
+  in:
+    - "the kit, its conformance check, the fan-out wiring, the inventory reconciliation, the spec and catalog updates"
+  out:
+    - "migrating each extension's toolchain (one PR per repo, in that repo)"
+    - "deleting committed `node_modules` from a repo in the kit's own PR"
+    - "publishing any extension"
+    - "the hub extension itself (FF-NEW:hub-vscode-extension)"
+risks:
+  - "label-studio and csv-vscoode are in the bash-365 org; the hub's fan-out token may not reach them."
+  - "zer0-CMS, law-ai and bash-365.com hold an extension as a sub-package, so the kit has to seed a subdirectory as well as a repo root."
+  - "A kit-seeded workflow edited in a repo is skipped by every later upgrade; the README has to say changes go to the kit."
+  - "`@vscode/test-electron` needs a display in CI and in the container test lane (FF-0065)."
+source: scout
+created: 2026-12-10
+issue_url: null
