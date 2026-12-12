@@ -500,8 +500,8 @@ def test_pr_queue_routes_read_plan_and_never_apply():
 
 def test_a_dev_stack_op_names_one_project_from_the_port_registry():
     """The Apps page starts a project's stack. Only a compose-hosted project in
-    _data/ports.yml: never the hub (`dash dev up hub` starts a second core that
-    collides with the running one), never --all, nothing a request invents."""
+    _data/ports.yml: never the hub (the core is `tools/dash up`'s, and stopping
+    it stops the console serving the page), never --all, nothing a request invents."""
     known = core.stack_projects()
     assert "gitorio" in known and "bamr87" not in known and "cv-pro" not in known, known
     assert core.build_argv("dev-up", {"target": "gitorio"}) == ([core.DASH, "dev", "up", "gitorio"], False)

@@ -672,9 +672,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p_compose = sub.add_parser(
         "compose",
-        help="generate the per-project compose overrides that put every submodule on the shared "
-             "`fleet` network with a non-colliding port map, plus the shared Postgres init "
-             "(--check verifies they match the registry; --resolve is used by `dash up`)",
+        help="generate the core Postgres's per-project databases (tools/fleet/db-init/) from "
+             "`database: true` in _data/projects.yml (--check verifies it matches); ports and "
+             "overrides come from _data/ports.yml via tools/fleet-compose.py",
     )
     fleet_compose.add_arguments(p_compose)
 

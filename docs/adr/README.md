@@ -49,4 +49,5 @@ Add an ADR in the same PR as the change it justifies.
 | 0023 | [The edge-only Mac: the Mac runs no standing containers, x870e holds every store, and one outbound link carries everything between them](0023-edge-only-mac.md) | accepted |
 | 0024 | [LangChain in the harness: one contract-bound adapter for the fleet, and a local-model agent the console runs](0024-langchain-in-the-harness.md) | accepted |
 | 0025 | [One orchestration plane: every loop in one record, one write path for its settings, and learning that advises before it steers](0025-one-orchestration-plane.md) | accepted |
+| 0026 | [One fleet launcher: one port map, the core as the only hub stack, and a narrow network for the shared services](0026-one-fleet-launcher.md) | proposed |
 | 0027 | [FreeHand on the local model: every agent run moves to the x870e node, a class of work leaves Claude when its eval set passes locally, and the rules that assumed a Claude login are revised](0027-freehand-in-the-harness.md) | accepted |

@@ -246,17 +246,19 @@ class SmokeTopology(unittest.TestCase):
     """Where fleet_smoke.py looks for a project's containers."""
 
     def test_the_hub_is_found_under_the_core_project(self):
-        # `tools/dash up` runs the hub as compose project `fleet`; only `dash dev
-        # up hub` makes it `fleet-hub`. Reading `fleet-hub` alone called a
-        # healthy console absent.
+        # `tools/dash up` and `dash dev up hub` both run the hub as compose
+        # project `fleet`. Until 2026-12-03 the second made it `fleet-hub`, and
+        # reading `fleet-hub` alone called a healthy console absent.
         live = {"fleet": {"console": fact("fleet-console-1", health="healthy")}}
         self.assertEqual(fs.project_label("bamr87", live), "fleet")
         self.assertEqual(fs.projects_up(PORTS, live), {"bamr87"})
 
-    def test_a_running_fleet_hub_wins_and_a_stopped_one_does_not(self):
-        core = {"console": fact("fleet-console-1")}
-        self.assertEqual(fs.project_label("bamr87", {"fleet": core, "fleet-hub": {"console": fact("fleet-hub-console-1")}}), "fleet-hub")
-        self.assertEqual(fs.project_label("bamr87", {"fleet": core, "fleet-hub": {"console": fact("fleet-hub-console-1", "exited")}}), "fleet")
+    def test_a_leftover_fleet_hub_stack_is_not_the_hub(self):
+        # A `fleet-hub` stack started before the launchers merged is a stray
+        # copy, not the hub: the core is what `dash up` manages.
+        live = {"fleet": {"console": fact("fleet-console-1")},
+                "fleet-hub": {"console": fact("fleet-hub-console-1")}}
+        self.assertEqual(fs.project_label("bamr87", live), "fleet")
 
     def test_other_projects_keep_their_own_name(self):
         self.assertEqual(fs.project_label("law-ai", {"fleet": {"console": fact("fleet-console-1")}}), "law-ai")
@@ -668,27 +670,32 @@ class SmokeWait(unittest.TestCase):
         self.assertEqual(fs.selected(None, default, ["backend"]), default)
 
     def test_the_hub_waits_on_its_own_services_not_devenvs(self):
-        rc, out = self.wait("hub", [{"fleet-hub": {"console": fact("fleet-hub-console-1")}}],
-                            answering={4001}, label="fleet-hub")
+        rc, out = self.wait("hub", [{"fleet": {"console": fact("fleet-console-1")}}],
+                            answering={4001}, label="fleet")
         self.assertEqual(rc, 0, out)
         self.assertNotIn("dash", out.replace("dash dev", ""))
 
 
-class ArgParsing(unittest.TestCase):
-    """What the review on 2026-12-03 found the parser swallowing. No checkout."""
+class OneLauncher(unittest.TestCase):
+    """`tools/dash up` and `tools/dash dev up` are one launcher since 2026-12-03:
+    `dash up <p>` used a second port map (`dev_port`) and joined every project
+    service to the core's `fleet` network, and `dash dev up hub` started a
+    second copy of the core as `fleet-hub`. Also what the review on 2026-12-03
+    found the parser swallowing. Needs no submodule checkout."""
 
     def setUp(self):
-        self.tmp = tempfile.mkdtemp(prefix="fleet-args-")
+        self.tmp = tempfile.mkdtemp(prefix="fleet-launcher-")
         self.log = os.path.join(self.tmp, "argv.log")
         stub = os.path.join(self.tmp, "docker")
         with open(stub, "w", encoding="utf-8") as fh:
             fh.write('#!/bin/sh\nprintf "%s\\n" "$*" >> "$FLEET_DEV_TEST_LOG"\nexit 0\n')
         os.chmod(stub, os.stat(stub).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
-    def run_dev(self, *args, **env_extra):
+    def run_tool(self, tool, *args, **env_extra):
         env = dict(os.environ, PATH=self.tmp + os.pathsep + os.environ["PATH"],
                    FLEET_DEV_TEST_LOG=self.log, PYTHON=sys.executable, **env_extra)
-        proc = subprocess.run(["bash", os.path.join(HERE, "fleet-dev.sh"), *args],
+        env.pop("FLEET_PROFILES", None)
+        proc = subprocess.run(["bash", os.path.join(HERE, tool), *args],
                               capture_output=True, text=True, env=env, timeout=120)
         calls = []
         if os.path.exists(self.log):
@@ -696,10 +703,91 @@ class ArgParsing(unittest.TestCase):
                 calls = [line.split() for line in fh.read().splitlines() if line.startswith("compose ")]
         return proc, calls
 
+    def test_the_hub_is_the_core_with_its_own_env(self):
+        proc, calls = self.run_tool("fleet-dev.sh", "up", "hub", "--no-wait")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        up = [c for c in calls if c[-2:] == ["up", "-d"]]
+        self.assertEqual(len(up), 1, calls)
+        self.assertEqual(up[0][1:3], ["--project-directory", ROOT])
+        # --env-file would replace the root .env, whose Podman keys keep devenv
+        # and console from crash-looping; -p fleet-hub would start a second copy.
+        self.assertNotIn("--env-file", up[0])
+        self.assertNotIn("fleet-hub", " ".join(" ".join(c) for c in calls))
+
+    def test_dash_up_runs_the_same_launcher(self):
+        proc, calls = self.run_tool("dash", "up", "--no-wait")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertTrue(any(c[1:3] == ["--project-directory", ROOT] and c[-2:] == ["up", "-d"] for c in calls), calls)
+
+    def test_down_takes_the_core_down_last_with_every_profile(self):
+        proc, calls = self.run_tool("dash", "down", "-v")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        down = [c for c in calls if "down" in c]
+        self.assertTrue(down, calls)
+        last = down[-1]
+        self.assertEqual(last[1:3], ["--project-directory", ROOT])
+        self.assertIn("*", last, "a service under an unnamed profile would keep the network alive")
+        self.assertEqual(last[-2:], ["down", "-v"])
+
+    def test_down_reports_an_unknown_name_and_fails(self):
+        # `dash dev down lawai` exited 0 having stopped nothing.
+        proc, calls = self.run_tool("fleet-dev.sh", "down", "lawai")
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("lawai: not a compose-hosted project", proc.stdout + proc.stderr)
+        self.assertFalse([c for c in calls if "down" in c], calls)
+        # `dash down lawai` still stops the core, and says the name was no project.
+        proc, calls = self.run_tool("dash", "down", "lawai")
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("lawai: not a compose-hosted project", proc.stdout + proc.stderr)
+        self.assertEqual([c[-1] for c in calls if "down" in c], ["down"], calls)
+
+    def test_the_core_starts_first_wherever_hub_is_typed(self):
+        proc, _ = self.run_tool("fleet-dev.sh", "up", "no-such-project", "hub", "--no-wait")
+        out = proc.stdout + proc.stderr
+        self.assertEqual(proc.returncode, 1, out)
+        self.assertLess(proc.stdout.index("→ up hub"), proc.stdout.index("no-such-project: not a compose"), out)
+
+    def test_an_unknown_group_is_refused_before_compose_runs(self):
+        proc, calls = self.run_tool("fleet-dev.sh", "up", "--group", "nope", "--no-wait")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("no such group 'nope'", proc.stderr)
+        self.assertFalse([c for c in calls if "up" in c], calls)
+
     def test_exec_passes_every_argument_to_the_container(self):
-        proc, calls = self.run_dev("exec", "hub", "db", "pytest", "--wait", "5", "--", "-k", "x")
+        proc, calls = self.run_tool("fleet-dev.sh", "exec", "hub", "db", "pytest", "--wait", "5", "--", "-k", "x")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(calls[-1][-8:], ["exec", "db", "pytest", "--wait", "5", "--", "-k", "x"])
+
+    def stdin_reading_stub(self):
+        # The real `docker compose exec` forwards stdin even with -T; this stub
+        # does too, which is what swallowed the target list (review, 2026-12-03).
+        stub = os.path.join(self.tmp, "docker")
+        with open(stub, "w", encoding="utf-8") as fh:
+            fh.write('#!/bin/sh\nprintf "%s\\n" "$*" >> "$FLEET_DEV_TEST_LOG"\n'
+                     'case " $* " in *" exec "*) cat >/dev/null ;; esac\nexit 0\n')
+
+    def test_a_command_that_reads_stdin_does_not_swallow_the_targets(self):
+        self.stdin_reading_stub()
+        proc, _ = self.run_tool("fleet-dev.sh", "up", "hub", "gitorio", "--no-wait")
+        self.assertIn("gitorio", proc.stdout + proc.stderr,
+                      "the loop never reached gitorio: something read the target list")
+
+    def test_an_unknown_flag_is_refused_before_anything_starts(self):
+        proc, calls = self.run_tool("dash", "up", "--foo")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("unknown flag '--foo'", proc.stderr)
+        self.assertFalse([c for c in calls if "up" in c], calls)
+
+    def test_a_group_member_that_is_not_checked_out_is_skipped_not_failed(self):
+        # `dash up` names the core, so it starts even when no member is here.
+        proc, _ = self.run_tool("dash", "up", "--group", "web", "--no-wait")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_debug_skips_the_wait_unless_asked(self):
+        proc, _ = self.run_tool("fleet-dev.sh", "up", "hub", "--debug")
+        self.assertNotIn("waiting for", proc.stdout)
+        proc, _ = self.run_tool("fleet-dev.sh", "up", "hub", "--debug", "--wait", "5")
+        self.assertIn("waiting for", proc.stdout)
 
     def test_up_waits_only_for_the_service_named_after_the_dashes(self):
         # `up hub -- console` with a mkdocs left exited by an earlier start: the
@@ -709,28 +797,27 @@ class ArgParsing(unittest.TestCase):
 case " $* " in
   *" config --services "*) printf 'console\\nmkdocs\\n' ;;
   *" config --format json "*) echo '{"services": {"console": {}, "mkdocs": {}}}' ;;
-  *" ps -a --format "*) for p in fleet fleet-hub; do
-      printf "$p\\tmkdocs\\t$p-mkdocs-1\\texited\\tExited (1) 2 days ago\\timg\\n"; done ;;
+  *" ps -a --format "*) printf 'fleet\\tmkdocs\\tfleet-mkdocs-1\\texited\\tExited (1) 2 days ago\\timg\\n' ;;
 esac
 exit 0
 """)
-        proc, _ = self.run_dev("up", "hub", "--wait", "5", "--", "console")
+        proc, _ = self.run_tool("fleet-dev.sh", "up", "hub", "--wait", "5", "--", "console")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn("console: no container", proc.stdout)
-        proc, _ = self.run_dev("up", "hub", "--wait", "5")
+        proc, _ = self.run_tool("fleet-dev.sh", "up", "hub", "--wait", "5")
         self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
         self.assertIn("✗ mkdocs", proc.stdout)
 
     def test_help_lists_every_command(self):
-        proc, _ = self.run_dev("help")
+        proc, _ = self.run_tool("fleet-dev.sh", "help")
         for cmd in ("up", "down", "build", "ps", "logs", "exec", "config", "db-upgrade", "smoke", "ports", "list"):
             self.assertIn(f"tools/fleet-dev.sh {cmd} ", proc.stdout)
         self.assertNotIn("WHY A DRIVER", proc.stdout)
 
     def test_a_bad_fleet_up_wait_breaks_only_up(self):
-        proc, _ = self.run_dev("list", FLEET_UP_WAIT="5m")
+        proc, _ = self.run_tool("fleet-dev.sh", "list", FLEET_UP_WAIT="5m")
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        proc, calls = self.run_dev("up", "hub", FLEET_UP_WAIT="5m")
+        proc, calls = self.run_tool("fleet-dev.sh", "up", "hub", FLEET_UP_WAIT="5m")
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("whole seconds", proc.stderr)
         self.assertFalse([c for c in calls if "up" in c], "compose ran despite the refusal")

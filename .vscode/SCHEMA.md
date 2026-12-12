@@ -33,6 +33,6 @@ coverage: listed
 
 ## Forbidden
 
-- No direct `tools/fleet-dev.sh`, no `dash dev up hub`, no `dash dev up --all`, no hand-picked port.
+- No direct `tools/fleet-dev.sh`, no `dash dev up hub` (the core is `tools/dash up`), no `dash dev up --all`, no hand-picked port.
 - No personal editor preferences (font, line height, auto-save) — they belong in `home.code-workspace` or user settings.
 - No credential, token or `.env` value, and no path outside this checkout.
