@@ -1,15 +1,28 @@
 # ---------------------------------------------------------------------------
-# Prometheus — the live COUNTERS of Claude Code sessions on this machine.
+# Prometheus — the live COUNTERS of Claude Code sessions on this machine, and
+# whatever a NODE adds beside them.
 #
-# One job: scrape the otel-collector's prometheus exporter, which holds the
+# One job here: scrape the otel-collector's prometheus exporter, which holds the
 # claude_code.* counters (cost, tokens, active time, lines, commits, PRs) that
 # Claude Code pushes over OTLP. Retention is set on the command line from
 # _data/fleet.yml `observability.metrics.retention` (docker-compose.yml), not
 # here — Prometheus does not read retention from this file.
+#
+# A node's own scrape jobs (its node-exporter with the GPU collectors, the host
+# agents it runs) are NOT written here: they live under nodes/<node>/ and reach
+# this server through scrape.d, which the base compose file mounts empty and a
+# node's overlay (compose/<node>.yml) points at its directory. One Prometheus,
+# one Grafana, per bench — the second stack XE grew beside the hub's is folded
+# into this one (docs/OBSERVABILITY.md, "A node's metrics").
 # ---------------------------------------------------------------------------
 global:
   scrape_interval: 30s # observability.metrics.scrape_interval
   evaluation_interval: 30s
+
+# observability.metrics.node.scrape_dir mounted at this path: *.yml files, each
+# a `scrape_configs:` list. An empty directory is the hub's normal state.
+scrape_config_files:
+  - /etc/prometheus/scrape.d/*.yml
 
 scrape_configs:
   - job_name: claude-code

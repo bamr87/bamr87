@@ -4354,3 +4354,33 @@ features:
     prd:
     - FR133
     - FR45
+  - id: HUB-164
+    title: A fleet node's host and GPU on the one Prometheus and Grafana, with every node listener registered
+    description: 'A node''s scrape jobs (its node-exporter with the amdgpu drm and hwmon collectors, its
+      twindash exporter and triage agent) ride the hub''s Prometheus through prometheus.yml''s scrape_config_files
+      and a node overlay (compose/x870e.yml) that mounts tools/observability/prometheus/nodes/x870e/ over
+      the base file''s empty scrape.d; the generated fleet-node Grafana dashboard shows VRAM, GPU busy,
+      temperature, power, CPU, memory, the model stores and up-by-job; _data/ports.yml gained a nodes: block
+      that names the owner, bind, probe, scrape job and status of every port a node holds beside the compose
+      stack, held to the scrape files by test_observe_contract.py and to constitution § 30.1 by tools/fleet-compose.py.
+      Folds XE''s second Prometheus and Grafana into the hub''s; stopping the old pair is an approved runbook
+      step (bamr87/bamr87#1200, #1205).'
+    implemented: true
+    status: partial
+    surface: infra
+    link: compose/x870e.yml
+    docs: docs/OBSERVABILITY.md
+    tags:
+    - observability
+    - prometheus
+    - grafana
+    - node
+    - gpu
+    - x870e
+    - ports
+    date: 2026-12-11
+    tests:
+    - .github/scripts/dash-gen/test_observe_contract.py
+    - .github/scripts/dash-gen/test_fleet_compose.py
+    prd:
+    - FR168
