@@ -47,6 +47,8 @@ Five generators run off one checkout and one Python setup. Each is independently
 
 The run window is listed once: `dash-gen actions` writes what it listed to `.dash-lake/actions_runs_listing.json`, and `dash-gen ai-usage --runs-listing` reuses it when it is under 2 h old instead of listing every repo again (about 9 minutes of the `pulse` job, [#1087](https://github.com/bamr87/bamr87/issues/1087)). A run created between the two steps reaches the ledger the next day, which rebuilds the whole rolling window.
 
+The runs themselves are downloaded once and kept. `dash-gen runs fetch` checks out the **run store** (the `data/actions-runs` branch) before `dash-gen actions`, which then asks GitHub only for the jobs of runs the store does not hold, on six threads, so a normal day is measured and not sampled. `dash-gen runs publish` pushes what that sweep measured, each run with its jobs and their steps, straight after it; the branch is public, so only the runs of public repos are stored, and no row names a person. Both store steps are `continue-on-error`: without them the sweep measures from its job-minute cache as before ([WORKFLOW-OPTIMIZATION.md](WORKFLOW-OPTIMIZATION.md#2026-12-12--a-run-is-downloaded-once-and-kept)).
+
 External mirrors (e.g. `microsoft/skills`) appear in the digests but are excluded from totals, scores, and anything actionable — their failures are not ours.
 
 ### 2. Publish + triage
@@ -236,6 +238,7 @@ Without a Claude token the loop degrades to gather + publish — the data still 
 | `.github/scripts/dash-gen/fleet_triage.py` | open-state (issues/PRs/CI) snapshot generator |
 | `.github/scripts/dash-gen/test_fleet_triage.py` | guards the tracked-branch rule above — and its converse — and the fix-PR link, end to end on the bashcrawl 2026-11-02 fixture |
 | `.github/scripts/dash-gen/actions_analytics.py` | Actions cost / effectiveness / waste analytics |
+| `.github/scripts/dash-gen/run_store.py` | the run store (every measured run, its jobs and steps, on the `data/actions-runs` branch) and the job fetch's loop |
 | `.github/scripts/dash-gen/runs_listing.py` | The run-window listing, written once by `actions` and reused by `ai-usage` |
 | `_data/fleet.yml` | central config: caps, cadences, toolchain, token contract |
 | `_reports/daily/<date>.md` | committed daily digests |
