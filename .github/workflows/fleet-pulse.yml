@@ -86,7 +86,11 @@ jobs:
     # was added to a loop already in service; a new loop starts default-OFF.
     if: ${{ github.event_name != 'schedule' || vars.FLEET_PULSE_ENABLED != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # 60, not 45: the gather steps alone took 44 min on 2026-11-22 (Actions
+    # usage ~18, the Claude ledger ~16), and 10 of the 13 scheduled runs from
+    # 2026-11-19 to 2026-11-30 were cancelled at 45 inside the harness
+    # inventory, so nothing was published and _data/fleet_triage.yml went stale.
+    timeout-minutes: 60
     permissions:
       contents: write         # publish the refreshed data
       pull-requests: write    # …via a PR when a direct push is refused

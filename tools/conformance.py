@@ -548,13 +548,19 @@ def _precommit(r, k):
     return _ok() if r.has(".pre-commit-config.yaml") else _no("no .pre-commit-config.yaml")
 
 
+TEST_DIR_SUFFIXES = (".py", ".ts", ".tsx", ".js", ".rb", ".sh", ".bats", ".go", ".rs", ".java", ".kt")
+# Test-file names by stack: JS/TS, Python, Go (`*_test.go`, no tests dir by convention), Java/Kotlin.
+TEST_FILE_GLOBS = ("**/*.test.*", "**/*.spec.*", "**/*_test.py", "**/test_*.py", "**/*_test.go",
+                   "**/*Test.java", "**/*Tests.java", "**/*Test.kt", "**/*Tests.kt")
+
+
 @check("UPS-QA-10")
 def _tests_exist(r, k):
     for d in ("tests", "test", "spec", "__tests__"):
         p = r.path / d
-        if p.is_dir() and any(f.is_file() and f.suffix in (".py", ".ts", ".tsx", ".js", ".rb", ".sh", ".bats") for f in p.rglob("*")):
+        if p.is_dir() and any(f.is_file() and f.suffix in TEST_DIR_SUFFIXES for f in p.rglob("*")):
             return _ok()
-    if r.glob1("**/*.test.*") or r.glob1("**/*.spec.*") or r.glob1("**/*_test.py") or r.glob1("**/test_*.py"):
+    if any(r.glob1(g) for g in TEST_FILE_GLOBS):
         return _ok()
     return _no("no test files found")
 
