@@ -278,6 +278,8 @@ export interface GraphSummary {
   by_rel: Record<string, number>;
   /** Every (kind, relation, kind) the edges use, with how many edges: the overview's lines. */
   kind_links?: GraphKindLink[];
+  /** The nodes with the most edges, in or out, most first: where a reader starts. */
+  hubs?: GraphHub[];
   inputs: { path: string; present: boolean; count: number; problem: string | null }[];
   problems: string[];
   kinds?: Record<string, string>;
@@ -298,6 +300,13 @@ export interface GraphConfig {
   /** Where the values live: `file`'s `block:` (the Config page edits them). */
   file: string;
   block: string;
+}
+
+export interface GraphHub extends GraphNodeRef {
+  in: number;
+  out: number;
+  /** `in` + `out`. */
+  edges: number;
 }
 
 export interface GraphKindLink {

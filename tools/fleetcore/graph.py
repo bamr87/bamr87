@@ -344,12 +344,25 @@ class Graph:
         links = Counter((s.split(":", 1)[0], rel, d.split(":", 1)[0]) for (s, rel, d) in self.edges)
         return [{"from": a, "rel": r, "to": b, "count": n} for (a, r, b), n in sorted(links.items())]
 
+    def hubs(self, limit: int = 8) -> list[dict]:
+        """The nodes with the most edges, in or out, most first: where a reader starts. An edge from a
+        node to itself counts once, as out."""
+        out: Counter = Counter()
+        inn: Counter = Counter()
+        for (s, _, d) in self.edges:
+            out[s] += 1
+            if d != s:
+                inn[d] += 1
+        total = {n: out[n] + inn[n] for n in out.keys() | inn.keys() if n in self.nodes}
+        top = sorted(total, key=lambda n: (-total[n], n))[:max(0, limit)]
+        return [self.brief(n) | {"in": inn[n], "out": out[n], "edges": total[n]} for n in top]
+
     def summary(self) -> dict:
         kinds = Counter(n["kind"] for n in self.nodes.values())
         rels = Counter(rel for (_, rel, _) in self.edges)
         return {"schema": SCHEMA, "hub": self.hub, "nodes": len(self.nodes), "edges": len(self.edges),
                 "by_kind": dict(sorted(kinds.items())), "by_rel": dict(sorted(rels.items())),
-                "kind_links": self.kind_links(), "inputs": self.inputs, "problems": self.problems,
+                "kind_links": self.kind_links(), "hubs": self.hubs(), "inputs": self.inputs, "problems": self.problems,
                 "config": {"cache_s": self.config.cache_s, "depth": self.config.depth, "limit": self.config.limit,
                            "diff_base": self.config.diff_base, "file": settings.FILE, "block": "graph"}}
 
@@ -1322,6 +1335,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"fleet graph · {doc['nodes']} nodes · {doc['edges']} edges · hub {doc['hub']}")
                 print("  nodes  " + " · ".join(f"{k} {v}" for k, v in doc["by_kind"].items()))
                 print("  edges  " + " · ".join(f"{k} {v}" for k, v in doc["by_rel"].items()))
+                print("  hubs   " + " · ".join(f"{h['id']} {h['edges']}" for h in doc["hubs"]))
                 for i in doc["inputs"]:
                     state = "missing" if not i["present"] else (i["problem"] or f"{i['count']} read")
                     print(f"  input  {i['path']}: {state}")

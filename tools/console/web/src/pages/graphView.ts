@@ -122,7 +122,7 @@ export interface DrawNode {
   /** The graph node it stands for; null for a heading or a stand-in. */
   node: string | null;
   focus?: boolean;
-  /** Overview: how many nodes of the kind. A stand-in: how many it stands for. */
+  /** A stand-in: how many nodes it stands for. */
   count?: number;
   severity?: Severity | null;
 }
@@ -137,8 +137,6 @@ export interface DrawEdge {
   /** Which end the relation points at; `start` when it runs right to left. */
   arrow: 'start' | 'end';
   label?: string;
-  /** Overview: how many graph edges the line stands for. */
-  weight?: number;
 }
 
 export interface Drawing {
@@ -340,36 +338,6 @@ export function linkRows(s: Pick<GraphSummary, 'kind_links'>): KindLinkRow[] {
   return [...pairs.values()].sort((a, b) => b.count - a.count || a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
 }
 
-/**
- * The overview: one node per kind, in columns by family (FAMILY_ORDER), and one
- * line per pair of kinds the edges join. A kind's links to itself are left to
- * the table. Families in `hide` are left out with their lines.
- */
-export function overview(s: GraphSummary, hide: ReadonlySet<string> = new Set()): Drawing {
-  const families = s.families ?? {};
-  const order = s.family_order ?? [...new Set(Object.values(families))];
-  const columns = new Map<number, DrawNode[]>();
-  const cols = new Map<string, number>();
-  let col = 0;
-  for (const fam of order) {
-    if (hide.has(fam)) continue;
-    const kinds = Object.entries(s.by_kind).filter(([k]) => (families[k] ?? '') === fam).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    if (!kinds.length) continue;
-    columns.set(col, kinds.map(([k, n]): DrawNode => ({ id: `kind:${k}`, kind: k, label: k, x: 0, y: 0, col, node: null, count: n })));
-    for (const [k] of kinds) cols.set(`kind:${k}`, col);
-    col += 1;
-  }
-  stack(columns);
-  const edges = linkRows(s)
-    .filter((r) => r.from !== r.to && cols.has(`kind:${r.from}`) && cols.has(`kind:${r.to}`))
-    .map((r) => {
-      const top = r.rels[0];
-      const e = orient(`kind:${r.from}`, `kind:${r.to}`, top.rel, cols, s.rels, r.rels.length === 1 ? `${top.rel} · ${r.count}` : `${r.rels.length} relations · ${r.count}`);
-      return { ...e, id: `${r.from}|${r.to}`, weight: r.count, cls: r.rels.length === 1 ? e.cls : 'none' as RelClass };
-    });
-  return { nodes: [...columns.values()].flat(), edges, hidden: 0 };
-}
-
 /** The worst finding on each node the check names. */
 export function worstByNode(findings: readonly GraphCheckFinding[]): Map<string, Severity> {
   const out = new Map<string, Severity>();
@@ -381,17 +349,17 @@ export function worstByNode(findings: readonly GraphCheckFinding[]): Map<string,
   return out;
 }
 
-/** A family's colour: a theme role validated in both colour schemes (theme.ts), never a value of its own. */
+/** A family's colour: a theme role, validated as one palette in both colour schemes (theme.ts). Marks only, never text. */
 export const FAMILY_COLOR: Record<string, string> = {
-  repos: 'var(--ansi-green)', code: 'var(--series-1)', control: 'var(--series-2)',
-  agents: 'var(--ansi-magenta)', surfaces: 'var(--ansi-blue)', governance: 'var(--ansi-yellow)',
+  repos: 'var(--family-repos)', code: 'var(--series-1)', control: 'var(--series-2)',
+  agents: 'var(--family-agents)', surfaces: 'var(--family-surfaces)', governance: 'var(--family-governance)',
 };
 export const familyColor = (family: string | undefined): string => FAMILY_COLOR[family ?? ''] ?? 'var(--muted)';
 
 // --------------------------------------------------------------------------- //
 // the page's state, in the URL so a drawing can be shared
 // --------------------------------------------------------------------------- //
-export const TABS = ['overview', 'node', 'path', 'check', 'workbench'] as const;
+export const TABS = ['overview', 'explore', 'node', 'path', 'check', 'workbench'] as const;
 export type GraphTab = (typeof TABS)[number];
 export const MODES = ['neighbourhood', 'impact', 'lineage'] as const;
 export type NodeMode = (typeof MODES)[number];

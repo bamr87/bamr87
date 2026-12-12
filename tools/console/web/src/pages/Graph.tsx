@@ -1,52 +1,42 @@
 // The Graph page: the fleet graph (/api/graph, fleetcore/graph.py,
 // docs/FLEET-GRAPH.md, ADR 0010) — registries, workflows, switches, agents,
 // features, decisions and the four operator surfaces as one model — drawn and
-// explorable (docs/prd/GRAPH-MODULE.md): the overview of kinds and how they
-// join, a node's neighbourhood with neighbours opened in place, what it impacts
-// and what it depends on as trees, the path between two nodes, the check with
-// each finding's fix, and the workbench (every action, with its terminal and
-// MCP twins; the change-impact report; the diff against a branch). Every
-// drawing keeps its lists below it as the keyboard and screen-reader twin. The
-// state lives in the URL, so a view can be shared or saved (in this browser,
-// with the pins). It reads the checkout, so it needs a console. Layouts and
-// rules live in graphView.ts.
-import { useMemo, useState } from 'react';
+// explorable (docs/prd/GRAPH-MODULE.md): the overview (what the graph holds, how
+// the kinds connect, a node to start from: GraphOverview.tsx), every node and
+// edge at once (Explore: Sigma.js, its own chunk, loaded when the tab opens), a
+// node's neighbourhood with neighbours opened in place, what it impacts and what
+// it depends on as trees, the path between two nodes, the check with each
+// finding's fix, and the workbench (every action, with its terminal and MCP
+// twins; the change-impact report; the diff against a branch). Every drawing
+// keeps its lists below it as the keyboard and screen-reader twin. The state
+// lives in the URL, so a view can be shared or saved (in this browser, with the
+// pins). It reads the checkout, so it needs a console. Layouts and rules live in
+// graphView.ts and graphOverview.ts.
+import { Suspense, lazy, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueries } from '@tanstack/react-query';
-import { ActionIcon, Accordion, Badge, Button, Group, SegmentedControl, Stack, Tabs, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Button, Group, SegmentedControl, Skeleton, Stack, Tabs, Text, Tooltip } from '@mantine/core';
 import { IconArrowsExchange, IconFileText, IconPin, IconPinnedOff } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
 import { graphQuery, useGraph } from '../api/hooks';
 import type { GraphShow, GraphSummary, Severity } from '../api/orchestrationTypes';
 import { Banner, Empty, Load, LocalOnly, Mono, PageHeader, Section } from '../components/ui';
+import { usePrefList } from '../lib/prefs';
+import u from '../styles/utils.module.css';
 import { GraphCanvas } from './GraphCanvas';
-import { Check, KindTiles, Legend, LinkTable, NodePicker, NodeView, SavedViews, Search, usePrefList } from './GraphParts';
+import { GraphOverview } from './GraphOverview';
+import { Check, Legend, NodePicker, NodeView, SavedViews, Search } from './GraphParts';
 import { Workbench } from './GraphWorkbench';
 import {
-  MODES, PINS_KEY, cleanPins, neighbourhood, overview, pathRow, readState, togglePin, walkTree, worstByNode, writeState,
+  MODES, PINS_KEY, cleanPins, neighbourhood, pathRow, readState, togglePin, walkTree, worstByNode, writeState,
   type Drawing, type GraphState, type NodeMode,
 } from './graphView';
 
+// Sigma.js and graphology are the Explore tab's alone: nothing else on the page pays for them.
+const GraphExplore = lazy(() => import('./GraphExplore').then((m) => ({ default: m.GraphExplore })));
+
 function Hidden({ d }: { d: Drawing }) {
   return d.hidden ? <Text size="xs" c="dimmed">{d.hidden} more not drawn: the lists below have every one.</Text> : null;
-}
-
-function OverviewTab({ s, hide, setHide, pickKind }: { s: GraphSummary; hide: string[]; setHide: (h: string[]) => void; pickKind: (k: string) => void }) {
-  const drawing = useMemo(() => overview(s, new Set(hide)), [s, hide]);
-  return (
-    <Stack gap="sm" data-testid="graph-overview">
-      <Text size="sm" c="dimmed">Every kind of node, in columns by family, and a line for each pair of kinds the edges join — thicker for more edges. Click a kind to list its nodes; hide a family to see the rest.</Text>
-      <Legend s={s} hide={hide} setHide={setHide} />
-      <GraphCanvas drawing={drawing} families={s.families ?? {}} label="The fleet graph's kinds and the relations between them" onPick={(id) => pickKind(id.replace(/^kind:/, ''))} />
-      <KindTiles s={s} pickKind={pickKind} />
-      <Accordion variant="separated">
-        <Accordion.Item value="links">
-          <Accordion.Control><Text size="sm">Every pair of kinds the edges join, as a table</Text></Accordion.Control>
-          <Accordion.Panel><LinkTable s={s} /></Accordion.Panel>
-        </Accordion.Item>
-      </Accordion>
-    </Stack>
-  );
 }
 
 function NodeDrawing({ s, st, set, sev, pinned, pin }: {
@@ -191,21 +181,25 @@ function Body() {
     <Load q={summary}>
       {(s) => (
         <Stack gap="md">
-          <Group justify="space-between" gap="sm" wrap="wrap">
-            <Text size="sm" c="dimmed">{s.nodes.toLocaleString()} nodes · {s.edges.toLocaleString()} edges · {s.inputs.length} inputs read</Text>
-            <SavedViews search={sp.toString()} go={(q) => setSp(new URLSearchParams(q))} />
-          </Group>
           {s.problems.length ? <Banner tone="warn" title="Some inputs did not read">{s.problems.join(' · ')}</Banner> : null}
           <Tabs value={st.tab} onChange={(t) => t && set({ tab: t as GraphState['tab'] })} keepMounted={false}>
-            <Tabs.List>
-              <Tabs.Tab value="overview">Overview</Tabs.Tab>
-              <Tabs.Tab value="node">Node</Tabs.Tab>
-              <Tabs.Tab value="path">Path</Tabs.Tab>
-              <Tabs.Tab value="check" rightSection={s.check && (s.check.error || s.check.warn) ? <Badge size="xs" variant="light" color={s.check.error ? 'red' : 'yellow'}>{s.check.error + s.check.warn}</Badge> : null}>Check</Tabs.Tab>
-              <Tabs.Tab value="workbench">Workbench</Tabs.Tab>
-            </Tabs.List>
+            {/* The saved views sit beside the tab list, not in it: a tab list holds tabs only. */}
+            <Group gap="sm" align="flex-end" wrap="nowrap">
+              <Tabs.List className={u.flexFill}>
+                <Tabs.Tab value="overview">Overview</Tabs.Tab>
+                <Tabs.Tab value="explore">Explore</Tabs.Tab>
+                <Tabs.Tab value="node">Node</Tabs.Tab>
+                <Tabs.Tab value="path">Path</Tabs.Tab>
+                <Tabs.Tab value="check" rightSection={s.check && (s.check.error || s.check.warn) ? <Badge size="xs" variant="light" color={s.check.error ? 'red' : 'yellow'}>{s.check.error + s.check.warn}</Badge> : null}>Check</Tabs.Tab>
+                <Tabs.Tab value="workbench">Workbench</Tabs.Tab>
+              </Tabs.List>
+              <SavedViews search={sp.toString()} go={(q) => setSp(new URLSearchParams(q))} />
+            </Group>
             <Tabs.Panel value="overview" pt="md">
-              <OverviewTab s={s} hide={st.hide} setHide={(h) => set({ hide: h })} pickKind={(k) => { setKindPick(k); set({ tab: 'node' }); }} />
+              <GraphOverview s={s} st={st} set={set} pickKind={(k) => { setKindPick(k); set({ tab: 'node' }); }} />
+            </Tabs.Panel>
+            <Tabs.Panel value="explore" pt="md">
+              <Suspense fallback={<Skeleton height={420} radius="md" />}><GraphExplore s={s} st={st} set={set} /></Suspense>
             </Tabs.Panel>
             <Tabs.Panel value="node" pt="md">
               <NodeTab key={kindPick} initialKind={kindPick} s={s} st={st} set={set} sev={sev} />
@@ -225,7 +219,7 @@ export function Graph() {
     <div data-testid="graph-page">
       <PageHeader
         title="Graph"
-        description="The fleet graph: what the control plane manages and how it relates, read from the checkout and drawn. See how the kinds join, draw a node's neighbourhood, what it impacts and what it needs, the path between two nodes and the check; run any question in the workbench, with its terminal and MCP twins, a change-impact report for a PR, and the diff against a branch."
+        description="The fleet graph: what the control plane manages and how it relates, read from this checkout. See it whole, follow what one node impacts and needs, find the path between two, and run the check."
       />
       {hasConsole() ? <Body /> : <LocalOnly what="The fleet graph is read from the checkout on the operator's machine" />}
     </div>

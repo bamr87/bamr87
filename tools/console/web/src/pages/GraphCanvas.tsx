@@ -69,7 +69,7 @@ export interface GraphCanvasProps {
   families: Record<string, string>;
   /** What the drawing shows, for a screen reader (its list twin is below it). */
   label: string;
-  /** A click on a node: its graph id, or `kind:<kind>` on the overview. */
+  /** A click on a node: its graph id. */
   onPick?: (id: string) => void;
   /** Open a neighbour in place (the neighbourhood drawing only). */
   onOpen?: (node: string) => void;
@@ -97,7 +97,6 @@ export function GraphCanvas({ drawing, families, label, onPick, onOpen, compact 
     className: c[e.cls],
     markerEnd: e.arrow === 'end' ? marker() : undefined,
     markerStart: e.arrow === 'start' ? marker() : undefined,
-    style: e.weight ? { strokeWidth: Math.min(6, 1 + Math.log2(1 + e.weight) / 2) } : undefined,
     focusable: false,
     selectable: false,
   })), [drawing]);

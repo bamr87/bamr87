@@ -5,14 +5,14 @@
 // surface-parity notes last. A search waits for two characters; a depth stays
 // in 1–6. And how it reads as drawings: the neighbourhood (in on the left, out on
 // the right, under relation headings, capped, neighbours opened further out),
-// a walk as a tree, a path as a row, the overview of kinds, the findings per
-// node, and the page's state in the URL. Shapes are trimmed copies of real
+// a walk as a tree, a path as a row, the findings per node, and the page's
+// state in the URL. Shapes are trimmed copies of real
 // /api/graph answers.
 import { describe, expect, it } from 'vitest';
 import type { GraphCheck, GraphPath, GraphShow, GraphSummary, GraphWalk, GraphWalkNode } from '../api/orchestrationTypes';
 import {
   DRAW_MAX, PINS_MAX, WB_ACTIONS, WB_FIELDS, attrRows, clampDepth, cleanPins, cleanViews, cliFor, edgeRows, familyColor, findReady,
-  groupByKind, groupCheck, issueFor, linkRows, mcpFor, wbReady, neighbourhood, overview, pathRow, readState, relClass, saveView, searchReady, shq,
+  groupByKind, groupCheck, issueFor, mcpFor, wbReady, neighbourhood, pathRow, readState, relClass, saveView, searchReady, shq,
   togglePin, viaText, walkTree, worstByNode, writeState, type WbQuery,
 } from './graphView';
 
@@ -248,39 +248,6 @@ describe('pathRow', () => {
     expect(d.nodes[1].label).toBe('pulse');
     expect([d.edges[0].arrow, d.edges[1].arrow]).toEqual(['start', 'end']);
     expect(d.nodes.filter((n) => n.focus).map((n) => n.id)).toEqual(['var:X', 'source:usage']);
-  });
-});
-
-describe('overview', () => {
-  const s: GraphSummary = {
-    schema: 'fleet-graph/v1', hub: 'o/h', nodes: 10, edges: 9, by_rel: {}, inputs: [], problems: [], rels: RELS,
-    by_kind: { repo: 1, workflow: 5, action: 2, loop: 2 },
-    families: { repo: 'repos', workflow: 'code', action: 'code', loop: 'control' },
-    family_order: ['repos', 'code', 'control'],
-    kind_links: [
-      { from: 'repo', rel: 'owns', to: 'workflow', count: 5 }, { from: 'repo', rel: 'owns', to: 'loop', count: 2 },
-      { from: 'workflow', rel: 'uses', to: 'action', count: 3 }, { from: 'workflow', rel: 'uses', to: 'workflow', count: 1 },
-      { from: 'loop', rel: 'runs', to: 'workflow', count: 2 }, { from: 'loop', rel: 'gated_by', to: 'workflow', count: 1 },
-    ],
-  };
-
-  it('draws one node per kind in columns by family, most nodes first', () => {
-    const d = overview(s);
-    expect(d.nodes.map((n) => [n.label, n.col, n.count])).toEqual([['repo', 0, 1], ['workflow', 1, 5], ['action', 1, 2], ['loop', 2, 2]]);
-  });
-
-  it('joins each pair of kinds once, leaves a kind\'s links to itself to the table, and names the relations on the line', () => {
-    const d = overview(s);
-    expect(d.edges.map((e) => e.id).sort()).toEqual(['loop|workflow', 'repo|loop', 'repo|workflow', 'workflow|action']);
-    const back = d.edges.find((e) => e.id === 'loop|workflow')!;
-    expect([back.source, back.target, back.arrow, back.label, back.weight]).toEqual(['kind:workflow', 'kind:loop', 'start', '2 relations · 3', 3]);
-    expect(linkRows(s).find((r) => r.from === 'workflow' && r.to === 'workflow')?.count).toBe(1);
-  });
-
-  it('leaves out a hidden family with its lines', () => {
-    const d = overview(s, new Set(['code']));
-    expect(d.nodes.map((n) => n.label)).toEqual(['repo', 'loop']);
-    expect(d.edges.map((e) => e.id)).toEqual(['repo|loop']);
   });
 });
 

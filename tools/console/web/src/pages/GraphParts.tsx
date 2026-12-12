@@ -1,12 +1,12 @@
 // The Graph page's parts (docs/FLEET-GRAPH.md, docs/prd/GRAPH-MODULE.md): the
-// kind tiles, the search, one node with its attributes and edges, the check, and
-// the parts every drawing shares — the legend, the node picker and the overview's
-// table twin. The rules they apply live in graphView.ts.
+// search, one node with its attributes and edges, the check, and the parts the
+// drawings share — the legend, the family chips, the node picker and the
+// overview's table twin. The rules they apply live in graphView.ts.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
-  Accordion, ActionIcon, Anchor, Autocomplete, Badge, Button, Chip, Code, CopyButton, Group, Paper, Popover, SegmentedControl, Select, Stack, Table, Text,
-  TextInput, Tooltip, UnstyledButton,
+  Accordion, ActionIcon, Anchor, Autocomplete, Badge, Button, Chip, Code, CopyButton, Group, Popover, SegmentedControl, Select, Stack, Table, Text,
+  TextInput, Tooltip,
 } from '@mantine/core';
 import { SimpleGrid } from '../components/Layout';
 import { useDebouncedValue } from '@mantine/hooks';
@@ -16,7 +16,7 @@ import type { GraphCheckFinding, GraphSummary } from '../api/orchestrationTypes'
 import { Empty, Load, Mono, Section, Status } from '../components/ui';
 import { RunButton } from '../jobs/RunButton';
 import { gh, to } from '../lib/links';
-import { readPref, writePref } from '../lib/prefs';
+import { usePrefList } from '../lib/prefs';
 import u from '../styles/utils.module.css';
 import { severityTone } from './agentsView';
 import {
@@ -25,25 +25,6 @@ import {
 } from './graphView';
 import css from './GraphParts.module.css';
 import { SeverityPill, WalkList } from './OrchestrationParts';
-
-/** One tile per kind, most nodes first; a click lists that kind's nodes in the search. */
-export function KindTiles({ s, pickKind }: { s: GraphSummary; pickKind: (k: string) => void }) {
-  const kinds = Object.entries(s.by_kind).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  return (
-    <SimpleGrid cols={{ base: 2, sm: 4, lg: 6 }} spacing="xs">
-      {kinds.map(([k, n]) => (
-        <Tooltip key={k} label={s.kinds?.[k] ?? k} multiline maw={320}>
-          <UnstyledButton onClick={() => pickKind(k)} w="100%" data-kind={k}>
-            <Paper p="xs" style={{ borderLeft: `4px solid ${familyColor(s.families?.[k])}` }}>
-              <Text size="xs" c="dimmed">{k}</Text>
-              <Text fw={600}>{n}</Text>
-            </Paper>
-          </UnstyledButton>
-        </Tooltip>
-      ))}
-    </SimpleGrid>
-  );
-}
 
 export function Search({ kinds, kind, setKind, pick }: { kinds: string[]; kind: string; setKind: (k: string) => void; pick: (node: string) => void }) {
   const [text, setText] = useState('');
@@ -72,7 +53,7 @@ export function Search({ kinds, kind, setKind, pick }: { kinds: string[]; kind: 
             </Stack>
           ) : <Empty>Nothing matches “{debounced.trim()}”{kind ? ` among ${kind} nodes` : ''}.</Empty>)}
         </Load>
-      ) : <Text size="xs" c="dimmed">Type two characters or more, or pick a kind (a tile on the Overview tab lists its nodes).</Text>}
+      ) : <Text size="xs" c="dimmed">Type two characters or more, or pick a kind (a kind on the Overview tab lists its nodes).</Text>}
     </Stack>
   );
 }
@@ -101,33 +82,34 @@ const LINE: Record<RelClass, { dash: string; text: string }> = {
   none: { dash: '2 5', text: 'contains or names: no dependency' },
 };
 
-/** What the colours and lines mean; on the overview the family chips also hide or show a family. */
-export function Legend({ s, hide, setHide }: { s: GraphSummary; hide?: string[]; setHide?: (h: string[]) => void }) {
-  const order = s.family_order ?? [];
-  const kindsOf = (fam: string) => Object.keys(s.by_kind).filter((k) => s.families?.[k] === fam).sort();
-  const shown = order.filter((f) => !(hide ?? []).includes(f));
+/** The families as chips that hide or show one: what a drawing of the whole graph leaves out. */
+export function FamilyChips({ families, hide, setHide, text, tip, testId }: {
+  families: string[]; hide: string[]; setHide: (h: string[]) => void; text?: (family: string) => ReactNode; tip?: (family: string) => string; testId?: string;
+}) {
+  return (
+    <Chip.Group multiple value={families.filter((f) => !hide.includes(f))} onChange={(v) => setHide(families.filter((f) => !v.includes(f)))}>
+      <Group gap={6} wrap="wrap" data-testid={testId}>
+        {families.map((fam) => {
+          const chip = <Chip key={fam} value={fam} size="xs" variant="outline" styles={{ label: { borderLeft: `4px solid ${familyColor(fam)}` } }}>{text ? text(fam) : fam}</Chip>;
+          return tip ? <Tooltip key={fam} label={tip(fam)}>{chip}</Tooltip> : chip;
+        })}
+      </Group>
+    </Chip.Group>
+  );
+}
+
+/** What a drawing's colours and lines mean. */
+export function Legend({ s }: { s: GraphSummary }) {
   return (
     <Stack gap={6} data-testid="graph-legend">
-      {setHide ? (
-        <Chip.Group multiple value={shown} onChange={(v) => setHide(order.filter((f) => !v.includes(f)))}>
-          <Group gap={6} wrap="wrap">
-            {order.map((fam) => (
-              <Tooltip key={fam} label={kindsOf(fam).join(' · ')}>
-                <Chip value={fam} size="xs" variant="outline" styles={{ label: { borderLeft: `4px solid ${familyColor(fam)}` } }}>{fam}</Chip>
-              </Tooltip>
-            ))}
+      <Group gap="sm" wrap="wrap">
+        {(s.family_order ?? []).map((fam) => (
+          <Group key={fam} gap={4} wrap="nowrap">
+            <span aria-hidden style={{ width: 10, height: 10, borderRadius: 2, background: familyColor(fam), display: 'inline-block' }} />
+            <Text size="xs">{fam}</Text>
           </Group>
-        </Chip.Group>
-      ) : (
-        <Group gap="sm" wrap="wrap">
-          {order.map((fam) => (
-            <Group key={fam} gap={4} wrap="nowrap">
-              <span aria-hidden style={{ width: 10, height: 10, borderRadius: 2, background: familyColor(fam), display: 'inline-block' }} />
-              <Text size="xs">{fam}</Text>
-            </Group>
-          ))}
-        </Group>
-      )}
+        ))}
+      </Group>
       <Group gap="md" wrap="wrap">
         {(Object.keys(LINE) as RelClass[]).map((cls) => (
           <Group key={cls} gap={6} wrap="nowrap">
@@ -322,12 +304,6 @@ function IssueCopy({ f, g }: { f: GraphCheckFinding; g: CheckGroup }) {
       <CopyIcon value={issue.body} what="issue body" icon={<IconFileText size={14} />} />
     </Group>
   );
-}
-
-/** A list this browser keeps (lib/prefs), read back through `clean` so a stale or foreign value is dropped. */
-export function usePrefList<T>(key: string, clean: (v: unknown) => T[]): [T[], (next: T[]) => void] {
-  const [value, setValue] = useState<T[]>(() => clean(readPref<unknown>(key, [])));
-  return [value, (next) => { setValue(next); writePref(key, next); }];
 }
 
 /** Views of the page saved by name in this browser, each the URL's query string. */

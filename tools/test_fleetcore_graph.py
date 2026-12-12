@@ -540,6 +540,17 @@ class HubGraphTests(unittest.TestCase):
         for rel in ("uses", "runs", "reads", "writes", "serves", "calls", "gated_by", "publishes"):
             self.assertGreater(s["by_rel"].get(rel, 0), 0, rel)
 
+    def test_the_summary_names_the_most_connected_nodes(self):
+        hubs = self.g.summary()["hubs"]
+        self.assertEqual(len(hubs), 8)
+        self.assertEqual([h["edges"] for h in hubs], sorted((h["edges"] for h in hubs), reverse=True))
+        for h in hubs:
+            self.assertEqual(h["edges"], h["in"] + h["out"], h["id"])
+            self.assertEqual(h["out"], len(list(self.g.out(h["id"]))), h["id"])
+            self.assertEqual((h["kind"], bool(h["label"])), (h["id"].split(":", 1)[0], True))
+        self.assertEqual(self.g.hubs(3), hubs[:3])
+        self.assertEqual(self.g.hubs(0), [])
+
     def test_the_pulse_loop_is_joined_end_to_end(self):
         out = dict((rel, dst) for rel, dst in self.g.out("loop:hub/fleet-pulse"))
         self.assertEqual(out["runs"], "workflow:bamr87/bamr87:fleet-pulse")
