@@ -44,6 +44,7 @@ The root [`README.md`](../README.md) is a GitHub profile. To work in the repo st
 | [`docs/DEPENDENCIES.md`](DEPENDENCIES.md) | The always-latest dependency policy: no exact pins, no ceilings, no committed lockfiles, and the few sanctioned exceptions. |
 | [`docs/DESIGN-HARMONIZATION.md`](DESIGN-HARMONIZATION.md) | How the fleet's front-ends move to one shell, layout and design language: inventory, shared tokens and shell, a warn-then-fail check, and fan-out PRs. Rule: proposed amendment… |
 | [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) | Prerequisites, getting the source, running the console and the site, containers, and which check to run for what you changed. |
+| [`docs/DNS.md`](DNS.md) | Where the fleet's own domain is registered and answered from, what it holds, and the runbook for moving its DNS to Azure. This is a plan: nothing in it has been done. |
 | [`docs/DOCKER.md`](DOCKER.md) | One image standard for every Dockerfile and compose file in the fleet — versions from `_data/fleet.yml`, a harmonizer, a fan-out — and the `/docker/` view. |
 | [`docs/DOCS-SYSTEM.md`](DOCS-SYSTEM.md) | Plan (2026-10-03) for documentation by role across the fleet — a Jekyll front door, MkDocs guides, Sphinx API reference and a private handbook, on one content contract; its repo layer is now docs/specs/DOCS.md. |
 | [`docs/ESTIMATION.md`](ESTIMATION.md) | Every project as a client: deterministic estimates from open issues, actuals from usage evidence, and the leverage between them. |

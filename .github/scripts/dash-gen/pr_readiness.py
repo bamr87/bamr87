@@ -125,15 +125,18 @@ def _digest(rd: dict) -> str:
 def render(sha: str, reports: list[dict], extra: int, state: dict, signature: str, section: str, ai: str = "") -> str:
     """pr_review's comment with the readiness section under it; with no failed run the section is the
     whole comment. The footer always survives, as in pr_review.render, and the AI region (§ 19.11)
-    sits between the failed runs and the readiness section, outside their size budget."""
+    sits between the failed runs and the readiness section, outside their size budget. The findings
+    line comes from the state, as pr_review's does."""
     footer = f"<!-- fleet:pr-review-state {json.dumps(state, separators=(',', ':'))} -->\n{signature}"
     tail = ("\n" + section) if section else ""
+    note = P.findings_note(state)
     if not reports:
-        return (P.MARKER + tail)[:P.MAX_BODY - len(footer) - 1] + "\n" + footer
+        return (P.MARKER + tail + (f"\n{note}\n" if note else ""))[:P.MAX_BODY - len(footer) - 1] + "\n" + footer
     region = ai or P.ai_region([])
-    body = P._body(sha, reports, extra, excerpts=True) + tail
+    body = P._body(sha, reports, extra, excerpts=True, note=note) + tail
     if len(body) + len(footer) > P.MAX_BODY:
-        body = P._body(sha, reports, extra, excerpts=False) + "\nLog excerpts are left out because this comment got too long.\n" + tail
+        body = (P._body(sha, reports, extra, excerpts=False, note=note)
+                + "\nLog excerpts are left out because this comment got too long.\n" + tail)
     body = body[:P.MAX_BODY - len(footer) - 1]
     if tail and body.endswith(tail):
         return body[:-len(tail)] + "\n" + region + "\n\n" + tail.lstrip("\n") + "\n" + footer
@@ -141,11 +144,33 @@ def render(sha: str, reports: list[dict], extra: int, state: dict, signature: st
     return body + "\n" + region + "\n" + footer
 
 
-def sync(gh: Gh, number: int, sha: str, dry_run: bool, trigger: str, self_url: str, say=print, row_of=live_readiness) -> str:
-    """One comment for one head commit: the failed runs explained, then what is left before the merge."""
+def carried_findings(current: dict | None, sha: str) -> dict:
+    """The findings the sticky last recorded for this head commit, for a pass that read none (a
+    pull-request event): without them each such pass would drop the line and the next workflow put
+    it back. Only a bot's comment is read, and only counts, as integers, are kept from it."""
+    seen = P.STATE_RX.search(str((current or {}).get("body") or ""))
+    if not seen or ((current or {}).get("user") or {}).get("type") != "Bot":
+        return {}
+    try:
+        old = json.loads(seen.group(1))
+    except ValueError:
+        return {}
+    if not isinstance(old, dict) or old.get("sha") != sha or not isinstance(old.get("findings"), dict):
+        return {}
+    counts = {s: n for s in P.FINDING_SEVERITIES if type(n := old["findings"].get(s)) is int and n > 0}
+    over = old.get("over_cap")
+    return {"counts": counts, "over": over if type(over) is int and over > 0 else 0}
+
+
+def sync(gh: Gh, number: int, sha: str, dry_run: bool, trigger: str, self_url: str, say=print, row_of=live_readiness,
+         findings: dict | None = None) -> str:
+    """One comment for one head commit: the failed runs explained, then what is left before the merge.
+    `findings` is review_findings' result when this pass read them."""
     runs = P.latest_runs(gh, sha)
     bad = [r for r in runs if r.get("conclusion") in P.FAILED + P.HELD]
     current = P.sticky(gh, number)
+    if findings is None:
+        findings = carried_findings(current, sha)
     rd = None
     try:
         row = row_of(gh.repo, number)
@@ -167,6 +192,7 @@ def sync(gh: Gh, number: int, sha: str, dry_run: bool, trigger: str, self_url: s
     state = {"sha": sha, "runs": sorted([r["id"], r.get("run_attempt") or 1] for r in bad)}
     if rd:
         state["ready"] = _digest(rd)
+    state.update(P.findings_state(findings))
     seen = P.STATE_RX.search(str((current or {}).get("body") or ""))
     if seen and json.loads(seen.group(1)) == state:
         return "comment is already current"
@@ -208,14 +234,17 @@ def _report(gh: Gh, run: dict, dry_run: bool, trigger: str, self_url: str, say, 
     # Findings belong to an open PR's diff (§ 19.3), exactly as in pr_review.report: this entry point
     # replaces that one when readiness is on, so it posts them too, or a check's findings and the AI
     # review's inline comments would stop arriving the day the switch is set.
-    found = ""
+    found: dict | None = {"counts": {}, "over": 0, "result": ""}
+    result = ""
     if run.get("event") in P.PR_EVENTS:
         try:
             found = P.review_findings(gh, number, run["head_sha"], P.latest_runs(gh, run["head_sha"]), dry_run,
-                                      trigger, self_url)["result"]
+                                      trigger, self_url)
+            result = found["result"]
         except RuntimeError as e:
-            found = f"findings not read: {str(e)[:160]}"
-    return "; ".join(x for x in (sync(gh, number, run["head_sha"], dry_run, trigger, self_url, say, row_of), found) if x)
+            found, result = None, f"findings not read: {str(e)[:160]}"   # None: the sticky keeps the last read's line
+    did = sync(gh, number, run["head_sha"], dry_run, trigger, self_url, say, row_of, findings=found)
+    return "; ".join(x for x in (did, result) if x)
 
 
 def report_pr(gh: Gh, number: int, dry_run: bool, trigger: str, self_url: str, say=print, row_of=live_readiness) -> str:

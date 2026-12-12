@@ -15,27 +15,27 @@ contract:
     R5: its run records reach the reflector
     R6: a local entry point
 totals:
-  agents: 148
+  agents: 146
   by_category:
-    ci-agent-step: 130
+    ci-agent-step: 128
     local-loop-step: 5
     jev-tier: 4
     scheduled-local-job: 9
   by_kind:
-    ci-scheduled: 50
+    ci-scheduled: 49
     ci-event: 39
-    ci-mention: 41
+    ci-mention: 40
     loop-step: 5
     jev-tier: 4
     local-job: 9
-  with_gaps: 137
+  with_gaps: 135
   gaps_by_rule:
-    R1: 58
-    R2: 137
+    R1: 57
+    R2: 135
     R3: 0
     R4: 0
     R5: 7
-    R6: 75
+    R6: 74
 kpis:
   accepted_per_usd:
     unit: accepted outcomes per USD, API-equivalent (estimate)
@@ -1546,62 +1546,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R2:missing:cost_source,tool_errors
-- id: ci:edgar-pipeline:claude
-  kind: ci-mention
-  category: ci-agent-step
-  repo: bamr87/edgar-pipeline
-  where: .github/workflows/claude.yml
-  owner: bamr87
-  trigger: issue_comment; issues; pull_request_review; pull_request_review_comment
-  switch:
-    exempt: runs only when a person mentions it (harness_registry's switch-missing excuse)
-  budget:
-    per_run_usd: 20.0
-  model: claude-sonnet-5-5
-  kpis:
-    accepted_per_usd: null
-    accepted_per_actions_min: null
-    time_to_outcome_h: 4
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry:
-    exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
-  first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
-- id: ci:edgar-pipeline:evolve
-  kind: ci-scheduled
-  category: ci-agent-step
-  repo: bamr87/edgar-pipeline
-  where: .github/workflows/evolve.yml
-  owner: bamr87
-  trigger: schedule Mon 12:17 UTC weekly; workflow_dispatch
-  switch:
-    variable: EVOLVE_ENABLED
-  budget:
-    per_run_usd: 20.0
-  model: null
-  kpis:
-    accepted_per_usd: 0.05
-    accepted_per_actions_min: 0.02
-    time_to_outcome_h: 72
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    fleet-config: maintainer (reviewed PR)
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry: null
-  first_seen: '2026-11-11'
-  gaps:
-  - R1:model
-  - R2:missing:cost_source,tool_errors
-  - R6:no-local-entry
 - id: ci:fleet-infra:claude
   kind: ci-mention
   category: ci-agent-step
