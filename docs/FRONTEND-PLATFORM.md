@@ -110,6 +110,7 @@ Until a repo's own component is in the shell it opens as the **generated repo ap
 | fleet-mobile | preview | generated app for now | a web preview published beside the repo (F3) |
 | schema-lang | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | ragio-ai | own (static-html+fastapi) | generated app for now | an address: a public build or a dev-stack port (F2) |
+| bookstore | own (static-html+fastapi) | generated app for now | an address: a public build or a dev-stack port (F2) |
 
 ## The app portal
 
