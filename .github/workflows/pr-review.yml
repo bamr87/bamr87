@@ -36,10 +36,12 @@ name: PR review
 # governance trace, the task list, review threads). The comment stays while anything is
 # left; when nothing is, it goes (§ 19.2) and one review per head commit says the pull
 # request is ready and who merges it. That review comments and never approves (§ 19.5).
-# Marking a pull request ready, labelling it or editing it starts no workflow, so nothing
-# would fire a workflow_run: those events come in through pull_request_target, which
-# runs this file from the default branch with the same rule as above. It never checks
-# out the pull request, and it reads the pull request through the API alone.
+# Marking a pull request ready, labelling it or editing it starts no CI, so nothing would
+# fire a workflow_run. Those events start pr-events.yml, a `pull_request` workflow whose one
+# job does nothing and holds no token, and this file runs when it finishes, under the same
+# rule as above: it never checks out the pull request, and reads it through the API alone.
+# (Until 2026-12-02 this file took those events itself through pull_request_target, which
+# GitHub now refuses on a public repository that has no Actions policy allowing it.)
 #
 # AI ANALYSIS (§ 19.11). Every failed run on a pull request also gets an AI analysis in the
 # same comment: the `ai-analysis` job hands each failed run's log, its workflow file and the
@@ -61,8 +63,6 @@ on:
   workflow_run:
     workflows: ["**", "!PR review"]
     types: [completed]
-  pull_request_target:
-    types: [opened, reopened, ready_for_review, converted_to_draft, synchronize, labeled, unlabeled, edited]
   workflow_call:
     inputs:
       hub-ref:
@@ -151,9 +151,10 @@ jobs:
         run: python .fleet-hub/.github/scripts/dash-gen/pr_ai_analysis.py plan --check --repo "$GITHUB_REPOSITORY" --run "$RUN_ID"
 
   readiness:
-    # The pull-request events that start no workflow of their own: marked ready, converted
-    # to a draft, labelled, edited, opened. A push starts CI, and ci-failure reports when
-    # that finishes; it also lands here at once, so the comment is current before CI is.
+    # For a caller that still sends pull-request events here: a kit 0.4.0 stub, in a repository
+    # whose Actions policy allows pull_request_target (GitHub refuses it on a public repository
+    # by default since 2026-12-02). The hub and kit 0.5.0 send none: pr-events.yml takes those
+    # events, and ci-failure's pass covers them when it finishes.
     if: ${{ github.event_name == 'pull_request_target' && vars.PR_READINESS_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -190,12 +191,12 @@ jobs:
 
   ai-analysis:
     # § 19.11: an AI analysis of every failed run, in the same sticky comment, after
-    # ci-failure wrote the summary it lands in. A workflow_run only: the readiness job's
-    # pull-request events run as other runs of this file in the same concurrency group,
+    # ci-failure wrote the summary it lands in. A workflow_run only: a pull-request event
+    # (pr-events.yml finishing) is another run of this file in the same concurrency group,
     # so nothing edits the comment at once. Starts when ci-failure counted a failed run
     # with no analysis yet. A maintainer's `ai-analysis` label is read through the API by
-    # the plan step, never used as a job condition: a label checked on pull_request_target
-    # authorizes the PR at one moment, and this job must not depend on that moment.
+    # the plan step, never used as a job condition: a label checked in an `if:` authorizes
+    # the PR at one moment, and this job must not depend on that moment.
     needs: ci-failure
     if: >-
       ${{ vars.PR_REVIEW_ENABLED != 'false' && vars.PR_AI_ANALYSIS_ENABLED != 'false'
