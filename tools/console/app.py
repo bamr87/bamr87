@@ -565,7 +565,7 @@ def telemetry_logs(repo: str | None = Query(default=None, max_length=201),
                    until: str | None = Query(default=None, max_length=40),
                    text: str | None = Query(default=None, max_length=telemetry_query.MAX_TEXT_CHARS),
                    limit: int = Query(default=20, ge=1, le=telemetry_query.MAX_HITS)) -> dict:
-    """Log hits from Elasticsearch logs-fleet.* (telemetry_query.py): ≤ 100, allowlisted fields, redacted."""
+    """Log hits from Elasticsearch logs-fleet.*, a node's journal and triage left out (telemetry_query.py): ≤ 100, allowlisted fields, redacted."""
     return _telemetry_query(telemetry_query.logs_search, repo=repo, run=run, trace=trace, session=session,
                             event=event, level=level, since=since, until=until, text=text, limit=limit)
 

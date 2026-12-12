@@ -834,6 +834,7 @@ decisions:
 qa_lead:
   model: claude-sonnet-5-5        # an exact id in ai_models.allowed (§ 13.3)
   usd: 1                          # per advisory read, API-equivalent (estimate)
+  ai_label: review                # § 19.7: the one label that asks for an AI read (pr-ai-review.yml answers it too)
   major_label: major              # § 15.1: the label overrides the heuristics (created by Amr, not by an agent)
   skip_evidence_label: skip-evidence   # verification.labels.skip_evidence: waives the visual line alone, with a reason
   identities: ['github-actions[bot]']  # who QA Lead posts as: it never reviews their pull requests (§ 15.5)
@@ -1192,7 +1193,7 @@ budget:
     # not the expected cost. It fires once per failed run attempt, not per push.
     pr-review.yml:ai-analysis: 1
     # QA Lead's advisory read (constitution § 15.5, qa_lead.py): one Sonnet call, no
-    # tools, ONE turn, on the asks only (opened, ready, a label; § 19.7), and only for a
+    # tools, ONE turn, on the asks only (opened, ready, the `review` label; § 19.7), and only for a
     # major or frontend pull request the deterministic gate let through. The prompt is
     # capped near 45 KB (~12k tokens): about $0.05 API-equivalent (estimate).
     qa-lead.yml:review: 1
@@ -2381,6 +2382,20 @@ observability:
     # whichever is hit first wins.
     retention: { time: 90d, size: 2GB }
     scrape_interval: 30s
+    # A NODE's metrics ride the same Prometheus and Grafana (bamr87/bamr87#1200):
+    # its scrape jobs live under scrape_dir/<node>/ and reach the server through
+    # prometheus.yml's scrape_config_files when the node's compose overlay
+    # (compose/<node>.yml) mounts that directory; the panels over them are the
+    # generated fleet-node dashboard (fleet_observe_node.py, `observe verify
+    # --write`). The GPU is read by node-exporter's own collectors — adopted
+    # over rocm-smi or a custom exporter (§ 10.8). Every target port is a row in
+    # _data/ports.yml `nodes:`.
+    node:
+      dashboard: { uid: fleet-node, title: 'Fleet node — host and GPU' }
+      scrape_dir: tools/observability/prometheus/nodes
+      job: node # the node-exporter job's name in every node's scrape file
+      gpu: { driver: amdgpu, collector: drm } # RX 9070 XT on x870e; hwmon gives temperature and power
+      stores: [/var/mnt/fast, /var/mnt/llm, /] # the model stores whose free space the dashboard shows
 
   # ---- Claude Code's native OpenTelemetry → the three planes --------------- #
   # Claude Code exports its own telemetry over OTLP: METRICS (cost/token/time
@@ -2564,6 +2579,31 @@ observability:
     analysis:
       min_score: 0.66
       limit: 40
+    # The dot-directories Kilo's scanner skips (it globs with dot: false and has
+    # no setting for it), embedded by the hub into a collection of its own beside
+    # Kilo's and searched with it. `.github` is the control plane: 0 chunks until
+    # this ran. `tools/dash index supplement` says what is stale; `--apply`
+    # embeds it with the model above, which must be pinned in ai_models.local
+    # (constitution § 30.3). Tracked files only; the caps stop a runaway.
+    #
+    # `serve` is what lets a search read it. The embedder's eval set
+    # (test/evals/index-supplement, 20 real questions about .github) scored 13 on
+    # 2026-11-30 against the pass mark of 16 it was written with, and the
+    # maintainer chose that day to serve it at the measured baseline: the set's
+    # pass mark is 13, a floor a later change must hold, not a bar that was met
+    # (§ 30.3). Unrelated questions bring nothing back from it: their best hit
+    # scored 0.645, under the 0.66 floor.
+    supplement:
+      collection: fleet-dotdirs
+      paths: [.github]
+      serve: true
+      max_file_bytes: 262144
+      chunk_lines: 40
+      chunk_overlap: 8
+      chunk_chars: 2400
+      max_chunks: 20000
+      batch: 32
+      deadline_s: 600
 
   # ---- The portal: the Console's Observe tab ------------------------------- #
   # Saved-object ids are PINNED in the committed dashboards. Letting Kibana and
@@ -3999,7 +4039,7 @@ switches:
       state: unverified
       verified: false
       dispatch_bypasses: true
-      note: QA Lead, the § 15.5 completeness review of major and frontend pull requests; event-driven, no cron; a manual dispatch is a dry run that posts nothing; also needs PR_REVIEW_ENABLED not 'false', because pr-review.yml posts it
+      note: QA Lead, the § 15.5 completeness review of major and frontend pull requests; event-driven, no cron; a manual dispatch is a dry run that posts nothing; also needs PR_REVIEW_ENABLED not 'false', because pr-review.yml posts it; switching it off leaves QA Lead's standing requests for changes, which `qa_lead.py withdraw --repo bamr87/bamr87 --apply` dismisses
       flip: 'gh variable set QA_LEAD_ENABLED -R bamr87/bamr87 --body true  # enable; record the flip here in the same PR'
     hub/pr-ai-review:
       repo: bamr87/bamr87
@@ -4933,6 +4973,7 @@ ai_models:
     # default model of a session, and it receives no secret.
     local:
       - qwen3-8b-cc
+      - nomic-embed-text   # the code index's embedder: an embedding job, never a session or a step
 
   # The pins behind `allowed.local`. `digest` is the served manifest (Ollama
   # /api/tags); `weights` is the GGUF blob, the part that decides behaviour and
@@ -4951,6 +4992,19 @@ ai_models:
       # Each role this model may take, by the eval set it must pass (§ 30.3):
       # JEV's local tier, and the merge-intent judge of the Phoenix evaluators.
       evals: [jev-tier1-local, jev-merge-judge]
+    # The embedder of the code index (observability.indexing.model). Kilo embeds
+    # the workspace with it; the hub embeds the dot-directories Kilo's scanner
+    # skips (`tools/dash index supplement --apply`), and that job checks this pin
+    # before it writes. Pulled from the Ollama library, so there is no Modelfile:
+    # `ollama pull nomic-embed-text` gives this manifest or the check refuses.
+    nomic-embed-text:
+      tag: nomic-embed-text:latest
+      digest: sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f
+      weights: sha256:970aa74c0a90ef7482477cf803618e776e173c007bf957f635f1015bfcfef0e6
+      endpoint: http://127.0.0.1:11434   # the node's loopback Ollama (§ 30.1)
+      context: 2048
+      output: 768        # embedding dimensions: an embedder generates no tokens
+      evals: [index-supplement]
 
   # Classes — the ONE place a kind of work is bound to a model (ADR 0019,
   # docs/AI-MODELS.md). AI-agnostic means a provider can be switched easily and
@@ -4968,6 +5022,7 @@ ai_models:
     standard: claude-sonnet-5-5 # the default: review, triage, content, the assistant
     fast: claude-haiku-5-5 # mechanical edits and classification
     local: qwen3-8b-cc # node-served and pinned in `local:` above; § 30.3 limits it to the roles its evals pass
+    embed: nomic-embed-text # the code index's embedder, node-served and pinned in `local:` above
 
   # Which agents each eval set covers (ids from _data/agents.yml). A switch is
   # safe for an agent only when every set that covers it has a recorded run on

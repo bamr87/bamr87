@@ -207,6 +207,57 @@ def validate(reg):
                         f"{pname}: '{sname}' allocated but not a service in {rel}"
                         f" (has: {', '.join(sorted(defined)) or 'none'})")
 
+    problems.extend(validate_nodes(reg, claim))
+    return problems
+
+
+# What listens on a fleet NODE beside the compose stack (`nodes:`). Not an
+# allocation — the hub publishes none of these — but a listener with no owner
+# row is exactly the `*:8081` nobody could name on XE (bamr87/bamr87#1197), and
+# a future allocation must not land on a port a node process already holds.
+NODE_BINDS = ("loopback", "fleet", "internal", "lan")
+NODE_STATUSES = ("active", "retire", "personal", "unidentified")
+# A node service with one of these binds holds a port on the node's HOST, so it
+# is claimed against the allocation; `fleet` and `internal` hold a container
+# port only, which another container may hold too.
+NODE_HOST_BINDS = ("loopback", "lan")
+# Constitution § 30.1: nothing on a node listens on the LAN without a token. A
+# LAN bind is tolerated only as a recorded exception.
+NODE_LAN_EXCEPTIONS = ("personal", "unidentified")
+
+
+def validate_nodes(reg, claim):
+    """Problems in the `nodes:` block: shape, binds, statuses, the LAN rule, and
+    each host-bound port claimed against the fleet allocation."""
+    problems = []
+    for node, nspec in (reg.get("nodes") or {}).items():
+        services = (nspec or {}).get("services") or {}
+        if not services:
+            problems.append(f"nodes.{node}: no services — drop the node or list what listens")
+        for sname, svc in services.items():
+            svc = svc or {}
+            where = f"nodes.{node}/{sname}"
+            port = svc.get("port")
+            if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
+                problems.append(f"{where}: port must be an integer 1-65535 (got {port!r})")
+                continue
+            if not str(svc.get("owner") or "").strip():
+                problems.append(f"{where}: no owner — every listener on a node names who opens it")
+            bind = svc.get("bind")
+            if bind not in NODE_BINDS:
+                problems.append(f"{where}: bind must be one of {', '.join(NODE_BINDS)} (got {bind!r})")
+                continue
+            status = svc.get("status", "active")
+            if status not in NODE_STATUSES:
+                problems.append(f"{where}: status must be one of {', '.join(NODE_STATUSES)} (got {status!r})")
+            if bind == "lan" and status not in NODE_LAN_EXCEPTIONS and svc.get("token") is not True:
+                problems.append(f"{where}: listens on the LAN without a token (constitution § 30.1) — "
+                                f"bind it to loopback, set token: true, or record status "
+                                f"{' or '.join(NODE_LAN_EXCEPTIONS)}")
+            if status == "unidentified" and not svc.get("issue"):
+                problems.append(f"{where}: an unidentified listener cites the issue that tracks it")
+            if bind in NODE_HOST_BINDS:
+                claim(port, f"{where} (node)")
     return problems
 
 
@@ -782,11 +833,20 @@ def cmd_check(reg, args):
         for f in audit_submodule_ports(reg):
             print(f"  ! {f}")
 
+    node_rows = [(node, sname, svc or {})
+                 for node, nspec in (reg.get("nodes") or {}).items()
+                 for sname, svc in ((nspec or {}).get("services") or {}).items()]
+    for node, sname, svc in node_rows:
+        if svc.get("status") == "unidentified":
+            print(f"  ! nodes.{node}/{sname}: port {svc.get('port')} has no named owner yet "
+                  f"({svc.get('issue', 'no issue cited')})")
+
     if not problems:
         total = sum(len((p or {}).get("services") or {})
                     for p in (reg.get("projects") or {}).values())
         print(f"  ✓ {total} allocations across "
-              f"{len(reg.get('projects') or {})} projects — no collisions, all in band")
+              f"{len(reg.get('projects') or {})} projects — no collisions, all in band"
+              + (f"; {len(node_rows)} node listener(s) registered" if node_rows else ""))
     return 1 if problems else 0
 
 

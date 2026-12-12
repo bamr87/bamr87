@@ -168,9 +168,15 @@ class Limits(Offline):
     def test_the_index_is_always_logs_fleet(self):
         up = self.upstream(FX["elasticsearch"]["search"])
         tq.logs_search(repo="bamr87/bamr87", text="error")
-        self.assertEqual(urllib.parse.urlsplit(up.calls[0]["url"]).path, "/logs-fleet.*/_search")
+        self.assertEqual(urllib.parse.urlsplit(up.calls[0]["url"]).path, "/logs-fleet.*,-logs-fleet.journal-*,-logs-fleet.triage-*/_search")
         self.assertNotIn("index", inspect.signature(tq.logs_search).parameters, "the caller never picks the index")
-        self.assertEqual(tq.logs_search()["index"], "logs-fleet.*")
+        self.assertEqual(tq.logs_search()["index"], "logs-fleet.*,-logs-fleet.journal-*,-logs-fleet.triage-*")
+
+    def test_a_nodes_journal_and_its_triage_are_never_searched(self):
+        """2026-12-10, the maintainer: agents do not read the host's system logs (sudo and sshd lines)."""
+        targets = tq.LOG_INDEX.split(",")
+        self.assertEqual(targets[0], "logs-fleet.*")
+        self.assertEqual(set(targets[1:]), {"-logs-fleet.journal-*", "-logs-fleet.triage-*"})
 
     def test_more_than_100_hits_is_capped(self):
         hit = FX["elasticsearch"]["search"]["hits"]["hits"][0]
