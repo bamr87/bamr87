@@ -61,7 +61,7 @@ class InitTests(Fixture):
         pin = yaml.safe_load((self.inst / "_data" / "fleet.yml").read_text())["framework"]
         self.assertEqual(pin, {"repo": kit.framework_repo(), "ref": "v2", "kit": fi.kit_version()})
         caller = (self.inst / ".github" / "workflows" / "instance-check.yml").read_text()
-        self.assertIn(f"instance-check.yml@v2", caller)
+        self.assertIn("instance-check.yml@v2", caller)
         self.assertNotIn("__", caller)  # every placeholder answered
         self.assertIn("AUTO:projects START", (self.inst / "profile" / "README.md").read_text())
 

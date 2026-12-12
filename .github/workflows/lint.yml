@@ -1,0 +1,108 @@
+# The lint and format hooks on the files a pull request changes
+# (docs/LINTING.md; docs/specs/QUALITY.md UPS-QA-01..06).
+#
+# A hook runs on a commit only where the committer has hooks installed. Agents
+# that commit through the API or from CI never run one, so their files land as
+# written and the next person to touch one inherits the cleanup. This runs every
+# hook in .pre-commit-config.yaml (the same pins, arguments and ignore files) on
+# the pull request's changed files, one hook at a time on the pull request's own
+# bytes, and tools/lint_report.py sorts what each one leaves:
+#
+#   format  the hook rewrote a file (prettier, ruff --fix, whitespace). Reported.
+#   defect  the hook failed and rewrote nothing: a file that does not parse, a
+#           duplicated YAML key, an undefined name, a shellcheck or actionlint
+#           finding. Reported as an error; fails the job only when the repository
+#           variable LINT_GATE is `true`.
+#
+# Both become a `fleet-findings` artifact, which pr-review.yml posts inline on
+# the lines the pull request adds, and the job summary lists every file.
+#
+# IT NEVER PUSHES. Every automated pull request here is authored as bamr87
+# (FLEET_TOKEN), so a push-back fix like markdown-oneline's cannot tell a bot's
+# branch from a person's, and a pushed commit breaks Dependabot's rebases and
+# the JEV ratify guard (one commit, the diff exactly its plan).
+#
+# NOT A REQUIRED CHECK while LINT_GATE is off, and it has no `paths:` filter
+# (the #952 hazard is a required check that never reports): every file type has
+# a hook, so the job always has something to read. unwrap-prose is skipped
+# because markdown-oneline.yml runs it and pushes the repair itself.
+name: lint
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # the changed-file list
+    steps:
+      - name: Which files did this pull request change?
+        id: changes
+        # Values reach the script through env:, never interpolated into it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if ! gh api --paginate "repos/$REPO/pulls/$PR/files" \
+              --jq '.[] | select(.status != "removed") | .filename' > "$RUNNER_TEMP/changed.txt"; then
+            echo "::warning::Could not list this pull request's files; lint not run."
+            echo "count=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "count=$(wc -l < "$RUNNER_TEMP/changed.txt")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.changes.outputs.count != '0'
+        with:
+          # The PR's head commit, not the merge commit: findings carry line
+          # numbers in the PR's version of each file.
+          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        if: steps.changes.outputs.count != '0'
+        with:
+          python-version: '3.x'
+      - uses: actions/cache@v6
+        if: steps.changes.outputs.count != '0'
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: Install the hooks
+        id: install
+        if: steps.changes.outputs.count != '0'
+        # A registry hiccup must not turn a pull request red: lint is skipped
+        # with a warning and the next push runs it again.
+        continue-on-error: true
+        run: |
+          python3 -m pip install --quiet pre-commit
+          pre-commit install-hooks
+      - name: The hooks did not install
+        if: steps.changes.outputs.count != '0' && steps.install.outcome != 'success'
+        run: echo "::warning::The pre-commit hook environments did not install; lint not run on this push."
+      - name: Run each hook and report what it finds
+        if: steps.changes.outputs.count != '0' && steps.install.outcome == 'success'
+        env:
+          GATE: ${{ vars.LINT_GATE == 'true' && '--gate' || '' }}
+        run: |
+          # shellcheck disable=SC2086  # GATE is `--gate` or empty, by construction
+          python3 tools/lint_report.py --files-from "$RUNNER_TEMP/changed.txt" \
+            --findings fleet-findings.jsonl --summary "$GITHUB_STEP_SUMMARY" \
+            --skip unwrap-prose $GATE
+      - name: Report findings to pr-review
+        if: ${{ !cancelled() && steps.changes.outputs.count != '0' && hashFiles('fleet-findings.jsonl') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: fleet-findings
+          path: fleet-findings.jsonl
+          retention-days: 7

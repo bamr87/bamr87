@@ -32,7 +32,6 @@ Usage: python3 tools/fleet_snapshots.py --before DIR [--hub PATH] [--tolerance N
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 
 import yaml

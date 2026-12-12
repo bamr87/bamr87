@@ -776,7 +776,7 @@ def route_text(entry: dict) -> str:
         what = (f"kit `{kit['name']}` v{kit['version']} arriving" if kit else
                 "the content is the hub's own, came in on a fan-out branch, or several repos already hold it")
         return (f"This is a rollout, not one repo's improvement: {what}. The repos listed as behind have not taken it yet"
-                + (f"; the kit's fan-out with `--upgrade` carries it to them." if kit else "."))
+                + ("; the kit's fan-out with `--upgrade` carries it to them." if kit else "."))
     if entry["route"] == "kit":
         if entry["hub_source"]:
             where = f"the earlier version is byte-identical to the hub's `{entry['hub_source']}`"

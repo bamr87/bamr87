@@ -25,18 +25,18 @@ We embrace AI-powered development (AIPD) to enhance productivity and quality. Wh
 
 We welcome several types of contributions:
 
-1.  **Code Contributions**: Implementing new features, fixing bugs, or refactoring existing code.
-2.  **Documentation Contributions**: Improving `README.md` files, adding examples, clarifying instructions, or fixing typos.
-3.  **Content Contributions**: Writing tutorials, blog posts, or educational content for associated platforms like `it-journey.dev`.
-4.  **Community Contributions**: Answering questions in discussions, reviewing pull requests, or mentoring other contributors.
+1. **Code Contributions**: Implementing new features, fixing bugs, or refactoring existing code.
+2. **Documentation Contributions**: Improving `README.md` files, adding examples, clarifying instructions, or fixing typos.
+3. **Content Contributions**: Writing tutorials, blog posts, or educational content for associated platforms like `it-journey.dev`.
+4. **Community Contributions**: Answering questions in discussions, reviewing pull requests, or mentoring other contributors.
 
 ### Getting Started
 
-1.  **Find an issue** or **propose an idea**: Check the `Issues` tab to find existing tasks or open a new one to discuss your proposed changes.
-2.  **Fork the repository**: Create your own copy of the repository to work on.
-3.  **Create a branch**: Use a descriptive branch name (e.g., `feature/add-new-widget` or `fix/login-bug`).
-4.  **Make your changes**: Follow the development principles and coding standards outlined below.
-5.  **Submit a Pull Request (PR)**: Once your changes are ready, open a PR and provide a clear description of what you've done.
+1. **Find an issue** or **propose an idea**: Check the `Issues` tab to find existing tasks or open a new one to discuss your proposed changes.
+2. **Fork the repository**: Create your own copy of the repository to work on.
+3. **Create a branch**: Use a descriptive branch name (e.g., `feature/add-new-widget` or `fix/login-bug`).
+4. **Make your changes**: Follow the development principles and coding standards outlined below.
+5. **Submit a Pull Request (PR)**: Once your changes are ready, open a PR and provide a clear description of what you've done.
 
 ## 🚀 Core Development Principles
 
@@ -54,16 +54,16 @@ This is a **critical workflow rule**. Documentation is not an afterthought; it i
 
 Before writing any code:
 
-1.  **Locate and read** the relevant `README.md` file(s) to understand the context, purpose, and existing structure of the module you are working on.
-2.  **Assess documentation gaps**: Identify what is missing, outdated, or unclear.
+1. **Locate and read** the relevant `README.md` file(s) to understand the context, purpose, and existing structure of the module you are working on.
+2. **Assess documentation gaps**: Identify what is missing, outdated, or unclear.
 
 #### ✅ README-LAST: Update Documentation After Changes
 
 After completing your code changes:
 
-1.  **Update the `README.md`** to reflect your changes. Document new files, features, or functionalities.
-2.  **Ensure all documentation is accurate**, links are working, and examples are correct.
-3.  **Update the `lastmod` date** in the frontmatter if the `README.md` has it.
+1. **Update the `README.md`** to reflect your changes. Document new files, features, or functionalities.
+2. **Ensure all documentation is accurate**, links are working, and examples are correct.
+3. **Update the `lastmod` date** in the frontmatter if the `README.md` has it.
 
 ## Git Workflow
 
@@ -128,21 +128,27 @@ For changes to root-level files (README.md, .gitignore, workflows, shared config
 
 1. **Fork** the main repository: `https://github.com/bamr87/bamr87`
 2. **Clone** with submodules:
+
    ```bash
    git clone --recurse-submodules https://github.com/YOUR-USERNAME/bamr87.git
    cd bamr87
    ```
+
 3. **Create a branch**:
+
    ```bash
    git checkout -b feature/your-feature
    ```
+
 4. **Make changes** to root-level files only
 5. **Commit and push**:
+
    ```bash
    git add .
    git commit -m "feat: your descriptive message"
    git push origin feature/your-feature
    ```
+
 6. **Open a Pull Request** to the main repository
 
 ### Contributing to Submodules
@@ -153,6 +159,7 @@ For changes to projects/cv-builder-pro/, projects/README/, or projects/scripts/:
 
 1. **Fork the submodule repository** (e.g., `https://github.com/bamr87/cv-builder-pro`)
 2. **Clone and work directly** in the submodule repo:
+
    ```bash
    git clone https://github.com/YOUR-USERNAME/cv-builder-pro.git
    cd projects/cv-builder-pro
@@ -161,34 +168,43 @@ For changes to projects/cv-builder-pro/, projects/README/, or projects/scripts/:
    git commit -m "feat: your feature"
    git push origin feature/your-feature
    ```
+
 3. **Open a PR** to the submodule repository
 4. **After merge**, the parent repository will be updated automatically via CI/CD
 
 #### Option 2: Work Through Parent Repository
 
 1. **Clone parent with submodules**:
+
    ```bash
    git clone --recurse-submodules https://github.com/bamr87/bamr87.git
    cd bamr87
    ```
+
 2. **Navigate to submodule** and create branch:
+
    ```bash
    cd projects/cv-builder-pro
    git checkout -b feature/your-feature
    ```
+
 3. **Make changes and commit** in the submodule:
+
    ```bash
    git add .
    git commit -m "feat: your feature"
    git push origin feature/your-feature
    ```
+
 4. **Return to parent and update pointer**:
+
    ```bash
    cd ..
    git add cv
    git commit -m "chore: update cv submodule with feature"
    git push
    ```
+
 5. **Open PRs** for both the submodule and parent repository
 
 ### Submodule Update Process
@@ -197,12 +213,14 @@ When you see "Update submodule" PRs:
 
 1. **Review the submodule changes** by clicking the commit hash
 2. **Test the changes** locally:
+
    ```bash
    git checkout pr-branch
    git submodule update --init --recursive
    cd projects/cv-builder-pro  # or relevant submodule
    npm install && npm run dev  # or appropriate commands
    ```
+
 3. **Approve and merge** if tests pass
 
 ### Testing Across Submodules
@@ -211,9 +229,11 @@ Before submitting PRs that affect multiple submodules:
 
 1. **Test each submodule independently**
 2. **Test integration** by running from the root:
+
    ```bash
    ./tools/run-all-tests.sh
    ```
+
 3. **Document dependencies** between submodules in your PR description
 
 ### Submodule Best Practices
@@ -247,7 +267,7 @@ These complement the existing review and development prompts in `.github/prompts
 
 ### Language-Specific Guidelines
 
-- **Python**: Follow PEP 8. Use type hints and `black` for formatting.
+- **Python**: Follow PEP 8. Use type hints; `ruff` lints and formats (see [docs/LINTING.md](docs/LINTING.md)).
 - **JavaScript/TypeScript**: Use Prettier for formatting and ESLint for linting. Prefer TypeScript for new projects.
 - **Bash/Shell**: Use `shellcheck` to validate scripts. Include `set -euo pipefail` for robustness.
 
@@ -265,10 +285,10 @@ These complement the existing review and development prompts in `.github/prompts
 
 ## 🤝 Pull Request (PR) Process
 
-1.  **Create a Draft PR** early in the process to get feedback.
-2.  **Ensure your PR is focused**: A PR should address a single issue or feature.
-3.  **Provide a clear description**: Explain what the PR does and why. Use the provided PR template.
-4.  **Link to the issue**: If your PR resolves an issue, link it using `Fixes #<issue-number>`.
-5.  **Self-review your PR** before requesting a review from others.
+1. **Create a Draft PR** early in the process to get feedback.
+2. **Ensure your PR is focused**: A PR should address a single issue or feature.
+3. **Provide a clear description**: Explain what the PR does and why. Use the provided PR template.
+4. **Link to the issue**: If your PR resolves an issue, link it using `Fixes #<issue-number>`.
+5. **Self-review your PR** before requesting a review from others.
 
 Thank you for contributing to this journey of learning and building!

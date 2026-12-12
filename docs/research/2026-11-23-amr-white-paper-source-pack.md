@@ -379,4 +379,3 @@ These files are in `pages/` and were used above where needed. A stable public UR
 | 6. Open-source ERP | 5 (S21–S25) | Odoo CE, ERPNext, OFBiz, iDempiere, Dolibarr. |
 | 7. SAP / Infor / QAD support and surveys | 7 (S26–S32) | Official terms plus UKISUG, two ASUG waves, and one third-party survey with caveats. |
 | **Total unique documents** | **32 entries (S05=S06 is one paper, so 31 unique)** | Plus the caveats list. |
-

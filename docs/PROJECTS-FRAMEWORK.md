@@ -17,31 +17,38 @@
 ## 2. Design
 
 ### Hierarchy
+
 - **Fleet Portfolio** (user-owned `bamr87`, so it can hold items from every org): every open issue/PR in the registry + hub. Views: Inbox, Board by Status, Roadmap by Iteration, By Repo, By Feature, Bots.
 - **Domain projects** (subsets, same fields): Platform & Harness, Sites & Content, Security & Dependencies, and an org program per org once it has >10 open items.
 - Domain membership is derived (repo / Area / labels) by the sync — items are never curated by hand in two places.
 
 ### Fields
+
 Status, Priority, Area, Repo (required); Size, Iteration (2 weeks), Owner (Amr or a bot team / JEV); Feature ID (`HUB-NNN`-style, any repo prefix) and PRD req (`FRn`/`NFRn`) required when an item changes a feature or requirement. Text fields, validated by pattern against `features.yml`/PRD, because single-select options cap at 50 and the fleet has hundreds of ids.
 
 ### Lifecycle
+
 Inbox → Triaged → Ready → In progress → In review → Done, plus Blocked and Won't do. `agent:*` labels become a mirror of Status (written by the sync), so the issue pipeline keeps working unchanged in phase 1–2.
 
 ### Label harmonization
+
 Canonical set = Priority (`P0–P3`), Size (`size:*`), Area (`area:*`, `security`, `dependencies`), type (`bug`, `feature`, `chore`, `docs`, `ci`, `refactor`, `test`), and the `agent:*` mirror. Aliases are renamed (`documentation`/`docs`→`area:docs`, `enhancement`/`area:feat`→`feature`, `github_actions`→`ci`); `custom`, `optimization`, `daily-analysis`, `actions-review` retire. The map lives in `framework.yml`; the existing `standardize-fanout` applies it per repo.
 
 ### Automation
+
 1. **Auto-add**: reusable workflow `bamr87/.github/.github/workflows/project-auto-add.yml` (skeleton: `templates/projects/auto-add.yml`) using `actions/add-to-project` with a `PROJECTS_TOKEN` (GitHub App preferred over PAT).
 2. **projects_sync.py** (phase 2, hub): reconcile project fields/views from the spec; map labels→fields; mirror Status→`agent:*`; fill Feature ID/PRD req from issue forms or `Refs: HUB-NNN` / `FRn` in PR bodies; nightly from `fleet-pulse`.
 3. **features ↔ project**: each `features.yml` entry with `status: planned|partial` gets a tracking item (draft issue) in the portfolio; `status` changes propagate both ways; PRD requirements without an open item are reported.
 4. Issue forms gain optional *Feature ID* and *PRD req* inputs.
 
 ### Governance
+
 - Constitution § 9 + amendment 0003 (this PR). `tools/projects_lint.py`: `check` (offline, in the gates now) and `coverage` (live; warning 30 days, then error). Reports `scope_missing` rather than passing silently (NFR-NEW:projects-scope-honest).
 - Console: dash-gen collector → `_data/projects_board.yml` (coverage per repo, untracked items, missing fields, WIP by Status/Owner) and a **Projects** panel next to Triage/Work.
 - MCP layer: read tool `projects_board`, confirm-gated write `project_item_set` (behind `HARNESS_MCP_ALLOW_WRITES`). Bots: Fleet Ops triages Inbox; Repo Janitor applies the label map; Security Warden owns the Security project; QA Lead moves In review→Done on verified evidence; Platform Architect owns the spec. JEV / conflict-triage consumes project Status instead of its own state once that stream lands (coordinated — no duplication here).
 
 ### DevOps methodology
+
 Constitution § 10 (amendment `projects-devops-methodology`, numbered at merge) adds the working rules on top of this framework: the Fleet portfolio project is [user project #14](https://github.com/users/bamr87/projects/14); every task (including AI-agent and submodule work) is an item there with Status and Priority; multi-phase work is an `epic` (`#6E40C9`) with ordered sub-issues (scope, acceptance criteria, guardrails); no change to the live Mac before an approved deploy step; read-only-by-default tools; AI cost labelled "API-equivalent (estimate)". Phase 4 fan-out also adds a § 10 pointer to each submodule's `AGENTS.md`.
 
 ## 3. Rollout (all after ratification)
@@ -95,4 +102,5 @@ Issues and pull requests go through REST (`gh api`), so the issue half runs anyw
 **The 2026-11-04 pass.** All 171 open hub issues were reviewed against the merged PRs, the amendment log and every fleet repo's latest `main` runs. The decisions: 35 closes — 25 `completed` where the fix is named (a merged PR, an upstream fix, a green run), 10 `not_planned` where the doctor's own ticket says the red run was not a workflow defect and the signal has cleared (billing blocks, usage windows, a restructured workflow); 65 label additions so every open issue carries a type and a priority from the pipeline taxonomy; 13 removals (the `enhancement` alias → `feature`, and `agent:queued` left behind a later stage); two priority corrections named in the file; and 10 sub-issue links that turn #454, #455, #526, #588 into epics and hand #453 to epic #468. The board half waits for a machine that can reach GraphQL. Everything the file decides carries its evidence in `why:`, and every change is one line to revert.
 
 ## 4. Post-ratification actions (not done in this PR)
+
 Grant token scope; create projects/fields/views; publish the reusable workflow; add `PROJECTS_TOKEN` secret; rename/retire labels; edit issue forms; add callers per repo.

@@ -1,0 +1,65 @@
+// markdownlint-cli2 for the hub (docs/LINTING.md): the one Markdown config. The
+// pre-commit hook, lint.yml and the VS Code markdownlint extension all read this
+// file, so there is no second rule list in a hook's arguments and no
+// .markdownlintignore. The kit's copy is templates/lint/markdownlint-cli2.jsonc
+// (tools/test_lint_config.py holds the two rule sets equal).
+{
+  "config": {
+    "default": true,
+    // --- house style (docs/specs/QUALITY.md UPS-QA-05) ---------------------------
+    "MD013": false, // line length: Markdown is one paragraph per line
+    "MD033": false, // inline HTML: badges, <details>, generated spans
+    "MD041": false, // first line a heading: front matter, generated-file notes
+    "MD060": false, // table column style: tables are compact, never padded
+    // --- how these documents are written -----------------------------------------
+    "MD024": { "siblings_only": true }, // "Why" / "How to apply" repeat under different parents
+    "MD025": false, // several top-level headings: reports and long specs
+    "MD026": false, // heading punctuation: amendment clauses are sentences
+    "MD028": false, // blank line between blockquotes: two notes in a row are two quotes
+    "MD029": false, // ordered-list numbering: steps keep the numbers the text cites
+    "MD034": false, // bare URLs: logs and evidence quote them as printed
+    "MD036": false, // emphasis as a heading: bold lead-ins in notes
+    // --- rules that misread this text (and whose fix would change its meaning) -----
+    "MD018": false, // "#905 was merged" at the start of a line is an issue number, not a heading
+    "MD037": false, // "_layouts/, _includes/" is two paths, not spaced emphasis
+    "MD038": false, // a code span may begin or end with a space on purpose
+    "MD049": false, // emphasis style: `*` and `_` both stand in ratified text
+    "MD050": false, // strong style: same
+    // --- debt, 39 fences at 2026-12-09: enable in a pull request that labels them --
+    "MD040": false // fenced code language
+  },
+  // Paths another owner writes. Each also appears in .prettierignore or ruff.toml
+  // where that tool could reach it.
+  "ignores": [
+    // submodules lint themselves
+    "projects/*/**",
+    // vendored upstream bytes
+    ".claude/skills/archify/**",
+    ".agents/skills/archify/**",
+    // kit payloads keep the bytes their fan-out compares
+    "templates/**",
+    // structural contracts owned by tools/schema_lint.py
+    "**/SCHEMA.md",
+    // generated end to end, or compiled on main
+    "CATALOG.md",
+    "CHANGELOG.md",
+    "docs/README.md",
+    "docs/diagrams/**",
+    // hand-written with a generated span the generator would write back
+    "README.md",
+    "PRD.md",
+    "docs/DASH.md",
+    // ratified records are history: a numbered amendment is never rewritten
+    "docs/amendments/[0-9]*.md",
+    // the constitution changes only through an amendment (docs/constitution.md § 3)
+    "docs/constitution.md",
+    // prompt text read in place by skills and agents: its bytes are behaviour
+    ".github/prompts/**",
+    ".github/agents/**",
+    ".github/instructions/**",
+    // machine-written reports, evidence bundles and fixtures
+    "_reports/**",
+    "test/evidence/**",
+    "**/fixtures/**"
+  ]
+}

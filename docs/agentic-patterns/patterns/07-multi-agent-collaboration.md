@@ -18,7 +18,6 @@ Some problems are too broad for one monolithic agent. Multi-agent collaboration 
 
 Terms: `§` numbers refer to sections of the fleet's constitution (`docs/constitution.md`), its written governance rules. JEV is the fleet's agent logic engine (`tools/jev`). QA Lead is a planned reviewer bot that checks major PRs for completeness (#492). A2A (agent-to-agent) is an open protocol for agents to discover and call each other; an Agent Card is its published description of one agent. AIEO is the planned AI-readiness validator (#495). HITL means human-in-the-loop (ADP-13).
 
-
 - Use when the subtasks need different expertise, tools or permissions, or can run in parallel.
 - Avoid when a single agent with a few tools is enough. Every handoff is a new place to fail.
 

@@ -10,12 +10,12 @@ The agent verification loop, runnable from a Codex session in the hub — agains
 | Piece | Where |
 | --- | --- |
 | Fleet index (read first) | `_data/features_index.yml` → `/features/`; rebuild offline with `tools/dash features fleet --write` |
-| One repo's index | `<repo>/features/features.yml` (`features/v1`; legacy shape accepted) — `tools/dash features check|coverage <path>` |
+| One repo's index | `<repo>/features/features.yml` (`features/v1`; legacy shape accepted) — `tools/dash features check\|coverage <path>` |
 | Run config / scenarios / runner | `<repo>/verify/{verify.yml,scenarios/,runner.mjs,mcp.json}` |
 | Evidence | `<repo>/test/evidence/<slug>/` (screenshots, `report.json`, README) |
 | Browser | Playwright MCP — `browser_navigate`, `browser_snapshot`, `browser_click`, `browser_fill_form`, `browser_resize`, `browser_console_messages`, `browser_take_screenshot` (hub `.mcp.json` registers it; a repo's `verify/mcp.json` is the same server) |
 | CI | `fleet-verify.yml` (reusable) ← each repo's `verify.yml`; the `verify` PR label requests the agent pass |
-| Kit + fan-out | `templates/verify/` · `tools/dash verify deploy [--gaps|--target N] [--apply]` · `verify-fanout.yml` |
+| Kit + fan-out | `templates/verify/` · `tools/dash verify deploy [--gaps\|--target N] [--apply]` · `verify-fanout.yml` |
 | Config | `_data/fleet.yml` → `verification:` (labels, agent model/turns, coverage floors, fan-out caps) |
 
 ## Steps

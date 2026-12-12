@@ -140,7 +140,6 @@ head2 "4. pre-commit framework"
 
 PRECOMMIT_SHIM=0
 PRECOMMIT_CONFIG=0
-MIRRORS_PRETTIER=0
 
 DEFAULT_HOOK="$EFFECTIVE_HOOKS_DIR/pre-commit"
 if [ -f "$DEFAULT_HOOK" ]; then
@@ -159,12 +158,13 @@ fi
 if [ -f ".pre-commit-config.yaml" ]; then
   PRECOMMIT_CONFIG=1
   yes_ ".pre-commit-config.yaml exists"
-  if grep -qi 'mirrors-prettier' .pre-commit-config.yaml 2>/dev/null; then
-    MIRRORS_PRETTIER=1
-    yes_ "it includes a mirrors-prettier entry:"
-    grep -ni 'mirrors-prettier' .pre-commit-config.yaml 2>/dev/null | sed 's/^/       /'
+  # The hub runs Prettier as a local hook (`id: prettier`, npm package pinned in
+  # additional_dependencies); an older config names the archived mirrors-prettier.
+  if grep -qiE 'id: prettier|mirrors-prettier' .pre-commit-config.yaml 2>/dev/null; then
+    yes_ "it includes a Prettier hook:"
+    grep -niE 'id: prettier|mirrors-prettier|prettier@' .pre-commit-config.yaml 2>/dev/null | sed 's/^/       /'
   else
-    no_ "no mirrors-prettier entry"
+    no_ "no Prettier hook"
   fi
 else
   no_ ".pre-commit-config.yaml does not exist"

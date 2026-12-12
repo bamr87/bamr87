@@ -1,5 +1,8 @@
 """claude_telemetry.py: Prometheus/ES reads shaped for the console, no identity leaks, cost labelled."""
-import json, os, re, sys, unittest
+import json
+import re
+import sys
+import unittest
 from pathlib import Path
 from unittest import mock
 

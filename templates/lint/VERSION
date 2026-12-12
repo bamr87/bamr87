@@ -1,0 +1,30 @@
+kit: lint
+version: 0.1.0
+source: bamr87/bamr87 templates/lint/
+seeded-by: tools/fanout.sh --kit lint
+files: pre-commit-config.yaml, prettierrc.json, prettierignore.txt, markdownlint-cli2.jsonc, yamllint.yml, ruff.toml, test_lint_kit.py
+updated: 2026-12-09
+changelog: |
+  0.1.0 — initial kit: the lint and format configuration UPS-QA-01..06 names,
+  which docs/specs/QUALITY.md listed as a gap (`templates/lint/`). Fleet survey
+  (_data/conformance.yml, 2026-11-07, 38 repos): 36 had no
+  .pre-commit-config.yaml, 11 no formatter config, 7 Python repos no Ruff
+  config. Seeds .pre-commit-config.yaml (one file for every stack: a hook runs
+  only on the file types it names), .prettierrc (the hub's, byte-identical),
+  .markdownlint-cli2.jsonc, .yamllint.yml, a starting .prettierignore, and
+  ruff.toml where the repo has Python and no Ruff config. It seeds
+  configuration only and reformats nothing: the first format of a directory is
+  a pull request of its own (docs/LINTING.md "Paying down format debt").
+notes: |
+  The hook pins (`rev:` and `prettier@`) equal the hub's own
+  .pre-commit-config.yaml, and the yamllint and markdownlint rule sets equal the
+  hub's; tools/test_lint_config.py fails when they differ, so one bump moves
+  both. Upgradeable seeds (byte-identical to the template or an archive/ shape):
+  pre-commit-config.yaml, prettierrc.json, markdownlint-cli2.jsonc,
+  yamllint.yml. Seeded once and then the repo's own: prettierignore.txt and
+  ruff.toml (never offered an upgrade). SNAPSHOT THE OUTGOING SHAPE INTO
+  archive/ BEFORE editing an upgradeable template (archive/<name>-<version>.<ext>),
+  or every deployed copy reads as hand-modified.
+  CI: the hub's reusable standard-ci.yml runs the seeded hooks through its
+  `lint` input (report by default, `gate` to enforce). A caller pinned to a
+  major tag gets that step when the tag moves (docs/WORKFLOW-VERSIONING.md).

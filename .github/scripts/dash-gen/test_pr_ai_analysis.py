@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import base64
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -370,7 +369,6 @@ def test_the_workflow_step_is_tool_less_one_turn_capped_and_pinned():
 
 def test_the_workflow_gates_on_the_switch_and_the_author():
     _wf, job = _job()
-    text = (ROOT / ".github/workflows/pr-review.yml").read_text(encoding="utf-8")
     assert "PR_AI_ANALYSIS_ENABLED != 'false'" in str(job["if"])
     # A label checked as a job condition on pull_request_target is a TOCTOU authorization
     # (CodeQL actions/untrusted-checkout-toctou): the label is read through the API instead.

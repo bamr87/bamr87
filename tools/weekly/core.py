@@ -34,7 +34,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Callable, Iterable
 
 import yaml
 
@@ -858,7 +858,7 @@ def cmd_tidy(args: argparse.Namespace, root: Path, state_dir: Path, archive: Pat
             errors += [f"{x['repo']}: {x.get('error')}" for x in saved if not x["ok"]]
             print("weekly: removing what is proven safe")
             done = tidy(plan, saved, cfg, in_use, moment)
-        lines = [f"# Tidy: the folders beside the hub", "",
+        lines = ["# Tidy: the folders beside the hub", "",
                  "> " + ("Applied: what is listed as removed is gone, and its branch and commits are kept." if done else
                          "Preview: nothing was removed. `--apply` removes what this lists as removable.") + "", ""]
         if errors:
@@ -1319,7 +1319,7 @@ def notify(title: str, text: str) -> None:
 # ---- the report ------------------------------------------------------------------------------
 
 def render_report(rec: dict, inv: list[dict], cfg: dict, extra: list[str] | None = None) -> str:
-    s, b, wip = rec["state"], rec.get("backlog") or {}, rec.get("wip") or []
+    b, wip = rec.get("backlog") or {}, rec.get("wip") or []
     plan, removal, done = rec.get("plan"), rec["removal"], rec.get("done")
     blocked = [w for w in wip if w.get("blocked")]
     mode_line = {"preview": "Preview: no repo was changed.",

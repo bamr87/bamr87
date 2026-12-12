@@ -1523,11 +1523,11 @@ def render_t1(q: list[dict], cfg: dict, counts: dict) -> str:
               "this, verbatim, or the next run re-enriches it:", "",
               marker(1, c["key"]), ""]
         if c.get("needs_evidence"):
-            L += [f"- **Evidence: REQUIRED.** Run:", "",
-                  f"  ```bash",
+            L += ["- **Evidence: REQUIRED.** Run:", "",
+                  "  ```bash",
                   f"  tools/issue-evidence.sh --repo {c['nwo']} --issue {c['number']} \\",
                   f"      --ref {c['default_branch']} --out evidence/{c['nwo'].split('/')[-1]}-{c['number']}",
-                  f"  ```", ""]
+                  "  ```", ""]
         else:
             e = c.get("evidence") or {}
             if e.get("url"):
@@ -1583,7 +1583,7 @@ def render_t2(q: list[dict], cfg: dict, counts: dict,
               f"- **Computed:** `{c['type']}` · `{c['priority']}` · `{c['size']}` "
               f"· autonomy `{c['autonomy']}` ({c['autonomy_reason']})",
               f"- **Readiness:** {c['readiness']}/100",
-              f"- **Fix location:** "
+              "- **Fix location:** "
               + ("this checkout — branch, commit, and open the PR here."
                  if c["nwo"] == cfg["hub"] else
                  f"**{c['nwo']}** — clone it to a scratch dir (never into "
@@ -1638,7 +1638,7 @@ def render_t3(q: list[dict], cfg: dict, counts: dict) -> str:
               f"`{p['mergeable_state'] or 'unknown'}` · {p['age_days']}d old · "
               f"idle {p['idle_days']}d",
               f"- **Branch:** `{p['branch']}` → `{p['default_branch']}`",
-              f"- **Closes:** "
+              "- **Closes:** "
               + (", ".join(f"#{n}" for n in p["linked_issues"]) or "_nothing linked_"),
               f"- **Read CI:** `gh pr checks {p['number']} -R {p['nwo']}` then "
               f"`gh run view -R {p['nwo']} <run_id> --log-failed`", ""]

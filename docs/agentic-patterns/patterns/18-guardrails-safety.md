@@ -18,7 +18,6 @@ Guardrails are layered controls that keep an agent safe, on task and compliant a
 
 Terms: `§` numbers refer to sections of the fleet's constitution (`docs/constitution.md`), its written governance rules. A kill switch is a setting that stops a scheduled loop without a code change. Prompt injection is untrusted text that tries to give an agent new instructions. The "lethal trifecta" is an agent that combines private data, untrusted input and a way to send data out; any two are tolerable, all three are not. Evals are fixed test sets that score an AI step's output. HITL means human-in-the-loop (ADP-13).
 
-
 - Always use them in some form. Scale the layers to the risk: public triggers, secrets, external sends and money get the most.
 
 ## Failure modes

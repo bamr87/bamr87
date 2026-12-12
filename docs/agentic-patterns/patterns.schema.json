@@ -4,11 +4,7 @@
   "title": "Agentic design patterns index",
   "description": "Machine index of docs/agentic-patterns/patterns/*.md. Each entry mirrors one chapter page's front matter, plus its path and the issues its Gaps section links.",
   "type": "object",
-  "required": [
-    "schema",
-    "book",
-    "patterns"
-  ],
+  "required": ["schema", "book", "patterns"],
   "additionalProperties": false,
   "properties": {
     "schema": {
@@ -57,11 +53,7 @@
             "minLength": 1
           },
           "status": {
-            "enum": [
-              "proven",
-              "partial",
-              "gap"
-            ]
+            "enum": ["proven", "partial", "gap"]
           },
           "evidence_repos": {
             "type": "array",

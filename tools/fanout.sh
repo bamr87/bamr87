@@ -38,6 +38,7 @@
 #   tools/fanout.sh --kit spec-driven --target <name|all> [--apply] [--upgrade]
 #   tools/fanout.sh --kit agent-context --target <name|all> [--apply] [--upgrade]
 #   tools/fanout.sh --kit governance --target <name|all> [--apply]
+#   tools/fanout.sh --kit lint --target <name|all> [--apply] [--upgrade]
 #   tools/fanout.sh --kit backlog --target <name> [--apply]   (env from tools/backlog_fanout.py)
 #
 #   community takes --artifacts too (default: everything): pr-template,
@@ -183,6 +184,18 @@
 #                tools/governance_lint.py check fails until a human or agent
 #                grounds them in the repo, so the PR is a starting point, not
 #                a finished catalog.
+#   lint         branch chore/lint-kit; the LINT kit (templates/lint/,
+#                docs/LINTING.md, docs/specs/QUALITY.md UPS-QA-01..06): the
+#                .pre-commit-config.yaml every stack shares (a hook runs only on
+#                the file types it names), .prettierrc (the hub's), a starting
+#                .prettierignore, .markdownlint-cli2.jsonc, .yamllint.yml, and
+#                ruff.toml where the repo has Python and no Ruff config. It
+#                seeds CONFIGURATION ONLY: nothing is reformatted, so the PR is
+#                a handful of new dotfiles. A repo that already configures a
+#                tool under any name keeps its own; a repo on Husky gets no
+#                pre-commit config (one hook manager can be live at a time).
+#                The shared gate (standard-ci.yml, input `lint`) runs the hooks
+#                in CI and only reports until the caller passes `lint: gate`.
 #   site-quality branch ci/site-quality; the SITE QUALITY kit
 #                (templates/site-quality/, docs/specs/QUALITY.md "Site quality"):
 #                the .github/workflows/site-quality.yml caller of the reusable
@@ -246,6 +259,7 @@ COMM_VERSION="$(kit_version community)"
 SDLC_VERSION="$(kit_version sdlc)"
 SD_VERSION="$(kit_version spec-driven)"
 GOV_VERSION="$(kit_version governance)"
+LINT_VERSION="$(kit_version lint)"
 # Major tag the sdlc release caller pins. The hub's reusable
 # release-please.yml first shipped in v2 (it is absent at v1), so @v1 would
 # point a caller at a workflow that does not exist. Bump with the hub major.
@@ -345,8 +359,8 @@ seed_workflow_artifact() {  # $1 label, $2 dest, $3 template, $4 name, $5 branch
 }
 
 case "$KIT" in
-  standardize|schema|prose|deps-latest|docker|feedback|assist|elk|verify|pr-review|site-quality|community|sdlc|spec-driven|agent-context|governance|backlog) ;;
-  *) echo "usage: tools/fanout.sh --kit <standardize|schema|prose|deps-latest|docker|feedback|assist|elk|verify|pr-review|site-quality|community|sdlc|spec-driven|agent-context|governance|backlog> --target <name|all> [--artifacts csv] [--apply]" >&2
+  standardize|schema|prose|deps-latest|docker|feedback|assist|elk|verify|pr-review|site-quality|community|sdlc|spec-driven|agent-context|governance|lint|backlog) ;;
+  *) echo "usage: tools/fanout.sh --kit <standardize|schema|prose|deps-latest|docker|feedback|assist|elk|verify|pr-review|site-quality|community|sdlc|spec-driven|agent-context|governance|lint|backlog> --target <name|all> [--artifacts csv] [--apply]" >&2
      exit 2 ;;
 esac
 [[ -n "$TARGET" ]] || { echo "--target is required (submodule name, or 'all')" >&2; exit 2; }
@@ -441,6 +455,12 @@ case "$KIT" in
     COMMIT_MSG="docs: add feature catalog, constitution and amendments; link PRD (governance kit v${GOV_VERSION})"
     PR_TITLE="docs: add feature catalog, constitution and amendments; link PRD"
     PR_BODY="$(printf 'Automated by bamr87 (tools/fanout.sh --kit governance): seeds what this repo is missing of the fleet GOVERNANCE kit: docs/constitution.md, the docs/amendments/ log with the 0001 ratification record, and a features/features.yml catalog (features/v1); tags PRD requirement bullets FRn/NFRn and regenerates the PRD Feature catalog block that links every feature id.\n\nAdditive-only: an existing constitution, amendment record or catalog is never overwritten. **Before merge**: replace every TODO: line and the TODO-001 placeholder with facts from this repo (unknown = TBD), give each feature `status` and `prd:` refs, link the constitution from AGENTS.md, and run `python3 <hub>/tools/governance_lint.py check .` until clean. Merging ratifies amendment 0001. See bamr87/bamr87 templates/governance/README.md.')"
+    ;;
+  lint)
+    BRANCH="chore/lint-kit"
+    COMMIT_MSG="chore(lint): adopt the fleet lint kit (kit v${LINT_VERSION})"
+    PR_TITLE="chore(lint): adopt the fleet lint and format configuration"
+    PR_BODY="$(printf 'Automated by bamr87 (tools/fanout.sh --kit lint): seeds the fleet LINT kit files this repo is missing (bamr87/bamr87 docs/specs/QUALITY.md UPS-QA-01..06): `.pre-commit-config.yaml`, `.prettierrc`, a starting `.prettierignore`, `.markdownlint-cli2.jsonc`, `.yamllint.yml`, and `ruff.toml` where the repo has Python and no Ruff config.\n\nOne owner per file type, so no two tools rewrite the same bytes: Prettier for JS, TS, CSS and JSON; Ruff for Python; markdownlint-cli2 for Markdown; yamllint and actionlint for YAML; shellcheck for shell. Markdown, YAML and HTML are never formatted by Prettier (it corrupts inline code that holds `{{ }}` and cannot parse a template).\n\n**Configuration only: this PR reformats nothing.** Additive: a tool this repo already configures under any name keeps its config, and a hand-modified seed is left alone. After merge: `pre-commit install` once per clone. In CI the shared gate (standard-ci.yml) runs the same hooks on the files each change touches and only reports; pass `lint: gate` in ci.yml once `pre-commit run --all-files` is clean. Format existing code one directory at a time, each in a PR that changes nothing else. See bamr87/bamr87 docs/LINTING.md.')"
     ;;
   agent-context)
     # Same artifacts the standardize kit seeds for agent context; the kit
@@ -1234,6 +1254,48 @@ seed_community() {  # cwd = target clone; $1 repo name, $2 default branch
   done
 }
 
+seed_lint() {  # cwd = target clone; $1 repo name, $2 default branch
+  # Configuration only: no file the repo already has is rewritten or reformatted.
+  # A tool the repo configures under ANY of its config names keeps that config.
+  local name="$1" def="$2" kit="$HUB/templates/lint"
+  [[ -f .editorconfig ]] || { cp "$HUB/.editorconfig" .editorconfig; echo ".editorconfig: seeded (hub copy, UPS-REPO-17)"; }
+  # One hook manager can be live at a time (tools/audit-git-hooks.sh): Husky sets
+  # core.hooksPath, which makes git ignore the hook pre-commit installs.
+  if [[ -d .husky ]] && [[ ! -f .pre-commit-config.yaml ]]; then
+    echo ".pre-commit-config.yaml: not seeded — this repo uses Husky (.husky/); move its hooks to pre-commit by hand, or keep Husky"
+  else
+    seed_workflow_artifact ".pre-commit-config.yaml" .pre-commit-config.yaml \
+      "$kit/pre-commit-config.yaml" "$name" "$def" "$LINT_VERSION"
+  fi
+  if compgen -G ".prettierrc.*" >/dev/null || compgen -G "prettier.config.*" >/dev/null \
+     || { [[ -f package.json ]] && grep -q '"prettier"[[:space:]]*:[[:space:]]*{' package.json; }; then
+    echo ".prettierrc: this repo has its own Prettier config — left alone"
+  else
+    seed_workflow_artifact ".prettierrc" .prettierrc "$kit/prettierrc.json" "$name" "$def" "$LINT_VERSION"
+  fi
+  seed_once ".prettierignore" .prettierignore "$kit/prettierignore.txt" "$name" "$def" "$LINT_VERSION"
+  if compgen -G ".markdownlint.*" >/dev/null || [[ -f .markdownlintrc ]] \
+     || { compgen -G ".markdownlint-cli2.*" >/dev/null && [[ ! -f .markdownlint-cli2.jsonc ]]; }; then
+    echo ".markdownlint-cli2.jsonc: this repo has its own markdownlint config — left alone"
+  else
+    seed_workflow_artifact ".markdownlint-cli2.jsonc" .markdownlint-cli2.jsonc \
+      "$kit/markdownlint-cli2.jsonc" "$name" "$def" "$LINT_VERSION"
+  fi
+  if [[ -f .yamllint || -f .yamllint.yaml ]]; then
+    echo ".yamllint.yml: this repo has its own yamllint config — left alone"
+  else
+    seed_workflow_artifact ".yamllint.yml" .yamllint.yml "$kit/yamllint.yml" "$name" "$def" "$LINT_VERSION"
+  fi
+  # Ruff: only a repo with Python, and only when it configures Ruff nowhere.
+  if [[ -f ruff.toml || -f .ruff.toml ]] || { [[ -f pyproject.toml ]] && grep -q '^\[tool\.ruff' pyproject.toml; }; then
+    echo "ruff.toml: this repo has its own Ruff config — left alone"
+  elif [[ -f pyproject.toml || -f setup.py || -f requirements.txt ]] || [[ -n "$(git ls-files '*.py' | head -1)" ]]; then
+    seed_once "ruff.toml" ruff.toml "$kit/ruff.toml" "$name" "$def" "$LINT_VERSION"
+  else
+    echo "ruff.toml: no Python here — not seeded"
+  fi
+}
+
 seed_sdlc() {  # cwd = target clone; $1 repo name, $2 default branch
   local name="$1" def="$2" kit="$HUB/templates/sdlc" rtype f tmp wired=1
   # release-please type by stack (decision D5); simple for everything else.
@@ -1404,6 +1466,7 @@ run_one() {
       spec-driven) seed_spec_driven "$(basename "${url%.git}")" "$def" ;;
       agent-context) seed_standardize "$(basename "${url%.git}")" "$def" ;;
       governance)  seed_governance "$(basename "${url%.git}")" "$def" ;;
+      lint)        seed_lint "$(basename "${url%.git}")" "$def" ;;
       backlog)     mkdir -p "$(dirname "$FANOUT_BACKLOG_PATH")"
                    cp "$FANOUT_BACKLOG_FILE" "$FANOUT_BACKLOG_PATH"
                    echo "backlog: ${FANOUT_BACKLOG_PATH} written" ;;

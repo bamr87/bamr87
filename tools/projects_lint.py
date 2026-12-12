@@ -8,7 +8,9 @@ Description: Work-tracking gate (constitution § 9, amendment 0003, feature proj
 Exit: 0 clean, 1 errors, 2 usage.  Skeleton: coverage is phase 2.
 """
 from __future__ import annotations
-import json, subprocess, sys
+import json
+import subprocess
+import sys
 from pathlib import Path
 import yaml
 

@@ -43,6 +43,7 @@ coverage: listed
 | `.dockerignore` | file | Build-context exclusions for the hub's devenv/console images (the root carries ~40 submodule checkouts) | |
 | `kilo.jsonc` | file | Kilo Code project config — codebase indexing for this worktree, including checked-out submodules; URLs must agree with `_data/fleet.yml` `observability.indexing` | |
 | `.gitattributes` | file | How git treats generated and append-only files: `merge=jev-regen` (keep ours, regenerate — `tools/jev/merge-regen.sh`) and `merge=union`; amendment 0002, docs/JEV.md; and byte-pinned agent prompts (`eol=lf`, `tools/jev/steps/`) | |
+| `ruff.toml` | file | Ruff's configuration for the hub's Python: the selected rule families and the ones listed as debt (docs/LINTING.md); the other lint configs are dotfiles (`.pre-commit-config.yaml`, `.prettierrc`, `.prettierignore`, `.markdownlint-cli2.jsonc`, `.yamllint.yml`) | |
 | `.agents/` | dir | Project agent skills loaded from this worktree | |
 | `.vscode/` | dir | The editor as a front door (constitution § 20): launch configurations and tasks for every harness surface through `tools/dash`, machine-neutral settings, the shared extension list; pickers held to the registries by `tools/test_vscode_launch.py` | required |
 | `home.code-workspace` | file | Consolidated VS Code multi-root workspace (dash + related clones) | |

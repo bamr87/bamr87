@@ -83,8 +83,8 @@ from . import adapters, headless
 from . import context as cpack
 from . import sprints as sp
 from . import workspace as wsp
-from .adapters import REUSE_DAYS, Adapter, Item, PlanResult, PublishPlan, Verdict
-from .common import HUB, JevError, Run, dotenv_values, gh, git, hub_repo, is_bare_name, load_config, run
+from .adapters import Adapter, Item, PlanResult, PublishPlan, Verdict
+from .common import HUB, JevError, Run, git, hub_repo, is_bare_name, load_config, run
 from .ledger import BudgetState, Ledger, budget_state
 # The engine's sibling modules. Each block lists the WHOLE of what that module defines, used below or not:
 # `tools.jev.loop` is the facade callers and tests import, so a name dropped here leaves the engine's surface.
@@ -110,8 +110,7 @@ from .loop_publish import (NOTHING_FILED_RETRY, PUBLISH_PLAN_SCHEMA, PUBLISH_RES
                            publish_token, publish_values, review_gap)
 from .loop_runs import (ATTEMPT_SCHEMA, KEEP_RUNS, RUN_SCHEMA, History, LockHeld, RunDir,  # noqa: F401 - re-exported
                         _finish, _summary, _totals, prune, step_lock)
-from .spec import (PATCH_OUTPUT, PUBLISH_REVIEWED_FLAGS, SPEC_ROOT, ContextSpec, StepSpec, StepSpecError,
-                   allowed_models,
+from .spec import (PATCH_OUTPUT, SPEC_ROOT, StepSpec, StepSpecError,
                    fleet_value, load_fleet, load_spec, render_argv, render_prompt, spec_files, values_from)
 
 DASH_GEN = HUB / "tools" / "dash-gen"

@@ -10,9 +10,11 @@ The drift gate (`tools/check-drift.sh`) now hard-fails on any `projects/*/` dir 
 ## Steps
 
 1. Identify the stray dir (the DRIFT line names it) and inspect it:
+
    ```bash
    ls projects/<name>; git -C projects/<name> remote -v; git -C projects/<name> log -1
    ```
+
 2. **Decide with the user: onboard or remove.**
 
 ### Onboard (it's a real project with its own remote)

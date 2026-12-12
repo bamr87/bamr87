@@ -719,7 +719,6 @@ def transform_compose(repo, path, text, res):
 
         # T1 -------------------------------------------------------------
         pk, items = block(lines, span, "ports")
-        primary_seen = False
         for j in items:
             l = lines[j]
             m = re.match(r"^(?P<pre>\s*-\s*)(?P<q>['\"]?)(?P<spec>[^'\"#\s]+)(?P=q)(?P<post>\s*(#.*)?)$", l)
@@ -733,8 +732,6 @@ def transform_compose(repo, path, text, res):
                 continue                                   # already parameterized / a range
             var = portmap.get(published, (None,))[0] or var_name(
                 repo.project, name, target, False, prefix=repo.ports.get("prefix"))
-            head = spec.split(":")
-            host_ip = head[0] if len(split_port(spec.rsplit("/", 1)[0] if "/" in spec else spec)) > 2 else None
             suffix = f"/{proto}" if proto != "tcp" and "/" in spec else ""
             new_spec = f"127.0.0.1:${{{var}:-{published}}}:{target}{suffix}"
             q = m.group("q") or '"'

@@ -36,7 +36,6 @@ import json
 import re
 import tempfile
 from collections.abc import Iterable
-from pathlib import Path
 
 from ..common import JevError, is_bare_name, is_nwo
 from ..context import MAX_QUERY_CHARS, ContextRequest

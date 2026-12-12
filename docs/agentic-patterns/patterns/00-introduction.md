@@ -13,6 +13,7 @@ owner_bot: Content & Comms
 ## Summary
 
 A plain language model only answers. An agent is a system that pursues a goal by working through a loop:
+
 1. Get the goal.
 2. Gather what it needs to know.
 3. Plan.

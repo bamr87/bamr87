@@ -1888,7 +1888,7 @@ def binds(req: dict, kinds: list[str], tier: str) -> bool:
     notes = " ".join(req.get("applies_notes") or []).lower()
     if "all" in applies:
         for kd in kinds:
-            if f"except {kd}" in notes or (f"except" in notes and kd in notes.split("except", 1)[1]):
+            if f"except {kd}" in notes or ("except" in notes and kd in notes.split("except", 1)[1]):
                 if len(kinds) == 1:
                     return False
         return True

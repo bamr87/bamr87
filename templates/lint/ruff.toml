@@ -1,0 +1,10 @@
+# kit: lint v__KIT_VERSION__ — Ruff for a fleet repo (bamr87/bamr87 templates/lint/).
+# Lands at ruff.toml only when the repo has Python and no Ruff config of its own
+# ([tool.ruff] in pyproject.toml or a ruff.toml). Standard: docs/specs/QUALITY.md
+# UPS-QA-01/02: ruff is the only Python linter and formatter.
+line-length = 120
+# Vendored from the hub and held byte-identical across the fleet.
+extend-exclude = ["tools/schema_lint.py", "tools/unwrap-prose.py", "tools/docs_index.py"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
