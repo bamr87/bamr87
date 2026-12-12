@@ -3,6 +3,7 @@
 # hand: a row is the evidence that a role's eval set passed on a model, and `tools/dash ai switch`
 # reads a switch as safe only from it. One row per model run, oldest first; the latest row for a
 # role and a model decides. A row is proof only when `scope` is `all` (the whole set ran),
-# `failed` is 0 and `set` still matches the set in the tree. Cost is API-equivalent (estimate).
+# `failed` is 0, `set` still matches the set in the tree and `under_test` still matches what the
+# set tests (its prompt, step spec and caps). Cost is API-equivalent (estimate).
 schema: eval-runs/v1
 runs: []

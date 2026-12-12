@@ -46,6 +46,12 @@ role: console-assist
 mode: model
 target: tools/console/core.py#_assist
 model_from: assistant.model
+# What this set tests (constitution § 13.2): a change to any of it leaves a recorded run stale.
+under_test:
+  - tools/console/assist.prompt.txt
+  - tools/console/assist.page.txt
+  - fleet: assistant.max_turns
+  - fleet: assistant.budget_usd
 min_cases: 20
 
 # What every recorded page shares: what a snapshot says besides its outline, and

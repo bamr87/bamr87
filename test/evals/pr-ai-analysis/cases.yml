@@ -25,8 +25,10 @@ mode: model
 target: .github/workflows/pr-review.yml#ai-analysis
 model: claude-sonnet-5-5
 min_cases: 10
-rubric: An LLM judge, if used, scores 1 when the verdict matches and the root cause names the concrete thing that broke (the
-  file, key, rule or version) and the fix would turn the run green; 0 for a generic 'a test failed, check the logs'.
+# What this set tests (constitution § 13.2): a change to any of it leaves a recorded run stale.
+under_test:
+  - .github/scripts/dash-gen/pr_ai_analysis.py # compose, SYSTEM and parse_answer: the shipped prompt
+  - fleet: [budget, call_sites, 'pr-review.yml:ai-analysis']
 cases:
 - id: drift-check-38625268177-fleet-yml
   source: bamr87/bamr87#353, run 38625268177 (.github/workflows/drift-check.yml)

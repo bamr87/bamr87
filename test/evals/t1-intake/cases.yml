@@ -1,6 +1,13 @@
-# evals/t1-intake/cases.yml — the seed eval set for issue-pipeline tier 1
-# (intake), constitution § 13.1. The prompt under test is the tier1 step of
-# .github/workflows/issue-pipeline.yml (docs/ISSUE-PIPELINE.md "Tier 1").
+# test/evals/t1-intake/cases.yml — the seed eval set for the DECISION RULE of
+# issue-pipeline tier 1 (intake), constitution § 13.1.
+#
+# What it tests, said plainly: a stand-in classifier (prompt.txt, one turn, no
+# tools) that is asked tier 1's ready / blocked question about a past issue.
+# It is NOT the tier1 step of .github/workflows/issue-pipeline.yml: that is a
+# session with tools that builds an evidence bundle, and no set runs it yet
+# (bamr87/bamr87#1049). So a pass here says a model applies the rule, and says
+# nothing about the workflow's own prompt; `under_test` names prompt.txt, not
+# the workflow.
 #
 # Each case is a real past intake: the issue, a short statement of what the
 # reporter asked and the gaps the deterministic scorer listed, and the exit
@@ -16,13 +23,12 @@
 schema: evals/v1
 role: t1-intake
 mode: model
-target: .github/workflows/issue-pipeline.yml#tier1
+target: test/evals/t1-intake/prompt.txt (a stand-in for the decision rule of issue-pipeline.yml#tier1)
 model: claude-sonnet-5-5
 min_cases: 10
-rubric: >-
-  An LLM judge, if used, scores 1 when the exit matches and the stated reason
-  names the specific human gap (for blocked) or confirms every agent gap was
-  closed (for ready); 0 for a vague "needs clarification".
+# What this set tests (constitution § 13.2): a change to any of it leaves a recorded run stale.
+under_test:
+  - test/evals/t1-intake/prompt.txt
 cases:
   # ---- blocked: a human gap remains -------------------------------------- #
   - id: fredgar-ai-105-code-scanning-settings

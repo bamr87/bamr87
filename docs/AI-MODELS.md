@@ -84,6 +84,7 @@ runs:
     passed: 24
     failed: 0
     set: sha256:…               # the cases that ran: the file without its `model:` pin, and every set its `inputs_from:` names
+    under_test: sha256:… # what the set tested: its prompt, step spec and caps (`under_test:` in the set), never the model
     cost_usd: 1.2345
     cost_label: API-equivalent (estimate)
 ```
@@ -94,9 +95,9 @@ The latest row for a role and a model decides how the set stands on that model:
 
 | State | Means |
 | --- | --- |
-| `proven` | the whole set ran, nothing failed, and the set in the tree is the one that ran |
+| `proven` | the whole set ran, nothing failed, and the set in the tree and what it tests are the ones that ran |
 | `partial` | the run took a sample of the set |
-| `stale` | the set changed after the run |
+| `stale` | the set, or the prompt, step spec or cap it tests, changed after the run ([EVALS.md](EVALS.md#what-a-set-tests)) |
 | `failed` | a case failed |
 | `unproven` | no run on this model is recorded |
 

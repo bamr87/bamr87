@@ -264,6 +264,26 @@ jobs:
           fi
           echo "All ${#files[@]} test files in the $SHARD shard passed."
 
+      # THE STALE-EVAL CHECK (constitution § 13.2, docs/EVALS.md "The stale check").
+      # Which eval sets this pull request left unmeasured: a changed prompt, step
+      # spec, cap, model or case with no recorded run on the new text. $0: it asks
+      # no model and reads only this checkout and the base commit. It reports (a
+      # warning per set and a table in the summary) and never fails the job:
+      # starting a model run is a person's decision (§ 13.6), and making a check
+      # required is the maintainer's (§ 12.4).
+      - name: Eval sets this change left unmeasured
+        if: ${{ matrix.shard == 'rest' && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          python tools/evals.py stale --base "$BASE_SHA" --github | tee evals-stale.txt
+          {
+            echo '### Eval sets this change left unmeasured'
+            echo; echo '```'; grep -v '^::warning' evals-stale.txt; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
