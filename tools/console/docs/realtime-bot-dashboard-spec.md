@@ -38,7 +38,7 @@ One console page that shows, refreshing every ~5 s without reload: active/idle C
 - `web/src/pages/Live.tsx`, route `live` in `web/src/main.tsx`, nav item in `web/src/nav.ts` under Spend next to Agent activity; panels link out to `/costs`, `/harnesses/health`, `/deep-dive`, `/jobs/:id`, `/activity`, `/observe/metrics`.
 
 ## Running the host collector
-`python3 tools/console/live_collector.py` (loops, 5 s; `--once` for a single write). Output `.dash-live/sessions.json` (gitignored). Read-only: never signals processes.
+`python3 tools/console/live_collector.py` (loops, 5 s; `--once` for a single write). Output `.dash-live/sessions.json` (gitignored). Read-only: never signals processes. As a service: `tools/install-live-collector.sh` (a LaunchAgent with `KeepAlive` on macOS; `--systemd` for a `Restart=always` user service on a Linux node), registered as `local:live-collector` in `_data/agents.yml`.
 
 ## Acceptance criteria
 1. `npm run build` passes; served bundle contains Deep dive and Live pages; `/deep-dive`, `/live` return 200.
@@ -47,6 +47,6 @@ One console page that shows, refreshing every ~5 s without reload: active/idle C
 4. Budgets show value vs ceiling; missing ceiling renders "budget unset".
 
 ## Open questions
-- Run the collector under launchd so it survives reboot (not done; started manually with nohup).
+- ~~Run the collector under launchd so it survives reboot~~ — done 2026-12-11: `tools/install-live-collector.sh` (launchd, or `--systemd` on a node).
 - Live per-session Claude cost (join Prometheus `session_id` label to pids) — not mapped.
 - Live GitHub Actions minutes (billing API) — currently the daily ledger, not real-time.

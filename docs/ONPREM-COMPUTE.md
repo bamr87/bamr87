@@ -182,6 +182,7 @@ Every phase is its own pull request or deploy step, reversible, and changes no m
 - **The pin.** `qwen3-8b-cc` is pinned under `ai_models.allowed.local` and `ai_models.local`.
 - **The local tier.** JEV's `tier1_local` runs in shadow with the `local` cost source and its eval set ([JEV.md](JEV.md#the-local-tier)).
 - **Kilo Code.** It routes its work to the local model under an Opus orchestrator ([KILO.md](KILO.md)).
+- **The installers' `--systemd` mode (P4), in part.** `tools/install-harness-review.sh --systemd` and `tools/install-live-collector.sh --systemd` install a user timer and a user service on a node (2026-12-11, after the lake, the shipped Actions logs and the live collector were found stopped on XE; [docs/XE-RUNBOOK.md](XE-RUNBOOK.md)); `weekly` and `conflicts sweep` still have launchd only.
 
 ### Next steps for Amr
 

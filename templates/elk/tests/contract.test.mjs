@@ -129,6 +129,17 @@ test('the shipper uses an input Filebeat 9 still starts', () => {
   assert.ok(!/^\s+json\./m.test(fb), 'json.* options belong to the input 9.0 disabled');
 });
 
+test("the shipper opens one Docker API client: autodiscover's", () => {
+  // add_docker_metadata duplicated what autodiscover already attaches (container
+  // id, name, image, dedotted labels) and, on rootless Podman, failed on every
+  // retry while nothing shipped. The enrich pipeline reads container.labels and
+  // the legacy docker.container.labels, so the processor is not needed for
+  // attribution either.
+  const fb = read('filebeat.fleet.yml');
+  assert.ok(!/add_docker_metadata/.test(fb.replace(/^\s*#.*$/gm, '')), 'add_docker_metadata is back');
+  assert.match(fb, /^\s+- type: docker\s*$/m, 'autodiscover stays the one client');
+});
+
 test('the vendored payload is byte-identical to its archived shape', () => {
   // The --upgrade ladder compares an on-disk copy against these archives. A
   // payload edited without snapshotting the outgoing one first makes every

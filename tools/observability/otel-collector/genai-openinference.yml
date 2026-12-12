@@ -20,7 +20,11 @@
 #
 # Read by tools/test_activity_contract.py: every row marked `collector: applied`
 # must be set by config.yaml's transform/openinference, and every attribute that
-# transform sets must be a row here. P1 (#619) adds the recorded-span test that
+# transform sets must be a row here; every row marked `collector_genai: applied`
+# must be set from its `gen_ai` source (and every gen_ai-sourced statement must
+# have such a row), so an emitter that follows the GenAI conventions — the
+# LangChain/LangGraph instrumentation, a local runner, Kilo once it exports —
+# renders in Phoenix like Claude Code's own spans do. P1 (#619) adds the recorded-span test that
 # runs a fixture span through these rows. Attributes not listed pass through
 # untouched. A `content:` row is gated by `_data/fleet.yml`
 # `observability.claude_code.content.<flag>` and stays off unless that flag is on.
@@ -48,51 +52,61 @@ collector: tools/observability/otel-collector/config.yaml # processor transform/
 
 # gen_ai.operation.name (or Claude Code's span name) -> openinference.span.kind
 span_kinds:
-  - { claude_code: claude_code.interaction, gen_ai_operation: invoke_agent, openinference: AGENT, collector: applied }
-  - { claude_code: claude_code.llm_request, gen_ai_operation: chat, openinference: LLM, collector: applied }
-  - { claude_code: claude_code.tool, gen_ai_operation: execute_tool, openinference: TOOL, collector: applied }
-  - { gen_ai_operation: text_completion, openinference: LLM }
-  - { gen_ai_operation: generate_content, openinference: LLM }
-  - { gen_ai_operation: embeddings, openinference: EMBEDDING }
-  - { gen_ai_operation: retrieval, openinference: RETRIEVER }
-  - { gen_ai_operation: invoke_workflow, openinference: CHAIN }
+  - { claude_code: claude_code.interaction, gen_ai_operation: invoke_agent, openinference: AGENT, collector: applied, collector_genai: applied }
+  - { claude_code: claude_code.llm_request, gen_ai_operation: chat, openinference: LLM, collector: applied, collector_genai: applied }
+  - { claude_code: claude_code.tool, gen_ai_operation: execute_tool, openinference: TOOL, collector: applied, collector_genai: applied }
+  - { gen_ai_operation: text_completion, openinference: LLM, collector_genai: applied }
+  - { gen_ai_operation: generate_content, openinference: LLM, collector_genai: applied }
+  - { gen_ai_operation: embeddings, openinference: EMBEDDING, collector_genai: applied }
+  - { gen_ai_operation: retrieval, openinference: RETRIEVER, collector_genai: applied }
+  - { gen_ai_operation: invoke_workflow, openinference: CHAIN, collector_genai: applied }
 default_span_kind: CHAIN # any span still without a kind, as the transform's last kind statement does
 
 attributes:
   - openinference: llm.provider
     gen_ai: gen_ai.provider.name
     collector: applied # anthropic on claude_code.llm_request; local when the model is not a claude- id (the node's Ollama, § 30.3)
+    collector_genai: applied # gen_ai.provider.name verbatim, and `local` when it is ollama
   - openinference: llm.system
     gen_ai: gen_ai.provider.name
     collector: applied
+    collector_genai: applied
     note: GenAI folded gen_ai.system into gen_ai.provider.name; OpenInference keeps llm.system (the API shape) apart from llm.provider (the host). Both are anthropic for a direct Anthropic call, and both local for a request to the node's local model.
   - openinference: llm.model_name
     gen_ai: gen_ai.request.model
     claude_code: model
     collector: applied
+    collector_genai: applied
   - openinference: llm.response.model_name
     gen_ai: gen_ai.response.model
+    collector: applied # from gen_ai.response.model only; Claude Code's spans carry no response model
+    collector_genai: applied
   - openinference: llm.token_count.prompt
     gen_ai: gen_ai.usage.input_tokens
     claude_code: input_tokens + cache_read_tokens + cache_creation_tokens
     collector: applied
+    collector_genai: applied
     note: Both targets INCLUDE cached tokens. Claude Code's input_tokens excludes them, so the transform sums the three.
   - openinference: llm.token_count.completion
     gen_ai: gen_ai.usage.output_tokens
     claude_code: output_tokens
     collector: applied
+    collector_genai: applied
   - openinference: llm.token_count.prompt_details.cache_read
     gen_ai: gen_ai.usage.cache_read.input_tokens
     claude_code: cache_read_tokens
     collector: applied
+    collector_genai: applied
   - openinference: llm.token_count.prompt_details.cache_write
     gen_ai: gen_ai.usage.cache_write.input_tokens
     claude_code: cache_creation_tokens
     collector: applied
   - openinference: llm.token_count.total
+    gen_ai: gen_ai.usage.input_tokens + gen_ai.usage.output_tokens
     claude_code: llm.token_count.prompt + output_tokens
     collector: applied
-    note: GenAI has no total; it is derived.
+    collector_genai: applied
+    note: GenAI has no total; it is derived (for a GenAI span without the cached-token split, input + output).
   - openinference: llm.token_count.completion_details.reasoning
     gen_ai: gen_ai.usage.reasoning.output_tokens
   - openinference: llm.finish_reason
@@ -105,6 +119,7 @@ attributes:
     gen_ai: gen_ai.tool.name
     claude_code: tool_name
     collector: applied
+    collector_genai: applied
   - openinference: tool.description
     gen_ai: gen_ai.tool.description
   - openinference: tool_call.id
@@ -132,6 +147,8 @@ attributes:
   - openinference: session.id
     gen_ai: gen_ai.conversation.id
     claude_code: session.id
-    note: The same key in Claude Code and OpenInference, so it passes through; it is also the run_id of hook and session activity events.
+    collector: applied # only when the span has no session.id of its own: Claude Code's passes through untouched
+    collector_genai: applied
+    note: The same key in Claude Code and OpenInference, so it passes through; it is also the run_id of hook and session activity events. A GenAI emitter's gen_ai.conversation.id fills it when absent.
   - openinference: agent.name
     gen_ai: gen_ai.agent.name

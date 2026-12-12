@@ -1,0 +1,22 @@
+id: HUB-NEW
+slug: local-caller-telemetry
+title: "The node's pipelines unstalled and its local-model callers observed: Filebeat on rootless Podman, the lake-and-ship timer and the live collector as services, JEV's tier labels and the GenAI conventions in the collector"
+description: "Three streams had stopped on XE without an error anywhere: logs-fleet.actions and the console's /api/lake (nothing on the node ran lake sync or observe ship), logs-fleet.app with Filebeat's repeated add_docker_metadata errors (Docker paths under Podman and a second Docker API client), and /api/live (the host collector was never a service). The shipper drops the redundant processor (elk kit 0.3.0, the archive repaired), `tools/dash observe up` refuses Podman paths that are not a socket and a directory, install-harness-review.sh gains --systemd and an observe ship step, install-live-collector.sh runs the collector as a LaunchAgent or a systemd user service, JEV's local tier labels its sessions through OTEL_RESOURCE_ATTRIBUTES (fleet.source, fleet.tier, fleet.cost_source), and the collector maps OpenTelemetry GenAI-convention spans onto OpenInference under an emitter's own Phoenix project so LangGraph, a local runner or Kilo render like Claude Code's spans (bamr87/bamr87#1200 scope 2)."
+implemented: true
+status: partial
+surface: infra
+link: tools/install-live-collector.sh
+docs: docs/OBSERVABILITY.md
+tags: [observability, filebeat, podman, lake, live, jev, otel, genai, phoenix, x870e]
+date: 2026-12-11
+tests:
+  - tools/test_jev_conflicts.py
+  - tools/test_jev_reflect.py
+  - tools/test_activity_contract.py
+  - .github/scripts/dash-gen/test_agent_inventory.py
+  - templates/elk/tests/contract.test.mjs
+prd: ["FR-NEW:local-caller-telemetry"]
+prd_new:
+  - key: local-caller-telemetry
+    kind: FR
+    text: "Every scheduled local job that feeds the observability planes (the lake sync and ship, the live collector) runs as a registered service on the Mac and on a Linux node alike; the container-log shipper ships on rootless Podman without a second Docker API client and refuses to start on paths that cannot work; and every local-model caller's telemetry is attributable, with JEV's tier sessions labelled by source, tier and cost source and GenAI-convention spans from any emitter rendered in Phoenix under that emitter's own project and the local provider's $0 metered cost."

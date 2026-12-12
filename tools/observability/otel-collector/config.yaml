@@ -35,6 +35,15 @@ processors:
   resource/phoenix:
     attributes:
       - { key: openinference.project.name, value: claude-code-otel, action: upsert }
+  # Another emitter (service.name other than Claude Code's: kilo, langgraph, a
+  # local runner) gets a Phoenix project of its own name, so its spans never
+  # mix with Claude Code's and the evaluators' session rules stay Claude Code's.
+  transform/project:
+    error_mode: ignore
+    trace_statements:
+      - context: resource
+        statements:
+          - set(attributes["openinference.project.name"], attributes["service.name"]) where attributes["service.name"] != nil and attributes["service.name"] != "" and not IsMatch(attributes["service.name"], "^claude[-_]?code")
 
   # Claude Code's spans use their own attribute names. Phoenix reads
   # OpenInference ones — without this mapping every span renders as an opaque
@@ -65,6 +74,36 @@ processors:
           - set(attributes["llm.token_count.total"], attributes["llm.token_count.prompt"] + attributes["output_tokens"]) where attributes["llm.token_count.prompt"] != nil and attributes["output_tokens"] != nil
           - set(attributes["tool.name"], attributes["tool_name"]) where attributes["tool_name"] != nil
           - set(attributes["input.value"], attributes["user_prompt"]) where attributes["user_prompt"] != nil and attributes["user_prompt"] != "<REDACTED>"
+      # The OpenTelemetry GenAI semantic conventions (gen_ai.*), from any OTLP
+      # emitter that follows them rather than Claude Code's own names: the
+      # LangChain/LangGraph instrumentation, a local runner, Kilo once it
+      # exports (docs/OBSERVABILITY.md, "Local-model callers, observed"). Kinds
+      # by gen_ai.operation.name, then the attributes genai-openinference.yml
+      # maps (rows marked collector_genai: applied; tools/test_activity_contract.py).
+      # These run AFTER the default-kind statement above, so a GenAI span's kind
+      # wins over CHAIN. The node's Ollama is `local`, as for Claude Code's spans.
+      - context: span
+        statements:
+          - set(attributes["openinference.span.kind"], "AGENT") where attributes["gen_ai.operation.name"] == "invoke_agent"
+          - set(attributes["openinference.span.kind"], "LLM") where attributes["gen_ai.operation.name"] == "chat"
+          - set(attributes["openinference.span.kind"], "LLM") where attributes["gen_ai.operation.name"] == "text_completion"
+          - set(attributes["openinference.span.kind"], "LLM") where attributes["gen_ai.operation.name"] == "generate_content"
+          - set(attributes["openinference.span.kind"], "EMBEDDING") where attributes["gen_ai.operation.name"] == "embeddings"
+          - set(attributes["openinference.span.kind"], "TOOL") where attributes["gen_ai.operation.name"] == "execute_tool"
+          - set(attributes["openinference.span.kind"], "RETRIEVER") where attributes["gen_ai.operation.name"] == "retrieval"
+          - set(attributes["openinference.span.kind"], "CHAIN") where attributes["gen_ai.operation.name"] == "invoke_workflow"
+          - set(attributes["llm.provider"], attributes["gen_ai.provider.name"]) where attributes["gen_ai.provider.name"] != nil
+          - set(attributes["llm.system"], attributes["gen_ai.provider.name"]) where attributes["gen_ai.provider.name"] != nil
+          - set(attributes["llm.provider"], "local") where attributes["gen_ai.provider.name"] == "ollama"
+          - set(attributes["llm.system"], "local") where attributes["gen_ai.provider.name"] == "ollama"
+          - set(attributes["llm.model_name"], attributes["gen_ai.request.model"]) where attributes["gen_ai.request.model"] != nil
+          - set(attributes["llm.response.model_name"], attributes["gen_ai.response.model"]) where attributes["gen_ai.response.model"] != nil
+          - set(attributes["llm.token_count.prompt"], attributes["gen_ai.usage.input_tokens"]) where attributes["gen_ai.usage.input_tokens"] != nil
+          - set(attributes["llm.token_count.completion"], attributes["gen_ai.usage.output_tokens"]) where attributes["gen_ai.usage.output_tokens"] != nil
+          - set(attributes["llm.token_count.prompt_details.cache_read"], attributes["gen_ai.usage.cache_read.input_tokens"]) where attributes["gen_ai.usage.cache_read.input_tokens"] != nil
+          - set(attributes["llm.token_count.total"], attributes["gen_ai.usage.input_tokens"] + attributes["gen_ai.usage.output_tokens"]) where attributes["gen_ai.usage.input_tokens"] != nil and attributes["gen_ai.usage.output_tokens"] != nil
+          - set(attributes["tool.name"], attributes["gen_ai.tool.name"]) where attributes["gen_ai.tool.name"] != nil
+          - set(attributes["session.id"], attributes["gen_ai.conversation.id"]) where attributes["gen_ai.conversation.id"] != nil and attributes["session.id"] == nil
 
   # Constitution § 30.4: a local model's cost is the node's, never summed with
   # API spend. Claude Code prices every model it talks to, the node's Ollama
@@ -135,5 +174,5 @@ service:
       exporters: [otlphttp/logstash]
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, resource/phoenix, transform/openinference, transform/local-cost, batch]
+      processors: [memory_limiter, resource/phoenix, transform/project, transform/openinference, transform/local-cost, batch]
       exporters: [otlphttp/phoenix]

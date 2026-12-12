@@ -898,7 +898,8 @@ def test_the_schedule_job_calls_main_entry_points_and_guards_reflect():
     root = fake_root(base / "a", reflect=False, enabled=True)
     out, calls = run_job(root)
     assert calls == ["dash-gen lake sessions --days 2", "dash-gen lake assist --days 7",
-                     "dash-gen lake sync --days 2 --jobs ai --logs ai", "dash-gen lake review --days 7 --json"], calls
+                     "dash-gen lake sync --days 2 --jobs ai --logs ai", "dash-gen observe ship --days 2",
+                     "dash-gen lake review --days 7 --json"], calls
     assert "reflect: skipped (refine reflect is not in this checkout yet)" in out
     assert json.loads((root / ".fleet" / "refine" / "review-latest.json").read_text()) == {"present": True}
     root = fake_root(base / "b", reflect=True, enabled=False)
@@ -948,6 +949,12 @@ def test_the_installer_refuses_bad_input_and_prints_a_valid_plist():
     assert "<string>com.bamr87.harness-review</string>" in plist and "<integer>5</integer>" in plist
     assert "<integer>41</integer>" in plist and "&gt; .fleet/refine/review-latest.json.tmp" in plist
     assert "bamr87-harness-review.log" in plist and "launchctl" not in plist
+    # --systemd: the Linux twin (a node) prints a oneshot service on a Persistent timer at the same minute
+    unit = subprocess.run(["bash", str(INSTALLER), "--root", str(root), "--systemd", "--at", "05:41", "--print-unit"],
+                          capture_output=True, text=True, check=True).stdout
+    assert "Type=oneshot" in unit and "OnCalendar=*-*-* 05:41:00" in unit and "Persistent=true" in unit, unit
+    assert "harness-review.sh" in unit and "systemctl" not in unit and "launchctl" not in unit
+    assert "WantedBy=timers.target" in unit
     if shutil.which("plutil"):
         p = tmp() / "x.plist"
         p.write_text(plist)
