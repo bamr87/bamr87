@@ -880,20 +880,24 @@ def ai_review_of(gh: Gh, run: dict, dry_run: bool, trigger: str, self_url: str, 
 
 
 def qa_lead_of(gh: Gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print) -> str:
-    """When the workflow that finished is QA Lead (§ 15.5, qa-lead.yml), post its review. QA Lead
+    """QA Lead's review (§ 15.5, qa-lead.yml), when a run on a pull request finishes. QA Lead
     recomputes the review here from live GitHub with this branch's rules (qa_lead.post), so a pull
-    request that edits its own copy of QA Lead cannot grade itself. The switch is read here too: the
-    run that finished used the pull request's copy of the workflow, which can drop its own check.
-    Any other run costs nothing."""
-    if str(run.get("path") or "").split("@")[0] != QA_LEAD_WORKFLOW:
+    request that edits its own copy of QA Lead cannot grade itself. QA Lead's own run and a CI
+    workflow's run grade the pull request; any other run only looks, in two or three calls, for a
+    QA Lead pass that a cancelled run of this workflow lost. The switch is read here too: the run
+    that finished used the pull request's copy of the workflow, which can drop its own check. While
+    it is off, no run costs anything, and a dry run previews QA Lead's own run only."""
+    own = str(run.get("path") or "").split("@")[0] == QA_LEAD_WORKFLOW
+    if run.get("event") not in PR_EVENTS:
         return ""
-    if not dry_run and os.environ.get("QA_LEAD_ENABLED") != "true":
-        return "QA Lead: switched off (vars.QA_LEAD_ENABLED), nothing posted"
+    if os.environ.get("QA_LEAD_ENABLED") != "true" and not (dry_run and own):
+        return "QA Lead: switched off (vars.QA_LEAD_ENABLED), nothing posted" if own else ""
     import qa_lead  # noqa: PLC0415 — it imports this module
     try:
         return qa_lead.post(gh, run, dry_run, trigger, self_url, say)
-    except RuntimeError as e:
-        # An API error: the marker keeps a re-run of this pass from posting it twice.
+    except (RuntimeError, ValueError) as e:
+        # An API error or a reply that is not JSON: this pass runs for every workflow, so it must
+        # never fail the CI-failure comment above; the marker keeps a retry from posting twice.
         return f"QA Lead review not posted: {scrub(str(e))[:160]}"
 
 
