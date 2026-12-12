@@ -123,7 +123,11 @@ docker run --rm -v ~/.cloudflared:/home/nonroot/.cloudflared cloudflare/cloudfla
 docker run --rm -v ~/.cloudflared:/home/nonroot/.cloudflared cloudflare/cloudflared:latest tunnel route dns harness-mcp mcp.<your-domain>
 ```
 
-Then run `tunnel run harness-mcp` with an ingress to `http://mcp:4002` and set `HARNESS_MCP_ALLOW_HOSTS=mcp.<your-domain>` on the `mcp` service (comma-separated; added to `--allow-host`). Alternatives: Tailscale Funnel or an ngrok static domain.
+Then run `tunnel run harness-mcp` with an ingress to `http://mcp:4002` and set `HARNESS_MCP_ALLOW_HOSTS=mcp.<your-domain>` in `.env` (compose passes it to the `mcp` service; comma-separated; added to `--allow-host`). Alternatives: Tailscale Funnel or an ngrok static domain.
+
+### On a rootless Podman node (XE): the Quadlet twin
+
+A node that runs the stack under rootless Podman keeps its tunnel as a systemd user unit rather than a compose service, so it outlives a compose restart and comes back after a reboot if the node wants it to: [`infra/cloudflared/fleet-mcp-tunnel.container`](../../../infra/cloudflared/README.md) is the same command line as `mcp-tunnel`, on the `fleet` network, with the SteamOS ordering fix and the log-plane labels. The gate is unchanged: the `mcp` sidecar reads `HARNESS_MCP_TOKEN` from the node's `.env`, and a node whose `.env` lacks it serves nothing a remote client can use (the state XE was found in on 2026-12-10). The ordered deploy, its verification and its rollback are [docs/XE-RUNBOOK.md](../../../docs/XE-RUNBOOK.md).
 
 ## Remote access (temporary tunnel)
 

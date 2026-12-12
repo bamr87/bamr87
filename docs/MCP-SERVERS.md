@@ -66,6 +66,7 @@ HTTP clients (Cursor / remote) may use `url` + `headers` with `${env:NAME}` styl
 | streamable HTTP | Remote agents / compose `mcp` | Loopback bind; `Authorization: Bearer $HARNESS_MCP_TOKEN`; Host allowlist |
 | Quick tunnel | Temporary remote demo | Opt-in; hostname unstable; do not commit URL |
 | Named tunnel / Tailscale | Standing remote | Document host in allow-list env; refresh docs when DNS changes |
+| Quadlet tunnel on a node | Standing remote on a rootless Podman node | [`infra/cloudflared/`](../infra/cloudflared/README.md): the `mcp-tunnel` command line as a systemd user unit; quick by default, named with a Podman secret; deploy per [XE-RUNBOOK.md](XE-RUNBOOK.md) |
 
 ## Auth, writes, kill switch
 
