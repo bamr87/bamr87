@@ -155,3 +155,7 @@
 	path = projects/dot-github
 	url = https://github.com/bamr87/.github.git
 	branch = main
+[submodule "projects/bookstore"]
+	path = projects/bookstore
+	url = https://github.com/bamr87/bookstore.git
+	branch = main

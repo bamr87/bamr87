@@ -97,6 +97,7 @@ members:
   "fleet-mobile": platform
   "schema-lang": agents
   "ragio-ai": ai
+  "bookstore": business
 
 extra:
   - name: amrchy
