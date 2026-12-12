@@ -11,7 +11,7 @@ It is also the **manual** counterpart to the weekly repo-evolution loop (`.githu
 
 ## Steps
 
-1. Pick the project and the evolution type. The `.github/agents/*.md` files are **portable Copilot persona templates** (per `.github/docs/toolkit-retention-map.md`), not Codex subagents — **read** the matching one as guidance, don't try to Task-launch it. Map type → guidance / native tool:
+1. Pick the project and the evolution type. The `.github/agents/*.md` files are **portable Copilot persona templates** (per `.github/docs/toolkit-retention-map.md`), not Claude subagents — **read** the matching one as guidance, don't try to Task-launch it. Map type → guidance / native tool:
    - code quality → run the native `/code-review` skill (read `code-reviewer.md` for framing)
    - documentation → `prompt-engineer.md` + `.github/instructions/documentation.instructions.md` (README-First rule)
    - testing → `test-writer.md`

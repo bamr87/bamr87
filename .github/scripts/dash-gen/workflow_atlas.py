@@ -1566,8 +1566,8 @@ def scaffold(kind: str, wid: str, name: str | None = None, cron: str | None = No
                       "snippet": f"| `{wid}.yml` | {when} | {_plain(purpose).splitlines()[0] if purpose.strip() else 'TODO'} |",
                       "why": "the inventory people read (the `undocumented` rule)"})
     if kind in SCHEDULED_KINDS:
-        companion.append({"file": "AGENTS.md", "where": "## The loops and surfaces",
-                          "snippet": f"| `{wid}.yml` | … | … |", "why": "the loop table agents read first"})
+        companion.append({"file": "docs/LOOPS.md", "where": "the loops and surfaces table",
+                          "snippet": f"| `{wid}.yml` | … | … |", "why": "the loop table agents read first (AGENTS.md points at it)"})
     result = lint_text(text, after, file)
     return {"kind": kind, "id": wid, "name": name, "file": file, "exists": exists, "cron": cron,
             "cron_human": hr.describe_cron(cron) if cron else None,

@@ -1,6 +1,6 @@
 ---
 name: ux-evolve
-description: "Evolve a web UI's navigation, organization and UI/UX with a person watching, live: audit every page against the fleet's UX contract (docs/specs/FRONTEND.contract.yml — norms and user stories), pair with the page the person has open, show them each problem, edit the code so the change hot-swaps into their tab, verify it on the page and in a re-audit, and leave tests, evidence and a PR. Works on the Harness Console and on any fleet site or app (headless when nobody is watching). Use when asked to \"improve the UI/UX\", \"explore the console and fix what's off\", \"audit navigation\", \"pair with my page and fix it live\", \"is the console getting better\", or to check a page against the UX standards."
+description: 'Evolve a web UI''s navigation, organization and UI/UX with a person watching, live: audit every page against the fleet''s UX contract (docs/specs/FRONTEND.contract.yml — norms and user stories), pair with the page the person has open, show them each problem, edit the code so the change hot-swaps into their tab, verify it on the page and in a re-audit, and leave tests, evidence and a PR. Works on the Harness Console and on any fleet site or app (headless when nobody is watching). Use when asked to "improve the UI/UX", "explore the console and fix what''s off", "audit navigation", "pair with my page and fix it live", "is the console getting better", or to check a page against the UX standards.'
 ---
 
 # ux-evolve — the UX harness, interactively

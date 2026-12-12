@@ -17,7 +17,7 @@ The root is the **control plane** for ~45 projects, each a Git submodule under `
 | What every fleet repo is built to, and the kits that seed it | `docs/specs/`, `templates/` |
 | The site's content | `_data/profile.yml`, `pages/profile/`, `pages/posts/` |
 | The fleet dev stack | `docker-compose.yml`, `compose/` ([CONTAINERS.md](CONTAINERS.md)) |
-| The AI layer | `.claude/` (skills, commands, agents, hooks), `.agents/` (the same skills for other agents), `.mcp.json`, `fleet.manifest.yml` (this repo's AI lanes in the shared `fleet/v1` vocabulary), [`AGENTS.md`](../AGENTS.md), [`CLAUDE.md`](../CLAUDE.md) |
+| The AI layer | `.claude/` (skills, commands, agents, hooks), `.agents/` (a mirror of the same skills for other agent hosts, held equal by drift check (v)), `.mcp.json`, `fleet.manifest.yml` (this repo's AI lanes in the shared `fleet/v1` vocabulary), [`AGENTS.md`](../AGENTS.md), [`CLAUDE.md`](../CLAUDE.md) |
 
 ## Prerequisites
 

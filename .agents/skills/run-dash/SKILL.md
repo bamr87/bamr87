@@ -1,6 +1,6 @@
 ---
 name: run-dash
-description: Run, drive, and orchestrate the bamr87 dash — the hub for ~40 submodule projects. Use to get the orchestration map, see project health/status, generate a per-project "work order" before dispatching Codex into a submodule, or serve/screenshot the dash site (the Harness Console's page, built static). Triggers: "run the dash", "start the dash", "what should I work on", "orchestrate the submodules", "serve the dash site", "screenshot the dash". (For a plain read-only status readout, /dash-status owns that.)
+description: 'Run, drive, and orchestrate the bamr87 dash — the hub for ~40 submodule projects. Use to get the orchestration map, see project health/status, generate a per-project "work order" before dispatching Claude Code into a submodule, or serve/screenshot the dash site (the Harness Console''s page, built static). Triggers: "run the dash", "start the dash", "what should I work on", "orchestrate the submodules", "serve the dash site", "screenshot the dash". (For a plain read-only status readout, /harness:status owns that.)'
 ---
 
 # run-dash — orchestrate the bamr87 hub
@@ -13,7 +13,7 @@ Three surfaces, in the order you'll reach for them:
 2. **`tools/dash`** — the project's own CLI for `status` / `monitor` / health.
 3. **The dash site** — the human-facing portfolio + console: the public static build at `:4000` (`tools/dash serve`), or the live console at `:4001` (`tools/dash console`).
 
-All paths below are relative to the repo root (the unit). The driver's own path from root is `.Codex/skills/run-dash/driver.py`.
+All paths below are relative to the repo root (the unit). The driver's own path from root is `.claude/skills/run-dash/driver.py`.
 
 ## Prerequisites
 
@@ -30,7 +30,7 @@ For the health column and `tools/dash monitor`, `gh` must be authenticated (`gh 
 **Start here every time.** Get the whole-hub map:
 
 ```bash
-python3 .Codex/skills/run-dash/driver.py map
+python3 .claude/skills/run-dash/driver.py map
 ```
 
 This prints every project ranked by attention (🔴/🟠/🟢 when health data exists), with a state column: `●` checked out, `·` not yet checked out, `▲` moved, `◇` external. In a fresh clone/worktree **every submodule is `·` (uninitialized)** — that's expected; the hub is metadata until you init the one you want.
@@ -38,7 +38,7 @@ This prints every project ranked by attention (🔴/🟠/🟢 when health data e
 Then get a **work order** for the project you're about to touch:
 
 ```bash
-python3 .Codex/skills/run-dash/driver.py project cv-pro
+python3 .claude/skills/run-dash/driver.py project cv-pro
 ```
 
 It prints the repo URL, stack, live health, the **declared branch**, the checkout state, and a copy-paste _dispatch_ block — e.g. for an uninitialized submodule:
@@ -61,7 +61,7 @@ tools/dash-gen health      # writes _data/project_health.yml (EPHEMERAL — giti
 Release-pipeline adoption + current version per repo:
 
 ```bash
-python3 .Codex/skills/run-dash/driver.py releases
+python3 .claude/skills/run-dash/driver.py releases
 ```
 
 ### The dash's own CLI
@@ -88,11 +88,11 @@ The orchestration surfaces are `/overview` (attention queue, KPIs, signal freshn
 ```bash
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
   --headless=new --disable-gpu --hide-scrollbars --window-size=1440,2200 --virtual-time-budget=5000 \
-  --screenshot="$PWD/.Codex/skills/run-dash/dash-screenshot.png" \
+  --screenshot="$PWD/.claude/skills/run-dash/dash-screenshot.png" \
   http://127.0.0.1:4000/overview
 ```
 
-`--virtual-time-budget` matters: the page renders after it fetches its snapshot. The capture is a local, gitignored artifact (`.Codex/skills/run-dash/*.png` is ignored) — never commit it.
+`--virtual-time-budget` matters: the page renders after it fetches its snapshot. The capture is a local, gitignored artifact (`.claude/skills/run-dash/*.png` is ignored) — never commit it.
 
 ## Gotchas (verified the hard way)
 
@@ -100,7 +100,7 @@ The orchestration surfaces are `/overview` (attention queue, KPIs, signal freshn
 - **A deep link 404s** only on a build made for the Pages subpath (`/bamr87/`) served at the root. `tools/dash serve` builds at the root; `tools/console/build-pages.sh` alone builds for Pages.
 - **Every submodule is uninitialized by default** — `git submodule status` shows a leading `-`, the dirs are empty. Init only the one you need; don't `--init --recursive` all 40 unless you mean it. The driver shows this as state `·`.
 - **Submodules land in detached HEAD.** All track **`main`** except `projects/sonic-pi` (**`dev`**, upstream fork) — but always `git checkout <declared-branch>` from the work order (the declared branch comes from `.gitmodules`), don't assume.
-- **In a git worktree, the drift gate reports every submodule as drifted** (it sees the worktree's branch name, e.g. `Codex/…`, instead of the declared branch). This is a worktree artifact, not real drift — `tools/dash status` will show ~40 DRIFT lines that don't apply. Verify on the main checkout if in doubt.
+- **In a git worktree, the drift gate reports every submodule as drifted** (it sees the worktree's branch name, e.g. `claude/…`, instead of the declared branch). This is a worktree artifact, not real drift — `tools/dash status` will show ~40 DRIFT lines that don't apply. Verify on the main checkout if in doubt.
 - **`_data/project_health.yml` is ephemeral and gitignored.** `tools/dash-gen health` / `monitor` regenerate it; never commit it.
 - **Run/test commands in the work order are heuristics until the submodule is checked out.** After init, the driver reads the real `package.json`; before that it guesses from the registry's `stack` tags (e.g. it'll guess `pytest` for the bash-heavy `scripts` repo). Trust the post-checkout reading.
 
@@ -112,4 +112,4 @@ The orchestration surfaces are `/overview` (attention queue, KPIs, signal freshn
 
 ## After: authoring a per-submodule run skill
 
-When you've initialized a submodule and want a reusable launch harness for _it_, author `projects/<name>/.Codex/skills/run-<name>/` inside the submodule (the `skill-creator` skill in `projects/skills/.github/skills/skill-creator/` guides authoring). This driver then detects and surfaces it (`+run-skill` in the map).
+When you've initialized a submodule and want a reusable launch harness for _it_, author `projects/<name>/.claude/skills/run-<name>/` inside the submodule (the `skill-creator` skill in `projects/skills/.github/skills/skill-creator/` guides authoring). This driver then detects and surfaces it (`+run-skill` in the map).

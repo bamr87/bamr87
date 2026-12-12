@@ -72,6 +72,7 @@ HTTP clients (Cursor / remote) may use `url` + `headers` with `${env:NAME}` styl
 - Console MCP HTTP auth: `HARNESS_MCP_TOKEN` (separate from `DASH_CONSOLE_TOKEN`).
 - Writes: off unless `HARNESS_MCP_ALLOW_WRITES=1`; tools need `confirm=true`.
 - GitHub-mutating ops still pass through the console allowlist and workflow kill switches.
+- The `github` client-config server has no write switch of its own, so the hub's `.claude/settings.json` denies its merge, push, file-write and repo-create tools (`mcp__github__merge_pull_request`, `…push_files`, `…create_or_update_file`, `…create_repository`). An agent session opens pull requests with `gh` and never merges through MCP.
 
 ## Health
 
