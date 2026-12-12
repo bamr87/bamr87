@@ -19,6 +19,8 @@
 #   .vscode/launch.json      → the per-app debug targets
 #   tools/fleetcore/apps.py  → each frontend's local target in the app portal
 #                              (`tools/dash apps`, the console's Apps page)
+#   test_observe_contract.py → a node's Prometheus scrape targets name only
+#                              ports registered under `nodes:`
 #
 # Adding a project: add a `projects:` entry, run `tools/fleet-compose.py sync`,
 # commit the generated override. Never hand-pick a number outside its band.
@@ -257,3 +259,46 @@ projects:
     start: "docker compose exec -w /workspace/projects/rewind-arcade/arcade devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; exec npx vite --host 0.0.0.0 --port 5001'"
     services:
       vite: { port: 5001, band: workspace_node, var: REWIND_ARCADE_PORT }
+
+# ---------------------------------------------------------------------------
+# Nodes — what listens on a fleet NODE beside the compose stack above: host
+# processes, user units and containers the hub does not start, registered so a
+# future allocation cannot land on one and so every listener on the node has a
+# named owner (constitution § 30.1: nothing on a node listens on the LAN
+# without a token; bamr87/bamr87#1205). Not an allocation: the hub never
+# publishes these, so there is no band and no env var — `owner:` says who does.
+#
+#   port:   the number the listener holds on the node
+#   bind:   loopback (127.0.0.1) · fleet (the Podman `fleet` network only, no
+#           host port) · internal (a container port no overlay publishes) ·
+#           lan (every interface — allowed only with status personal or
+#           unidentified, or token: true)
+#   owner:  the unit, process or compose file that opens it
+#   probe:  how a read-only check sees it is up
+#   scrape: the Prometheus job in tools/observability/prometheus/nodes/<node>/
+#           that reads it (test_observe_contract.py holds the two equal)
+#   status: active (default) · retire (folded into the hub stack, stop is
+#           Amr's) · personal (not a fleet service) · unidentified (open
+#           question, cite the issue)
+# ---------------------------------------------------------------------------
+nodes:
+  x870e:
+    services:
+      # The hub stack's own node-exporter: compose/x870e.yml, profile metrics.
+      node-exporter:     { port: 9100, bind: fleet, owner: compose/x870e.yml (node-exporter), probe: "GET /metrics", scrape: node }
+      # twindash — the node's journal exporter and its triage agent (docs/OBSERVABILITY.md).
+      twindash-exporter: { port: 9105, bind: loopback, owner: twindash (systemd user unit), probe: "GET /metrics", scrape: twindash-exporter }
+      twindash-triage:   { port: 9107, bind: loopback, owner: twindash triage (systemd user unit), probe: "GET /metrics", scrape: twindash-triage }
+      # The second metrics stack XE grew beside the hub's; its jobs now live in
+      # nodes/x870e/node.yml and the hub's Grafana. Stopping it is runbook step 8.
+      xe-prometheus:     { port: 9091, bind: internal, owner: podman xe-prometheus, status: retire }
+      xe-grafana:        { port: 3003, bind: internal, owner: podman xe-grafana, status: retire }
+      xe-node-exporter:  { port: 9100, bind: internal, owner: podman xe-node-exporter, status: retire, note: "same container port as node-exporter above; neither is published on the host" }
+      # Observation and development surfaces the node runs for its owner.
+      agents-observe:    { port: 4981, bind: loopback, owner: agents-observe (systemd user unit; the Claude Code / Grok Bot activity dashboard), probe: "GET /" }
+      agents-observe-ws: { port: 4982, bind: loopback, owner: agents-observe (systemd user unit), probe: "TCP" }
+      kilo:              { port: 4096, bind: loopback, owner: Kilo Code server (docs/KILO.md), probe: "TCP" }
+      ryuoctl:           { port: 9787, bind: loopback, owner: ryuoctl (local process; projects/ryuoctl is not a submodule, bamr87/bamr87#1197), probe: "TCP" }
+      # Not fleet services, on the same host.
+      homeassistant:     { port: 8123, bind: lan, owner: Home Assistant (systemd user unit, passt), status: personal }
+      unidentified-8081: { port: 8081, bind: lan, owner: unknown — no owning process visible to the user, no HTTP answer on loopback, status: unidentified, issue: bamr87/bamr87#1197 }

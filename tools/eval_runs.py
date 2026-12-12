@@ -95,6 +95,8 @@ class RoleResult:
     cases: list[CaseResult] = field(default_factory=list)
     #: the set's cases by id, as loaded: what a Phoenix experiment records as its dataset (not in to_json)
     inputs: dict = field(default_factory=dict, repr=False)
+    #: how many cases a ranked set needs to pass (its `min_pass`); None for a set that needs every case
+    min_pass: int | None = None
 
     @property
     def passed(self) -> int:
@@ -106,13 +108,18 @@ class RoleResult:
 
     @property
     def ok(self) -> bool:
-        return not self.errors and self.failed == 0
+        if self.errors:
+            return False
+        if self.min_pass is not None:
+            return self.passed >= self.min_pass
+        return self.failed == 0
 
     def to_json(self) -> dict:
         return {
             "role": self.role, "mode": self.mode, "dry_run": self.dry_run,
             "model": self.model, "cost_usd": round(self.cost_usd, 4), "cost_label": COST_LABEL,
-            "passed": self.passed, "failed": self.failed, "errors": self.errors, "notes": self.notes,
+            "passed": self.passed, "failed": self.failed, "min_pass": self.min_pass, "ok": self.ok,
+            "errors": self.errors, "notes": self.notes,
             "how": how_it_ran(self),
             "cases": [asdict(c) for c in self.cases],
         }

@@ -1068,7 +1068,27 @@ def run_qa_lead(data: dict, res: RoleResult, **_) -> None:
         res.cases.append(CaseResult(case["id"], not problems, exp, actual, "; ".join(problems)))
 
 
-ADAPTERS = {"console-assist": run_console_assist, "jev-classify": run_jev_classify,
+# --------------------------------------------------------------------------- #
+# adapter: index-supplement — the code index's embedder on the dot-directories
+# the hub indexes itself; the role's rules and grading are tools/evals_index.py
+# --------------------------------------------------------------------------- #
+def _index_config(cfg: dict):
+    fi = _dash_gen_module("fleet_index")
+    return fi, fi.analysis_config(cfg.get("observability") or {})
+
+
+def validate_index_supplement(data: dict, cfg: dict) -> list[str]:
+    from tools import evals_index  # noqa: PLC0415
+    return evals_index.validate(data, cfg, _index_config(cfg)[1], ROOT)
+
+
+def run_index_supplement(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, **_) -> None:
+    from tools import evals_index  # noqa: PLC0415
+    evals_index.grade(data, res, cfg, *_index_config(cfg), ROOT, dry_run, CaseResult)
+
+
+ADAPTERS = {"console-assist": run_console_assist, "index-supplement": run_index_supplement,
+            "jev-classify": run_jev_classify,
             "jev-merge-judge": run_jev_merge_judge, "jev-tier1-local": run_jev_tier1_local,
             "pr-ai-analysis": run_pr_ai_analysis, "qa-lead": run_qa_lead, "t1-intake": run_t1_intake}
 
@@ -1123,7 +1143,8 @@ def run_role(role: str, *, cases_path: Path | None = None, dry_run: bool = False
 def render_text(res: RoleResult) -> str:
     head = f"{res.role} ({res.mode}{', dry run' if res.dry_run else ''}"
     head += f", model {res.model}, ${res.cost_usd:.2f} {COST_LABEL}" if res.model else ""
-    lines = [f"{head}): {res.passed} passed, {res.failed} failed"]
+    floor = f" — the set passes at {res.min_pass}" if res.min_pass is not None else ""
+    lines = [f"{head}): {res.passed} passed, {res.failed} failed{floor}"]
     lines += [f"  ERROR {e}" for e in res.errors]
     lines += [f"  note  {n}" for n in res.notes]
     how = eval_runs.how_it_ran(res)

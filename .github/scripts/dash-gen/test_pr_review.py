@@ -39,6 +39,7 @@ class FakeGh(P.Gh):
         self.blobs: dict = {}
         self.read: list[str] = []
         self.refuse: set[int] = set()
+        self.review_calls: list[list[int]] = []
 
     def get(self, path):
         self.calls += 1
@@ -56,10 +57,12 @@ class FakeGh(P.Gh):
         self.calls += 1
         return self.blobs[path.split("/")[-2]]
 
-    def post_review_comment(self, number, payload):
-        if payload["line"] in self.refuse:
-            raise RuntimeError("gh api pulls/7/comments: HTTP 422 line could not be resolved")
-        self.writes.append(("inline", number, payload))
+    def post_inline_review(self, number, sha, body, comments):
+        """GitHub takes a review whole or not at all: one comment it cannot place refuses the lot."""
+        self.review_calls.append([c["line"] for c in comments])
+        if any(c["line"] in self.refuse for c in comments):
+            raise RuntimeError("gh api -X: gh: Unprocessable Entity (HTTP 422)")
+        self.writes.append(("findings", number, {"event": "COMMENT", "commit_id": sha, "body": body, "comments": comments}))
 
     def default_branch(self):
         return "main"
@@ -366,8 +369,33 @@ def fworld(*zips, runs=None, author="bamr87", ref="feature", review=None, commen
     return gh
 
 
+def reviews(gh) -> list[dict]:
+    return [w[2] for w in gh.writes if w[0] == "findings"]
+
+
 def inline(gh) -> list[dict]:
-    return [w[2] for w in gh.writes if w[0] == "inline"]
+    """Every inline comment posted, with its review's commit."""
+    return [{**c, "commit_id": r["commit_id"]} for r in reviews(gh) for c in r["comments"]]
+
+
+def source_of(comment: dict) -> str:
+    return P.FINDING_SOURCE_RX.search(comment["body"]).group(1)
+
+
+def on_the_pr(gh) -> list[dict]:
+    """The inline comments as GitHub lists them on the next pass: from a bot, still on their line."""
+    return [{"id": i, "user": {"type": "Bot"}, "body": c["body"], "line": c["line"]} for i, c in enumerate(inline(gh), 1)]
+
+
+def summary_of(fn) -> str:
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "summary.md"
+        os.environ["GITHUB_STEP_SUMMARY"] = str(out)
+        try:
+            fn()
+        finally:
+            del os.environ["GITHUB_STEP_SUMMARY"]
+        return out.read_text(encoding="utf-8") if out.exists() else ""
 
 
 def test_added_lines_reads_only_what_the_patch_adds():
@@ -398,7 +426,7 @@ def test_a_finding_on_the_diff_is_posted_inline_with_its_severity_key_and_signat
     assert body.startswith("**Error**") and "`E501`" in body and "Line too long" in body
     assert f"<!-- fleet:finding key={P.finding_key('docs/a.md', 3, 'E501')} -->" in body
     assert body.rstrip().endswith("<!-- fleet:source=tests trigger=workflow_run run=https://example.test/run -->")
-    assert not [w for w in gh.writes if w[0] != "inline"], "a green run still writes no sticky"
+    assert not [w for w in gh.writes if w[0] != "findings"], "a green run still writes no sticky"
 
 
 def test_duplicate_findings_are_not_reposted():
@@ -422,7 +450,7 @@ def test_a_second_push_edits_the_sticky_and_counts_the_findings():
     gh = fworld(artifact(finding(), finding(line=4, severity="error", kind="code")), runs=[run()],
                 comments=[{"id": 9, "body": old}], review=[{"id": 1, "user": {"type": "Bot"}, "body": posted}])
     go(gh)
-    stickies = [w for w in gh.writes if w[0] != "inline"]
+    stickies = [w for w in gh.writes if w[0] != "findings"]
     assert [w[:2] for w in stickies] == [("edit", 9)], gh.writes
     assert "**Findings on this commit's diff:** 1 error, 1 warning" in stickies[0][2]
     assert len(inline(gh)) == 1 and inline(gh)[0]["line"] == 4, "only the new finding is posted"
@@ -548,39 +576,133 @@ def test_a_push_never_reads_findings():
     assert not inline(gh) and not [p for p in gh.read if p.startswith("actions/artifacts")]
 
 
-def test_new_inline_comments_are_capped_per_review():
-    gh = fworld(artifact(*[finding(line=n, rule=f"R{n}") for n in range(2, 32)]))
+def several(*names: str, per: int = 0, start: int = 2) -> tuple[list[dict], list[bytes]]:
+    """One green run per check name, each with an artifact of `per` findings on added lines."""
+    runs = [run(rid=i + 1, wid=10 + i, name=n, conclusion="success") for i, n in enumerate(names)]
+    zips = [artifact(*[finding(line=start + k, rule=f"{n}{k}") for k in range(per)]) for n in names]
+    return runs, zips
+
+
+def test_a_pass_posts_all_its_findings_in_one_comment_only_review():
+    """#1224: 19 Prettier findings were 19 reviews in 17 seconds; a pass is one review now."""
+    runs, zips = several("Tests", "Docs", per=3)
+    gh = fworld(*zips, runs=runs)
     result = go(gh)
-    assert len(inline(gh)) == P.MAX_INLINE and f"posted {P.MAX_INLINE} inline" in result, result
+    [review] = reviews(gh)
+    assert len(gh.review_calls) == 1 and len(review["comments"]) == 6, gh.review_calls
+    assert review["event"] == "COMMENT" and review["commit_id"] == SHA, "never APPROVE or REQUEST_CHANGES (§ 19.5)"
+    assert "posted 6 inline on #7 in 1 review(s)" in result, result
+    assert "**Findings:** 6 new on this commit's diff, inline below (docs 3, tests 3)." in review["body"]
+    assert review["body"].rstrip().endswith("<!-- fleet:source=findings trigger=workflow_run run=https://example.test/run -->")
+    assert all(c["side"] == "RIGHT" and set(c) == {"path", "line", "side", "body"} for c in review["comments"])
+    assert {source_of(c) for c in review["comments"]} == {"tests", "docs"}, "each comment keeps its own check's signature"
+
+
+def test_one_line_github_refuses_costs_only_itself():
+    many = [finding(line=n, rule=f"R{n}") for n in range(2, 7)]  # 5: one check's cap
+    gh = fworld(artifact(*many))
+    gh.refuse = {5}
+    text = summary_of(lambda: go(gh))
+    assert sorted(p["line"] for p in inline(gh)) == [2, 3, 4, 6], gh.review_calls
+    assert len(reviews(gh)) < len(inline(gh)), "the good comments still share reviews"
+    assert gh.review_calls[0] == [2, 3, 4, 5, 6] and [5] in gh.review_calls, gh.review_calls
+    assert "GitHub refused it:" in text and "HTTP 422" in text, text
+    alone = fworld(artifact(finding(line=3), finding(line=4)))
+    alone.refuse = {3}
+    assert "posted 1 inline" in go(alone) and [p["line"] for p in inline(alone)] == [4]
+
+
+def test_a_refusal_that_is_not_about_a_line_stops_the_pass():
+    """A locked conversation or a 403 refuses every comment: one call, then nothing until the next pass."""
+    runs, zips = several("Tests", "Docs", per=5)
+    locked = fworld(*zips, runs=runs)
+    tries: list[int] = []
+
+    def refuse_all(_number, _sha, _body, comments):
+        tries.append(len(comments))
+        raise RuntimeError("gh api -X: gh: Unable to create comment because issue is locked. (HTTP 403)")
+    locked.post_inline_review = refuse_all
+    text = summary_of(lambda: go(locked))
+    assert tries == [10] and not locked.writes, tries
+    assert text.count("waiting: GitHub refused the review") == 10, text
+
+
+def test_a_pass_stops_after_single_comments_are_refused_in_a_row():
+    runs, zips = several("Tests", "Docs", per=5)
+    gh = fworld(*zips, runs=runs)
+    gh.refuse = set(range(2, 7))  # every line: each review is refused, down to single comments
+    text = summary_of(lambda: go(gh))
+    assert not gh.writes and len(gh.review_calls) <= 2 * P.MAX_PER_PR, gh.review_calls
+    assert text.count("GitHub refused it:") == P.MAX_REFUSED, text
+    assert text.count(f"waiting: GitHub refused {P.MAX_REFUSED} comments in a row") == 10 - P.MAX_REFUSED, text
+
+
+def test_inline_comments_are_capped_per_check_and_per_pull_request():
+    runs, zips = several("Tests", "Docs", per=8)
+    gh = fworld(*zips, runs=[*runs[:1], {**runs[1], "conclusion": "failure"}])
+    text = summary_of(lambda: go(gh))
+    [review] = reviews(gh)
+    sources = [source_of(c) for c in review["comments"]]
+    assert (sources.count("tests"), sources.count("docs")) == (P.MAX_PER_SOURCE, P.MAX_PER_SOURCE), sources
+    assert "6 more are over the inline caps (5 open per check, 10 per pull request)" in review["body"]
+    sticky = next(w[2] for w in gh.writes if w[0] == "post")
+    assert "16 warnings, posted inline" in sticky and "6 of them are over the inline caps" in sticky, sticky
+    assert json.loads(P.STATE_RX.search(sticky).group(1))["over_cap"] == 6
+    assert "Over the inline caps (5 open per check, 10 per pull request): 6 finding(s)" in text, text
+    assert text.count("over the cap: 5 open per check") == 6, text
+    runs3, zips3 = several("Tests", "Docs", "Lint", per=4)
+    three = fworld(*zips3, runs=runs3)
+    text = summary_of(lambda: go(three))
+    assert len(inline(three)) == P.MAX_PER_PR and text.count("over the cap: 10 open per pull request") == 2, text
+
+
+def test_the_caps_count_what_earlier_passes_left_open():
+    runs, zips = several("Tests", per=8)
+    first = fworld(*zips, runs=runs)
+    go(first)
+    assert len(inline(first)) == P.MAX_PER_SOURCE
+    again = fworld(*zips, runs=runs, review=on_the_pr(first))
+    result = go(again)
+    assert not again.writes and "posted 0 inline" in result and "3 over the caps" in result, \
+        "a later pass on the same commit posts nothing past the cap"
+    outdated = [{**c, "line": None, "position": None} for c in on_the_pr(first)]
+    fixed = fworld(*zips, runs=runs, review=outdated)
+    go(fixed)
+    assert len(inline(fixed)) == 3, "fixed comments go out of date and free their places; none is reposted"
+    other = fworld(artifact(finding(rule="X")), runs=[run(rid=9, wid=19, name="Lint", conclusion="success")],
+                   review=on_the_pr(first))
+    go(other)
+    assert len(inline(other)) == 1, "one check at its cap does not hold back another"
+
+
+def test_two_runs_on_the_same_findings_post_once():
+    runs, zips = several("Tests", "Docs", per=2)
+    first = fworld(*zips, runs=runs)
+    go(first)
+    second = fworld(*zips, runs=runs, review=on_the_pr(first))
+    assert "posted 0 inline" in go(second) and not second.writes and not second.review_calls
+
+
+def test_a_whole_file_finding_keeps_its_key_when_its_line_moves():
+    """Prettier's one finding per file: a push that adds lines above it must not post it again."""
+    assert P.finding_key("a.yml", 3, "prettier:file") == P.finding_key("a.yml", 9, "prettier:file")
+    assert P.finding_key("a.yml", 3, "prettier") != P.finding_key("a.yml", 9, "prettier")
+    assert P.finding_key("a.yml", 3, "prettier:file") != P.finding_key("b.yml", 3, "prettier:file")
+    first = fworld(artifact(finding(line=3, rule="prettier:file")))
+    go(first)
+    moved = fworld(artifact(finding(line=5, rule="prettier:file", message="Prettier formats this file in 4 places")),
+                   review=on_the_pr(first))
+    assert "posted 0 inline" in go(moved) and not moved.writes
+    twice = fworld(artifact(finding(line=3, rule="prettier:file"), finding(line=9, rule="prettier:file")))
+    go(twice)
+    assert len(inline(twice)) == 1, "one file, one comment"
 
 
 def test_a_dry_run_posts_no_findings():
     gh = fworld(artifact(finding()))
-    assert "would post 1 inline" in go(gh, dry=True) and not gh.writes
-
-
-def test_github_refusing_one_comment_does_not_stop_the_rest():
-    gh = fworld(artifact(finding(line=3), finding(line=4)))
-    gh.refuse = {3}
-    assert "posted 1 inline" in go(gh) and [p["line"] for p in inline(gh)] == [4]
-
-
-def test_a_review_stops_posting_after_refusals_in_a_row():
-    many = [finding(line=n, rule=f"R{n}") for n in range(2, 32)]
-    locked = fworld(artifact(*many))
-    tries: list[int] = []
-
-    def refuse_all(_number, payload):
-        tries.append(payload["line"])
-        raise RuntimeError("gh api pulls/7/comments: HTTP 403 conversation is locked")
-    locked.post_review_comment = refuse_all
-    result = go(locked)
-    assert len(tries) == P.MAX_REFUSED and "posted 0 inline" in result, (tries, result)
-    k = P.MAX_REFUSED - 1  # refusals that never reach the cap: one success resets the count
-    some = fworld(artifact(*many))
-    some.refuse = set(range(2, 2 + k)) | set(range(3 + k, 3 + 2 * k))
-    go(some)
-    assert len(inline(some)) == min(P.MAX_INLINE, 30 - 2 * k), [p["line"] for p in inline(some)]
+    assert "would post 1 inline on #7 in 1 review(s)" in go(gh, dry=True) and not gh.writes and not gh.review_calls
+    capped = fworld(artifact(*[finding(line=n, rule=f"R{n}") for n in range(2, 12)]))
+    assert "would post 5 inline" in go(capped, dry=True) and not capped.writes
 
 
 def test_only_a_newline_ends_a_finding():

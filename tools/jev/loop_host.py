@@ -50,6 +50,17 @@ if TYPE_CHECKING:   # annotations only: the engine imports this module, never th
 #: The engine only reads it (`gh variable get`), never sets it.
 PAUSE_VARIABLE = "FLEET_AGENTS_PAUSED"
 SANDBOX_EXEC = Path("/usr/bin/sandbox-exec")
+#: what Claude Code's sandbox runtime needs on Linux: bubblewrap for the
+#: filesystem fence, socat for the network proxy
+LINUX_SANDBOX_TOOLS = ("bwrap", "socat")
+
+
+def sandbox_requirement() -> str:
+    """What this platform's sandbox posture needs, for the doctor's refusal."""
+    if sys.platform.startswith("linux"):
+        missing = [t for t in LINUX_SANDBOX_TOOLS if not shutil.which(t)]
+        return f"bubblewrap + socat on Linux; missing: {', '.join(missing) or 'none'}"
+    return f"{SANDBOX_EXEC} on macOS"
 
 
 # --------------------------------------------------------------------------- #
@@ -289,7 +300,7 @@ def host_check(spec: StepSpec, posture: headless.Posture, fleet: dict, claude_bi
                                                   f"{headless.version_str(headless.MIN_CLI)} (--permission-prompts)"))
         return rep
     if posture.name == "sandbox" and not engine.sandbox_available():
-        rep.problems.append((EXIT["host_unsafe"], f"no sandbox here ({SANDBOX_EXEC} on macOS) — `--posture reduced` "
+        rep.problems.append((EXIT["host_unsafe"], f"no sandbox here ({sandbox_requirement()}) — `--posture reduced` "
                                                   "runs the agent without Bash"))
     if preflight:
         own = scratch is None

@@ -567,7 +567,7 @@ def test_readiness_posts_findings_too():
     out = R.report(gh, "1", False, "workflow_run", "https://example.test/run", say=lambda _b: None,
                    row_of=lambda _r, _n: {"head_sha": SHA, "readiness": {"verdict": "ready", "left": 0, "merge": "agent", "items": []}})
     kinds = [w[0] for w in gh.writes]
-    assert "inline" in kinds and "findings: 1 read, posted 1 inline on #7" in out, (kinds, out)
+    assert "findings" in kinds and "findings: 1 read, posted 1 inline on #7" in out, (kinds, out)
 
 
 def main() -> int:

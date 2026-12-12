@@ -18,7 +18,7 @@ For each failed job: the failed step, the reason taken from its log, what kind o
 
 A failed push to the default branch is reported on the PR that merged it, so a broken `main` reaches whoever merged.
 
-While something is failing, the sticky also counts the findings on the head commit's diff, by severity.
+While something is failing, or merge readiness has something left, the sticky also counts the findings on the head commit's diff, by severity, and how many of them are over the inline caps.
 
 ## AI analysis (§ 19.11)
 
@@ -47,7 +47,7 @@ A fleet repo needs kit 0.3.0 or later, whose stub passes `CLAUDE_CODE_OAUTH_TOKE
 
 ## Findings: how a repo check reports
 
-A repo-specific check (a docs warden, a content-quality or docs-quality check, a linter) does not comment on the PR itself (§ 19.1). It writes its findings to a file and uploads it as an artifact named exactly `fleet-findings`; `pr-review.yml` reads it when the check's workflow finishes and posts each finding as an inline comment (§ 19.3).
+A repo-specific check (a docs warden, a content-quality or docs-quality check, a linter) does not comment on the PR itself (§ 19.1). It writes its findings to a file and uploads it as an artifact named exactly `fleet-findings`; `pr-review.yml` reads it when the check's workflow finishes and posts the findings as inline comments, all the new ones of a pass in one review (§ 19.3).
 
 ```yaml
       - name: Report findings to pr-review
@@ -65,7 +65,7 @@ The file is UTF-8 JSON lines, one finding per line, each line ended by `\n` (a `
 | --- | --- |
 | `path` | The file, relative to the repository root (no leading `/`, no `..`) |
 | `line` | The line in the PR's version of the file, a positive integer (a `\n`-ended line, as git counts them) |
-| `rule` | The check's rule id: letters, digits and `. _ : / -`, at most 80 characters |
+| `rule` | The check's rule id: letters, digits and `. _ : / -`, at most 80 characters. An id ending in `:file` (Prettier's `prettier:file`) is a finding about the whole file: emit at most one per file, anchored on its first line |
 | `severity` | `error`, `warning` or `note` |
 | `message` | What is wrong, plain text, 1 to 1,000 characters (markdown is escaped) |
 | `kind` | `code`, `content` or `docs` |
@@ -77,12 +77,13 @@ The file is UTF-8 JSON lines, one finding per line, each line ended by `\n` (a `
 What happens to each finding:
 
 - **Only lines the PR adds** get a comment. A finding anywhere else, or in a file the PR does not touch, is listed in the job summary and not posted, so a repo-wide dump never reaches the PR.
-- **Once per (path, line, rule).** Each comment carries a hidden key, `<!-- fleet:finding key=<sha1 of path:line:rule> -->`. A later push with the same finding posts nothing new; a finding that moves to another line is a new one. Only keys on comments posted by a bot count.
-- **Severity first, signature last.** Each comment opens with its severity and rule and ends with `<!-- fleet:source=<check> trigger=<event> run=<run-url> -->`, where `<check>` is the uploading workflow's name. It is a single review comment, never a review, so it never approves (§ 19.5).
+- **Once per (path, line, rule).** Each comment carries a hidden key, `<!-- fleet:finding key=<sha1 of path:line:rule> -->`. A later push with the same finding posts nothing new; a finding that moves to another line is a new one. A `:file` rule is keyed on `(path, rule)` alone (`<sha1 of path:*:rule>`), so a push that shifts its first line does not post it again. Only keys on comments posted by a bot count, outdated ones included, so a key once posted is never posted again.
+- **One review per pass.** Every new comment of a pass goes out in a single `POST /pulls/{n}/reviews` with `event: COMMENT`, so a pass is one timeline entry and one notification, never one per finding (bamr87/bamr87#1224 got 19 reviews in 17 seconds that way). The review never approves and never requests changes (§ 19.5); its body counts the new comments by check and ends with `<!-- fleet:source=findings … -->`. GitHub refuses a whole review when one comment's line does not resolve (HTTP 422) without saying which, so a refused review is split in half and each half tried again, down to the one comment it will not take: a bad line costs only itself.
+- **Severity first, signature last.** Each comment opens with its severity and rule and ends with `<!-- fleet:source=<check> trigger=<event> run=<run-url> -->`, where `<check>` is the uploading workflow's name.
 - **Scope (§ 19.6).** `content` and `docs` findings are dropped on a PR opened by `dependabot[bot]` or from a `release-please--*` branch. `code` findings still post.
 - **Strict validation.** The artifact comes from the PR's own code. It is read in memory, never extracted or executed. A line that is not valid JSON (or JSON Python cannot hold, such as a 5,000-digit number), a missing or extra key, a value outside the table above, a string UTF-8 cannot hold (a `\ud800` escape decodes to a lone surrogate), a zip the reader cannot open (a member name flagged UTF-8 that is not), a zip over 1 MiB, more than 2 MiB of `.jsonl` or more than 500 findings rejects the whole artifact: nothing from it is posted, the CI-failure sticky is still written, and the job summary says why.
-- **Caps.** At most 20 new inline comments per review, and a review stops posting once GitHub has refused 5 in a row (a locked conversation, a 403); the rest post on the next one. Each review re-reads every check's latest artifact for the head commit, so a review the concurrency group cancelled loses nothing.
-- **Job summary.** Every finding and what happened to it (posted, already on the PR, not on a line the PR adds, skipped, waiting, refused) goes to the run's `$GITHUB_STEP_SUMMARY`. Cost, usage and test tables belong there too, never in a comment (§ 19.8).
+- **Caps.** At most 5 finding comments from one check, and 10 from all checks together, are open on a pull request's diff at once. The caps count the bot's finding comments still on their line, so a later pass on the same commit cannot post past them; a comment whose line the author fixed goes out of date and frees its place. What is over a cap is never dropped: the sticky (while it exists) counts it, the review's body says how many, and the job summary lists each one with `over the cap`. Errors come first, so a cap keeps the worst. A refusal that is not about one line (a locked conversation, a 403) stops the pass at once, and so do 5 single comments refused in a row; the rest wait for the next pass. Each review re-reads every check's latest artifact for the head commit, so a review the concurrency group cancelled loses nothing.
+- **Job summary.** Every finding and what happened to it (posted, already on the PR, over a cap, not on a line the PR adds, skipped, waiting, refused) goes to the run's `$GITHUB_STEP_SUMMARY`. Cost, usage and test tables belong there too, never in a comment (§ 19.8).
 
 A workflow with several jobs uploads one artifact per job under its own name, then merges them into one `fleet-findings` with `actions/upload-artifact/merge`. The check still decides its own pass or fail: findings say where, the check status says whether.
 
@@ -194,7 +195,7 @@ The switches are repo variables, projected from the hub's `_data/fleet.yml` `var
 
 `--upgrade` replaces a repo's stub only when it is byte-identical to the current template or to a shape in `archive/`; a hand-edited copy is left alone. Snapshot the outgoing stub into `archive/pr-review-<version>.yml` (with `__KIT_VERSION__` rendered) before changing the template. To refresh a stub that was appended to an open PR rather than merged, set `FANOUT_BRANCH` and `FANOUT_BASE_BRANCH` to that PR's head branch and `FANOUT_PR_APPEND=1`.
 
-The findings channel lives in the reusable workflow, not the stub, so a seeded repo gets it with the next `v2` minor cut and no stub change.
+The findings channel lives in the reusable workflow, not the stub, so a seeded repo gets it with the next `v2` minor cut and no stub change. So do its one review per pass and its caps: the stub and the kit's version are unchanged by them.
 
 ## Moving the comment bots onto it
 
