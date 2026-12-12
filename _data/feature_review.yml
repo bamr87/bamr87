@@ -5547,9 +5547,9 @@ skipped:
 - repo: ai-seed
   reason: status archived
 - repo: csv-vscoode
-  reason: no checkout at /Users/bamr87/bamr87/projects/csv-vscoode
+  reason: no checkout at projects/csv-vscoode
 - repo: archify
   reason: not owned by a fleet owner
 - repo: amrchy
-  reason: no checkout at /Users/bamr87/bamr87/projects/amrchy
+  reason: no checkout at projects/amrchy
 last_full_week: 2026-W50

@@ -132,8 +132,8 @@ def load_targets(hub: Path, projects: Path, fleet: dict, cfg: dict, only: list[s
             continue
         rel = str(row.get("submodule_path") or f"projects/{name}")
         path = projects / Path(rel).name if rel.startswith("projects/") else projects.parent / rel
-        if not (path / ".git").exists():
-            skipped.append({"repo": name, "reason": f"no checkout at {path}"})
+        if not (path / ".git").exists():   # the relative path only: this file is public, the home folder is not
+            skipped.append({"repo": name, "reason": f"no checkout at {rel}"})
             continue
         targets.append(Target(name=name, nwo=nwo, path=path, branch=str(row.get("branch") or "main"), status=status,
                               category=str(row.get("category") or ""), description=str(row.get("description") or "")))

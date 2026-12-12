@@ -13,8 +13,6 @@ import copy
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 HUB = Path(__file__).resolve().parents[2]
 SCHEMA = "feature-review/v1"
 DECISIONS_SCHEMA = "feature-decisions/v1"
@@ -90,12 +88,13 @@ def _merge(base: dict, over: Any) -> dict:
 
 
 def load_fleet(hub: Path = HUB) -> dict:
-    path = hub / "_data" / "fleet.yml"
+    """The fleet settings of the instance at `hub`, through the one settings framework (ADR 0021)."""
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    except (OSError, yaml.YAMLError):
-        return {}
-    return data if isinstance(data, dict) else {}
+        from fleetcore import settings as fsettings           # the console and the TUI put tools/ on the path
+    except ImportError:
+        from tools.fleetcore import settings as fsettings     # python3 -m tools.feature_review, from the hub root
+    values = fsettings.load(hub).values
+    return values if isinstance(values, dict) else {}
 
 
 def config(fleet: dict | None = None) -> dict:

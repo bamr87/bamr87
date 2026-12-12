@@ -500,6 +500,7 @@ class ConsoleRouteTests(unittest.TestCase):
         except ImportError:
             self.skipTest("fastapi not installed (tools/console/requirements.txt)")
         sys.path.insert(0, str(HUB / "tools" / "console"))
+        sys.path.insert(0, str(HUB / "tools"))          # what core does for the console's own modules
         import feature_review_api
         self.tmp = tempfile.TemporaryDirectory()
         self.fx = Fixture(Path(self.tmp.name))

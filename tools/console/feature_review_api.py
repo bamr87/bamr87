@@ -19,20 +19,17 @@ from __future__ import annotations
 
 import datetime as dt
 import subprocess
-import sys
 from pathlib import Path
 from typing import Callable
 
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-_TOOLS = Path(__file__).resolve().parents[1]
-if str(_TOOLS.parent) not in sys.path:      # `tools.feature_review` is a package of the hub root
-    sys.path.insert(0, str(_TOOLS.parent))
-from tools.feature_review import apply as fr_apply  # noqa: E402
-from tools.feature_review import gather as fr_gather  # noqa: E402
-from tools.feature_review import ledger as fr_ledger  # noqa: E402
-from tools.feature_review.config import ACTIONS, config, hub_repo, load_fleet  # noqa: E402
+# tools/feature_review, imported from tools/ — which core put on the path, as it does for fleetcore.
+from feature_review import apply as fr_apply
+from feature_review import gather as fr_gather
+from feature_review import ledger as fr_ledger
+from feature_review.config import ACTIONS, config, hub_repo, load_fleet
 
 RUNS_SHOWN = 6
 
