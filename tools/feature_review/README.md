@@ -35,5 +35,6 @@ python3 tools/test_feature_review.py     # offline
 | `ledger.py` | keys, merge, decide, view, summary |
 | `apply.py` | fragments from approvals |
 | `report.py` | the Markdown report |
+| `page.py` | the console page's document, built without a web framework (the snapshot uses it too) |
 | `run.py` | one pass and the weekly due check |
 | `cli.py` | the command line |

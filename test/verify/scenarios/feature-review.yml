@@ -10,13 +10,17 @@ steps:
   - wait: { selector: "h1:has-text('Feature review')" }
   - expect: { visible: "div:text-is('Pending')" }
   - expect: { visible: "div:text-is('Last run')" }
-  - expect: { visible: "text=Runs on a console" }
-  - expect: { count: { selector: "[data-bulk-bar]", max: 0 } }
-  - expect: { count: { selector: "main input[type=checkbox]", max: 0 } }
+  - expect: { visible: 'text=Runs on a console' }
+  - expect: { count: { selector: '[data-bulk-bar]', max: 0 } }
+  - expect: { count: { selector: 'main input[type=checkbox]', max: 0 } }
   - expect: { visible: "h2:has-text('Validate — claims the files do not back')" }
   - expect: { visible: "h2:has-text('The roles')" }
   # Read-only has no selection column, and no badge in the first rows is clipped or spills out of its cell.
-  - eval: { name: badges_fit_by_kind, script: "(() => { const rows = [...document.querySelectorAll('main tr[data-clickable]')].slice(0, 5); if (!rows.length) throw new Error('no finding rows'); const bad = []; let n = 0; for (const tr of rows) { if (tr.cells[0].querySelector('input[type=checkbox]') || !tr.cells[0].querySelector('.mantine-Badge-root')) bad.push('the first column is not the priority'); for (const l of tr.querySelectorAll('.mantine-Badge-label')) { n += 1; const td = l.closest('td').getBoundingClientRect(); const b = l.closest('.mantine-Badge-root').getBoundingClientRect(); if (l.scrollWidth > l.clientWidth) bad.push(l.textContent + ' clipped ' + l.scrollWidth + '>' + l.clientWidth); if (b.right > td.right + 0.5) bad.push(l.textContent + ' spills out of its cell'); } } if (bad.length) throw new Error(bad.slice(0, 5).join('; ')); return n; })()" }
+  - eval:
+      {
+        name: badges_fit_by_kind,
+        script: "(() => { const rows = [...document.querySelectorAll('main tr[data-clickable]')].slice(0, 5); if (!rows.length) throw new Error('no finding rows'); const bad = []; let n = 0; for (const tr of rows) { if (tr.cells[0].querySelector('input[type=checkbox]') || !tr.cells[0].querySelector('.mantine-Badge-root')) bad.push('the first column is not the priority'); for (const l of tr.querySelectorAll('.mantine-Badge-label')) { n += 1; const td = l.closest('td').getBoundingClientRect(); const b = l.closest('.mantine-Badge-root').getBoundingClientRect(); if (l.scrollWidth > l.clientWidth) bad.push(l.textContent + ' clipped ' + l.scrollWidth + '>' + l.clientWidth); if (b.right > td.right + 0.5) bad.push(l.textContent + ' spills out of its cell'); } } if (bad.length) throw new Error(bad.slice(0, 5).join('; ')); return n; })()",
+      }
   - expect: { no_horizontal_scroll: true }
   - screenshot: feature-review-by-kind
   - eval: "([...document.querySelectorAll('h2')].find((h) => h.textContent.startsWith('The roles'))?.scrollIntoView({ block: 'center' }), null)"
@@ -25,12 +29,16 @@ steps:
   - click: "label:has-text('By repo')"
   - expect: { visible: "th:has-text('kind')" }
   - expect: { hidden: "h2:has-text('Validate — claims the files do not back')" }
-  - expect: { url: "by=repo" }
-  - eval: { name: badges_fit_by_repo, script: "(() => { const rows = [...document.querySelectorAll('main tr[data-clickable]')].slice(0, 5); if (!rows.length) throw new Error('no finding rows'); const bad = []; let n = 0; for (const tr of rows) { if (tr.cells[0].querySelector('input[type=checkbox]') || !tr.cells[0].querySelector('.mantine-Badge-root')) bad.push('the first column is not the priority'); for (const l of tr.querySelectorAll('.mantine-Badge-label')) { n += 1; const td = l.closest('td').getBoundingClientRect(); const b = l.closest('.mantine-Badge-root').getBoundingClientRect(); if (l.scrollWidth > l.clientWidth) bad.push(l.textContent + ' clipped ' + l.scrollWidth + '>' + l.clientWidth); if (b.right > td.right + 0.5) bad.push(l.textContent + ' spills out of its cell'); } } if (bad.length) throw new Error(bad.slice(0, 5).join('; ')); return n; })()" }
+  - expect: { url: 'by=repo' }
+  - eval:
+      {
+        name: badges_fit_by_repo,
+        script: "(() => { const rows = [...document.querySelectorAll('main tr[data-clickable]')].slice(0, 5); if (!rows.length) throw new Error('no finding rows'); const bad = []; let n = 0; for (const tr of rows) { if (tr.cells[0].querySelector('input[type=checkbox]') || !tr.cells[0].querySelector('.mantine-Badge-root')) bad.push('the first column is not the priority'); for (const l of tr.querySelectorAll('.mantine-Badge-label')) { n += 1; const td = l.closest('td').getBoundingClientRect(); const b = l.closest('.mantine-Badge-root').getBoundingClientRect(); if (l.scrollWidth > l.clientWidth) bad.push(l.textContent + ' clipped ' + l.scrollWidth + '>' + l.clientWidth); if (b.right > td.right + 0.5) bad.push(l.textContent + ' spills out of its cell'); } } if (bad.length) throw new Error(bad.slice(0, 5).join('; ')); return n; })()",
+      }
   - screenshot: feature-review-by-repo
   - click: "input[aria-label='Kind']"
   - click: "[role=option]:has-text('validate')"
-  - wait: { url: "kind=validate" }
+  - wait: { url: 'kind=validate' }
   # The address changes a frame before the rows re-render, so wait for the other kinds to leave, then count.
   - expect: { hidden: "td .mantine-Badge-label:text-is('spec')" }
   - expect: { count: { selector: "td .mantine-Badge-label:text-is('spec')", max: 0 } }
@@ -38,10 +46,10 @@ steps:
   - expect: { no_horizontal_scroll: true }
   - screenshot: feature-review-filtered
   # The finding cell (its title and proposal), whatever column it sits in: the repo cell is a link and would navigate.
-  - click: "tr[data-clickable] td:has(.mantine-Stack-root)"
+  - click: 'tr[data-clickable] td:has(.mantine-Stack-root)'
   - expect: { visible: "[role=dialog] :text-is('Proposal')" }
   - expect: { count: { selector: "[role=dialog] button:has-text('Approve')", max: 0 } }
   - screenshot: feature-review-drawer
   - press: Escape
-  - expect: { hidden: "[role=dialog]" }
+  - expect: { hidden: '[role=dialog]' }
   - expect: { no_console_errors: true }

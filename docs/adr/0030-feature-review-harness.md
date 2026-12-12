@@ -67,7 +67,7 @@ The console's **Fleet → Feature review** page (`/features/review`) is the week
 | --- | --- | --- |
 | **Approve** | the finding is accepted as written | applied (below) |
 | **Modify** | accepted with edits: title, proposal, priority, effort, the target repository, a note; bulk-modify sets priority, target or a note on every selected row | applied with the edits |
-| **Hold** | not now | the finding comes back next week under *Held*, with the week it was held |
+| **Hold** | not now | the finding comes back next week under _Held_, with the week it was held |
 | **Dismiss** | not wanted, with a reason | the key and any finding that says the same thing again are suppressed for good; the dismissal counts against the role that raised it |
 
 Decisions are written to `_data/feature_decisions.yml` (`feature-decisions/v1`) in the working tree, by the console behind its token (the same posture as the editorial plan's approve and reject) or by `tools/dash features review decide`. The pass never writes that file and the console never writes the findings, so a scheduled pass and a person deciding cannot overwrite each other. The published site shows the same page, read-only.

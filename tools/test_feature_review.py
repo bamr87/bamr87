@@ -531,7 +531,8 @@ class ConsoleRouteTests(unittest.TestCase):
         self.assertFalse(list((self.fx.hub / "_data/roadmap.d").glob("*.yml")))
         done = self.client.post("/api/features/review/apply", json={"write": True}).json()
         self.assertEqual(len(done["written"]), len(preview["steps"]))
-        snap = self.api.review_doc(self.fx.hub, local=False)
+        from feature_review import page
+        snap = page.review_doc(self.fx.hub, local=False)
         self.assertFalse(snap["writable"])
         self.assertTrue(all(r["status"] == "applied" for r in snap["rows"] if r["key"] in keys))
 

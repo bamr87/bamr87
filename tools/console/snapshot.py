@@ -63,7 +63,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
 import core  # noqa: E402
-import feature_review_api  # noqa: E402
+from feature_review import page as feature_review_page  # noqa: E402  (framework-free; core put tools/ on the path)
 import github_link as ghl  # noqa: E402
 import orchestration_api  # noqa: E402
 import site_docs  # noqa: E402
@@ -245,7 +245,7 @@ def documents(site: str | None = None) -> dict[str, object]:
         "work": core.work_board(local=False),
         "sprints": core.sprints_doc(),
         "stars": core.stars_doc(),
-        "features/review": feature_review_api.review_doc(core.INSTANCE, local=False),
+        "features/review": feature_review_page.review_doc(core.INSTANCE, local=False),
         "refine": core.refine_doc(local=False),
         "assist": core.assist_doc(local=False),
         "langchain": core.assist_local.status_doc(local=False),

@@ -31,6 +31,7 @@ coverage: listed
 | `ledger.py` | file | Keys, dedupe and suppression, resolve and expiry, bulk decisions, the joined view and the week's summary with each role's acceptance | required |
 | `apply.py` | file | Approved decisions as roadmap fragments (and, for a hub feature, a feature fragment) in the working tree | required |
 | `report.py` | file | The week's report in Markdown | required |
+| `page.py` | file | The console page's document (`review_doc`): the ledger joined with the decisions, framework-free so the published snapshot builds it without FastAPI | required |
 | `run.py` | file | One pass: scan, plan, the agents, the ledger, the report; the weekly due check | required |
 | `cli.py` | file | The command line: `status`, `scan`, `run`, `digest`, `list`, `show`, `decide`, `apply` | required |
 

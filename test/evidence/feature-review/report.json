@@ -1,9 +1,7 @@
 {
   "id": "feature-review",
   "title": "The feature review shows the week's findings read-only, groups them by kind or by repo, filters them and opens a finding's drawer",
-  "features": [
-    "HUB-NEW:feature-review"
-  ],
+  "features": ["HUB-NEW:feature-review"],
   "path": "test/verify/scenarios/feature-review.yml",
   "started": "2026-12-12T17:32:20.771Z",
   "viewports": [

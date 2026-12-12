@@ -14,6 +14,12 @@ SCHEMA.md
 # tools/gen-dash-cli-doc.py and byte-compared by the drift gate.
 /docs/DASH.md
 
+# The weekly feature review's ledger and the decisions are written by
+# tools/feature_review/ (yaml.safe_dump); the next weekly pass rewrites the
+# ledger whole, so a reformat would come back every week (docs/FEATURE-REVIEW.md).
+/_data/feature_review.yml
+/_data/feature_decisions.yml
+
 # Hand-aligned files that many open PRs edit at once: the hook rewrites a whole
 # file, so one commit here would conflict with all of them. To bring one back,
 # format it in a commit of its own while few PRs touch it, then drop its line.

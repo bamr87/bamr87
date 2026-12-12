@@ -7,7 +7,7 @@ status: shipped
 surface: ui
 link: /features/review
 docs: docs/FEATURE-REVIEW.md
-tags: [ features, agents, harness, review, roadmap ]
+tags: [features, agents, harness, review, roadmap]
 date: 2026-12-12
 tests:
   - tools/test_feature_review.py
@@ -18,7 +18,7 @@ evidence:
 verified:
   date: 2026-12-12
   by: agent
-prd: ["FR-NEW:feature-review", "FR-NEW:feature-review-bulk-decisions"]
+prd: ['FR-NEW:feature-review', 'FR-NEW:feature-review-bulk-decisions']
 prd_new:
   - key: feature-review
     kind: FR

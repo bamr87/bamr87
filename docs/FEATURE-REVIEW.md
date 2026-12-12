@@ -4,11 +4,11 @@
 
 The fleet writes down what each repository does (`features/features.yml`, schema `features/v1`) and what it must do (`PRD.md`, requirements `FRn` and `NFRn`). The feature review reads those records every week and asks what nobody asked on a schedule before: are the claims true, are the features worth keeping, what is missing, does a library already do it, and is the fleet building the same capability twice? It is the loop that keeps the fleet's features improving, expanding, harmonizing and consolidating. The decision is [ADR 0030](adr/0030-feature-review-harness.md).
 
-| | |
+|  |  |
 | --- | --- |
 | **Package** | [`tools/feature_review/`](../tools/feature_review/README.md) (`python3 -m tools.feature_review`) |
 | **CLI** | `tools/dash features review [status \| scan \| run \| digest \| list \| show \| decide \| apply]` |
-| **Console** | **Fleet → Feature review** (`/features/review`; `GET /api/features/review`, `POST …/decide`, `POST …/apply`); Operations → *feature-review-scan* ($0) and *feature-review-run* (behind the spend confirm) |
+| **Console** | **Fleet → Feature review** (`/features/review`; `GET /api/features/review`, `POST …/decide`, `POST …/apply`); Operations → _feature-review-scan_ ($0) and _feature-review-run_ (behind the spend confirm) |
 | **Schedule** | One LaunchAgent, `com.bamr87.feature-review` ([`tools/install-feature-review.sh`](../tools/install-feature-review.sh)): daily 08:47 local, the week's work once an ISO week on or after `feature_review.weekday` (Saturday) |
 | **Config** | [`_data/fleet.yml`](../_data/fleet.yml) `feature_review:` (defaults: `tools/feature_review/config.py`) |
 | **Switch** | `feature_review.enabled` (`hub/feature-review` in `switches:`); `feature_review.ai.enabled` turns the agents alone off |
@@ -105,7 +105,7 @@ The console's **Feature review** page shows the week: pending (new this week, ca
 | --- | --- | --- |
 | **Approve** | `approve` | waits for apply |
 | **Modify…** | `modify` with the edits: on one finding its title and proposal too, on many the priority, effort or target repo | waits for apply, with the edits |
-| **Hold** | `hold` | comes back next week under *held* |
+| **Hold** | `hold` | comes back next week under _held_ |
 | **Dismiss** | `dismiss`, with the note as the reason | gone for good, and the same finding in other words with it |
 
 A finding's drawer shows everything it carries: the detail, the proposal, an exact field edit or requirement text, the items, the acceptance criteria, the evidence and the decision's history. `tools/dash features review decide` does the same from a terminal, by key or by `--where kind=…,repo=…,role=…,status=…`. Every decision lands in `_data/feature_decisions.yml` in the working tree, with what the finding said, so the record survives the finding.
@@ -114,7 +114,7 @@ A finding's drawer shows everything it carries: the detail, the proposal, an exa
 
 ## Apply
 
-**Apply approved…** on the page (a preview of every file, then *Write*) or `tools/dash features review apply --write` turns each approved or modified decision not yet applied into:
+**Apply approved…** on the page (a preview of every file, then _Write_) or `tools/dash features review apply --write` turns each approved or modified decision not yet applied into:
 
 - `_data/roadmap.d/<slug>.yml`: a roadmap entry (`id: FF-NEW`, status `approved`, `source: feature-review:<key>`) for the finding's repository, its problem, proposal (with the exact field edit or requirement text, and the items) and acceptance criteria, numbered at merge ([amendment 0002](amendments/0002-conflict-free-numbering.md));
 - for a new feature in the hub itself, also `docs/features/features.d/<slug>.yml`: a planned feature (`id: HUB-NEW`) with its requirement under `prd_new:`, so the hub's index and PRD gain both at merge.

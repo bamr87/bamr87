@@ -12,7 +12,8 @@
 
 Behind the console's token. The pass (`tools/dash features review run`) is the only writer of
 _data/feature_review.yml; these routes write only the decisions and, on apply, the fragments — the same posture as
-the editorial plan's approve and reject. The published snapshot carries `review_doc` read-only. They live here,
+the editorial plan's approve and reject. The page's document is `feature_review.page.review_doc`, which the
+published snapshot also builds, read-only, without FastAPI. They live here,
 and not in app.py, because app.py is held to its size (docs/ARCHITECTURE.md); app.py calls `add_routes` once.
 """
 from __future__ import annotations
@@ -29,9 +30,8 @@ from pydantic import BaseModel, Field
 from feature_review import apply as fr_apply
 from feature_review import gather as fr_gather
 from feature_review import ledger as fr_ledger
-from feature_review.config import ACTIONS, config, hub_repo, load_fleet
-
-RUNS_SHOWN = 6
+from feature_review.config import hub_repo, load_fleet
+from feature_review.page import review_doc  # the document itself is framework-free: the snapshot builds it too
 
 
 class Decide(BaseModel):
@@ -44,29 +44,6 @@ class Decide(BaseModel):
 
 class Apply(BaseModel):
     write: bool = False
-
-
-def review_doc(root: Path, *, local: bool = True) -> dict:
-    """The page's document. `local=False` is the published snapshot: the same facts, nothing writable."""
-    doc = fr_ledger.load(root / fr_ledger.LEDGER)
-    decisions = fr_ledger.load_decisions(root / fr_ledger.DECISIONS)
-    cfg = config(load_fleet(root))
-    present = bool(doc.get("generated_at"))
-    return {
-        "present": present, "writable": local, "week": doc.get("week"), "generated_at": doc.get("generated_at"),
-        "summary": fr_ledger.summary(doc, decisions) if present else {},
-        "rows": fr_ledger.view(doc, decisions),
-        "clusters": [c for c in doc.get("clusters") or [] if isinstance(c, dict)],
-        "capabilities": doc.get("capabilities") or [],
-        "runs": list(reversed((doc.get("runs") or [])[-RUNS_SHOWN:])),
-        "repos": doc.get("repos") or {}, "skipped": doc.get("skipped") or [],
-        "actions": list(ACTIONS), "priorities": ["P0", "P1", "P2", "P3"], "efforts": ["S", "M", "L", "XL"],
-        "config": {"weekday": cfg.get("weekday"), "run_usd": cfg.get("run_usd"), "monthly_usd": cfg.get("monthly_usd"),
-                   "ai": bool(cfg["ai"].get("enabled", True)),
-                   "models": {r: cfg[r].get("model") for r in ("critic", "librarian", "harmonizer")}},
-        "commands": {"scan": "tools/dash features review scan", "run": "tools/dash features review run --yes",
-                     "apply": "tools/dash features review apply --write"},
-    }
 
 
 def _git_diff(root: Path, paths: list[str]) -> str:
