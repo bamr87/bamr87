@@ -57,6 +57,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - The Universal Project Standard moved from `specs/` to `docs/specs/` in this repository; `tools/conformance.py` and `fleet-conformance.yml` name and link the new path.
 - The console's Config page builds its sections and fields from the models instead of a hand-kept list. What it shows and accepts is unchanged.
 - `pydantic` is a declared dependency of dash-gen.
+- `pr-review.yml`: a pass posts every new inline finding in one comment-only review (`POST /pulls/{n}/reviews`, `event: COMMENT`) instead of one comment, and so one review, per finding: bamr87/bamr87#1224 received 19 reviews in 17 seconds. A review GitHub refuses for one line it cannot place (HTTP 422) is split in half and retried until only that line is left out; any other refusal stops the pass, as a locked conversation did before. At most 5 finding comments per check and 10 in all are open on a pull request's diff at once (comments that went out of date do not count), replacing the 20 new comments per pass, so a later pass on the same commit cannot post past the caps; what is over them is counted in the sticky, which merge readiness's comment now carries too, and in the review's body, and listed in the job summary. A rule id ending in `:file` is keyed on `(path, rule)`, so a whole-file finding is not reposted when its first line moves. The caller's permissions, inputs and stub are unchanged (bamr87/bamr87#1225).
 
 ### Deprecated
 

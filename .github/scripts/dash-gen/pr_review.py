@@ -8,10 +8,12 @@ always says what is true now, and it is deleted when nothing is failing.
 
 A repo check reports findings by uploading a `fleet-findings` artifact (JSON
 lines: path, line, rule, severity, message, kind) instead of commenting itself.
-Each finding on a line the PR adds is posted once as an inline review comment
-with its severity, keyed by (path, line, rule) so a later push never reposts
-it; content and docs findings are dropped on Dependabot and release PRs (§ 19.3,
-§ 19.6). The contract is in templates/pr-review/README.md.
+Each finding on a line the PR adds is posted once as an inline comment with its
+severity, keyed by (path, line, rule), or (path, rule) for a whole-file rule, so
+a later push never reposts it. A pass posts all its new comments in one
+comment-only review, and caps them per check and per pull request; content and
+docs findings are dropped on Dependabot and release PRs (§ 19.3, § 19.6). The
+contract is in templates/pr-review/README.md.
 
   python3 pr_review.py ci --repo OWNER/NAME --run RUN_ID            post or update
   python3 pr_review.py ci --repo OWNER/NAME --run RUN_ID --dry-run  print, write nothing
@@ -74,11 +76,14 @@ MAX_ARTIFACT_BYTES = 1 << 20    # the zip, as GitHub reports it
 MAX_JSONL_BYTES = 2 << 20       # every .jsonl in it, uncompressed
 MAX_FINDINGS = 500          # per artifact
 MAX_MESSAGE = 1000
-MAX_INLINE = 20             # new inline comments per review; the rest wait for the next one
-MAX_REFUSED = 5             # refusals in a row before a review stops posting; the rest wait
+MAX_PER_SOURCE = 5          # finding comments one check may have open on a PR's diff; the rest are listed
+MAX_PER_PR = 10             # finding comments every check together may have open on a PR's diff
+MAX_REFUSED = 5             # single comments refused in a row before a pass stops posting; the rest wait
 MAX_PAGES = 30              # GitHub lists at most 3,000 files of a PR
+FILE_SCOPE = ":file"        # a rule id ending in it is about the whole file: keyed without its line
 RULE_ID_RX = re.compile(r"[A-Za-z0-9][\w.:/-]{0,79}")
 FINDING_KEY_RX = re.compile(r"<!-- fleet:finding key=([0-9a-f]{40}) -->")
+FINDING_SOURCE_RX = re.compile(r"<!-- fleet:source=([a-z0-9-]{1,40}) ")
 HUNK_RX = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 SEVERITY_LABEL = {"error": "Error", "warning": "Warning", "note": "Note"}
 
@@ -176,9 +181,12 @@ class Gh:
             raise RuntimeError(f"gh api {path}: {p.stderr.decode('utf-8', 'replace').strip()[:200]}")
         return p.stdout
 
-    def post_review_comment(self, number: int, payload: dict) -> None:
-        """One inline comment on the PR's diff. Never a review, so never an approval (§ 19.5)."""
-        self._run("-X", "POST", f"repos/{self.repo}/pulls/{number}/comments", "--input", "-", stdin=json.dumps(payload))
+    def post_inline_review(self, number: int, sha: str, body: str, comments: list[dict]) -> None:
+        """Inline comments on the PR's diff as one review: one timeline entry and one notification for
+        the lot, where a comment posted on its own is a review of its own. The event is always
+        COMMENT, so it never approves and never requests changes (§ 19.5)."""
+        self._run("-X", "POST", f"repos/{self.repo}/pulls/{number}/reviews", "--input", "-",
+                  stdin=json.dumps({"event": "COMMENT", "commit_id": sha, "body": body, "comments": comments}))
 
 
 # ------------------------------------------------------------------- untrusted text
@@ -404,8 +412,11 @@ class BadArtifact(ValueError):
 
 
 def finding_key(path: str, line: int, rule: str) -> str:
-    """The dedupe key: the same (path, line, rule) is one finding on every push."""
-    return hashlib.sha1(f"{path}:{line}:{rule}".encode("utf-8"), usedforsecurity=False).hexdigest()
+    """The dedupe key: the same (path, line, rule) is one finding on every push. A rule id ending in
+    FILE_SCOPE names something about the whole file (Prettier's one finding per file), so its key
+    leaves the line out: an edit above the anchor moves the line, never the key."""
+    where = "*" if rule.endswith(FILE_SCOPE) else line
+    return hashlib.sha1(f"{path}:{where}:{rule}".encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
 def _utf8(text: str) -> bool:
@@ -543,11 +554,23 @@ def finding_body(f: dict, trigger: str, self_url: str) -> str:
         f"<!-- fleet:source={f['source']} trigger={trigger} run={self_url} -->"])
 
 
+def over_cap(rows: list[dict]) -> int:
+    return sum(1 for f in rows if f.get("status", "").startswith("over the cap"))
+
+
+def caps_text() -> str:
+    return f"{MAX_PER_SOURCE} open per check, {MAX_PER_PR} per pull request"
+
+
 def findings_table(rows: list[dict], rejected: list[str]) -> str:
     """The job summary: every finding and what happened to it, so nothing a check
     reported is lost even when it is not posted."""
     parts = ["## Findings", ""]
     parts += [f"- Rejected: {r}. Nothing from it was posted." for r in rejected]
+    over = over_cap(rows)
+    if over:
+        parts.append(f"- Over the inline caps ({caps_text()}): {over} finding(s) on the diff, listed below and "
+                     "not posted. They post once the open ones are fixed and go out of date.")
     if rows:
         parts += ["", "| Severity | Where | Rule | Source | What happened |", "| --- | --- | --- | --- | --- |"]
         for f in rows[:300]:
@@ -560,12 +583,67 @@ def findings_table(rows: list[dict], rejected: list[str]) -> str:
     return "\n".join(parts) + "\n"
 
 
+def review_body(part: list[dict], over: int, trigger: str, self_url: str) -> str:
+    """The body of the review that carries a pass's new inline comments. Source names are
+    `_slug`s, so nothing in it comes from the pull request unescaped."""
+    by: dict[str, int] = {}
+    for f in part:
+        by[f["source"]] = by.get(f["source"], 0) + 1
+    sources = ", ".join(f"{s} {n}" for s, n in sorted(by.items()))
+    parts = [f"**Findings:** {len(part)} new on this commit's diff, inline below ({sources}).", ""]
+    if over:
+        parts += [f"{over} more {'is' if over == 1 else 'are'} over the inline caps ({caps_text()}); "
+                  f"[this run's job summary]({self_url}) lists {'it' if over == 1 else 'them'}.", ""]
+    parts.append(f"<!-- fleet:source=findings trigger={trigger} run={self_url} -->")
+    return "\n".join(parts)
+
+
+def post_reviews(gh: Gh, number: int, head_sha: str, batch: list[dict], over: int, trigger: str,
+                 self_url: str) -> int:
+    """Post a pass's new findings as one review and set each one's status; returns the reviews
+    posted. GitHub refuses a whole review when one comment's line does not resolve (HTTP 422) and
+    does not say which, so a refused review is split in two and each half tried again, down to
+    the one comment it will not take: a bad line costs only itself, and the rest still post in as
+    few reviews as the split allows. Any other refusal (a locked conversation, a 403) would refuse
+    every comment, so the pass stops there, and so it does after MAX_REFUSED single comments in a
+    row; what is left waits for the next pass, which the keys keep from posting anything twice."""
+    queue, reviews, refused, stop = [batch], 0, 0, ""
+    while queue:
+        part = queue.pop(0)
+        if stop:
+            for f in part:
+                f["status"] = f"waiting: {stop}"
+            continue
+        comments = [{"path": f["path"], "line": f["line"], "side": "RIGHT", "body": finding_body(f, trigger, self_url)}
+                    for f in part]
+        try:
+            gh.post_inline_review(number, head_sha, review_body(part, over, trigger, self_url), comments)
+        except RuntimeError as e:
+            if "HTTP 422" not in str(e):
+                stop = f"GitHub refused the review: {code_span(str(e), 120)}"
+                queue.insert(0, part)
+            elif len(part) > 1:
+                queue[:0] = [part[:len(part) // 2], part[len(part) // 2:]]
+            else:
+                refused += 1
+                part[0]["status"] = f"GitHub refused it: {code_span(str(e), 120)}"
+                if refused >= MAX_REFUSED:
+                    stop = f"GitHub refused {MAX_REFUSED} comments in a row"
+            continue
+        reviews, refused = reviews + 1, 0
+        for f in part:
+            f["status"] = "posted"
+    return reviews
+
+
 def review_findings(gh: Gh, number: int, head_sha: str, runs: list[dict], dry_run: bool,
                     trigger: str, self_url: str) -> dict:
-    """Post the head commit's findings inline, once each. Every run's artifact is
-    re-read on every review, because a queued review can be cancelled by a newer
-    one in the same concurrency group; the keys make that idempotent. Returns
-    the counts per severity of findings on the diff, and what it did."""
+    """Post the head commit's findings inline, once each, in one review. Every run's
+    artifact is re-read on every review, because a queued review can be cancelled by
+    a newer one in the same concurrency group; the keys make that idempotent. The
+    caps count the finding comments still open on the diff, so a later pass on the
+    same commit cannot post past them either. Returns the counts per severity of
+    findings on the diff, how many are over the caps, and what it did."""
     names = {r.get("id"): r.get("name") or "workflow" for r in runs}
     listing = gh.get(f"actions/artifacts?name={FINDINGS_ARTIFACT}&per_page=100") or {}
     newest: dict = {}
@@ -577,7 +655,7 @@ def review_findings(gh: Gh, number: int, head_sha: str, runs: list[dict], dry_ru
         if str(a.get("created_at") or "") >= str((newest.get(wr["id"]) or {}).get("created_at") or ""):
             newest[wr["id"]] = a
     if not newest:
-        return {"counts": {}, "result": ""}
+        return {"counts": {}, "over": 0, "result": ""}
     rejected: list[str] = []
     found: dict[str, dict] = {}
     for rid, art in sorted(newest.items(), key=lambda kv: str(names[kv[0]]))[:MAX_ARTIFACTS]:
@@ -614,33 +692,36 @@ def review_findings(gh: Gh, number: int, head_sha: str, runs: list[dict], dry_ru
             on_diff.append(f)
         else:
             f["status"] = "not on a line this PR adds"
-    posted_keys = set()
+    posted_keys: set[str] = set()
+    open_by: dict[str, int] = {}   # finding comments still open on the diff, per source: the caps count them
     if on_diff:
         for c in _pages(gh, f"pulls/{number}/comments"):
-            if (c.get("user") or {}).get("type") == "Bot":
-                posted_keys.update(FINDING_KEY_RX.findall(str(c.get("body") or "")))
-    new = refused = 0   # refused: in a row, so one bad line never blocks the rest
-    for f in on_diff:
+            if (c.get("user") or {}).get("type") != "Bot":
+                continue
+            body = str(c.get("body") or "")
+            keys = FINDING_KEY_RX.findall(body)
+            posted_keys.update(keys)
+            # A comment whose line left the diff is outdated: it has no line, and no longer holds a place.
+            if keys and (c.get("line") is not None or c.get("position") is not None):
+                m = FINDING_SOURCE_RX.search(body)
+                source = m.group(1) if m else ""
+                open_by[source] = open_by.get(source, 0) + 1
+    batch = []
+    for f in on_diff:   # errors first: rows are sorted by severity, so the caps keep the worst
         if finding_key(f["path"], f["line"], f["rule"]) in posted_keys:
             f["status"] = "already on the PR"
-        elif new >= MAX_INLINE:
-            f["status"] = f"waiting: over {MAX_INLINE} new comments in one review"
-        elif refused >= MAX_REFUSED:
-            # A locked conversation or a 403 refuses every comment: stop asking.
-            f["status"] = f"waiting: GitHub refused {MAX_REFUSED} comments in a row"
-        elif dry_run:
-            new += 1
-            f["status"] = "would post"
+        elif open_by.get(f["source"], 0) >= MAX_PER_SOURCE:
+            f["status"] = f"over the cap: {MAX_PER_SOURCE} open per check"
+        elif sum(open_by.values()) >= MAX_PER_PR:
+            f["status"] = f"over the cap: {MAX_PER_PR} open per pull request"
         else:
-            payload = {"body": finding_body(f, trigger, self_url), "commit_id": head_sha,
-                       "path": f["path"], "line": f["line"], "side": "RIGHT"}
-            try:
-                gh.post_review_comment(number, payload)
-                new, refused = new + 1, 0
-                f["status"] = "posted"
-            except RuntimeError as e:
-                refused += 1
-                f["status"] = f"GitHub refused it: {code_span(str(e), 120)}"
+            open_by[f["source"]] = open_by.get(f["source"], 0) + 1
+            batch.append(f)
+            f["status"] = "would post"
+    over, reviews = over_cap(on_diff), 0
+    if batch and not dry_run:
+        reviews = post_reviews(gh, number, head_sha, batch, over, trigger, self_url)
+    new = sum(1 for f in batch if f["status"] in ("posted", "would post"))
     counts: dict[str, int] = {}
     for f in on_diff:
         counts[f["severity"]] = counts.get(f["severity"], 0) + 1
@@ -650,12 +731,37 @@ def review_findings(gh: Gh, number: int, head_sha: str, runs: list[dict], dry_ru
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write(table)
     verb = "would post" if dry_run else "posted"
-    return {"counts": counts, "result": (f"findings: {len(rows)} read, {verb} {new} inline on #{number}, "
-                                         f"{len(on_diff)} on the diff, {len(rejected)} artifact(s) rejected")}
+    return {"counts": counts, "over": over,
+            "result": (f"findings: {len(rows)} read, {verb} {new} inline on #{number} in "
+                       f"{1 if dry_run and batch else reviews} review(s), {len(on_diff)} on the diff, {over} over the caps, "
+                       f"{len(rejected)} artifact(s) rejected")}
 
 
 def count_text(counts: dict) -> str:
     return ", ".join(f"{counts[s]} {s if counts[s] == 1 else s + 's'}" for s in FINDING_SEVERITIES if counts.get(s))
+
+
+def findings_state(findings: dict) -> dict:
+    """What the sticky's state records of a pass's findings, so a change in them rewrites it."""
+    counts = findings.get("counts") or {}
+    out: dict = {}
+    if counts:
+        out["findings"] = {s: counts[s] for s in FINDING_SEVERITIES if counts.get(s)}
+    if findings.get("over"):
+        out["over_cap"] = int(findings["over"])
+    return out
+
+
+def findings_note(state: dict) -> str:
+    """The sticky's line on the head commit's findings, from its state alone."""
+    counts, over = state.get("findings") or {}, int(state.get("over_cap") or 0)
+    if not counts:
+        return ""
+    note = f"**Findings on this commit's diff:** {count_text(counts)}, posted inline on the lines they name."
+    if over:
+        note += (f" {over} of them {'is' if over == 1 else 'are'} over the inline caps ({caps_text()}) and listed "
+                 "only in the PR review run's job summary.")
+    return note
 
 
 # ------------------------------------------------------------------- the AI region
@@ -704,29 +810,29 @@ def ai_region(blocks: list[str], limit: int = MAX_AI_REGION) -> str:
 
 
 # ------------------------------------------------------------------- the comment
-def render(sha: str, reports: list[dict], extra: int, state: dict, signature: str, findings: dict | None = None,
+def render(sha: str, reports: list[dict], extra: int, state: dict, signature: str, note: str = "",
            ai: str = "") -> str:
     """The comment. Its footer always survives: without the state marker the next
     run would rewrite it, and § 19.4 requires the signature. The AI region sits
     between the summary and the footer, outside the summary's own size budget."""
     footer = f"<!-- fleet:pr-review-state {json.dumps(state, separators=(',', ':'))} -->\n{signature}"
-    body = _body(sha, reports, extra, excerpts=True, findings=findings)
+    body = _body(sha, reports, extra, excerpts=True, note=note)
     if len(body) + len(footer) > MAX_BODY:
-        body = (_body(sha, reports, extra, excerpts=False, findings=findings)
+        body = (_body(sha, reports, extra, excerpts=False, note=note)
                 + "\nLog excerpts are left out because this comment got too long.\n")
     region = (ai or ai_region([])) + "\n" if reports else ""
     return body[:MAX_BODY - len(footer) - 1] + "\n" + region + footer
 
 
-def _body(sha: str, reports: list[dict], extra: int, excerpts: bool, findings: dict | None = None) -> str:
+def _body(sha: str, reports: list[dict], extra: int, excerpts: bool, note: str = "") -> str:
     failed = sum(1 for r in reports if r["jobs"] or "No job ran" in r["note"])
     held = len(reports) - failed
     title = f"CI failed on `{sha[:7]}`" if failed else f"CI is waiting for approval on `{sha[:7]}`"
     count = [f"{failed} workflow{'' if failed == 1 else 's'} failed"] if failed else []
     count += [f"{held} held for approval"] if held else []
     parts = [MARKER, f"## {title}", "", (", ".join(count) + ".").capitalize(), ""]
-    if findings:
-        parts += [f"**Findings on this commit's diff:** {count_text(findings)}, posted inline on the lines they name.", ""]
+    if note:
+        parts += [note, ""]
     for r in reports:
         name = f"[{plain(r['name'])}]({r['url']})" if r["url"] else plain(r["name"])
         if r["note"]:
@@ -812,15 +918,15 @@ def _report(gh: Gh, run: dict, dry_run: bool, trigger: str, self_url: str, say) 
         return "a newer commit is on the PR; its own runs will report"
     runs = latest_runs(gh, run["head_sha"])
     # Findings belong to an open PR's diff; a push has no diff left to comment on.
-    seen_findings = {"counts": {}, "result": ""}
+    seen_findings = {"counts": {}, "over": 0, "result": ""}
     if run.get("event") in PR_EVENTS:
         try:
             seen_findings = review_findings(gh, number, run["head_sha"], runs, dry_run, trigger, self_url)
         except RuntimeError as e:
             # An API error here must not cost the PR its CI-failure summary; the
             # next review retries, and the keys keep a retry from double-posting.
-            seen_findings = {"counts": {}, "result": f"findings not read: {str(e)[:160]}"}
-    sticky_result = _sticky(gh, number, run, runs, dry_run, trigger, self_url, say, seen_findings["counts"])
+            seen_findings = {"counts": {}, "over": 0, "result": f"findings not read: {str(e)[:160]}"}
+    sticky_result = _sticky(gh, number, run, runs, dry_run, trigger, self_url, say, seen_findings)
     return "; ".join(x for x in (sticky_result, seen_findings["result"]) if x)
 
 
@@ -835,9 +941,8 @@ def _sticky(gh: Gh, number: int, run: dict, runs: list[dict], dry_run: bool, tri
         if not dry_run:
             gh.delete_comment(int(current["id"]))
         return f"deleted the comment on #{number}: nothing is failing"
-    state = {"sha": run["head_sha"], "runs": sorted([r["id"], r.get("run_attempt") or 1] for r in bad)}
-    if findings:
-        state["findings"] = {s: findings[s] for s in FINDING_SEVERITIES if findings.get(s)}
+    state = {"sha": run["head_sha"], "runs": sorted([r["id"], r.get("run_attempt") or 1] for r in bad),
+             **findings_state(findings)}
     seen = STATE_RX.search(str((current or {}).get("body") or ""))
     if seen and json.loads(seen.group(1)) == state:
         return "comment is already current"
@@ -845,7 +950,7 @@ def _sticky(gh: Gh, number: int, run: dict, runs: list[dict], dry_run: bool, tri
     bad.sort(key=lambda r: (r.get("conclusion") in HELD, r.get("name") or ""))
     reports = [describe_run(gh, r, default_branch) for r in bad[:MAX_RUNS]]
     signature = f"<!-- fleet:source=ci-failure trigger={trigger} run={self_url} -->"
-    body = render(run["head_sha"], reports, len(bad) - len(reports), state, signature, findings,
+    body = render(run["head_sha"], reports, len(bad) - len(reports), state, signature, findings_note(state),
                   ai=ai_region(carried(current, bad)))
     say(body)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
