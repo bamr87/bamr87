@@ -60,6 +60,7 @@ import decision_index
 import gh_projects as gp
 import github_link as ghl
 import page_bridge
+import feature_review_api  # /api/features/review: the weekly feature review (ADR 0030)
 import pr_api
 import pr_queue
 import site_docs
@@ -1567,6 +1568,7 @@ def prs_plan_get(plan_id: str) -> dict:
 
 
 pr_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/prs/detail, /api/prs/plans
+feature_review_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/features/review[/decide|/apply]
 
 
 class SwitchPreview(BaseModel):

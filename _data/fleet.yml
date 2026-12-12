@@ -1104,6 +1104,42 @@ stars:
     endpoint: ""                    # "" = observability.claude_code.endpoint
     timeout_s: 3
 
+# --------------------------------------------------------------------------- #
+# Feature review — the weekly pass over every repo's feature index and PRD
+# (ADR 0030, docs/FEATURE-REVIEW.md, tools/feature_review/, `tools/dash
+# features review`). The validator (claims the files do not back) and the
+# matcher (features several repos build, the libraries one job is done with,
+# radar libraries like a feature) cost nothing; the critic, the librarian and
+# the harmonizer are tool-less, capped sessions that see only what changed.
+# Findings go to _data/feature_review.yml; the maintainer approves, modifies,
+# holds or dismisses them in bulk on the console's /features/review (written to
+# _data/feature_decisions.yml), and `apply --write` turns approvals into
+# roadmap and feature fragments. Nothing here writes to GitHub.
+# Every key is optional: tools/feature_review/config.py DEFAULTS is what a
+# missing one means. Agents name a model CLASS (ai_models.classes, ADR 0019).
+# Dollars are API-equivalent (estimate).
+# --------------------------------------------------------------------------- #
+feature_review:
+  enabled: true                     # the pass; hub/feature-review in switches
+  weekday: 6                        # a scheduled run works once an ISO week, on or after Saturday (local)
+  max_age_days: 28                  # a repo's critic review is redone after this even when nothing changed
+  run_usd: 6                        # the planned sessions' caps must fit this; the lowest priority go first
+  monthly_usd: 20                   # a scheduled run stops before this, and before budget.loops' scheduled stop
+  ai:
+    enabled: true                   # false: the $0 validator and matcher only
+  critic:
+    class: fast                     # one session per repo whose index, PRD, README or manifests changed
+    usd: 0.3
+    max_repos: 12                   # a week; the rest wait (a full cycle in about four weeks)
+  librarian:
+    class: fast                     # feature–library pairs from the radar, judged once each
+    usd: 0.3
+    batch: 20
+    max_batches: 3
+  harmonizer:
+    class: standard                 # one fleet-wide session, when the cross-repo clusters changed
+    usd: 0.75
+
 # Budget — the dollar ceiling on a single headless agent invocation.
 #
 # `--max-turns` bounds ITERATIONS, not spend, and the two are not the same
@@ -1581,6 +1617,14 @@ harness:
       path: _data/stars_ai.json
       writer: local:stars-review (tools/dash stars review --yes)
       slo: on-change
+    feature-review:
+      path: _data/feature_review.yml
+      writer: local:feature-review
+      slo_days: 8
+    feature-decisions:
+      path: _data/feature_decisions.yml
+      writer: maintainer (the console's /features/review, tools/dash features review decide)
+      slo: on-change
     registry:
       path: _data/projects.yml
       writer: maintainer (reviewed PR); reconcile-registry.yml proposes the changes
@@ -1736,6 +1780,16 @@ harness:
       switch: {config: weekly.enabled, uninstall: tools/install-weekly.sh --uninstall}
       run_record: ai-ledger
       local_entry: tools/dash weekly close
+    local:feature-review:
+      # The weekly feature review (docs/FEATURE-REVIEW.md, ADR 0030): one LaunchAgent
+      # (tools/install-feature-review.sh) whose run is the $0 validator and matcher and,
+      # when anything changed, the capped critic, librarian and harmonizer sessions.
+      reads: [registry, stars-radar, stars-ai, feature-review, feature-decisions]
+      model_from: ai_models.classes.fast
+      budget_from: {per_run_usd: feature_review.run_usd, monthly_usd: feature_review.monthly_usd}
+      switch: {config: feature_review.enabled, uninstall: tools/install-feature-review.sh --uninstall}
+      run_record: ai-ledger
+      local_entry: tools/dash features review run --yes
     local:pr-queue-agent:
       # The PR queue's `agent` bulk action (docs/PR-QUEUE.md): one capped session per
       # pull request the maintainer selected and confirmed; no schedule, no installer.
@@ -2052,6 +2106,7 @@ orchestration:
     fleet-snapshots: {title: "Fleet snapshots — weekly committed snapshots", kind: scheduled}
     # jobs that run on a machine, not in Actions
     weekly: {title: "Weekly routine — close, prepare, plan (LaunchAgent)", kind: local, entry: tools/weekly/cli.py, blocks: [weekly], agents: ["local:weekly"], switches: [hub/weekly], doc: docs/WEEKLY.md}
+    feature-review: {title: "Feature review — every repo's features validated, critiqued and harmonized, decided weekly in bulk", kind: local, entry: tools/install-feature-review.sh, blocks: [feature_review], agents: ["local:feature-review"], switches: [hub/feature-review], doc: docs/FEATURE-REVIEW.md}
     expedite-sprint: {title: "Expedite sprints — monitored pilots run by agentic loops", kind: local, entry: tools/jev/sprints.py, switches: [hub/expedite-sprint], doc: docs/EXPEDITE-SPRINTS.md}
     pr-queue-agent: {title: "PR queue agent — the queue's bulk actions, carried out after a confirm", kind: local, entry: tools/console/pr_queue.py, blocks: [pr_queue], agents: ["local:pr-queue-agent"], doc: docs/PR-QUEUE.md}
     harness-review: {title: "Harness review — the daily import and the weekly reflector", kind: local, entry: tools/install-harness-review.sh, blocks: [harness_refinement], agents: ["local:harness-review"], doc: docs/HARNESS-REFINEMENT.md}
@@ -3849,6 +3904,20 @@ switches:
       verified: false
       note: one local LaunchAgent (tools/install-weekly.sh), not a workflow; its three slots are weekly.schedule, local time
       flip: set `weekly.enabled` in _data/fleet.yml by PR
+    hub/feature-review:
+      repo: bamr87/bamr87
+      workflow: tools/feature_review/cli.py
+      group: hub-agents
+      owner: bamr87
+      scope: loop
+      gate:
+        kind: fleet_config
+        name: feature_review.enabled
+      default: 'on'
+      state: 'on'
+      verified: false
+      note: one local LaunchAgent (tools/install-feature-review.sh), not a workflow; daily 08:47 local, the week's work once on or after feature_review.weekday; feature_review.ai.enabled turns the agents alone off
+      flip: set `feature_review.enabled` in _data/fleet.yml by PR
     hub/expedite-sprint:
       repo: bamr87/bamr87
       workflow: tools/jev/sprints.py

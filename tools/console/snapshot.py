@@ -63,6 +63,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
 import core  # noqa: E402
+import feature_review_api  # noqa: E402
 import github_link as ghl  # noqa: E402
 import orchestration_api  # noqa: E402
 import site_docs  # noqa: E402
@@ -102,6 +103,7 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "langchain": ("LangChain", "The local LangChain agent: a LangGraph agent on the node's pinned model with the fleet MCP layer's read tools, $0 metered."),
     "deep-dive": ("Deep dive", "One repo a day, every repo once per cycle: progress, calendar, scores and deep-dive issues/PRs."),
     "features": ("Features", "What each repo does and what proves it — the fleet feature index."),
+    "features/review": ("Feature review", "The week's feature findings across the fleet — validated claims, critiques, new features, libraries that already do it, capabilities to harmonize — each approved, modified, held or dismissed."),
     "engagements": ("Engagements", "Every project as a client: estimates, actuals and leverage."),
     "github": ("GitHub", "Manage fleet repos' issues, runs and workflows."),
     "gh-projects": ("GitHub Projects", "GitHub Projects (v2) across every fleet owner, as a table or a board by Status — read on a console with the operator's token, never published."),
@@ -243,6 +245,7 @@ def documents(site: str | None = None) -> dict[str, object]:
         "work": core.work_board(local=False),
         "sprints": core.sprints_doc(),
         "stars": core.stars_doc(),
+        "features/review": feature_review_api.review_doc(core.INSTANCE, local=False),
         "refine": core.refine_doc(local=False),
         "assist": core.assist_doc(local=False),
         "langchain": core.assist_local.status_doc(local=False),

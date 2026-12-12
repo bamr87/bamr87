@@ -599,7 +599,7 @@ CMD_RX = re.compile(r"^\s{4}([a-z][a-z0-9-]*)(?:\|[-a-z]+)*\)\s+cmd_\w+", re.M)
 ROUTE_RX = re.compile(r"^[ \t]*@app\.(get|post|put|delete|patch|websocket)\(\s*\"([^\"]+)\"", re.M)
 #: Where the console's routes and the MCP layer's tools are written: the main module of each, then the
 #: sibling modules that hold what outgrew it (docs/ARCHITECTURE.md). A sibling that is absent is skipped.
-ROUTE_FILES = ("tools/console/app.py", "tools/console/pr_api.py")
+ROUTE_FILES = ("tools/console/app.py", "tools/console/pr_api.py", "tools/console/feature_review_api.py")
 TOOL_FILES = ("tools/console/mcp_layer/server.py", "tools/console/mcp_layer/pr_tools.py")
 OP_CMD_RX = re.compile(r"(?:DASH_GEN|DASH|TOOLS\s*/\s*\"dash\"\))\s*,\s*\"([a-z][a-z0-9-]*)\"")
 # dash-gen subcommands that are spelled differently from the `tools/dash` command that runs them

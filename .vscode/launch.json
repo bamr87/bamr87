@@ -1182,6 +1182,32 @@
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "4-generate", "order": 25 }
     },
+    // The weekly feature review (docs/FEATURE-REVIEW.md): `scan` is $0 (validator +
+    // matcher); `run` prints the agent plan; the agents spend only with `--yes`, typed.
+    {
+      "name": "🧩 Feature review: validate and match every repo's features ($0)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash features review scan",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 26 }
+    },
+    {
+      "name": "🧩 Feature review: the week's report",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash features review digest",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 27 }
+    },
+    {
+      "name": "🧩 Feature review: what approval would write (dry run)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash features review apply",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 28 }
+    },
 
     // ----------------------------------------------------------------- LOOPS
     // Every loop's agent step runs locally through JEV (docs/JEV.md): `plan`

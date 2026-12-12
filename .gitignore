@@ -88,6 +88,9 @@ scout-workorders/
 # dash uplift: the last scan and the issue previews (docs/UPLIFT.md). Read from local
 # git, so it can hold a private repo's commit titles and diffs: local, never published.
 .fleet/uplift/
+# dash features review: each week's prompts, the agents' raw answers and the report
+# (docs/FEATURE-REVIEW.md); the findings are committed as _data/feature_review.yml.
+.fleet/feature-review/
 # dash decisions: the decision index (index.json: every open pull request and
 # gate-labelled issue of the fleet, read from GitHub; it can hold a private repo's
 # titles, so it is local, owner-only and never published; docs/DECISION-INDEX.md).

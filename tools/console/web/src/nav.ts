@@ -5,7 +5,7 @@
 // the terminal dash.
 import {
   IconActivity, IconAppWindow, IconApps, IconBox, IconDeviceDesktop, IconBrandGithub, IconBrandDocker, IconBriefcase, IconCalendarTime, IconChartBar, IconCoin,
-  IconFileText, IconGauge, IconGitBranch, IconGitPullRequest, IconHeartbeat, IconHome, IconInbox, IconKey, IconLayoutBoardSplit, IconLayoutGrid, IconLayoutKanban, IconListCheck, IconMicroscope, IconListDetails, IconLogs,
+  IconFileText, IconGauge, IconGitBranch, IconGitPullRequest, IconHeartbeat, IconHome, IconInbox, IconKey, IconLayoutBoardSplit, IconLayoutGrid, IconLayoutKanban, IconListCheck, IconChecklist, IconMicroscope, IconListDetails, IconLogs,
   IconMail, IconMicrophone, IconPencil, IconPlayerPlay, IconPlugConnected, IconReceipt, IconRepeat, IconRoute, IconRoadSign, IconSearch, IconServer2, IconSettings,
   IconTerminal2, IconToggleRight, IconTool, IconTools, IconTopologyStar3, IconUser, IconFlask, IconSparkles, IconBolt, IconStar, IconRobot, IconSchool, IconAffiliate, type Icon,
 } from '@tabler/icons-react';
@@ -59,6 +59,7 @@ export const NAV: NavSection[] = [
       { label: 'Stars', to: '/stars', icon: IconStar, hint: 'the open-source radar: your GitHub stars sorted and categorised, what is trending, what is like each fleet project, what to review' },
       { label: 'Roadmap', to: '/roadmap', icon: IconRoadSign, hint: 'feature specs across the fleet' },
       { label: 'Features', to: '/features', icon: IconListCheck, hint: 'what each repo does and what proves it' },
+      { label: 'Feature review', to: '/features/review', icon: IconChecklist, hint: 'the week\'s feature findings across the fleet — approve, modify, hold or dismiss them in bulk' },
       { label: 'Engagements', to: '/engagements', icon: IconReceipt, hint: 'projects as clients: estimates and actuals' },
       { label: 'GitHub', to: '/github', icon: IconBrandGithub, hint: 'connect through the OAuth App; manage issues, runs and workflows' },
       { label: 'GitHub Projects', to: '/gh-projects', icon: IconLayoutBoardSplit, hint: 'Projects (v2) across every owner: a table, or a board by Status — read-only' },

@@ -1672,6 +1672,19 @@ OPS: dict[str, dict] = {
                         "changed a file others still hold in an earlier version), rollouts in flight (a kit or hub "
                         "change that has not reached everyone) and the features each repo declared or shipped. "
                         "Reads no GitHub, calls no model, writes only .fleet/uplift/. $0."),
+    # The weekly feature review (docs/FEATURE-REVIEW.md, ADR 0030); its page is /features/review.
+    "feature-review-scan": dict(title="Feature review: validate and match every repo's features ($0)", group="observe",
+                                argv=lambda p: [DASH, "features", "review", "scan"], needs_token=False,
+                                desc="tools/dash features review scan: every repo's feature index and PRD at its "
+                                     "branch tip, checked by the validator and compared across the fleet by the matcher "
+                                     "→ _data/feature_review.yml; plans the agents, runs none. No GitHub, no model. $0."),
+    "feature-review-run": dict(title="Feature review: the agents — critic, librarian, harmonizer", group="observe",
+                               argv=lambda p: [DASH, "features", "review", "run", "--yes"], needs_token=False,
+                               needs="claude", exclusive="feature-review", remote=lambda p: True, confirm="spend",
+                               agent="local:feature-review",
+                               desc="tools/dash features review run --yes: the $0 scan, then tool-less capped sessions "
+                                    "(feature_review: critic per changed repo, librarian batches, one harmonizer) "
+                                    "trimmed to run_usd. It spends (API-equivalent, an estimate), so it asks first."),
     "decisions": dict(title="Decision queue: what waits on Amr across the fleet", group="observe",
                       argv=lambda p: [DASH, "decisions", "queue", "--repos"], needs_token=True,
                       desc="needs-amr items, pull requests awaiting ratification, failing or major Dependabot pull "

@@ -1,0 +1,21 @@
+id: HUB-NEW
+slug: feature-review
+title: "The weekly feature review: every repo's features validated, critiqued, matched to libraries and harmonized, decided in bulk"
+description: "Once a week every fleet repo's feature index and PRD are read at the branch tip: a $0 validator checks every claim against the files and the PRD, a $0 matcher finds capabilities several repos build and libraries one job is done with, and three capped, tool-less agents (critic, librarian, harmonizer) critique existing features, suggest new ones, judge whether a library already covers a feature and propose what to consolidate. Findings keep stable keys; the maintainer approves, modifies, holds or dismisses them in bulk on /features/review, and approvals become roadmap and feature fragments. No GitHub write."
+implemented: true
+status: shipped
+surface: ui
+link: /features/review
+docs: docs/FEATURE-REVIEW.md
+tags: [ features, agents, harness, review, roadmap ]
+date: 2026-12-12
+tests:
+  - tools/test_feature_review.py
+prd: ["FR-NEW:feature-review", "FR-NEW:feature-review-bulk-decisions"]
+prd_new:
+  - key: feature-review
+    kind: FR
+    text: "Every fleet repo's feature index and PRD are reviewed on a weekly cadence: claims are validated against the repository's files at $0, and capped agents critique existing features, suggest new ones, identify existing libraries that cover a feature and propose where the fleet should harmonize or consolidate, sending a model only what changed."
+  - key: feature-review-bulk-decisions
+    kind: FR
+    text: "The week's feature findings are summarized on one console page where the maintainer approves, modifies, holds or dismisses them in bulk; a dismissal suppresses the finding for good, and approval writes roadmap and feature fragments to the working tree without any GitHub write."

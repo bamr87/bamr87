@@ -40,6 +40,7 @@ import { Inbox } from './pages/Inbox';
 // The PR queue runs on a console only (the public build shows a notice), so its views load with the route.
 const PrQueue = lazy(() => import('./pages/PrQueue').then((m) => ({ default: m.PrQueue })));
 const Stars = lazy(() => import('./pages/Stars').then((m) => ({ default: m.Stars })));  // its star map is heavy and it is rarely the first page
+const FeatureReview = lazy(() => import('./pages/FeatureReview').then((m) => ({ default: m.FeatureReview })));  // the weekly feature review (ADR 0030)
 import { Containers } from './pages/Containers';
 import { Nodes } from './pages/Nodes';
 import { Inventory } from './pages/Inventory';
@@ -112,6 +113,7 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="overview" element={<Overview />} />
                   <Route path="roadmap" element={<Roadmap />} />
                   <Route path="features" element={<Features />} />
+                  <Route path="features/review" element={<Suspense fallback={null}><FeatureReview /></Suspense>} />
                   <Route path="engagements" element={<Engagements />} />
                   <Route path="toolbox" element={<Toolbox />} />
                   <Route path="connect" element={<Connect />} />

@@ -15,26 +15,26 @@ contract:
     R5: its run records reach the reflector
     R6: a local entry point
 totals:
-  agents: 146
+  agents: 147
   by_category:
     ci-agent-step: 128
     local-loop-step: 5
     jev-tier: 4
-    scheduled-local-job: 9
+    scheduled-local-job: 10
   by_kind:
     ci-scheduled: 49
     ci-event: 39
     ci-mention: 40
     loop-step: 5
     jev-tier: 4
-    local-job: 9
-  with_gaps: 135
+    local-job: 10
+  with_gaps: 136
   gaps_by_rule:
     R1: 57
-    R2: 135
+    R2: 136
     R3: 0
     R4: 0
-    R5: 7
+    R5: 8
     R6: 74
 kpis:
   accepted_per_usd:
@@ -139,6 +139,14 @@ sources:
   stars-ai:
     path: _data/stars_ai.json
     writer: local:stars-review (tools/dash stars review --yes)
+    slo: on-change
+  feature-review:
+    path: _data/feature_review.yml
+    writer: local:feature-review
+    slo: 8d
+  feature-decisions:
+    path: _data/feature_decisions.yml
+    writer: maintainer (the console's /features/review, tools/dash features review decide)
     slo: on-change
   registry:
     path: _data/projects.yml
@@ -4290,6 +4298,42 @@ agents:
   feeds_reflector: false
   local_entry: tools/dash ops run assist-local question=<text>
   first_seen: '2026-12-04'
+  gaps:
+  - R2:missing:permission_denials,tool_errors
+  - R5:no-reflector
+- id: local:feature-review
+  kind: local-job
+  category: scheduled-local-job
+  repo: bamr87/bamr87
+  where: tools/install-feature-review.sh
+  owner: bamr87
+  trigger: 'launchd com.bamr87.feature-review: daily 08:47 local'
+  runs:
+  - tools/dash features review run --scheduled
+  switch:
+    config: feature_review.enabled
+    uninstall: tools/install-feature-review.sh --uninstall
+  budget:
+    per_run_usd: 6.0
+    monthly_usd: 20.0
+  model: claude-haiku-5-5
+  kpis:
+    accepted_per_usd: null
+    accepted_per_actions_min: null
+    time_to_outcome_h: null
+    false_signal_pct: 20
+    silent_failure_pct: 5
+  reads:
+    feature-decisions: maintainer (the console's /features/review, tools/dash features review decide)
+    feature-review: local:feature-review
+    fleet-config: maintainer (reviewed PR)
+    registry: maintainer (reviewed PR); reconcile-registry.yml proposes the changes
+    stars-ai: local:stars-review (tools/dash stars review --yes)
+    stars-radar: stargazer.yml (tools/dash stars refresh)
+  run_record: ai-ledger
+  feeds_reflector: false
+  local_entry: tools/dash features review run --yes
+  first_seen: '2026-12-12'
   gaps:
   - R2:missing:permission_denials,tool_errors
   - R5:no-reflector

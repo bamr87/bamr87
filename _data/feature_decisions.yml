@@ -1,0 +1,10 @@
+# =============================================================================
+# _data/feature_decisions.yml — THE MAINTAINER'S DECISIONS ON FEATURE FINDINGS
+# =============================================================================
+# Written by the console's /features/review page and `tools/dash features review
+# decide` — one entry per finding key: approve | modify | hold | dismiss, with
+# what the finding said, so a dismissal also suppresses the same finding in
+# other words. `apply` marks approved entries applied. Doc: docs/FEATURE-REVIEW.md
+# =============================================================================
+schema: feature-decisions/v1
+decisions: {}
