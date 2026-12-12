@@ -13,6 +13,8 @@ Captured on 2026-12-12 at 1440×900, then palette-quantized to keep the files sm
 | `github-pr-readiness--desktop.png` | [bamr87/bamr87#1254](https://github.com/bamr87/bamr87/pull/1254) | The merge-readiness table: what is left and who moves it |
 | `github-actions-post-merge--desktop.png` | [Actions → `jev-number.yml`](https://github.com/bamr87/bamr87/actions/workflows/jev-number.yml) | One run on `main` for each merged pull request |
 | `github-release-pr--desktop.png` | [bamr87/it-journey#990](https://github.com/bamr87/it-journey/pull/990) | A release pull request: the version, the generated changelog, `autorelease: pending` |
+| `github-auto-merged-pr--desktop.png` | [bamr87/lifehacker.dev#995](https://github.com/bamr87/lifehacker.dev/pull/995), the end of the timeline | A pull request the repository's auto-merge lane merged: github-actions merged it after 11 checks passed and deleted its branch |
+| `github-ratification-pr--desktop.png` | [bamr87/bamr87#1245](https://github.com/bamr87/bamr87/pull/1245) | A ratification-record pull request from `chore/jev-ratify`, labelled `governance` and `jev-ratify`, merged by the post-merge job |
 | `console-work-board--desktop.png` | Harnesses → Work board (`/work`) | The lanes, the next-run cut line and the cards |
 | `console-pr-queue--desktop.png` | Fleet → PR queue (`/prs`), the Decide view | The decision groups and the _Ready for your decision_ rows |
 | `console-pr-detail--desktop.png` | `/prs?pr=bamr87/bamr87#1254` | One pull request's next step, merge command and readiness checklist |

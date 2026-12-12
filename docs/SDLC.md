@@ -326,7 +326,7 @@ When nothing has failed, the same comment says what is left and who moves each i
 
 ### 5. Review and merge
 
-An automated review never approves. The maintainer reviews gated pull requests; an agent may merge an ungated one that is mergeable, after the second read where § 12.8 asks for it. Either way the merge is a merge commit:
+An automated review never approves. The maintainer reviews gated pull requests; an agent may merge an ungated one that is mergeable, after the second read where § 12.8 asks for it. Either way the merge is a merge commit. Every case, step by step, is in _Pull requests in depth_ below.
 
 ```bash
 gh pr merge 123 --repo owner/repo --merge --match-head-commit <sha>
@@ -366,6 +366,278 @@ A release pull request's merge is the maintainer's: its branch prefix, `release-
 | Friday, Saturday, Sunday | `tools/dash weekly` (a LaunchAgent) | Close the week, check next week can run, plan it | `weekly.enabled` in `_data/fleet.yml` |
 
 The daily rows are in the order the data flows: the pulse publishes the triage snapshot, the issue pipeline reads it, and the site is republished once after the morning's last data push. The clock times are deliberately not copied here. They live in `_data/fleet.yml` `schedule:`, which `.github/scripts/dash-gen/test_schedule.py` holds equal to the workflows' own `schedule:` lines; read them with `tools/dash config show schedule` or on the console's Harnesses → Schedules page (`/schedules`). A manual dispatch bypasses a switch.
+
+## Pull requests in depth
+
+This section follows one pull request from the moment it opens to the moment it merges, at the level of the code that decides each step. The rules come from constitution § 12 and § 19; the verdicts come from three modules: the review gate in [`tools/weekly/closeout.py`](../tools/weekly/closeout.py), merge readiness and who moves a pull request next in [`tools/fleetcore/prqueue.py`](../tools/fleetcore/prqueue.py) and [`tools/fleetcore/prdecide.py`](../tools/fleetcore/prdecide.py), and the collapse of superseded check runs in [`tools/check_rollup.py`](../tools/check_rollup.py). The live settings were read from GitHub on 2026-12-12.
+
+### What GitHub enforces
+
+Almost nothing. On 2026-12-12 the fleet owned 41 repositories that are not archived (40 in the registry, plus the hub). None had a ruleset on its default branch, and one, bashcrawl, had classic branch protection: three required checks (`Lint`, `Contracts + Tests`, `macOS bash 3.2 smoke`), the branch up to date before a merge, and every conversation resolved, with no approval required. The hub has one ruleset, `strict`, and it is disabled. The `fleet-default-branch` ruleset that [BRANCHING.md](BRANCHING.md#the-fleet-ruleset) designs (merge commits only, the CI gate required, no approvals) is applied nowhere yet; only the maintainer applies it (`tools/dash protect <repo> --checks 'ci / ci' --apply`).
+
+Everywhere but bashcrawl, that has three consequences:
+
+1. **No check is required.** GitHub's merge button works for anyone with write access, whatever the checks say. A red pull request can be merged by hand.
+2. **GitHub's own auto-merge has nothing to wait for.** The `gh pr merge --auto` command merges at once when nothing is required, checks still running (the ratify job's and it-journey's own notes say so); the raw GraphQL request that enables auto-merge instead fails, and zer0-mistakes' lane treats that as "leave it for a person". Native auto-merge is switched on in six repositories: the hub, zer0-mistakes, it-journey, gitorio, lifehacker.dev and fredgar-ai.
+3. **Every condition below is held by people and code, not by GitHub**: by the constitution, by the verdicts the tools compute, and by what each agent and workflow checks before it merges. An agent that skips the check is stopped by nothing but its rules.
+
+Merge commits are allowed in every fleet repository except zer0-mistakes, which allows squash only. The hub deletes a branch when its pull request merges.
+
+### The path of a pull request
+
+1. **Open.** The author opens it as a draft or ready for review. `pr-events.yml` records each event (opened, reopened, ready, converted to draft, pushed, labelled, unlabelled, edited) so the comment is brought up to date even when no check runs.
+2. **Checks.** The workflows the files touch run (the next tables).
+3. **Comment.** After every run, `pr-review.yml` rewrites the one sticky comment: each failure with its reason and an AI analysis, then what is left before the merge.
+4. **Reviews.** When the pull request is opened ready, marked ready or labelled `review`, the AI review reads the diff once for that head commit. QA Lead grades a major or frontend pull request where it is switched on (it is off in the hub).
+5. **Readiness.** When nothing is failing and nothing is left, the comment is deleted and a _Ready to merge_ review is posted once for that head commit, naming who merges: the maintainer or an agent.
+6. **Gate.** Whether the maintainer must merge it is the review gate's verdict, computed from labels, branch, author, files and repository settings.
+7. **Merge.** The maintainer on GitHub; an agent with a merge commit after a live recheck; or one of the automated lanes listed under _Automated merges_.
+8. **After.** On `main`, JEV numbers the fragments and records ratifications; the issue the pull request fixed closes.
+
+### Branches and authors
+
+The head branch and the author change the verdict before any file is read:
+
+| Head branch or author | What follows |
+| --- | --- |
+| A work branch (`feat/`, `fix/`, `docs/`, …, `feature/`) or a session branch (`claude/`) | Judged on its files, labels and checks like any change |
+| `agent/issue-<n>` | The issue pipeline's draft; tier 3 marks it ready only after the verdict check passes, and never merges it |
+| `ai-evolution/` (or the `ai-evolution` label) | The evolution loop's draft; readiness holds it for a person (`REVIEWED_LOOPS`), so the maintainer merges |
+| `release-please--` | A release pull request: the gate holds it, because merging it tags and publishes the release |
+| `chore/jev-ratify` | The post-merge job's ratification records; the job merges it itself under its guard (_Automated merges_) |
+| `chore/jev-` (other) | JEV's own automation branch |
+| `dependabot/` | Judged by the size of the bump (the gate's rule 10) |
+| `wip/mac/` | A mirror of local work saved by the weekly close-out; not a pull request to merge |
+
+A pull request whose author is not trusted is held for the maintainer. The trusted list is `_data/fleet.yml` `jev.allowed_authors` plus `decisions.dependabot.authors`: the people `bamr87` and `bamr87-bot`, and the bots `github-actions`, `claude` and `dependabot`. A login spelled as a bot is checked against the bots and a bare login against the people, so `bamr87-bot` is trusted as an account and not as a bot. Agents open pull requests with the maintainer's token, so GitHub shows the maintainer as author, and as the one who merged, whether a person or an agent pressed merge; the run log or the PR queue's audit record says which.
+
+### Labels on a pull request
+
+| Label | Put on by | Effect |
+| --- | --- | --- |
+| `needs-amr` | The maintainer; the PR queue's label action; JEV after a model resolves a conflict; the ratify job when its guard refuses | Gated: only the maintainer merges. The gate passes only when the maintainer approves or merges it and the maintainer removes the label (§ 12.4) |
+| `agent:hold` | A person | Gated and held: no agent merges it, JEV leaves its conflicts alone, the issue pipeline skips it |
+| `blocked` | A person | Gated and held: no agent merges it |
+| `needs-human`, `human-review`, `do-not-merge` | A person; lifehacker.dev's sweep sets `needs-human` when it declines | Readiness holds it for a person. With `human-review` the issue pipeline leaves its pull request a draft, and JEV leaves its conflicts alone |
+| `jev:needs-human` | JEV, past its automatic tiers | JEV stops; a person resolves the conflict |
+| `review` | Anyone with triage rights | Asks for the AI review, even of a draft or a bot's pull request (never of a fork's: the maintainer runs `tools/dash prs review` for one); also asks QA Lead for its model read |
+| `ai-analysis` | The maintainer | Lets an outside contributor's failed runs get the AI analysis |
+| `verify` | Anyone | Runs the agent verification pass, which posts its own report comment |
+| `major` | The maintainer | QA Lead treats the pull request as a major change |
+| `skip-evidence` | The author | Waives QA Lead's visual-evidence line, with a reason in the body; nothing else reads it |
+| `jev-ratify`, `governance` | The ratify job | Mark a ratification-record pull request; nothing decides on them |
+| `autorelease: pending` | release-please | Marks the open release pull request; the gate keys on its branch, not this label |
+| `ai-evolution` | The evolution loop | Held for a person |
+| `executor:claude-code`, `direction-setting` | Grok bots and people | Mark a hand-off to Claude Code and a Grok bot's direction pull request (§ 26); no merge rule reads them |
+
+`trace-exempt` is a word in the pull-request body, not a label: it turns the governance-trace item to done. Fleet repositories add labels of their own for their automated lanes; they are listed under _Automated merges_.
+
+### The checks on a hub pull request
+
+None of these is required to merge. "Can fail" means the check can go red, which the gate and the readiness checklist then count.
+
+| Check as it appears | Workflow | Runs on | Can fail | Notes |
+| --- | --- | --- | --- | --- |
+| `🚧 Drift Check / drift` | `drift-check.yml` | Every pull request | Yes | The hard gate; fails a pull request that edits a main-only generated file; runs actionlint |
+| `🐍 Python Tests / changes`, `tests (console)`, `tests (jev-loop)`, `tests (rest)`, `python-tests` | `python-tests.yml` | Every pull request; the shards skip when every file is under `docs/` outside the few paths that still need them | Yes | `python-tests` is the one result; it carries the eval-regression check |
+| `markdown-oneline / oneline` | `markdown-oneline.yml` | Every pull request | Only on a fork | On a same-repository pull request it pushes a `style:` commit with the unwrap and passes |
+| `prettier / report` | `prettier.yml` | JavaScript, TypeScript, JSON, Markdown, YAML | Never | Its findings go inline on the lines the pull request adds |
+| `Console page / build` | `console-web.yml` | The console page's paths | Yes | Type-check, build and unit tests |
+| `🛰️ Build & Deploy Dash / build` | `build-dash.yml` | The site's paths | Yes | The deploy jobs are skipped on a pull request |
+| `Verify / verify / Scenarios + evidence` | `verify.yml` | The console, features and pages paths; the `verify` label | When the app does not build or start | Otherwise advisory (`gate: false`) |
+| `Conformance / conformance / UPS conformance` | `conformance.yml` | Spec, checker and kit paths | No | Advisory |
+| `QA Lead / QA Lead` | `qa-lead.yml` | Opened, pushed, ready, labelled, unlabelled, edited | No | Off in the hub (`vars.QA_LEAD_ENABLED` unset); where on, it posts a review, never an approval |
+| `PR events / Signal pr-review` | `pr-events.yml` | Eight pull-request events | No | Has no permissions; it only wakes `pr-review.yml` |
+| `AI review / Plan the review`, `Review the pull request` | `pr-ai-review.yml` | Opened ready, marked ready, labelled; never a push | When a review it attempted fails | On in the hub (`vars.PR_AI_REVIEW_ENABLED` is `true`) |
+| `Analyze (actions)`, `Analyze (javascript-typescript)`, `Analyze (python)`, `Analyze (ruby)`, `CodeQL` | GitHub's default code scanning | Every pull request | Yes | No workflow file in the repository |
+| `infra / validate`, `Assist browser / browser`, `runner contract`, `langchain kit`, `engines contract`, the site-quality self-test | Their own workflows | Their own paths | Yes | Seen only when those files change |
+
+`pr-review.yml` reports no check of its own: it runs after each workflow finishes, on the default branch's copy. `@claude` mentions (`claude.yml`) answer an owner, member or collaborator and report no check either. No workflow runs the governance-trace lint; the trace shows only as a readiness note. There is no dependency-review workflow.
+
+In a fleet repository the gate is the repository's own `ci.yml` (a caller of the hub's `standard-ci.yml`, reporting `ci / ci`) plus the `verify.yml` and `pr-review.yml` stubs its kits seeded.
+
+### What automation writes on a pull request
+
+| What | Marker | When | Model and cap |
+| --- | --- | --- | --- |
+| The sticky comment | `<!-- fleet:pr-review -->` | After any run while something fails or is left. Its title is _CI failed on `<sha>`_ with one block per failed job (why, the failed step, whether the pull request caused it, what next, a log excerpt), or _Not ready to merge on `<sha>`_ with the readiness table. Deleted when nothing fails and nothing is left | — |
+| AI analysis of a failed run | `<!-- fleet:ai-analysis … -->` inside the sticky comment | Once per failed run attempt, for an owner, member or collaborator, a trusted bot (`dependabot`, `github-actions`, `renovate`, `claude`, `bamr87-bot`) or a pull request labelled `ai-analysis`; at most 4 runs a call and 2 tries a run | `claude-sonnet-5-5`, no tools, one turn, $1; `vars.PR_AI_ANALYSIS_ENABLED` (on unless `false`) |
+| Inline findings | `<!-- fleet:finding key=… -->` | Each pass, as one comment-only review, on lines the pull request adds: `Error`, `Warning` or `Note` with the rule. At most 5 open per check and 10 per pull request, errors first; the rest are counted in the run's summary. Content and docs findings are dropped on Dependabot and release pull requests | — |
+| _Ready to merge_ review | `<!-- fleet:pr-ready sha=… -->` | Once per head commit, when nothing is failing and nothing is left; a comment, never an approval; its _Merge:_ line names the maintainer or an agent | `vars.PR_READINESS_ENABLED` (`true` in the hub) |
+| AI review | `<!-- fleet:ai-review sha=… -->` | Once per head commit, at most 30 a day: a summary review and inline findings. Dependabot, release and bot pull requests only with the `review` label; a fork, or a pull request that changes `pr-ai-review.yml`, gets one line saying why it was not reviewed | `claude-sonnet-5-5`, read-only tools, 25 turns, $4; `vars.PR_AI_REVIEW_ENABLED` |
+| QA Lead review | `<!-- fleet:qa-lead sha=… -->` | Where switched on: a major or frontend pull request is graded on tests, a green CI link, visual evidence and the template; any gap is _changes requested_, never an approval | Model read $1, advisory |
+| Verification report | `<!-- fleet-verify agent-report -->` | When the `verify` label asks for the agent pass | Its own cap |
+
+Every automated comment ends with `<!-- fleet:source=<check> trigger=<event> run=<url> -->` (§ 19.4). None of these approves a pull request or counts as a required review (§ 19.5). A pull request with _Ready to merge_ has passed the fleet's automated checks; no person has read it.
+
+### The review gate, step by step
+
+`closeout.gate_verdict` asks the same questions in the same order every time; the first that holds is the answer. _amr_ means the maintainer merges.
+
+| # | The question | If it holds |
+| --- | --- | --- |
+| 1 | Is it merged or closed? | Nothing to do |
+| 2 | Could its state be read? | If not: wait |
+| 3 | Could its labels, draft state and head branch be read? | If not: amr |
+| 4 | Is it a draft? | Carry it; not a merge question yet |
+| 5 | Does it carry `needs-amr`, `agent:hold` or `blocked`, or a configured gate or hold label? | amr: "labelled …" |
+| 6 | Is the repository in `weekly.closeout.never_merge` (lifehacker.dev)? | amr: the repository keeps every merge with the maintainer |
+| 7 | Does the head start with a release prefix (`release-please--`)? | amr: merging it tags and publishes a release |
+| 8 | Before an agent merge only: is the repository private, does it forbid merge commits, or does the pull request target something other than the default branch? | amr |
+| 9 | Is the author outside the trusted list? | amr |
+| 10 | Is it a Dependabot update that states no versions, or a major bump (a new major version; under 1.0, a new minor)? | amr |
+| 11 | Could its changed files be read? | If not: amr |
+| 12 | Does it change 100 files or more? | amr: past what one read returns |
+| 13 | Could it be told how each file changed? | If not: amr |
+| 14 | Does it rename or copy a file? | amr: the path it came from cannot be checked |
+| 15 | Do the gated-path patterns compile? | If not: amr |
+| 16 | Does a changed file match a gated path (the table under _Policy → Review and merge_) or the repository's own `repo_gate_paths`? | amr: "it changes P, which the review gate holds (§ 12.3)" |
+| 17 | Were changes requested? | Fix |
+| 18 | Does it conflict with its base? | Resolve (JEV) |
+| 19 | Is GitHub's merge state other than mergeable and `CLEAN` (or `HAS_HOOKS`)? | Wait |
+| 20 | Are the checks green once superseded runs are set aside? | If not: amr when no check ran or every check was skipped, fix when a check run concluded in failure, otherwise wait (a failed commit status, too, reads as wait) |
+
+When all twenty pass, the pull request is not gated, and an agent may merge it under § 12.2, subject to the second read of § 12.8. The PR queue asks this question twice: once for `gate` as if the pull request were green, mergeable and ready (so the gate column shows only what a person must decide), and once for `agent_merge` with the repository's settings and the live state.
+
+### When the checks count as green
+
+GitHub's own rollup counts every run, so a run that was cancelled because a newer run of the same check started turns the commit red although the newer run passed. The fleet sets that run aside, by one rule in [`tools/check_rollup.py`](../tools/check_rollup.py):
+
+- A **cancelled** run is set aside when a later run of the same workflow and check exists: one that started later, or has not started yet (a still-running run counts only when it started in the same second).
+- Nothing else is set aside: not a failure followed by a success, not a timed-out run, not a status context, not the latest run of a check, and not a check with no workflow. A failure stays a failure even when the next run passes.
+- After that, the checks are green when every remaining run completed with success, skipped or neutral, and at least one succeeded. A pull request on which no check ran, or every check was skipped, is not green: nothing proves it.
+
+The PR queue's own collapse is slightly looser: it also sets aside an earlier stale, passing or skipped run. Both are stricter than nothing and looser than GitHub's red.
+
+### Merge readiness
+
+Every pull request in the queue, and the comment on it, carries a readiness checklist ([ADR 0012](adr/0012-merge-readiness.md)). Each item is _done_, _todo_ (someone must act), _wait_ (something is running), _held_ (the maintainer decides) or a _note_:
+
+| Item | Done when | Otherwise |
+| --- | --- | --- |
+| `ci` | Every check passed or was skipped, superseded runs aside | Wait while one runs; todo for a failure (an agent), a cancelled run nothing replaced (a re-run), a run waiting for approval or no run at all (the maintainer) |
+| `base` | It merges without a conflict | Todo for a conflict (JEV); wait until GitHub has computed it |
+| `state` | It is ready for review | Todo for a draft (the author marks it ready) |
+| `gate` | No gate holds it | Held |
+| `label` | Not gated, or gated and labelled `needs-amr` | Todo: an agent adds the label |
+| `hold` | — | Held by `needs-human`, `human-review` or `do-not-merge` |
+| `loop` | — | Held for an evolution-loop pull request |
+| `method` | — | Held when the repository allows squash or rebase only |
+| `trace` | The body has a `Governed by:` line or `trace-exempt` | A note (warn-only); not asked of bot, Dependabot or release pull requests |
+| `tasks` | Every checkbox in the body is ticked, template options aside; an unticked "CI is green" claim counts as done while the checks pass | Todo for the author |
+| `threads` | — | Todo for the author while a review thread is unresolved |
+| `review` | Approved | Todo for changes requested; wait for a required review; a note when there is none |
+| `decision` | Answered | Todo for the maintainer while an agent's question is open |
+
+The verdict is _not-ready_ when any item is todo, _waiting_ when any is wait, and _ready_ otherwise. A ready pull request names who merges: the maintainer when the gate, a hold label, an evolution loop or a squash-only repository holds it, an agent otherwise. Check one live with `tools/dash prs ready --pr owner/repo#n`.
+
+Readiness does not know whether a § 12.8 second read is owed or has been done. That stays the merging agent's to check.
+
+### Who moves it next
+
+The queue gives each pull request one next step, by the first rule that holds:
+
+| The pull request | Who | The step |
+| --- | --- | --- |
+| Not read yet | A loop | Read it |
+| An agent's question is open | The maintainer | Answer it |
+| A draft idle 14 days or more | The maintainer | Close it or carry it |
+| A draft with failing checks | An agent | Fix them |
+| A green draft whose title or task list says it is unfinished | The author | Finish it |
+| Any other green, conflict-free draft | An agent | Mark it ready |
+| Any other draft | The author | Finish it |
+| Conflicting | A loop | JEV resolves it |
+| Failing checks | An agent | One capped session per failing cause |
+| A run waiting for approval | The maintainer | Approve the run |
+| Cancelled checks nothing replaced | An agent | Re-run them |
+| A `github-actions` pull request on which CI never ran | The maintainer | Push with `FLEET_TOKEN`, or close and reopen it |
+| Behind its base | An agent | Update the branch (merge the base in) |
+| Changes requested | An agent | Address them |
+| Checks still running | A loop | Wait |
+| Gated | The maintainer | Review and merge it |
+| Blocked by branch protection | The maintainer | Review it |
+| Any other merge state GitHub has not settled | A loop | Wait |
+| No check ran, or every check was skipped | The maintainer | Decide |
+| Mergeable by an agent under § 12.2 | An agent | Merge it |
+| Anything else | The maintainer | Merge it |
+
+An agent's merge then stands only when merge readiness also says _ready_ with merge _agent_. Otherwise the first item still to do decides who moves it (often the author), a held item gives it to the maintainer, and an item still running leaves it with a loop.
+
+The queue then groups the rows by that step (_Questions for you_, _Ready for your decision_, _Green drafts to mark ready_, _An agent may merge these_, _Failing checks_, _Cancelled checks to re-run_, _Behind their base_, _Conflicts_, _Waiting on a machine_, _With their author_, _Needs a look_), which is the console's _Decide_ view.
+
+### Merge scenarios
+
+Each row is one situation, what the tools say, and who merges and how. "An agent merges" always means after a live recheck immediately before, with a merge commit pinned to the head that was read, and after the § 12.8 second read where it applies.
+
+| # | Situation | The tools say | Who merges, and how |
+| --- | --- | --- | --- |
+| 1 | Ready for review, green, no conflict, no open thread, task or question, trusted author, no gated path, a repository that allows merge commits | Not gated; readiness ready, merge: agent | An agent may merge (§ 12.2); the maintainer may too |
+| 2 | As 1, but it touches a § 12.8 area the gated paths miss (security-sensitive code, a destructive change, a fleet standard outside `specs/`) | Not gated; readiness ready | An agent merges only after a second read by a session that wrote none of it, recorded on the pull request |
+| 3 | It changes a gated path (`.github/`, `templates/`, `tools/jev/`, `_data/fleet.yml`, …) | Gated: "it changes P" | The maintainer, on GitHub |
+| 4 | It changes the constitution or an amendment | Gated, by rule (§ 12.3) and by path | Only the maintainer; the merge ratifies it, and the post-merge job records it |
+| 5 | It adds or changes an ADR | Gated by path (`docs/adr/`) | Today the maintainer, because the tools hold it; the constitution since amendment 0043 lets an agent merge it after a second read |
+| 6 | Labelled `needs-amr`, `agent:hold` or `blocked` | Gated: "labelled …" | The maintainer; removing the label is the maintainer's |
+| 7 | Labelled `needs-human`, `human-review` or `do-not-merge` | Not gated, readiness held | The maintainer |
+| 8 | A draft | Carried; not a merge question | Nobody yet. Green and finished: an agent marks it ready. Unfinished: its author. Idle 14 days: the maintainer closes or carries it |
+| 9 | A check failed | Fix | An agent fixes the cause on the branch; it merges only after the checks pass |
+| 10 | GitHub shows red only because a cancelled run was superseded | Readiness ready; the gate reads GitHub's `UNSTABLE` state as wait | The maintainer, in practice: the queue does not offer it to an agent until GitHub's own state is clean (see _Known differences_) |
+| 11 | A cancelled run that nothing replaced | Todo: re-run | An agent re-runs it, then as 1 |
+| 12 | No check ran, or every check was skipped | amr: nothing proves it green | The maintainer decides |
+| 13 | A bot's pull request opened with `GITHUB_TOKEN`, so CI never started | amr | The maintainer pushes to it with `FLEET_TOKEN`, or closes and reopens it, then as 1 |
+| 14 | A run waits for approval (an outside contributor's workflow) | amr | The maintainer approves the run, reviews the workflow changes, then merges |
+| 15 | It conflicts with its base | Resolve | JEV merges the base in: by script it needs nothing more; by a model it gets `needs-amr` and the second read, so the maintainer merges |
+| 16 | It is behind its base and not conflicting | Update branch | Outside bashcrawl nothing requires an up-to-date branch; an agent may merge the base in first (never a rebase) |
+| 17 | Changes requested, or a review thread open | Fix, or todo for the author | Whoever addresses them; then as 1 |
+| 18 | A release pull request (`release-please--`) | Gated: a release | The maintainer; nothing in the fleet merges one automatically |
+| 19 | A Dependabot patch or minor bump that states its versions | Not gated by the bump rule | As 1, unless its files are gated: in the hub every Dependabot update changes `.github/`, so the maintainer merges it |
+| 20 | A Dependabot major bump, or a grouped update that states no versions | amr | The maintainer. In gitorio the queue's merge action would add `dep:merge-approved` for its lane, but both the action and the lane are off |
+| 21 | An outside contributor's pull request (from a fork) | amr: untrusted author | The maintainer, after reading the whole diff; the AI analysis needs the `ai-analysis` label, and CI never reviews a fork's pull request with AI (the maintainer can run `tools/dash prs review`) |
+| 22 | The repository forbids merge commits (zer0-mistakes) | amr before an agent merge; readiness held by method | The maintainer, by squash |
+| 23 | The repository is private, or the pull request targets another branch | amr | The maintainer |
+| 24 | It changes 100 files or more, or renames or copies a file | amr | The maintainer |
+| 25 | lifehacker.dev | amr: `never_merge` | The maintainer, except the bot pull requests its own lane merges (_Automated merges_) |
+| 26 | it-journey quest pages or quest and navigation data | Gated by the repository's own `repo_gate_paths` | The maintainer, except what its own lanes merge |
+| 27 | An evolution-loop pull request (`ai-evolution/`) | Readiness held | The maintainer |
+| 28 | An issue-pipeline pull request | Tier 3 marks it ready after the verdict check; `human-review` keeps it a draft | Then as 1; the pipeline never merges |
+| 29 | A ratification-record pull request (`chore/jev-ratify`) | Gated by path in the review gate and the queue (it edits `docs/amendments/` or `docs/adr/`); § 12.3 exempts it, and its own guard decides | The post-merge job, automatically |
+| 30 | An expedite sprint's change | The sprint's merge gate (§ 27.2) | The maintainer, through the review gate |
+| 31 | A data snapshot or a submodule pointer bump | No pull request: `publish-data` pushes to `main` | Nobody; a fallback pull request appears only when a push is rejected |
+
+### Automated merges
+
+No agent merges on its own today. The console's merge action is off (`pr_queue.merge.enabled: false`, amendment 0040), standing approval can never apply a merge, and the issue pipeline, JEV's conflict tiers, the weekly close-out, the fleet-pulse doctor and the evolution loop never merge. These are the paths that do merge without a person at that moment, as read from each workflow and its live switch on 2026-12-12:
+
+| Lane | Where | Merges | Conditions | Method | Switch | Working? |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ratification records | Hub, `jev-number.yml` `ratify` job | Its own `chore/jev-ratify` pull request | `python3 -m tools.jev ratify guard` says go twice in a row, 30 seconds apart: the pull request is the job's own, its head is one commit on the tip of `main` and unchanged, it carries no hold label, every check passed or was skipped, and the diff is exactly the planned records. It polls up to 30 minutes and re-cuts up to three times; a refusal labels it `needs-amr` | Merge commit, pinned to the head, branch deleted; under `FLEET_TOKEN`, so GitHub shows the maintainer | `JEV_RATIFY_ENABLED` (on unless `false`) | Yes |
+| Data fallback | Hub action `publish-data`, used by eleven workflows | Its own stable-branch data pull request | Only when a direct push to the default branch is rejected; it then asks GitHub's auto-merge, unless the caller passes `auto-merge: 'false'` (`deep-dive`, `fleet-snapshots`, `scorecard-sweep` do) | Squash, by native auto-merge | The caller's input | Not reached in the hub: nothing rejects the push |
+| Content and data | lifehacker.dev `auto-merge.yml` | Non-draft pull requests labelled `auto:content`, `source/triage-bot` or `source/ai-usage-bot`, without `needs-human` (by label: no author check) | Every changed file classifies as content or data (triage and AI-usage pull requests as data only), else it labels `needs-human` and comments; every check green (`gh pr checks`); still not a draft and mergeable; § 23.6 | Merge commit, pinned to the head | `AUTO_MERGE_ENABLED` (`true`) | Yes |
+| Mechanical content | it-journey `cms-daily-loop.yml` | The pull request its daily loop just opened | Opened with `FLEET_TOKEN` so checks run; waits for every check to pass | Squash | `CMS_MECHANICAL_AUTOMERGE` (`true`) | Yes |
+| Pages sync | it-journey `sync-gh-pages.yml` | A `main` → `gh-pages` pull request it opens | `main` is ahead and its latest commit is green | Merge commit | Its schedule | Yes |
+| Label-routed content | it-journey `content-auto-merge.yml` | `auto:content`, same-repository `auto:issue`, and quest-report pull requests | Diff inside each label's allowed paths; checks green by polling | Squash | `CONTENT_AUTOMERGE_ENABLED`, `ISSUE_AUTOMERGE_ENABLED`, `QUEST_REPORT_AUTOMERGE_ENABLED` (all `true`) | No: it triggers on `pull_request_target`, which GitHub refuses on public repositories since 2026-12-02 |
+| Dependabot | it-journey `dependabot-auto-merge.yml` | Dependabot pull requests | Checks green; a workflow-file bump without a token that may push workflows is labelled `manual-merge-required` | Squash | — | No: `pull_request_target` refused |
+| Dependabot and labelled | zer0-mistakes `dependabot-auto-merge.yml`, `auto-merge.yml` | Non-major Dependabot updates (labelled `auto-merge`), and pull requests labelled `auto-merge` | No release, CI, plugin or script file; then GitHub's auto-merge is enabled | Squash (the repository allows nothing else) | — | No: `pull_request_target` refused |
+| Issue fixes | zer0-mistakes `issue-pr-auto-merge.yml` | `auto:issue` pull requests without `autopilot:needs-human` | Docs and pages paths only | Squash | `ISSUE_AUTOMERGE_ENABLED` (unset: off) | No: off, and `pull_request_target` refused |
+| Approved Dependabot | gitorio `factory--gitorio-factory-4.yml` | A Dependabot pull request a person labels `dep:merge-approved` | The label was added by a person, not a bot | Squash, by native auto-merge | `DEPENDENCY_MERGE_ENABLED` (unset: off) | No: off |
+| Claude verdict | githubai `claude-auto-merge.yml` | A pull request labelled `claude:auto-merge`, or a Dependabot or Renovate one | Claude reads the diff with read-only tools and returns a verdict; a script approves and asks GitHub's auto-merge, and if that fails it does not merge directly | Squash, merge or rebase, by native auto-merge | `CLAUDE_AUTO_MERGE_ENABLED` (unset: on), plus its config and credential | No: the repository has native auto-merge off; its recent runs were skipped |
+
+![A lifehacker.dev pull request merged by the github-actions bot after 11 checks passed, its branch deleted right after: the repository's content lane at work](assets/guides/SDLC/github-auto-merged-pr--desktop.png)
+
+![A ratification-record pull request from the chore/jev-ratify branch, labelled governance and jev-ratify, whose body lists the ADR the maintainer's earlier merge accepted; the post-merge job opened and merged it](assets/guides/SDLC/github-ratification-pr--desktop.png)
+
+Two cautions follow from _What GitHub enforces_. A lane that asks GitHub's native auto-merge with `gh pr merge --auto` (the data fallback, gitorio) merges at once in a repository that requires no check, before the checks finish; the lanes that poll the checks themselves (lifehacker.dev, it-journey) do not have that gap, and zer0-mistakes' GraphQL request simply fails and leaves the pull request to a person. And most fleet lanes squash, while the fleet's model is a merge commit (see _Known differences_).
+
+### The merge itself
+
+```bash
+tools/dash prs ready --pr owner/repo#123       # read live: is it ready, and who merges?
+gh pr merge 123 --repo owner/repo --merge --match-head-commit <sha>
+```
+
+- `--merge` makes a merge commit (§ 12.2). Never `--squash` or `--rebase` where the repository allows a merge commit, never `--admin`, and never `--auto` from an agent: with nothing required, `--auto` merges at once.
+- `--match-head-commit` makes GitHub refuse the merge if anything was pushed after the head that was read.
+- Recheck immediately before: `ready`, merge `agent` (or the maintainer merging), the second read recorded where § 12.8 asks for it.
+- After the merge the branch is deleted (the hub's setting), JEV numbers the fragments on `main`, the ratify job records any ratification, and an issue named by `Fixes #n` closes.
 
 ## The process in the console
 
@@ -669,6 +941,7 @@ One top-priority, time-boxed sprint may be active fleet-wide. All three gates ar
 | A scheduled agent step ended with a warning and did nothing | The Claude usage window was spent; a 429 is capacity, not a defect | Wait for the window, or dispatch it later |
 | The console refuses an apply | The target moved since the preview, GitHub writes are off, or the action is disabled (merge, close) | Plan again; check `DASH_CONSOLE_GITHUB_WRITES` |
 | `tools/dash protect --apply` printed a plan and exited 3 | It was run by an agent, in CI or without a terminal | The maintainer runs it and types the repository's name |
+| A red pull request was merged, or GitHub's auto-merge merged before the checks finished | No fleet repository but bashcrawl requires a check on its default branch, so GitHub enforces nothing (_What GitHub enforces_) | Merge only after `tools/dash prs ready`; never `--auto` |
 | A gated pull request shows the `unlabelled` flag | It has no `needs-amr` label, or the repository has no such label | The queue's `needs-amr` action, after the label exists there |
 
 ## Files
@@ -701,6 +974,12 @@ These are places where two documents this page cites say different things. Each 
 - **The review gate's reach.** Constitution § 12.3 gates constitution and amendment changes, labelled pull requests, and any change another rule of the constitution or of the repository's own calls gated; the tools hold a longer list of paths, and no single rule names that list (see _Review and merge_ above).
 - **Who accepts an ADR.** Constitution § 12.3 and § 12.8, as amendment 0043 left them, let an agent merge an ADR after a second read. [adr/README.md](adr/README.md#lifecycle) and [JEV.md](JEV.md) still call an ADR pull request gated, and `tools/weekly/closeout.py` still holds `docs/adr/`; amendment 0043 names updating them as follow-up work, and until then the tools are stricter than the rule.
 - **Pushes to `main`.** [BRANCHING.md](BRANCHING.md) names two sanctioned exceptions to "nothing is pushed to `main`" in its model and a third, JEV's numbering commits, in its limits.
+- **The fleet ruleset.** [BRANCHING.md](BRANCHING.md) describes the default branch carrying the `fleet-default-branch` ruleset, and `_data/fleet.yml` `branches.protection` declares it; on 2026-12-12 no fleet-owned repository had it, and only bashcrawl protected its default branch at all, with the older classic protection.
+- **Squash in the automated lanes.** § 12.2 and BRANCHING.md make the merge commit the fleet's method. The `publish-data` fallback and the it-journey, zer0-mistakes and gitorio lanes squash (zer0-mistakes allows nothing else), and githubai's may.
+- **Readiness and the gate on a false red.** Readiness and the _Ready to merge_ review set a superseded cancelled run aside and can say an agent may merge; the gate verdict reads GitHub's `UNSTABLE` merge state as wait, so the queue hands that pull request to the maintainer. Neither one checks the § 12.8 second read.
+- **`skip-evidence`.** [VERIFICATION.md](VERIFICATION.md) calls it the fleet's waiver of visual evidence; in the hub only QA Lead reads it, and QA Lead is off.
+- **The governance trace.** [`AGENTS.md`](../AGENTS.md) says to check the `Governed by:` line with `tools/governance_trace_lint.py`; no workflow runs it, so it shows only as a readiness note.
+- **[PR-QUEUE.md](PR-QUEUE.md) and the code.** It describes the queue's check collapse as `check_rollup.py`'s rule, though the queue also sets aside stale, passing and skipped runs; it says `checks_green` does not use `check_rollup.py` yet, though it does; and its merge-plan skips leave out the merge-state and settings ones.
 - **The hub's pull-request template.** UPS-WORK-03 asks every repository except a fork for the `fleet-dod` block; the hub's own template is a different one and has none.
 - **The evolution loop's cron.** `_data/fleet.yml` `schedule.repo_evolution` and the header of [EVOLUTION.md](EVOLUTION.md) agree; that document's configuration section still lists `0 9 * * 1` as the default.
 
@@ -711,6 +990,7 @@ These are places where two documents this page cites say different things. Each 
 | Staged promotion (`devl`, `staging`, a release the maintainer merges) | [bamr87/bamr87#1224](https://github.com/bamr87/bamr87/pull/1224) | The branch model and stages 9 to 11 |
 | One pipeline contract for fleet CI/CD | epic [bamr87/bamr87#1178](https://github.com/bamr87/bamr87/issues/1178) | Stage 7 and the release rows |
 | SDLC cadences and attention budgets | epic [bamr87/bamr87#1228](https://github.com/bamr87/bamr87/issues/1228) | The schedule and the weekly routine |
+| The `fleet-default-branch` ruleset on each default branch | [BRANCHING.md](BRANCHING.md#the-fleet-ruleset), `tools/dash protect` | GitHub would enforce merge commits and the CI gate, and native auto-merge would wait for that gate |
 | Standing approval for reversible pull-request actions | [PR-QUEUE.md](PR-QUEUE.md#standing-approval) | Who applies `ready`, `update-branch` and `rerun` |
 
 ## Keeping this page current
