@@ -19,6 +19,7 @@ Full guide: **[`docs/FLEET-COMPOSE.md`](../docs/FLEET-COMPOSE.md)**.
 | `shared.yml` | Hand-written policy: the `fleet-net` attachment, the Phoenix aliases every repo's tracing already points at, and the opt-in `shared-db` Postgres/Redis. Overlaid on the hub's `docker-compose.yml`, which is itself never modified — so a plain `docker compose up -d` still behaves exactly as before. |
 | `overrides/*.yml` | **Generated** from [`_data/ports.yml`](../_data/ports.yml) by `tools/fleet-compose.py sync`. One per compose-hosted project, plus `hub.yml` for devenv's fleet-mode port map. Never hand-edit — drift check (m) fails on divergence. |
 | `initdb/` | Postgres entrypoint scripts for the shared `fleet-db`: one database per consumer. |
+| `x870e.yml` | Hand-written node overlay for a checkout that runs the stack on XE: Prometheus reads `tools/observability/prometheus/nodes/x870e/` and a node-exporter with the GPU collectors joins the metrics profile. Layered by the node's own `docker compose -f docker-compose.yml -f compose/x870e.yml …`, never by `dash up` ([docs/OBSERVABILITY.md](../docs/OBSERVABILITY.md#a-nodes-metrics--one-prometheus-one-grafana)). |
 
 ## The two things worth knowing
 

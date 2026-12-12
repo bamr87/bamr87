@@ -109,6 +109,8 @@ class RoleResult:
     cases: list[CaseResult] = field(default_factory=list)
     #: the set's cases by id, as loaded: what a Phoenix experiment records as its dataset (not in to_json)
     inputs: dict = field(default_factory=dict, repr=False)
+    #: how many cases a ranked set needs to pass (its `min_pass`); None for a set that needs every case
+    min_pass: int | None = None
 
     @property
     def passed(self) -> int:
@@ -120,13 +122,18 @@ class RoleResult:
 
     @property
     def ok(self) -> bool:
-        return not self.errors and self.failed == 0
+        if self.errors:
+            return False
+        if self.min_pass is not None:
+            return self.passed >= self.min_pass
+        return self.failed == 0
 
     def to_json(self) -> dict:
         return {
             "role": self.role, "mode": self.mode, "dry_run": self.dry_run,
             "model": self.model, "cost_usd": round(self.cost_usd, 4), "cost_label": COST_LABEL,
-            "passed": self.passed, "failed": self.failed, "errors": self.errors, "notes": self.notes,
+            "passed": self.passed, "failed": self.failed, "min_pass": self.min_pass, "ok": self.ok,
+            "errors": self.errors, "notes": self.notes,
             "cases": [asdict(c) for c in self.cases],
         }
 
@@ -1335,7 +1342,27 @@ def run_qa_lead(data: dict, res: RoleResult, **_) -> None:
         res.cases.append(CaseResult(case["id"], not problems, exp, actual, "; ".join(problems)))
 
 
-ADAPTERS = {"console-assist": run_console_assist, "jev-classify": run_jev_classify,
+# --------------------------------------------------------------------------- #
+# adapter: index-supplement — the code index's embedder on the dot-directories
+# the hub indexes itself; the role's rules and grading are tools/evals_index.py
+# --------------------------------------------------------------------------- #
+def _index_config(cfg: dict):
+    fi = _dash_gen_module("fleet_index")
+    return fi, fi.analysis_config(cfg.get("observability") or {})
+
+
+def validate_index_supplement(data: dict, cfg: dict) -> list[str]:
+    from tools import evals_index  # noqa: PLC0415
+    return evals_index.validate(data, cfg, _index_config(cfg)[1], ROOT)
+
+
+def run_index_supplement(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, **_) -> None:
+    from tools import evals_index  # noqa: PLC0415
+    evals_index.grade(data, res, cfg, *_index_config(cfg), ROOT, dry_run, CaseResult)
+
+
+ADAPTERS = {"console-assist": run_console_assist, "index-supplement": run_index_supplement,
+            "jev-classify": run_jev_classify,
             "jev-merge-judge": run_jev_merge_judge, "jev-tier1-local": run_jev_tier1_local,
             "pr-ai-analysis": run_pr_ai_analysis, "qa-lead": run_qa_lead, "t1-intake": run_t1_intake}
 
@@ -1380,7 +1407,8 @@ def run_role(role: str, *, cases_path: Path | None = None, dry_run: bool = False
 def render_text(res: RoleResult) -> str:
     head = f"{res.role} ({res.mode}{', dry run' if res.dry_run else ''}"
     head += f", model {res.model}, ${res.cost_usd:.2f} {COST_LABEL}" if res.model else ""
-    lines = [f"{head}): {res.passed} passed, {res.failed} failed"]
+    floor = f" — the set passes at {res.min_pass}" if res.min_pass is not None else ""
+    lines = [f"{head}): {res.passed} passed, {res.failed} failed{floor}"]
     lines += [f"  ERROR {e}" for e in res.errors]
     lines += [f"  note  {n}" for n in res.notes]
     lines += [f"  FAIL  {c.id}: {c.detail}" for c in res.cases if not c.passed]

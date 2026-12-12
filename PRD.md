@@ -212,6 +212,8 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-160](docs/features/features.yml) | One console layout, by the width a page has, and a visual audit that looks at every page whole | shipped | [`tools/console/web/src/components/Layout.tsx`](tools/console/web/src/components/Layout.tsx) · [`tools/console/ux/README.md`](tools/console/ux/README.md) | FR139 |
 | [HUB-161](docs/features/features.yml) | Terraform is the infrastructure-as-code foundation for every non-exempt repo, with a three-cloud module interface | partial | [`docs/constitution.md`](docs/constitution.md) · `docs/amendments/proposed/terraform-iac-foundation.md` | FR166 |
 | [HUB-162](docs/features/features.yml) | Checked settings: validate fleet.yml, explain any setting, complete it in the editor | partial | [`tools/fleetcore/settings/models.py`](tools/fleetcore/settings/models.py) · [`docs/SETTINGS.md`](docs/SETTINGS.md) | FR167 |
+| [HUB-163](docs/features/features.yml) | Code index supplement: the dot-directories the scanner skips, indexed by the hub | shipped | [`.github/scripts/dash-gen/fleet_index.py`](.github/scripts/dash-gen/fleet_index.py) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR133, FR45 |
+| [HUB-164](docs/features/features.yml) | A fleet node's host and GPU on the one Prometheus and Grafana, with every node listener registered | partial | [`compose/x870e.yml`](compose/x870e.yml) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR168 |
 
 **Requirement → feature trace**
 
@@ -272,7 +274,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR42 | HUB-045, HUB-108 |
 | FR43 | HUB-046 |
 | FR44 | HUB-047, HUB-159 |
-| FR45 | HUB-048, HUB-059 |
+| FR45 | HUB-048, HUB-059, HUB-163 |
 | FR46 | HUB-049, HUB-073 |
 | FR47 | HUB-050 |
 | FR48 | HUB-051 |
@@ -379,7 +381,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR130 | HUB-114, HUB-116 |
 | FR131 | HUB-115, HUB-116, HUB-143, HUB-145 |
 | FR132 | HUB-116 |
-| FR133 | HUB-116 |
+| FR133 | HUB-116, HUB-163 |
 | NFR32 | HUB-116 |
 | FR134 | HUB-117, HUB-144 |
 | FR135 | HUB-117, HUB-144 |
@@ -418,6 +420,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR165 | HUB-158 |
 | FR166 | HUB-161 |
 | FR167 | HUB-162 |
+| FR168 | HUB-164 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -579,6 +582,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 - FR165: The log plane must accept a fleet node's systemd journal and its triage verdicts on one loopback input and route them through the single enrich pipeline into their own datasets, with retention taken from the contract.
 - FR166: Every non-exempt fleet repo must declare its infrastructure as Terraform (HCL) that stays OpenTofu-compatible, laid out under infra/ with provider-agnostic modules and roots for Google Cloud, AWS and Azure so the repo's deployable workload can be deployed to any of the three through the same module interface, with the provider chosen by variables or stack rather than by rewriting; platform standards must include remote state with locking per provider, no secrets in code or state outputs (each cloud's secret manager and OIDC workload identity federation, no long-lived keys), plan-by-default CI with apply only through an approved human-gated workflow, the ADR 0018 resource labels, budget alerts plus an explicit cost note, fmt/validate/tflint/checkov or equivalent CI checks, and constrained provider versions (constitution § 32; docs/amendments/proposed/terraform-iac-foundation.md). Content-only repos, forks, archived or retired repos, and repos with no deployable workload that declare the exemption are exempt. This requirement creates no cloud resources and authorizes no spend.
 - FR167: Every modelled setting of _data/fleet.yml must be declared once, with its type, default, meaning and limits, and its validation, its editor completion, its explanation and the console's form must be derived from that declaration; an invalid value must be named by its field path before it merges.
+- FR168: A fleet node's metrics (host, GPU and the agents it runs) are scraped by the hub's one Prometheus and shown in the hub's one Grafana through a node overlay and a generated node dashboard; every port a node holds beside the compose stack is registered in _data/ports.yml nodes: with an owner and a bind, a LAN bind only as a recorded exception (constitution § 30.1), and every Prometheus scrape target on a node names a registered port.
 
 **Non-functional**
 

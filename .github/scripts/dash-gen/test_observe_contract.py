@@ -784,6 +784,127 @@ def test_phoenix_states_its_authentication_instead_of_inheriting_it():
 
 
 # --------------------------------------------------------------------------- #
+# A node's metrics on the one Prometheus (bamr87/bamr87#1200): scrape.d, the
+# node overlay, the node block in _data/ports.yml and the fleet-node dashboard
+# --------------------------------------------------------------------------- #
+import fleet_observe_node as fon  # noqa: E402
+
+PORTS_REGISTRY = yaml.safe_load((REPO_ROOT / "_data" / "ports.yml").read_text())
+NODE_OVERLAY = REPO_ROOT / "compose" / "x870e.yml"
+SCRAPE_D = "/etc/prometheus/scrape.d"
+
+
+def _node_scrape_files() -> dict[str, dict]:
+    node = fon.node_contract(CONTRACT)
+    root = REPO_ROOT / node["scrape_dir"]
+    files = {str(f.relative_to(REPO_ROOT)): yaml.safe_load(f.read_text()) for f in sorted(root.glob("*/*.yml"))}
+    assert files, f"no node scrape file under {node['scrape_dir']}"
+    return files
+
+
+def _volume_target(spec: str) -> tuple[str, str]:
+    src, target = str(spec).split(":")[:2]
+    return src, target
+
+
+def test_prometheus_reads_a_nodes_jobs_from_scrape_d_and_the_hub_slot_is_empty():
+    prom = yaml.safe_load((CONFIG / "prometheus" / "prometheus.yml").read_text())
+    assert prom.get("scrape_config_files") == [f"{SCRAPE_D}/*.yml"], prom.get("scrape_config_files")
+    mounts = {_volume_target(v)[1]: _volume_target(v)[0] for v in SERVICES["prometheus"]["volumes"]}
+    assert mounts.get(SCRAPE_D) == "./tools/observability/prometheus/scrape.d", mounts
+    assert str(SERVICES["prometheus"]["volumes"]).count(SCRAPE_D) == 1, "two base mounts at one target"
+    hub_slot = CONFIG / "prometheus" / "scrape.d"
+    assert not list(hub_slot.glob("*.yml")), "the hub's scrape.d holds a job: a node's belongs under nodes/<node>/"
+    assert (hub_slot / "README.md").exists(), "the empty slot says what it is for"
+
+
+def test_every_node_scrape_target_is_a_registered_node_port_and_vice_versa():
+    """A scrape job reads a port; the port has an owner row in `nodes:` that names the
+    job; and every row that claims a job has one. Either half alone lets a listener
+    nobody can name feed a dashboard, or a registered exporter go unscraped."""
+    nodes = PORTS_REGISTRY.get("nodes") or {}
+    for rel, doc in _node_scrape_files().items():
+        node = rel.split("/")[-2]
+        rows = (nodes.get(node) or {}).get("services") or {}
+        assert rows, f"{rel}: _data/ports.yml has no nodes.{node} block"
+        jobs = {}
+        for job in doc.get("scrape_configs") or []:
+            for sc in job.get("static_configs") or []:
+                for target in sc.get("targets") or []:
+                    host, port = target.rsplit(":", 1)
+                    jobs[job["job_name"]] = (host, int(port))
+                assert (sc.get("labels") or {}).get("node") == node, f"{rel}: {job['job_name']} is not labelled node={node}"
+        assert jobs, f"{rel}: no scrape job"
+        by_job = {svc["scrape"]: (name, svc) for name, svc in rows.items() if svc.get("scrape")}
+        assert set(by_job) == set(jobs), (f"{rel}: jobs {sorted(jobs)} vs registered scrape rows "
+                                          f"{sorted(by_job)} in _data/ports.yml nodes.{node}")
+        for job, (host, port) in jobs.items():
+            name, svc = by_job[job]
+            assert svc["port"] == port, f"{rel}: job {job} scrapes :{port}, nodes.{node}/{name} says {svc['port']}"
+            if svc["bind"] == "fleet":
+                assert host not in ("127.0.0.1", "localhost", "host.containers.internal"), \
+                    f"{rel}: {job} is a fleet-network service but is scraped at {host}"
+            else:
+                assert host == "host.containers.internal", \
+                    f"{rel}: {job} is a host process; a container reaches it only as host.containers.internal"
+        assert fon.node_contract(CONTRACT)["job"] in jobs, f"{rel}: no node-exporter job named {fon.node_contract(CONTRACT)['job']!r}"
+
+
+def test_the_node_overlay_adds_the_exporter_and_swaps_the_scrape_mount_only():
+    """compose/x870e.yml is layered over the base file on the node. It may only
+    change where Prometheus reads its node jobs and add the node-exporter; it
+    publishes nothing beyond loopback and alters no base service's identity."""
+    ov = yaml.safe_load(NODE_OVERLAY.read_text())
+    services = ov["services"]
+    prom = services["prometheus"]
+    assert set(prom) == {"volumes"}, f"the overlay changes more of prometheus than its mounts: {sorted(prom)}"
+    mounts = {_volume_target(v)[1]: _volume_target(v)[0] for v in prom["volumes"]}
+    node_dir = f"./{fon.node_contract(CONTRACT)['scrape_dir']}/x870e"
+    assert mounts == {SCRAPE_D: node_dir}, mounts
+    assert (REPO_ROOT / node_dir).is_dir(), node_dir
+    ne = services["node-exporter"]
+    assert ne["profiles"] == ["metrics"], "node-exporter rides the metrics profile with Prometheus"
+    assert "ports" not in ne, "node-exporter publishes nothing on the host (it is scraped on the fleet network)"
+    net = (CONTRACT_FLEET.get("containers") or {}).get("network", "fleet")
+    assert ne["networks"] == [net], ne.get("networks")
+    cmd = " ".join(ne["command"])
+    assert "--collector.drm" in cmd, "the GPU comes from the drm collector; without the flag there are no node_drm_* series"
+    assert "--path.rootfs=/host" in cmd and any(str(v).startswith("/:/host:ro") for v in ne["volumes"]), ne["volumes"]
+    assert ne.get("pid") == "host"
+    assert "container_name" not in ne, "Docker standard N1"
+    for extra in set(services) - {"prometheus", "node-exporter"}:
+        raise AssertionError(f"the overlay also touches {extra}: say why here, or keep it to the two")
+    # The gpu the contract names is the one the scrape file and the dashboard are written for.
+    assert fon.node_contract(CONTRACT)["gpu"]["driver"] == "amdgpu"
+
+
+def test_the_node_dashboard_is_rendered_from_the_contract_and_pinned():
+    path = CONFIG / "grafana" / "dashboards" / "fleet-node.json"
+    want = json.dumps(fon.node_dashboard(CONTRACT), indent=2, sort_keys=True) + "\n"
+    assert path.read_text() == want, "run `tools/dash observe verify --write`"
+    dash = fon.node_dashboard(CONTRACT)
+    node = fon.node_contract(CONTRACT)
+    assert dash["uid"] == node["dashboard"]["uid"] == "fleet-node"
+    assert dash["uid"] != fo.grafana_dashboard(CONTRACT)["uid"], "two dashboards, one uid: Grafana keeps one"
+    panels = [p for p in dash["panels"] if p["type"] != "row"]
+    assert panels
+    exprs = []
+    for p in panels:
+        assert p["datasource"]["uid"] == fo.GRAFANA_PROM_UID, p["title"]
+        for t in p["targets"]:
+            assert t["datasource"]["uid"] == fo.GRAFANA_PROM_UID, p["title"]
+            exprs.append(t["expr"])
+    joined = " ".join(exprs)
+    for series in ("node_drm_memory_vram_used_bytes", "node_drm_gpu_busy_percent", "node_hwmon_temp_celsius",
+                   "node_filesystem_avail_bytes", "up{"):
+        assert series in joined, f"the node dashboard has no panel over {series}"
+    assert f'job="{node["job"]}"' in joined, "the panels name the node-exporter job the scrape file declares"
+    assert f'chip_name="{node["gpu"]["driver"]}"' in joined, "GPU sensors are joined to the GPU's chip"
+    assert "$__range" not in joined and "increase(" not in joined, \
+        "a node's series are continuous: no range-total panel here, those belong to fleet-logs"
+
+
+# --------------------------------------------------------------------------- #
 def main() -> int:
     failures = 0
     for name, fn in sorted(globals().items()):
