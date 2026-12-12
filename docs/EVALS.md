@@ -13,9 +13,9 @@ Constitution § 13 says every agent role keeps an eval set of about 20 real past
 | `jev-classify` | deterministic | JEV's conflict classifier ([JEV.md](JEV.md)): the tier (0–3) and file kinds for a given conflict shape. The adapter imports `tools/jev/classify.py` directly, with no network and no `claude`. |
 | `jev-tier1-local` | model | JEV's local tier ([JEV.md](JEV.md#the-local-tier), constitution § 30.3): one file's base / ours / theirs, merged so git writes the markers, resolved by the node's pinned local model through `resolve_with_model("tier1_local")` and graded by JEV's `validate()` plus the lines a correct resolution keeps. `--dry-run` builds every case and proves it conflicts inside tier 1's envelope, with no model. A model run is $0 metered and refuses a model whose digests are not the pinned ones. |
 | `jev-merge-judge` | model | The merge-intent judge (`tools/jev/judge.py`, constitution § 30.3): did a conflict resolution keep both sides' changes? Each case is a resolution of a `jev-tier1-local` conflict with the verdict a correct judge returns. The judge computes each side's added and removed lines against the result, settles the certain keep by rule, and asks the node's pinned local model the rest. It stays `shadow` until this set passes on the pinned model. `--dry-run` checks every case offline; a model run is $0 metered. |
-| `pr-ai-analysis` | model | The CI failure analyst of `pr-review.yml` (constitution § 19.11, [templates/pr-review/README.md](../templates/pr-review/README.md#ai-analysis--1911)): given a past failed run's recorded log, workflow file and the PR's diff, whether the PR caused it and a root cause that names what actually broke. The adapter imports the shipped prompt builder, system prompt and answer parser (`pr_ai_analysis.compose`, `SYSTEM`, `parse_answer`); `--dry-run` validates the set and holds each composed prompt to the workflow's byte budget. A model run asks the shipped model with one turn and no tools. |
+| `pr-ai-analysis` | model | The CI failure analyst of `pr-review.yml` (constitution § 19.11, [templates/pr-review/README.md](../templates/pr-review/README.md#ai-analysis--1911)): given a past failed run's recorded log, workflow file and the PR's diff, whether the PR caused it and a root cause that names what actually broke. The adapter imports the shipped prompt builder, system prompt and answer parser (`pr_ai_analysis.compose`, `SYSTEM`, `parse_answer`); `--dry-run` validates the set and holds each composed prompt to the workflow's byte budget. A model run asks the shipped model with one turn and no tools, or with `--model <local pin>` the node's model at $0 metered ([Runners](#runners)). |
 | `qa-lead` | deterministic | QA Lead, the § 15.5 completeness reviewer ([qa-lead-prior-art.md](qa-lead-prior-art.md)): given a real past pull request's recorded facts (files, labels, size, author, body, the CI runs it links), whether it is reviewed, whether it is major or frontend, the review event and the pass / gap / n/a of each of the four lines. The adapter imports `qa_lead.decide()` directly, with no network or model; the advisory AI read is not graded because it never changes the verdict. |
-| `t1-intake` | model | Issue-pipeline tier 1 ([ISSUE-PIPELINE.md](ISSUE-PIPELINE.md#tier-1--intake)): given an issue and its gaps, the ready / blocked exit and the type label. `--dry-run` validates the set offline. A model run asks the set's pinned `model`. |
+| `t1-intake` | model | Issue-pipeline tier 1 ([ISSUE-PIPELINE.md](ISSUE-PIPELINE.md#tier-1--intake)): given an issue and its gaps, the ready / blocked exit and the type label. `--dry-run` validates the set offline. A model run asks the set's pinned `model`, or with `--model <local pin>` the node's model at $0 metered ([Runners](#runners)). |
 
 Still to come, in later issues: issue-pipeline T2/T3, repo-scout, the fleet-pulse doctor, JEV's hosted model tiers and deep-dive.
 
@@ -71,7 +71,58 @@ Exit codes: `0` means every case passed (or validated, under `--dry-run`); `1` m
 
 ## Keeping a run
 
-A model run can be kept as evidence. `python3 tools/evals.py run <role> --model <id> --record` appends one row to [`_data/eval_runs.yml`](../_data/eval_runs.yml): the role, the model and its provider, the date, how many cases ran, passed and failed, and the hash of the set. `tools/dash ai switch` reads those rows to say whether moving a class of work to another model is proven safe ([AI-MODELS.md](AI-MODELS.md#recorded-eval-runs), ADR 0019). The runner is the file's only writer. `--record` refuses `--dry-run` and `--cases`, and a deterministic role or a run that stopped on an error leaves no row. A run that took only some cases (`console-assist --canary`) is kept as a sample, which is never proof.
+A model run can be kept as evidence. `python3 tools/evals.py run <role> --model <id> --record` appends one row to [`_data/eval_runs.yml`](../_data/eval_runs.yml): the role, the model and its provider, the date, how many cases ran, passed and failed, and the hash of the set. The row also says how the run ran, as far as the runner measured it ([Runners](#runners)): the runner and its version, the digest a node served, turns, tokens, wall clock and, for a run on a local model, the energy the node's GPU drew. `tools/dash ai switch` reads those rows to say whether moving a class of work to another model is proven safe ([AI-MODELS.md](AI-MODELS.md#recorded-eval-runs), ADR 0019). The runner is the file's only writer. `--record` refuses `--dry-run` and `--cases`, and a deterministic role or a run that stopped on an error leaves no row. A run that took only some cases (`console-assist --canary`) is kept as a sample, which is never proof.
+
+## Runners
+
+A model is asked through a runner, and a run says which ([ADR 0027](adr/0027-freehand-in-the-harness.md), phase L3). The model's provider in `ai_models.allowed` picks it, so `--model <a local pin>` reaches the node's model and never Anthropic's API.
+
+| Runner | Used for | How |
+| --- | --- | --- |
+| `claude-code` | every hosted model; `jev-tier1-local` on the local tier; `console-assist` | The Claude Code CLI. A single-call set gets `claude -p` with one turn and the dollar cap. JEV's local tier is the same CLI pointed at the node's Ollama in a credential-free environment ([JEV.md](JEV.md#the-local-tier)). |
+| `fleet-langchain` | `t1-intake` and `pr-ai-analysis` on a local pin | [ADR 0024](adr/0024-langchain-in-the-harness.md)'s adapter, its `local` tier: one call, no tool loop. The runner starts [`tools/eval_local_ask.py`](../tools/eval_local_ask.py) once a case with a Python that has the kit's `local` extra, and the kit under test is the tree's own (`templates/langchain`). The kit checks the served digest, turns thinking off and writes the run record. |
+| `ollama-chat` | `jev-merge-judge` | The judge's own call to the node's model server (`tools/jev/judge.py`), with no agent runner in between. |
+
+A run on a local pin holds no credential and costs $0 metered. Before its first case the runner checks that the node serves exactly the pinned manifest and weights (`tools/jev/conflicts.py` `local_pin_problem`, § 30.3) and stops if it does not. A dollar cap caps nothing on a $0 route, so the ceilings are one call a case, the kit's output-token cap and a 300-second timeout a call (§ 30.6 b).
+
+`FLEET_LANGCHAIN_PYTHON` names the Python that has `langchain-core` and `langchain-ollama`. Without it the runner uses `<repo>/.venv-console/bin/python` when that exists, then its own interpreter. A worktree has no virtualenv of its own, so name one. On the x870e node it is `/mnt/fast/llm/venvs/fleet-langchain/bin/python` ([infra/ollama/](../infra/ollama/README.md)).
+
+What a run measures, in `--json` under `how` and in the recorded row:
+
+| Key | Means |
+| --- | --- |
+| `runner` | the runner and its version: `claude-code 2.1.340`, `fleet-langchain 0.1.0`, `ollama-chat 0.40.19` |
+| `digest` | the manifest digest the node served for a local pin, read at run time |
+| `turns` | model calls, summed over the cases |
+| `tokens` | `input` and `output`, summed over the cases; input counts cached input too |
+| `secs` | wall clock, summed over the cases |
+| `energy_wh`, `energy_source` | the energy the node's GPU drew over the run, and how it was measured (constitution § 30.4). The meter samples the card's board-power sensor once a second. It is the card alone, idle draw included: no CPU, memory, disks or supply loss, so it is a floor and never the wall socket. A hosted run states none, and a node with no sensor states none: an unknown is never written as zero. |
+
+A key is absent when the runner did not measure it. `console-assist` has no local adapter yet: its local sibling is the `assist-local` agent, and a run of the set with a local pin is refused.
+
+### The first local measurement
+
+On 2026-12-08 every set that has a local runner ran whole on the x870e node's pinned model, `qwen3-8b-cc`, and each run is a row in [`_data/eval_runs.yml`](../_data/eval_runs.yml). Nothing was metered. No set that gates a class of work passed, so no binding moves (§ 13.4).
+
+| Set | Runner | Passed | Calls | Tokens in / out | Wall clock | GPU energy |
+| --- | --- | --- | --- | --- | --- | --- |
+| `jev-merge-judge` | `ollama-chat 0.40.19` | 18 of 18 | 10 | 6,306 / 1,075 | 13 s | 1.1 Wh |
+| `t1-intake` | `fleet-langchain 0.1.0` | 7 of 14 | 14 | 3,376 / 184 | 7 s | 0.1 Wh |
+| `pr-ai-analysis` | `fleet-langchain 0.1.0` | 14 of 20 | 20 | 24,044 / 6,002 | 78 s | 6.2 Wh |
+| `jev-tier1-local` | `claude-code 2.1.340` | 2 of 8 | 73 | 519,701 / 72,312 | 1,126 s | 98.3 Wh |
+
+What the rows say:
+
+- **The judge holds its set.** It is the one role already bound to the local model, and it passed whole.
+- **Intake fails on the issue type, not on the format.** Every answer parsed. All seven failures name the wrong `type`, and three of them also say `blocked` where the issue was ready.
+- **Failure analysis fails on one field.** All six failures are `caused_by_pr`: four blame the pull request for a failure it did not cause, and two answer `unclear`.
+- **Conflict resolution is the weak class, and one run of it is not a stable number.** The recorded run passed 2 of 8. An unrecorded run an hour earlier, on the same pin and the same cases, passed 4 by the same check, and the set passed 4 on 2026-11-29. Five of the six recorded failures are the model's own merges: a dropped side (twice), leftover markers, whitespace errors, a turn ceiling. The sixth is the TOML case below.
+- **The agent runner costs most of the tokens.** A conflict case through the Claude Code CLI took about 65,000 input tokens and 141 seconds on average; a single call through the adapter took a few hundred to about 1,200 tokens and under 8 seconds. This is the incumbent arm of ADR 0027's gate G1. The FreeHand arm waits for its container on the node (phase L2).
+
+Two things about the conflict set's grading came out of reading the judge's verdicts against it:
+
+- A resolution that wrote a YAML file as one line holding literal `\n` passed both `validate()` and the set's substring check. Each `contains` entry is now matched at the start of a line, so that file fails. JEV's own `validate()` still accepts it, which is one more reason a shadow row is read against tier 1's result and never alone ([JEV.md](JEV.md#the-local-tier)).
+- `toml-both-add-a-dependency` expects `"rich",` with its trailing comma. A resolution that keeps both dependencies and writes the last one without the comma is valid TOML and fails the case; the model wrote exactly that in both runs, and the judge read it as keeping both sides. The expectation is unchanged here: loosening it is the maintainer's call.
 
 ## The case format
 
@@ -192,7 +243,7 @@ The whole path is proven at $0 by `tools/test_evals.py` `ConsoleAssistEndToEnd`:
 
 A model-backed run (`python3 tools/evals.py run t1-intake`, `python3 tools/evals.py run console-assist --canary`) is local and manual. It:
 
-- uses the set's `model`, the role's configured model or `--model`, and refuses any id that is not in `_data/fleet.yml` `ai_models.allowed` before calling anything (§ 13.3);
+- uses the set's `model`, the role's configured model or `--model`, and refuses any id that is not in `_data/fleet.yml` `ai_models.allowed` before calling anything (§ 13.3); a local pin is asked on the node and spends nothing ([Runners](#runners));
 - caps the whole run at `budget.local_usd`, passing what is left of the cap to every session as its own cap, and stops once it is spent;
 - reports `cost_usd`, which is API-equivalent (estimate) under OAuth ([AI-INTEGRATION.md](AI-INTEGRATION.md#spend-guardrails)).
 

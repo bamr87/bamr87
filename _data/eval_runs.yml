@@ -4,5 +4,88 @@
 # reads a switch as safe only from it. One row per model run, oldest first; the latest row for a
 # role and a model decides. A row is proof only when `scope` is `all` (the whole set ran),
 # `failed` is 0 and `set` still matches the set in the tree. Cost is API-equivalent (estimate).
+# A row may also say how the run ran (ADR 0027 L3): `runner`, the served `digest` of a local model,
+# `turns`, `tokens`, `secs` and, on a node, `energy_wh` with its `energy_source`; a run on a local
+# model carries `cost_source: local` and is $0 metered (constitution § 30.4).
 schema: eval-runs/v1
-runs: []
+runs:
+- role: jev-merge-judge
+  model: qwen3-8b-cc
+  provider: local
+  date: '2026-12-08'
+  scope: all
+  passed: 18
+  failed: 0
+  set: sha256:8931bf6cf6d8c5c67774c8ba01031997a41923cba72aea6a342e0c9ec3821050
+  cost_usd: 0.0
+  cost_label: API-equivalent (estimate)
+  cost_source: local
+  runner: ollama-chat 0.40.19
+  digest: sha256:832ec0a2bf635292efd0e049165dfbaaddd50e0e5b209c4e1c150239c8d0eeac
+  turns: 10
+  tokens:
+    input: 6306
+    output: 1075
+  secs: 13.3
+  energy_wh: 1.12
+  energy_source: GPU board power over the run (amdgpu hwmon, sampled at 1 Hz, idle draw included); excludes CPU, memory, disks and supply loss
+- role: t1-intake
+  model: qwen3-8b-cc
+  provider: local
+  date: '2026-12-08'
+  scope: all
+  passed: 7
+  failed: 7
+  set: sha256:3e5373d9d59b3ba61b0b7b61445ba069d92801caadf7d98a67ae5b06ff6c2253
+  cost_usd: 0.0
+  cost_label: API-equivalent (estimate)
+  cost_source: local
+  runner: fleet-langchain 0.1.0
+  digest: sha256:832ec0a2bf635292efd0e049165dfbaaddd50e0e5b209c4e1c150239c8d0eeac
+  turns: 14
+  tokens:
+    input: 3376
+    output: 184
+  secs: 7.3
+  energy_wh: 0.14
+  energy_source: GPU board power over the run (amdgpu hwmon, sampled at 1 Hz, idle draw included); excludes CPU, memory, disks and supply loss
+- role: pr-ai-analysis
+  model: qwen3-8b-cc
+  provider: local
+  date: '2026-12-08'
+  scope: all
+  passed: 14
+  failed: 6
+  set: sha256:ebc1979fe42aa142dca8b6af7cc6dd4dad323e0e044cdd7dd098e399e26e0434
+  cost_usd: 0.0
+  cost_label: API-equivalent (estimate)
+  cost_source: local
+  runner: fleet-langchain 0.1.0
+  digest: sha256:832ec0a2bf635292efd0e049165dfbaaddd50e0e5b209c4e1c150239c8d0eeac
+  turns: 20
+  tokens:
+    input: 24044
+    output: 6002
+  secs: 77.8
+  energy_wh: 6.21
+  energy_source: GPU board power over the run (amdgpu hwmon, sampled at 1 Hz, idle draw included); excludes CPU, memory, disks and supply loss
+- role: jev-tier1-local
+  model: qwen3-8b-cc
+  provider: local
+  date: '2026-12-08'
+  scope: all
+  passed: 2
+  failed: 6
+  set: sha256:2de2c4a64b0ba482dc84436006b15a266e34a0641cb9fb743a1429dae2cdf5b0
+  cost_usd: 0.0
+  cost_label: API-equivalent (estimate)
+  cost_source: local
+  runner: claude-code 2.1.340
+  digest: sha256:832ec0a2bf635292efd0e049165dfbaaddd50e0e5b209c4e1c150239c8d0eeac
+  turns: 73
+  tokens:
+    input: 519701
+    output: 72312
+  secs: 1125.6
+  energy_wh: 98.29
+  energy_source: GPU board power over the run (amdgpu hwmon, sampled at 1 Hz, idle draw included); excludes CPU, memory, disks and supply loss
