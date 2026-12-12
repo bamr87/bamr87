@@ -100,7 +100,7 @@ Ids are still assigned on `main` (amendment 0002). A fragment keeps its slug thr
 
 `tools/dash promote ready` lists what is in place and what is not. Everything in this list is the maintainer's, in this order:
 
-1. Finish what `ready` lists as missing in the tools ([ADR 0029](adr/0029-staged-promotion.md) P1).
+1. Finish what `ready` lists as missing in the tools ([ADR 0029](adr/0029-staged-promotion.md) P1). One item waits for step 2: Dependabot's `target-branch` is merged only after `devl` exists, because Dependabot cannot open a pull request against a branch that is not there.
 2. Create the branches from `main`: `git push origin origin/main:refs/heads/staging origin/main:refs/heads/devl`.
 3. Plan, then apply, each ruleset: `tools/dash protect bamr87/bamr87 --stage devl --checks '<names>'`, the same for `--stage staging`, and the default branch's without `--stage`. Each needs `--apply` from the maintainer's terminal.
 4. Merge a pull request that sets `branches.stages.enabled: true`.

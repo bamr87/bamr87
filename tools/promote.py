@@ -671,7 +671,8 @@ def readiness(repo: Repo, policy: bp.Policy, root: Path = ROOT) -> list[dict]:
         doc = yaml.safe_load(dep.read_text(encoding="utf-8")) or {}
         targets = {u.get("target-branch") for u in doc.get("updates") or []}
         item(targets == {st.chain[0].branch}, f"Dependabot opens its pull requests against {st.chain[0].branch}",
-             f"set `target-branch: {st.chain[0].branch}` on every entry of .github/dependabot.yml")
+             f"once {st.chain[0].branch} exists, set `target-branch: {st.chain[0].branch}` on every entry of "
+             ".github/dependabot.yml (Dependabot cannot open a pull request against a branch that is not there)")
     ratify = (root / "tools" / "jev" / "ratify.py")
     if ratify.is_file():
         reads = re.search(r"branches[\"'\]\[. ]+stages|\.stages\b", ratify.read_text(encoding="utf-8")) is not None
