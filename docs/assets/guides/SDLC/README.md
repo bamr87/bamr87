@@ -2,7 +2,7 @@
 
 > The screenshots [`docs/SDLC.md`](../../../SDLC.md) shows, what each one is evidence of, and how to take them again.
 
-Captured on 2026-12-12 at 1440×900. The GitHub pages were read signed out, so they show only what the public sees. The console pages come from a read-only review copy of the console started from a checkout of `main` (`fe0d3d5c`) with GitHub writes and credential edits switched off; the banners in two of them say so. No image shows a token, a secret or a private repository.
+Captured on 2026-12-12 at 1440×900, then palette-quantized to keep the files small. The GitHub pages were read signed out, so they show only what the public sees. The console pages come from a read-only review copy of the console, started from a worktree at `fe0d3d5c` (the tip of `main` that day) with GitHub writes and credential edits switched off; the banners in two of them say so. No image shows a token, a secret or a private repository.
 
 | File | Page | What the reader should notice |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Captured on 2026-12-12 at 1440×900. The GitHub pages were read signed out, so t
 | `github-actions-post-merge--desktop.png` | [Actions → `jev-number.yml`](https://github.com/bamr87/bamr87/actions/workflows/jev-number.yml) | One run on `main` for each merged pull request |
 | `github-release-pr--desktop.png` | [bamr87/it-journey#990](https://github.com/bamr87/it-journey/pull/990) | A release pull request: the version, the generated changelog, `autorelease: pending` |
 | `console-work-board--desktop.png` | Harnesses → Work board (`/work`) | The lanes, the next-run cut line and the cards |
-| `console-pr-queue--desktop.png` | Fleet → PR queue (`/prs`), the Decide view | The decision groups and the *Ready for your decision* rows |
+| `console-pr-queue--desktop.png` | Fleet → PR queue (`/prs`), the Decide view | The decision groups and the _Ready for your decision_ rows |
 | `console-pr-detail--desktop.png` | `/prs?pr=bamr87/bamr87#1254` | One pull request's next step, merge command and readiness checklist |
 | `console-switches--desktop.png` | Harnesses → Switches (`/switches`) | Each loop's toggle, effective state, live value and variable |
 | `console-loops--desktop.png` | Harnesses → Loops (`/loops`) | One card per loop with its schedule and output age |
@@ -28,4 +28,4 @@ Start a review copy of the console beside the running one, from the checkout who
 CONSOLE_PORT=4012 DASH_CONSOLE_GITHUB_WRITES=off DASH_CONSOLE_AUTH=off DASH_CONSOLE_JOBS="$(mktemp -d)" tools/console/run.sh
 ```
 
-Open each page at 1440×900, wait for its data, and save the viewport as PNG under the same name. Use a signed-out browser for the GitHub pages. Look at every image before committing it: a guide image never shows a token, a secret, a credential or private data (constitution § 24.5). The Fleet project board is not captured because it is not public.
+Open each page at 1440×900, wait for its data, and save the viewport as PNG under the same name. Then quantize each PNG to an 8-bit palette with no dithering (Pillow's `Image.quantize(colors=256, dither=Image.Dither.NONE)`, or any palette optimizer): that took this set from 2.7 MB to 1.05 MB at 45 dB PSNR or better, with no visible change. Use a signed-out browser for the GitHub pages. Look at every image before committing it: a guide image never shows a token, a secret, a credential or private data (constitution § 24.5). The Fleet project board is not captured because it is not public.

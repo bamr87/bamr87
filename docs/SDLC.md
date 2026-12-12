@@ -4,7 +4,7 @@
 
 This page covers the hub (`bamr87/bamr87`) and every repository in the registry ([`_data/projects.yml`](../_data/projects.yml)). It adds no rule. Each statement names the document that owns it, and where this page and that document disagree, the document wins and this page is fixed in the same pull request. A repository's own `AGENTS.md` and constitution are more specific than the hub's and win inside that repository; what a repository does differently is declared in its `.github/sdlc.yml`.
 
-Reviewed against `main` at `fe0d3d5c` on 2026-12-12. The screenshots were taken that day: GitHub pages signed out, console pages from a read-only review copy of the console (GitHub writes switched off, which the banners in them say).
+Reviewed against `main` at `fe0d3d5c` on 2026-12-12. The screenshots were taken that day: GitHub pages signed out, console pages from a read-only review copy of the console started from a worktree at that commit (GitHub writes switched off, which the banners in them say).
 
 ## Synopsis
 
@@ -70,7 +70,7 @@ Where each stage is done:
 | Build, verify | A branch and its commits | Fleet → Projects (`/projects/<name>`), Fleet → Features (`/features`) | `python3 tools/focus.py --run`, `tools/dash verify` |
 | Propose, check | The pull request, its Checks tab and its sticky comment | Fleet → PR queue (`/prs`), one pull request in the drawer | `tools/dash prs ready --pr owner/repo#n` |
 | Review, merge | Labels, review threads, the merge button | PR queue → Decide; Overview → Waiting on you | `tools/dash decisions`, `tools/dash prs --who amr`, `gh pr merge … --merge` |
-| Land, release | Actions → `jev-number.yml`; the release pull request | Harnesses → Workflows (`/workflows`), Operate → Jobs (`/jobs`) | `python3 -m tools.jev number plan`, `tools/adopt-release.sh` |
+| Land, release | Actions → `jev-number.yml`; the release pull request | Harnesses → Workflows (`/workflows`), Operate → Jobs (`/jobs`) | `python3 -m tools.jev number plan`, `tools/fanout.sh --kit sdlc` |
 | Deploy | Actions → `build-dash.yml`; Environments | Operate → Operations (`/ops`) | `tools/dash infra plan`, `tools/dash cloud status` |
 | Operate | Actions schedules, repository variables | Harnesses → Loops, Switches, Schedules, Agents, Health | `tools/dash switches`, `tools/dash loop`, `tools/dash weekly` |
 
@@ -78,9 +78,9 @@ Where each stage is done:
 
 ### Ready, done, mergeable
 
-**Ready (an issue an agent may implement).** The issue carries `agent:ready`, and its handoff passes: at least one checkbox acceptance criterion under an `Acceptance criteria` heading, an owner repository, a size label, and no gap only a person can close; readiness below 70 keeps it at intake ([ISSUE-PIPELINE.md](ISSUE-PIPELINE.md#contracts-between-tiers)). Check one with `tools/dash issues handoff check --repo R --issue N`.
+**Ready (an issue an agent may implement).** The issue carries `agent:ready`, and its handoff passes: at least one checkbox acceptance criterion under an `Acceptance criteria` heading, an owner repository, a size label, and no gap only a person can close; a readiness score below `issue_pipeline.readiness.min_score` keeps it at intake ([ISSUE-PIPELINE.md](ISSUE-PIPELINE.md#contracts-between-tiers)). Check one with `tools/dash issues handoff check --repo R --issue N`.
 
-**Done (a change).** The fleet Definition of Done sits in every pull-request template between `<!-- fleet-dod:start v1 -->` and `<!-- fleet-dod:end -->`: a Conventional title, CI green, tests, docs and features updated, `AGENTS.md` updated, an ADR if the change is hard to reverse, the backlog of record updated, and a clean diff with no secrets (UPS-WORK-03, [specs/WORK.md](specs/WORK.md)). In the hub a change is done when `tools/check-drift.sh` is green, the focused tests for what was touched pass, the nearest `README.md` and `SCHEMA.md` say what changed, and every generated projection the change affected has been regenerated ([`AGENTS.md`](../AGENTS.md)).
+**Done (a change).** The fleet Definition of Done is the block the community kit's pull-request template carries between `<!-- fleet-dod:start v1 -->` and `<!-- fleet-dod:end -->`, which a fleet repository carries itself or inherits from its owner's `.github` repository: a Conventional title, CI green, tests, docs and features updated, `AGENTS.md` updated, an ADR if the change is hard to reverse, the backlog of record updated, and a clean diff with no secrets (UPS-WORK-03, [specs/WORK.md](specs/WORK.md)). The hub's own template is not the kit's and has no such block (see _Known differences_). In the hub a change is done when `tools/check-drift.sh` is green, the focused tests for what was touched pass, the nearest `README.md` and `SCHEMA.md` say what changed, and every generated projection the change affected has been regenerated ([`AGENTS.md`](../AGENTS.md)).
 
 **Done (a pipeline issue).** Tier 3 posts one verdict per acceptance criterion, each `met` with evidence (a test id, a run URL or a line anchor), and `tools/dash issues verdict check` passes; only then is the pull request marked ready and the issue moved to `agent:done`.
 
@@ -102,7 +102,7 @@ Where each stage is done:
 | Fan-out | A kit pushed from the hub into fleet repositories as pull requests: a dry run by default, PR-only and additive | [STANDARDS.md](STANDARDS.md) |
 | Feature index | `features/features.yml`: every user-facing capability with a stable id, status, location and the requirement ids it serves | UPS-QA-50, UPS-WORK-15 |
 | Fragment | A one-file entry a pull request writes in place of a numbered row (`HUB-NEW`, `FF-NEW`, `**Number:** NEW`); numbered on `main` | [JEV.md](JEV.md) |
-| Gate (review gate) | The rule that a pull request waits for the maintainer; shown as the `needs-amr` label and the project status *Needs Amr* | constitution § 12.3–12.4 |
+| Gate (review gate) | The rule that a pull request waits for the maintainer; shown as the `needs-amr` label and the project status _Needs Amr_ | constitution § 12.3–12.4 |
 | Governance trace | The `Governed by:` line in a pull-request body that names the amendment or requirement the change serves | constitution § 28.4 |
 | Harness | Everything around a model that makes an agent: guides, sensors, the loop, memory, permissions and budgets, observability | [HARNESS.md](HARNESS.md) |
 | Hub, spoke | The hub is `bamr87/bamr87`; a spoke is a registry repository, a submodule under `projects/` | [SUBMODULES.md](SUBMODULES.md) |
@@ -142,7 +142,7 @@ The taxonomy of record is `_data/fleet.yml` `issue_pipeline.labels`; `tools/dash
 
 ### Project fields
 
-The Fleet project is [user project #14](https://github.com/users/bamr87/projects/14). Every item carries Status, Priority, Area and Repo, plus Feature ID and PRD req when it changes a feature or a requirement. Status moves Inbox → Triaged → Ready → In progress → In review → Done, with Blocked and Won't do, and *Needs Amr* for a gated item. Labels mirror the fields, and the project wins on a conflict (constitution § 9, [PROJECTS-FRAMEWORK.md](PROJECTS-FRAMEWORK.md)).
+The Fleet project is [user project #14](https://github.com/users/bamr87/projects/14). Every item carries Status, Priority, Area and Repo, plus Feature ID and PRD req when it changes a feature or a requirement. Status moves Inbox → Triaged → Ready → In progress → In review → Done, with Blocked and Won't do, and _Needs Amr_ for a gated item. Labels mirror the fields, and the project wins on a conflict (constitution § 9, [PROJECTS-FRAMEWORK.md](PROJECTS-FRAMEWORK.md)).
 
 ## Policy
 
@@ -216,7 +216,7 @@ What a change owes in the same pull request (constitution § 6):
 | --- | --- |
 | A pull request is merged with a merge commit: never a squash, a rebase, `--admin` or a force-push | constitution § 12.2 |
 | A pull request is gated, and waits for the maintainer, when it changes a constitution or an amendment record, carries `agent:hold`, `blocked` or `needs-amr`, or another rule gives its merge to the maintainer | constitution § 12.3 |
-| A gated pull request carries `needs-amr` and its project item is *Needs Amr*; the gate passes only when the maintainer approves or merges | constitution § 12.4 |
+| A gated pull request carries `needs-amr` and its project item is _Needs Amr_; the gate passes only when the maintainer approves or merges | constitution § 12.4 |
 | An ungated pull request needs a second read before an agent merges it when it touches a fleet standard, an ADR, secrets or budgets, settings or permissions, security-sensitive code, deploys, a non-trivial conflict resolution or destructive changes | constitution § 12.8 |
 | A branch that falls behind has its base merged in, never rebased | [BRANCHING.md](BRANCHING.md) |
 | A conflict on a trusted author's pull request is resolved by JEV: by script where the files allow, otherwise by a capped model in a local session, whose resolution needs the second read | constitution § 12.7 |
@@ -240,9 +240,9 @@ A repository adds its own paths under `_data/fleet.yml` `weekly.closeout.repo_ga
 
 | Rule | Source |
 | --- | --- |
-| Every repository has a `CHANGELOG.md` written by release-please through the hub's reusable workflow; nobody edits it by hand | UPS-REPO-21, UPS-QA-32, UPS-QA-33 |
+| Every fleet repository has a `CHANGELOG.md` written by release-please through the hub's reusable workflow, and nobody edits it by hand; the hub is the one recorded exception (two rows down) | UPS-REPO-21, UPS-QA-32, UPS-QA-33 |
 | The release type follows the repository type: `node`, `python` or `ruby` for a package, `simple` for sites, docs, demos and the control plane | [specs/WORK.md](specs/WORK.md) |
-| The hub versions its public interface (reusable workflows and the checker) by hand-cut tags, an immutable `vX.Y.Z` and a floating `vX`; a recorded deviation until 2027-04-01 | [WORKFLOW-VERSIONING.md](WORKFLOW-VERSIONING.md), [`.github/sdlc.yml`](../.github/sdlc.yml) |
+| The hub versions its public interface (reusable workflows and the checker) by hand-cut tags, an immutable `vX.Y.Z` and a floating `vX`. Its `CHANGELOG.md` tracks that interface only and is not release-please's: entries arrive as `docs/changelog.d/` fragments folded into `[Unreleased]` at merge, and a version heading is cut by hand with each tag. This is the hub's recorded deviation from UPS-REPO-21, until 2027-04-01 | [WORKFLOW-VERSIONING.md](WORKFLOW-VERSIONING.md), [`.github/sdlc.yml`](../.github/sdlc.yml), [changelog.d/](changelog.d/README.md) |
 | A production image is built once per release commit and promoted through `dev`, `staging` and `prod` by digest; a published version tag is never moved; no image holds a secret | constitution § 21 |
 
 ### Deploy and operate
@@ -303,7 +303,7 @@ The hub runs these on a pull request; most are filtered by path, so a pull reque
 | Workflow | What it proves |
 | --- | --- |
 | `drift-check.yml` | The hard gate, `tools/check-drift.sh`: registry parity, generated files, the SCHEMA pyramid, the always-latest policy, vendored payloads |
-| `python-tests.yml` | Every Python fixture suite, including the eval-regression check; skipped for a pull request that touches only `docs/` or fragments |
+| `python-tests.yml` | Every Python fixture suite, including the eval-regression check; skipped for a pull request whose files are all under `docs/`, except `docs/specs/`, `docs/diagrams/`, `docs/features/features.yml` and three named docs |
 | `markdown-oneline.yml` | One paragraph per line; on a same-repository pull request it pushes the fix to the branch itself |
 | `prettier.yml` | Formatting of changed files, reported as inline findings |
 | `console-web.yml`, `build-dash.yml` | The console page type-checks, builds and passes its unit tests; the public site builds |
@@ -333,11 +333,11 @@ gh pr merge 123 --repo owner/repo --merge --match-head-commit <sha>
 
 ### 6. After the merge
 
-On every push to `main`, `jev-number.yml` assigns ids to the fragments the merge brought, compiles them into `features.yml`, `PRD.md`, `CHANGELOG.md`, the amendment log and the roadmap, regenerates the main-only files, and then records what the maintainer's merge ratified, accepted or completed in a status-only pull request of its own.
+On every push to `main`, `jev-number.yml` assigns ids to the fragments the merge brought and compiles them (features and requirements into `features.yml` and `PRD.md`, changelog fragments into the `[Unreleased]` section of the hub's `CHANGELOG.md`, amendments into the numbered log, roadmap entries into `_data/roadmap.yml`), regenerates the main-only files, and then records what the maintainer's merge ratified, accepted or completed in a status-only pull request of its own.
 
 ![The JEV assign numbers at merge workflow on GitHub Actions: one run on main for each merged pull request, most green, each a few seconds to a few minutes long](assets/guides/SDLC/github-actions-post-merge--desktop.png)
 
-A submodule's new commit reaches the hub the next morning: `update-submodules.yml` commits pointer bumps at 03:07 UTC. The public site is rebuilt by `build-dash.yml` on a push to `main` that touches site paths, and daily at 08:37 UTC.
+A submodule's new commit reaches the hub within a day: `update-submodules.yml` commits pointer bumps daily. The public site is rebuilt by `build-dash.yml` on a push to `main` that touches site paths, and once a day after the morning's last data push.
 
 ### 7. A release
 
@@ -349,22 +349,22 @@ A release pull request's merge is the maintainer's: its branch prefix, `release-
 
 ### 8. The schedule
 
-| When (UTC) | Loop | What it does | Switch |
+| Cadence | Loop | What it does | Switch |
 | --- | --- | --- | --- |
 | On every push to `main` | `jev-number.yml` | Assigns ids, compiles fragments, records ratifications | `JEV_RATIFY_ENABLED` (the ratify job; on unless `false`) |
-| Daily 03:07 | `update-submodules.yml` | Records new submodule pointers on `main` | none |
-| Daily 04:07 | `drift-check.yml` | The fleet-wide drift checks | none |
-| Daily 04:37 | `repo-scout.yml` | Proposes issues in a rotating sample of repositories | `REPO_SCOUT_ENABLED` (off unless `true`) |
-| Daily 05:37 | `fleet-pulse.yml` | Gathers every fleet signal; the doctor opens fix pull requests | `FLEET_PULSE_ENABLED` (on unless `false`) |
-| Daily 07:07 | `fleet-pm.yml` | Reviews issues, pull requests, the project and the roadmap; read-only | `FLEET_PM_ENABLED` (off unless `true`) |
-| Daily 07:37 | `issue-pipeline.yml` | Intake, implement, complete; draft pull requests only | `ISSUE_PIPELINE_ENABLED` (on unless `false`) |
-| Daily 08:37 | `build-dash.yml` | Republishes the public site | none |
-| Every 6 hours at :23 | `jev-conflicts.yml` | Resolves conflicts by script; a model's tier runs locally | `JEV_CONFLICTS_ENABLED` (off unless `true`) |
-| Monday 02:07 | `token-rotation.yml` | Propagates, audits and re-mints credentials | `rotation.enabled` in `_data/fleet.yml` |
-| Monday 10:37 | `repo-evolution.yml` | A draft improvement pull request in each opted-in repository | `REPO_EVOLUTION_ENABLED` (on unless `false`) |
+| Daily | `update-submodules.yml` | Records new submodule pointers on `main` | none |
+| Daily | `drift-check.yml` | The fleet-wide drift checks | none |
+| Daily | `repo-scout.yml` | Proposes issues in a rotating sample of repositories | `REPO_SCOUT_ENABLED` (off unless `true`) |
+| Daily | `fleet-pulse.yml` | Gathers every fleet signal; the doctor opens fix pull requests | `FLEET_PULSE_ENABLED` (on unless `false`) |
+| Daily | `fleet-pm.yml` | Reviews issues, pull requests, the project and the roadmap; read-only | `FLEET_PM_ENABLED` (off unless `true`) |
+| Daily, after the pulse | `issue-pipeline.yml` | Intake, implement, complete; draft pull requests only | `ISSUE_PIPELINE_ENABLED` (on unless `false`) |
+| Daily, after the pipeline | `build-dash.yml` | Republishes the public site | none |
+| Several times a day | `jev-conflicts.yml` | Resolves conflicts by script; a model's tier runs locally | `JEV_CONFLICTS_ENABLED` (off unless `true`) |
+| Weekly | `token-rotation.yml` | Propagates, audits and re-mints credentials | `rotation.enabled` in `_data/fleet.yml` |
+| Weekly | `repo-evolution.yml` | A draft improvement pull request in each opted-in repository | `REPO_EVOLUTION_ENABLED` (on unless `false`) |
 | Friday, Saturday, Sunday | `tools/dash weekly` (a LaunchAgent) | Close the week, check next week can run, plan it | `weekly.enabled` in `_data/fleet.yml` |
 
-The schedule of record is `_data/fleet.yml` `schedule:`, and a manual dispatch bypasses a switch.
+The daily rows are in the order the data flows: the pulse publishes the triage snapshot, the issue pipeline reads it, and the site is republished once after the morning's last data push. The clock times are deliberately not copied here. They live in `_data/fleet.yml` `schedule:`, which `.github/scripts/dash-gen/test_schedule.py` holds equal to the workflows' own `schedule:` lines; read them with `tools/dash config show schedule` or on the console's Harnesses → Schedules page (`/schedules`). A manual dispatch bypasses a switch.
 
 ## The process in the console
 
@@ -396,7 +396,7 @@ The board never merges, closes, pushes or commits, and it refuses to move an ite
 
 ### The PR queue (check, review, merge)
 
-Fleet → **PR queue** (`/prs`) lists every open pull request of the hub and the registry repositories as decisions. The *Decide* view has one card per group, in the order a maintainer works them.
+Fleet → **PR queue** (`/prs`) lists every open pull request of the hub and the registry repositories as decisions. The _Decide_ view has one card per group, in the order a maintainer works them.
 
 ![The PR queue in the Harness Console: chips for Ready for your decision, Green drafts to mark ready, An agent may merge these, Failing checks, Behind their base, Conflicts and With their author, then the Ready for your decision group split into Releases and Ratifications with each row's check state and a link to GitHub](assets/guides/SDLC/console-pr-queue--desktop.png)
 
@@ -442,10 +442,10 @@ Operate → **Operations** (`/ops`) is the allowlist of everything the console c
 | Plan | The server reads the target as it is now and returns the exact change and a `plan_id` |
 | Preview | The page shows before and after; nothing is written |
 | Confirm | A person says yes to that plan; an operation without `confirm=true` is refused |
-| Apply | The job plans again and refuses if the target moved; then it writes, at most 50 operations a plan |
+| Apply | The job plans again and refuses if the target moved; then it writes. A Projects plan holds at most 50 operations (§ 11.5), a PR-queue plan at most 50 pull requests |
 | Audit | One append-only record per operation, with token values redacted |
 
-`DASH_CONSOLE_GITHUB_WRITES=off` makes every apply refuse. Project write-back also needs `HARNESS_PROJECTS_WRITES=1`, and MCP write tools need `HARNESS_MCP_ALLOW_WRITES=1` or a granted scope. Files are written to the working tree and never committed: the commit, in a pull request, is the approval of record.
+`DASH_CONSOLE_GITHUB_WRITES=off` refuses every write to GitHub; a Work board plan that changes only `_data/work_queue.yml` still writes that file. Project write-back also needs `HARNESS_PROJECTS_WRITES=1`, and MCP write tools need `HARNESS_MCP_ALLOW_WRITES=1` or a granted scope. Files are written to the working tree and never committed: the commit, in a pull request, is the approval of record.
 
 ### The same surface elsewhere
 
@@ -454,14 +454,14 @@ Operate → **Operations** (`/ops`) is the allowlist of everything the console c
 | Terminal | `tools/dash ops` runs the same allowlist with the same validation; a gated call without `--confirm` exits 3 | `tools/dash ops run loop-run loop=repo-scout target=kvlite rehearse=true` |
 | Claude Code | `/harness:` observes and gates, `/loops:` runs one stage of a loop, `/console:` runs an operation | `/loops:scout rehearse kvlite` |
 | An agent over MCP | The `fleet` server: `decision_queue`, `pr_queue`, `pr_detail`, `work_board`, `switches_list` read; `pr_queue_plan`, `work_preview`, `switch_preview` plan and write nothing | `pr_queue(limit=0)` for the groups, then one group's rows |
-| Editor | Every surface has an F5 entry in `.vscode/launch.json` that calls `tools/dash` | [`.vscode/README.md`](../.vscode/README.md) |
+| Editor | Every surface has an F5 entry in `.vscode/launch.json` that calls `tools/dash`, a tool's own entry point or `docker compose` | [`.vscode/README.md`](../.vscode/README.md) |
 
 ## Runbook
 
 ### Start a change in the hub
 
 1. Find or file the issue, and read the nearest `README.md` and `SCHEMA.md` for the directory you will change.
-2. Branch from `main`. A worktree keeps parallel sessions out of each other's tree:
+2. Branch from `main`. Here the branch gets a worktree of its own, which keeps parallel sessions out of each other's way:
 
    ```bash
    git fetch origin && git worktree add ../bamr87-my-change -b fix/my-change origin/main
@@ -481,7 +481,7 @@ Operate → **Operations** (`/ops`) is the allowlist of everything the console c
 
 1. In `projects/<name>`, check out the branch `.gitmodules` declares (a submodule lands in detached HEAD), then branch from it.
 2. Commit, push and open the pull request in the submodule's own repository.
-3. After it merges, the hub records the pointer at 03:07 UTC. To record it sooner, commit `projects/<name>` in a hub pull request of its own: `chore: bump <name> submodule`.
+3. After it merges, the hub records the pointer on its next daily run. To record it sooner, commit `projects/<name>` in a hub pull request of its own: `chore: bump <name> submodule`.
 
 One submodule per pull request, and never edit `projects/README/docs/`, which holds aggregated copies ([SUBMODULES.md](SUBMODULES.md)).
 
@@ -521,7 +521,7 @@ An ADR is the exception: it is a numbered file, `docs/adr/NNNN-slug.md`, added w
 ### Prove a visible change
 
 1. Name the feature ids the change touches; an unindexed capability gets a fragment first.
-2. Run what exists: `tools/dash verify --only <id>` in the hub, `node verify/runner.mjs --feature <ID>` in a fleet repository.
+2. Run what exists: `tools/dash verify --feature <ID>` in the hub, `node verify/runner.mjs --feature <ID>` in a fleet repository.
 3. Use the product in a real browser at desktop and mobile widths, and turn the path into a scenario.
 4. Write the bundle's README: what the images prove and what is not covered.
 5. Link `scenarios:` and `evidence:` on the feature entry and report PASS, FAIL or NOT VERIFIED.
@@ -553,7 +553,7 @@ tools/dash prs --who amr --limit 200
 tools/dash prs plans
 ```
 
-In the console: Overview → *Waiting on you*, then Fleet → PR queue → *Decide*. A question an agent asked is answered on the page or by ticking exactly one box in its comment on GitHub; only the maintainer answers.
+In the console: Overview → _Waiting on you_, then Fleet → PR queue → _Decide_. A question an agent asked is answered on the page or by ticking exactly one box in its comment on GitHub; only the maintainer answers.
 
 ### Merge
 
@@ -567,11 +567,13 @@ If any item fails, the agent waits and says what is left.
 
 ### Cut a release
 
-In a fleet repository, write Conventional Commits and let release-please keep the release pull request current; the maintainer reviews the version and changelog and merges it. To adopt the pipeline:
+In a fleet repository, write Conventional Commits and let release-please keep the release pull request current; the maintainer reviews the version and changelog and merges it. To adopt the pipeline, seed the sdlc kit, whose release caller calls the hub's `release-please.yml@v2` (a dry run without `--apply`):
 
 ```bash
-tools/adopt-release.sh <repo> --dry-run
+tools/fanout.sh --kit sdlc --target <name>
 ```
+
+`tools/adopt-release.sh <repo>` seeds the older release-pipeline kit instead. Its caller of `bamr87/.github`'s `release-please.yml` is a legacy caller that UPS-REPO-21 reports, and it stops when the repository already has a `release.yml` ([specs/WORK.md](specs/WORK.md#rollout)).
 
 The hub's own releases are cut by hand after the changelog pull request merges ([WORKFLOW-VERSIONING.md](WORKFLOW-VERSIONING.md#cutting-a-release)):
 
@@ -580,8 +582,12 @@ git fetch origin && git checkout <merge-sha>
 git tag -a vX.Y.Z -m "vX.Y.Z — reusable workflow interface"
 git push origin vX.Y.Z
 gh release create vX.Y.Z --verify-tag --title "vX.Y.Z" --notes "See CHANGELOG.md"
+git tag -fa vX -m "vX → vX.Y.Z" vX.Y.Z^{}      # a minor or patch release moves the floating major
+git push --force origin refs/tags/vX
 python3 tools/test_template_pins.py
 ```
+
+A major release creates the new `vX` instead and leaves the previous major where it is.
 
 A release is the maintainer's to ratify (constitution § 4).
 
@@ -629,8 +635,8 @@ No stage merges or closes anything ([WEEKLY.md](WEEKLY.md)).
 ### Bring a repository onto the standard
 
 1. Audit it: `tools/dash audit <name>` and `tools/dash spec check projects/<name>`.
-2. Seed the SDLC kit by its README's steps ([`templates/sdlc/`](../templates/sdlc/README.md)): `.github/sdlc.yml`, `AGENTS.md`, the `CLAUDE.md` pointer, `docs/adr/`, the release caller and config; validate the profile with `python3 templates/sdlc/test_sdlc_kit.py --target <repo>`. The kits that fan out (`standardize`, `harness`, `schema`, `verify`, `feedback`, `deps-latest`, `docker`) are dry runs first: `tools/fanout.sh --kit <kit> --target <name>`.
-3. Adopt releases: `tools/adopt-release.sh <repo> --dry-run`.
+2. Seed the SDLC kit, a dry run until `--apply`: `tools/fanout.sh --kit sdlc --target <name>`. It adds what the repository lacks of `.github/sdlc.yml`, `AGENTS.md`, the `CLAUDE.md` pointer, `CHANGELOG.md`, `docs/adr/` and the release caller of the hub's `release-please.yml@v2` with its config, and never overwrites a file ([`templates/sdlc/`](../templates/sdlc/README.md)). Validate the profile with `python3 templates/sdlc/test_sdlc_kit.py --target <repo>`.
+3. Fan out the other kits it lacks the same way (`tools/fanout.sh --kit <kit>`: `community`, `governance`, `agent-context`, `pr-review`, `schema`, `standardize` and more); the AI harness baseline goes out with `tools/dash harnesses deploy --target <name>`.
 4. Adopt verification: `tools/dash verify deploy --target <name>`.
 5. Plan branch protection: `tools/dash protect <owner/repo> --checks 'ci / ci'`. The plan is anyone's to read; `--apply` is the maintainer's.
 
@@ -653,9 +659,9 @@ One top-priority, time-boxed sprint may be active fleet-wide. All three gates ar
 | The drift check fails on `CATALOG.md` or `docs/README.md` | A pull request edited a main-only generated file | `git checkout origin/main -- <file>` |
 | `tools/check-drift.sh` fails locally and passes in CI | macOS ships bash 3.2 | `brew install bash`; the gate needs bash 4 or newer |
 | Two pull requests conflict on `features.yml` or `CHANGELOG.md` | One of them wrote a numbered row | Move the entry to a fragment |
-| `python-tests` did not run | The pull request touches only `docs/` or fragments | By design |
+| `python-tests` did not run | Every file the pull request touches is under `docs/` and outside the few paths that still run it | By design |
 | A commit appeared on my branch | `markdown-oneline.yml` unwrapped prose on a same-repository pull request | `git pull` before the next push |
-| No release pull request appears | Every commit since the last tag is `chore:`, `docs:` or similar; or the release credential cannot open a pull request | Land a `fix:` or `feat:`; read the *Find the release credential* step ([RELEASES.md](RELEASES.md#when-the-release-pr-cannot-be-opened)) |
+| No release pull request appears | No commit since the last tag is of a type the repository's release-please config releases (`chore:` never does; `docs:` does only in the `simple` config); or the release credential cannot open a pull request | Land a `fix:` or `feat:`; read the _Find the release credential_ step ([RELEASES.md](RELEASES.md#when-the-release-pr-cannot-be-opened)) |
 | An `agent:ready` issue is never implemented | An open `Blocked by` issue, the per-run caps, or a failed handoff (criteria written as plain bullets) | `tools/dash issues handoff check --repo R --issue N` |
 | A pipeline pull request stays a draft | `human-review`, a `security` type or `size:xl`, or the verdict check failing | `tools/dash issues verdict check --repo R --pr N` |
 | A scheduled loop did not run | Its switch is off, or a held level above it is | `tools/dash switches list` |
@@ -670,17 +676,17 @@ One top-priority, time-boxed sprint may be active fleet-wide. All three gates ar
 | --- | --- | --- |
 | [`docs/constitution.md`](constitution.md), [`docs/amendments/`](amendments/README.md) | The rules, and how they changed | An amendment pull request the maintainer merges |
 | [`AGENTS.md`](../AGENTS.md), `CLAUDE.md` | How to work in the repository; `CLAUDE.md` imports it | A gated pull request |
-| [`PRD.md`](../PRD.md), [`docs/features/features.yml`](features/features.yml) | Requirements and features, with stable ids | Compiled from `features.d/` fragments on `main` |
+| [`PRD.md`](../PRD.md), [`docs/features/features.yml`](features/features.yml) | Requirements and features, with stable ids | `PRD.md` by a pull request the maintainer merges; on `main`, new features and requirements are compiled from `features.d/` fragments and the PRD's _Feature catalog_ block is regenerated |
 | [`docs/adr/`](adr/README.md) | Hard-to-reverse decisions | A gated pull request; status lines by the `ratify` job |
-| [`CHANGELOG.md`](../CHANGELOG.md) | What shipped | release-please; in the hub, compiled from `docs/changelog.d/` |
-| [`.github/sdlc.yml`](../.github/sdlc.yml) | The repository's SDLC profile and deviations | A pull request |
-| [`.github/pull_request_template.md`](../.github/pull_request_template.md), `.github/ISSUE_TEMPLATE/` | The Definition of Done and the issue forms | The community kit |
-| [`_data/projects.yml`](../_data/projects.yml), `.gitmodules` | The registry and the submodule definitions | A pull request; reconciled daily |
+| [`CHANGELOG.md`](../CHANGELOG.md) | What shipped | release-please in a fleet repository. In the hub: `[Unreleased]` is compiled from `docs/changelog.d/` at merge and version headings are cut by hand with the tags (the UPS-REPO-21 deviation) |
+| [`.github/sdlc.yml`](../.github/sdlc.yml) | The repository's SDLC profile and deviations | A gated pull request |
+| [`.github/pull_request_template.md`](../.github/pull_request_template.md), `.github/ISSUE_TEMPLATE/` | The pull-request template and the issue forms | In the hub, its own files, changed by a gated pull request; in a fleet repository, the community kit |
+| [`_data/projects.yml`](../_data/projects.yml), `.gitmodules` | The registry and the submodule definitions | A pull request (gated for `.gitmodules`); reconciled daily |
 | [`_data/fleet.yml`](../_data/fleet.yml) | Toolchains, schedules, caps, budgets, switches, models, the token contract | A gated pull request |
 | `_data/roadmap.yml`, [`_data/work_queue.yml`](../_data/work_queue.yml) | Cross-repository initiatives; the human's order for the loops | Fragments on `main`; the Work board, then a commit |
 | `_data/issue_pipeline.yml`, `_data/fleet_triage.yml`, `_data/agents.yml`, `_data/conformance.yml`, `_data/features_index.yml` | Committed snapshots the loops publish | Their workflows, through `publish-data` |
 | [`_data/checks.yml`](../_data/checks.yml) | Which check each path owes | A pull request; read by `tools/focus.py` |
-| [`docs/specs/`](specs/README.md), `_data/specs.yml` | The Universal Project Standard and its generated twin | A pull request; `tools/gen-specs-data.py` |
+| [`docs/specs/`](specs/README.md), `_data/specs.yml` | The Universal Project Standard and its generated twin | A gated pull request; `_data/specs.yml` is regenerated by `tools/gen-specs-data.py` |
 | [`templates/`](../templates/README.md) | The kits that seed the standards | A gated pull request; snapshot to `archive/` and bump `VERSION` first |
 | `test/verify/scenarios/`, `test/evidence/` | User scenarios and the proof they left | The author; the runner |
 | `.fleet/` (gitignored) | Local state: loop runs, the PR queue's cache, plans and audit records, the decision index | The local tools |
@@ -689,10 +695,11 @@ One top-priority, time-boxed sprint may be active fleet-wide. All three gates ar
 
 These are places where two documents this page cites say different things. Each is the owning document's to fix.
 
-- **Squash or merge commit.** [RELEASES.md](RELEASES.md) and [`CONTRIBUTING.md`](../CONTRIBUTING.md) still describe the pull-request title as the squash subject, while constitution § 12.2 and [BRANCHING.md](BRANCHING.md) require a merge commit. BRANCHING.md records the kit wording as ADR 0015's second phase. Until then, write both the commits and the title as Conventional Commits: a squash-only repository releases from the title, a merge-commit repository from the branch's commits.
-- **Where the release workflow lives.** [RELEASES.md](RELEASES.md) opens by placing the shared release workflows in `bamr87/.github`, and its pipeline listing still names them there; decision D3 in [specs/WORK.md](specs/WORK.md) and the sdlc kit call the hub's own `release-please.yml@v2`, and RELEASES.md itself calls the other a legacy caller that warns.
-- **The review gate's reach.** Constitution § 12.3 gates constitution and amendment changes and labelled pull requests; the tools' gated-path list is wider (see *Review and merge* above).
-- **The evolution loop's cron.** `_data/fleet.yml` and the header of [EVOLUTION.md](EVOLUTION.md) say Monday 10:37 UTC; that document's configuration section still lists `0 9 * * 1`.
+- **Squash or merge commit.** [RELEASES.md](RELEASES.md) and the community kit's [`CONTRIBUTING.md`](../templates/community/CONTRIBUTING.md) still describe the pull-request title as the squash subject, while constitution § 12.2 and [BRANCHING.md](BRANCHING.md) require a merge commit. BRANCHING.md records the kit wording as ADR 0015's second phase. Until then, write both the branch's commits and the pull-request title as Conventional Commits, so the history release-please reads is right whichever way a repository merges.
+- **Where the release workflow lives.** [RELEASES.md](RELEASES.md) opens by placing the shared release workflows in `bamr87/.github`, and its pipeline listing still names them there; decision D3 in [specs/WORK.md](specs/WORK.md) and the sdlc kit call the hub's own `release-please.yml@v2`, and specs/WORK.md calls a caller of the `bamr87/.github` one a UPS-REPO-21 failure that only warns during the rollout.
+- **The review gate's reach.** Constitution § 12.3 gates constitution and amendment changes, labelled pull requests, and any change another rule of the constitution or of the repository's own calls gated; the tools hold a longer list of paths, and no single rule names that list (see _Review and merge_ above).
+- **The hub's pull-request template.** UPS-WORK-03 asks every repository except a fork for the `fleet-dod` block; the hub's own template is a different one and has none.
+- **The evolution loop's cron.** `_data/fleet.yml` `schedule.repo_evolution` and the header of [EVOLUTION.md](EVOLUTION.md) agree; that document's configuration section still lists `0 9 * * 1` as the default.
 
 ## Proposed, not in force
 
@@ -700,7 +707,6 @@ These are places where two documents this page cites say different things. Each 
 | --- | --- | --- |
 | Staged promotion (`devl`, `staging`, a release the maintainer merges) | [bamr87/bamr87#1224](https://github.com/bamr87/bamr87/pull/1224) | The branch model and stages 9 to 11 |
 | One pipeline contract for fleet CI/CD | epic [bamr87/bamr87#1178](https://github.com/bamr87/bamr87/issues/1178) | Stage 7 and the release rows |
-| Typed decisions as pipeline gates | [prd/AGENTIC-SDLC.md](prd/AGENTIC-SDLC.md) (draft), ADR 0008 | Which checks a pull request runs |
 | SDLC cadences and attention budgets | epic [bamr87/bamr87#1228](https://github.com/bamr87/bamr87/issues/1228) | The schedule and the weekly routine |
 | Standing approval for reversible pull-request actions | [PR-QUEUE.md](PR-QUEUE.md#standing-approval) | Who applies `ready`, `update-branch` and `rerun` |
 
