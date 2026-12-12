@@ -1,6 +1,7 @@
 # ADR 0026 — One fleet launcher: one port map, the core as the only hub stack, and a narrow network for the shared services
 
-- **Status**: proposed
+- **Status**: accepted
+- **Accepted in**: https://github.com/bamr87/bamr87/pull/1115 (merged 2026-12-12 by @bamr87)
 - **Date**: 2026-12-03
 - **Deciders**: proposed by an agent at the maintainer's request (2026-12-03: "explore the possibility to launch/deploy every repo in this workspace using containers … identify areas to consolidate/harmonize so that we can use shared images/builds/containers with logical separation"; then "yes to all" to starting the launcher work in a branch)
 - **Related**: [amendment 0018](../amendments/0018-editor-front-door.md) (its "known seam": two dev-stack systems, reconciling them left to an ADR); [ADR 0023](0023-edge-only-mac.md) (dev stacks run on x870e); [docs/CONTAINERS.md](../CONTAINERS.md); [docs/FLEET-COMPOSE.md](../FLEET-COMPOSE.md); roadmap `FF-NEW:one-fleet-launcher`
