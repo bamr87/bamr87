@@ -48,7 +48,7 @@ Ports are never invented here. The `/docker/` page (`tools/dash docker view`) jo
 | `_data/fleet.yml` `containers.ports.workspace*` (what devenv publishes) | **4040–4049** Jekyll · **35760–35769** livereload · **5000–5001** Vite · 8000 MkDocs · 8080 gitnexus |
 | `_data/ports.yml` (compose-hosted projects) | 4010–4039 Jekyll · 5000–5199 frontends · 8100–8149 APIs · 5700–5749 debugpy · 5430–5469 / 6380–6399 per-project stores |
 
-A seam to know about: `_data/ports.yml` also lists the devenv-hosted sites on 4012/4013/5175, which is the map `tools/dash dev up hub` (compose project `fleet-hub`) would publish. The entries here use `tools/dash up` instead — the `fleet` project that is actually running — whose devenv publishes the workspace block above, so those sites are on 4040+ here. Two hub projects cannot run at once (both publish 4000/4001), so this file never starts `fleet-hub`, and `--all` is avoided for the same reason.
+The core is started one way, `tools/dash up` (the `fleet` compose project, whose devenv publishes the workspace block above), so no entry spells it `tools/dash dev up hub`, though since 2026-12-03 that is the same launcher and starts the same core; before then it started a second copy, `fleet-hub`, that collided with the running one. `--all` is avoided because it starts every checked-out project.
 
 If `devenv` was started before a port mapping existed, recreate it with the task **Docker: recreate devenv**.
 

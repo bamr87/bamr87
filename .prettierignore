@@ -20,6 +20,11 @@ SCHEMA.md
 /docker-compose.yml
 /.vscode/launch.json
 
+# Earlier shapes of kit files, kept byte for byte: `tools/fanout.sh --upgrade`
+# recognises an untouched seed by comparing it with these, so a reformatted
+# archive strands every repo that still carries that seed.
+templates/*/archive/
+
 # Never descend into submodules from the root repo — each is its own repo with
 # its own formatting lifecycle (committed there first, per CLAUDE.md).
 projects/*/
