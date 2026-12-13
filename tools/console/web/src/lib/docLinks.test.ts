@@ -64,6 +64,14 @@ describe('resolveLink', () => {
       .toEqual({ kind: 'github', url: 'https://github.com/bamr87/bamr87/blob/main/docs/not-a-document.md' });
   });
 
+  it('keeps a generated page\'s own routes in the page, and spells a leading dot as the address does', () => {
+    expect(resolveLink('/documentation/api/python/tools/fleetcore/apps#tools.fleetcore.apps.launcher', ctx('tools/fleetcore/apps.py')))
+      .toEqual({ kind: 'doc', to: '/documentation/api/python/tools/fleetcore/apps#tools.fleetcore.apps.launcher' });
+    const withAgents = { ...ctx('AGENTS.md'), addresses: new Set(['_github/agents/test-writer']) };
+    expect(resolveLink('.github/agents/test-writer.md', withAgents)).toEqual({ kind: 'doc', to: '/documentation/_github/agents/test-writer' });
+    expect(addressOf('.github/agents/test-writer.md')).toBe('_github/agents/test-writer');
+  });
+
   it('leaves an absolute URL to open in a new tab', () => {
     expect(resolveLink('https://docs.github.com/x', ctx('AGENTS.md'))).toEqual({ kind: 'external' });
   });

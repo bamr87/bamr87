@@ -26,9 +26,11 @@ What is deliberately NOT published, whatever the machine running this holds:
   * draft posts.
 
 The hub's documentation (hub_docs.py) is published whole: the Docs page's
-index, each document's committed text, and the images those documents show,
-copied to <out>/doc-assets/ at their repository paths (a console serves the
-same paths at /doc-assets/).
+index, each written document's committed text, the generated API reference
+(the Python API from the Sphinx build in HUB_APIDOCS_DIR, when one was built,
+and the HTTP API from the console's OpenAPI document, when FastAPI is
+installed), and the images the documents show, copied to <out>/doc-assets/ at
+their repository paths (a console serves the same paths at /doc-assets/).
 
 Beside the documents it writes one index.html per known route (so a deep link
 returns 200 with its own title and description, not a 404 that happens to boot
@@ -69,6 +71,7 @@ sys.path.insert(0, str(HERE.parent))
 
 import core  # noqa: E402
 import github_link as ghl  # noqa: E402
+import api_reference  # noqa: E402
 import hub_docs  # noqa: E402
 import orchestration_api  # noqa: E402
 import site_docs  # noqa: E402
@@ -313,11 +316,13 @@ def site_documents(site: str | None = None) -> dict[str, object]:
 
 def hub_documents() -> dict[str, object]:
     """The hub's documentation (hub_docs.py): the Docs page's index and one
-    document per address, at the paths /api/docs and /api/docs/<address> read."""
-    docs: dict[str, object] = {"docs": hub_docs.index_doc()}
-    for group in docs["docs"]["groups"]:
-        for meta in group["docs"]:
-            docs[f"docs/{meta['address']}"] = hub_docs.document(meta["address"])
+    document per address, at the paths /api/docs and /api/docs/<address> read.
+    The HTTP reference is the console's own OpenAPI document, read from a fresh
+    interpreter (api_reference.openapi_spec); without FastAPI it is left out."""
+    spec = api_reference.openapi_spec()
+    docs: dict[str, object] = {"docs": hub_docs.index_doc(spec=spec)}
+    for doc in hub_docs.documents(spec=spec):
+        docs[f"docs/{doc['address']}"] = doc
     return docs
 
 

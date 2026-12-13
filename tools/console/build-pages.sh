@@ -20,6 +20,9 @@
 #                  CONSOLE_BASE. Unset, the build is the site above, unchanged
 #                  (docs/CONSOLE-PAGES.md "Site builds").
 #   OUT            output directory                 (default tools/console/web/dist-pages)
+#   HUB_APIDOCS_DIR where the Python API reference is built (default .fleet/apidocs;
+#                  tools/apidocs/build.py --if-stale, so a second build reuses it)
+#   CONSOLE_SKIP_APIDOCS=1  do not build it (an existing build is still published)
 #   PYTHON         interpreter with PyYAML          (default python3)
 #
 # Preview:  CONSOLE_BASE=/ tools/console/build-pages.sh && \
@@ -67,6 +70,20 @@ echo "build-pages: the page${SITE:+ for $SITE} (base $BASE) → $OUT"
 
 # The archify diagrams the Health page embeds (docs/diagrams/*.html, tools/render-diagrams.sh).
 mkdir -p "$OUT/diagrams" && cp "$HERE/../../docs/diagrams/"*.html "$OUT/diagrams/"
+
+# The Python API reference (tools/apidocs: Sphinx over the hub's source). Without
+# Sphinx installed (exit 3) the site is built without it; a failed build fails this one.
+export HUB_APIDOCS_DIR="${HUB_APIDOCS_DIR:-$HERE/../../.fleet/apidocs}"
+if [[ "${CONSOLE_SKIP_APIDOCS:-0}" != "1" ]]; then
+  echo "build-pages: the Python API reference → $HUB_APIDOCS_DIR"
+  rc=0
+  "$PY" "$HERE/../apidocs/build.py" --out "$HUB_APIDOCS_DIR" --if-stale || rc=$?
+  if [[ $rc -eq 3 ]]; then
+    echo "build-pages: Sphinx is not installed — the site is built without the Python API reference" >&2
+  elif [[ $rc -ne 0 ]]; then
+    exit "$rc"
+  fi
+fi
 
 echo "build-pages: the snapshot"
 "$PY" "$HERE/snapshot.py" --out "$OUT" --base "$BASE" --site-url "$SITE_URL" ${SITE:+--site "$SITE"}

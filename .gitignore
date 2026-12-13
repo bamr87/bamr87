@@ -92,6 +92,8 @@ scout-workorders/
 # gate-labelled issue of the fleet, read from GitHub; it can hold a private repo's
 # titles, so it is local, owner-only and never published; docs/DECISION-INDEX.md).
 .fleet/decisions/
+# The Python API reference Sphinx builds (tools/apidocs/build.py): generated, read by the Docs page.
+.fleet/apidocs/
 # tools/link_check.py: a cache of recent `ok` answers (links.cache_hours)
 .fleet/links/
 # The console's Django backend state (DASH_CONSOLE_STATE, tools/console/backend/settings.py):

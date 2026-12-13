@@ -57,7 +57,9 @@ def docs() -> dict:
 
 
 def _is_hub_doc(key: str) -> bool:
-    return key == "docs" or key.startswith("docs/")
+    """A document of the Docs page that is committed text, or derived from it whole (the index's summaries, a
+    module's docstrings): the HTTP reference is generated here, so it stays under every check."""
+    return key == "docs" or (key.startswith("docs/") and not key.startswith("docs/api/http"))
 
 
 def test_the_snapshot_publishes_nothing_local():
@@ -86,28 +88,47 @@ def test_the_snapshot_publishes_nothing_local():
 
 
 def test_the_hub_docs_are_the_committed_text():
-    """The Docs page publishes every hub document: the index, then one document
-    per address whose Markdown is the file's own text (front matter dropped)
-    and whose other fields are the catalogue's, so the build adds nothing a
-    checkout does not already hold."""
+    """The Docs page publishes every piece of the hub's technical documentation:
+    the index, then one document per address. A written one's Markdown is the
+    file's own text (front matter dropped) and its other fields are the
+    catalogue's, so the build adds nothing a checkout does not already hold; the
+    API reference is generated, under api/, and says so."""
+    import hub_docs
+
     d = docs()
     index = d["docs"]
-    assert index["schema"] == "hub-docs/v1" and index["count"] >= 100
+    assert index["schema"] == "hub-docs/v1" and index["count"] >= 500
     listed = [m for g in index["groups"] for m in g["docs"]]
     assert len(listed) == index["count"] and len({m["address"] for m in listed}) == len(listed)
     addresses = {m["address"] for m in listed}
-    assert {"AGENTS", "CONTRIBUTING", "docs/README", "docs/constitution", "docs/CONSOLE-PAGES", "docs/adr/README"} <= addresses
+    assert {"AGENTS", "CONTRIBUTING", "docs/README", "docs/constitution", "docs/CONSOLE-PAGES", "docs/adr/README",
+            "tools/console/README", "templates/verify/README", "_github/workflows/README", "_claude/README", "test/verify/README"} <= addresses
     assert not addresses & {"README", "CLAUDE"}, "the profile README and the CLAUDE.md import are not documents"
+    assert not [a for a in addresses if a.startswith(("pages/", "_reports/", "projects/")) or a.endswith(".template")], \
+        "the site's pages, the daily reports, a submodule or a kit's stub was listed"
+    sections = [s["name"] for s in index["sections"]]
+    assert sections == list(hub_docs.SECTIONS) and {g["section"] for g in index["groups"]} <= set(sections)
+    assert all(s["count"] for s in index["sections"] if s["name"] != "API reference"), index["sections"]
     assert index["groups"][0]["dir"] == "" and index["groups"][1]["dir"] == "docs/"
     published = sorted(k[len("docs/"):] for k in d if k.startswith("docs/"))
     assert published == sorted(addresses), "a document of the index has no file of its own, or a file no row"
+    written = 0
     for addr in sorted(addresses):
         doc = d[f"docs/{addr}"]
+        if addr.startswith("api/"):
+            assert doc["section"] == "API reference" and ("html" in doc) == (doc["format"] == "html")
+            assert doc["format"] == "html" or doc["markdown"].startswith("<!-- GENERATED"), f"{addr}: a generated page that does not say so"
+            continue
+        written += 1
         path = snapshot.core.REPO_ROOT / doc["path"]
-        assert doc["address"] == addr and doc["path"] == f"{addr}.md"
-        assert set(doc) == {"schema", "repo", "path", "address", "dir", "title", "summary", "words", "markdown"}, sorted(doc)
+        assert doc["address"] == addr and hub_docs.address(doc["path"]) == addr and doc["path"].endswith(".md")
+        assert set(doc) == {"schema", "repo", "path", "address", "dir", "title", "summary", "words", "markdown", "format", "section"}, sorted(doc)
         text = path.read_text(encoding="utf-8")
         assert doc["markdown"] in text and text.rstrip().endswith(doc["markdown"].rstrip()), f"{addr}: not the committed text"
+    assert written >= 500
+    ref = index["reference"]
+    assert ref["python"]["present"] == any(a.startswith("api/python") for a in addresses), ref
+    assert ref["http"]["present"] == ("api/http" in addresses), ref
 
 
 def test_a_document_is_served_by_address_only():
@@ -118,16 +139,18 @@ def test_a_document_is_served_by_address_only():
         except ValueError:
             continue
         raise AssertionError(f"document({bad!r}) was not refused as an address")
-    for absent in ("README", "CLAUDE", "docs/no-such-document", "tools/console/README", "_data/fleet"):
+    for absent in ("README", "CLAUDE", "docs/no-such-document", "_data/fleet", "pages/profile/about", "_reports/README",
+                   "_github/ISSUE_TEMPLATE/custom", "templates/sdlc/AGENTS.template", "api/python/nope"):
         try:
             hub_docs.document(absent)
         except KeyError:
             continue
         raise AssertionError(f"document({absent!r}) is not in the catalogue and was served")
     assert hub_docs.document("docs/HARNESS-OPS.md")["address"] == "docs/HARNESS-OPS", "the .md spelling finds the same document"
+    assert hub_docs.document(".github/workflows/README.md")["address"] == "_github/workflows/README", "the repository path finds it too"
     images = hub_docs.assets()
-    assert images and all(p.startswith("docs/") and p.rsplit(".", 1)[-1].lower() in {"png", "jpg", "jpeg", "gif", "svg", "webp"}
-                          for p in images)
+    assert images and all(p.rsplit(".", 1)[-1].lower() in {"png", "jpg", "jpeg", "gif", "svg", "webp"} for p in images)
+    assert "tools/console/web/public/headshot.jpg" not in images, "an image no document shows is not served"
     assert hub_docs.asset_file(images[0]) is not None
     assert hub_docs.asset_file("docs/HARNESS-OPS.md") is None and hub_docs.asset_file("../README.md") is None
     assert hub_docs.asset_file("docs/../tools/console/web/public/favicon.svg") is None
@@ -638,22 +661,23 @@ def test_an_internal_document_is_never_published():
         (root / "docs" / "private").mkdir(parents=True)
         (root / "docs" / "img").mkdir()
         (root / "AGENTS.md").write_text("# Agents\n\n> How to work here.\n", encoding="utf-8")
-        (root / "docs" / "OPEN.md").write_text("# Open\n\n> Public.\n", encoding="utf-8")
+        (root / "docs" / "OPEN.md").write_text("# Open\n\n> Public.\n\n![a](img/a.png) ![s](img/secret.png)\n", encoding="utf-8")
         (root / "docs" / "INTERNAL.md").write_text("---\nsite: exclude\n---\n# Internal\n", encoding="utf-8")
         (root / "docs" / "private" / "NOTES.md").write_text("# Notes\n", encoding="utf-8")
         (root / "docs" / "img" / "a.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x02\x00\x00\x00\x03")
         (root / "docs" / "img" / "secret.png").write_bytes(b"x")
         (root / ".siteignore").write_text("# internal\ndocs/private/\ndocs/img/secret.*\n", encoding="utf-8")
-        listed = {d["address"] for d in hub_docs.catalogue(root)}
+        none = root / "no-apidocs"  # the scratch tree's own: no API reference
+        listed = {d["address"] for d in hub_docs.catalogue(root, apidir=none)}
         assert listed == {"AGENTS", "docs/OPEN"}, listed
         for hidden in ("docs/INTERNAL", "docs/private/NOTES"):
             try:
-                hub_docs.document(hidden, root)
+                hub_docs.document(hidden, root, apidir=none)
             except KeyError:
                 continue
             raise AssertionError(f"{hidden} is internal and was served")
         assert hub_docs.assets(root) == ["docs/img/a.png"]
-        assert hub_docs.index_doc(root)["image_sizes"] == {"docs/img/a.png": [2, 3]}
+        assert hub_docs.index_doc(root, apidir=none)["image_sizes"] == {"docs/img/a.png": [2, 3]}
         assert hub_docs.asset_file("docs/img/secret.png", root) is None
 
 
@@ -673,7 +697,13 @@ def test_the_console_serves_the_docs_by_address():
     saved = os.environ.pop("DASH_CONSOLE_TOKEN", None)
     try:
         index = client.get("/api/docs").json()
-        assert index["schema"] == "hub-docs/v1" and index["count"] == len(hub_docs.catalogue())
+        spec = console_app.app.openapi()
+        assert index["schema"] == "hub-docs/v1" and index["count"] == len(hub_docs.catalogue(spec=spec))
+        # The HTTP reference is this console's own OpenAPI document: the routes it serves, these included.
+        assert index["reference"]["http"]["present"] is True
+        http = client.get("/api/docs/api/http/docs").json()
+        assert http["format"] == "markdown" and "GET /api/docs/{addr}" in http["markdown"]
+        assert client.get("/api/docs/.github/workflows/README.md").json()["address"] == "_github/workflows/README"
         doc = client.get("/api/docs/docs/CONSOLE-PAGES")
         assert doc.status_code == 200 and doc.json()["path"] == "docs/CONSOLE-PAGES.md" and doc.json()["markdown"]
         assert client.get("/api/docs/AGENTS.md").json()["address"] == "AGENTS"

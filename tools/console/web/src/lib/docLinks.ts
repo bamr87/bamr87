@@ -20,16 +20,21 @@ const HUB = 'bamr87/bamr87';
 const ORIGIN = 'https://repo.invalid/';
 const IMAGE_RX = /\.(png|jpe?g|gif|svg|webp)$/i;
 
-/** docs/HARNESS-OPS.md → docs/HARNESS-OPS. */
-export const docAddress = (path: string): string => path.replace(/\.md$/i, '');
+/**
+ * docs/HARNESS-OPS.md → docs/HARNESS-OPS, .github/agents/x.md → _github/agents/x: a written document's address
+ * (tools/console/hub_docs.py `address` is the same rule; a leading dot becomes `_` because the Pages upload
+ * drops hidden folders).
+ */
+export const docAddress = (path: string): string =>
+  path.replace(/\.md$/i, '').split('/').map((s) => (s.startsWith('.') && s !== '.' && s !== '..' ? `_${s.slice(1)}` : s)).join('/');
 
 /** An address → its page, each segment encoded. */
 export const docRoute = (address: string, hash = ''): string =>
   `${DOCS_ROUTE}/${address.split('/').map(encodeURIComponent).join('/')}${hash}`;
 
-/** The address in a page's path (the router's splat after /documentation/), or '' for the index. */
+/** The address in a page's path (the router's splat after /documentation/), or '' for the index. A repository path pasted in works too. */
 export const addressOf = (splat: string): string =>
-  splat.replace(/^\/+|\/+$/g, '').split('/').map((s) => { try { return decodeURIComponent(s); } catch { return s; } }).join('/').replace(/\.md$/i, '');
+  docAddress(splat.replace(/^\/+|\/+$/g, '').split('/').map((s) => { try { return decodeURIComponent(s); } catch { return s; } }).join('/'));
 
 /** A file of the hub on GitHub. A folder gets the tree view. */
 export const githubUrl = (path: string, hash = '', folder = false): string =>
@@ -78,6 +83,8 @@ export function repoPath(ref: string, from: string): [string, string, boolean] |
 
 export function resolveLink(href: string, ctx: DocContext): Resolved {
   if (href.startsWith('#')) return { kind: 'anchor', id: decodeHash(href) };
+  // A generated page links by the Docs page's own routes (the API reference: hub_docs, api_reference.py).
+  if (href === DOCS_ROUTE || href.startsWith(`${DOCS_ROUTE}/`) || href.startsWith(`${DOCS_ROUTE}#`)) return { kind: 'doc', to: href };
   const hit = repoPath(href, ctx.from);
   if (!hit) return { kind: 'external' };
   const [path, hash, folder] = hit;

@@ -79,6 +79,13 @@ jobs:
 
       - uses: ./.github/actions/setup/dash-gen
 
+      # The generated API reference the Docs page publishes: Sphinx builds the
+      # hub's Python API (tools/apidocs), and FastAPI lets the snapshot read the
+      # console's OpenAPI document for the HTTP API. Always latest, like every
+      # hub dependency; build-pages.sh runs the build.
+      - name: Install the API reference's tools
+        run: pip install -r tools/apidocs/requirements.txt
+
       # A per-project API sweep, only worth paying for a build that deploys: a
       # PR build proves the page builds and is never published.
       - name: Generate monitoring data (ephemeral)

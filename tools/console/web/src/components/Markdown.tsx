@@ -13,6 +13,11 @@
 // and image goes (lib/docLinks.ts), and `anchors` gives every heading the id
 // GitHub would, prefixed so no heading can shadow a global, and makes '#'
 // links scroll to it; `onHeadings` hands the page its outline.
+//
+// `format="html"` takes HTML instead of Markdown: a page Sphinx built (the
+// Python API reference). It is sanitized the same way; its own ids are kept,
+// with the same prefix, and its outline is its sections and the classes and
+// functions it documents.
 import { useEffect, useMemo, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Typography } from '@mantine/core';
@@ -49,13 +54,30 @@ function scrollToAnchor(id: string): boolean {
   return Boolean(el);
 }
 
-export function Markdown({ source, foreign, rewrite }: { source: string; foreign?: { base: string }; rewrite?: Rewrite }) {
+export function Markdown({ source, foreign, rewrite, format = 'markdown' }: { source: string; foreign?: { base: string }; rewrite?: Rewrite; format?: 'markdown' | 'html' }) {
   const navigate = useNavigate();
   const { html, headings } = useMemo(() => {
-    const raw = marked.parse(source, { gfm: true, async: false }) as string;
+    let raw = format === 'html' ? source : (marked.parse(source, { gfm: true, async: false }) as string);
+    if (format === 'html' && rewrite?.anchors) {
+      // Sphinx names its own anchors (module-x, a section's slug, tools.fleetcore.apps.launcher): keep them,
+      // prefixed before sanitizing, in an inert parse, because DOMPurify drops an id that names a DOM property
+      // (a section called "attributes" or "title").
+      const inert = new DOMParser().parseFromString(raw, 'text/html');
+      inert.querySelectorAll('[id]').forEach((el) => el.setAttribute('id', ANCHOR_PREFIX + el.getAttribute('id')));
+      raw = inert.body.innerHTML;
+    }
     const doc = new DOMParser().parseFromString(DOMPurify.sanitize(raw), 'text/html');
     const outline: Heading[] = [];
-    if (rewrite?.anchors) {
+    if (rewrite?.anchors && format === 'html') {
+      doc.querySelectorAll('h2, h3, dl.py > dt.sig[id]').forEach((el) => {
+        const id = (el.matches('dt') ? el.id : el.closest('section[id]')?.id) ?? '';
+        if (!id) return;
+        // A member of a class (a method inside its dl) is left out: the outline lists the module's own names.
+        if (el.matches('dt') && el.parentElement?.parentElement?.closest('dl.py')) return;
+        const name = el.matches('dt') ? (el.querySelector('.sig-name')?.textContent ?? el.textContent ?? '') : (el.textContent ?? '');
+        outline.push({ level: el.matches('dt') ? 3 : Number(el.tagName.slice(1)), text: name.replace(/¶/g, '').trim(), slug: id.slice(ANCHOR_PREFIX.length) });
+      });
+    } else if (rewrite?.anchors) {
       const seen = new Map<string, number>();
       doc.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((h) => {
         const text = (h.textContent ?? '').trim();
@@ -137,7 +159,7 @@ export function Markdown({ source, foreign, rewrite }: { source: string; foreign
     });
     return { html: doc.body.innerHTML, headings: outline };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `rewrite` is rebuilt by its page with what it reads; the source and base decide the render
-  }, [source, foreign?.base, rewrite?.link, rewrite?.image, rewrite?.anchors]);
+  }, [source, format, foreign?.base, rewrite?.link, rewrite?.image, rewrite?.anchors]);
 
   const onHeadings = rewrite?.onHeadings;
   useEffect(() => {

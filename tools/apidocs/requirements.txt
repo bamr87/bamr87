@@ -1,0 +1,9 @@
+# The generated API reference the Docs page shows — always-latest (fleet policy:
+# no pins, no lockfiles; docs/DEPENDENCIES.md).
+# Sphinx and sphinx-autoapi build the Python API reference (tools/apidocs/build.py);
+# autoapi reads the source statically, so nothing else of the hub is needed.
+sphinx
+sphinx-autoapi
+# The HTTP API reference is the console's own OpenAPI document; the public build
+# reads it by importing tools/console/app.py, which needs FastAPI.
+fastapi

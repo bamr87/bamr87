@@ -2,27 +2,43 @@
 """
 hub_docs — the hub's documentation, as the console's Docs page reads it.
 
-The set is the one docs/README.md indexes (tools/docs_index.py): the root
-documents of record (AGENTS.md, CONTRIBUTING.md, CHANGELOG.md, SCHEMA.md,
-PRD.md, CATALOG.md, …) and every Markdown file under docs/. Unlike that index,
-which lists a folder with its own README as one row, every file is here, so
-each one is a page. A document's title and summary come from the document
-itself, through docs_index.describe, so the page and the index never disagree.
+Every piece of technical documentation the hub owns, in one catalogue:
+
+  written    every Markdown document of the hub's own tree: the root
+             documents of record (AGENTS.md, CONTRIBUTING.md, CHANGELOG.md,
+             SCHEMA.md, PRD.md, CATALOG.md, …), docs/, and the READMEs,
+             SCHEMAs and guides beside the code (tools/, infra/, compose/,
+             schemas/, _data/, .vscode/), the kits (templates/), the workflows
+             and their agents (.github/), the AI layer (.claude/, .agents/) and
+             verification (test/). Not the submodules (each is its own repo),
+             the daily reports (_reports/), the site's own pages (pages/: the
+             profile) or a kit's template stubs (*.template.md).
+  generated  the API reference (api_reference.py): the hub's Python API, built
+             by Sphinx from the source (tools/apidocs/), and the console's HTTP
+             API, from its OpenAPI document.
+
+A written document's title and summary come from the document itself, through
+docs_index.describe, so the page and docs/README.md never disagree. Each
+document belongs to one section (SECTIONS), by the folder it lives in, so the
+index can show one kind of documentation at a time.
 
 One module, two consumers, like site_docs.py: app.py serves these documents
 live (`add_routes`: /api/docs, /api/docs/<address>, /doc-assets/<path>) and
 snapshot.py writes the same ones as static JSON for GitHub Pages, with the
-images copied beside them.
+images the documents show copied beside them.
 
 What is never published (constitution § 14.2): a document whose front matter
 says `site: exclude`, and any file a glob in the root `.siteignore` matches
 (one glob or path prefix per line, `#` comments). Both hold for the images too.
 
-A document's address is its repository path without `.md` (docs/HARNESS-OPS,
-AGENTS): the page is /documentation/<address>, the document
-/api/docs/<address>. Only an address in the catalogue is served, so a request
-can never name a file outside it. The text is the committed file as it stands
-in the checkout; the snapshot adds nothing to it.
+A written document's address is its repository path without `.md`
+(docs/HARNESS-OPS, AGENTS), a folder or file name that starts with a dot
+spelled with an underscore instead (.github/agents/x.md is _github/agents/x:
+the Pages upload drops hidden folders); a generated one's is under api/ (api/python/…,
+api/http/…), a folder the repository does not have. The page is
+/documentation/<address>, the document /api/docs/<address>. Only an address in
+the catalogue is served, so a request can never name a file outside it. A
+written document's text is the committed file as it stands in the checkout.
 
 Pure functions on the stdlib plus the vendored docs_index; FastAPI is imported
 inside add_routes only, so snapshot.py renders everything without it.
@@ -32,30 +48,52 @@ from __future__ import annotations
 import fnmatch
 import functools
 import os
+import posixpath
 import re
 from pathlib import Path
 
 from site_docs import REPO_ROOT  # also puts tools/ on sys.path, where docs_index lives
 
+import api_reference  # noqa: E402
 import docs_index  # noqa: E402  (tools/docs_index.py, vendored byte-identical across the fleet)
 
 SCHEMA = "hub-docs/v1"
-#: The folders whose every Markdown file is a document, beside the root documents of record.
-ROOTS = ("docs",)
-#: The files under ROOTS an <img> in a document may show: copied into the public build, served by a console.
+#: The kinds of documentation, in the order the index shows them.
+SECTIONS = ("Guides & records", api_reference.SECTION, "Tools & code", "Kits", "Workflows & automation", "AI layer", "Verification")
+#: The top folders whose Markdown files are documents, and the section each belongs to. The root documents of
+#: record are the first section's too.
+ROOTS = {
+    "docs": "Guides & records",
+    "tools": "Tools & code", "infra": "Tools & code", "compose": "Tools & code", "schemas": "Tools & code",
+    "_data": "Tools & code", ".vscode": "Tools & code",
+    "templates": "Kits",
+    ".github": "Workflows & automation",
+    ".claude": "AI layer", ".agents": "AI layer",
+    "test": "Verification",
+}
+#: Markdown files that are stubs a kit or GitHub fills in, not documents.
+SKIP = re.compile(r"(^|/)[^/]+\.template\.md$|^\.github/ISSUE_TEMPLATE/|^\.github/pull_request_template\.md$")
+#: The image files a document may show: copied into the public build, served by a console.
 IMAGE_EXT = frozenset({".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"})
 #: The repository the documents' "edit" links and every non-document link point at.
 HUB = "bamr87/bamr87"
-ROOT_TITLE = "Repository root"
+GROUP_TITLES = {"": "Repository root", "api/": "API reference"}
 
 ADDRESS_RX = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._/-]{0,200}$")
 _LINK_RX = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+_IMG_RX = re.compile(r"!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)|<img\b[^>]*\bsrc=[\"']([^\"']+)[\"']", re.I)
 _FRONT_RX = re.compile(r"\A---[ \t]*\n.*?\n(?:---|\.\.\.)[ \t]*(?:\n|\Z)", re.S)
 
 
 def address(path: str) -> str:
-    """docs/HARNESS-OPS.md → docs/HARNESS-OPS: the document's address in the page and the API."""
-    return path[:-3] if path.lower().endswith(".md") else path
+    """docs/HARNESS-OPS.md → docs/HARNESS-OPS, .github/agents/x.md → _github/agents/x: the document's address in
+    the page and the API (web/src/lib/docLinks.ts docAddress is the same rule)."""
+    path = path[:-3] if path.lower().endswith(".md") else path
+    return "/".join("_" + seg[1:] if seg.startswith(".") and seg not in (".", "..") else seg for seg in path.split("/"))
+
+
+def section_of(path: str) -> str:
+    return ROOTS.get(path.split("/", 1)[0], SECTIONS[0]) if "/" in path else SECTIONS[0]
 
 
 def _plain(text: str) -> str:
@@ -85,29 +123,34 @@ def _files(root: Path) -> list[str]:
 
 
 def _is_doc(path: str) -> bool:
-    if not path.lower().endswith(".md"):
+    if not path.lower().endswith(".md") or SKIP.search(path):
         return False
     if "/" not in path:
         return path not in docs_index.ROOT_SKIP  # README.md is the GitHub profile, CLAUDE.md an import
-    return any(path.startswith(r + "/") for r in ROOTS)
+    return path.split("/", 1)[0] in ROOTS
 
 
-@functools.lru_cache(maxsize=1024)
-def _describe(full: str, at_root: bool, _mtime_ns: int, _size: int) -> dict | None:
-    """Title, summary and length of one file, cached on its mtime and size (a console reads the set often)."""
+@functools.lru_cache(maxsize=2048)
+def _describe(full: str, rel: str, _mtime_ns: int, _size: int) -> dict | None:
+    """Title, summary, length and the images of one file, cached on its mtime and size (a console reads the set often)."""
     try:
         text = Path(full).read_text(encoding="utf-8", errors="replace")
     except OSError:
         return None
     if docs_index.is_site_page(text):
         return None  # a Jekyll page at the root is the site's, not a document of record
-    if str(docs_index.split_front_matter(text)[0].get("site", "")).strip().lower() == "exclude":
+    front = docs_index.split_front_matter(text)[0]
+    if str(front.get("site", "")).strip().lower() == "exclude":
         return None  # an internal document (constitution § 14.2): never published
     title, summary, source, _h1 = docs_index.describe(text)
-    name = os.path.basename(full)
-    if source in ("fallback", "none") and at_root and name in docs_index.WELL_KNOWN:
+    name = rel.rsplit("/", 1)[-1]
+    if source in ("fallback", "none") and "/" not in rel and name in docs_index.WELL_KNOWN:
         summary = docs_index.WELL_KNOWN[name]
-    return {"title": _plain(title) or name, "summary": _plain(summary), "words": len(_body(text).split())}
+    # A file with no H1 (a skill, an agent, a command) is named by its front matter, else by where it is.
+    fallback = str(front.get("name") or "") or (f"{rel.rsplit('/', 2)[-2]}/{name}" if "/" in rel else name)
+    body = _body(text)
+    images = tuple(a or b for a, b in _IMG_RX.findall(body))
+    return {"title": _plain(title) or fallback, "summary": _plain(summary), "words": len(body.split()), "_images": images}
 
 
 def _body(text: str) -> str:
@@ -115,17 +158,19 @@ def _body(text: str) -> str:
     return _FRONT_RX.sub("", text, count=1).lstrip("\n")
 
 
-def _sort_key(path: str) -> tuple:
-    name = path.rsplit("/", 1)[-1]
-    if "/" not in path:  # the root documents in the order the index gives them
-        order = docs_index.ROOT_ORDER
-        return (order.index(name) if name in order else len(order), name.lower())
-    # A folder's README first, its SCHEMA last, the rest by name.
-    return ({"README.md": 0, "index.md": 0, "SCHEMA.md": 2}.get(name, 1), name.lower())
+def _sort_key(row: dict) -> tuple:
+    if row.get("format") == "markdown" and row.get("_markdown") is None:
+        path = row["path"]
+        name = path.rsplit("/", 1)[-1]
+        if "/" not in path:  # the root documents in the order the index gives them
+            order = docs_index.ROOT_ORDER
+            return (order.index(name) if name in order else len(order), name.lower())
+        # A folder's README first, its SCHEMA last, the rest by name.
+        return ({"README.md": 0, "index.md": 0, "SCHEMA.md": 2}.get(name, 1), name.lower())
+    return (1, row["address"].lower())  # a generated page, by its name
 
 
-def catalogue(root: Path = REPO_ROOT) -> list[dict]:
-    """Every document, in index order: {path, address, dir, title, summary, words}."""
+def _written(root: Path) -> list[dict]:
     out = []
     for path in _files(root):
         # A name an address cannot carry (a space, a #) is left out rather than listed and then refused.
@@ -136,51 +181,134 @@ def catalogue(root: Path = REPO_ROOT) -> list[dict]:
             st = full.stat()
         except OSError:
             continue
-        meta = _describe(str(full), "/" not in path, st.st_mtime_ns, st.st_size)
+        meta = _describe(str(full), path, st.st_mtime_ns, st.st_size)
         if meta is None:
             continue
         folder = path.rsplit("/", 1)[0] + "/" if "/" in path else ""
-        out.append({"path": path, "address": address(path), "dir": folder} | meta)
-    # Folders in tree order (a folder, then the folders inside it), the root documents first.
-    return sorted(out, key=lambda d: (d["dir"].lower(), _sort_key(d["path"])))
+        out.append({"path": path, "address": address(path), "dir": folder, "format": "markdown",
+                    "section": section_of(path)} | meta)
+    return out
 
 
-def index_doc(root: Path = REPO_ROOT) -> dict:
-    """The Docs page's index: the documents grouped by folder, each folder titled by its README."""
-    docs = catalogue(root)
+def catalogue(root: Path = REPO_ROOT, spec: dict | None = None, apidir: Path | None = None) -> list[dict]:
+    """Every document, in index order: {path, address, dir, title, summary, words, format, section}, plus the
+    private fields (`_…`) the document needs. `spec` is the console's OpenAPI document, `apidir` the Sphinx build."""
+    rows, seen = [], set()
+    for row in _written(root) + api_reference.python_pages(apidir) + api_reference.http_pages(spec):
+        if row["address"] not in seen:  # two files one address could name: the first keeps it
+            seen.add(row["address"])
+            rows.append(row)
+    order = {s: i for i, s in enumerate(SECTIONS)}
+    return sorted(rows, key=lambda d: (order.get(d["section"], len(order)), d["dir"].lower(), _sort_key(d)))
+
+
+def index_doc(root: Path = REPO_ROOT, spec: dict | None = None, apidir: Path | None = None) -> dict:
+    """The Docs page's index: the documents grouped by folder, each folder titled by its overview (its README, or
+    the generated page named like the folder), the sections, and the state of the generated reference."""
+    docs = catalogue(root, spec, apidir)
+    by_address = {d["address"]: d for d in docs}
     groups: dict[str, dict] = {}
     for d in docs:
-        g = groups.setdefault(d["dir"], {"dir": d["dir"], "title": d["dir"] or ROOT_TITLE, "summary": "", "readme": None, "docs": []})
-        if d["dir"] and d["path"].rsplit("/", 1)[-1] in ("README.md", "index.md"):
+        g = groups.get(d["dir"])
+        if g is None:
+            g = groups[d["dir"]] = {"dir": d["dir"], "section": d["section"], "title": GROUP_TITLES.get(d["dir"], d["dir"]),
+                                    "summary": "", "readme": None, "docs": []}
+            overview = by_address.get(d["dir"].rstrip("/")) if d["dir"] else None
+            if overview is not None:
+                g.update(title=overview["title"], summary=overview["summary"], readme=overview["address"])
+        if d["dir"] and d["format"] == "markdown" and d["path"].rsplit("/", 1)[-1] in ("README.md", "index.md") \
+                and d["path"].startswith(d["dir"]):
             g.update(title=d["title"], summary=d["summary"], readme=d["address"])
-        g["docs"].append({k: d[k] for k in ("address", "path", "title", "summary", "words")})
-    images = assets(root)
+        g["docs"].append({k: d[k] for k in ("address", "path", "title", "summary", "words", "format")})
+    groups = _collapse(groups)
+    counts = {s: 0 for s in SECTIONS}
+    for d in docs:
+        counts[d["section"]] = counts.get(d["section"], 0) + 1
+    images = assets(root, docs)
     sizes = {p: list(wh) for p in images if (wh := image_size(root / p))}
-    return {"schema": SCHEMA, "repo": HUB, "roots": list(ROOTS), "count": len(docs), "groups": list(groups.values()),
-            "images": images, "image_sizes": sizes}
+    return {"schema": SCHEMA, "repo": HUB, "roots": ["(root)", *ROOTS], "count": len(docs),
+            "sections": [{"name": s, "count": counts[s]} for s in SECTIONS],
+            "groups": groups, "images": images, "image_sizes": sizes,
+            "reference": {"python": api_reference.python_status(apidir),
+                          "http": {"present": bool(spec and spec.get("paths")), "source": "the console's OpenAPI document"}}}
 
 
-def _entry(addr: str, root: Path) -> dict:
-    if not ADDRESS_RX.match(addr or "") or ".." in addr.split("/"):
+def _parent(folder: str) -> str:
+    return folder.rstrip("/").rsplit("/", 1)[0] + "/" if "/" in folder.rstrip("/") else ""
+
+
+def _collapse(groups: dict[str, dict]) -> list[dict]:
+    """A folder that holds one document (a kit's README, a skill's SKILL.md, an action's README) is listed in
+    its parent folder's group instead of as a group of one, deepest folders first. The groups come back in
+    section order, then folder order."""
+    order = {s: i for i, s in enumerate(SECTIONS)}
+    moved = True
+    while moved:  # a folder a move created may hold one document in turn
+        moved = False
+        for folder in sorted(groups, key=lambda f: -f.count("/")):
+            g = groups.get(folder)
+            if g is None or folder in GROUP_TITLES or len(g["docs"]) != 1:
+                continue
+            up = _parent(folder)
+            parent = groups.get(up)
+            if parent is None:
+                parent = groups[up] = {"dir": up, "section": g["section"], "title": GROUP_TITLES.get(up, up),
+                                       "summary": "", "readme": None, "docs": []}
+            if parent["section"] != g["section"]:
+                continue
+            parent["docs"].append(g["docs"][0])
+            parent["docs"].sort(key=lambda d: (d["address"] != parent["readme"], d["address"].lower()))
+            del groups[folder]
+            moved = True
+    return sorted(groups.values(), key=lambda g: (order.get(g["section"], len(order)), g["dir"].lower()))
+
+
+def _entry(addr: str, root: Path, spec: dict | None, apidir: Path | None) -> dict:
+    addr = address(addr or "")
+    if not ADDRESS_RX.match(addr) or ".." in addr.split("/"):
         raise ValueError("invalid document address")
-    addr = address(addr)
-    hit = next((d for d in catalogue(root) if d["address"] == addr), None)
+    hit = next((d for d in catalogue(root, spec, apidir) if d["address"] == addr), None)
     if hit is None:
         raise KeyError(addr)
     return hit
 
 
-def document(addr: str, root: Path = REPO_ROOT) -> dict:
-    """One document with its Markdown. ValueError for an address that cannot be one; KeyError for one not in the set."""
-    hit = _entry(addr, root)
+def document(addr: str, root: Path = REPO_ROOT, spec: dict | None = None, apidir: Path | None = None) -> dict:
+    """One document: its Markdown (`format: markdown`) or, for a page Sphinx built, its HTML (`format: html`).
+    ValueError for an address that cannot be one; KeyError for one not in the set."""
+    return _render(_entry(addr, root, spec, apidir), root, apidir)
+
+
+def documents(root: Path = REPO_ROOT, spec: dict | None = None, apidir: Path | None = None):
+    """Every document, rendered, from one read of the catalogue: what the public build writes."""
+    for hit in catalogue(root, spec, apidir):
+        yield _render(hit, root, apidir)
+
+
+def _render(hit: dict, root: Path, apidir: Path | None) -> dict:
+    public = {k: v for k, v in hit.items() if not k.startswith("_")}
+    if hit["format"] == "html":
+        return {"schema": SCHEMA, "repo": HUB} | public | {"html": api_reference.python_html(hit["_docname"], apidir)}
+    if hit.get("_markdown") is not None:
+        return {"schema": SCHEMA, "repo": HUB} | public | {"markdown": hit["_markdown"]}
     text = (root / hit["path"]).read_text(encoding="utf-8", errors="replace")
-    return {"schema": SCHEMA, "repo": HUB} | hit | {"markdown": _body(text)}
+    return {"schema": SCHEMA, "repo": HUB} | public | {"markdown": _body(text)}
 
 
-def assets(root: Path = REPO_ROOT) -> list[str]:
-    """The image files under ROOTS, by repository path: what a document's <img> may load."""
-    return [p for p in _files(root)
-            if any(p.startswith(r + "/") for r in ROOTS) and os.path.splitext(p)[1].lower() in IMAGE_EXT]
+def assets(root: Path = REPO_ROOT, docs: list[dict] | None = None) -> list[str]:
+    """The image files the written documents show, by repository path: what a document's <img> may load.
+    Only a file the repository has, with an image's extension, that a catalogued document names."""
+    files = set(_files(root))
+    found = set()
+    for d in docs if docs is not None else _written(root):
+        for ref in d.get("_images") or ():
+            ref = ref.split("#", 1)[0].split("?", 1)[0]
+            if not ref or re.match(r"^[a-z][a-z0-9+.-]*:|^//", ref, re.I):
+                continue
+            path = posixpath.normpath(ref.lstrip("/") if ref.startswith("/") else posixpath.join(d["dir"], ref))
+            if path in files and os.path.splitext(path)[1].lower() in IMAGE_EXT:
+                found.add(path)
+    return sorted(found)
 
 
 def image_size(full: Path) -> tuple[int, int] | None:
@@ -222,7 +350,8 @@ def asset_file(path: str, root: Path = REPO_ROOT) -> Path | None:
 def add_routes(app, require_token) -> None:
     """GET /api/docs, /api/docs/<address> (behind the token) and /doc-assets/<path> (an <img> carries no
     token, and the files are the repository's public ones, like /diagrams/). Called by app.py before the page's
-    catch-all route; here and not in app.py because app.py is held to its size (docs/ARCHITECTURE.md)."""
+    catch-all route; here and not in app.py because app.py is held to its size (docs/ARCHITECTURE.md). The HTTP
+    reference is this app's own OpenAPI document, so it is always the routes the console serves."""
     from fastapi import Depends, HTTPException
     from fastapi.responses import FileResponse
 
@@ -230,14 +359,14 @@ def add_routes(app, require_token) -> None:
 
     @app.get("/api/docs", dependencies=guarded)
     def docs_index_route() -> dict:
-        """Every hub document, grouped by folder: the Docs page's index."""
-        return index_doc()
+        """Every hub document, grouped by folder and section: the Docs page's index."""
+        return index_doc(spec=app.openapi())
 
     @app.get("/api/docs/{addr:path}", dependencies=guarded)
     def docs_document(addr: str) -> dict:
-        """One hub document by its address (its path without .md), with its Markdown."""
+        """One hub document by its address (a written one's path without .md, or api/…), with its Markdown or HTML."""
         try:
-            return document(addr)
+            return document(addr, spec=app.openapi())
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         except KeyError as exc:
