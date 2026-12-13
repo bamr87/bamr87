@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 """
-Fixture tests for the fleet's container plane — the port map and the overrides.
+Fixture tests for the fleet's container plane: the core Postgres's per-project
+databases, the container contract in _data/fleet.yml, and the one port map.
 
 Offline: no docker, no network, no submodule checkout. Every test is a sensor
 for a way this can fail WITHOUT an error message, which is the whole failure
 mode of container orchestration:
 
-  * a port collision does not raise at `docker compose up` — the second binder
-    fails, the container restarts, and the symptom is a flapping service three
-    layers from the cause;
-  * a generated override that appends instead of replacing brings the original
-    colliding port back alongside the new one;
-  * a livereload port remapped into the middle of a site's block leaves the
-    site working and reload silently dead;
-  * and a project matched by `name` instead of `submodule_path` is simply
-    absent from the fleet — `zer0-CMS` lives in `projects/zer0-cms`.
+  * a database script that depends on what is checked out comes out empty in
+    CI and drifts;
+  * a second port map (`dev_port`, retired 2026-12-03) disagrees with the first
+    and two launchers publish one project on two ports;
+  * a group naming a project the launcher cannot start drops it from `--group`;
+  * and the workspace block devenv publishes drifts from the one the registry
+    reserves, which is how a site sat on an unreachable port (#702).
 
     python3 .github/scripts/dash-gen/test_fleet_compose.py
 """
@@ -34,200 +33,13 @@ CONTRACT = fc.load_contract()
 REGISTRY = fc.load_projects()
 
 
-def _project(slug="demo", port=4010):
-    return {"name": slug, "slug": slug, "dev_port": port,
-            "dir": REPO_ROOT / "projects" / slug,
-            "compose": REPO_ROOT / "projects" / slug / "docker-compose.yml"}
-
-
-# --------------------------------------------------------------------------- #
-# parsing what a compose file actually wrote
-# --------------------------------------------------------------------------- #
-def test_every_port_shape_the_fleet_actually_uses_parses():
-    cases = {
-        "4000:4000": (None, "4000", 4000),
-        "127.0.0.1:4000:4000": ("127.0.0.1", "4000", 4000),
-        "${SITE_PORT:-4000}:4000": (None, "${SITE_PORT:-4000}", 4000),
-        # djangoerp writes a VARIABLE bind address. Before this parsed, its five
-        # mappings fell through unremapped — a collision the map cannot see.
-        "${BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-5433}:5432":
-            ("${BIND_HOST:-127.0.0.1}", "${POSTGRES_PORT:-5433}", 5432),
-        "127.0.0.1:6379:6379/tcp": ("127.0.0.1", "6379", 6379),
-    }
-    for spec, (ip, host, cont) in cases.items():
-        p = fc.parse_port(spec)
-        assert p, f"failed to parse {spec!r}"
-        assert p["host_ip"] == ip and p["host"] == host and p["cont"] == cont, (spec, p)
-
-
-def test_a_port_that_publishes_nothing_is_left_alone():
-    # `"5432"` exposes without publishing; there is nothing to remap and
-    # nothing that can collide.
-    assert fc.parse_port("5432") is None
-    assert fc.parse_port("5432/tcp") is None
-
-
-# --------------------------------------------------------------------------- #
-# the allocation
-# --------------------------------------------------------------------------- #
-def test_host_ports_are_remapped_and_container_ports_are_not():
-    services = {"site": {"ports": ["4000:4000", "35729:35729"]}}
-    ports, _ = fc.allocate_ports(_project("zer0-pages", 4012), services, CONTRACT)
-    assert ports["site"] == ["127.0.0.1:4012:4000", "127.0.0.1:35732:35729"], ports
-    # The container port is the app's own config; changing it would break the
-    # app rather than free a port.
-    for m in ports["site"]:
-        assert m.endswith((":4000", ":35729"))
-
-
-def test_livereload_is_allocated_from_its_own_range_not_the_sequence():
-    """Jekyll embeds the livereload port in the page it serves.
-
-    Allocating it sequentially would put it inside the site's port block, and
-    the site would look fine while reload quietly stopped working.
-    """
-    services = {"site": {"ports": ["4000:4000", "35729:35729"]}}
-    ports, _ = fc.allocate_ports(_project("x", 4012), services, CONTRACT)
-    lr_lo, lr_hi = CONTRACT["ports"]["livereload"]
-    lr = int(ports["site"][1].split(":")[1])
-    assert lr_lo <= lr <= lr_hi, f"{lr} outside the livereload range"
-
-
-def test_livereload_ports_are_unique_across_projects():
-    """The regression that the generator's own validator caught.
-
-    Counting livereload from the low end of the range restarts at that number
-    for every project, so all six Jekyll sites were handed 35730 and only the
-    first would ever bind. Deriving it from dev_port's offset makes it unique
-    wherever dev_port is.
-    """
-    services = {"s": {"ports": ["4000:4000", "35729:35729"]}}
-    seen = set()
-    for slug, port in (("a", 4010), ("b", 4012), ("c", 4014), ("d", 4016), ("e", 4018)):
-        ports, _ = fc.allocate_ports(_project(slug, port), services, CONTRACT)
-        lr = ports["s"][1]
-        assert lr not in seen, f"{slug} reuses livereload {lr}"
-        seen.add(lr)
-
-
-def test_allocation_is_stable_across_runs():
-    # A regenerate that reshuffles the map invalidates every bookmark and every
-    # launch config that referenced it.
-    services = {"a": {"ports": ["3000:3000"]}, "b": {"ports": ["8000:8000", "9000:9000"]}}
-    first, _ = fc.allocate_ports(_project("p", 8010), services, CONTRACT)
-    second, _ = fc.allocate_ports(_project("p", 8010), services, CONTRACT)
-    assert first == second
-
-
-def test_multiple_services_share_one_project_block_in_order():
-    services = {"web": {"ports": ["3000:3000"]}, "api": {"ports": ["3001:3001"]}}
-    ports, _ = fc.allocate_ports(_project("ai-seed", 3014), services, CONTRACT)
-    assert ports["web"] == ["127.0.0.1:3014:3000"]
-    assert ports["api"] == ["127.0.0.1:3015:3001"]
-
-
-# --------------------------------------------------------------------------- #
-# validation — the part that runs before anything is written
-# --------------------------------------------------------------------------- #
-def test_a_collision_between_projects_is_an_error_not_a_warning():
-    allocs = {
-        "a": {"dev_port": 4010, "kind": "jekyll", "ports": {"s": ["127.0.0.1:4010:4000"]}},
-        "b": {"dev_port": 4012, "kind": "jekyll", "ports": {"s": ["127.0.0.1:4010:4000"]}},
-    }
-    errs = fc.validate(allocs, CONTRACT)
-    assert any("already taken" in e for e in errs), errs
-
-
-def test_landing_on_a_hub_port_is_an_error():
-    allocs = {"a": {"dev_port": 4010, "kind": "jekyll",
-                    "ports": {"s": ["127.0.0.1:4001:4000"]}}}   # the console
-    errs = fc.validate(allocs, CONTRACT)
-    assert any("Harness Console" in e for e in errs), errs
-
-
-def test_a_dev_port_outside_its_kind_range_is_an_error():
-    allocs = {"a": {"dev_port": 9999, "kind": "jekyll", "ports": {}}}
-    assert any("outside the jekyll range" in e for e in fc.validate(allocs, CONTRACT)), \
-        "a port outside its range would collide with another kind's block"
-
-
-def test_the_committed_registry_validates_clean():
-    """The real map, not a fixture. This is the test that fails when someone
-    adds a project and picks a port by eye."""
-    ports = [(p["dev_port"], p["name"]) for p in REGISTRY if p.get("dev_port")]
-    assert ports, "no project declares dev_port"
-    nums = [n for n, _ in ports]
-    dupes = {n for n in nums if nums.count(n) > 1}
-    assert not dupes, f"duplicate dev_port in the registry: {dupes}"
-    for n, name in ports:
-        assert n not in fc.HUB_PORTS, f"{name}: dev_port {n} is the hub's {fc.HUB_PORTS[n]}"
-        kinds = [k for k, (lo, hi) in CONTRACT["ports"].items()
-                 if k != "livereload" and lo <= n <= hi]
-        assert kinds, f"{name}: dev_port {n} is in no declared range"
-
-
-# --------------------------------------------------------------------------- #
-# the override document
-# --------------------------------------------------------------------------- #
-def test_the_override_replaces_ports_rather_than_appending():
-    """`!override` is load-bearing.
-
-    Without it compose MERGES the two port lists, so the original colliding
-    port comes back alongside the new one and the project still refuses to
-    start — with a conflict on a port the override appears to have changed.
-    """
-    services = {"site": {"ports": ["4000:4000"]}}
-    text = fc.render_override(_project("zer0-pages", 4012), services, CONTRACT)
-    assert "ports: !override" in text
-    assert "networks: !override" in text
-
-
-def test_the_override_is_valid_yaml_once_the_compose_tags_are_known():
-    services = {"site": {"ports": ["4000:4000", "35729:35729"]},
-                "db": {"image": "postgres:15-alpine", "ports": ["5432:5432"]}}
-    text = fc.render_override(_project("p", 8010), services, CONTRACT)
-
-    class L(yaml.SafeLoader):
-        pass
-    L.add_constructor("!override", lambda ldr, node:
-                      ldr.construct_sequence(node) if isinstance(node, yaml.SequenceNode)
-                      else ldr.construct_scalar(node))
-    doc = yaml.load(text, Loader=L)
-    assert set(doc["services"]) == {"site", "db"}
-    assert doc["networks"][CONTRACT["network"]]["external"] is True
-    assert doc["networks"][CONTRACT["network"]]["name"] == CONTRACT["network"]
-
-
-def test_every_service_joins_the_shared_network_keeping_its_own():
-    services = {"web": {"networks": ["barody-network"], "ports": ["8000:8000"]}}
-    text = fc.render_override(_project("barodybroject", 4020), services, CONTRACT)
-    assert "barody-network" in text, "a project's internal network must survive"
-    assert CONTRACT["network"] in text
-
-
-def test_a_shared_service_is_only_disabled_when_the_project_opted_in():
-    services = {"postgres": {"image": "postgres:16-alpine"}}
-    # No opt-in: the project keeps its own Postgres, just on a free port.
-    assert fc.disabled_services(_project("law-ai", 8010), services) == {}
-    # Opt-in: its app has been repointed at the hub's `db`, so its own is off.
-    p = dict(_project("law-ai", 8010), shared_services=["postgres"])
-    assert fc.disabled_services(p, services) == {"postgres": "postgres"}
-
-
-def test_disabling_uses_a_profile_nothing_activates():
-    services = {"postgres": {"image": "postgres:16-alpine", "ports": ["5432:5432"]}}
-    p = dict(_project("law-ai", 8010), shared_services=["postgres"])
-    text = fc.render_override(p, services, CONTRACT)
-    assert 'profiles: !override ["disabled"]' in text
-
-
 # --------------------------------------------------------------------------- #
 # the shared database
 # --------------------------------------------------------------------------- #
 def test_db_init_creates_one_database_per_opted_in_project():
     projects = [{"slug": "law-ai", "database": True}, {"slug": "aieo", "database": True},
                 {"slug": "it-journey"}]
-    sh = fc.render_db_init(projects, CONTRACT)
+    sh = fc.render_db_init(projects)
     assert 'ensure "law_ai" "law_ai"' in sh, "a hyphen is not legal in an unquoted identifier"
     assert 'ensure "aieo" "aieo"' in sh
     assert "it_journey" not in sh, "a project that did not ask for a database must not get one"
@@ -240,58 +52,62 @@ def test_db_init_is_idempotent_by_construction():
     `dash up` re-pipes the same script on every start — which is only safe if
     every statement is guarded.
     """
-    sh = fc.render_db_init([{"slug": "x", "database": True}], CONTRACT)
+    sh = fc.render_db_init([{"slug": "x", "database": True}])
     assert "WHERE NOT EXISTS" in sh
     assert sh.count("WHERE NOT EXISTS") >= 2, "both the role and the database need the guard"
     assert "set -euo pipefail" in sh
 
 
+def test_database_projects_come_from_the_registry_not_the_checkout():
+    """CI checks out no submodules; the script must not depend on them."""
+    rows = [{"name": "zer0-CMS", "submodule_path": "projects/not-checked-out-here", "database": True},
+            {"name": "plain", "submodule_path": "projects/plain"}]
+    got = fc.database_projects(rows)
+    assert [p["slug"] for p in got] == ["not-checked-out-here"], "keyed on the directory, present or not"
+
+
+def test_the_committed_db_init_matches_the_registry():
+    want = fc.render_db_init(fc.database_projects(REGISTRY))
+    assert fc.DB_INIT.read_text() == want, "stale tools/fleet/db-init — run: tools/dash gen compose"
+
+
 # --------------------------------------------------------------------------- #
-# target resolution
+# one port map
 # --------------------------------------------------------------------------- #
-def test_groups_resolve_to_registered_projects():
-    projects = [{"slug": s, "dev_port": 4010 + i}
-                for i, s in enumerate(["it-journey"])]
-    targets, problems = fc.resolve_targets(projects, CONTRACT, [], "jekyll", False)
-    assert {t["slug"] for t in targets} == {"it-journey"}
-    # The rest of the group is not checked out here — reported, never fatal.
-    assert all("not a registered project" in p for p in problems)
+def test_the_registry_has_no_second_port_map():
+    """`dev_port` in _data/projects.yml was a second port map beside
+    _data/ports.yml; the two disagreed (law-ai 8110 against 8010, bashos 8116
+    against 8028) and `dash up` and `dash dev up` published one project on two
+    ports. Retired 2026-12-03: a project's ports are its _data/ports.yml entry."""
+    stale = [p["name"] for p in REGISTRY if "dev_port" in p]
+    assert not stale, f"dev_port is back in _data/projects.yml for {stale}; allocate in _data/ports.yml"
+    fleet = yaml.safe_load((REPO_ROOT / "_data" / "fleet.yml").read_text()) or {}
+    ranges = set((fleet.get("containers") or {}).get("ports") or {})
+    assert all(k.startswith("workspace") for k in ranges), \
+        f"containers.ports holds {sorted(ranges)}; only the workspace block lives there (bands are in _data/ports.yml)"
 
 
-def test_an_unknown_group_is_reported_with_the_list():
-    _, problems = fc.resolve_targets([], CONTRACT, [], "nope", False)
-    assert any("no such group" in p for p in problems), problems
+# --------------------------------------------------------------------------- #
+# groups
+# --------------------------------------------------------------------------- #
+PORTS_REGISTRY = yaml.safe_load((REPO_ROOT / "_data" / "ports.yml").read_text())
 
 
-def test_every_group_member_exists_in_the_registry():
-    """A typo in a group name silently drops a project from `--group`."""
-    known = {Path(p["submodule_path"]).name for p in REGISTRY if p.get("submodule_path")}
+def test_every_group_member_is_a_project_the_launcher_starts():
+    """A typo in a group, or a member with no compose allocation, silently
+    drops a project from `dash up --group` (tools/fleet-dev.sh skips it)."""
+    startable = {n for n, s in (PORTS_REGISTRY.get("projects") or {}).items()
+                 if (s or {}).get("host") == "compose"}
+    assert CONTRACT.get("groups"), "containers.groups is empty"
     for group, members in (CONTRACT.get("groups") or {}).items():
         for m in members:
-            assert m in known, f"containers.groups.{group} names '{m}', which is not a submodule"
+            assert m in startable, \
+                f"containers.groups.{group} names '{m}', which is not a host: compose project in _data/ports.yml"
 
 
 # --------------------------------------------------------------------------- #
-# the two port spaces
+# the workspace block devenv publishes
 # --------------------------------------------------------------------------- #
-def test_workspace_ranges_never_overlap_the_fleet_ranges():
-    """Nine projects have no compose file and still run inside `devenv`.
-
-    devenv publishes a block for them, and the fleet map publishes one per
-    project. If the two overlap, an F5 in the workspace and a `dash up` want
-    the same host port — and the loser does not error, it just never binds.
-    """
-    ranges = CONTRACT["ports"]
-    ws = {k: v for k, v in ranges.items() if k.startswith("workspace")}
-    fleet = {k: v for k, v in ranges.items()
-             if not k.startswith("workspace") and k != "livereload"}
-    assert ws, "no workspace range declared, but devenv still publishes one"
-    for wk, (wlo, whi) in ws.items():
-        for fk, (flo, fhi) in fleet.items():
-            assert whi < flo or wlo > fhi, \
-                f"{wk} {wlo}-{whi} overlaps {fk} {flo}-{fhi}"
-
-
 def test_devenv_publishes_only_declared_workspace_ports():
     """The compose file and the contract have to agree about which ports the
     workspace owns, or the block drifts back into being hand-maintained."""
@@ -309,23 +125,9 @@ def test_devenv_publishes_only_declared_workspace_ports():
             f"devenv publishes {lo}-{hi}, which no containers.ports.workspace* range covers"
 
 
-def test_no_project_dev_port_lands_in_the_workspace_block():
-    ws = [v for k, v in CONTRACT["ports"].items() if k.startswith("workspace")]
-    for p in REGISTRY:
-        n = p.get("dev_port")
-        if not n:
-            continue
-        for lo, hi in ws:
-            assert not lo <= n <= hi, \
-                f"{p['name']}: dev_port {n} is inside devenv's workspace block {lo}-{hi}"
-
-
 # --------------------------------------------------------------------------- #
 # the dev-stack registry: _data/ports.yml, gated by tools/fleet-compose.py
 # --------------------------------------------------------------------------- #
-PORTS_REGISTRY = yaml.safe_load((REPO_ROOT / "_data" / "ports.yml").read_text())
-
-
 def _dev_stack_gate():
     """tools/fleet-compose.py (drift check (m)), loaded by path: its name has a dash."""
     import importlib.util

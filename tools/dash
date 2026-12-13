@@ -131,8 +131,8 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash ai models|bindings|switch${c_off}  which model each kind of AI work runs on and what a switch would take (_data/fleet.yml \`ai_models.classes\`; docs/AI-MODELS.md): \`models\` the classes with every place that also names their model (a switch should be ONE line), \`bindings [--model M] [--class C]\` those places with file and line, \`switch <class> --to <model>\` the plan: the edits it still owes and whether each agent it moves is proven on the target by a recorded eval run (\`tools/evals.py run <role> --model M --record\`); read-only, no model call
   ${c_bold}dash observe [up|down|ship|status|verify|evaluate|open|reset|claude]${c_off} the local LOG plane — \`up\` starts the elk + metrics profiles (Elasticsearch/Logstash/Kibana/Filebeat + Grafana + Qdrant + the OTel collector and Prometheus) and installs ILM + dashboards; \`claude enable --apply\` points this machine's Claude Code native OpenTelemetry at the collector; \`ship\` replays the lake's Actions logs in as ECS documents; \`status\` reports the three planes and the Kilo code index; \`verify\` re-renders ILM/templates from _data/fleet.yml; \`evaluate\` runs the evaluators in Phoenix (span, session and JEV-outcome annotations, \$0); \`open\` is the Console's Observe tab (docs/OBSERVABILITY.md)
   ${c_bold}dash index [status|coverage|search|harmonize|supplement]${c_off} analyse the code index — \`coverage\` is chunks per submodule; \`search\` is semantic search above the contract floor; \`harmonize\` lists which projects share a pattern and which do not; \`supplement\` indexes the dot-directories the scanner skips (.github), a dry run until \`--apply\` (docs/OBSERVABILITY.md)
-  ${c_bold}dash up [names…|--group G|--all]${c_off} start the shared container plane (workspace, console, one Postgres, one Redis on the \`fleet\` network), then each named submodule as its OWN compose project with a generated port/network override — the fleet runs as many projects, not one (docs/CONTAINERS.md)
-  ${c_bold}dash down [--all] [-v]${c_off} stop the core, or every project too; \`-v\` also drops volumes
+  ${c_bold}dash up [names…|--group G|--all] [--wait S|--no-wait]${c_off} start the shared container plane (workspace, console, one Postgres, one Redis on the \`fleet\` network), then each named submodule as its OWN compose project on its _data/ports.yml allocation, and wait until each answers — the same launcher as \`dash dev up\`, which this is with the core added (docs/CONTAINERS.md)
+  ${c_bold}dash down [--all] [-v]${c_off} stop the core, or every project too (the core last); \`-v\` also drops volumes
   ${c_bold}dash ps${c_off}               what is running fleet-wide, and who is on the shared network
   ${c_bold}dash doctor${c_off}            environment checks (setup.sh --dry-run)
   ${c_bold}dash test${c_off}              run the aggregate test suite
@@ -1013,159 +1013,36 @@ cmd_observe() {
     *) dash_gen observe "$sub" "$@" ;;
   esac
 }
-# The fleet's container plane (docs/CONTAINERS.md). The hub runs the shared
-# half — workspace, console, one Postgres, one Redis — on a network named
-# `fleet`; every submodule stays its OWN compose project and joins that network
-# through a generated override, which is why `up` is a loop over `docker
-# compose` rather than one big project. (`include:` cannot do this: it merges
-# by service name, and five submodules define `jekyll`.)
+# The fleet's container plane (docs/CONTAINERS.md). `up` and `down` are one
+# implementation, tools/fleet-dev.sh, which `dash dev` also runs: `hub` there is
+# this core (workspace, console, one Postgres, one Redis on the `fleet`
+# network), and every submodule stays its OWN compose project with the hub's
+# generated port override, reaching the shared services over `fleet-net`.
+# (`include:` cannot do this: it merges by service name, and five submodules
+# define `jekyll`.) Until 2026-12-03 `dash up <project>` had a second port map
+# (`dev_port`) and joined every project service to `fleet`, where a project's
+# `db` and the core's answered to the same name.
 #
 #   dash up                     the shared core
 #   dash up it-journey law-ai   …plus those projects
 #   dash up --group jekyll      …plus a group from _data/fleet.yml
-#   dash up --all [--force]     …everything registered, capped by max_projects
-#   dash down [--all]           stop the core, or everything
+#   dash up --all [--force]     …every checked-out project, capped by max_projects
+#   dash down [--all] [-v]      stop the core, or everything; -v drops volumes
 #   dash ps                     what is running, fleet-wide
-FLEET_PROFILES_DEFAULT=""
-
-_fleet_targets() {  # echoes: slug<TAB>dir<TAB>base<TAB>override
-  dash_gen compose --resolve "$@"
-}
-
-_fleet_up_one() {  # $1 slug, $2 dir, $3 base compose, $4 override
-  local slug="$1" dir="$2" base="$3" ovr="$4"
-  if [[ ! -f "$ROOT/$ovr" ]]; then
-    echo "  ✗ ${slug}: no override at ${ovr} — run: tools/dash gen compose" >&2
-    return 1
-  fi
-  echo "  → ${slug}"
-  # The project's own networks get an upstream DNS server first where the
-  # engine needs one (tools/fleet_networks.py; a no-op on Docker).
-  ( cd "$ROOT" && "$PY" "${TOOLS}/fleet_networks.py" prepare -- -p "$slug" \
-      --project-directory "$dir" -f "$base" -f "$ovr" </dev/null 2>&1 ) | sed 's/^/      /' \
-    || echo "      (could not check its networks; compose creates them)"
-  local out rc=0
-  out="$( cd "$ROOT" && docker compose -p "$slug" --project-directory "$dir" \
-            -f "$base" -f "$ovr" up -d 2>&1 )" || rc=$?
-  echo "$out" | sed 's/^/      /'
-  [[ $rc -eq 0 ]] && return 0
-
-  # A project that requires its own .env is the most common way this fails,
-  # and compose's message names an absolute path without saying what to do
-  # about it. Name the fix instead.
-  if [[ "$out" == *"env file"*"not found"* ]]; then
-    echo "  ✗ ${slug}: needs its own .env" >&2
-    if [[ -f "$ROOT/$dir/.env.example" ]]; then
-      echo "      fix: cp ${dir}/.env.example ${dir}/.env" >&2
-    else
-      echo "      fix: touch ${dir}/.env   (the project requires one; it has no example)" >&2
-    fi
-    echo "      (a pre-existing requirement of that repo, not of the fleet plane)" >&2
-  else
-    echo "  ✗ ${slug}: failed to start (see above)" >&2
-  fi
-  return 1
-}
-
 cmd_up() {
-  local all=0 force=0 group="" profiles="${FLEET_PROFILES:-$FLEET_PROFILES_DEFAULT}"
-  # Declared BEFORE the parse loop that fills them — declaring them after it
-  # resets what it just collected, which reads as "no projects named".
-  local names=(); local spec=()
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
-      --all)     all=1; shift ;;
-      --force)   force=1; shift ;;
-      --group)   group="${2:-}"; shift 2 ;;
-      --profile) profiles="${profiles} ${2:-}"; shift 2 ;;
-      -*)        echo "unknown flag: $1" >&2; return 2 ;;
-      *)         names+=("$1"); shift ;;
-    esac
-  done
-
-  cd "$ROOT" || return 1
-
-  # 0. A db-data volume behind the Postgres image. `up -d` would recreate a
-  #    working db onto it and leave one that restarts in a loop, so refuse here
-  #    with the fix — `dash dev up` only warns, but there the project is the
-  #    only casualty; here every project loses its database.
-  local pgout pgrc=0 tag svc old new
-  pgout="$("${TOOLS}/pg-major-upgrade.sh" --check -- --project-directory "$ROOT" 2>/dev/null)" || pgrc=$?
-  if [[ $pgrc -eq 3 ]]; then
-    while IFS=$'\t' read -r tag svc old new _; do
-      [[ "$tag" == "MISMATCH" ]] || continue
-      echo "  ✗ fleet/${svc}: its volume holds PostgreSQL ${old} but the image is ${new} — it would restart in a loop." >&2
-      echo "    fix: tools/pg-major-upgrade.sh --service ${svc} --yes -- --project-directory .    (backs up first; a dry run without --yes)" >&2
-    done <<< "$pgout"
-    return 1
-  fi
-
-  # 1. The shared core, always. Everything else needs its network and its db.
-  echo "fleet core:"
-  local pargs=()
-  for pr in $profiles; do pargs+=(--profile "$pr"); done
-  # `fleet` itself must resolve outside names (devenv, console and every project
-  # that joins it reach the internet through it); on rootless Podman it gets an
-  # upstream DNS server only if it is created with one.
-  "$PY" "${TOOLS}/fleet_networks.py" prepare -- ${pargs[@]+"${pargs[@]}"} </dev/null 2>&1 | sed 's/^/  /' \
-    || echo "  (could not check the fleet network; compose creates it)"
-  docker compose ${pargs[@]+"${pargs[@]}"} up -d 2>&1 | sed 's/^/  /'
-
-  # 2. Per-project databases, idempotently. The init directory only runs on a
-  #    FRESH volume, so a db-data that predates a project would never get one.
-  local initsh="${TOOLS}/fleet/db-init/10-fleet-databases.sh"
-  if [[ -f "$initsh" ]]; then
-    echo "fleet databases:"
-    docker compose exec -T db bash -s < "$initsh" 2>&1 | sed 's/^/  /' \
-      || echo "  (skipped — db not ready yet; re-run \`tools/dash up\` once it is)"
-  fi
-
-  # 3. The projects.
-  [[ "$all" -eq 1 ]] && spec+=(--all)
-  [[ "$force" -eq 1 ]] && spec+=(--force)
-  [[ -n "$group" ]] && spec+=(--group "$group")
-  [[ ${#names[@]} -gt 0 ]] && spec+=(${names[@]+"${names[@]}"})
-  if [[ ${#spec[@]} -eq 0 ]]; then
-    echo
-    echo "core only. Add projects: tools/dash up <name>… | --group <name> | --all"
-    return 0
-  fi
-
-  local targets rc=0
-  targets="$(_fleet_targets ${spec[@]+"${spec[@]}"})" || return 1
-  [[ -n "$targets" ]] || { echo "no matching projects."; return 0; }
-  echo "projects:"
-  while IFS=$'\t' read -r slug dir base ovr; do
-    [[ -n "$slug" ]] || continue
-    _fleet_up_one "$slug" "$dir" "$base" "$ovr" || rc=1
-  done <<< "$targets"
-  return $rc
+  exec "${TOOLS}/fleet-dev.sh" up hub "$@"
 }
 
 cmd_down() {
-  local all=0; local volumes=()
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
-      --all) all=1; shift ;;
-      -v|--volumes) volumes+=(-v); shift ;;
-      *) shift ;;
+  local args=() extra=()
+  for a in "$@"; do
+    case "$a" in
+      -v|--volumes) extra+=(-v) ;;
+      *) args+=("$a") ;;
     esac
   done
-  cd "$ROOT" || return 1
-  if [[ "$all" -eq 1 ]]; then
-    echo "projects:"
-    while IFS=$'\t' read -r slug dir base ovr; do
-      [[ -n "$slug" ]] || continue
-      echo "  ← ${slug}"
-      docker compose -p "$slug" --project-directory "$dir" -f "$base" -f "$ovr" \
-        down ${volumes[@]+"${volumes[@]}"} 2>&1 | sed 's/^/      /' || true
-    done <<< "$(_fleet_targets --all --force)"
-  fi
-  # The core LAST: it owns the network every project above is attached to, and
-  # docker will not remove a network that still has endpoints on it.
-  echo "fleet core:"
-  docker compose --profile traces --profile docs --profile admin --profile elk --profile langchain \
-    down ${volumes[@]+"${volumes[@]}"} 2>&1 | sed 's/^/  /'
+  [[ ${#extra[@]} -gt 0 ]] && args+=(-- "${extra[@]}")
+  exec "${TOOLS}/fleet-dev.sh" down hub ${args[@]+"${args[@]}"}
 }
 
 cmd_ps() {
@@ -1176,10 +1053,14 @@ cmd_ps() {
     | sort | while IFS=$'\t' read -r proj svc status ports; do
         printf '%-26s %-34s %s  %s\n' "$proj" "$svc" "$status" "${ports:0:60}"
       done
-  echo
-  echo "network ${net}:"
-  docker network inspect "$net" --format '{{range .Containers}}  {{.Name}} {{.IPv4Address}}
+  # The core's own network, then the shared plane projects reach it through.
+  local n
+  for n in "$net" fleet-net; do
+    echo
+    echo "network ${n}:"
+    docker network inspect "$n" --format '{{range .Containers}}  {{.Name}} {{.IPv4Address}}
 {{end}}' 2>/dev/null || echo "  (not created — run: tools/dash up)"
+  done
 }
 
 cmd_doctor() { "${TOOLS}/setup.sh" --dry-run "$@"; }
