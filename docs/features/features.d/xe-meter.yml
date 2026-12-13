@@ -1,0 +1,16 @@
+id: HUB-NEW
+slug: xe-meter
+title: "The xe node metered like a cloud: hourly capacity and replacement bills, and local tokens at API list prices"
+description: "Every hour a host user timer runs tools/xe_meter/meter.py on the x870e node: the host, every container and the tokens Ollama evaluated, each named as an AWS, Azure and GCP product at list price (a capacity bill and a per-service replacement bill, never added together), and the same tokens priced as electricity and at Anthropic, OpenAI and xAI list rates. Reports stay in the checkout's gitignored .fleet/xe-meter/; the console shows the latest at Observe → xe (GET /api/xe/meter, refresh=1 measures again), and the published site does not carry it."
+implemented: true
+status: shipped
+surface: ui
+link: tools/xe_meter/meter.py
+docs: docs/OBSERVABILITY.md
+tags: [ observability, node, cost, console ]
+date: 2026-12-11
+tests:
+  - tools/xe_meter/test_meter.py
+scenarios: []
+evidence: []
+prd: ["FR31"]
