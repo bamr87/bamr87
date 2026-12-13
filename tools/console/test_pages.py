@@ -627,6 +627,36 @@ def test_the_console_serves_the_site_documents_with_drafts():
             os.environ["DASH_CONSOLE_TOKEN"] = saved
 
 
+def test_an_internal_document_is_never_published():
+    """Constitution § 14.2: front matter `site: exclude`, or a glob in the root
+    `.siteignore`, keeps a document (or an image) out of the catalogue, so
+    neither a console nor the public build serves it."""
+    import hub_docs
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "docs" / "private").mkdir(parents=True)
+        (root / "docs" / "img").mkdir()
+        (root / "AGENTS.md").write_text("# Agents\n\n> How to work here.\n", encoding="utf-8")
+        (root / "docs" / "OPEN.md").write_text("# Open\n\n> Public.\n", encoding="utf-8")
+        (root / "docs" / "INTERNAL.md").write_text("---\nsite: exclude\n---\n# Internal\n", encoding="utf-8")
+        (root / "docs" / "private" / "NOTES.md").write_text("# Notes\n", encoding="utf-8")
+        (root / "docs" / "img" / "a.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x02\x00\x00\x00\x03")
+        (root / "docs" / "img" / "secret.png").write_bytes(b"x")
+        (root / ".siteignore").write_text("# internal\ndocs/private/\ndocs/img/secret.*\n", encoding="utf-8")
+        listed = {d["address"] for d in hub_docs.catalogue(root)}
+        assert listed == {"AGENTS", "docs/OPEN"}, listed
+        for hidden in ("docs/INTERNAL", "docs/private/NOTES"):
+            try:
+                hub_docs.document(hidden, root)
+            except KeyError:
+                continue
+            raise AssertionError(f"{hidden} is internal and was served")
+        assert hub_docs.assets(root) == ["docs/img/a.png"]
+        assert hub_docs.index_doc(root)["image_sizes"] == {"docs/img/a.png": [2, 3]}
+        assert hub_docs.asset_file("docs/img/secret.png", root) is None
+
+
 def test_the_console_serves_the_docs_by_address():
     """/api/docs and /api/docs/<address> behind the token like every API
     route; /doc-assets/ without it (an <img> cannot send one) and only for the

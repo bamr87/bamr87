@@ -14,6 +14,10 @@ live (`add_routes`: /api/docs, /api/docs/<address>, /doc-assets/<path>) and
 snapshot.py writes the same ones as static JSON for GitHub Pages, with the
 images copied beside them.
 
+What is never published (constitution § 14.2): a document whose front matter
+says `site: exclude`, and any file a glob in the root `.siteignore` matches
+(one glob or path prefix per line, `#` comments). Both hold for the images too.
+
 A document's address is its repository path without `.md` (docs/HARNESS-OPS,
 AGENTS): the page is /documentation/<address>, the document
 /api/docs/<address>. Only an address in the catalogue is served, so a request
@@ -25,6 +29,7 @@ inside add_routes only, so snapshot.py renders everything without it.
 """
 from __future__ import annotations
 
+import fnmatch
 import functools
 import os
 import re
@@ -60,9 +65,23 @@ def _plain(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("`", "")).strip()
 
 
+def _siteignore(root: Path) -> list[str]:
+    try:
+        lines = (root / ".siteignore").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    return [ln.strip() for ln in lines if ln.strip() and not ln.lstrip().startswith("#")]
+
+
+def _ignored(path: str, globs: list[str]) -> bool:
+    return any(fnmatch.fnmatch(path, g) or path.startswith(g.rstrip("*").rstrip("/") + "/") for g in globs)
+
+
 def _files(root: Path) -> list[str]:
-    """Tracked and new (not ignored) files, as docs_index lists them: a fresh document shows before its commit."""
-    return docs_index.list_files(str(root))
+    """Tracked and new (not ignored) files, as docs_index lists them (a fresh document shows before its commit),
+    less what the root `.siteignore` keeps off the site (constitution § 14.2)."""
+    globs = _siteignore(root)
+    return [p for p in docs_index.list_files(str(root)) if not _ignored(p, globs)]
 
 
 def _is_doc(path: str) -> bool:
@@ -82,6 +101,8 @@ def _describe(full: str, at_root: bool, _mtime_ns: int, _size: int) -> dict | No
         return None
     if docs_index.is_site_page(text):
         return None  # a Jekyll page at the root is the site's, not a document of record
+    if str(docs_index.split_front_matter(text)[0].get("site", "")).strip().lower() == "exclude":
+        return None  # an internal document (constitution § 14.2): never published
     title, summary, source, _h1 = docs_index.describe(text)
     name = os.path.basename(full)
     if source in ("fallback", "none") and at_root and name in docs_index.WELL_KNOWN:

@@ -70,7 +70,7 @@ Beside the documents it writes:
 | Long-form pages | `pages/profile/<slug>.md`, routed at `/<slug>`; the four in `nav.ts` `PROFILE_PAGES` |
 | Posts | `pages/posts/YYYY-MM-DD-<slug>.md`, at `/blog/<slug>`; a series entry (`site_docs.SERIES`: the daily chronicle, the weekly retro) and a slug two files share are at `/blog/YYYY-MM-DD-<slug>`; the excerpt is `excerpt`, else `description`, else the first paragraph; `draft: true` shows only on a console (layout: `pages/SCHEMA.md`) |
 | Registries the pages read | `site_docs.PUBLIC_DATA` — the only `_data` files served at `/api/data/<name>` |
-| The hub's documentation (Operate → Docs) | the root documents of record and every `docs/**/*.md`, at `/documentation/<path without .md>`; its title and summary are the document's own (`tools/docs_index.py`); images under `docs/` only |
+| The hub's documentation (Operate → Docs) | the root documents of record and every `docs/**/*.md`, at `/documentation/<path without .md>`; its title and summary are the document's own (`tools/docs_index.py`); images under `docs/` only; front matter `site: exclude` or a glob in the root `.siteignore` keeps a file off both faces (constitution § 14.2) |
 
 Markdown is rendered in the browser with `marked` and sanitized with DOMPurify. The public build also carries a Content-Security-Policy `<meta>`, because Pages cannot send headers: no inline script, network access only to itself, `api.github.com` and a console.
 
