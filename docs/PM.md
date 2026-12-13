@@ -130,7 +130,7 @@ The work is tracked on [#588](https://github.com/bamr87/bamr87/issues/588). This
 | P1 | The first sync: apply the first plans, provision `PROJECTS_TOKEN`, set `FLEET_PM_ENABLED` | the maintainer |
 | P2 | Surfaces: a console page and `fleet_pm` MCP tool over the snapshot, the *Needs Amr* queue in the console ([#586](https://github.com/bamr87/bamr87/issues/586)), the machine API | P0 |
 | P3 | Unattended sync for a named class of board-only ops (adds, closed → Done, pull-request state), applied by the scheduled run under the caps, the audit log and the switch | an amendment to § 11.4, ratified by the maintainer; § 13.7 earned autonomy |
-| P4 | The PM brief: a capped agent step (a JEV step spec) that proposes roadmap entries for unlinked work, drafts release notes and writes the weekly summary | § 13.1 eval set, a `budget.call_sites` entry |
+| P4 | The PM brief: a capped agent step (a JEV step spec) that proposes roadmap entries for unlinked work and writes the weekly summary; the release notes it was to draft are now compiled and reviewed per release by [RELEASE-NOTES.md](RELEASE-NOTES.md), which it can read instead | § 13.1 eval set, a `budget.call_sites` entry |
 | P5 | Roadmap entries mirrored to issues through the § 11.8 path; iterations (the project's Cycle field) and the registry's `release:` blocks kept current | P1 |
 | P6 | The same loop as a standard githubai capability ([githubai#134](https://github.com/bamr87/githubai/issues/134)) | P3 |
 
