@@ -340,11 +340,16 @@ def image_size(full: Path) -> tuple[int, int] | None:
 
 
 def asset_file(path: str, root: Path = REPO_ROOT) -> Path | None:
-    """The file for /doc-assets/<path>, or None when the path is not one of `assets()`."""
-    if not ADDRESS_RX.match(path or "") or ".." in path.split("/") or path not in set(assets(root)):
+    """The file for /doc-assets/<path>, or None when the path is not one of `assets()`. The file is built from
+    the catalogue's own entry, never from the request: the request only chooses which entry."""
+    if not ADDRESS_RX.match(path or "") or ".." in path.split("/"):
         return None
-    full = (root / path).resolve()
-    return full if full.is_file() and root.resolve() in full.parents else None
+    entry = next((known for known in assets(root) if known == path), None)
+    if entry is None:
+        return None
+    base = root.resolve()
+    full = (base / entry).resolve()
+    return full if full.is_file() and base in full.parents else None
 
 
 def add_routes(app, require_token) -> None:
