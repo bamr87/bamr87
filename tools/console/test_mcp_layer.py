@@ -668,6 +668,14 @@ class PrQueueTools(unittest.TestCase):
         self.assertEqual(fc.calls, [("GET", "/api/prs", {"who": "amr", "refresh": "auto", "group": "decide",
                                                          "limit": srv.PRQ_LIMIT_MAX, "view": "compact"}, None)])
 
+    def test_a_priority_tier_is_passed_through_and_any_other_value_refused(self):
+        fc = FakeConsole({"/api/prs": self.DOC})
+        res, text = call(srv.build_server(fc), "pr_queue", {"priority": "P1", "limit": 5})
+        self.assertFalse(res.is_error, text)
+        self.assertEqual(fc.calls[0][2].get("priority"), "P1")
+        res, text = call(srv.build_server(FakeConsole({"/api/prs": self.DOC})), "pr_queue", {"priority": "urgent"})
+        self.assertTrue(res.is_error, text)
+
     def test_rows_past_the_budget_are_cut_and_the_answer_says_where_to_continue(self):
         rows = [{"key": f"o/a#{i}", "title": "x" * 400} for i in range(200)]
         fc = FakeConsole({"/api/prs": {**self.DOC, "rows": rows, "matched": 250, "offset": 50}})

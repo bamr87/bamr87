@@ -22,6 +22,29 @@ export interface PrDecision {
   decided?: { choice: string; by?: string; at?: string; note?: string; via?: string }; problem?: string;
   comment_id?: number; url?: string; updated_at?: string;
 }
+/** What ties a pull request to other open ones (tools/fleetcore/prdeps.py): the ones it builds on or says it
+ * depends on (`after`), the ones that build on it (`blocks`), the ones that change the same files (`overlaps`),
+ * and ties to pull requests outside the queue (`external`; `open` when the index lists it open). */
+export interface PrTie { key: string; why: 'stacked' | 'declared' }
+export interface PrOverlap { key: string; paths: string[]; shared: number }
+export interface PrDeps {
+  after?: PrTie[]; blocks?: PrTie[]; overlaps?: PrOverlap[];
+  external?: { key: string; why: 'stacked' | 'declared'; open?: boolean }[];
+  /** Its files were not all read, so an overlap may be missing. */
+  partial?: boolean;
+  cluster?: string;
+}
+export type PrTier = 'P0' | 'P1' | 'P2' | 'P3';
+/** How soon it deserves attention: it orders the page and the merge batch, and decides nothing. */
+export interface PrPriority { score: number; tier: PrTier; why: string[] }
+/** Pull requests tied together, in the order to merge them. */
+export interface PrCluster {
+  id: string; keys: string[]; repos: string[]; strong: number; overlaps: number;
+  edges: { from: string; to: string; why: 'stacked' | 'declared' }[];
+}
+export interface PrHotPath { path: string; base: string; count: number; keys: string[] }
+/** Files two or more open pull requests of one repo and base change: merge one, then read the others again. */
+export interface PrShared { repo: string; base: string; keys: string[]; paths: string[]; files: number }
 export interface PrRow {
   key: string; repo: string; number: number; title: string; url: string; author: string; bot: boolean; draft: boolean;
   private: boolean; labels: string[]; age_days?: number; idle_days?: number; head?: string; base?: string; head_sha?: string;
@@ -45,6 +68,8 @@ export interface PrRow {
   decisions?: PrDecision[];
   /** The one decision group the row belongs to (PrGroup.id). */
   group: string;
+  deps?: PrDeps;
+  priority: PrPriority;
 }
 export interface PrAction {
   id: string; title: string; op: string; writes: string; governed: string; enabled: boolean; why: string; spend: boolean;
@@ -69,9 +94,12 @@ export interface PrStanding { enabled: boolean; actions: string[]; per_hour: num
 export interface PrQueue {
   schema: string; generated_at: string; status: string; complete: boolean; rows: PrRow[]; batches: PrBatch[];
   groups: PrGroup[]; hygiene: PrHygiene[]; standing: PrStanding;
+  clusters?: PrCluster[]; shared?: PrShared[]; hot_paths?: Record<string, PrHotPath[]>;
   counts: { total: number; who: Record<PrWho, number>; kinds: Dict<number>; gated: number; ungated: number; checks: Dict<number>;
     false_red: number; agent_mergeable: number; unread: number; triaged: number; flags?: Dict<number>; readiness?: Dict<number>;
-    decisions?: { open: number; total: number }; groups?: Dict<number>; repos_without_gate_label?: number };
+    decisions?: { open: number; total: number }; groups?: Dict<number>; repos_without_gate_label?: number;
+    priority?: Record<PrTier, number>;
+    deps?: { stacked: number; declared: number; overlapping: number; outside: number; clusters: number; shared?: number } };
   actions: PrAction[];
   index: { status?: string; source?: string; age_s?: number | null; read_at?: string | null; ttl_s?: number };
   detail: { wanted: number; read: number; stale: number; ttl_s: number };
@@ -82,6 +110,9 @@ export interface PrQueue {
 export interface PrPlanItem {
   key: string; repo: string; number: number; title?: string; url?: string; head_sha?: string; do: boolean; skip?: string;
   preview?: string; warnings: string[]; next?: PrRow['next']; gate?: PrRow['gate'];
+  /** A merge batch's step: its place, what merges before it, and the later ones that share its files. */
+  order?: { step: number; after?: string[]; recheck?: { key: string; paths: string[]; shared: number }[]; cycle?: boolean };
+  op?: { argv?: string[] };
 }
 export interface PrPlan {
   schema: string; plan_id: string; action: string; title: string; op: string; params: Dict<unknown>; created_at: string;
@@ -90,6 +121,8 @@ export interface PrPlan {
   /** Who proposed it (an agent's label) and why; absent when a person made it on the page. */
   proposed_by?: string; rationale?: string;
   standing?: { ok: boolean; why: string };
+  /** A merge plan's batch as a shell script the maintainer runs himself (the console never merges, § 11.2). */
+  script?: string;
 }
 
 // --- One pull request in full (/api/prs/detail) -------------------------------

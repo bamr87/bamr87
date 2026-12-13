@@ -3,13 +3,16 @@
 // a maintainer works them. The questions asked of him come first, with their
 // options as buttons; then what is ready for his merge, by kind; then what an
 // agent moves, each with the one button that plans it; failing checks are
-// grouped by cause, because one fix often covers several pull requests.
+// grouped by cause, because one fix often covers several pull requests. Within
+// a group the rows are in priority order (prdeps.py), and what is ready to merge
+// offers a merge batch: a plan in dependency order with the script the maintainer
+// runs himself (the console never merges, § 11.2).
 import { useState } from 'react';
 import { Badge, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import type { PrGroup, PrGroupPart, PrHygiene } from '../api/types';
 import { Empty } from '../components/ui';
 import { OfferButton, QuestionCard, RowLine, ViewLink, WhoBadge, type PrCtx } from './PrParts';
-import { groupOffer, hygieneOffer, offerFor, openQuestions, owedByAuthor, readyCandidates, rowsOf } from './prQueueView';
+import { byPriority, groupOffer, hygieneOffer, mergeable, offerFor, openQuestions, owedByAuthor, readyCandidates, rowsOf } from './prQueueView';
 import classes from './PrQueue.module.css';
 
 const SHOWN = 6;
@@ -17,7 +20,7 @@ const SHOWN = 6;
 /** The first few rows of a group or a part, and a link that shows the rest in place. */
 function Rows({ keys, ctx }: { keys: string[]; ctx: PrCtx }) {
   const [all, setAll] = useState(false);
-  const rows = rowsOf(keys, ctx.rows);
+  const rows = byPriority(rowsOf(keys, ctx.rows));
   const shown = all ? rows : rows.slice(0, SHOWN);
   return (
     <Stack gap={0}>
@@ -34,7 +37,7 @@ function Rows({ keys, ctx }: { keys: string[]; ctx: PrCtx }) {
 function AuthorRows({ keys, ctx }: { keys: string[]; ctx: PrCtx }) {
   return (
     <Stack gap={6}>
-      {rowsOf(keys, ctx.rows).map((r) => {
+      {byPriority(rowsOf(keys, ctx.rows)).map((r) => {
         const owed = owedByAuthor(r);
         return (
           <Stack key={r.key} gap={0} data-owed={r.key}>
@@ -47,9 +50,17 @@ function AuthorRows({ keys, ctx }: { keys: string[]; ctx: PrCtx }) {
   );
 }
 
+/** A merge batch of the green, mergeable rows among `keys`, highest priority first. */
+function batchOffer(keys: string[], ctx: PrCtx) {
+  const ready = byPriority(mergeable(rowsOf(keys, ctx.rows))).map((r) => r.key);
+  return ready.length > 1 || keys.length > 1 ? offerFor('merge', ready, ctx.doc, ctx.rows) : null;
+}
+
 function Part({ g, part, ctx }: { g: PrGroup; part: PrGroupPart; ctx: PrCtx }) {
-  // A cause of failure is fixed once, so its button plans the fix for that cause alone.
-  const offer = g.id === 'fix-checks' ? offerFor(g.act, part.keys, ctx.doc, ctx.rows) : null;
+  // A cause of failure is fixed once, so its button plans the fix for that cause alone; a part of what is ready
+  // for the maintainer (releases, ratifications, …) can be merged as one batch.
+  const offer = g.id === 'fix-checks' ? offerFor(g.act, part.keys, ctx.doc, ctx.rows)
+    : g.id === 'decide' ? batchOffer(part.keys, ctx) : null;
   return (
     <Stack gap={4} data-part={part.id}>
       <Group gap="xs" justify="space-between" wrap="wrap">
@@ -68,7 +79,8 @@ function GroupCard({ g, ctx, onTable }: { g: PrGroup; ctx: PrCtx; onTable: (grou
   // The author's group has no action of its own; its green drafts can be planned ready, which the maintainer confirms.
   const offer = g.id === 'fix-checks' ? null
     : g.id === 'author' ? offerFor('ready', readyCandidates(rowsOf(g.keys, ctx.rows)).map((r) => r.key), ctx.doc, ctx.rows)
-      : groupOffer(g, ctx.doc, ctx.rows);
+      : g.id === 'decide' || g.id === 'agent-merge' ? batchOffer(g.keys, ctx)
+        : groupOffer(g, ctx.doc, ctx.rows);
   const questions = g.id === 'questions' ? openQuestions(rowsOf(g.keys, ctx.rows)) : [];
   return (
     <Paper withBorder p="md" data-group={g.id}>

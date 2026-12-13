@@ -95,7 +95,8 @@ def register(mcp: Any, c: Any, call: Any, kit: SimpleNamespace) -> None:
                  gate: Literal["", "gated", "ungated"] = "", batch: str = "", limit: int = 50,
                  refresh: Literal["auto", "never", "force"] = "auto",
                  flag: Literal["", "unlabelled", "stale-comment", "no-comment", "open-tasks", "tasks-contradict"] = "",
-                 verdict: Literal["", "ready", "waiting", "not-ready"] = "", group: str = "", offset: int = 0) -> Any:
+                 verdict: Literal["", "ready", "waiting", "not-ready"] = "", group: str = "", offset: int = 0,
+                 priority: Literal["", "P0", "P1", "P2", "P3"] = "") -> Any:
         """Every open pull request of the hub and the registry repos in ONE call (docs/PR-QUEUE.md), read as
         decisions. Start with limit=0: `groups` is the queue by the decision each group takes — questions
         (asked of the maintainer), decide (green and ready, the maintainer merges on GitHub), mark-ready
@@ -104,15 +105,17 @@ def register(mcp: Any, c: Any, call: Any, kit: SimpleNamespace) -> None:
         other — and `hygiene` is the label and comment work an agent can close. Then read one group's rows
         (`group=`). A row is compact: key (owner/repo#n; the URL is github.com/<owner>/<repo>/pull/<n>),
         title, checks, `gate` (why the review gate holds it, when it does), who moves it next and the bulk
-        action that does (`act`), `left` (what is left before it merges), `questions`. Filter by who, kind
+        action that does (`act`), `left` (what is left before it merges), `questions`, `prio` (P0 now, P1
+        soon, P2 normal, P3 later) and `deps` (`after`: open pull requests to merge first; `outside`: open
+        ones outside the queue it waits on; `blocks`, `overlaps`: how many). Filter by who, kind
         (security, dependabot, release, batch, harness, ratification, draft), repo, gate, batch, flag,
-        verdict or group; page with `offset` (`more` says where the next page starts). `standing` says
+        verdict, group or priority; page with `offset` (`more` says where the next page starts). `standing` says
         which reversible actions an agent may apply without the maintainer's confirm on the plan, and
         whether that is on. Read `status` and `warnings` before relying on it. Read-only: pr_detail reads one
         pull request in full, pr_queue_plan proposes an action or asks the maintainer a question."""
         def run():
             q = {"who": who, "kind": kind, "repo": repo, "gate": gate, "batch": batch, "refresh": refresh, "flag": flag,
-                 "verdict": verdict, "group": group, "limit": max(0, min(int(limit), PRQ_LIMIT_MAX)),
+                 "verdict": verdict, "group": group, "priority": priority, "limit": max(0, min(int(limit), PRQ_LIMIT_MAX)),
                  "offset": max(0, int(offset)) or None, "view": "compact"}
             return fit_rows(c.get("/api/prs", **q))
         return call(run)
