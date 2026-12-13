@@ -1,0 +1,44 @@
+id: console-docs
+feature: HUB-NEW:console-docs
+title: "Docs: every hub document, read in the console"
+description: "Operate → Docs (/documentation) lists every root document of record and every Markdown file under docs/, grouped by folder and filterable; a document opens at /documentation/<path without .md>, rendered from its committed text with an outline, links to other documents kept in the page, a link to a heading landing on it, the screenshots a guide shows loaded from the site itself, and any other repository file opened on GitHub. The retired /docs/ address redirects here; an unknown document says Not found."
+viewports: [desktop, mobile]
+# The last steps ask for a document that does not exist, on purpose: its 404 is the answer under test.
+ignore_console: ["Failed to load resource", "net::ERR_"]
+steps:
+  - goto: /documentation
+  - expect: { status: 200 }
+  - wait: { selector: "text=Start here" }
+  - expect: { text: "documents in" }
+  - expect: { count: { selector: "main a[href^='/documentation/']", min: 100 } }
+  - eval: { name: nav_current, script: "(() => { const a = document.querySelector(\"nav a[aria-current='page']\"); if (!a || !/Docs/.test(a.innerText)) throw new Error('Docs is not the current page in the navigation'); return a.innerText.trim(); })()" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: docs-index
+  - fill: { selector: "[data-page-search]", value: "constitution" }
+  - wait: { selector: "main a[href='/documentation/docs/constitution']" }
+  - expect: { hidden: "text=Start here" }
+  - screenshot: docs-filtered
+  - goto: /documentation/AGENTS
+  - wait: { selector: "main a[data-internal^='/documentation/docs/constitution#']" }
+  - click: "main a[data-internal^='/documentation/docs/constitution#']"
+  - wait: { url: "/documentation/docs/constitution#" }
+  - wait: { ms: 1200 }
+  - eval: { name: anchor_landed, script: "(() => { const id = 'md-' + decodeURIComponent(location.hash.slice(1)); const el = document.getElementById(id); if (!el) throw new Error('no heading ' + id); const top = Math.round(el.getBoundingClientRect().top); if (top < 0 || top > 200) throw new Error(`the heading is at y=${top}, not at the top`); return { id, top }; })()" }
+  - screenshot: docs-anchor
+  - goto: /documentation/docs/SDLC
+  - wait: { selector: "main img[src^='/doc-assets/docs/']" }
+  - expect: { count: { selector: "main img[src^='/doc-assets/docs/']", min: 10 } }
+  - eval: { name: images_sized_and_loaded, script: "(async () => { const imgs = [...document.querySelectorAll(\"main img[src^='/doc-assets/']\")]; const unsized = imgs.filter((i) => !i.getAttribute('width') || !i.getAttribute('height')); if (unsized.length) throw new Error(`${unsized.length} image(s) without a size`); imgs[0].scrollIntoView(); await new Promise((r) => setTimeout(r, 1500)); if (!(imgs[0].complete && imgs[0].naturalWidth > 0)) throw new Error('the first screenshot did not load'); return imgs.length; })()" }
+  - eval: { name: other_files_on_github, script: "(() => { const a = [...document.querySelectorAll('main a[href]')].find((x) => x.getAttribute('href').startsWith('https://github.com/bamr87/bamr87/blob/main/') && !x.closest('[data-page-header]')); if (!a) throw new Error('no repository file linked to GitHub'); if (a.getAttribute('target') !== '_blank') throw new Error('a GitHub link opens in place'); return a.getAttribute('href'); })()" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: docs-images
+  - goto: /documentation/docs/CONSOLE-PAGES
+  - wait: { selector: "main h1" }
+  - expect: { text: "docs/CONSOLE-PAGES.md" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: docs-reader
+  - goto: /docs/
+  - wait: { url: "/documentation" }
+  - wait: { selector: "text=Start here" }
+  - goto: /documentation/docs/NO-SUCH-DOCUMENT
+  - wait: { selector: "text=Not found" }

@@ -25,6 +25,11 @@ What is deliberately NOT published, whatever the machine running this holds:
   * absolute paths of the build machine.
   * draft posts.
 
+The hub's documentation (hub_docs.py) is published whole: the Docs page's
+index, each document's committed text, and the images those documents show,
+copied to <out>/doc-assets/ at their repository paths (a console serves the
+same paths at /doc-assets/).
+
 Beside the documents it writes one index.html per known route (so a deep link
 returns 200 with its own title and description, not a 404 that happens to boot
 the app), a 404.html for every other path, sitemap.xml, feed.xml (Atom),
@@ -64,6 +69,7 @@ sys.path.insert(0, str(HERE.parent))
 
 import core  # noqa: E402
 import github_link as ghl  # noqa: E402
+import hub_docs  # noqa: E402
 import orchestration_api  # noqa: E402
 import site_docs  # noqa: E402
 from fleetcore import apps as fapps  # noqa: E402
@@ -129,6 +135,7 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "jobs": ("Jobs", "Every job, with live logs."),
     "ops": ("Operations", "The allowlisted operations."),
     "toolbox": ("Toolbox", "Scripts, skills and template kits the hub provides."),
+    "documentation": ("Docs", "Every hub document in one place: the operator guides, the fleet standards, the decisions, the amendments and the requirements, read in the page."),
     "terminal": ("Terminal", "The terminal dash, in the page."),
     "config": ("Config", "_data/fleet.yml, block by block."),
     "auth": ("Credentials", "Tokens, gh login and rotation."),
@@ -285,6 +292,7 @@ def documents(site: str | None = None) -> dict[str, object]:
     for p in registry:
         docs[f"project/{p['name']}"] = project(p["name"])
     docs.update(site_documents(site))
+    docs.update(hub_documents())
     for name in site_docs.PUBLIC_DATA:
         value = site_docs.data(name)
         if value is not None:
@@ -303,6 +311,31 @@ def site_documents(site: str | None = None) -> dict[str, object]:
     return docs
 
 
+def hub_documents() -> dict[str, object]:
+    """The hub's documentation (hub_docs.py): the Docs page's index and one
+    document per address, at the paths /api/docs and /api/docs/<address> read."""
+    docs: dict[str, object] = {"docs": hub_docs.index_doc()}
+    for group in docs["docs"]["groups"]:
+        for meta in group["docs"]:
+            docs[f"docs/{meta['address']}"] = hub_docs.document(meta["address"])
+    return docs
+
+
+def copy_doc_assets(out: Path) -> int:
+    """The images the documents show, at <out>/doc-assets/<repository path>:
+    the address a console serves them at too, so a document's <img> is one URL
+    on both faces. Only hub_docs.assets(): image files under the doc roots."""
+    target = out / "doc-assets"
+    if target.exists():
+        shutil.rmtree(target)
+    files = hub_docs.assets()
+    for rel in files:
+        dest = target / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(core.REPO_ROOT / rel, dest)
+    return len(files)
+
+
 # --------------------------------------------------------------------------- #
 # The pages around the documents
 # --------------------------------------------------------------------------- #
@@ -317,6 +350,9 @@ def routes(docs: dict) -> dict[str, tuple[str, str]]:
         out[meta["slug"]] = (meta["title"], meta["description"])
     for meta in docs["site"]["posts"]:
         out[f"blog/{meta['slug']}"] = (meta["title"], meta["excerpt"])
+    for group in docs["docs"]["groups"]:
+        for meta in group["docs"]:
+            out[f"documentation/{meta['address']}"] = (meta["title"], meta["summary"])
     for key, doc in docs.items():
         if key.startswith("project/"):
             reg = doc["registry"]
@@ -402,6 +438,7 @@ def build(out: Path, base: str, site_url: str, site: str | None = None) -> dict:
     docs = documents(site_key)
     for key, doc in docs.items():
         _json(snap_dir / f"{key}.json", doc)
+    images = copy_doc_assets(out)
 
     site_url = site_url.rstrip("/")
     prof = docs["site"]["profile"]
@@ -439,7 +476,7 @@ def build(out: Path, base: str, site_url: str, site: str | None = None) -> dict:
         "commit": _git("rev-parse", "HEAD"), "commit_date": _git("log", "-1", "--format=%cI"),
         "repo": os.environ.get("GITHUB_REPOSITORY") or HUB,
         "run_url": f"{server}/{os.environ.get('GITHUB_REPOSITORY', HUB)}/actions/runs/{run}" if run else None,
-        "documents": len(docs), "routes": len(pages),
+        "documents": len(docs), "routes": len(pages), "doc_assets": images,
     }
     if site_key:
         manifest["site"] = site_key

@@ -1,0 +1,668 @@
+{
+  "id": "console-docs",
+  "title": "Docs: every hub document, read in the console",
+  "features": [
+    "HUB-NEW:console-docs"
+  ],
+  "path": "test/verify/scenarios/console-docs.yml",
+  "started": "2026-12-13T00:12:12.393Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/documentation",
+          "ok": true,
+          "ms": 816
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Start here"
+          },
+          "ok": true,
+          "ms": 67
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "documents in"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main a[href^='/documentation/']",
+              "min": 100
+            }
+          },
+          "ok": true,
+          "value": 268,
+          "ms": 8
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "nav_current",
+            "script": "(() => { const a = document.querySelector(\"nav a[aria-current='page']\"); if (!a || !/Docs/.test(a.innerText)) throw new Error('Docs is not the current page in the navigation'); return a.innerText.trim(); })()"
+          },
+          "ok": true,
+          "value": "Docs",
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 3
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-index",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-index.png",
+          "ms": 77
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "[data-page-search]",
+            "value": "constitution"
+          },
+          "ok": true,
+          "ms": 24
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main a[href='/documentation/docs/constitution']"
+          },
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "hidden": "text=Start here"
+          },
+          "ok": true,
+          "ms": 71
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-filtered",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-filtered.png",
+          "ms": 61
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/AGENTS",
+          "ok": true,
+          "ms": 619
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main a[data-internal^='/documentation/docs/constitution#']"
+          },
+          "ok": true,
+          "ms": 24
+        },
+        {
+          "step": "click",
+          "arg": "main a[data-internal^='/documentation/docs/constitution#']",
+          "ok": true,
+          "ms": 38
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "url": "/documentation/docs/constitution#"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 1200
+          },
+          "ok": true,
+          "ms": 1204
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "anchor_landed",
+            "script": "(() => { const id = 'md-' + decodeURIComponent(location.hash.slice(1)); const el = document.getElementById(id); if (!el) throw new Error('no heading ' + id); const top = Math.round(el.getBoundingClientRect().top); if (top < 0 || top > 200) throw new Error(`the heading is at y=${top}, not at the top`); return { id, top }; })()"
+          },
+          "ok": true,
+          "value": {
+            "id": "md-1-mission",
+            "top": 72
+          },
+          "ms": 5
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-anchor",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-anchor.png",
+          "ms": 88
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/docs/SDLC",
+          "ok": true,
+          "ms": 603
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main img[src^='/doc-assets/docs/']"
+          },
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main img[src^='/doc-assets/docs/']",
+              "min": 10
+            }
+          },
+          "ok": true,
+          "value": 15,
+          "ms": 4
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "images_sized_and_loaded",
+            "script": "(async () => { const imgs = [...document.querySelectorAll(\"main img[src^='/doc-assets/']\")]; const unsized = imgs.filter((i) => !i.getAttribute('width') || !i.getAttribute('height')); if (unsized.length) throw new Error(`${unsized.length} image(s) without a size`); imgs[0].scrollIntoView(); await new Promise((r) => setTimeout(r, 1500)); if (!(imgs[0].complete && imgs[0].naturalWidth > 0)) throw new Error('the first screenshot did not load'); return imgs.length; })()"
+          },
+          "ok": true,
+          "value": 15,
+          "ms": 1508
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "other_files_on_github",
+            "script": "(() => { const a = [...document.querySelectorAll('main a[href]')].find((x) => x.getAttribute('href').startsWith('https://github.com/bamr87/bamr87/blob/main/') && !x.closest('[data-page-header]')); if (!a) throw new Error('no repository file linked to GitHub'); if (a.getAttribute('target') !== '_blank') throw new Error('a GitHub link opens in place'); return a.getAttribute('href'); })()"
+          },
+          "ok": true,
+          "value": "https://github.com/bamr87/bamr87/blob/main/_data/projects.yml",
+          "ms": 3
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 3
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-images",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-images.png",
+          "ms": 86
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/docs/CONSOLE-PAGES",
+          "ok": true,
+          "ms": 588
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "docs/CONSOLE-PAGES.md"
+          },
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-reader",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-reader.png",
+          "ms": 64
+        },
+        {
+          "step": "goto",
+          "arg": "/docs/",
+          "ok": true,
+          "ms": 626
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "url": "/documentation"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Start here"
+          },
+          "ok": true,
+          "ms": 47
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/docs/NO-SUCH-DOCUMENT",
+          "ok": true,
+          "ms": 557
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Not found"
+          },
+          "ok": true,
+          "ms": 23
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-docs/desktop-docs-index.png",
+        "test/evidence/console-docs/desktop-docs-filtered.png",
+        "test/evidence/console-docs/desktop-docs-anchor.png",
+        "test/evidence/console-docs/desktop-docs-images.png",
+        "test/evidence/console-docs/desktop-docs-reader.png"
+      ],
+      "evals": {
+        "nav_current": "Docs",
+        "anchor_landed": {
+          "id": "md-1-mission",
+          "top": 72
+        },
+        "images_sized_and_loaded": 15,
+        "other_files_on_github": "https://github.com/bamr87/bamr87/blob/main/_data/projects.yml"
+      },
+      "final_url": "http://127.0.0.1:4391/documentation/docs/NO-SUCH-DOCUMENT"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/documentation",
+          "ok": true,
+          "ms": 734
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Start here"
+          },
+          "ok": true,
+          "ms": 47
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "documents in"
+          },
+          "ok": true,
+          "ms": 7
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main a[href^='/documentation/']",
+              "min": 100
+            }
+          },
+          "ok": true,
+          "value": 268,
+          "ms": 5
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "nav_current",
+            "script": "(() => { const a = document.querySelector(\"nav a[aria-current='page']\"); if (!a || !/Docs/.test(a.innerText)) throw new Error('Docs is not the current page in the navigation'); return a.innerText.trim(); })()"
+          },
+          "ok": true,
+          "value": "Docs",
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-index",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-index.png",
+          "ms": 37
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "[data-page-search]",
+            "value": "constitution"
+          },
+          "ok": true,
+          "ms": 17
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main a[href='/documentation/docs/constitution']"
+          },
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "hidden": "text=Start here"
+          },
+          "ok": true,
+          "ms": 64
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-filtered",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-filtered.png",
+          "ms": 56
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/AGENTS",
+          "ok": true,
+          "ms": 638
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main a[data-internal^='/documentation/docs/constitution#']"
+          },
+          "ok": true,
+          "ms": 28
+        },
+        {
+          "step": "click",
+          "arg": "main a[data-internal^='/documentation/docs/constitution#']",
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "url": "/documentation/docs/constitution#"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 1200
+          },
+          "ok": true,
+          "ms": 1201
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "anchor_landed",
+            "script": "(() => { const id = 'md-' + decodeURIComponent(location.hash.slice(1)); const el = document.getElementById(id); if (!el) throw new Error('no heading ' + id); const top = Math.round(el.getBoundingClientRect().top); if (top < 0 || top > 200) throw new Error(`the heading is at y=${top}, not at the top`); return { id, top }; })()"
+          },
+          "ok": true,
+          "value": {
+            "id": "md-1-mission",
+            "top": 72
+          },
+          "ms": 5
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-anchor",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-anchor.png",
+          "ms": 37
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/docs/SDLC",
+          "ok": true,
+          "ms": 591
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main img[src^='/doc-assets/docs/']"
+          },
+          "ok": true,
+          "ms": 27
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main img[src^='/doc-assets/docs/']",
+              "min": 10
+            }
+          },
+          "ok": true,
+          "value": 15,
+          "ms": 4
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "images_sized_and_loaded",
+            "script": "(async () => { const imgs = [...document.querySelectorAll(\"main img[src^='/doc-assets/']\")]; const unsized = imgs.filter((i) => !i.getAttribute('width') || !i.getAttribute('height')); if (unsized.length) throw new Error(`${unsized.length} image(s) without a size`); imgs[0].scrollIntoView(); await new Promise((r) => setTimeout(r, 1500)); if (!(imgs[0].complete && imgs[0].naturalWidth > 0)) throw new Error('the first screenshot did not load'); return imgs.length; })()"
+          },
+          "ok": true,
+          "value": 15,
+          "ms": 1505
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "other_files_on_github",
+            "script": "(() => { const a = [...document.querySelectorAll('main a[href]')].find((x) => x.getAttribute('href').startsWith('https://github.com/bamr87/bamr87/blob/main/') && !x.closest('[data-page-header]')); if (!a) throw new Error('no repository file linked to GitHub'); if (a.getAttribute('target') !== '_blank') throw new Error('a GitHub link opens in place'); return a.getAttribute('href'); })()"
+          },
+          "ok": true,
+          "value": "https://github.com/bamr87/bamr87/blob/main/_data/projects.yml",
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-images",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-images.png",
+          "ms": 31
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/docs/CONSOLE-PAGES",
+          "ok": true,
+          "ms": 584
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 25
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "docs/CONSOLE-PAGES.md"
+          },
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-reader",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-reader.png",
+          "ms": 26
+        },
+        {
+          "step": "goto",
+          "arg": "/docs/",
+          "ok": true,
+          "ms": 611
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "url": "/documentation"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Start here"
+          },
+          "ok": true,
+          "ms": 63
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/docs/NO-SUCH-DOCUMENT",
+          "ok": true,
+          "ms": 567
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Not found"
+          },
+          "ok": true,
+          "ms": 28
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-docs/mobile-docs-index.png",
+        "test/evidence/console-docs/mobile-docs-filtered.png",
+        "test/evidence/console-docs/mobile-docs-anchor.png",
+        "test/evidence/console-docs/mobile-docs-images.png",
+        "test/evidence/console-docs/mobile-docs-reader.png"
+      ],
+      "evals": {
+        "nav_current": "Docs",
+        "anchor_landed": {
+          "id": "md-1-mission",
+          "top": 72
+        },
+        "images_sized_and_loaded": 15,
+        "other_files_on_github": "https://github.com/bamr87/bamr87/blob/main/_data/projects.yml"
+      },
+      "final_url": "http://127.0.0.1:4391/documentation/docs/NO-SUCH-DOCUMENT"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-13T00:12:26.774Z",
+  "base": "http://127.0.0.1:4391"
+}

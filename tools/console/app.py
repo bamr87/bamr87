@@ -58,6 +58,7 @@ import core
 import langgraph_proxy  # /api/langgraph/*: the LangChain page's door to the LangGraph server (ADR 0024)
 import decision_index
 import gh_projects as gp
+import hub_docs  # /api/docs, /doc-assets: the hub's documentation, the Docs page
 import github_link as ghl
 import page_bridge
 import pr_api
@@ -1239,6 +1240,9 @@ def site_post(slug: str) -> dict:
 def site_data(name: str):
     """One committed registry from site_docs.PUBLIC_DATA, as JSON."""
     return _site_errors(lambda: site_docs.data(name))
+
+
+hub_docs.add_routes(app, require_token)  # /api/docs, /api/docs/{address}, /doc-assets/{path}
 
 
 @app.get("/api/tui/status", dependencies=[Depends(require_token)])

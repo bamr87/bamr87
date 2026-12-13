@@ -6,7 +6,8 @@
 #   1. the React app (web/) with the Pages base path and VITE_STATIC=1, so it
 #      reads files instead of a console's API — into web/dist-pages/
 #   2. snapshot.py: every document the page reads, rendered by the console's
-#      own Python, plus a page per route, 404.html, sitemap, feed and theme
+#      own Python (the hub's docs among them, with the images they show under
+#      doc-assets/), plus a page per route, 404.html, sitemap, feed and theme
 #   3. (build-dash.yml then adds the machine API: dash-gen machine-api)
 #
 #   CONSOLE_BASE   path the site is served under   (default /bamr87/; `/` for
