@@ -3603,9 +3603,12 @@ switches:
         name: FLEET_PM_ENABLED
         semantics: opt_in
       default: 'off'
-      state: unverified
-      verified: false
+      state: 'on'
+      verified: true
       flip: 'gh variable set FLEET_PM_ENABLED -R bamr87/bamr87 --body true  # enable; record the flip here in the same PR'
+      reason: 'flipped on the console''s Switches page with the reason "test"; set true 2026-12-01 05:32 UTC, read back with gh variable list on 2026-12-12'
+      set_by: bamr87
+      set_at: '2026-12-01'
       cron: 7 7 * * *
       dispatch_bypasses: true
     hub/fleet-pulse:
@@ -3799,9 +3802,12 @@ switches:
         name: STARGAZER_ENABLED
         semantics: opt_in
       default: 'off'
-      state: unverified
-      verified: false
+      state: 'on'
+      verified: true
       flip: 'gh variable set STARGAZER_ENABLED -R bamr87/bamr87 --body true  # enable; record the flip here in the same PR'
+      reason: 'flipped on the console''s Switches page with the reason "test"; set true 2026-12-01 05:32 UTC, read back with gh variable list on 2026-12-12'
+      set_by: bamr87
+      set_at: '2026-12-01'
       cron: 53 6 * * *
       dispatch_bypasses: true
     hub/fleet-snapshots:
