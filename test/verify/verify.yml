@@ -17,14 +17,14 @@
 schema: verify/v1
 
 app:
-  build: "CONSOLE_BASE=/ SITE_URL=http://127.0.0.1:4000 OUT=_site tools/console/build-pages.sh"
-  start: ""
+  build: 'CONSOLE_BASE=/ SITE_URL=http://127.0.0.1:4000 OUT=_site tools/console/build-pages.sh'
+  start: ''
   static_dir: _site
   url: http://127.0.0.1:4000
   ready: /
   timeout_s: 240
   # Sphinx and FastAPI, so the build carries the Docs page's generated API reference (tools/apidocs/requirements.txt).
-  install: "pip install --quiet -r tools/apidocs/requirements.txt"
+  install: 'pip install --quiet -r tools/apidocs/requirements.txt'
 
 viewports:
   desktop: { width: 1280, height: 800 }
@@ -36,8 +36,8 @@ scenarios: test/verify/scenarios
 evidence_dir: test/evidence
 
 agent:
-  entry_routes: ["/", "/portfolio", "/overview", "/features", "/connect"]
+  entry_routes: ['/', '/portfolio', '/overview', '/features', '/connect']
   never:
-    - "follow links off 127.0.0.1 — the dash links to ~40 live repos and sites; verify THIS site"
+    - 'follow links off 127.0.0.1 — the dash links to ~40 live repos and sites; verify THIS site'
     - "dispatch workflows or edit GitHub state — the published snapshot is read-only, and the Connect page's GitHub and console modes are for a human to enable"
-    - "paste a token into the Connect page"
+    - 'paste a token into the Connect page'

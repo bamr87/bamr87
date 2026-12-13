@@ -4,72 +4,100 @@ title: "Docs: all of the hub's technical documentation, read in the console"
 description: "Operate → Docs (/documentation) lists all of the hub's technical documentation by section and folder, filterable: the guides and records, the docs beside the code, the kits, the workflows, the AI layer, verification, and the API reference generated from the source. A written document opens at /documentation/<path without .md> (a leading dot spelled _), rendered from its committed text with an outline, links to other documents kept in the page, a link to a heading landing on it, the screenshots a guide shows loaded from the site itself, and any other repository file opened on GitHub. The Python API reference is Sphinx's (a page per module, each object with its signature, its [source] lines on GitHub and links to other modules kept in the page); the HTTP API reference is the console's OpenAPI document, one page per route family. The retired /docs/ address redirects here; an unknown document says Not found."
 viewports: [desktop, mobile]
 # The last steps ask for a document that does not exist, on purpose: its 404 is the answer under test.
-ignore_console: ["Failed to load resource", "net::ERR_"]
+ignore_console: ['Failed to load resource', 'net::ERR_']
 steps:
   - goto: /documentation
   - expect: { status: 200 }
-  - wait: { selector: "text=Start here" }
-  - expect: { text: "documents in" }
+  - wait: { selector: 'text=Start here' }
+  - expect: { text: 'documents in' }
   - expect: { count: { selector: "main a[href^='/documentation/']", min: 100 } }
-  - eval: { name: nav_current, script: "(() => { const a = document.querySelector(\"nav a[aria-current='page']\"); if (!a || !/Docs/.test(a.innerText)) throw new Error('Docs is not the current page in the navigation'); return a.innerText.trim(); })()" }
+  - eval:
+      {
+        name: nav_current,
+        script: '(() => { const a = document.querySelector("nav a[aria-current=''page'']"); if (!a || !/Docs/.test(a.innerText)) throw new Error(''Docs is not the current page in the navigation''); return a.innerText.trim(); })()',
+      }
   - expect: { no_horizontal_scroll: true }
   - screenshot: docs-index
-  - fill: { selector: "[data-page-search]", value: "constitution" }
+  - fill: { selector: '[data-page-search]', value: 'constitution' }
   - wait: { selector: "main a[href='/documentation/docs/constitution']" }
-  - expect: { hidden: "text=Start here" }
+  - expect: { hidden: 'text=Start here' }
   - screenshot: docs-filtered
   - goto: /documentation/AGENTS
   - wait: { selector: "main a[data-internal^='/documentation/docs/constitution#']" }
   - click: "main a[data-internal^='/documentation/docs/constitution#']"
-  - wait: { url: "/documentation/docs/constitution#" }
+  - wait: { url: '/documentation/docs/constitution#' }
   - wait: { ms: 1200 }
-  - eval: { name: anchor_landed, script: "(() => { const id = 'md-' + decodeURIComponent(location.hash.slice(1)); const el = document.getElementById(id); if (!el) throw new Error('no heading ' + id); const top = Math.round(el.getBoundingClientRect().top); if (top < 0 || top > 200) throw new Error(`the heading is at y=${top}, not at the top`); return { id, top }; })()" }
+  - eval:
+      {
+        name: anchor_landed,
+        script: "(() => { const id = 'md-' + decodeURIComponent(location.hash.slice(1)); const el = document.getElementById(id); if (!el) throw new Error('no heading ' + id); const top = Math.round(el.getBoundingClientRect().top); if (top < 0 || top > 200) throw new Error(`the heading is at y=${top}, not at the top`); return { id, top }; })()",
+      }
   - screenshot: docs-anchor
   - goto: /documentation/docs/SDLC
   - wait: { selector: "main img[src^='/doc-assets/docs/']" }
   - expect: { count: { selector: "main img[src^='/doc-assets/docs/']", min: 10 } }
-  - eval: { name: images_sized_and_loaded, script: "(async () => { const imgs = [...document.querySelectorAll(\"main img[src^='/doc-assets/']\")]; const unsized = imgs.filter((i) => !i.getAttribute('width') || !i.getAttribute('height')); if (unsized.length) throw new Error(`${unsized.length} image(s) without a size`); imgs[0].scrollIntoView(); await new Promise((r) => setTimeout(r, 1500)); if (!(imgs[0].complete && imgs[0].naturalWidth > 0)) throw new Error('the first screenshot did not load'); return imgs.length; })()" }
-  - eval: { name: other_files_on_github, script: "(() => { const a = [...document.querySelectorAll('main a[href]')].find((x) => x.getAttribute('href').startsWith('https://github.com/bamr87/bamr87/blob/main/') && !x.closest('[data-page-header]')); if (!a) throw new Error('no repository file linked to GitHub'); if (a.getAttribute('target') !== '_blank') throw new Error('a GitHub link opens in place'); return a.getAttribute('href'); })()" }
+  - eval:
+      {
+        name: images_sized_and_loaded,
+        script: '(async () => { const imgs = [...document.querySelectorAll("main img[src^=''/doc-assets/'']")]; const unsized = imgs.filter((i) => !i.getAttribute(''width'') || !i.getAttribute(''height'')); if (unsized.length) throw new Error(`${unsized.length} image(s) without a size`); imgs[0].scrollIntoView(); await new Promise((r) => setTimeout(r, 1500)); if (!(imgs[0].complete && imgs[0].naturalWidth > 0)) throw new Error(''the first screenshot did not load''); return imgs.length; })()',
+      }
+  - eval:
+      {
+        name: other_files_on_github,
+        script: "(() => { const a = [...document.querySelectorAll('main a[href]')].find((x) => x.getAttribute('href').startsWith('https://github.com/bamr87/bamr87/blob/main/') && !x.closest('[data-page-header]')); if (!a) throw new Error('no repository file linked to GitHub'); if (a.getAttribute('target') !== '_blank') throw new Error('a GitHub link opens in place'); return a.getAttribute('href'); })()",
+      }
   - expect: { no_horizontal_scroll: true }
   - screenshot: docs-images
   - goto: /documentation/docs/CONSOLE-PAGES
-  - wait: { selector: "main h1" }
-  - expect: { text: "docs/CONSOLE-PAGES.md" }
+  - wait: { selector: 'main h1' }
+  - expect: { text: 'docs/CONSOLE-PAGES.md' }
   - expect: { no_horizontal_scroll: true }
   - screenshot: docs-reader
   - goto: /documentation/_github/workflows/README
-  - wait: { selector: "main h1" }
-  - expect: { text: ".github/workflows/README.md" }
+  - wait: { selector: 'main h1' }
+  - expect: { text: '.github/workflows/README.md' }
   - expect: { no_horizontal_scroll: true }
   - screenshot: docs-technical
   - goto: /documentation?section=API+reference
-  - wait: { selector: "text=Python API reference" }
-  - expect: { text: "HTTP API reference" }
-  - eval: { name: section_chips, script: "(() => { const chips = [...document.querySelectorAll(\"[aria-label='Kind of documentation'] input\")]; const on = chips.find((c) => c.checked); if (chips.length < 8) throw new Error(`${chips.length} section chips`); if (!on || on.value !== 'API reference') throw new Error('the API reference chip is not the one selected'); return chips.length; })()" }
+  - wait: { selector: 'text=Python API reference' }
+  - expect: { text: 'HTTP API reference' }
+  - eval:
+      {
+        name: section_chips,
+        script: '(() => { const chips = [...document.querySelectorAll("[aria-label=''Kind of documentation''] input")]; const on = chips.find((c) => c.checked); if (chips.length < 8) throw new Error(`${chips.length} section chips`); if (!on || on.value !== ''API reference'') throw new Error(''the API reference chip is not the one selected''); return chips.length; })()',
+      }
   - expect: { no_horizontal_scroll: true }
   - screenshot: docs-api-index
   - goto: /documentation/api/python/tools/console/hub_docs
-  - wait: { selector: "main dl.py > dt.sig" }
-  - expect: { text: "generated by Sphinx" }
-  - eval: { name: python_reference, script: "(() => { const sigs = document.querySelectorAll('main dl.py > dt.sig').length; if (sigs < 5) throw new Error(`${sigs} signatures`); const src = document.querySelector('main dt.sig a[href^=\"https://github.com/bamr87/bamr87/blob/\"]'); if (!src || !/hub_docs\\.py#L\\d+/.test(src.getAttribute('href'))) throw new Error('no [source] link to the function lines'); const outline = [...document.querySelectorAll(\"nav[aria-label='On this page'] a\")].map((a) => a.innerText); if (!outline.includes('document')) throw new Error('the outline does not list the module functions'); return { sigs, outline: outline.length }; })()" }
-  - click: "main table a[data-anchor]"
+  - wait: { selector: 'main dl.py > dt.sig' }
+  - expect: { text: 'generated by Sphinx' }
+  - eval:
+      {
+        name: python_reference,
+        script: "(() => { const sigs = document.querySelectorAll('main dl.py > dt.sig').length; if (sigs < 5) throw new Error(`${sigs} signatures`); const src = document.querySelector('main dt.sig a[href^=\"https://github.com/bamr87/bamr87/blob/\"]'); if (!src || !/hub_docs\\.py#L\\d+/.test(src.getAttribute('href'))) throw new Error('no [source] link to the function lines'); const outline = [...document.querySelectorAll(\"nav[aria-label='On this page'] a\")].map((a) => a.innerText); if (!outline.includes('document')) throw new Error('the outline does not list the module functions'); return { sigs, outline: outline.length }; })()",
+      }
+  - click: 'main table a[data-anchor]'
   - wait: { ms: 800 }
-  - eval: { name: member_anchor, script: "(() => { const id = 'md-' + decodeURIComponent(location.hash.slice(1)); const el = document.getElementById(id); if (!el) throw new Error('no element ' + id); const top = Math.round(el.getBoundingClientRect().top); if (top < 0 || top > 200) throw new Error(`the member is at y=${top}`); return { id, top }; })()" }
+  - eval:
+      {
+        name: member_anchor,
+        script: "(() => { const id = 'md-' + decodeURIComponent(location.hash.slice(1)); const el = document.getElementById(id); if (!el) throw new Error('no element ' + id); const top = Math.round(el.getBoundingClientRect().top); if (top < 0 || top > 200) throw new Error(`the member is at y=${top}`); return { id, top }; })()",
+      }
   - expect: { no_horizontal_scroll: true }
   - screenshot: docs-api-python
   - goto: /documentation/api/python/tools/fleetcore
   - wait: { selector: "main a[data-internal^='/documentation/api/python/tools/fleetcore/']" }
   - click: "main a[data-internal^='/documentation/api/python/tools/fleetcore/']"
-  - wait: { url: "/documentation/api/python/tools/fleetcore/" }
-  - wait: { selector: "main dl.py" }
+  - wait: { url: '/documentation/api/python/tools/fleetcore/' }
+  - wait: { selector: 'main dl.py' }
   - goto: /documentation/api/http/docs
-  - wait: { selector: "main table" }
-  - expect: { text: "GET /api/docs/{addr}" }
-  - expect: { text: "generated from OpenAPI" }
+  - wait: { selector: 'main table' }
+  - expect: { text: 'GET /api/docs/{addr}' }
+  - expect: { text: 'generated from OpenAPI' }
   - expect: { no_horizontal_scroll: true }
   - screenshot: docs-api-http
   - goto: /docs/
-  - wait: { url: "/documentation" }
-  - wait: { selector: "text=Start here" }
+  - wait: { url: '/documentation' }
+  - wait: { selector: 'text=Start here' }
   - goto: /documentation/docs/NO-SUCH-DOCUMENT
-  - wait: { selector: "text=Not found" }
+  - wait: { selector: 'text=Not found' }

@@ -1,9 +1,7 @@
 {
   "id": "console-docs",
   "title": "Docs: all of the hub's technical documentation, read in the console",
-  "features": [
-    "HUB-NEW:console-docs"
-  ],
+  "features": ["HUB-NEW:console-docs"],
   "path": "test/verify/scenarios/console-docs.yml",
   "started": "2026-12-13T00:50:48.243Z",
   "viewports": [

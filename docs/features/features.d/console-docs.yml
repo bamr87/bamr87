@@ -7,7 +7,7 @@ status: shipped
 surface: ui
 link: /documentation
 docs: docs/CONSOLE-PAGES.md
-tags: [ console, docs, site, sphinx, openapi, api-reference ]
+tags: [console, docs, site, sphinx, openapi, api-reference]
 date: 2026-12-13
 tests:
   - tools/console/test_pages.py
@@ -18,7 +18,7 @@ scenarios:
   - test/verify/scenarios/console-docs.yml
 evidence:
   - test/evidence/console-docs
-prd: ["FR-NEW:console-docs"]
+prd: ['FR-NEW:console-docs']
 prd_new:
   - key: console-docs
     kind: FR

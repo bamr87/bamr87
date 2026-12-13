@@ -26,7 +26,11 @@ const IMAGE_RX = /\.(png|jpe?g|gif|svg|webp)$/i;
  * drops hidden folders).
  */
 export const docAddress = (path: string): string =>
-  path.replace(/\.md$/i, '').split('/').map((s) => (s.startsWith('.') && s !== '.' && s !== '..' ? `_${s.slice(1)}` : s)).join('/');
+  path
+    .replace(/\.md$/i, '')
+    .split('/')
+    .map((s) => (s.startsWith('.') && s !== '.' && s !== '..' ? `_${s.slice(1)}` : s))
+    .join('/');
 
 /** An address → its page, each segment encoded. */
 export const docRoute = (address: string, hash = ''): string =>
@@ -34,7 +38,19 @@ export const docRoute = (address: string, hash = ''): string =>
 
 /** The address in a page's path (the router's splat after /documentation/), or '' for the index. A repository path pasted in works too. */
 export const addressOf = (splat: string): string =>
-  docAddress(splat.replace(/^\/+|\/+$/g, '').split('/').map((s) => { try { return decodeURIComponent(s); } catch { return s; } }).join('/'));
+  docAddress(
+    splat
+      .replace(/^\/+|\/+$/g, '')
+      .split('/')
+      .map((s) => {
+        try {
+          return decodeURIComponent(s);
+        } catch {
+          return s;
+        }
+      })
+      .join('/')
+  );
 
 /** A file of the hub on GitHub. A folder gets the tree view. */
 export const githubUrl = (path: string, hash = '', folder = false): string =>
@@ -84,31 +100,43 @@ export function repoPath(ref: string, from: string): [string, string, boolean] |
 export function resolveLink(href: string, ctx: DocContext): Resolved {
   if (href.startsWith('#')) return { kind: 'anchor', id: decodeHash(href) };
   // A generated page links by the Docs page's own routes (the API reference: hub_docs, api_reference.py).
-  if (href === DOCS_ROUTE || href.startsWith(`${DOCS_ROUTE}/`) || href.startsWith(`${DOCS_ROUTE}#`)) return { kind: 'doc', to: href };
+  if (href === DOCS_ROUTE || href.startsWith(`${DOCS_ROUTE}/`) || href.startsWith(`${DOCS_ROUTE}#`))
+    return { kind: 'doc', to: href };
   const hit = repoPath(href, ctx.from);
   if (!hit) return { kind: 'external' };
   const [path, hash, folder] = hit;
   if (/\.md$/i.test(path) && ctx.addresses.has(docAddress(path))) {
     // A link to the document itself, anchor or not, stays on this page.
-    if (path === ctx.from) return hash ? { kind: 'anchor', id: decodeHash(hash) } : { kind: 'doc', to: docRoute(docAddress(path)) };
+    if (path === ctx.from)
+      return hash
+        ? { kind: 'anchor', id: decodeHash(hash) }
+        : { kind: 'doc', to: docRoute(docAddress(path)) };
     return { kind: 'doc', to: docRoute(docAddress(path), hash) };
   }
   const dir = path === '' ? '' : `${path.replace(/\/+$/, '')}/`;
   const readme = ctx.readmes.get(dir);
-  if (readme && (folder || !/\.[A-Za-z0-9]+$/.test(path))) return { kind: 'doc', to: docRoute(readme, hash) };
-  if (/^docs\/diagrams\/[a-z0-9-]+\.[a-z]+\.html$/.test(path)) return { kind: 'file', url: ctx.asset(`diagrams/${path.slice('docs/diagrams/'.length)}`) };
-  if (IMAGE_RX.test(path) && ctx.images.has(path)) return { kind: 'file', url: ctx.asset(`doc-assets/${path}`) };
+  if (readme && (folder || !/\.[A-Za-z0-9]+$/.test(path)))
+    return { kind: 'doc', to: docRoute(readme, hash) };
+  if (/^docs\/diagrams\/[a-z0-9-]+\.[a-z]+\.html$/.test(path))
+    return { kind: 'file', url: ctx.asset(`diagrams/${path.slice('docs/diagrams/'.length)}`) };
+  if (IMAGE_RX.test(path) && ctx.images.has(path))
+    return { kind: 'file', url: ctx.asset(`doc-assets/${path}`) };
   return { kind: 'github', url: githubUrl(path, hash, folder) };
 }
 
 /** An <img src> → the copy the site ships, or the file on GitHub to link to instead (the page loads images from its own origin only). */
-export function resolveImage(src: string, ctx: DocContext): { src: string; width?: number; height?: number } | { href: string | null } {
+export function resolveImage(
+  src: string,
+  ctx: DocContext
+): { src: string; width?: number; height?: number } | { href: string | null } {
   const hit = repoPath(src, ctx.from);
   if (!hit) return { href: /^https?:\/\//i.test(src) ? src : null };
   const [path] = hit;
   if (!ctx.images.has(path)) return { href: githubUrl(path) };
   const size = ctx.sizes?.get(path);
-  return size ? { src: ctx.asset(`doc-assets/${path}`), width: size[0], height: size[1] } : { src: ctx.asset(`doc-assets/${path}`) };
+  return size
+    ? { src: ctx.asset(`doc-assets/${path}`), width: size[0], height: size[1] }
+    : { src: ctx.asset(`doc-assets/${path}`) };
 }
 
 function decodeHash(hash: string): string {
@@ -127,7 +155,11 @@ function decodeHash(hash: string): string {
  * space a '-'. `seen` numbers the repeats (-1, -2) as GitHub does.
  */
 export function headingSlug(text: string, seen?: Map<string, number>): string {
-  const base = text.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+  const base = text
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '')
+    .replace(/\s/g, '-');
   if (!seen) return base;
   const n = seen.get(base) ?? 0;
   seen.set(base, n + 1);

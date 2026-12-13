@@ -44,9 +44,18 @@ export interface DocSection {
 }
 
 export interface ReferenceState {
-  python: { present: false; hint: string } | {
-    present: true; built_at: string; commit: string; sphinx: string; autoapi: string; modules: number; pages: number; warnings: number;
-  };
+  python:
+    | { present: false; hint: string }
+    | {
+        present: true;
+        built_at: string;
+        commit: string;
+        sphinx: string;
+        autoapi: string;
+        modules: number;
+        pages: number;
+        warnings: number;
+      };
   http: { present: boolean; source: string };
 }
 
