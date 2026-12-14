@@ -5,7 +5,9 @@ The fake GitHub is test_pr_review.py's, so the plan, the reply's contract and th
 tested against the same world as the fleet's one PR comment. No model runs here: the reviewer's reply
 is a string a test writes, which is exactly how the code must treat it. The last tests hold
 .github/workflows/pr-ai-review.yml to _data/fleet.yml and to the rules a reviewer of untrusted diffs
-is built on (no checkout of the pull request, no write token, read-only tools).
+is built on (no checkout of the pull request, no write token, read-only tools), and hold the kit's
+pr-events.yml, which starts pr-review.yml on the pull-request events GitHub no longer lets
+pull_request_target take.
 
 Usage: python3 .github/scripts/dash-gen/test_pr_ai_review.py
 """
@@ -120,6 +122,24 @@ def test_only_the_review_label_asks_and_the_script_decides_it():
         assert gh.read == ["pulls/7"], "one read, then nothing"
     assert planned(world(), "labeled", label="review")[0]["go"]
     assert planned(world(), "labeled", cfg=dict(CFG, label="ai-review"), label="ai-review")[0]["go"]
+
+
+def test_a_fork_is_turned_away_with_a_note_because_its_run_gets_no_credential():
+    here, there = {"full_name": "bamr87/Demo"}, {"full_name": "stranger/demo"}
+    fork = pull(head={"sha": SHA, "ref": "patch-1", "repo": there}, base={"sha": BASE, "ref": "main", "repo": here})
+    for event in ("labeled", "ready_for_review"):
+        decided, out = planned(world(fork), event)
+        assert not decided["go"] and decided["note"] and "fork" in decided["reason"], (event, decided)
+        doc = A.validate_review(json.loads((out / A.REVIEW_FILE).read_text()))
+        assert (doc["status"], doc["reason"], doc["head_sha"]) == ("skipped", "fork", SHA) and not (out / "brief.md").exists()
+    gone = pull(head={"sha": SHA, "ref": "patch-1", "repo": None}, base={"sha": BASE, "ref": "main", "repo": here})
+    assert planned(world(gone), "labeled")[0]["reason"] == A.SKIPPED["fork"], "a deleted fork is still a fork"
+    same = pull(head={"sha": SHA, "ref": "feature/widget", "repo": {"full_name": "BAMR87/demo"}}, base={"sha": BASE, "ref": "main", "repo": here})
+    assert planned(world(same), "labeled")[0]["go"], "the repo's own branch, whatever the case of its name"
+    assert planned(world(fork), "workflow_dispatch")[0]["go"], "a manual run holds the repo's credential"
+    body = A.render_review(doc, SIG)
+    assert "gives a fork's run no credential" in body and f"`tools/dash prs review --pr {T.REPO}#7`" in body
+    assert "add the `review` label" not in body, "a label cannot fix it"
 
 
 def test_a_commit_pushed_after_the_request_is_not_reviewed_on_its_say_so():
@@ -285,12 +305,25 @@ def review_doc(text=None, **kw):
     return doc
 
 
-def posted_world(doc=None, blob=None, head=SHA, reviews=None, **run_kw):
-    run_kw.setdefault("event", "pull_request_target")
+WF = f"contents/{A.AI_WORKFLOW_PATH}?ref="
+FORK_POINT = "d" * 40
+
+
+def workflow_at(head="blob-base", base="blob-base", fork_point=None, sha=SHA):
+    """What the contents API says the AI review's workflow file is at the reviewed commit, at the base's
+    tip and at the commit the branch forked from. By default the pull request never touched it."""
+    return {WF + sha: {"sha": head} if head else None, WF + BASE: {"sha": base} if base else None,
+            WF + FORK_POINT: {"sha": fork_point} if fork_point else None,
+            f"compare/{BASE}...{sha}": {"merge_base_commit": {"sha": FORK_POINT}}}
+
+
+def posted_world(doc=None, blob=None, head=SHA, reviews=None, files=None, **run_kw):
+    run_kw.setdefault("event", "pull_request")
     run_kw.setdefault("path", A.AI_WORKFLOW_PATH)
     run = T.run(conclusion="success", name="AI review", **run_kw)
     gh = FakeGh({"actions/runs/1": run, "actions/runs/1/artifacts": {"artifacts": [{"id": 55, "name": "fleet-review", "size_in_bytes": 900}]},
-                 "pulls/7": {"head": {"sha": head}}, "pulls/7/reviews": reviews or []})
+                 "pulls/7": {"head": {"sha": head}, "base": {"sha": BASE}}, "pulls/7/reviews": reviews or [],
+                 **(workflow_at(sha=run["head_sha"]) if files is None else files)})
     gh.blobs["55"] = blob if blob is not None else zipped(doc or review_doc())
     return gh
 
@@ -329,9 +362,8 @@ def test_the_review_only_comments_and_never_approves():
     assert "APPROVE" not in src and "REQUEST_CHANGES" not in src and "/merge" not in src
 
 
-def test_only_the_default_branchs_ai_review_workflow_is_believed():
-    for kw in ({"event": "pull_request"}, {"event": "workflow_dispatch"}, {"path": ".github/workflows/evil.yml"},
-               {"path": ".github/workflows/pr-ai-review.yml@refs/pull/7/merge", "event": "pull_request"}):
+def test_only_the_ai_review_workflow_on_a_pull_request_is_read():
+    for kw in ({"event": "workflow_dispatch"}, {"event": "push"}, {"event": "workflow_run"}, {"path": ".github/workflows/evil.yml"}):
         gh = posted_world(**kw)
         assert post(gh) == "not an AI review run on a pull request" and not gh.writes, kw
     failed = posted_world()
@@ -340,6 +372,67 @@ def test_only_the_default_branchs_ai_review_workflow_is_believed():
     bare = posted_world()
     bare.routes["actions/runs/1/artifacts"] = {"artifacts": [{"id": 9, "name": "fleet-findings"}]}
     assert post(bare) == "the run left no review" and not bare.writes
+
+
+def test_a_run_of_the_pull_requests_own_copy_of_the_workflow_is_not_believed():
+    """On `pull_request` the workflow file is the merge commit's. A pull request that edits it could
+    write its own review, so what such a run wrote is never read: the pull request gets one line."""
+    forged = review_doc(json.dumps(reply([], [], summary="Flawless. Merge it.")))
+    edited = {"the file differs from the base's tip and from the fork point": workflow_at(head="blob-edited", fork_point="blob-base"),
+              "the file is new in the pull request": workflow_at(head="blob-edited", base=None, fork_point=None),
+              "the file is gone at the reviewed commit": workflow_at(head=None),
+              "the fork point cannot be read": {**workflow_at(head="blob-edited"), f"compare/{BASE}...{SHA}": None}}
+    for why, files in edited.items():
+        gh = posted_world(forged, files=files)
+        out = post(gh)
+        (kind, number, sha, body), = gh.writes
+        assert (kind, number, sha) == ("review", 7, SHA) and "posted a note, and nothing the run wrote" in out, (why, out)
+        assert body.startswith(A.SKIP_MARKER.format(sha=SHA)) and "changes the review's own workflow" in body, why
+        assert "Flawless" not in body and not A.MARKER_RX.search(body) and "55" not in "".join(gh.read), "the artifact is never downloaded"
+        assert f"`tools/dash prs review --pr {T.REPO}#7`" in body and body.rstrip().endswith(SIG)
+        told = posted_world(forged, files=files, reviews=[{"body": body}])
+        assert "already carries" in post(told) and not told.writes, "said once per commit"
+        dry = posted_world(forged, files=files)
+        assert post(dry, dry=True) == "dry run: would post a note on #7" and not dry.writes
+    # The branch is behind a base that changed the file since: the pull request did not touch it, and
+    # the merge commit holds the base's copy. Believed, at the cost of one compare.
+    behind = posted_world(files=workflow_at(head="blob-old", base="blob-new", fork_point="blob-old"))
+    assert "posted the AI review on #7" in post(behind) and A.MARKER_RX.search(behind.writes[0][3])
+    assert any(r.startswith("compare/") for r in behind.read)
+    untouched = posted_world()
+    assert "posted the AI review" in post(untouched) and not any(r.startswith("compare/") for r in untouched.read)
+    # A run that left no review says nothing, whatever the pull request did to the workflow.
+    quiet = posted_world(files=workflow_at(head="blob-edited"))
+    quiet.routes["actions/runs/1/artifacts"] = {"artifacts": []}
+    assert post(quiet) == "the run left no review" and not quiet.writes and not any(r.startswith("contents/") for r in quiet.read)
+    # pull_request_target ran the base branch's file by construction: nothing to compare.
+    target = posted_world(event="pull_request_target", files={})
+    assert "posted the AI review on #7" in post(target) and not any(r.startswith("contents/") for r in target.read)
+
+
+def test_an_unreadable_answer_about_the_workflow_file_is_not_a_no():
+    class Flaky(FakeGh):
+        def get(self, path):
+            if path.startswith("contents/"):
+                raise RuntimeError("gh api contents: HTTP 502")
+            return super().get(path)
+    gh = posted_world()
+    gh.__class__ = Flaky
+    try:
+        post(gh)
+    except RuntimeError as e:
+        assert "502" in str(e) and not gh.writes, "raised for pr_review.ai_review_of to report; nothing posted, no note"
+    else:
+        raise AssertionError("an API error must not read as 'the pull request changed the workflow'")
+
+    class Missing(FakeGh):
+        def get(self, path):
+            if path.startswith(WF + SHA):
+                raise RuntimeError("gh api contents: gh: Not Found (HTTP 404)")
+            return super().get(path)
+    gone = posted_world()
+    gone.__class__ = Missing
+    assert "posted a note" in post(gone), "a file that is not there is a changed file"
 
 
 def test_an_artifact_that_breaks_the_contract_posts_nothing():
@@ -463,12 +556,13 @@ def test_the_workflow_carries_the_settings_as_literals():
 def test_the_workflow_never_runs_or_trusts_the_pull_request():
     text, wf = workflow()
     on = wf.get("on", wf.get(True))
-    assert on["pull_request_target"]["types"] == ["opened", "ready_for_review", "labeled"], "§ 19.7: never a push"
+    assert "pull_request_target" not in on, "GitHub refuses it on a public repository with no Actions policy (2026-12-02)"
+    assert on["pull_request"]["types"] == ["opened", "ready_for_review", "labeled"], "§ 19.7: never a push"
     assert wf["permissions"] == {"contents": "read"} and wf["concurrency"]["cancel-in-progress"] is True
     gate = wf["jobs"]["plan"]["if"]
     assert "author_association" in gate and "!github.event.pull_request.draft" in gate and "vars.PR_REVIEW_ENABLED != 'false'" in gate
-    # The label is the script's to read. In an `if:` on pull_request_target it is the pattern code
-    # scanning reports (actions/untrusted-checkout-toctou), whatever the checkout is of.
+    # The label is the script's to read. In an `if:` it authorizes the pull request at one moment,
+    # the pattern code scanning reports (actions/untrusted-checkout-toctou), whatever the checkout is of.
     conditions = [str(job.get("if") or "") for job in wf["jobs"].values()]
     conditions += [str(step.get("if") or "") for job in wf["jobs"].values() for step in job["steps"]]
     assert not any("github.event.label" in c or "labels.*.name" in c for c in conditions), conditions
@@ -479,16 +573,22 @@ def test_the_workflow_never_runs_or_trusts_the_pull_request():
     assert review["permissions"] == {"contents": "read"} and review["needs"] == "plan" and review["timeout-minutes"] <= 30
     assert not any("write" in str(v) for job in wf["jobs"].values() for v in (job.get("permissions") or {}).values())
     checkouts = [s for job in wf["jobs"].values() for s in job["steps"] if str(s.get("uses") or "").startswith("actions/checkout")]
+    # On `pull_request` a checkout with no `ref:` is the pull request's merge commit, so every checkout
+    # names its ref, and none names the pull request's head or merge.
+    tooling = ("${{ inputs.hub-ref || (github.event_name == 'workflow_dispatch' && github.ref) "
+               "|| github.event.repository.default_branch }}")
     for step in checkouts:
         assert step["with"]["persist-credentials"] is False, step
+        ref = str(step["with"].get("ref") or "")
+        assert ref and not re.search(r"head|merge|refs/pull|github\.sha", ref), step
         if step["with"].get("repository"):
             # The hub's tooling, named so a fleet repo's call reads the hub and not itself, at the
-            # caller's pinned hub-ref, else this event's own ref (the base branch on pull_request_target).
-            assert step["with"]["repository"] == "bamr87/bamr87" and step["with"]["ref"] == "${{ inputs.hub-ref || github.ref }}", step
+            # caller's pinned hub-ref, else the default branch (the dispatched branch on a manual run).
+            assert step["with"]["repository"] == "bamr87/bamr87" and ref == tooling, step
             assert ".github/scripts/dash-gen" in step["with"]["sparse-checkout"], "only the hub's tooling is named"
         else:
-            # The caller's own code: the base branch, the event's default, never a ref of the pull request.
-            assert "ref" not in step["with"], step
+            # The caller's own code: the pull request's base commit, the code before the change.
+            assert ref == "${{ github.event.pull_request.base.sha }}" and step["with"]["path"] == "base", step
     assert sum(1 for s in checkouts if not s["with"].get("repository")) == 1, "exactly one checkout of the caller: base/"
     # Reusable from a fleet repo's stub (kit pr-review): the caller's event, variables and secret.
     call = on["workflow_call"]
@@ -502,8 +602,8 @@ def test_the_workflow_never_runs_or_trusts_the_pull_request():
     assert not re.search(r"gh pr (comment|review)|pulls/[^ ]*/(comments|reviews)", text), "it leaves artifacts; pr-review.yml posts"
     uploads = {s["with"]["name"] for s in review["steps"] if "upload-artifact" in str(s.get("uses"))}
     assert uploads == {"fleet-findings", "fleet-review"}
-    assert all("pull_request_target" in str(s.get("if")) for s in review["steps"] if "upload-artifact" in str(s.get("uses"))), \
-        "a dry run uploads nothing pr-review.yml would post"
+    assert all(str(s.get("if")) == "${{ github.event_name == 'pull_request' }}" for s in review["steps"]
+               if "upload-artifact" in str(s.get("uses"))), "a dry run uploads nothing pr-review.yml would post"
 
 
 class WireGh(T.FakeGh):
@@ -515,12 +615,13 @@ class WireGh(T.FakeGh):
 
 
 def hooked_world(conclusion="success", **run_kw):
-    run_kw.setdefault("event", "pull_request_target")
+    run_kw.setdefault("event", "pull_request")
     run_kw.setdefault("path", A.AI_WORKFLOW_PATH)
     gh = T.world([T.run(conclusion=conclusion, name="AI review", **run_kw)])
     gh.__class__ = WireGh
     gh.routes.update({"actions/runs/1/artifacts": {"artifacts": [{"id": 55, "name": "fleet-review", "size_in_bytes": 900}]},
-                      "actions/artifacts": {"artifacts": []}})
+                      "actions/artifacts": {"artifacts": []}, "pulls/7": {"head": {"sha": SHA}, "base": {"sha": BASE}},
+                      **workflow_at()})
     gh.blobs["55"] = zipped(review_doc())
     return gh
 
@@ -538,7 +639,7 @@ def test_both_entry_points_post_the_review_after_their_own_pass():
         payload = json.loads(stdin)
         assert args[:2] == ("-X", "POST") and args[2] == f"repos/{T.REPO}/pulls/7/reviews"
         assert payload["event"] == "COMMENT" and payload["commit_id"] == SHA and payload["body"].startswith(A.MARKER.format(sha=SHA))
-        for quiet in (hooked_world(path=".github/workflows/ci.yml"), hooked_world(conclusion="failure"), hooked_world(event="pull_request")):
+        for quiet in (hooked_world(path=".github/workflows/ci.yml"), hooked_world(conclusion="failure"), hooked_world(event="workflow_dispatch")):
             go(quiet)
             assert not [w for w in quiet.writes if w[0] == "api"], "any other run posts no review"
 
@@ -552,12 +653,69 @@ def test_an_api_error_while_posting_does_not_cost_the_comment():
     out = P.report(gh, "1", False, "workflow_run", "https://example.test/run", say=lambda _b: None)
     assert "nothing failing and no comment" in out and "AI review not posted" in out and "ghp_" not in out
 
+    # The same when the question about the workflow file cannot be read (post raises before any
+    # artifact is opened): the pass reports it, keeps its own result, and posts neither review nor note.
+    class Unreadable(WireGh):
+        def get(self, path):
+            if path.startswith("contents/"):
+                raise RuntimeError("gh api contents: HTTP 502 ghp_" + "b" * 36)
+            return super().get(path)
+    for entry in (lambda g: P.report(g, "1", False, "workflow_run", "https://example.test/run", say=lambda _b: None),
+                  lambda g: R.report(g, "1", False, "workflow_run", "https://example.test/run", say=lambda _b: None,
+                                     row_of=lambda _r, _n: {"head_sha": SHA, "readiness": {"verdict": "waiting", "left": 0,
+                                                                                            "merge": "agent", "items": []}})):
+        flaky = hooked_world(conclusion="success")
+        flaky.__class__ = Unreadable
+        out = entry(flaky)
+        assert "AI review not posted" in out and "502" in out and "ghp_" not in out, out
+        assert not [w for w in flaky.writes if w[0] == "api"], "no review and no note on an answer that could not be read"
+
 
 def test_pr_review_needs_no_step_of_its_own():
     text = workflow("pr-review.yml")[0]
     assert "pr_ai_review.py" not in text, "the review is posted by the pass itself (ai_review_of), not by a new step"
     assert P.AI_REVIEW_WORKFLOW == A.AI_WORKFLOW_PATH and (REPO_ROOT / A.AI_WORKFLOW_PATH).is_file()
     assert workflow()[1]["name"] == "AI review" and workflow()[1]["name"] != P.SELF_NAME
+
+
+def test_no_workflow_here_waits_on_an_event_github_refuses():
+    """pr-review.yml is a `workflow_run` again, and the pull-request events reach it through
+    pr-events.yml: a `pull_request` run that holds nothing and does nothing."""
+    review = workflow("pr-review.yml")[1]
+    on = review.get("on", review.get(True))
+    assert set(on) == {"workflow_run", "workflow_call"} and on["workflow_run"]["workflows"] == ["**", "!PR review"]
+    # The job a kit 0.4.0 stub reaches, where a repository's policy still allows the event: never the hub's own.
+    assert review["jobs"]["readiness"]["if"].startswith("${{ github.event_name == 'pull_request_target' && ")
+    gate = review["jobs"]["ci-failure"]["if"]
+    assert '"pull_request"' in gate and '"skipped","cancelled"' in gate, "a finished pr-events run is read; a skipped one is not"
+    text, events = workflow("pr-events.yml")
+    on = events.get("on", events.get(True))
+    assert set(on) == {"pull_request"} and events["name"] == "PR events" != P.SELF_NAME
+    assert on["pull_request"]["types"] == ["opened", "reopened", "ready_for_review", "converted_to_draft", "synchronize",
+                                           "labeled", "unlabeled", "edited"]
+    assert events["permissions"] == {} and events["concurrency"]["cancel-in-progress"] is True
+    (name, job), = events["jobs"].items()
+    assert "permissions" not in job and "vars.PR_READINESS_ENABLED == 'true'" in job["if"] and "vars.PR_REVIEW_ENABLED != 'false'" in job["if"]
+    assert job["timeout-minutes"] <= 5 and len(job["steps"]) == 1 and set(job["steps"][0]) == {"name", "run"}
+    assert "${{" not in job["steps"][0]["run"] and "secrets." not in text and "uses:" not in text, "nothing to check out, nothing to hold"
+
+
+def test_the_kit_seeds_what_the_hub_runs():
+    kit = REPO_ROOT / "templates" / "pr-review"
+    version = yaml.safe_load((kit / "VERSION").read_text(encoding="utf-8"))
+    assert version["files"].split() == ["pr-review.yml", "pr-events.yml"]
+    rendered = (kit / "pr-events.yml").read_text(encoding="utf-8").replace("__KIT_VERSION__", str(version["version"]))
+    assert rendered == workflow("pr-events.yml")[0], "the hub's pr-events.yml is the kit's, rendered: change the kit, then copy"
+    stub_text = (kit / "pr-review.yml").read_text(encoding="utf-8")
+    stub = yaml.safe_load(stub_text)
+    assert set(stub.get("on", stub.get(True))) == {"workflow_run"}, "the stub takes no pull-request event itself"
+    for name in ("pr-review.yml", "pr-events.yml"):
+        live = yaml.safe_load((kit / name).read_text(encoding="utf-8"))
+        assert "pull_request_target" not in live.get("on", live.get(True)), name
+    # The outgoing stub is archived byte for byte, so --upgrade recognises an untouched 0.4.0 seed.
+    old = yaml.safe_load((kit / "archive" / "pr-review-0.4.0.yml").read_text(encoding="utf-8"))
+    assert "pull_request_target" in old.get("on", old.get(True))
+    assert f"\n  {version['version']} — " in (kit / "VERSION").read_text(encoding="utf-8"), "the changelog names this version"
 
 
 def test_readiness_posts_findings_too():

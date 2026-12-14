@@ -1,0 +1,58 @@
+# example — a starting point for a new machine: copy to machines/<name>.toml and edit. Only what differs from
+# twindash/config.py's DEFAULTS needs to be here; this file shows the common knobs.
+#
+#   twindash check <name>     validate it and see the boards it produces
+#   twindash deploy <name>    install on the machine (ssh), start the exporter + Prometheus + Grafana
+#   twindash tui <name>       the terminal UI · twindash web <name>   the Grafana UI
+
+[machine]
+name = "example"
+prefix = "td"                       # metric prefix: td_host_cpu_percent, td_container_cpu_seconds_total, …
+ssh = "me@example.local"            # anything `ssh` accepts; an ~/.ssh/config alias is best
+python = "/usr/bin/python3"         # 3.11+ (tomllib); the collectors use nothing outside the standard library
+
+[prometheus]
+port = 9090
+retention = "90d"
+scrape = "5s"                       # the machine's own jobs; this is the terminal boards' resolution
+
+[grafana]
+port = 3000
+
+[stack]
+runtime = "docker"                  # docker | podman (rootless podman: the podman socket is used for compose)
+compose = "docker-compose"
+
+[host]
+nic = "eth0"
+temps = ["coretemp", "nvme"]
+cpu_temp = { chip = "coretemp", sensor = "Package id 0", group_prefix = "Core", warn = 85, crit = 95 }
+mounts = [
+  { path = "/", warn = 85, crit = 95 },
+  { path = "/srv", warn = 85, crit = 95, note = "data" },
+]
+
+[gpu]
+enabled = false
+
+[net]
+firewall = "none"                   # firewalld is understood; anything else shows listeners as "no firewall"
+
+[[apps]]
+kind = "postgres"
+service = "db"                      # every container whose compose service is "db"
+
+[[apps]]
+kind = "redis"
+image = "*redis*"
+
+[[apps]]
+kind = "http"
+name = "web"                        # metrics: td_app_web_http_status, td_app_web_health_seconds
+container = "myapp-web-*"
+port = 8000                         # the container port; its published host port is found automatically
+path = "/healthz"
+
+[[terminal.native]]
+name = "top"
+panes = ["@btop"]

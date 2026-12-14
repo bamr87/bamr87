@@ -324,6 +324,11 @@ def test_a_run_with_no_jobs_explains_itself_by_who_started_it():
     human = world([run()], jobs=[])
     go(human)
     assert "`uses:` reference" in human.writes[0][2]
+    # GitHub refuses pull_request_target on a public repository with no Actions policy (2026-12-02).
+    refused = world([run(event="pull_request_target", conclusion="startup_failure", actor={"login": "github-actions[bot]"})], jobs=[])
+    go(refused)
+    body = refused.writes[0][2]
+    assert "CI failed" in body and "refuses `pull_request_target`" in body and "Actions policy" in body and "`uses:`" not in body
 
 
 def test_a_long_failure_stays_under_the_comment_limit():

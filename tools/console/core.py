@@ -597,8 +597,8 @@ def _name(params: dict, key: str = "target") -> str:
 
 def stack_projects() -> list[str]:
     """Projects with a compose stack of their own: the ones `tools/dash dev up`
-    can start. Never the hub: `dash dev up hub` starts a second `fleet-hub`
-    project that collides with the running core on its own ports."""
+    can start. Never the hub: the core is `tools/dash up`'s to start and stop,
+    and a page button must not take down the console it is served from."""
     ports = load_yaml(DATA / "ports.yml")
     projects = (ports or {}).get("projects") if isinstance(ports, dict) else None
     return sorted(k for k, v in (projects or {}).items() if isinstance(v, dict) and v.get("host") == "compose")
@@ -821,6 +821,16 @@ def _prs_queue(params: dict) -> list[str]:
     if who and who not in PRQ_WHO:
         raise ValueError(f"who must be one of {list(PRQ_WHO)}")
     return [DASH, "prs", "queue", "--limit", "500"] + (["--who", who] if who else [])
+
+
+def _releases_review(params: dict) -> list[str]:
+    """The reviewer local:release-notes (docs/RELEASE-NOTES.md): `pr` reviews one release again, `limit` caps the run."""
+    pr, limit = str(params.get("pr") or "").strip(), str(params.get("limit") or "").strip()
+    if pr and not PR_REF_RX.match(pr):
+        raise ValueError("pr must be owner/repo#number (blank = every release without a current review)")
+    if limit and not (limit.isdigit() and 1 <= int(limit) <= 50):
+        raise ValueError("limit must be a whole number from 1 to 50")
+    return [DASH, "releases", "review", "--yes", *(["--pr", pr, "--again"] if pr else []), *(["--limit", limit] if limit else [])]
 
 
 def _prs_apply(params: dict, op: str) -> list[str]:
@@ -1708,6 +1718,25 @@ OPS: dict[str, dict] = {
                                "similarity to the fleet, categories, languages, project matches, AI verdicts) to the "
                                "local OTel collector, which Prometheus scrapes; the Grafana dashboard fleet-stars draws "
                                "them. Needs the metrics profile up (tools/dash observe up). $0."),
+    # The release notes (docs/RELEASE-NOTES.md): read-only on GitHub; the reviews stay in .fleet/releases/.
+    "releases": dict(title="Release notes: every pending release, change by change", group="observe",
+                     argv=lambda p: [DASH, "releases"], needs_token=True,
+                     desc="tools/dash releases — every open release-please pull request of the fleet: its version and "
+                          "the bump its changes call for, each change by kind with the commit and pull request behind "
+                          "it, the flags (a bump too small, a breaking change, a repeated entry) and the agent's "
+                          "review where there is one (docs/RELEASE-NOTES.md). Reads GitHub only for what is older "
+                          "than release_notes.ttl_s, inside release_notes.budget_s. Read-only, $0."),
+    "releases-review": dict(title="Release notes: the agent reviews the pending releases", group="observe",
+                            argv=_releases_review, needs_token=True, needs="claude", exclusive="release-notes",
+                            remote=lambda p: True, confirm="spend", agent="local:release-notes", params=["pr", "limit"],
+                            desc="tools/dash releases review --yes — the reviewer local:release-notes: one capped, "
+                                 "tool-less Claude session (dash-gen ai-run; _data/fleet.yml release_notes.review: "
+                                 "model, budget_usd a release, max_per_run) for each pending release without a "
+                                 "current review. It reads the release as data and writes a summary, the highlights "
+                                 "(each cites the changes it rests on; one that cites none is dropped), the risks, "
+                                 "whether the version fits and a verdict: ship, check or hold → .fleet/releases/. "
+                                 "`pr` reviews one release again. It posts nothing to GitHub. It spends "
+                                 "(API-equivalent, an estimate; recorded in the AI ledger), so it asks first."),
     # The PR queue (docs/PR-QUEUE.md): every open pull request, who moves it next, and bulk actions. A
     # plan is made from live GitHub by POST /api/prs/plan (or `tools/dash prs plan`) and writes only its
     # plan file; these two apply a plan by its id, after re-planning and refusing one that moved.
@@ -1742,7 +1771,7 @@ OPS: dict[str, dict] = {
                            "(ai-run --isolate: no GitHub credential; pr_queue.agent's model, turns and dollars, "
                            "API-equivalent, an estimate) that fixes its failing checks or the requested changes, "
                            "an edit to a path the repo keeps agents out of refused, then one commit pushed without "
-                           "force and needs-amr added (a model's change is gated). Spends, so it asks first.",
+                           "force and second-read added (§ 12.8; needs-amr without that label). Spends, so it asks first.",
                       params=["plan_id", "apply"]),
     "agents": dict(title="Agent inventory: every agent against the efficacy contract (check)", group="observe",
                    argv=lambda p: [DASH, "agents", "--check"], needs_token=False,
@@ -1773,7 +1802,7 @@ OPS: dict[str, dict] = {
                                    "in this local session (tier caps in _data/fleet.yml budget.jev; API-equivalent, an "
                                    "estimate) — each a merge commit pushed to the pull request's branch after the "
                                    "repo's own checks pass; never a rebase, a force-push or a merge (§ 12.7), and a "
-                                   "model's resolution carries needs-amr. `dry_run` decides and reports and changes "
+                                   "model's resolution carries second-read. `dry_run` decides and reports and changes "
                                    "nothing; without it the job writes to GitHub, so it asks first.",
                               params=["pr", "dry_run"]),
     "evidence": dict(title="Issue pipeline: build one issue's evidence bundle", group="plan",

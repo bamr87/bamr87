@@ -223,6 +223,32 @@ class EvalStateTests(unittest.TestCase):
         self.assertEqual(self.state([self.row(), self.row(failed=2, passed=1)]), "failed")
         self.assertEqual(self.state([self.row(failed=2, passed=1), self.row()]), "proven")
 
+    def test_a_row_says_which_runner_and_a_state_can_be_asked_of_one_runner(self):
+        """§ 30.6 (a): a set passes on a model THROUGH A RUNNER. The latest run of any runner still decides how
+        the set stands on the model; asked of one runner, only that runner's runs count."""
+        one = self.row(runner="runner-a 1.2.3", failed=2, passed=1)
+        two = self.row(runner="runner-b 0.4")
+        rows = [one, two]
+        self.assertEqual(aimodels.runner_name(one), "runner-a")
+        self.assertEqual(aimodels.runner_name(self.row()), "")
+        latest = aimodels.eval_state(rows, self.sets["review"], "plat-mid-2")
+        self.assertEqual((latest["state"], latest["runner"]), ("proven", "runner-b 0.4"))
+        self.assertEqual(aimodels.eval_state(rows, self.sets["review"], "plat-mid-2", runner="runner-a")["state"], "failed")
+        never = aimodels.eval_state(rows, self.sets["review"], "plat-mid-2", runner="runner-c")
+        self.assertEqual(never["state"], "unproven")
+        self.assertIn("through runner-c", never["why"])
+        self.assertNotIn("runner", aimodels.eval_state([self.row()], self.sets["review"], "plat-mid-2"))
+
+    def test_a_row_keeps_only_what_the_run_measured(self):
+        how = {"runner": "runner-a 1.2.3", "digest": "sha256:abc", "turns": 9, "tokens": {"input": 10, "output": 2},
+               "secs": 4.5, "energy_wh": 0.0, "energy_source": "a sensor", "cost_source": "", "made_up": 1}
+        row = aimodels.run_record("review", "plat-mid-2", "plat", 3, 0, aimodels.WHOLE_SET, "sha256:s", 0, "2026-12-08", how=how)
+        self.assertEqual({k: row[k] for k in aimodels.RUN_HOW if k in row},
+                         {k: v for k, v in how.items() if k not in ("cost_source", "made_up")})
+        self.assertEqual(row["energy_wh"], 0.0, "a measured zero is a measurement")
+        self.assertNotIn("made_up", row)
+        self.assertNotIn("runner", aimodels.run_record("review", "plat-mid-2", "plat", 3, 0, "all", "sha256:s", 0, "2026-12-08"))
+
     def test_a_set_that_changes_makes_its_runs_stale(self):
         rows = [self.row()]
         eval_set(self.root, "review", cases=4)
@@ -454,6 +480,24 @@ class RecordTests(unittest.TestCase):
         sets = aimodels.eval_sets(self.root, MODEL)
         self.assertEqual(aimodels.agent_state("ci:hub:review", sets, [row], "plat-mid-2")["state"], "proven")
         self.assertTrue(self.path.read_text().startswith("# _data/eval_runs.yml"), "the file keeps the header that says who writes it")
+
+    def test_a_run_on_a_node_is_recorded_with_how_it_ran(self):
+        """ADR 0027 L3: the runner and its version, the served digest, turns, tokens, wall clock and energy.
+        The provider that is the node's own is $0 metered and says so (constitution § 30.4)."""
+        cfg = copy.deepcopy(self.cfg)
+        cfg["ai_models"]["allowed"]["local"] = ["node-8b"]
+        res = self.result(model="node-8b", cost_usd=0.0, runner="runner-a 1.2.3", digest="sha256:abc",
+                          energy_wh=1.25, energy_source="a sensor")
+        for case, (turns, read, wrote, secs) in zip(res.cases, ((2, 100, 10, 1.5), (1, 50, 5, 0.5), (0, 0, 0, 0.0))):
+            case.turns, case.tokens_in, case.tokens_out, case.secs = turns, read, wrote, secs
+        notes = evals.record_runs([res], cfg, path=self.path, evals_dir=self.root / "test" / "evals", today="2026-12-08")
+        self.assertIn("on node-8b through runner-a 1.2.3", notes[0])
+        (row,) = aimodels.eval_runs(self.root)
+        self.assertEqual({k: row.get(k) for k in aimodels.RUN_HOW},
+                         {"cost_source": "local", "runner": "runner-a 1.2.3", "digest": "sha256:abc", "turns": 3,
+                          "tokens": {"input": 150, "output": 15}, "secs": 2.0, "energy_wh": 1.25,
+                          "energy_source": "a sensor"})
+        self.assertEqual((row["provider"], row["cost_usd"]), ("local", 0.0))
 
     def test_a_sample_is_recorded_as_a_sample_and_a_second_run_is_appended(self):
         self.record(self.result(passed=2))

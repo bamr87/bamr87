@@ -1,0 +1,57 @@
+{
+  "as_of": "2026-12-11",
+  "hours_per_month": 730,
+  "regions": {
+    "aws": "us-east-1",
+    "azure": "eastus",
+    "gcp": "us-central1"
+  },
+  "basis": "Linux on-demand list price. No tax, no commitment, no egress. VM, GPU, and disk rates were checked against public price lists on 2026-12-11. Service lines use those same rates.",
+  "node": {
+    "vcpu": 16,
+    "memory_gib": 64,
+    "aws": {"sku": "m7a.4xlarge", "product": "EC2", "usd_hour": 0.9274, "quoted": "2026-12-11"},
+    "azure": {"sku": "Standard_D16as_v5", "product": "Virtual Machines", "usd_hour": 0.688, "quoted": "2026-11-30"},
+    "gcp": {"sku": "n2d-standard-16", "product": "Compute Engine", "usd_hour": 0.675936, "quoted": "2026-12-09"}
+  },
+  "gpu": {
+    "note": "The RX 9070 XT is not sold by AWS, Azure, or GCP. The neighbor used here is one 16 GB NVIDIA T4, which is slower than this card. g4dn and NC4as include the host VM. The GCP line adds the published T4 ($0.35) to an n1-standard-4 ($0.19) so it includes a host the way the other two do.",
+    "aws": {"sku": "g4dn.xlarge", "product": "EC2 + T4", "usd_hour": 0.526, "quoted": "2026-12-10"},
+    "azure": {"sku": "Standard_NC4as_T4_v3", "product": "Virtual Machines + T4", "usd_hour": 0.526, "quoted": "2026-12-09"},
+    "gcp": {"sku": "n1-standard-4 + T4", "product": "Compute Engine + T4", "usd_hour": 0.54, "quoted": "2026-12-10"}
+  },
+  "disk_gib_month": {
+    "ssd": {
+      "aws": 0.08,
+      "azure": 0.1265,
+      "gcp": 0.10,
+      "aws_sku": "EBS gp3",
+      "azure_sku": "Premium SSD (P40 per-GiB rate, $259.05 / 2048 GiB)",
+      "gcp_sku": "pd-balanced"
+    },
+    "hdd": {
+      "aws": 0.045,
+      "azure": 0.04,
+      "gcp": 0.04,
+      "aws_sku": "EBS st1",
+      "azure_sku": "Standard HDD",
+      "gcp_sku": "pd-standard"
+    }
+  },
+  "tokens": {
+    "as_of": "2026-12-11",
+    "usd_per_kwh": 0.16,
+    "kwh_note": "No utility rate is configured on xe. $0.16/kWh is a US residential average, applied only to the seconds the Ollama log spent evaluating, at the card's average watts this hour.",
+    "note": "The same measured prompt and completion tokens, standard list price, no cache and no batch. Prompts this size are under 100k tokens, so Haiku uses its short-prompt rate. An 8B local model is not these products. The peer row is the cheap API model. The coding row is a model used for serious work.",
+    "peers": {
+      "anthropic": {"model": "Claude Haiku 5.5", "input_per_mtok": 0.10, "output_per_mtok": 0.50, "quoted": "2026-12-10"},
+      "openai": {"model": "gpt-6-luna", "input_per_mtok": 0.10, "output_per_mtok": 0.50, "quoted": "2026-12-11"},
+      "xai": {"model": "grok-4.3", "input_per_mtok": 1.25, "output_per_mtok": 2.50, "quoted": "2026-12-08"}
+    },
+    "coding": {
+      "anthropic": {"model": "Claude Opus 5.5", "input_per_mtok": 4.00, "output_per_mtok": 20.00, "quoted": "2026-12-10"},
+      "openai": {"model": "gpt-6.2-sol", "input_per_mtok": 2.00, "output_per_mtok": 10.00, "quoted": "2026-12-11"},
+      "xai": {"model": "grok-4.7", "input_per_mtok": 2.00, "output_per_mtok": 6.00, "quoted": "2026-12-08"}
+    }
+  }
+}
