@@ -4384,3 +4384,62 @@ features:
     - .github/scripts/dash-gen/test_fleet_compose.py
     prd:
     - FR168
+  - id: HUB-165
+    title: 'Release notes: every pending release compiled change by change, and reviewed by an agent'
+    description: 'The console''s /releases (tools/dash releases, GET /api/releases, the MCP''s release_notes)
+      compiles each open release-please pull request of the fleet from its changelog and, for every entry,
+      the commit and the pull request behind it: the version and the bump its changes call for, each change
+      by kind with its size and description, and flags (a bump too small, a breaking change, a repeated
+      entry, a change without a pull request). The reviewer local:release-notes (one capped, tool-less Claude
+      session per release, on demand behind the spend confirm) writes a summary, up to five highlights and
+      the risks, each citing the changes it rests on, whether the version fits and a verdict (ship, check,
+      hold); a point that cites no change of the release is dropped, and a review is kept until the release
+      changes. The notes copy as Markdown. Read-only on GitHub; the reviews stay on the operator''s machine,
+      so the public build says it runs on a console.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/console/web/src/pages/Releases.tsx
+    docs: docs/RELEASE-NOTES.md
+    tags:
+    - console
+    - releases
+    - agents
+    date: 2026-12-12
+    tests:
+    - tools/test_fleetcore_releasenotes.py
+    - tools/console/test_release_notes.py
+    - tools/console/web/src/pages/releasesView.test.ts
+    scenarios:
+    - test/verify/scenarios/release-notes.yml
+    evidence:
+    - test/evidence/release-notes
+    prd:
+    - FR134
+    - FR169
+  - id: HUB-166
+    title: 'The xe node metered like a cloud: hourly capacity and replacement bills, and local tokens at
+      API list prices'
+    description: 'Every hour a host user timer runs tools/xe_meter/meter.py on the x870e node: the host,
+      every container and the tokens Ollama evaluated, each named as an AWS, Azure and GCP product at list
+      price (a capacity bill and a per-service replacement bill, never added together), and the same tokens
+      priced as electricity and at Anthropic, OpenAI and xAI list rates. Reports stay in the checkout''s
+      gitignored .fleet/xe-meter/; the console shows the latest at Observe → xe (GET /api/xe/meter, refresh=1
+      measures again), and the published site does not carry it.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/xe_meter/meter.py
+    docs: docs/OBSERVABILITY.md
+    tags:
+    - observability
+    - node
+    - cost
+    - console
+    date: 2026-12-11
+    tests:
+    - tools/xe_meter/test_meter.py
+    scenarios: []
+    evidence: []
+    prd:
+    - FR31

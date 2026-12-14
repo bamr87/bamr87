@@ -59,6 +59,7 @@ const Graph = lazy(() => import('./pages/Graph').then((m) => ({ default: m.Graph
 import { Workflows } from './pages/Workflows';
 import { ActionPage, WorkflowPage } from './pages/WorkflowPage';
 import { Costs } from './pages/Costs';
+import { XeMeter } from './pages/XeMeter';
 import { Activity } from './pages/Activity';
 import { Live } from './pages/Live';
 import { Traces } from './pages/Traces';
@@ -152,6 +153,7 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="langchain" element={<LangChain />} />
                   <Route path="deep-dive" element={<DeepDive />} />
                   <Route path="costs" element={<Costs />} />
+                  <Route path="xe" element={<XeMeter />} />
                   <Route path="activity" element={<Activity />} />
                   <Route path="live" element={<Live />} />
                   <Route path="observe/traces" element={<Traces />} />

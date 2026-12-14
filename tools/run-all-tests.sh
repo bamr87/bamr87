@@ -143,6 +143,11 @@ run_control_plane_tests() {
         [[ -e "$t" ]] || continue
         run_step "console $(basename "$t")" python3 "$t"
     done
+    # The xe meter's pricing and log window. No Prometheus and no Ollama.
+    for t in "${PROJECT_ROOT}"/tools/xe_meter/test_*.py; do
+        [[ -e "$t" ]] || continue
+        run_step "xe-meter $(basename "$t")" python3 "$t"
+    done
     # The terminal dash's screen (Textual Pilot, headless). Textual lives in
     # the venv `tools/dash tui` bootstraps, not on the bare interpreter.
     local tui_py=""
