@@ -51,4 +51,4 @@ Add an ADR in the same PR as the change it justifies.
 | 0025 | [One orchestration plane: every loop in one record, one write path for its settings, and learning that advises before it steers](0025-one-orchestration-plane.md) | accepted |
 | 0026 | [One fleet launcher: one port map, the core as the only hub stack, and a narrow network for the shared services](0026-one-fleet-launcher.md) | accepted |
 | 0027 | [FreeHand on the local model: every agent run moves to the x870e node, a class of work leaves Claude when its eval set passes locally, and the rules that assumed a Claude login are revised](0027-freehand-in-the-harness.md) | accepted |
-| 0028 | [The hub's VS Code extension: a fifth operator surface that attaches to the console's runtime, runs the console's pages from the same source, and adds only what an editor can](0028-hub-vscode-extension.md) | proposed |
+| 0028 | [The hub's VS Code extension: a fifth operator surface that attaches to the console's runtime, runs the console's pages from the same source, and adds only what an editor can](0028-hub-vscode-extension.md) | accepted |
