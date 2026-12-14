@@ -1,0 +1,84 @@
+id: FF-NEW
+slug: hub-vscode-extension
+title: "Hub VS Code extension: a fifth operator surface, built as a client of the Harness Console (ADR 0005 P6)"
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P1
+effort: XL
+category: feature
+problem: >-
+  The hub has four operator surfaces and none inside the editor: the dash CLI,
+  the Harness Console's operations and API, the `fleet` MCP server and the
+  console's pages (73 commands, 86 operations, 111 routes, 75 tools and 53
+  pages in the fleet graph on 2026-12-10). A VS Code surface is decided and
+  unbuilt: ADR 0005 decision 5 and phase P6, ADR 0006 decision 6, ADR 0014 P5,
+  and "planned" in docs/FRONTEND-PLATFORM.md. The editor reaches the hub only
+  through hand-kept launch entries that start terminals, so it cannot show a
+  job, a decision or a loop's state, or ask for a confirm. On 2026-12-10 the
+  maintainer asked for a plan for an extension that wraps, extends and ports
+  the framework's frontend and backend.
+proposal: >-
+  An extension kept in the hub at tools/vscode/ (constitution § 22: no new
+  repository), as one more client of the console process. It wraps the backend
+  and does not port it: the allowlist, the job manager and every gate stay
+  server-side (§ 20.1, tools/fleetcore "One runtime"). It ports the frontend:
+  the console's React source gets a third build that runs in webviews over a
+  message transport, because the console forbids framing and grants
+  cross-origin access only to the Pages origin, so every request goes through
+  the extension host and no token reaches a webview. It extends with native
+  editor UI read from the same documents as the pages. One epic, a sub-issue
+  per phase. V0: the ADR (needs assessment, prior-art survey, build-versus-adopt
+  per § 10.8) with the seam to githubai's `packages/vscode`. V1: the scaffold
+  on the STACKS `ext` profile, from the kit of FF-NEW:vscode-extension-kit,
+  four runtime modes (attach to a running console;
+  start one where none runs; `tools/dash ops --json` when the console cannot
+  start; the static snapshot, read-only), a status bar item, the operation
+  allowlist in the command palette with a native modal for a gated operation,
+  a Jobs tree, the terminal dash as a terminal profile, and the `fleet` MCP
+  server through a definition provider. V2: every console page as an editor
+  tab. V3: native trees (projects, decisions, loops, jobs, the
+  `fleet-launcher/v1` launcher of ADR 0005), gate findings as diagnostics,
+  `fleet.yml` schema. V4: the extension as a part of the fleet graph's
+  surfaces and a manifest parity test. V5: the page assistant's link for
+  webviews (ADR 0014 P5). V6, the maintainer's: distribution and publishing.
+  Generating the editor front door from the extension changes constitution
+  § 20 and is not part of this entry.
+acceptance:
+  - "An ADR records the architecture, the placement and the seam with githubai's `packages/vscode` (bamr87/githubai#156), and is accepted by the maintainer's merge before V1 starts."
+  - "The extension's directory has its SCHEMA.md and parent row, its layer in `_data/architecture.yml`, a feature fragment with `id: HUB-NEW`, a verify scenario with an evidence bundle, and an F5 entry (Extension Development Host) in `.vscode/launch.json` with its `.vscode/README.md` line."
+  - "With a console running, the status bar shows its health; with none, the extension says so and lists and runs operations through `tools/dash ops`, mapping exit codes 3, 4, 5 and 6 to their messages."
+  - "Every operation in the command palette comes from the console's allowlist at runtime; a test fails if the extension's source names an operation id."
+  - "A gated operation runs only after a native modal, a test proves a webview message carrying `confirm` is stripped, and the server-side gate is unchanged."
+  - "All 53 routes render in a webview under its Content-Security-Policy in a headless walk, and tools/console/test_pages.py holds the webview entry equal to the navigation."
+  - "The console's token is kept in VS Code SecretStorage and appears in no setting, log, MCP definition or webview message, held by a test."
+  - "Each native tree reads the same API document as its page and keeps no list of its own; the launcher tree renders `fleet-launcher/v1`."
+  - "The `fleet` MCP server is offered through a definition provider built from the hub's existing definition, with a row in `_data/mcp_servers.yml` and no second config file."
+  - "`tools/dash graph check` models the extension as a surface and reports a console page or operation it cannot reach."
+  - "CI builds a VSIX and runs the unit and extension-host suites on macOS and in the devcontainer; no step publishes."
+scope:
+  in:
+    - "the extension in the hub, its ADR, feature fragment, scenarios and evidence"
+    - "the transport, platform and router seams in tools/console/web and its third build"
+    - "runtime modes, operations palette, jobs, status bar, terminal profile, page tabs, native trees, diagnostics, MCP provider, graph surface part"
+  out:
+    - "porting the allowlist, the job manager or any gate into the extension host"
+    - "a new repository (§ 22)"
+    - "native views of GitHub-generic areas (PR queue, Projects, Actions, switches) before the ADR decides the seam with githubai; their pages still open as tabs"
+    - "merging, closing, deleting or changing settings from the extension"
+    - "a model call made by the extension itself; spend goes only through capped operations"
+    - "a LaunchAgent, containers or any standing process on the Mac (§ 10.5, ADR 0023): where a console already answers, the extension attaches and never starts one"
+    - "publishing without the maintainer's approved step"
+    - "replacing `.vscode/launch.json` entries with generated ones, which needs an amendment to § 20"
+    - "native Windows: the runtime is POSIX-only, so the extension runs where the checkout is (macOS, the devcontainer, SSH, WSL)"
+risks:
+  - "Two extensions: githubai#156 has a `packages/vscode` skeleton with an in-process TypeScript core, and the 2026-12-02 direction puts GitHub-generic console areas in githubai. Without a decided seam the same views are built twice. #156 is an open draft, stale against main."
+  - "ADR 0006's `/api/v1/` contract is health endpoints only on 2026-12-10, so the client is typed against today's `/api` and the web's hand-written types until phase B5."
+  - "The bundled page and a running console can be different versions; load the build from the checkout the console serves and check `/api/health` before opening a page."
+  - "The page's main chunk is about 1.5 MB and streams (the live page, the LangGraph chat) need a chunked message channel."
+  - "The console's size ceilings (ADR 0016): a route the extension needs goes in a sibling module, never into core.py, app.py or server.py."
+  - "tools/console/core.py points the assistant's MCP server at port 4001 when `DASH_CONSOLE_URL` is unset, so a console the extension starts on another port has to set it."
+  - "The fleet's always-latest rule has no lockfile; a VSIX build has to be reproducible enough to debug, and githubai recorded a lockfile deviation for the same reason."
+source: scout
+created: 2026-12-10
+issue_url: null
