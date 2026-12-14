@@ -216,6 +216,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-164](docs/features/features.yml) | A fleet node's host and GPU on the one Prometheus and Grafana, with every node listener registered | partial | [`compose/x870e.yml`](compose/x870e.yml) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR168 |
 | [HUB-165](docs/features/features.yml) | Release notes: every pending release compiled change by change, and reviewed by an agent | shipped | [`tools/console/web/src/pages/Releases.tsx`](tools/console/web/src/pages/Releases.tsx) · [`docs/RELEASE-NOTES.md`](docs/RELEASE-NOTES.md) | FR134, FR169 |
 | [HUB-166](docs/features/features.yml) | The xe node metered like a cloud: hourly capacity and replacement bills, and local tokens at API list prices | shipped | [`tools/xe_meter/meter.py`](tools/xe_meter/meter.py) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR31 |
+| [HUB-167](docs/features/features.yml) | Docs: all of the hub's technical documentation, read in the console | shipped | route `/documentation` · [`docs/CONSOLE-PAGES.md`](docs/CONSOLE-PAGES.md) | FR170 |
 
 **Requirement → feature trace**
 
@@ -424,6 +425,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR167 | HUB-162 |
 | FR168 | HUB-164 |
 | FR169 | HUB-165 |
+| FR170 | HUB-167 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -587,6 +589,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 - FR167: Every modelled setting of _data/fleet.yml must be declared once, with its type, default, meaning and limits, and its validation, its editor completion, its explanation and the console's form must be derived from that declaration; an invalid value must be named by its field path before it merges.
 - FR168: A fleet node's metrics (host, GPU and the agents it runs) are scraped by the hub's one Prometheus and shown in the hub's one Grafana through a node overlay and a generated node dashboard; every port a node holds beside the compose stack is registered in _data/ports.yml nodes: with an owner and a bind, a LAN bind only as a recorded exception (constitution § 30.1), and every Prometheus scrape target on a node names a registered port.
 - FR169: The Harness Console must compile every pending release of the fleet (each open release-please pull request) change by change, from its changelog and the commit and pull request behind each entry, with the version, the bump its changes call for and the flags that need a look, and must offer an agent review of each release, run only after the maintainer confirms the spend, whose summary, highlights and risks cite the changes they rest on and are kept until the release changes; it must not write to GitHub.
+- FR170: The Harness Console must publish all of the hub's technical documentation — every Markdown document of its own tree and an API reference generated from the source (the Python API by Sphinx, the HTTP API from the console's OpenAPI document) — as pages of its own, on a running console and in the public build alike, with links between documents kept in the page.
 
 **Non-functional**
 

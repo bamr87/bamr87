@@ -14,6 +14,6 @@ export const LEGACY_ROUTES: Record<string, string> = {
   'issue-pipeline': '/loops/issue_pipeline',
   docker: '/containers',
   resume: '/experience',
-  docs: '/portfolio',
+  docs: '/documentation',
   sitemap: '/',
 };

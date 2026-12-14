@@ -4,7 +4,7 @@
 // through the pages in this order — the same keys that move between tabs in
 // the terminal dash.
 import {
-  IconActivity, IconAppWindow, IconApps, IconBox, IconDeviceDesktop, IconBrandGithub, IconBrandDocker, IconBriefcase, IconCalendarTime, IconChartBar, IconCoin,
+  IconActivity, IconAppWindow, IconApps, IconBook, IconBox, IconDeviceDesktop, IconBrandGithub, IconBrandDocker, IconBriefcase, IconCalendarTime, IconChartBar, IconCoin,
   IconFileText, IconGauge, IconGitBranch, IconGitPullRequest, IconHeartbeat, IconHome, IconInbox, IconKey, IconLayoutBoardSplit, IconLayoutGrid, IconLayoutKanban, IconListCheck, IconChecklist, IconMicroscope, IconListDetails, IconLogs,
   IconMail, IconMicrophone, IconPencil, IconPlayerPlay, IconPlugConnected, IconReceipt, IconRepeat, IconRoute, IconRoadSign, IconSearch, IconServer2, IconSettings,
   IconTerminal2, IconToggleRight, IconTool, IconTools, IconTopologyStar3, IconUser, IconFlask, IconSparkles, IconBolt, IconStar, IconTag, IconRobot, IconSchool, IconAffiliate, type Icon,
@@ -118,6 +118,7 @@ export const NAV: NavSection[] = [
       { label: 'Jobs', to: '/jobs', icon: IconBox, hint: 'every job, live logs' },
       { label: 'Operations', to: '/ops', icon: IconPlayerPlay, hint: 'the allowlisted operations' },
       { label: 'Toolbox', to: '/toolbox', icon: IconTools, hint: 'scripts, skills and kits the hub provides' },
+      { label: 'Docs', to: '/documentation', icon: IconBook, hint: 'every hub document — guides, standards, decisions, amendments — read here, with links that stay in the page' },
       { label: 'Terminal', to: '/terminal', icon: IconTerminal2, hint: 'the terminal dash, in the page' },
       { label: 'Assist', to: '/assist', icon: IconSparkles, hint: 'ask the assistant; it reads the fleet through the MCP server, and docks beside any page from the header' },
       { label: 'LangChain', to: '/langchain', icon: IconRobot, hint: 'the local LangChain agent: a LangGraph agent on the node\'s pinned model, $0 metered' },

@@ -231,6 +231,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test-assist-browser.sh`](tools/test-assist-browser.sh) | The **assistant kit's DOM rules in a real browser**, at $0 (UPS-AST-42): bootstraps `.venv-assist` (the console's and the MCP layer's requirements) and Playwright + Chro… |
 | [`test_activity_contract.py`](tools/test_activity_contract.py) | Contract tests for the fleet activity replay's frozen contracts (P0, #618, HUB-072): |
 | [`test_adopt_release.py`](tools/test_adopt_release.py) | Tests for the release-pipeline kit (templates/release-pipeline/) and the tool that seeds it, tools/adopt-release.sh. |
+| [`test_apidocs.py`](tools/test_apidocs.py) | test_apidocs — tools/apidocs/: the Python API reference Sphinx builds for the Docs page. |
 | [`test_architecture.py`](tools/test_architecture.py) | Tests for tools/architecture.py — the hub's structure contract (ADR 0016): each rule on a fixture tree built in a temp directory, the ledger writer, and the live tree it… |
 | [`test_backlog_fanout.py`](tools/test_backlog_fanout.py) | Fixture tests for tools/backlog_fanout.py + tools/fleet_activity.py. |
 | [`test_branch_policy.py`](tools/test_branch_policy.py) | Fixture tests for tools/branch_policy.py and the `branches:` block of _data/fleet.yml (docs/BRANCHING.md, ADR 0015, UPS-QA-35/36): the policy honours constitution § 12.2… |
@@ -666,6 +667,7 @@ The pages of the public site — the Harness Console built static ([`docs/CONSOL
 | Operate | Jobs | `/jobs` | every job, live logs |
 | Operate | Operations | `/ops` | the allowlisted operations |
 | Operate | Toolbox | `/toolbox` | scripts, skills and kits the hub provides |
+| Operate | Docs | `/documentation` | every hub document — guides, standards, decisions, amendments — read here, with links that stay in the page |
 | Operate | Terminal | `/terminal` | the terminal dash, in the page |
 | Operate | Assist | `/assist` | ask the assistant; it reads the fleet through the MCP server, and docks beside any page from the header |
 | Operate | LangChain | `/langchain` | the local LangChain agent: a LangGraph agent on the node\ |

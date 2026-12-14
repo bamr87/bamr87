@@ -58,10 +58,10 @@ import core
 import langgraph_proxy  # /api/langgraph/*: the LangChain page's door to the LangGraph server (ADR 0024)
 import decision_index
 import gh_projects as gp
+import hub_docs  # /api/docs, /doc-assets: the hub's documentation, the Docs page
 import github_link as ghl
 import page_bridge
-import feature_review_api  # /api/features/review: the weekly feature review (ADR 0030)
-import pr_api
+import feature_review_api, pr_api  # /api/features/review (ADR 0030); /api/prs/detail, /api/prs/plans, /api/releases
 import pr_queue
 import site_docs
 import switches
@@ -1246,6 +1246,9 @@ def site_data(name: str):
     return _site_errors(lambda: site_docs.data(name))
 
 
+hub_docs.add_routes(app, require_token)  # /api/docs, /api/docs/{address}, /doc-assets/{path}
+
+
 @app.get("/api/tui/status", dependencies=[Depends(require_token)])
 def tui_status() -> dict:
     """Can the Terminal page start the terminal dash here, and how many run."""
@@ -1571,8 +1574,7 @@ def prs_plan_get(plan_id: str) -> dict:
     return doc
 
 
-pr_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/prs/detail, /api/prs/plans, /api/releases
-feature_review_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/features/review[/decide|/apply]
+for _routes in (pr_api, feature_review_api): _routes.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/prs/*, /api/releases, /api/features/review/*
 
 
 class SwitchPreview(BaseModel):

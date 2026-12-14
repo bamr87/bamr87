@@ -91,6 +91,14 @@ if [[ "${CONSOLE_SKIP_WEB:-0}" != "1" ]]; then
   fi
 fi
 
+# The Python API reference the Docs page shows (tools/apidocs): rebuilt in the
+# background when its sources changed, so the console starts at once and the
+# reference appears when Sphinx finishes. Never fatal; CONSOLE_SKIP_APIDOCS=1 skips it.
+if [[ "${CONSOLE_SKIP_APIDOCS:-0}" != "1" ]]; then
+  ( "$VENV/bin/python" "$ROOT/tools/apidocs/build.py" --if-stale \
+      || echo "console: the Python API reference did not build (tools/apidocs/README.md)" >&2 ) &
+fi
+
 RELOAD=()
 [[ "${CONSOLE_RELOAD:-0}" == "1" ]] && RELOAD=(--reload --reload-dir "$HERE")
 

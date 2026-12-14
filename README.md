@@ -245,20 +245,22 @@ Providing comprehensive IT/Finance consulting with a mission-driven focus on emp
 - ✅ **Cloud & Data Governance**: Designed robust data governance frameworks and system architecture for RPM Telco and other financial systems, managing multi-cloud environments across AWS, GCP, and Azure.
 - ✅ **BI & Analytics**: Developed high-impact PowerBI dashboards, financial models, and operational reports to drive data-driven decision-making.
 - ✅ **Skills Transfer Programs**: Successfully executed knowledge transfer programs, creating comprehensive documentation and training that empowered client teams to manage their systems independently.
+- ✅ **Open-Source Fleet & AI Agent Platform**: Built and operate about forty open-source repositories from one control plane (this repository): Claude Code agents with spend caps, kill switches and evaluations, MCP servers, fleet-wide GitHub Actions, and the platform under them (Docker Compose, OpenTofu and Azure Bicep, OpenTelemetry, Prometheus and Grafana).
 
-### 🔷 Valmont Industries - Sr. Manager Financial Systems (2022-2023)
+### 🔷 Valmont Industries - Sr. Manager, Accounting Systems & IT Business Partner (2022-2023)
 Led global accounting systems strategy for a multi-billion dollar agriculture and infrastructure manufacturer.
-- ✅ **Compliance & Localization**: Designed and implemented a Mexico localization compliance solution with deep IFS integration.
+- ✅ **Team & Platform Leadership**: Managed a team of Financial System Managers responsible for OneStream and the ERPs, owned OneStream system management, and set the accounting configuration of the ERPs and OneStream for corporate and managerial reporting.
 - ✅ **System Centralization**: Drove 3 major centralization projects for BlackLine Cash App, SAP Concur, and BlackLine GL, standardizing processes across the enterprise.
 - ✅ **Data Integration**: Architected 4 critical ERP interfaces for a supplier portal, invoice automation, account reconciliation, and a OneStream direct connect, improving data flow and efficiency.
 - ✅ **Analytics & Reporting**: Built enterprise-grade data analytics solutions, including Revenue Recognition, GL, and AR InfoMarts, and developed a centralized Chart of Accounts (COA) reporting structure.
+- ✅ **Compliance & Localization**: Designed IFS integration solutions with IT to keep the Mexico operations localization-compliant.
 
-### 🔷 Previous Roles (2009-2022)
-- **AsteelFlash - Global Business Analyst, Finance (2018-2020)**: Managed 20+ ERP implementations (QAD, SAP, SyteLine) across North America, Europe, and Asia.
-- **Wolters Kluwer - Senior Business Consultant, Tagetik EPM (2017-2018)**: Implemented multiple EPM solutions (Tagetik, HFM, OneStream).
-- **QAD Inc. - Finance IT Business Consultant (2014-2017)**: Specialized in EAM, FAM, and lease management systems.
-- **Infor Global Solutions - Applications Consultant (2012-2014)**: Focused on Baan IV and Infor LN ERP solutions.
-- **Navistar International - ERP/Baan Specialist & Financial Analyst (2009-2012)**: Started my career in ERP and financial analysis in a large-scale manufacturing environment.
+### 🔷 Previous Roles (2009-2020)
+- **AsteelFlash - Global Business Analyst & Business Process Owner, Finance (2018-2020)**: Led the global QAD ERP implementation for finance and owned the chart of accounts and reporting foundations at local and consolidated (HFM) level, across 7 projects in North America, Germany, and France.
+- **Wolters Kluwer (CCH Tagetik) - Senior Business Consultant (2017-2018)**: Implemented Tagetik CPM and Tagetik lease contract management for IFRS 16 compliance.
+- **QAD Inc. - Finance IT Business Consultant (2014-2017)**: Delivered 22 projects, from Mfg/Pro to QAD Enterprise Edition upgrades to bank driver interfaces, asset management and fixed assets, at client sites in the US and abroad.
+- **Infor Global Solutions - Applications Consultant (2012-2014)**: Implementation lead for SyteLine ERP projects, plus shop-floor tracking and document repository systems.
+- **Navistar International - ERP/Baan Specialist & Financial Analyst (2009-2012)**: Led the finance implementation of Infor ERP LN for the SST Truck Modification Center after rotations through the Finance & Accounting Leadership Development Program.
 
 </details>
 
@@ -286,9 +288,9 @@ Streamline financial operations with enterprise-grade accounting technology and 
 #### **Cloud & Full-Stack Development**
 Build modern applications and cloud infrastructure that scale with your business.
 
-- ☁️ **Cloud Architecture**: AWS, Azure, GCP design and management with CI/CD pipelines
-- 🖥️ **Custom Application Development**: Django, Ruby on Rails, Angular web applications
-- 🤖 **AI Integration**: Intelligent automation, AI agent platforms, prompt engineering
+- ☁️ **Cloud Architecture**: AWS, Azure, GCP design and management with CI/CD pipelines and infrastructure as code (OpenTofu, Azure Bicep)
+- 🖥️ **Custom Application Development**: Django, FastAPI, Ruby on Rails, React and Angular web applications, and VS Code extensions
+- 🤖 **AI Integration**: AI agent platforms (Claude Code, MCP servers), retrieval-augmented generation, local LLMs, intelligent automation
 - 📊 **Data Engineering**: BI dashboards (PowerBI), data warehouses, analytics platforms
 
 #### **IT Strategy & Employee Empowerment**
@@ -327,7 +329,7 @@ Future-proof your technology investments while building internal capabilities.
 <summary><b>💻 Programming & Scripting</b></summary>
 
 ```
-Primary:     Python, Bash, Ruby, JavaScript, SQL
+Primary:     Python, TypeScript, Bash, Ruby, JavaScript, SQL
 Secondary:   PowerShell, C#, Visual Basic, PHP
 Specialized: Progress 4GL, LaTeX, MDX, DAX
 Web:         HTML5, CSS3, XML, JSON
@@ -339,7 +341,8 @@ Web:         HTML5, CSS3, XML, JSON
 <summary><b>🗄️ Databases & Data Platforms</b></summary>
 
 - **Cloud**: DataBricks, Google BigQuery, AWS DynamoDB
-- **Relational**: Microsoft SQL Server, PostgreSQL, MySQL, Oracle SQL
+- **Relational**: Microsoft SQL Server, PostgreSQL, MySQL, Oracle SQL, SQLite
+- **Graph, vector & cache**: Neo4j, Qdrant, Redis
 - **Specialized**: Progress DB, Teradata
 
 </details>
@@ -357,20 +360,21 @@ Web:         HTML5, CSS3, XML, JSON
 <summary><b>☁️ Cloud & DevOps</b></summary>
 
 - **Cloud Platforms**: AWS, Azure, Google Cloud Platform
-- **DevOps**: Git, Docker, CI/CD Pipelines, Automated Testing
+- **DevOps**: Git, Docker & Docker Compose, GitHub Actions (reusable workflows), CI/CD Pipelines, Automated Testing, release-please
+- **Infrastructure as Code**: OpenTofu, Azure Bicep
+- **Observability**: OpenTelemetry, Prometheus, Grafana
 - **Integration**: RESTful APIs, SOAP, QXtend, Apache Tomcat
 - **Automation**: Microsoft Power Automate, Zapier
 
 </details>
 
 <details>
-<summary><b>🤖 AI & Modern Development</b></summary>
+<summary><b>🤖 AI engineering & modern development</b></summary>
 
-- AI Agent Platform Development
-- Prompt Engineering
-- Django & Ruby on Rails frameworks
-- Angular & React front-end development
-- Jekyll static site generators
+- **AI agents**: AI agent platform development, Claude Code (agents, skills, hooks, headless loops with spend caps), Model Context Protocol (MCP) servers, multi-agent orchestration (LangGraph, CrewAI)
+- **Retrieval & local models**: retrieval-augmented generation (LlamaIndex, Qdrant), local LLMs (Ollama), speech-to-text (Whisper)
+- **Quality & cost**: LLM evaluation sets, budgets and kill switches for every scheduled agent, prompt engineering
+- **Frameworks**: Django, Wagtail, FastAPI, React, Vite, Angular, Ruby on Rails, Jekyll, Bootstrap, Node.js, VS Code extensions
 
 </details>
 
@@ -403,10 +407,17 @@ mindmap
         Angular
         React
         Jekyll
+      Frontend tooling
+        TypeScript
+        Vite
+        VS Code Extensions
       DevOps
-        Docker
+        Docker Compose
+        GitHub Actions
         CI/CD Pipelines
         Cloud Orchestration
+        Infrastructure as Code
+        Observability
 
     Cloud Architecture
       AWS Services
@@ -416,9 +427,16 @@ mindmap
 
     AI & Innovation
       AI Agent Platforms
+        Claude Code Agents
+        MCP Servers
+        Multi-Agent Orchestration
+      Retrieval & Local Models
+        RAG
+        Local LLMs
       Prompt Engineering
       Intelligent Automation
       ML Integration
+      LLM Evaluation
 
     Industry Expertise
       Manufacturing
@@ -439,7 +457,9 @@ mindmap
 
 ### 🎓 Education
 
-**Bachelor of Science (BS), Finance** *Northern Illinois University* Focus: Corporate Finance
+- **Master of Science (MS), Information Systems**: *University of Colorado Denver* (2017), emphasis in mobile computing
+- **Bachelor of Science (BS), Finance**: *Northern Illinois University* (2009), cum laude, emphasis in corporate finance and accounting
+- **Study abroad, Arabic and Cultural Studies**: *American University in Cairo* (2008)
 
 ---
 

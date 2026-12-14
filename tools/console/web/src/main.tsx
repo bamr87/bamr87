@@ -27,6 +27,7 @@ import { Home } from './pages/Home';
 import { Blog, Post, ProfilePage } from './pages/Profile';
 import { Portfolio } from './pages/Portfolio';
 import { Engagements, Features, Roadmap, Toolbox } from './pages/Registries';
+import { DocPage, DocsIndexPage } from './pages/Docs';
 import { Work } from './pages/Work';
 import { Sprints } from './pages/Sprints';
 import { DeepDive } from './pages/DeepDive';
@@ -118,6 +119,8 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="features/review" element={<Suspense fallback={null}><FeatureReview /></Suspense>} />
                   <Route path="engagements" element={<Engagements />} />
                   <Route path="toolbox" element={<Toolbox />} />
+                  <Route path="documentation" element={<DocsIndexPage />} />
+                  <Route path="documentation/*" element={<DocPage />} />
                   <Route path="connect" element={<Connect />} />
                   <Route path="projects" element={<Projects />} />
                   <Route path="projects/:name" element={<ProjectPage />} />
