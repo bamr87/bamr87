@@ -34,6 +34,10 @@ export const to = {
   features: () => '/features',
   engagements: () => '/engagements',
   toolbox: () => '/toolbox',
+  /** The hub's docs; `q` filters the index. */
+  docs: (q?: string) => `/documentation${q ? `?q=${enc(q)}` : ''}`,
+  /** One hub document by its address (its path without .md), e.g. docs/HARNESS-OPS. */
+  doc: (address: string, hash = '') => `/documentation/${address.split('/').map(enc).join('/')}${hash}`,
   connect: () => '/connect',
   projects: () => '/projects',
   project: (name: string, tab?: string) => `/projects/${enc(name)}${tab ? `?tab=${enc(tab)}` : ''}`,

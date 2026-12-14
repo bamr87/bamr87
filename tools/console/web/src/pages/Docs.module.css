@@ -1,0 +1,115 @@
+/* The Docs page: the index's rows, and a document beside its outline. The
+   outline rail appears when the PAGE is wide enough (the container `page`,
+   components/Layout.module.css), never on the window's width. */
+
+.row {
+  display: block;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.row:hover,
+.row:focus-visible {
+  background: var(--mantine-color-default-hover);
+}
+
+.minutes { flex-shrink: 0; }
+
+.reader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-xl);
+  align-items: start;
+}
+
+.outline { display: none; }
+
+@container page (min-width: 924px) {
+  .reader { grid-template-columns: minmax(0, rem(860px)) rem(208px); }
+
+  .outline {
+    display: block;
+    position: sticky;
+    top: rem(72px);
+    max-height: calc(100vh - rem(96px));
+    overflow-y: auto;
+    border-left: rem(1px) solid var(--grid);
+    padding-left: var(--mantine-spacing-sm);
+  }
+}
+
+.body { min-width: 0; }
+
+.neighbours { border-top: rem(1px) solid var(--grid); }
+
+/* A module's dotted name is one long word: the previous and next links wrap anywhere rather than widen a phone. */
+.neighbours > * { min-width: 0; overflow-wrap: anywhere; }
+
+/* A document's own tables are often wider than the page: they scroll, the page does not. */
+.body table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.body img {
+  max-width: 100%;
+  height: auto;
+  border: rem(1px) solid var(--grid);
+  border-radius: var(--mantine-radius-sm);
+}
+
+/* A heading a link named lands below the sticky header, not under it. */
+.body :is(h1, h2, h3, h4, h5, h6) { scroll-margin-top: rem(72px); }
+
+.outlineLink {
+  display: block;
+  padding: rem(2px) 0;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.4;
+  color: var(--mantine-color-dimmed);
+  text-decoration: none;
+}
+
+.outlineLink:hover { color: var(--mantine-color-text); }
+.outlineLink[data-depth='3'] { padding-left: var(--mantine-spacing-sm); }
+
+/* A page Sphinx built (the Python API reference): Sphinx's own classes, in the console's colours. */
+.body :global(dl.py) { margin: 0 0 var(--mantine-spacing-md); }
+
+.body :global(dl.py > dt.sig) {
+  padding: rem(6px) var(--mantine-spacing-sm);
+  border-left: rem(3px) solid var(--mantine-primary-color-filled);
+  background: var(--mantine-color-default-hover);
+  border-radius: var(--mantine-radius-sm);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+  scroll-margin-top: rem(72px);
+}
+
+.body :global(dl.py dl.py > dt.sig) { border-left-color: var(--grid); }
+.body :global(dl.py > dd) { margin: rem(6px) 0 0 var(--mantine-spacing-lg); }
+.body :global(.sig-prename) { color: var(--mantine-color-dimmed); }
+.body :global(.sig-name) { font-weight: 700; }
+.body :global(.sig-param) { font-style: normal; }
+.body :global(.sig-return-icon) { color: var(--mantine-color-dimmed); }
+.body :global(em.property) { font-style: normal; color: var(--mantine-color-dimmed); }
+.body :global(.viewcode-link) { display: inline-block; white-space: nowrap; margin-left: var(--mantine-spacing-xs); font-size: var(--mantine-font-size-xs); }
+.body :global(cite) { font-style: normal; font-family: var(--mantine-font-family-monospace); font-size: 0.92em; }
+.body :global(section[id]) { scroll-margin-top: rem(72px); }
+
+/* The ¶ beside every heading and definition: shown where the pointer is. */
+.body :global(a.headerlink) { visibility: hidden; margin-left: rem(4px); text-decoration: none; color: var(--mantine-color-dimmed); }
+.body :global(:is(h1, h2, h3, h4, dt):hover > a.headerlink) { visibility: visible; }
+
+.body :global(table.autosummary td:first-child) { white-space: nowrap; }
+
+/* Pygments' short token classes, as Sphinx writes them in code blocks. */
+.body :global(.highlight :is(.k, .kn, .kc, .kd, .kr, .ow)) { color: var(--mantine-color-violet-text); }
+.body :global(.highlight :is(.s, .s1, .s2, .sd, .sa, .se, .si)) { color: var(--mantine-color-teal-text); }
+.body :global(.highlight :is(.c, .c1, .cm, .ch, .cs)) { color: var(--mantine-color-dimmed); font-style: italic; }
+.body :global(.highlight :is(.mi, .mf, .mh, .kt)) { color: var(--mantine-color-orange-text); }
+.body :global(.highlight :is(.nf, .nc, .nb)) { color: var(--mantine-color-blue-text); }

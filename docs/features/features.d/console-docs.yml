@@ -1,0 +1,25 @@
+id: HUB-NEW
+slug: console-docs
+title: "Docs: all of the hub's technical documentation, read in the console"
+description: "Operate → Docs (/documentation) publishes all of the hub's technical documentation through the Harness Console, in seven sections: the guides and records (root documents of record, docs/), the READMEs and guides beside the code, the kits, the workflows and their agents, the AI layer, verification, and the API reference generated from the source — the Python API by Sphinx (tools/apidocs: sphinx-autoapi reads the hub's packages without importing them, the JSON builder writes a page per module, each object linked to its lines on GitHub) and the console's HTTP API from its own OpenAPI document. The index groups by folder and filters by section, text and folder; each document is a page rendered from its committed text (or Sphinx's HTML) with an outline, links between documents kept in the page, GitHub's heading anchors, the screenshots a guide shows served by the site, and every other repository file linked on GitHub. tools/console/hub_docs.py and api_reference.py are the one source: a console serves /api/docs, /api/docs/<address> and /doc-assets/<path> and rebuilds the Python reference at start when its sources change, and snapshot.py writes the same documents into the public build after build-pages.sh runs Sphinx. Internal documents (site: exclude, .siteignore) are never published; the retired /docs/ address redirects here."
+implemented: true
+status: shipped
+surface: ui
+link: /documentation
+docs: docs/CONSOLE-PAGES.md
+tags: [console, docs, site, sphinx, openapi, api-reference]
+date: 2026-12-13
+tests:
+  - tools/console/test_pages.py
+  - tools/console/test_api_reference.py
+  - tools/test_apidocs.py
+  - tools/console/web/src/lib/docLinks.test.ts
+scenarios:
+  - test/verify/scenarios/console-docs.yml
+evidence:
+  - test/evidence/console-docs
+prd: ['FR-NEW:console-docs']
+prd_new:
+  - key: console-docs
+    kind: FR
+    text: "The Harness Console must publish all of the hub's technical documentation — every Markdown document of its own tree and an API reference generated from the source (the Python API by Sphinx, the HTTP API from the console's OpenAPI document) — as pages of its own, on a running console and in the public build alike, with links between documents kept in the page."

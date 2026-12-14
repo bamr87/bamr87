@@ -58,7 +58,7 @@ These are the Phase 3 backlog seed: each is one page or tree living in two syste
 
 Two sharpenings for this fleet:
 
-- **Sphinx will be rare.** For a web service, the API users need is HTTP, and the committed OpenAPI (BACKEND rows) already describes it. That is rendered in the MkDocs guides (a Redoc/Scalar page), not by autodoc of internals. Sphinx is for importable Python libraries whose docstrings *are* the API, and it stays in barodybroject, where it already works.
+- **Sphinx will be rare.** For a web service, the API users need is HTTP, and the committed OpenAPI (BACKEND rows) already describes it. That is rendered in the MkDocs guides (a Redoc/Scalar page), not by autodoc of internals. Sphinx is for importable Python libraries whose docstrings *are* the API, and it stays in barodybroject, where it already works. The hub is the second user (2026-12): `tools/apidocs/` builds the Python API of its own packages with sphinx-autoapi's JSON output, and the console's OpenAPI document gives its HTTP API. Both are rendered by the Harness Console's Docs page rather than as a site of their own, so the hub keeps one public site (constitution § 14).
 - **CLI man pages come from the CLI** (`click-man`, `argparse-manpage`, `help2man`), not from a Sphinx tree kept only for the man builder. A second system just for one output format is the fragmentation this plan exists to stop.
 
 ## Surfaces per repo
