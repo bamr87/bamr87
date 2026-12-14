@@ -57,7 +57,7 @@ Versioned file sets copied into repos by [`tools/fanout.sh`](tools/fanout.sh) an
 | [`instance/`](templates/instance/) | 0.1.0 | 2026-11-28 | tools/dash init --owner <owner> (tools/instance_kit.py); moved forward by tools/dash upgr… | `README.instance.md`, `README.md`, `gitignore`, `instance-check.yml`, `profile.README.md` |
 | [`issue-autopilot/`](templates/issue-autopilot/) | 0.1.0 | 2026-09-10 | .github/workflows/fanout.yml (kit standardize, artifact `issue-autopilot`, OPT-IN) via to… | `README.md`, `SKILL.template.md`, `dispatch.py`, `issue-resolver.template.md`, `issue-triager.template.md`, `issue-verifier.template.md`, `test_triage_engine.py`, `test_verify_close.py`, `triage.py`,… |
 | [`langchain/`](templates/langchain/) | 0.1.0 | 2026-12-01 | consumed BY DEPENDENCY: pip install "fleet-langchain[local] @ git+https://github.com/bamr… | `README.md`, `fleet_langchain/__init__.py`, `fleet_langchain/__main__.py`, `fleet_langchain/chain.py`, `fleet_langchain/claude_code.py`, `fleet_langchain/contract.py`, `fleet_langchain/fleet_models.j… |
-| [`pr-review/`](templates/pr-review/) | 0.4.0 | 2026-11-23 | tools/fanout.sh --kit pr-review (fanout.yml, kit pr-review) | `README.md`, `pr-review.yml` |
+| [`pr-review/`](templates/pr-review/) | 0.5.0 | 2026-12-10 | tools/fanout.sh --kit pr-review (fanout.yml, kit pr-review) | `README.md`, `pr-events.yml`, `pr-review.yml` |
 | [`projects/`](templates/projects/) | unversioned | — | — | `auto-add.yml`, `framework.yml` |
 | [`prose/`](templates/prose/) | 0.6.0 | 2026-11-22 | tools/fanout.sh --kit prose | `markdown-oneline.yml`, `test_prose_kit.py` |
 | [`release-pipeline/`](templates/release-pipeline/) | 0.2.0 | 2026-11-15 | tools/adopt-release.sh (adopts a repo; --upgrade refreshes an untouched release.yml) | `RELEASING.md`, `ci.yml`, `release.yml` |
@@ -180,9 +180,9 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`evals_index.py`](tools/evals_index.py) | The `index-supplement` eval role (test/evals/index-supplement, docs/EVALS.md): |
 | [`fanout.sh`](tools/fanout.sh) | Shared fan-out engine — clone→branch→seed→commit→PR loop with dry-run and external-upstream guard, called by `.github/workflows/fanout.yml` (one dispatch for every kit)… |
 | [`features_index.py`](tools/features_index.py) | **The fleet features index** (`dash features`): `check <repo>` validates a `features/features.yml` (schema `features/v1`; the legacy zer0/it-journey shape is accepted as… |
-| [`fleet-compose.py`](tools/fleet-compose.py) | Projects [`_data/ports.yml`](../_data/ports.yml) onto that stack — generates `compose/fleet.env`, `compose/overrides/*.yml` and `compose/fleet.yml`, and gates the alloca… |
+| [`fleet-compose.py`](tools/fleet-compose.py) | Projects [`_data/ports.yml`](../_data/ports.yml) onto that stack — generates `compose/fleet.env` and `compose/overrides/*.yml`, and gates the allocation (bands, collisio… |
 | [`fleet-config.py`](tools/fleet-config.py) | Reads [`_data/fleet.yml`](../_data/fleet.yml), the fleet's central config. |
-| [`fleet-dev.sh`](tools/fleet-dev.sh) | **The fleet dev stack's entry point** (`dash dev`) — launch, debug and work on any submodule from the hub. |
+| [`fleet-dev.sh`](tools/fleet-dev.sh) | **The fleet launcher** (`dash up`, `dash dev`) — the hub's core (`hub`: the root `docker-compose.yml`, its own `.env`, the Postgres preflight that refuses, the per-proje… |
 | [`fleet_activity.py`](tools/fleet_activity.py) | Purpose: thin, fire-and-forget emit wrapper for the FLEET ACTIVITY LOG. |
 | [`fleet_networks.py`](tools/fleet_networks.py) | Gives a compose project's networks an upstream DNS server where the engine needs one: on rootless Podman behind a loopback resolver (systemd-resolved's stub, as on the S… |
 | [`fleet_smoke.py`](tools/fleet_smoke.py) | **The monorepo smoke test** (`dash dev smoke`) — connects to every running fleet container and exercises it for real (HTTP GET, TCP connect, a `select` through the conta… |
@@ -370,6 +370,7 @@ The control-plane automation; standards and the full table in [`.github/workflow
 | [`link-check.yml`](.github/workflows/link-check.yml) | 🔗 Link check | Wed 10:43, dispatch (`repo`, `sites`, `fail_on`, default ne… | **The fleet link check**: checks out every submodule at its recorded pointer and runs `tools/link_check.py` over every owned repo's Markdown/HTML, the profile's data fil… |
 | [`markdown-oneline.yml`](.github/workflows/markdown-oneline.yml) | markdown-oneline | PR, push `main` (Markdown) | One paragraph per line (`tools/unwrap-prose.py`): on a same-repo PR it pushes the unwrap to the branch itself; on a fork PR or `main` it fails with the command to run. |
 | [`pr-ai-review.yml`](.github/workflows/pr-ai-review.yml) | AI review (reusable) | a pull request opened ready, marked ready, or given the `re… | **The AI review** (constitution § 19.7; ADR 0012, stage B). |
+| [`pr-events.yml`](.github/workflows/pr-events.yml) | PR events | `pull_request` (opened, reopened, ready for review, convert… | **The pull-request events that start no CI.** One job that does nothing and holds no token; `pr-review.yml` runs when it finishes and brings the pull request's comment u… |
 | [`pr-review.yml`](.github/workflows/pr-review.yml) | PR review (reusable) | `workflow_run` of every workflow, `workflow_call` | The fleet's one PR comment (constitution § 19): every CI failure on a PR summarized in a sticky comment, deleted when nothing is failing, and each repo check's `fleet-fi… |
 | [`prettier.yml`](.github/workflows/prettier.yml) | prettier | PR (files Prettier formats) | **Report only** (UPS-QA-01): runs the pre-commit prettier hook on the pull request's changed files and turns the rewrite into `fleet-findings`, one per unformatted file… |
 | [`publish-kits.yml`](.github/workflows/publish-kits.yml) | publish-kits | push `main` (kit `package.json` / `VERSION`), dispatch | Packs and verifies every `templates/*/package.json`; publishes new versions to npm `@bamr87/*` with `NPM_TOKEN`, skipping versions already on the registry. |
@@ -533,7 +534,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`COCKPIT.md`](docs/COCKPIT.md) | Decision record (2026-09-18): GitFactory (gitorio) as the one front door for designing, running and refining harnesses, with this hub as its runtime. |
 | [`CONSOLE-PAGES.md`](docs/CONSOLE-PAGES.md) | The public site is the Harness Console built static: the API snapshot it reads, connecting GitHub or a running console from the page, and what is never published. |
 | [`CONSOLIDATION.md`](docs/CONSOLIDATION.md) | The 2026-10-19 repository consolidation: which repositories merged into which, the zer0-CMS recipe, the hub's add and retire steps, and the decisions still open. |
-| [`CONTAINERS.md`](docs/CONTAINERS.md) | How some two dozen compose files run as one fleet: the shared network, Postgres and Redis, the registry-driven port map, the generated overrides, and `dash up`. |
+| [`CONTAINERS.md`](docs/CONTAINERS.md) | How some two dozen compose files run as one fleet: the core, the shared services and the narrow network projects reach them by, the one port map, the generated overrides… |
 | [`CONTENT-ATLAS.md`](docs/CONTENT-ATLAS.md) | Content observability and editorial direction for the fleet's content sites, and the committed editorial plan in `_data/editorial.yml`. |
 | [`DAILY-ANALYSIS.md`](docs/DAILY-ANALYSIS.md) | The daily fleet loop (`fleet-pulse.yml`): gather every signal, rank the failing and expensive workflows into one queue, and let the doctor open the fixes. |
 | [`DASH.md`](docs/DASH.md) | The dash architecture — the registry as the source of truth, the surfaces, monitoring, the drift gates and the self-evolution loop. |
@@ -578,6 +579,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`RELEASES.md`](docs/RELEASES.md) | Release and versioning methodology across the fleet. |
 | [`SCHEMA-FRAMEWORK.md`](docs/SCHEMA-FRAMEWORK.md) | The Pyramid Schema — `SCHEMA.md` structural contracts across the fleet, and how to follow, propagate and verify them. |
 | [`SCOUT.md`](docs/SCOUT.md) | The daily repo-scout loop — a sample of repos a day, an agent that proposes, a filer that opens issues for the issue pipeline. |
+| [`SDLC.md`](docs/SDLC.md) | The manual page for how a change moves through the fleet from an idea to running software: the lifecycle and its gates, the definitions, the policy with the rule behind… |
 | [`SECURITY-POSTURE.md`](docs/SECURITY-POSTURE.md) | A weekly, read-only OpenSSF Scorecard sweep of every public registry repo, recorded as the `security:` block of the conformance snapshot and shown as the dash's `scoreca… |
 | [`SETTINGS.md`](docs/SETTINGS.md) | The plan behind [ADR 0021](adr/0021-one-settings-framework.md): every setting is declared once as a typed model, and the CLI, the API, the console's forms, the command p… |
 | [`SHOWCASE.md`](docs/SHOWCASE.md) | The Quest Log campaign: each repo the daily deep dive processes is also showcased on LinkedIn (an article and a post on Amr's profile, a post on the BASH Consulting page… |

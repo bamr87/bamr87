@@ -211,14 +211,16 @@ def project_rows(ports, smoke_idx, launch):
         present = True
         if host == "compose" and compose:
             present = os.path.exists(os.path.join(HUB, compose))
-        override = os.path.join("compose", "overrides", "hub.yml" if name == "bamr87" else "%s.yml" % name)
+        # The hub is the core itself (no override since the launchers merged,
+        # 2026-12-03); every other compose project has its generated one.
+        override = None if host == "hub" else os.path.join("compose", "overrides", "%s.yml" % name)
         proj = {
             "name": name,
             "host": host,
             "present": present,
             "compose": compose,
-            "override": override if os.path.exists(os.path.join(HUB, override)) else None,
-            "up": "tools/dash dev up %s" % name if host != "devenv" else None,
+            "override": override if override and os.path.exists(os.path.join(HUB, override)) else None,
+            "up": "tools/dash up" if host == "hub" else ("tools/dash dev up %s" % name if host != "devenv" else None),
             "notes": spec.get("notes"),
             "services": [],
             "debug": [],

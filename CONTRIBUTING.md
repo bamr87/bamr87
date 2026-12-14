@@ -285,6 +285,8 @@ These complement the existing review and development prompts in `.github/prompts
 
 ## 🤝 Pull Request (PR) Process
 
+How a change moves from an issue to a release across the fleet, with the gates, the policy and a runbook, is in [docs/SDLC.md](docs/SDLC.md).
+
 1. **Create a Draft PR** early in the process to get feedback.
 2. **Ensure your PR is focused**: A PR should address a single issue or feature.
 3. **Provide a clear description**: Explain what the PR does and why. Use the provided PR template.
