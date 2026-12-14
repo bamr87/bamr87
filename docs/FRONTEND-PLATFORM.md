@@ -106,7 +106,7 @@ Until a repo's own component is in the shell it opens as the **generated repo ap
 | zer0-id | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | sec-lab | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | recon-engine | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
-| sensor-mesh | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
+| ryuoctl | preview | generated app for now | a web preview published beside the repo (F3) |
 | fleet-mobile | preview | generated app for now | a web preview published beside the repo (F3) |
 | schema-lang | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | ragio-ai | own (static-html+fastapi) | generated app for now | an address: a public build or a dev-stack port (F2) |
@@ -198,7 +198,7 @@ Every submodule carries a `frontend:` block; `TBD` marks what inspection could n
 | zer0-id | none | none | TBD | — | none |
 | sec-lab | none | none | none | — | none |
 | recon-engine | none | none | none | — | none |
-| sensor-mesh | none | none | none | — | none |
+| ryuoctl | none | none | gtk4-libadwaita | desktop | none |
 | fleet-mobile | app | shell | compose-multiplatform | mobile | TBD |
 | schema-lang | none | none | none | — | none |
 | ragio-ai | app | shell | static-html+fastapi | browser | own |
