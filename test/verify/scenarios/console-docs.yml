@@ -1,5 +1,5 @@
 id: console-docs
-feature: HUB-NEW:console-docs
+feature: HUB-167
 title: "Docs: all of the hub's technical documentation, read in the console"
 description: "Operate → Docs (/documentation) lists all of the hub's technical documentation by section and folder, filterable: the guides and records, the docs beside the code, the kits, the workflows, the AI layer, verification, and the API reference generated from the source. A written document opens at /documentation/<path without .md> (a leading dot spelled _), rendered from its committed text with an outline, links to other documents kept in the page, a link to a heading landing on it, the screenshots a guide shows loaded from the site itself, and any other repository file opened on GitHub. The Python API reference is Sphinx's (a page per module, each object with its signature, its [source] lines on GitHub and links to other modules kept in the page); the HTTP API reference is the console's OpenAPI document, one page per route family. The retired /docs/ address redirects here; an unknown document says Not found."
 viewports: [desktop, mobile]
