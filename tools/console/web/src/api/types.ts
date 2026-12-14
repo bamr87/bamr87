@@ -1525,6 +1525,8 @@ export interface GhProjectItemsDoc {
 }
 // The PR queue's documents are api/prTypes.ts (/api/prs; tools/fleetcore/prqueue.py, docs/PR-QUEUE.md).
 export * from './prTypes';
+// The release notes' document is api/releaseTypes.ts (/api/releases; docs/RELEASE-NOTES.md).
+export * from './releaseTypes';
 export * from './featureReviewTypes';
 
 // --- The open-source radar (tools/fleetcore/stars.py, docs/STARGAZER.md) ------

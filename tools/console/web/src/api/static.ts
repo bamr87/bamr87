@@ -63,6 +63,8 @@ export async function staticGet<T>(path: string): Promise<T> {
   if (p === 'gh-projects' || p.startsWith('gh-projects/')) localOnly('GitHub Projects');
   // The loop switches are read live with the operator's token, and a flip writes repo variables.
   if (p === 'switches' || p.startsWith('switches/')) localOnly('Loop switches');
+  // The release notes read GitHub with the operator's token, and their reviews live under .fleet/.
+  if (p === 'releases') localOnly('The release notes');
   // A repo's README is read from a checkout on the operator's machine; the
   // public build carries none (a private repo's must never be published).
   if (/^project\/[^/]+\/readme$/.test(p)) return { present: false, reason: 'the public page carries no README — read it in the repository' } as T;

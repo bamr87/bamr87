@@ -8,7 +8,7 @@ The fleet writes down what each repository does (`features/features.yml`, schema
 | --- | --- |
 | **Package** | [`tools/feature_review/`](../tools/feature_review/README.md) (`python3 -m tools.feature_review`) |
 | **CLI** | `tools/dash features review [status \| scan \| run \| digest \| list \| show \| decide \| apply]` |
-| **Console** | **Fleet → Feature review** (`/features/review`; `GET /api/features/review`, `POST …/decide`, `POST …/apply`); Operations → _feature-review-scan_ ($0) and _feature-review-run_ (behind the spend confirm) |
+| **Console** | **Fleet → Feature review** (`/features/review`; `GET /api/features/review`, `POST …/decide`, `POST …/apply`); Operations → _feature-review-run_ (the $0 scan, then the agents, behind the spend confirm; the scan alone is `tools/dash features review scan`) |
 | **Schedule** | One LaunchAgent, `com.bamr87.feature-review` ([`tools/install-feature-review.sh`](../tools/install-feature-review.sh)): daily 08:47 local, the week's work once an ISO week on or after `feature_review.weekday` (Saturday) |
 | **Config** | [`_data/fleet.yml`](../_data/fleet.yml) `feature_review:` (defaults: `tools/feature_review/config.py`) |
 | **Switch** | `feature_review.enabled` (`hub/feature-review` in `switches:`); `feature_review.ai.enabled` turns the agents alone off |

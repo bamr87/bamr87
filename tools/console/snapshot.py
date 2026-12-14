@@ -94,6 +94,7 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "apps": ("Apps", "Every fleet frontend in one place: open the live site or a local stack inside the console, at any device size."),
     "inbox": ("Inbox", "Flagged issues, pull requests and failing workflows across the fleet."),
     "prs": ("PR queue", "Every open pull request, who moves it next, and bulk actions an agent carries out once the maintainer confirms."),
+    "releases": ("Releases", "Every pending release of the fleet, change by change, with an agent's summary, highlights and verdict — read on a console, never published."),
     "stars": ("Stars", "The open-source radar: every starred repo sorted and categorised, the repos rising in the fleet's topics, the repos most like each fleet project and what to review."),
     "roadmap": ("Roadmap", "Planned features across the fleet, by status and priority."),
     "work": ("Work board", "Every open issue, PR, roadmap spec and backlog item, in the order the loops take them."),

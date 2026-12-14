@@ -83,6 +83,7 @@ The root [`README.md`](../README.md) is a GitHub profile. To work in the repo st
 | [`docs/SCHEMA-FRAMEWORK.md`](SCHEMA-FRAMEWORK.md) | The Pyramid Schema — `SCHEMA.md` structural contracts across the fleet, and how to follow, propagate and verify them. |
 | [`docs/SCHEMA.md`](SCHEMA.md) | Operator documentation for the dash machinery — how the hub, gates, and fleet workflows are meant to be run. |
 | [`docs/SCOUT.md`](SCOUT.md) | The daily repo-scout loop — a sample of repos a day, an agent that proposes, a filer that opens issues for the issue pipeline. |
+| [`docs/SDLC.md`](SDLC.md) | The manual page for how a change moves through the fleet from an idea to running software: the lifecycle and its gates, the definitions, the policy with the rule behind each line, the same process on GitHub and in the Harness Console, and… |
 | [`docs/SECURITY-POSTURE.md`](SECURITY-POSTURE.md) | A weekly, read-only OpenSSF Scorecard sweep of every public registry repo, recorded as the `security:` block of the conformance snapshot and shown as the dash's `scorecard` column. It files nothing and changes nothing. |
 | [`docs/SETTINGS.md`](SETTINGS.md) | The plan behind [ADR 0021](adr/0021-one-settings-framework.md): every setting is declared once as a typed model, and the CLI, the API, the console's forms, the command palette and the editor are all derived from it. Status: S1 is built… |
 | [`docs/SHOWCASE.md`](SHOWCASE.md) | The Quest Log campaign: each repo the daily deep dive processes is also showcased on LinkedIn (an article and a post on Amr's profile, a post on the BASH Consulting page) and given a better first screen, each piece a PR Amr merges. |
@@ -147,5 +148,6 @@ The root [`README.md`](../README.md) is a GitHub profile. To work in the repo st
 | Document | What it covers |
 | --- | --- |
 | [`docs/assets/guides/SCHEMA.md`](assets/guides/SCHEMA.md) | One directory per hub guide that carries visual evidence; files are referenced from the guide Markdown (constitution section 24). |
+| [`docs/assets/guides/SDLC/`](assets/guides/SDLC/README.md) | The screenshots [`docs/SDLC.md`](SDLC.md) shows, what each one is evidence of, and how to take them again. |
 
 <!-- AUTO:docs-index:end -->
