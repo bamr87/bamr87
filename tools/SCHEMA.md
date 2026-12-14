@@ -19,6 +19,7 @@ coverage: listed
 | `dash` | file | Dash CLI entrypoint (status, audit, work orders) | required |
 | `dash-gen` | file | Regenerates README AUTO spans and portfolio data from the registry | required |
 | `tui/` | dir | Terminal command center — the TTY twin of the dash (`dash tui`); see its README | |
+| `twindash/` | dir | A fleet node's own monitoring: one machine TOML → a tmux terminal UI and Grafana with the same boards, journal triage with local-LLM verdicts, an agents board (`twindash deploy <machine>`, x870e first); see its README | |
 | `fleetcore/` | dir | The core the console and the TUI share — fleet views, keys v1, the bashOS palette, the console job-API client (one model, one runtime, two surfaces); see its README | |
 | `jev/` | dir | JEV — the harness-level agent logic engine: the assign-at-merge numbering compiler, the tiered PR conflict triage/resolution engine, the loop step specs every agent step's prompt, allowlist and caps are rendered from, the local loop runner, and recursive harness refinement — the surface check, the Propose–Probe–Compose plan and evidence tree, the experience library (`python3 -m tools.jev`; docs/JEV.md, docs/HARNESS-REFINEMENT.md); see its README | |
 | `fleet-config.py` | file | Reads `_data/fleet.yml`; audits fleet secrets/variables against GitHub and projects the canonical variables onto every repo (`dash secrets`, `dash config`) | required |
