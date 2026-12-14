@@ -18,6 +18,7 @@ coverage: listed
 |---|---|---|---|
 | `README.md` | file | Projects index page | |
 | `*.code-workspace` | pattern | VS Code multi-root workspace over a group of these projects (folder paths relative to this dir) | |
+| `1984-bookstore/` | dir | Back from the memory hole: scan, catalog, track, search, organize and analyze a bookstore's stock,… | terminal |
 | `README/` | dir | Context engine for the bamr87 fleet: crawlers and distillers that build queryable docs for every pr… | terminal |
 | `SCHEMA/` | dir | Pyramid Schema: the SCHEMA.md protocol and linter that let AI agents look up repo structure instead… | terminal |
 | `ai-world-view.github.io/` | dir | AI World View — the root site of the self-growing country knowledge-base network; the per-country r… | terminal |
@@ -26,7 +27,6 @@ coverage: listed
 | `bash-365.com/` | dir | BASH Consulting's website at bash-365.com — a content site the content atlas already tracks, now ch… | terminal |
 | `bashcrawl/` | dir | Learn real terminal skills by playing a fantasy dungeon crawl in your shell or in a free browser tr… | terminal |
 | `bashos/` | dir | Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto the Ope… | terminal |
-| `bookstore/` | dir | Scan, catalog, track, search, organize and analyze a bookstore's stock: barcode and inventory-card… | terminal |
 | `cv-pro/` | dir | CV as code and the CV Builder Pro app in one repository: cv/ holds the data, the CVData contract an… | terminal |
 | `djangoerp/` | dir | Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and M… | terminal |
 | `dot-github/` | dir | Shared reusable GitHub Actions workflows, release-please setup and community health files for every… | terminal |

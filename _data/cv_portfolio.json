@@ -105,6 +105,23 @@
       "fleet_status": "active"
     },
     {
+      "id": "fleet-1984-bookstore",
+      "name": "1984-bookstore",
+      "description": "Back from the memory hole: scan, catalog, track, search, organize and analyze a bookstore's stock, with barcode and inventory-card intake, Open Library matching with a review queue, a web app and an API.",
+      "technologies": [
+        "python",
+        "fastapi",
+        "sqlite",
+        "typer",
+        "open-library",
+        "barcode"
+      ],
+      "github": "https://github.com/bamr87/1984-bookstore",
+      "startDate": "",
+      "featured": false,
+      "fleet_status": "active"
+    },
+    {
       "id": "fleet-ai-world-view.github.io",
       "name": "ai-world-view.github.io",
       "description": "AI World View — the root site of the self-growing country knowledge-base network; the per-country repos hang off it.",
@@ -160,23 +177,6 @@
         "cli"
       ],
       "github": "https://github.com/bash-365/bashos",
-      "startDate": "",
-      "featured": false,
-      "fleet_status": "active"
-    },
-    {
-      "id": "fleet-bookstore",
-      "name": "bookstore",
-      "description": "Scan, catalog, track, search, organize and analyze a bookstore's stock: barcode and inventory-card intake, Open Library matching with a review queue, a web app and an API.",
-      "technologies": [
-        "python",
-        "fastapi",
-        "sqlite",
-        "typer",
-        "open-library",
-        "barcode"
-      ],
-      "github": "https://github.com/bamr87/bookstore",
       "startDate": "",
       "featured": false,
       "fleet_status": "active"

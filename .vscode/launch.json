@@ -2198,8 +2198,8 @@
       "description": "Submodule directory under projects/",
       "type": "pickString",
       "options": [
-        "README", "SCHEMA", "ai-world-view.github.io", "bamr87.github.io", "bash-365-apex", "bash-365.com",
-        "bashcrawl", "bashos", "bookstore", "cv-pro", "djangoerp", "dot-github", "fleet-infra", "fleet-mobile",
+        "1984-bookstore", "README", "SCHEMA", "ai-world-view.github.io", "bamr87.github.io", "bash-365-apex", "bash-365.com",
+        "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "fleet-infra", "fleet-mobile",
         "fleet-observe", "fredgar-ai", "githubai", "gitorio", "godotgo", "it-journey", "kvlite", "label-studio",
         "law-ai", "lifehacker.dev", "netprobe", "ocrmd", "outbox", "ragio-ai", "recon-engine", "rewind-arcade",
         "ryuoctl", "schema-lang", "scripts", "sec-lab", "skills", "vs-sonic-pi",
