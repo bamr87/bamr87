@@ -120,6 +120,7 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "switches": ("Switches", "Every loop's kill switch against _data/fleet.yml switches: — read live and flipped on a console, never published."),
     "workflows": ("Workflows", "Every hub workflow and composite action, the standards they are held to, and why runs fail."),
     "costs": ("Costs", "Claude spend and Actions minutes against budget."),
+    "xe": ("xe", "This machine metered like AWS, Azure and GCP, including containers and local model tokens. Read on the operator's machine, never published."),
     "activity": ("Agent activity", "Local sessions and CI agent runs."),
     "live": ("Live", "Real-time bot activity: sessions, live usage, jobs and spend."),
     "observe/traces": ("Traces", "The data lake and Phoenix traces."),

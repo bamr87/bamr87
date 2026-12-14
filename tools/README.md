@@ -99,6 +99,7 @@ This directory contains cross-platform scripts for bootstrapping, configuring, a
 | `seed-schema.sh` | Seeds the schema kit into one repo (dry-run default) — see [docs/SCHEMA-FRAMEWORK.md](../docs/SCHEMA-FRAMEWORK.md) |
 | `forge-ci.sh` / `forge_ci.py` | **Forge CI node** — invoke a checkout's fast GitHub workflows with `act` on forge and post commit status `forge/ci`. `dash host ci`, `forge ci`. Doc: [docs/FORGE-CI.md](../docs/FORGE-CI.md) |
 | `test_forge_ci.py` | Fixture tests for `forge_ci.py` (allowlist, reusable inlining) — run by `run-all-tests.sh` |
+| `twindash/` | **A fleet node's own monitoring**: one machine TOML (`twindash/machines/<name>.toml`) → a tmux terminal UI and Grafana showing the same boards (overview, machine, storage, gpu, containers, network, agents), journal triage (patterns, 22 rules, local-LLM verdicts, alerts) and Claude Code agent activity from Agents Observe. Stdlib Python on the node, Prometheus/Grafana/node_exporter as loopback containers, reached through an ssh tunnel. `twindash deploy x870e` from the workstation. Doc: [twindash/README.md](twindash/README.md) |
 
 ## Architecture
 

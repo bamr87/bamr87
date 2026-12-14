@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# twindash from a checkout: symlink this into ~/.local/bin (it finds the package next to itself).
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+exec env PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" python3 -m twindash "$@"

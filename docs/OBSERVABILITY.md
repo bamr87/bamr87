@@ -95,7 +95,7 @@ Each document also carries its own time, as `@timestamp` or `ts` (ISO 8601): wit
 
 `journal.template` is the line with its numbers, ids, addresses and times folded, and `journal.fingerprint` hashes it with the identifier, so every occurrence of one problem is a single term query; `triage.fp` is the same hash, which joins a verdict to the lines it is about. Kibana's **Hosts** dashboard (`fleet-hosts`) shows the two together: triage first, then the journal's errors and warnings. They are for people: the console's `logs_search`, which Claude sessions and MCP clients call, leaves both data streams out, because they hold the host's sshd, sudo and kernel lines, text an outsider can write and command lines nobody masked (the maintainer's ruling of 2026-12-10).
 
-The agent on x870e is `twindash triage`, a systemd user unit. It follows the journal from a saved cursor, counts patterns per minute in its own SQLite file, alerts on deterministic rules (hardware and kernel errors, OOM kills, ssh brute force and new login sources, sudo failures, crash and restart loops, dead tunnels, journal floods) and asks a local model on Ollama for a verdict on every new or alerting pattern. It does not depend on this stack: it alerts on its own, and while Logstash is down it buffers what it would ship and drops the oldest beyond its buffer — the journal is what explains an outage of this stack, so it cannot be the only place the journal goes. Shipping is turned on in the node's machine file with `[triage.elk] url = "http://127.0.0.1:8090"`.
+The agent on x870e is `twindash triage` ([tools/twindash](../tools/twindash/README.md)), a systemd user unit. It follows the journal from a saved cursor, counts patterns per minute in its own SQLite file, alerts on deterministic rules (hardware and kernel errors, OOM kills, ssh brute force and new login sources, sudo failures, crash and restart loops, dead tunnels, journal floods) and asks a local model on Ollama for a verdict on every new or alerting pattern. It does not depend on this stack: it alerts on its own, and while Logstash is down it buffers what it would ship and drops the oldest beyond its buffer — the journal is what explains an outage of this stack, so it cannot be the only place the journal goes. Shipping is turned on in the node's machine file with `[triage.elk] url = "http://127.0.0.1:8090"`.
 
 ### One dataset per source, the repo as a field
 
@@ -311,6 +311,12 @@ It seeds the vendored shipper config, the label fragment, a standalone single-no
 
 Standalone mode (`compose.elk.yml`) is deliberately simpler than the hub's — no Logstash, no Grafana. One repo's logs need to be searchable, not normalised across a fleet. It switches Filebeat's output with `-E` flags rather than editing the vendored payload, and the emission-side redaction in the adapters is what protects it, since the hub's central filter is not in its path.
 
+## xe, metered like a cloud
+
+The x870e node writes an hourly report of itself: the host, every container, and the tokens Ollama evaluated. Each resource is named as an AWS, Azure, and GCP product with a list price. The same tokens are priced as electricity and as Anthropic, OpenAI, and xAI list rates. The code is [`tools/xe_meter/`](../tools/xe_meter/meter.py). A user timer runs `python3 tools/xe_meter/meter.py` on the hour and writes the checkout's gitignored `.fleet/xe-meter/`, so the host timer and the console container read the same hour. The console shows the latest report at **Observe → xe** (`GET /api/xe/meter`; `?refresh=1` measures again). The published site does not carry it.
+
+It reads the node's own Prometheus on :9091, the old pair the section above retires, and twindash's live feed, so **Measure now** works only from a console running on the host: from the console container both are out of reach. [`tools/xe_meter/README.md`](../tools/xe_meter/README.md) lists its inputs and limits.
+
 ## Where its output shows up
 
 | Surface | What it shows |
@@ -323,6 +329,7 @@ Standalone mode (`compose.elk.yml`) is deliberately simpler than the hub's — n
 | `tools/dash observe status` | The same numbers without a browser, plus whether Qdrant is up and which submodules are checked out |
 | `tools/dash index harmonize` | Which submodules share a pattern, and which do not — the harness gap list |
 | Harness Console `:4001` → **Observe** → **Index** | Store health, coverage bars, semantic search, and the harmonize gap list |
+| Harness Console `:4001` → **Observe** → **xe** | This machine's hourly cloud-equivalent bill, containers, and local tokens against Anthropic, OpenAI, and xAI |
 
 Nothing appears on the Pages dash. The committed `_data/*.yml` aggregates stay the published surface; raw logs stay here.
 
@@ -341,5 +348,6 @@ Nothing appears on the Pages dash. The committed `_data/*.yml` aggregates stay t
 | [`templates/elk/`](../templates/elk/README.md) | The per-repo kit |
 | `docker-compose.yml` profiles `elk` + `metrics` | The log stack, plus `otel-collector` and `prometheus` (Claude Code's native telemetry) |
 | [`tools/console/claude_telemetry.py`](../tools/console/claude_telemetry.py), [`tools/console/telemetry_query.py`](../tools/console/telemetry_query.py) | The console's read side: the fixed `/api/claude-telemetry` document, and the `prom_query` / `logs_search` / `traces_query` query surfaces |
+| [`tools/xe_meter/`](../tools/xe_meter/meter.py) | The hourly xe report and `GET /api/xe/meter` |
 
-Tests: `test_fleet_observe.py` (the mappers), `test_observe_contract.py` (compose ↔ `fleet.yml` ↔ saved objects, both directions; the node overlay, scrape files and `nodes:` block), `test_fleet_compose.py` (the `nodes:` block's rules), `tools/test_activity_contract.py` (the activity envelope and the attribute map ↔ the collector's transform), `templates/elk/tests/` (the kit), `tools/console/test_claude_telemetry.py` and `tools/console/test_telemetry_query.py` (the console's read side). All offline, all in `tools/run-all-tests.sh`.
+Tests: `test_fleet_observe.py` (the mappers), `test_observe_contract.py` (compose ↔ `fleet.yml` ↔ saved objects, both directions; the node overlay, scrape files and `nodes:` block), `test_fleet_compose.py` (the `nodes:` block's rules), `tools/test_activity_contract.py` (the activity envelope and the attribute map ↔ the collector's transform), `templates/elk/tests/` (the kit), `tools/console/test_claude_telemetry.py` and `tools/console/test_telemetry_query.py` (the console's read side), `tools/xe_meter/test_meter.py` (the xe meter's token window and prices). All offline, all in `tools/run-all-tests.sh`.
