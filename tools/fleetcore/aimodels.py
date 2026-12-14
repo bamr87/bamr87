@@ -348,22 +348,41 @@ def eval_runs(instance: Path) -> list[dict]:
     return [r for r in doc.get("runs") or [] if isinstance(r, dict)] if isinstance(doc, dict) else []
 
 
+#: What a row may say about HOW a run ran (ADR 0027 L3), each only when the writer measured it: the
+#: runner, the digest a node served, turns, tokens, wall clock, energy, and where its cost figure is from.
+RUN_HOW = ("cost_source", "runner", "digest", "turns", "tokens", "secs", "energy_wh", "energy_source")
+
+
 def run_record(role: str, mid: str, provider: str | None, passed: int, failed: int, scope: str, set_digest: str | None,
-               cost_usd: float, date: str) -> dict:
-    """One row of `_data/eval_runs.yml`: the shape its writer (tools/evals.py) and this reader share."""
-    return {"role": role, "model": mid, "provider": provider, "date": date, "scope": scope, "passed": int(passed),
-            "failed": int(failed), "set": set_digest, "cost_usd": round(float(cost_usd), 4),
-            "cost_label": "API-equivalent (estimate)"}
+               cost_usd: float, date: str, how: dict | None = None) -> dict:
+    """One row of `_data/eval_runs.yml`: the shape its writer (tools/evals.py) and this reader share.
+    `how` adds the keys of RUN_HOW the run measured; an absent key means not measured, never zero."""
+    row = {"role": role, "model": mid, "provider": provider, "date": date, "scope": scope, "passed": int(passed),
+           "failed": int(failed), "set": set_digest, "cost_usd": round(float(cost_usd), 4),
+           "cost_label": "API-equivalent (estimate)"}
+    row.update({k: (how or {})[k] for k in RUN_HOW if (how or {}).get(k) not in (None, "", {})})
+    return row
 
 
-def eval_state(runs: list[dict], eval_set: dict, mid: str) -> dict:
+def runner_name(row: dict) -> str:
+    """A row's runner without its version (`<name> <version>` → `<name>`); "" when the row names none."""
+    return (str(row.get("runner") or "").split() or [""])[0]
+
+
+def eval_state(runs: list[dict], eval_set: dict, mid: str, runner: str | None = None) -> dict:
     """How one eval set stands on one model: the latest recorded run decides, and a run is proof
-    only when it ran the whole set, nothing failed, and the set is the one in the tree."""
-    mine = [r for r in runs if r.get("role") == eval_set["role"] and r.get("model") == mid]
+    only when it ran the whole set, nothing failed, and the set is the one in the tree. `runner`
+    narrows it to the runs through one runner, which is what an executor on a node is held to (§ 30.6 a:
+    the set passes on that model through that runner); without it the latest run of any runner decides."""
+    mine = [r for r in runs if r.get("role") == eval_set["role"] and r.get("model") == mid
+            and (runner is None or runner_name(r) == runner)]
     if not mine:
-        return {"state": "unproven", "date": None, "why": "no run on this model is recorded"}
+        return {"state": "unproven", "date": None,
+                "why": "no run on this model is recorded" + (f" through {runner}" if runner else "")}
     last = mine[-1]
     base = {"date": last.get("date"), "passed": last.get("passed"), "failed": last.get("failed")}
+    if last.get("runner"):
+        base["runner"] = last["runner"]
     if last.get("failed"):
         return {**base, "state": "failed", "why": f"{last.get('failed')} case(s) failed"}
     if not eval_set["set"] or last.get("set") != eval_set["set"]:

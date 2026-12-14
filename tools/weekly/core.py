@@ -1337,6 +1337,7 @@ def render_report(rec: dict, inv: list[dict], cfg: dict, extra: list[str] | None
         ready, mine = co["counts"]["merge"]["pr"], co["counts"]["amr"]["pr"] + co["counts"]["ratify"]["pr"]
         lines += ["", "Not part of confirm, because the routine never merges or closes:", "",
                   f"- {ready} pull requests are ready to merge" + (f": `{co['lists']['merge']}`." if co.get("lists", {}).get("merge") else "."),
+                  f"- {(co['counts'].get('read') or {}).get('pr', 0)} pull requests need a second read before an agent merges them (§ 12.8).",
                   f"- {mine} pull requests wait on you (the review gate, ratification, a repo rule)."]
         proposed = sum(x["action"] == "close" for x in (rec.get("agent") or {}).get("accepted") or [])
         stale = co["counts"]["stale"]["pr"] + co["counts"]["stale"]["issue"]

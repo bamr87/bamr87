@@ -44,16 +44,19 @@ The API budget. Job-minutes need one jobs request per run, about 5,000+ per
 14-day window fleet-wide, against one 5,000/hour token the fleet's own runs
 share. So the job fetch is incremental and capped:
 
-* a completed run's job-minutes never change, so they are cached per
-  (repo, run id, attempt) in `.dash-lake/actions_jobs_cache.json` (fleet-pulse
-  restores and saves it with actions/cache); only runs new since the last
-  sweep cost a request;
+* a completed run's jobs never change, so each is downloaded once and KEPT:
+  the run store (run_store.py, the `data/actions-runs` branch that
+  `runs fetch` checks out) holds the run, its jobs and their steps and is its
+  own index. `.dash-lake/actions_jobs_cache.json` still answers for runs
+  measured before the store existed and for repos that are not public, which
+  the store never holds. Only runs new since the last sweep cost a request;
 * runs that cannot have billed (`skipped`, `startup_failure`,
   `action_required`) cost none;
-* the remaining fetches stop at `--max-job-calls`, at the token's remaining
-  quota minus `--api-reserve` for the steps that run after this one, and
-  after `--max-job-seconds` so a cold cache cannot time out fleet-pulse.
-  Beyond that the run is ESTIMATED from its bounded wall clock times the
+* the remaining fetches run on `--job-workers` threads, so a normal day's
+  are all made and every figure is measured. They still stop at
+  `--max-job-calls`, at the token's remaining quota minus `--api-reserve` for
+  the steps that run after this one, and after `--max-job-seconds`. Beyond
+  that the run is ESTIMATED from its bounded wall clock times the
   measured job/wall ratio of its workflow (else repo, else fleet), and every
   row that holds an estimate says `sampled: true`.
 
@@ -112,6 +115,7 @@ import os
 import statistics
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -126,6 +130,8 @@ except ImportError:  # pragma: no cover
 from runs_listing import (LIST_CAP, MIN_SPLIT_SECONDS, RUNS_LISTING_FIELDS,  # noqa: E402,F401
                           RUNS_LISTING_SCHEMA, as_utc, hand_off_runs_listing, iso_z, list_window_runs,
                           read_runs_listing, runs_listing_payload, write_runs_listing)
+import run_store  # noqa: E402 - the run store and the job fetch's loop
+from run_store import JobCache  # noqa: E402,F401 - moved there; re-exported
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = REPO_ROOT / "_data" / "projects.yml"
@@ -192,10 +198,12 @@ SUSPECT_RUN_MIN = 15.0
 # The job fetch's API ceiling: requests per sweep (--max-job-calls), and the
 # share of the token's remaining hourly quota left for the steps after this one
 # (--api-reserve). The quota is shared with every workflow the token runs.
-JOB_CALL_CEILING = 1500
+# 3,000 since 2026-12-12 (was 1,500): the 2026-12-11 sweep needed 2,638.
+JOB_CALL_CEILING = 3000
 API_RESERVE = 1000
-# …and on time: a jobs request takes ~0.3-0.6 s, and fleet-pulse's `pulse` job
-# (23 min of its 45 on 2026-11-07) must not be the thing a cold cache times out.
+# …and on time, so a cold store cannot time out fleet-pulse's `pulse` job. One
+# request at a time, 600 s bought 849 of those 2,638; on run_store.JOB_WORKERS
+# threads it is the whole ceiling.
 JOB_SECONDS_CEILING = 600
 
 # Conclusions that say nothing about whether the workflow works. A run whose
@@ -383,11 +391,20 @@ class RestApi:
     def __init__(self, requester) -> None:
         self._r = requester
         self.calls: collections.Counter = collections.Counter()
+        self._lock = threading.Lock()
 
     def get(self, path: str, params: dict | None = None, kind: str = "other") -> dict:
-        self.calls[kind] += 1
+        with self._lock:
+            self.calls[kind] += 1
         _, data = self._r.requestJsonAndCheck("GET", path, parameters=params)
         return data or {}
+
+    def fork(self) -> "RestApi":
+        """A client for another thread: its own connection and pacing (a
+        PyGithub requester is one connection), the same counters."""
+        twin = RestApi(self._r.withAuth(self._r.auth) if hasattr(self._r, "withAuth") else self._r)
+        twin.calls, twin._lock = self.calls, self._lock
+        return twin
 
     def core_remaining(self) -> int | None:
         """The token's remaining core quota. `/rate_limit` is free (GitHub does
@@ -418,17 +435,21 @@ def list_workflows(api, nwo: str) -> dict[int, dict]:
     return meta
 
 
-def repo_default_branch(api, nwo: str) -> str | None:
-    """The repo's default branch, for the `pr-red` carve-out (bamr87/bamr87#614).
+def repo_facts(api, nwo: str) -> tuple[str | None, bool]:
+    """The repo's default branch, for the `pr-red` carve-out (bamr87/bamr87#614),
+    and whether GitHub says it is public, for the run store.
 
     One request per repo: a run's embedded `repository` is the minimal form,
     which carries no `default_branch`. Never raises — `None` makes every verdict
-    in the repo untracked, so `pr_red` fails open to the `flaky`/`failing` rule.
+    in the repo untracked, so `pr_red` fails open to the `flaky`/`failing` rule,
+    and a repo that did not answer is not public, so the store fails closed.
     """
     try:
-        return api.get(f"/repos/{nwo}", kind="repo").get("default_branch") or None
-    except Exception:  # noqa: BLE001 - fail open, see docstring
-        return None
+        data = api.get(f"/repos/{nwo}", kind="repo")
+    except Exception:  # noqa: BLE001 - see docstring
+        return None, False
+    public = data.get("private") is False and data.get("visibility", "public") == "public"
+    return data.get("default_branch") or None, public
 
 
 def fetch_jobs(api, nwo: str, run_id: int) -> list[dict]:
@@ -443,62 +464,6 @@ def fetch_jobs(api, nwo: str, run_id: int) -> list[dict]:
         if len(batch) < 100 or len(jobs) >= int(data.get("total_count") or 0):
             return jobs
         page += 1
-
-
-# --------------------------------------------------------------------------- #
-# the per-run job-minute cache
-# --------------------------------------------------------------------------- #
-class JobCache:
-    """Job-minutes of COMPLETED runs, keyed by repo, run id and attempt.
-
-    A completed run's jobs never change (a re-run is a new attempt, so a new
-    key), so yesterday's sweep pays for today's: only runs new since the last
-    sweep cost a request. Ephemeral — `.dash-lake/` locally, actions/cache in
-    fleet-pulse — because losing it costs one sampled day, never a wrong number.
-    """
-
-    MARKER = "actions-jobs-cache/v1"
-
-    def __init__(self, path: Path | None = None) -> None:
-        self.path = path
-        self.runs: dict[str, dict] = {}
-        self.loaded = 0
-        self.error: str | None = None
-        if path and Path(path).exists():
-            try:
-                doc = json.loads(Path(path).read_text())
-                if isinstance(doc, dict) and doc.get("schema") == self.MARKER:
-                    self.runs = {k: v for k, v in (doc.get("runs") or {}).items()
-                                 if isinstance(v, dict)}
-                self.loaded = len(self.runs)
-            except Exception as exc:  # noqa: BLE001 - a bad cache is an empty cache
-                self.error = f"{type(exc).__name__}: {str(exc)[:120]}"
-
-    @staticmethod
-    def key(nwo: str, run: dict) -> str:
-        return f"{nwo}#{run.get('id')}#{run.get('run_attempt') or 1}"
-
-    def get(self, key: str) -> dict | None:
-        return self.runs.get(key)
-
-    def put(self, key: str, value: dict) -> None:
-        self.runs[key] = value
-
-    def save(self, prune_before: dt.datetime | None = None) -> int:
-        """Write the cache (dropping runs created before `prune_before`); returns
-        the entries kept. A cache with no path is in-memory only."""
-        if prune_before is not None:
-            cut = iso_z(prune_before)
-            self.runs = {k: v for k, v in self.runs.items() if str(v.get("created_at") or "") >= cut}
-        if not self.path:
-            return len(self.runs)
-        path = Path(self.path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(path.suffix + ".tmp")
-        tmp.write_text(json.dumps({"schema": self.MARKER, "runs": self.runs},
-                                  separators=(",", ":"), sort_keys=True))
-        tmp.replace(path)
-        return len(self.runs)
 
 
 # --------------------------------------------------------------------------- #
@@ -632,44 +597,44 @@ def fetch_order(need: list[dict]) -> list[dict]:
 
 
 def assign_job_minutes(api, contexts: list[dict], cache: JobCache, budget: int,
-                       max_seconds: float | None = None, clock=time.monotonic) -> dict:
+                       max_seconds: float | None = None, clock=time.monotonic,
+                       store=None, workers: int = 1) -> dict:
     """Give every completed run its job-minutes, spending at most `budget`
-    job requests and `max_seconds` of wall time. Each context gains `job_min`,
-    `billed_jobs` and `job_basis`: `no-jobs` (a conclusion that cannot bill,
-    no request), `cache`, `jobs` (fetched now), or `estimated` (left over;
-    see estimate_job_minutes). `stopped_by` says which ceiling ended it."""
+    job requests and `max_seconds` of wall time on `workers` threads. Each
+    context gains `job_min`, `billed_jobs` and `job_basis`: `no-jobs` (a
+    conclusion that cannot bill, no request), `cache` (the run store or the
+    old cache holds it), `jobs` (fetched now, its `job_rows` kept for the
+    store), or `estimated` (left over; see estimate_job_minutes).
+    `stopped_by` says which ceiling ended it."""
     need = []
     for c in contexts:
         if c["conclusion"] in NO_JOB_CONCLUSIONS:
             c.update(job_min=0, billed_jobs=0, job_basis="no-jobs")
             continue
-        hit = cache.get(c["key"])
+        hit = (store.get(c["key"]) if store is not None else None) or cache.get(c["key"])
         if hit is not None and isinstance(hit.get("job_min"), (int, float)):
             c.update(job_min=hit["job_min"], billed_jobs=hit.get("billed_jobs"), job_basis="cache")
             continue
         need.append(c)
-    stats = {"needed": len(need), "fetched": 0, "errors": 0, "budget": budget, "stopped_by": None}
     start = api.calls["jobs"]
-    t0 = clock()
-    for c in fetch_order(need):
-        if api.calls["jobs"] - start >= budget:
-            stats["stopped_by"] = "calls"
-            break
-        if max_seconds is not None and clock() - t0 >= max_seconds:
-            stats["stopped_by"] = "time"
-            break
-        try:
-            jobs = fetch_jobs(api, c["nwo"], c["run_id"])
-        except Exception:  # noqa: BLE001 - left to the estimator, counted
-            stats["errors"] += 1
-            continue
-        jm = job_minutes(jobs)
-        c.update(job_min=jm["job_min"], billed_jobs=jm["billed_jobs"], job_basis="jobs")
-        cache.put(c["key"], {**jm, "created_at": c["created_at"]})
-        stats["fetched"] += 1
-    stats["job_calls"] = api.calls["jobs"] - start
-    stats["seconds"] = round(clock() - t0, 1)
-    return stats
+
+    def measure(client, c: dict) -> None:
+        jobs = fetch_jobs(client, c["nwo"], c["run_id"])
+        c.update(measured=job_minutes(jobs),
+                 job_rows=[run_store.slim_job(c["nwo"], job) for job in jobs])
+
+    got = run_store.run_budgeted(fetch_order(need), measure, api=api, budget=budget,
+                                 max_seconds=max_seconds, workers=workers, clock=clock,
+                                 rate=run_store.JOB_RATE_PER_SECOND,
+                                 used=lambda: api.calls["jobs"] - start)
+    for c in need:
+        jm = c.pop("measured", None)
+        if jm is not None:
+            c.update(job_min=jm["job_min"], billed_jobs=jm["billed_jobs"], job_basis="jobs")
+            cache.put(c["key"], {**jm, "created_at": c["created_at"]})
+    return {"needed": len(need), "fetched": got["done"], "errors": got["errors"],
+            "budget": budget, "stopped_by": got["stopped_by"], "seconds": got["seconds"],
+            "job_calls": api.calls["jobs"] - start, "workers": got["workers"]}
 
 
 def estimate_job_minutes(contexts: list[dict]) -> None:
@@ -884,7 +849,8 @@ def build_report(targets: list[dict], api, *, days: int = 14, max_runs: int = 0,
                  cache: JobCache | None = None, max_job_calls: int = JOB_CALL_CEILING,
                  api_reserve: int = API_RESERVE, max_job_seconds: float | None = JOB_SECONDS_CEILING,
                  now: dt.datetime | None = None, billing: dict | None = None,
-                 clock=time.monotonic, runs_listing: dict | None = None) -> dict:
+                 clock=time.monotonic, runs_listing: dict | None = None,
+                 store=None, job_workers: int = 1) -> dict:
     """List every target's window, price each completed run in job-minutes
     (known / cached / fetched under the budget / estimated), and aggregate.
 
@@ -892,7 +858,9 @@ def build_report(targets: list[dict], api, *, days: int = 14, max_runs: int = 0,
     a fixture with the same `get` / `core_remaining` / `calls`; `billing` is
     the meter (collect_billing), fetched by the caller beside the client.
     When `runs_listing` is a dict it is filled with runs_listing_payload() of
-    this sweep's listings, for the caller to write for `ai-usage`.
+    this sweep's listings, for the caller to write for `ai-usage`. `store` (a
+    run_store.RunStore) answers for the runs it holds and is handed every run
+    measured here; the caller writes it.
     """
     now = now or dt.datetime.now(dt.timezone.utc)
     window_start = now - dt.timedelta(days=days)
@@ -911,9 +879,10 @@ def build_report(targets: list[dict], api, *, days: int = 14, max_runs: int = 0,
         external = not nwo.startswith("bamr87/")
         wf_meta = list_workflows(api, nwo)
         listing = list_window_runs(api, nwo, window_start, now, max_runs)
+        default_branch, public = repo_facts(api, nwo)
         repo = {"name": project["name"], "nwo": nwo, "repo_url": project.get("repo_url"),
                 "external": external, "wf_meta": wf_meta, "listing": listing,
-                "default_branch": repo_default_branch(api, nwo),
+                "default_branch": default_branch, "public": public,
                 "incomplete": 0, "contexts": []}
         repos.append(repo)
         for run in listing["runs"]:
@@ -947,12 +916,15 @@ def build_report(targets: list[dict], api, *, days: int = 14, max_runs: int = 0,
     budget = max(0, int(max_job_calls))
     if remaining is not None:
         budget = min(budget, max(0, remaining - int(api_reserve)))
-    stats = assign_job_minutes(api, contexts, cache, budget, max_job_seconds, clock)
+    stats = assign_job_minutes(api, contexts, cache, budget, max_job_seconds, clock,
+                               store=store, workers=job_workers)
     for c in contexts:
         # the wall proxy, now that the job list may have proven a run jobless
         known = c.get("billed_jobs") if c["job_basis"] else None
         c["wall_min"] = wall_cost_min(c["conclusion"], c["dur"], known)
     estimate_job_minutes(contexts)
+    if store is not None:
+        run_store.record_contexts(store, contexts)
 
     # 3. aggregate
     workflows: list[dict] = []
@@ -1041,11 +1013,14 @@ def build_report(targets: list[dict], api, *, days: int = 14, max_runs: int = 0,
         "job_errors": stats["errors"],
         "job_fetch_stopped_by": stats["stopped_by"],
         "job_fetch_seconds": stats.get("seconds"),
+        "job_workers": stats.get("workers"),
         "cache_entries_loaded": cache.loaded,
         "cache_error": cache.error,
     }
     return finalize(workflows, inactive, by_type, by_repo, by_day, days, len(repos), now,
-                    billing=billing, coverage={"repos": coverage_rows, "api": api_block})
+                    billing=billing, coverage={
+                        "repos": coverage_rows, "api": api_block,
+                        "store": store.summary() if store is not None else None})
 
 
 def summarize(bucket: dict) -> dict:
@@ -1224,6 +1199,7 @@ def finalize(workflows, inactive, by_type, by_repo, by_day, days, scanned, now,
             "sampled": bool(estimated),
             "sampled_repos": [r["repo"] for r in cov_rows if r["sampled"]],
             "api": coverage.get("api"),
+            "store": coverage.get("store"),
             "repos": cov_rows,
         }
 
@@ -1366,8 +1342,13 @@ def run(args: argparse.Namespace) -> int:
     api = RestApi(requester_of(gh))
     cache = JobCache(Path(args.cache) if args.cache else None)
     now = dt.datetime.now(dt.timezone.utc)
+    # The store is used only where `runs fetch` made its checkout: a local
+    # probe without one stores nothing and behaves as it always did.
+    store = run_store.RunStore(Path(args.store)) if args.store else None
+    store = store if store is not None and store.ready else None
+    stored = store.load(now - dt.timedelta(days=args.days)) if store is not None else 0
     sys.stderr.write(f"Scanning Actions usage for {len(targets)} repos (last {args.days}d; "
-                     f"{cache.loaded} cached runs)…\n")
+                     f"{cache.loaded} cached runs, {stored} stored)…\n")
     # The meter is fetched here, beside the client, so build_report stays a
     # function the fixture tests can drive with a fake API.
     billing = collect_billing(gh)
@@ -1375,7 +1356,7 @@ def run(args: argparse.Namespace) -> int:
     report = build_report(targets, api, days=args.days, max_runs=args.max_runs, cache=cache,
                           max_job_calls=args.max_job_calls, api_reserve=args.api_reserve,
                           max_job_seconds=args.max_job_seconds or None, now=now, billing=billing,
-                          runs_listing=runs_listing)
+                          runs_listing=runs_listing, store=store, job_workers=args.job_workers)
     if runs_listing:
         hand_off_runs_listing(Path(args.runs_listing), runs_listing)
     kept = cache.save(prune_before=now - dt.timedelta(days=args.days + 1))
@@ -1389,6 +1370,13 @@ def run(args: argparse.Namespace) -> int:
                  "refreshed daily by fleet-pulse.yml. Edit the generator, not this file.\n")
         yaml.safe_dump(report, fh, sort_keys=False, allow_unicode=True)
     sys.stderr.write(f"Wrote {out}\n")
+    if store is not None:      # after the snapshot: a store that cannot be written costs no report
+        try:
+            where = store.write_sweep(now) or "nothing new"
+        except OSError as exc:
+            where = f"NOT WRITTEN ({type(exc).__name__}: {exc}); minutes stay cached, job detail is lost"
+        sys.stderr.write(f"Run store: {store.new['runs']} runs, {store.new['jobs']} jobs, "
+                         f"{store.new['steps']} steps -> {where}\n")
 
     if args.print or not args.quiet:
         print_report(report)
@@ -1412,6 +1400,11 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--cache", default=str(CACHE_DEFAULT), metavar="PATH",
                         help="per-run job-minute cache (default .dash-lake/actions_jobs_cache.json; "
                              "'' disables)")
+    parser.add_argument("--job-workers", type=int, default=run_store.JOB_WORKERS, metavar="N",
+                        help=f"threads for the job fetch (default {run_store.JOB_WORKERS})")
+    parser.add_argument("--store", default=str(run_store.STORE_DIR_DEFAULT), metavar="DIR",
+                        help="the run store checkout `runs fetch` makes (default "
+                             ".dash-lake/run-store; used only when it exists; '' disables)")
     parser.add_argument("--runs-listing", default=str(RUNS_LISTING_DEFAULT), metavar="PATH",
                         help="write the window listing here for `dash-gen ai-usage` to reuse "
                              "(default .dash-lake/actions_runs_listing.json; '' disables)")

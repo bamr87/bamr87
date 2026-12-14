@@ -1570,7 +1570,7 @@ def prs_plan_get(plan_id: str) -> dict:
     return doc
 
 
-pr_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/prs/detail, /api/prs/plans
+pr_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/prs/detail, /api/prs/plans, /api/releases
 
 
 class SwitchPreview(BaseModel):

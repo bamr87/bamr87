@@ -30,8 +30,11 @@ SCHEMA = "weekly-closeout/v1"
 DISPOSITIONS: dict[str, dict[str, str]] = {
     "merge": {"title": "Ready to merge", "who": "you, or Claude Code when you ask",
               "next": "passes every gate a machine can read; the routine lists it and never merges it (§ 12.2)"},
+    "read": {"title": "Needs a second read", "who": "Claude Code",
+             "next": "a session that wrote none of it reads the whole diff and records that on the pull request; "
+                     "then an agent may merge it (§ 12.8)"},
     "ratify": {"title": "Awaiting ratification", "who": "Amr",
-               "next": "amends the constitution, an amendment or an ADR: only the maintainer merges it (§ 8)"},
+               "next": "changes the constitution or an amendment: only the maintainer merges it (§ 8)"},
     "amr": {"title": "Waiting on Amr", "who": "Amr", "next": "held by the review gate or a repo rule (§ 12.3)"},
     "resolve": {"title": "Conflicting", "who": "JEV", "next": "`tools/dash conflicts sweep` resolves it or hands it over (§ 12.7)"},
     "fix": {"title": "Checks failing", "who": "Claude Code", "next": "carried into next week's Unblock lane"},
@@ -48,18 +51,32 @@ DEFAULTS: dict = {
     # Repos whose own constitution keeps every merge with the maintainer. A repo that allows only
     # squash merges needs no entry: its setting is read, and the routine merges no other way.
     "never_merge": [],
-    # A changed path that puts a pull request behind the review gate (§ 12.3), matched without regard
-    # to case. `weekly.closeout.gate_paths` ADDS to this list; it never replaces it. The list covers the
-    # governing documents, everything GitHub runs, what holds credentials, budgets and permissions,
-    # what deploys, and the code that runs unattended on the maintainer's machine, this routine included.
+    # Repos whose own constitution still lists the gate § 12.3 had before amendment 0043. There, what asks
+    # for a second read elsewhere waits for the maintainer, until that repo amends it.
+    "own_gate_repos": [],
+    # A changed path that holds a pull request for the maintainer (§ 12.3), matched without regard to
+    # case: the constitution and the amendments, in any repo, the job that records a ratification, and
+    # the step specs, which hold the risk tiers (§ 13.9).
+    # `weekly.closeout.gate_paths` ADDS to this list; it never replaces it.
     "gate_paths": [
+        r"(^|/)constitution\.md$",
+        r"(^|/)amendments/",
+        r"(^|/)tools/jev/ratify\.py$",
+        r"(^|/)\.github/workflows/jev-number\.yml$",
+        r"(^|/)tools/jev/steps/",
+    ],
+    # A changed path that asks for a second reader before an agent merges (§ 12.8). The config only adds
+    # here too. The list covers the standards and decision records, everything GitHub runs, what holds
+    # credentials, budgets and permissions, what deploys, and the code that runs unattended on the
+    # maintainer's machine, this routine included.
+    "read_paths": [
         r"(^|/)\.github/",
         r"(^|/)_data/(fleet|agents|standards|agent_roles|specs|mcp_servers)\.yml$",
         r"(^|/)\.claude/(settings[^/]*\.json$|hooks/)",
         r"(^|/)\.mcp\.json$",
         r"(^|/)\.git(modules|attributes)$",
-        r"(^|/)docs/(constitution\.md|amendments/|adr/)",
-        r"(^|/)(CONSTITUTION|AGENTS|CLAUDE|SECURITY)\.md$",
+        r"(^|/)docs/adr/",
+        r"(^|/)(AGENTS|CLAUDE|SECURITY)\.md$",
         r"(^|/)CODEOWNERS$",
         r"(^|/)(infra|compose)/",
         r"(^|/)((docker-)?compose[^/]*\.ya?ml|Dockerfile[^/]*)$",
@@ -83,6 +100,16 @@ DEFAULTS: dict = {
     "keep_issue_labels": ["P0", "P1", "roadmap", "agent:in-pr"],
 }
 GATE_LABELS = {"gate": ["needs-amr"], "hold": ["agent:hold", "blocked"]}
+#: A model wrote part of it (a conflict resolution, a fix): the second reader takes the label off (§ 12.8).
+READ_LABEL = "second-read"
+#: Settings another section still reserves for the maintainer (§ 12.3). A path cannot show which key of
+#: the file changed, so the second reader is told to look.
+RESERVED_RX = re.compile(r"^_data/fleet\.yml$", re.I)
+RESERVED = ("; still the maintainer's in it: allowed models (§ 13.3), risk tiers (§ 13.9), the efficacy contract "
+            "(§ 29.7, § 29.8), jevv promotion (§ 35.6)")
+#: The ratification job merges its own branch behind its own guard (§ 12.3); nobody else does.
+RATIFY_HEAD = "chore/jev-ratify"
+READY = "mergeable, checks SUCCESS, no gate label, no governing document"
 #: A Dependabot title's version move, as the decision index reads it.
 BUMP_RX = re.compile(r"\bfrom\s+[~^<>=\s]*v?(\d[\w.+-]*)\s+to\s+[~^<>=\s]*v?(\d[\w.+-]*)", re.I)
 
@@ -96,13 +123,14 @@ def _listed(value: Any) -> list[str]:
 
 
 def config(fleet: dict) -> dict:
-    """The close-out's knobs. Lists replace their default, except `gate_paths`, which only ever grows:
-    a config entry must not be able to open the gate."""
+    """The close-out's knobs. Lists replace their default, except `gate_paths` and `read_paths`, which
+    only ever grow: a config entry must not be able to open the gate."""
     given = (fleet.get("weekly") or {}).get("closeout")
     given = given if isinstance(given, dict) else {}
     cfg = core.merged(DEFAULTS, given)
-    cfg["gate_paths"] = list(dict.fromkeys([*DEFAULTS["gate_paths"], *_listed(given.get("gate_paths"))]))
-    for key in ("never_merge", "release_heads", "skip_issue_labels", "keep_issue_labels"):
+    for key in ("gate_paths", "read_paths"):
+        cfg[key] = list(dict.fromkeys([*DEFAULTS[key], *_listed(given.get(key))]))
+    for key in ("never_merge", "own_gate_repos", "release_heads", "skip_issue_labels", "keep_issue_labels"):
         cfg[key] = _listed(cfg.get(key))
     if not cfg["release_heads"]:
         cfg["release_heads"] = list(DEFAULTS["release_heads"])
@@ -242,7 +270,11 @@ def dispose_pr(rec: dict, kinds: Iterable[str], why_by_kind: dict[str, str], cfg
         return row("amr", "this repo's own rules keep every merge with the maintainer")
     if not trusted_author(rec.get("author") or "", is_bot, who):
         return row("amr", f"its author ({rec.get('author') or 'unknown'}) is not on the trusted list")
-    return row("merge", "mergeable, checks SUCCESS, no gate label, no governing document")
+    if READ_LABEL in {str(name).lower() for name in rec.get("labels") or []}:
+        if own_gate(cfg, str(rec.get("repo") or "")):
+            return row("amr", f"labelled {READ_LABEL}, and this repo's own constitution keeps that with the maintainer (§ 12.3)")
+        return row("read", f"labelled {READ_LABEL}: a second reader reads it before an agent merges it (§ 12.8)")
+    return row("merge", READY)
 
 
 def dispose_issue(item: dict, in_pr: dict[str, str], cfg: dict, gate_cfg: dict, now: datetime) -> dict | None:
@@ -364,7 +396,7 @@ def list_files(result: dict, folder: Path) -> dict[str, str]:
     it. Returns {disposition: path} for the lists written."""
     folder.mkdir(parents=True, exist_ok=True)
     written = {}
-    for d in ("merge", "ratify", "amr", "resolve", "fix", "stale"):
+    for d in ("merge", "read", "ratify", "amr", "resolve", "fix", "stale"):
         rows = [r for r in result["rows"] if r["disposition"] == d and r["type"] == "pr"]
         if rows:
             path = folder / f"{d}-prs.txt"
@@ -468,18 +500,44 @@ def checks_green(rollup: Any) -> tuple[bool, str]:
     return True, f"{len(rows)} checks green{note}"
 
 
+def own_gate(cfg: dict, repo: str) -> bool:
+    """Whether the repo's own constitution keeps what needs a second read elsewhere with the maintainer."""
+    return repo.lower() in {str(r).lower() for r in cfg.get("own_gate_repos") or []}
+
+
+def model_label(cfg: dict, repo: str) -> str:
+    """The label a pull request gets when a model wrote part of it (§ 12.7, § 12.8)."""
+    return GATE_LABELS["gate"][0] if own_gate(cfg, repo) else READ_LABEL
+
+
 def gate_patterns(cfg: dict, repo: str) -> list[tuple[re.Pattern, str]]:
     """The gated paths for a repo, compiled. A pattern that does not compile raises: a gate that
     cannot be read holds everything (the caller turns the error into a hold)."""
     own = next((v for k, v in (cfg.get("repo_gate_paths") or {}).items() if str(k).lower() == repo.lower()), [])
+    held = cfg["read_paths"] if own_gate(cfg, repo) else []
     return ([(re.compile(str(p), re.I), "the review gate holds (§ 12.3)") for p in cfg["gate_paths"]]
+            + [(re.compile(str(p), re.I), "this repo's own constitution holds (§ 12.3)") for p in held]
             + [(re.compile(str(p), re.I), "this repo's own content gate holds (§ 12.3)") for p in own or []])
+
+
+def second_read(files: Iterable[dict], labels: Iterable[str], cfg: dict) -> str | None:
+    """Why a pull request needs a second reader before an agent merges it (§ 12.8), or None."""
+    patterns = [re.compile(str(p), re.I) for p in cfg["read_paths"]]
+    hits = [str(f["path"]) for f in files if any(rx.search(str(f["path"])) for rx in patterns)]
+    if READ_LABEL in {str(name).lower() for name in labels}:
+        why = f"labelled {READ_LABEL}: a model wrote part of it, so a second reader reads it first (§ 12.8)"
+    elif hits:
+        why = f"it changes {hits[0]}, so a second reader reads it before an agent merges it (§ 12.8)"
+    else:
+        return None
+    return why + (RESERVED if any(RESERVED_RX.search(p) for p in hits) else "")
 
 
 def gate_verdict(pr: dict, cfg: dict, gate_cfg: dict, who: dict, repo: str = "", facts: dict | None = None) -> tuple[str, str] | None:
     """Why a live pull request is not ready for an agent to merge, as (where it belongs, why), or None
-    when nothing holds it. This is the whole of § 12.1 and § 12.3 that a machine can read, applied to
-    what GitHub says now and to nothing remembered: anything it cannot read counts as a reason.
+    when nothing holds it. This is the whole of § 12.1, § 12.3 and § 12.8 that a machine can read, applied
+    to what GitHub says now and to nothing remembered: anything it cannot read counts as a reason.
+    `read` means only the second read is left; whether one was done is for whoever merges to check.
     `gone` means the pull request is no longer open. `facts` is `repo_facts`; the scan always passes
     it. One limit no read removes: a required check that has not started yet has no entry to read."""
     state = pr.get("state")
@@ -498,6 +556,8 @@ def gate_verdict(pr: dict, cfg: dict, gate_cfg: dict, who: dict, repo: str = "",
         return "amr", "labelled " + ", ".join(held)
     if repo.lower() in {str(r).lower() for r in cfg["never_merge"]}:
         return "amr", "this repo's own rules keep every merge with the maintainer"
+    if head == RATIFY_HEAD:
+        return "amr", "the ratification job's own branch: only that job merges it, behind its guard (§ 12.3)"
     if any(head.startswith(prefix) for prefix in cfg["release_heads"]):
         return "amr", "a release pull request: merging it tags and publishes the release"
     if facts is not None:
@@ -531,12 +591,15 @@ def gate_verdict(pr: dict, cfg: dict, gate_cfg: dict, who: dict, repo: str = "",
         return "amr", f"it renames or copies {moved[0]}, and the path it came from cannot be read"
     try:
         patterns = gate_patterns(cfg, repo)
+        reader = second_read(files, [l["name"] for l in labels], cfg)
     except re.error as exc:
         return "amr", f"a gated path in the config does not compile ({exc}), so nothing can be called ready"
     for f in files:
         for rx, whose in patterns:
             if rx.search(str(f["path"])):
                 return "amr", f"it changes {f['path']}, which {whose}"
+    if reader and own_gate(cfg, repo):  # a path it holds returned above, so this is the label
+        return "amr", f"labelled {READ_LABEL}, and this repo's own constitution keeps that with the maintainer (§ 12.3)"
     if pr.get("reviewDecision") == "CHANGES_REQUESTED":
         return "fix", "changes were requested"
     if pr.get("mergeable") == "CONFLICTING":
@@ -545,7 +608,7 @@ def gate_verdict(pr: dict, cfg: dict, gate_cfg: dict, who: dict, repo: str = "",
         return "wait", f"merge state {pr.get('mergeStateStatus') or 'unknown'} ({pr.get('mergeable') or 'unknown'})"
     ok, why = checks_green(pr.get("statusCheckRollup"))
     if ok:
-        return None
+        return ("read", reader) if reader else None
     return ("amr" if why.startswith("no check") else "fix" if "concluded" in why else "wait"), why
 
 
@@ -556,7 +619,7 @@ def gate_scan(result: dict, fleet: dict, gate_cfg: dict, runner: Callable = core
     read, as of the scan. Whoever merges it reads it again first (§ 12.1): the scan is a list, not a
     permission."""
     cfg, who = config(fleet), trust(fleet)
-    rows = [r for r in result["rows"] if r["disposition"] == "merge" and r["type"] == "pr"]
+    rows = [r for r in result["rows"] if r["disposition"] in ("merge", "read") and r["type"] == "pr"]
     with ThreadPoolExecutor(workers) as pool:
         repos = sorted({row["repo"] for row in rows})
         facts = dict(zip(repos, pool.map(lambda repo: repo_facts(repo, runner), repos)))
@@ -570,8 +633,8 @@ def gate_scan(result: dict, fleet: dict, gate_cfg: dict, runner: Callable = core
     gone = set()
     for row, verdict in verdicts:
         if verdict is None:
-            continue
-        if verdict[0] == "gone":
+            row.update(disposition="merge", why=READY)
+        elif verdict[0] == "gone":
             gone.add(row["key"])
         else:
             row.update(disposition=verdict[0], why=verdict[1])

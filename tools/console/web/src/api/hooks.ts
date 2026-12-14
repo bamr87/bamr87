@@ -13,6 +13,7 @@ import type {
   WorkflowAtlas, WorkflowHealth, Scaffold, DraftLint, RefineDoc, EvidenceDoc, TextFile, AssistDoc, AssistActivity, LangChainDoc, JobTail, PrQueue, PrDetail, PrPlans, NodesDoc, SprintsDoc, VoicesDoc,
   GhProjectsDoc, GhProjectItemsDoc, DecisionsDoc, StarsDoc,
 } from './types';
+import type { ReleaseNotes } from './releaseTypes';
 import type { SwitchesDoc } from './switchTypes';
 import type { DocsIndex, HubDoc } from './docsTypes';
 import type {
@@ -155,6 +156,10 @@ export const usePrDetail = (key: string | null) =>
 /** The plans waiting for a confirm, what was applied and by whom, and the audit record's tail. */
 export const usePrPlans = (enabled = true) =>
   useQuery({ queryKey: ['prs', 'plans'], queryFn: () => api<PrPlans>('/api/prs/plans?state=all'), enabled, staleTime: 15_000,
+    placeholderData: keepPreviousData });
+/** Every pending release, change by change, with the reviewer's verdict (never part of the public build). */
+export const useReleaseNotes = (enabled = true) =>
+  useQuery({ queryKey: ['releases', 'auto'], queryFn: () => api<ReleaseNotes>('/api/releases?refresh=auto'), enabled, staleTime: 60_000,
     placeholderData: keepPreviousData });
 export const useWork = () => useQuery({ queryKey: ['work'], queryFn: () => api<WorkBoard>('/api/work'), staleTime: 30_000 });
 /** The board as a staged plan would leave it; nothing is written. */

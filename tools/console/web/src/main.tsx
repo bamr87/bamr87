@@ -40,6 +40,7 @@ import { Desktop } from './pages/Desktop';
 import { Inbox } from './pages/Inbox';
 // The PR queue runs on a console only (the public build shows a notice), so its views load with the route.
 const PrQueue = lazy(() => import('./pages/PrQueue').then((m) => ({ default: m.PrQueue })));
+const Releases = lazy(() => import('./pages/Releases').then((m) => ({ default: m.Releases })));  // console-only, like the PR queue
 const Stars = lazy(() => import('./pages/Stars').then((m) => ({ default: m.Stars })));  // its star map is heavy and it is rarely the first page
 import { Containers } from './pages/Containers';
 import { Nodes } from './pages/Nodes';
@@ -124,6 +125,7 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="apps/:id" element={<AppWorkspace />} />
                   <Route path="inbox" element={<Inbox />} />
                   <Route path="prs" element={<Suspense fallback={null}><PrQueue /></Suspense>} />
+                  <Route path="releases" element={<Suspense fallback={null}><Releases /></Suspense>} />
                   <Route path="stars" element={<Suspense fallback={null}><Stars /></Suspense>} />
                   <Route path="containers" element={<Containers />} />
                   <Route path="nodes" element={<Nodes />} />

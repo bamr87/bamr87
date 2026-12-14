@@ -72,6 +72,16 @@ BRIEFS: list[dict[str, Any]] = [
      "asks": ["Which pull requests can I merge now, and in what order?",
               "Which failing pull requests share one cause, and what would fix it once?",
               "Which pull request is one merge away from unblocking several others?"]},
+    {"id": "releases", "section": "Fleet", "title": "Releases", "paths": ["/releases"],
+     "focus": "every pending release of the fleet (each open release-please pull request) compiled change by change, "
+              "with its flags and the agent's review: a summary, highlights and risks that cite the changes, and a "
+              "verdict. A review spends Claude budget and runs only after the maintainer confirms it",
+     "tools": [("release_notes", "the pending releases: without pr a compact list, with pr one release in full"),
+               ("pr_detail", "a release pull request read live: readiness, checks, threads")],
+     "ops": ["releases", "releases-review"],
+     "files": ["docs/RELEASE-NOTES.md"],
+     "asks": ["Which pending releases are ready to ship, and which need a look first?",
+              "Does each release's version bump match what its changes say?"]},
     {"id": "stars", "section": "Fleet", "title": "Stars", "paths": ["/stars"],
      "focus": "the open-source radar: the account's stars, what is rising, and what is like each fleet project",
      "tools": [("fleet_stars", "the radar's slices: review list, trending, matches per project")],
