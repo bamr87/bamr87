@@ -17,11 +17,18 @@ What is documented: every non-test Python module of the hub's own code,
 docstring is its README's summary line. sphinx-autoapi reads the staged
 copies statically, so nothing is imported.
 
+What is never documented (constitution § 14.2): a file a glob in the root
+`.siteignore` matches, the same rule the Docs page applies to documents.
+
 Output (default .fleet/apidocs/, gitignored):
-  json/           the JSON builder's output: <docname>.fjson per page
+  pages-<stamp>/  the JSON builder's output: <docname>.fjson per page. Each
+                  build writes a new folder, then swaps manifest.json to name
+                  it (os.replace) and removes the older folders, so a console
+                  reading the reference during a rebuild never meets a
+                  manifest whose pages are gone
   manifest.json   apidocs/v1: when, from which commit, the source hash, the
-                  module → file map, and one row per page (docname, title,
-                  summary, words, module, kind)
+                  folder of its pages (`pages_dir`), the module → file map, and
+                  one row per page (docname, title, summary, words, module, kind)
   build.log       Sphinx's warnings (the hub's docstrings are prose, so
                   there are many; none fails the build)
 
@@ -37,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import fnmatch
 import hashlib
 import html
 import importlib.util
@@ -97,12 +105,28 @@ def _ident(name: str) -> str:
     return f"m_{out}" if out[:1].isdigit() else out
 
 
+def siteignore(root: Path) -> list[str]:
+    """The root `.siteignore` globs (constitution § 14.2), one per line, `#` comments; tools/console/hub_docs.py
+    reads the same file the same way, and tools/test_apidocs.py holds the two equal."""
+    try:
+        lines = (root / ".siteignore").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    return [ln.strip() for ln in lines if ln.strip() and not ln.lstrip().startswith("#")]
+
+
+def ignored(path: str, globs: list[str]) -> bool:
+    return any(fnmatch.fnmatch(path, g) or path.startswith(g.rstrip("*").rstrip("/") + "/") for g in globs)
+
+
 def plan(root: Path = ROOT, files: list[str] | None = None) -> list[tuple[str, str]]:
-    """(repository path, module name) for every file to document, sorted. A name two files would share keeps the first."""
+    """(repository path, module name) for every file to document, sorted. A name two files would share keeps the
+    first; a file the root `.siteignore` matches is never documented."""
     files = _docs_index().list_files(str(root)) if files is None else files
+    globs = siteignore(root)
     out: dict[str, str] = {}
     for rel in sorted(files):
-        if not rel.endswith(".py"):
+        if not rel.endswith(".py") or ignored(rel, globs):
             continue
         for folder, package in SOURCES:
             if not rel.startswith(folder + "/"):
@@ -118,9 +142,10 @@ def plan(root: Path = ROOT, files: list[str] | None = None) -> list[tuple[str, s
 
 
 def source_hash(root: Path, rows: list[tuple[str, str]]) -> str:
-    """What the reference is built from: every staged file, this builder and its Sphinx configuration."""
+    """What the reference is built from: every staged file, this builder, its Sphinx configuration and the
+    `.siteignore` that decides what is left out."""
     h = hashlib.sha256()
-    for rel in [r for r, _ in rows] + ["tools/apidocs/build.py", "tools/apidocs/conf.py"]:
+    for rel in [r for r, _ in rows] + ["tools/apidocs/build.py", "tools/apidocs/conf.py", ".siteignore"]:
         h.update(rel.encode())
         try:
             h.update(hashlib.sha256((root / rel).read_bytes()).digest())
@@ -204,7 +229,7 @@ def build(out: Path = DEFAULT_OUT, root: Path = ROOT, if_stale: bool = False) ->
     manifest_path = out / "manifest.json"
     if if_stale and manifest_path.is_file():
         old = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if old.get("source_hash") == digest and (out / "json" / "index.fjson").is_file():
+        if old.get("source_hash") == digest and (out / old.get("pages_dir", "json") / "index.fjson").is_file():
             return old | {"skipped": True}
     import sphinx  # noqa: F401  (ImportError: not installed)
     import autoapi  # noqa: F401
@@ -219,10 +244,10 @@ def build(out: Path = DEFAULT_OUT, root: Path = ROOT, if_stale: bool = False) ->
         (src / "index.rst").write_text(ROOT_PAGE, encoding="utf-8")
         sources = work / "sources.json"
         sources.write_text(json.dumps({"root": str(root), "repo": REPO, "ref": ref, "modules": modules}), encoding="utf-8")
-        json_dir = out / "json"
-        if json_dir.exists():
-            shutil.rmtree(json_dir)
+        # A new folder each build: the pages the current manifest names stay whole until the swap below.
         out.mkdir(parents=True, exist_ok=True)
+        pages_dir = f"pages-{dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%f')}"
+        json_dir = out / pages_dir
         log = out / "build.log"
         env = {"APIDOCS_STAGE_DIRS": os.pathsep.join(str(work / "stage" / p) for _, p in SOURCES if (work / "stage" / p).is_dir()),
                "APIDOCS_SOURCES": str(sources)}
@@ -238,6 +263,7 @@ def build(out: Path = DEFAULT_OUT, root: Path = ROOT, if_stale: bool = False) ->
                 else:
                     os.environ[k] = v
         if rc != 0:
+            shutil.rmtree(json_dir, ignore_errors=True)  # half a build is never named by a manifest; it goes
             raise RuntimeError(f"sphinx-build exited {rc}; see {log}")
         # Sphinx's own state, which a full rebuild (-E) never reads again: only the pages are kept.
         for leftover in ("environment.pickle", "_sources", "_static", ".buildinfo", "last_build"):
@@ -252,9 +278,15 @@ def build(out: Path = DEFAULT_OUT, root: Path = ROOT, if_stale: bool = False) ->
         manifest = {
             "schema": SCHEMA, "built_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
             "commit": ref, "source_hash": digest, "sphinx": sx.__version__, "autoapi": aa.__version__,
-            "warnings": warnings, "repo": REPO, "modules": modules, "pages": pages(json_dir, modules),
+            "warnings": warnings, "repo": REPO, "pages_dir": pages_dir, "modules": modules,
+            "pages": pages(json_dir, modules),
         }
-    manifest_path.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    # The swap: a reader sees the old manifest and its pages, or the new one and its pages, never a mix.
+    staged = out / "manifest.json.tmp"
+    staged.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    os.replace(staged, manifest_path)
+    for older in [p for p in out.iterdir() if p.is_dir() and p.name != pages_dir and (p.name == "json" or p.name.startswith("pages-"))]:
+        shutil.rmtree(older, ignore_errors=True)
     return manifest
 
 

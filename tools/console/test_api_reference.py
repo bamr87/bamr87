@@ -75,10 +75,10 @@ class PythonReference(unittest.TestCase):
             status = ar.python_status(apidir)
             self.assertFalse(status["present"])
             self.assertIn("tools/apidocs/build.py", status["hint"])
-            (apidir / "json/autoapi/tools/alpha").mkdir(parents=True)
-            (apidir / "json/index.fjson").write_text(json.dumps({"title": "Python API reference", "body": "<h1>x</h1>"}))
-            (apidir / "json/autoapi/tools/alpha/index.fjson").write_text(json.dumps({"title": "tools.alpha", "body": '<a href="../../../">up</a>'}))
-            (apidir / "manifest.json").write_text(json.dumps({"schema": "apidocs/v1", "built_at": "t", "commit": "c", "modules": {"tools.alpha": "tools/alpha.py"},
+            (apidir / "pages-1/autoapi/tools/alpha").mkdir(parents=True)
+            (apidir / "pages-1/index.fjson").write_text(json.dumps({"title": "Python API reference", "body": "<h1>x</h1>"}))
+            (apidir / "pages-1/autoapi/tools/alpha/index.fjson").write_text(json.dumps({"title": "tools.alpha", "body": '<a href="../../../">up</a>'}))
+            (apidir / "manifest.json").write_text(json.dumps({"schema": "apidocs/v1", "built_at": "t", "commit": "c", "pages_dir": "pages-1", "modules": {"tools.alpha": "tools/alpha.py"},
                                                               "pages": [{"docname": "index", "title": "x", "summary": "", "words": 3, "module": "", "kind": "index", "source": ""},
                                                                         {"docname": "autoapi/tools/alpha/index", "title": "tools.alpha", "summary": "Alpha.", "words": 9,
                                                                          "module": "tools.alpha", "kind": "module", "source": "tools/alpha.py"}]}))
@@ -88,6 +88,10 @@ class PythonReference(unittest.TestCase):
                              ("tools/alpha.py", "api/python/tools/", "html"))
             self.assertTrue(ar.python_status(apidir)["present"])
             self.assertIn('href="/documentation/api/python"', ar.python_html("autoapi/tools/alpha/index", apidir))
+            # A page the manifest lists but the disk no longer holds (a rebuild swapped in between) is a 404, not a 500.
+            (apidir / "pages-1/autoapi/tools/alpha/index.fjson").unlink()
+            with self.assertRaises(KeyError):
+                ar.python_html("autoapi/tools/alpha/index", apidir)
 
 
 class HttpReference(unittest.TestCase):

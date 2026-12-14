@@ -22,6 +22,7 @@ import importlib.util
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -84,6 +85,20 @@ class Plan(unittest.TestCase):
         self.assertTrue(any(n.startswith("dash_gen.") for n in names))
         self.assertFalse([rel for rel, _ in rows if Path(rel).name.startswith("test_")])
         self.assertEqual(len(names), len(rows), "two files under one module name")
+
+    def test_siteignore_keeps_a_module_out(self):
+        """Constitution § 14.2 holds for the reference too: a file the root .siteignore matches is not documented,
+        and the hub_docs reading of that file is the same one."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = scratch_tree(Path(tmp))
+            (root / ".siteignore").write_text("# internal\ntools/pkg/\ntools/gen-*.py\n", encoding="utf-8")
+            names = {name for _, name in build.plan(root, files=list(SCRATCH))}
+            self.assertEqual(names, {"dash_gen.delta", "tools.alpha", "tools.plain.gamma"})
+            sys.path.insert(0, str(HERE / "console"))
+            import hub_docs
+            self.assertEqual(build.siteignore(root), hub_docs._siteignore(root))
+            for path in ("tools/pkg/beta.py", "tools/gen-thing.py", "tools/alpha.py"):
+                self.assertEqual(build.ignored(path, build.siteignore(root)), hub_docs._ignored(path, hub_docs._siteignore(root)), path)
 
     def test_the_hash_moves_with_a_source_and_only_then(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -148,12 +163,18 @@ class RealBuild(unittest.TestCase):
             self.assertEqual(by_module["tools.pkg"]["kind"], "package")
             self.assertEqual(by_module["tools.alpha"]["kind"], "module")
             self.assertFalse([p for p in m["pages"] if "test_alpha" in p["docname"]])
-            body = json.loads((out / "json/autoapi/tools/alpha/index.fjson").read_text())["body"]
+            body = json.loads((out / m["pages_dir"] / "autoapi/tools/alpha/index.fjson").read_text())["body"]
             self.assertIn('id="tools.alpha.greet"', body)
             self.assertIn("tools/alpha.py#L3-L5", body, "the [source] link names the function's lines")
-            self.assertFalse((out / "json" / "environment.pickle").exists() or (out / "json" / "_sources").exists())
+            self.assertFalse((out / m["pages_dir"] / "environment.pickle").exists() or (out / m["pages_dir"] / "_sources").exists())
             self.assertNotIn(tmp, json.dumps(m["pages"]) + body, "a scratch path of the build is in its output")
             self.assertTrue(build.build(out, root, if_stale=True).get("skipped"), "--if-stale rebuilt an unchanged tree")
+            # A rebuild writes a new folder and swaps the manifest to it; the old pages go only after the swap.
+            again = build.build(out, root)
+            self.assertNotEqual(again["pages_dir"], m["pages_dir"])
+            self.assertEqual(json.loads((out / "manifest.json").read_text())["pages_dir"], again["pages_dir"])
+            self.assertEqual(sorted(p.name for p in out.iterdir() if p.is_dir()), [again["pages_dir"]])
+            self.assertFalse((out / "manifest.json.tmp").exists())
 
 
 if __name__ == "__main__":

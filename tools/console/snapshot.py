@@ -328,15 +328,16 @@ def hub_documents() -> dict[str, object]:
 
 
 def copy_doc_assets(out: Path) -> int:
-    """The images the documents show, at <out>/doc-assets/<repository path>:
-    the address a console serves them at too, so a document's <img> is one URL
-    on both faces. Only hub_docs.assets(): image files under the doc roots."""
+    """The images the documents show, at <out>/doc-assets/<their URL path>
+    (the repository path, a leading dot spelled `_`: the Pages upload drops
+    hidden folders): the address a console serves them at too, so a document's
+    <img> is one URL on both faces. Only hub_docs.assets()."""
     target = out / "doc-assets"
     if target.exists():
         shutil.rmtree(target)
     files = hub_docs.assets()
     for rel in files:
-        dest = target / rel
+        dest = target / hub_docs.asset_url_path(rel)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(core.REPO_ROOT / rel, dest)
     return len(files)

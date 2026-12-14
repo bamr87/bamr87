@@ -115,10 +115,14 @@ def python_status(apidir: Path | None = None) -> dict:
 
 
 def python_html(docname: str, apidir: Path | None = None) -> str:
-    """One page's body, its links to other pages of the build rewritten to the Docs page's routes."""
+    """One page's body, its links to other pages of the build rewritten to the Docs page's routes. KeyError (a 404)
+    when the page is not on disk: a rebuild swapped the manifest between the index and this read."""
     apidir = apidir or apidocs_dir()
-    data = json.loads((apidir / "json" / f"{docname}.fjson").read_text(encoding="utf-8"))
     m = manifest(apidir) or {}
+    try:
+        data = json.loads((apidir / m.get("pages_dir", "json") / f"{docname}.fjson").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise KeyError(docname) from None
     by_uri = {_target_uri(p["docname"]): python_address(p["docname"]) for p in m.get("pages") or []}
     return rewrite_links(data.get("body") or "", docname, by_uri)
 
@@ -155,9 +159,15 @@ def openapi_spec(timeout: int = 120) -> dict | None:
         try:
             done = subprocess.run([sys.executable, "-c", _SPEC_CODE], cwd=HERE, env=env, capture_output=True,
                                   text=True, timeout=timeout)
-        except (OSError, subprocess.SubprocessError):
+        except (OSError, subprocess.SubprocessError) as exc:
+            print(f"api_reference: the console's OpenAPI document could not be read ({exc}); no HTTP reference",
+                  file=sys.stderr)
             return None
         if done.returncode != 0:
+            # Said, never swallowed: a build that drops the HTTP reference names why (usually FastAPI not installed).
+            last = (done.stderr.strip().splitlines() or ["no output"])[-1][:300]
+            print(f"api_reference: importing the console for its OpenAPI document failed: {last}; no HTTP reference",
+                  file=sys.stderr)
             return None
         try:
             spec = json.loads(done.stdout)

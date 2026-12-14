@@ -25,12 +25,17 @@ const IMAGE_RX = /\.(png|jpe?g|gif|svg|webp)$/i;
  * (tools/console/hub_docs.py `address` is the same rule; a leading dot becomes `_` because the Pages upload
  * drops hidden folders).
  */
-export const docAddress = (path: string): string =>
+export const docAddress = (path: string): string => spellDots(path.replace(/\.md$/i, ''));
+
+/** A leading dot in a folder or file name spelled `_`: the Pages upload drops hidden folders. */
+const spellDots = (path: string): string =>
   path
-    .replace(/\.md$/i, '')
     .split('/')
     .map((s) => (s.startsWith('.') && s !== '.' && s !== '..' ? `_${s.slice(1)}` : s))
     .join('/');
+
+/** An image's URL under doc-assets/ (hub_docs.py asset_url_path is the same rule). */
+export const assetUrlPath = (path: string): string => `doc-assets/${spellDots(path)}`;
 
 /** An address → its page, each segment encoded. */
 export const docRoute = (address: string, hash = ''): string =>
@@ -120,7 +125,7 @@ export function resolveLink(href: string, ctx: DocContext): Resolved {
   if (/^docs\/diagrams\/[a-z0-9-]+\.[a-z]+\.html$/.test(path))
     return { kind: 'file', url: ctx.asset(`diagrams/${path.slice('docs/diagrams/'.length)}`) };
   if (IMAGE_RX.test(path) && ctx.images.has(path))
-    return { kind: 'file', url: ctx.asset(`doc-assets/${path}`) };
+    return { kind: 'file', url: ctx.asset(assetUrlPath(path)) };
   return { kind: 'github', url: githubUrl(path, hash, folder) };
 }
 
@@ -135,8 +140,8 @@ export function resolveImage(
   if (!ctx.images.has(path)) return { href: githubUrl(path) };
   const size = ctx.sizes?.get(path);
   return size
-    ? { src: ctx.asset(`doc-assets/${path}`), width: size[0], height: size[1] }
-    : { src: ctx.asset(`doc-assets/${path}`) };
+    ? { src: ctx.asset(assetUrlPath(path)), width: size[0], height: size[1] }
+    : { src: ctx.asset(assetUrlPath(path)) };
 }
 
 function decodeHash(hash: string): string {

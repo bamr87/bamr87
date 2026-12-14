@@ -6,7 +6,7 @@ Reference that can be derived from source is generated, never written ([UPS-DOC-
 
 ## What it covers
 
-Every non-test Python module of the hub's own code: `tools/` (the scripts, the console, fleetcore, jev, weekly, the TUI, this tool) and `.github/scripts/dash-gen/`. They are documented as the packages `tools` and `dash_gen`. A file whose name Python cannot import is listed under the name it could be: `tools/gen-catalog.py` is `tools.gen_catalog`. A folder without an `__init__.py` gets one for the build, and its docstring is the summary line of the folder's README. The kits' code under `templates/` is left out, because it is seeded into other repositories and documented there. So are the submodules, the page's own sources (`tools/console/web/`), tests and migrations.
+Every non-test Python module of the hub's own code: `tools/` (the scripts, the console, fleetcore, jev, weekly, the TUI, this tool) and `.github/scripts/dash-gen/`. They are documented as the packages `tools` and `dash_gen`. A file whose name Python cannot import is listed under the name it could be: `tools/gen-catalog.py` is `tools.gen_catalog`. A folder without an `__init__.py` gets one for the build, and its docstring is the summary line of the folder's README. The kits' code under `templates/` is left out, because it is seeded into other repositories and documented there. So are the submodules, the page's own sources (`tools/console/web/`), tests and migrations, and any file a glob in the root `.siteignore` matches (constitution § 14.2, the same rule and the same reading of that file as the Docs page's).
 
 Each page shows a module's docstring, its public classes, functions and constants, each with its signature and a `[source]` link to its exact lines on GitHub at the commit the reference was built from. Private names (`_helper`), dunder methods and names a module only re-exports are left out.
 
@@ -34,8 +34,8 @@ Until it has been built, the Docs page's API reference section says that it is m
 
 | Path | What |
 | --- | --- |
-| `json/<docname>.fjson` | Sphinx's JSON builder: each page's `title` and `body` (HTML) and Sphinx's navigation. The Docs page reads the body, its links rewritten to its own routes (`api_reference.rewrite_links`). Sphinx's own state (`environment.pickle`, `_sources/`, `_static/`) is removed after the build. |
-| `manifest.json` | `apidocs/v1`: when it was built, from which commit, the source hash `--if-stale` compares, the Sphinx and autoapi versions, the warning count, the module → file map, and one row per page (docname, title, summary, words, module, kind, source). |
+| `pages-<stamp>/<docname>.fjson` | Sphinx's JSON builder: each page's `title` and `body` (HTML) and Sphinx's navigation. The Docs page reads the body, its links rewritten to its own routes (`api_reference.rewrite_links`). Sphinx's own state (`environment.pickle`, `_sources/`, `_static/`) is removed after the build. Each build writes a new folder, then swaps `manifest.json` to name it (`os.replace`) and only then removes the older folders, so a console reading the reference during a background rebuild never meets a manifest whose pages are gone; a page that disappears between two reads is a 404, never a 500. A failed build leaves no folder behind. |
+| `manifest.json` | `apidocs/v1`: when it was built, from which commit, the source hash `--if-stale` compares, the folder of its pages (`pages_dir`), the Sphinx and autoapi versions, the warning count, the module → file map, and one row per page (docname, title, summary, words, module, kind, source). |
 | `build.log` | Sphinx's warnings. The hub's docstrings are prose rather than reStructuredText, so the noisiest kinds are suppressed in `conf.py`. None fails the build. |
 
 ## Notes

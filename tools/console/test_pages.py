@@ -370,7 +370,8 @@ def test_build_writes_a_page_per_route_and_the_feeds():
         assert f"<title>{html.escape(hub_docs.document('docs/CONSOLE-PAGES')['title'])} · " in doc_page
         assert manifest["doc_assets"] == len(hub_docs.assets()) > 0
         for rel in hub_docs.assets():
-            assert (out / "doc-assets" / rel).read_bytes() == (snapshot.core.REPO_ROOT / rel).read_bytes(), rel
+            copy = out / "doc-assets" / hub_docs.asset_url_path(rel)
+            assert copy.read_bytes() == (snapshot.core.REPO_ROOT / rel).read_bytes(), rel
         name = next(p["name"] for p in snapshot.core.load_yaml(snapshot.core.DATA / "projects.yml"))
         page = (out / "projects" / name / "index.html").read_text()
         assert f"<title>{name} · " in page and 'rel="canonical" href="https://example.test/bamr87/projects/' in page
@@ -679,6 +680,33 @@ def test_an_internal_document_is_never_published():
         assert hub_docs.assets(root) == ["docs/img/a.png"]
         assert hub_docs.index_doc(root, apidir=none)["image_sizes"] == {"docs/img/a.png": [2, 3]}
         assert hub_docs.asset_file("docs/img/secret.png", root) is None
+        # A Python reference page whose source .siteignore matches is left out, whatever the build holds.
+        apidir = root / "apidocs"
+        (apidir / "pages-1/autoapi/tools/secret").mkdir(parents=True)
+        (apidir / "pages-1/autoapi/tools/secret/index.fjson").write_text(json.dumps({"title": "tools.secret", "body": ""}))
+        (apidir / "manifest.json").write_text(json.dumps({"schema": "apidocs/v1", "pages_dir": "pages-1", "modules": {},
+            "pages": [{"docname": "autoapi/tools/secret/index", "title": "tools.secret", "summary": "", "words": 1,
+                       "module": "tools.secret", "kind": "module", "source": "docs/private/secret.py"}]}))
+        assert "api/python/tools/secret" not in {d["address"] for d in hub_docs.catalogue(root, apidir=apidir)}
+
+
+def test_an_image_in_a_dot_folder_has_one_url_on_both_faces():
+    """A document under .github/ that shows an image: the image is served at its spelled path (a leading dot as
+    `_`, like a document's address, because the Pages upload drops hidden folders), by a console and in the copy."""
+    import hub_docs
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / ".github" / "docs" / "img").mkdir(parents=True)
+        (root / ".github" / "docs" / "guide.md").write_text("# Guide\n\n> How.\n\n![flow](img/flow.png)\n", encoding="utf-8")
+        (root / ".github" / "docs" / "img" / "flow.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x04\x00\x00\x00\x05")
+        import subprocess
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)  # list hidden folders as the hub does
+        assert hub_docs.assets(root) == [".github/docs/img/flow.png"]
+        assert hub_docs.asset_url_path(".github/docs/img/flow.png") == "_github/docs/img/flow.png"
+        assert hub_docs.asset_file("_github/docs/img/flow.png", root) == (root / ".github/docs/img/flow.png").resolve()
+        assert hub_docs.asset_file(".github/docs/img/flow.png", root) is None, "the unspelled path is not a URL"
+        assert hub_docs.index_doc(root, apidir=root / "none")["image_sizes"] == {".github/docs/img/flow.png": [4, 5]}
 
 
 def test_the_console_serves_the_docs_by_address():

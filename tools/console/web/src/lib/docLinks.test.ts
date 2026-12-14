@@ -166,6 +166,18 @@ describe('resolveImage', () => {
       href: 'https://img.shields.io/badge/x',
     });
     expect(resolveImage('javascript:alert(1)', ctx('docs/SDLC.md'))).toEqual({ href: null });
+    // A guide in a dot folder: the URL spells the dot as the address does (the Pages upload drops hidden folders).
+    const dotted = {
+      ...ctx('.github/docs/guide.md'),
+      images: new Set(['.github/docs/img/flow.png']),
+    };
+    expect(resolveImage('img/flow.png', dotted)).toEqual({
+      src: '/bamr87/doc-assets/_github/docs/img/flow.png',
+    });
+    expect(resolveLink('img/flow.png', dotted)).toEqual({
+      kind: 'file',
+      url: '/bamr87/doc-assets/_github/docs/img/flow.png',
+    });
   });
 });
 

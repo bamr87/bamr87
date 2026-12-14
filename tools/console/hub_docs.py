@@ -194,7 +194,11 @@ def catalogue(root: Path = REPO_ROOT, spec: dict | None = None, apidir: Path | N
     """Every document, in index order: {path, address, dir, title, summary, words, format, section}, plus the
     private fields (`_…`) the document needs. `spec` is the console's OpenAPI document, `apidir` the Sphinx build."""
     rows, seen = [], set()
+    globs = _siteignore(root)
     for row in _written(root) + api_reference.python_pages(apidir) + api_reference.http_pages(spec):
+        # A Python page whose source the root .siteignore matches is left out too, whatever the build holds.
+        if row["format"] == "html" and row["path"] and _ignored(row["path"], globs):
+            continue
         if row["address"] not in seen:  # two files one address could name: the first keeps it
             seen.add(row["address"])
             rows.append(row)
@@ -339,12 +343,18 @@ def image_size(full: Path) -> tuple[int, int] | None:
         return None
 
 
+def asset_url_path(path: str) -> str:
+    """An image's path under /doc-assets/: its repository path with a leading dot spelled `_`, as a document's
+    address is (.github/img/a.png is _github/img/a.png), so a console and the Pages upload serve the same URL."""
+    return address(path)
+
+
 def asset_file(path: str, root: Path = REPO_ROOT) -> Path | None:
-    """The file for /doc-assets/<path>, or None when the path is not one of `assets()`. The file is built from
+    """The file for /doc-assets/<path> (`asset_url_path` of one of `assets()`), or None. The file is built from
     the catalogue's own entry, never from the request: the request only chooses which entry."""
     if not ADDRESS_RX.match(path or "") or ".." in path.split("/"):
         return None
-    entry = next((known for known in assets(root) if known == path), None)
+    entry = next((known for known in assets(root) if asset_url_path(known) == path), None)
     if entry is None:
         return None
     base = root.resolve()
