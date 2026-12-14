@@ -271,6 +271,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_fleetcore_orchestration.py`](tools/test_fleetcore_orchestration.py) | Tests for tools/fleetcore/orchestration.py — the loop index as one read model (`orchestration/v1`, docs/ORCHESTRATION.md): the hub's own index is complete (every hub swi… |
 | [`test_fleetcore_prdecide.py`](tools/test_fleetcore_prdecide.py) | Tests for tools/fleetcore/prdecide.py and what tools/fleetcore/prqueue.py builds on it: a question for the maintainer as one marked comment (written, read back, answered… |
 | [`test_fleetcore_prqueue.py`](tools/test_fleetcore_prqueue.py) | Tests for tools/fleetcore/prqueue.py — the PR queue's model: collapsing superseded check runs, the review gate as tools/weekly/closeout.py encodes it, who moves each pul… |
+| [`test_fleetcore_releasenotes.py`](tools/test_fleetcore_releasenotes.py) | Tests for tools/fleetcore/releasenotes.py: the changelog parse, the bump check, the flags, the reviewer's prompt and the hold on its answer, the document and the Markdow… |
 | [`test_fleetcore_settings.py`](tools/test_fleetcore_settings.py) | Tests for tools/fleetcore/settings/ — every setting of _data/fleet.yml declared once (ADR 0021 S1): the loader, the models, the generated schema and what is read from it. |
 | [`test_fleetcore_workflows.py`](tools/test_fleetcore_workflows.py) | Fixture tests for the fleet workflow model (tools/fleetcore/workflows.py, fleet-workflows/v1) and the sync that fills it (.github/scripts/dash-gen/ workflow_sync.py, `to… |
 | [`test_fleetcore_yamlio.py`](tools/test_fleetcore_yamlio.py) | Tests for tools/fleetcore/yamlio.py — the one YAML reader the surfaces share: the same objects `yaml.safe_load` builds, one parse per version of a file, a private copy p… |
@@ -579,6 +580,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`PORTFOLIO.md`](docs/PORTFOLIO.md) | The portfolio standard: repository descriptions, the topic taxonomy, the homepage rule, the README skeleton and the profile index. |
 | [`PR-QUEUE.md`](docs/PR-QUEUE.md) | Every open pull request of the hub and the registry repos in one queue, read as decisions: what is asked of the maintainer, what is ready for his merge, and what an agen… |
 | [`PROJECTS-FRAMEWORK.md`](docs/PROJECTS-FRAMEWORK.md) | Status: **ratified** (amendment 0003, 2026-10-30; § 10 by 0005, § 11 by 0006) — [amendment 0003](amendments/0003-github-projects-work-tracking.md), features `github-proj… |
+| [`RELEASE-NOTES.md`](docs/RELEASE-NOTES.md) | Every repo in the fleet releases through release-please ([RELEASES.md](RELEASES.md)): an open release pull request carries the next version and its changelog, and mergin… |
 | [`RELEASES.md`](docs/RELEASES.md) | Release and versioning methodology across the fleet. |
 | [`SCHEMA-FRAMEWORK.md`](docs/SCHEMA-FRAMEWORK.md) | The Pyramid Schema — `SCHEMA.md` structural contracts across the fleet, and how to follow, propagate and verify them. |
 | [`SCOUT.md`](docs/SCOUT.md) | The daily repo-scout loop — a sample of repos a day, an agent that proposes, a filer that opens issues for the issue pipeline. |
@@ -629,6 +631,7 @@ The pages of the public site — the Harness Console built static ([`docs/CONSOL
 | Fleet | Apps | `/apps` | every fleet frontend, opened here: the live site or a local stack |
 | Fleet | Inbox | `/inbox` | flagged issues, PRs and failing workflows |
 | Fleet | PR queue | `/prs` | every open pull request, who moves it next, and bulk actions an agent carries out once you confirm |
+| Fleet | Releases | `/releases` | every pending release, change by change: the version, the highlights and what an agent says about shipping it |
 | Fleet | Stars | `/stars` | the open-source radar: your GitHub stars sorted and categorised, what is trending, what is like each fleet project, what to review |
 | Fleet | Roadmap | `/roadmap` | feature specs across the fleet |
 | Fleet | Features | `/features` | what each repo does and what proves it |
@@ -656,6 +659,7 @@ The pages of the public site — the Harness Console built static ([`docs/CONSOL
 | Observe | Lines | `/observe/lines` | every workflow with provenance and kill switch |
 | Observe | Logs | `/observe/logs` | Kibana over the log plane |
 | Observe | Metrics | `/observe/metrics` | Grafana |
+| Observe | xe | `/xe` | this machine metered like AWS, Azure and GCP, and local tokens against Anthropic, OpenAI and xAI |
 | Observe | Code index | `/observe/index` | semantic search over the worktree |
 | Content | Content sites | `/content` | the content atlas + editorial plan |
 | Content | Voices | `/voices` | the fleet voice model (voices/v1): edit, preview, file as a draft PR |
