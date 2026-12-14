@@ -1,8 +1,6 @@
 # twindash
 
-One machine definition, two dashboards that show the same thing: a **terminal UI** (tmux, braille charts, live
-tables, plus the native tools you'd run anyway: btop, amdgpu_top, nethogs) and a **web UI** (Grafana). Both render
-the same boards from the same queries, so every number in one is in the other.
+One machine definition, two dashboards that show the same thing: a **terminal UI** (tmux, braille charts, live tables, plus the native tools you'd run anyway: btop, amdgpu_top, nethogs) and a **web UI** (Grafana). Both render the same boards from the same queries, so every number in one is in the other.
 
 ```
 machines/<name>.toml ──► collectors ──► exporter :9105 ──┬─► /metrics ──► Prometheus ──┬─► Grafana (web)
@@ -13,25 +11,16 @@ machines/<name>.toml ──► collectors ──► exporter :9105 ──┬─�
                                                                                   └──► tui.py (terminal)
 ```
 
-* **boards.py** defines the boards once (overview, machine, storage, gpu, containers, network, agents), shaped by the machine file:
-  GPU rows only with GPUs, a row per application kind that has probes, the uplink by name, mounts and disks from
-  `[host]`.
-* **grafana.py** turns each board into a Grafana dashboard; **tui.py** draws the same board in a terminal by
-  running the same PromQL against Prometheus (`query_range` for charts and sparklines, instant for the rest) and
-  reading the exporter's live JSON for the tables Prometheus can't hold (health verdicts with text, containers with
-  their app summaries, listeners vs the firewall, connections, journal lines). Grafana reads those through the
-  Infinity datasource.
-* Panels: `Stat` (a number + sparkline, threshold colours), `Series` (time series; stacked, mirrored in/out,
-  right axis, per-day bars), `Bars` (share of a capacity: memory, VRAM, each filesystem), `Table` (PromQL labels as columns), `Live` (exporter feed: table, verdicts or log).
+* **boards.py** defines the boards once (overview, machine, storage, gpu, containers, network, agents), shaped by the machine file: GPU rows only with GPUs, a row per application kind that has probes, the uplink by name, mounts and disks from `[host]`.
+* **grafana.py** turns each board into a Grafana dashboard; **tui.py** draws the same board in a terminal by running the same PromQL against Prometheus (`query_range` for charts and sparklines, instant for the rest) and reading the exporter's live JSON for the tables Prometheus can't hold (health verdicts with text, containers with their app summaries, listeners vs the firewall, connections, journal lines). Grafana reads those through the Infinity datasource.
+* Panels: `Stat` (a number + sparkline, threshold colours), `Series` (time series; stacked, mirrored in/out, right axis, per-day bars), `Bars` (share of a capacity: memory, VRAM, each filesystem), `Table` (PromQL labels as columns), `Live` (exporter feed: table, verdicts or log).
 
-Everything on the machine side is Python standard library (3.11+) and runs as the login user: no sudo, no pip.
-Prometheus, Grafana and node_exporter run as containers (docker or rootless podman) on the host network, bound to
-loopback; the workstation reaches them through an ssh tunnel at port + `tunnel_offset`.
+Everything on the machine side is Python standard library (3.11+) and runs as the login user: no sudo, no pip. Prometheus, Grafana and node_exporter run as containers (docker or rootless podman) on the host network, bound to loopback; the workstation reaches them through an ssh tunnel at port + `tunnel_offset`.
 
 ## Use
 
 ```sh
-ln -s ~/github/twindash/bin/twindash ~/.local/bin/twindash
+ln -s ~/bamr87/tools/twindash/bin/twindash ~/.local/bin/twindash
 
 twindash check x870e              # validate machines/x870e.toml, count boards and panels
 twindash deploy x870e             # rsync package + machine file, then `twindash up` on the machine
@@ -42,16 +31,14 @@ twindash web x870e [board]        # open Grafana here, through the tunnel
 twindash tunnel x870e status
 ```
 
-Terminal keys: `1-9` / Tab / ← → boards · `j k` scroll · space/`b` page · `[ ]` time range (5m … 30d) ·
-`r` refresh · `q` quit. In the tmux session F1-F7 are the boards and F8+ the native tools.
+Terminal keys: `1-9` / Tab / ← → boards · `j k` scroll · space/`b` page · `[ ]` time range (5m … 30d) · `r` refresh · `q` quit. In the tmux session F1-F7 are the boards and F8+ the native tools.
 
 On the machine: `twindash up|down|status|logs [svc|exporter]|purge`, `twindash health` (verdicts, exit status = the
 worst), `twindash exporter --feed containers` (one feed as JSON), `twindash board network --once --width 160`.
 
 ## A new machine
 
-Copy `machines/example.toml` to `machines/<name>.toml`. Everything not in it comes from `DEFAULTS` in
-`twindash/config.py`. The parts that usually differ:
+Copy `machines/example.toml` to `machines/<name>.toml`. Everything not in it comes from `DEFAULTS` in `twindash/config.py`. The parts that usually differ:
 
 | section | what |
 |---|---|
@@ -72,25 +59,12 @@ Copy `machines/example.toml` to `machines/<name>.toml`. Everything not in it com
 
 ## Journal triage
 
-`twindash triage` (`twindash/triage/`, its own systemd user unit `twindash-triage.service`) reads the whole journal
-continuously, folds every line into a **pattern** (numbers, ids, addresses and times replaced; a fingerprint per
-program + pattern) and counts patterns per minute in SQLite (`~/.local/share/twindash/triage/triage.db`). Two judges:
+`twindash triage` (`twindash/triage/`, its own systemd user unit `twindash-triage.service`) reads the whole journal continuously, folds every line into a **pattern** (numbers, ids, addresses and times replaced; a fingerprint per program + pattern) and counts patterns per minute in SQLite (`~/.local/share/twindash/triage/triage.db`). Two judges:
 
-* **rules** (`triage/rules.py`) — the alert parameters: hardware and kernel errors, OOM kills, ssh brute force and new
-  login sources (critical from a public address), sudo failures, account and sudo-run firewall/ssh changes, crash,
-  restart and container crash loops, dead ssh tunnels, journal floods. Each has `levels` (count → severity) within a
-  `window`; override or add rules in `[triage.rules.<name>]`.
-* **a local LLM** (`triage/llm.py`, Ollama, default `qwen2.5:14b`) — a verdict (noise · benign · degraded · suspicious
-  · critical) with the likely cause and one next step for every new warning-or-worse pattern, every rule hit and
-  every flood; the backlog gets at most half the hourly budget. Ollama is started on demand and stopped after 30
-  idle minutes; while a Steam game runs nothing is sent (the rules still alert).
-  With `[triage.trace].url` set (Phoenix: `http://127.0.0.1:6006/v1/traces`) every judgment is an OpenInference
-  trace — the pattern in, the verdict out, the Ollama call with its messages, tokens and timings — sent by
-  `otlp.py` (stdlib OTLP/protobuf); the agents board links each verdict to it.
+* **rules** (`triage/rules.py`) — the alert parameters: hardware and kernel errors, OOM kills, ssh brute force and new login sources (critical from a public address), sudo failures, account and sudo-run firewall/ssh changes, crash, restart and container crash loops, dead ssh tunnels, journal floods. Each has `levels` (count → severity) within a `window`; override or add rules in `[triage.rules.<name>]`.
+* **a local LLM** (`triage/llm.py`, Ollama, default `qwen2.5:14b`) — a verdict (noise · benign · degraded · suspicious · critical) with the likely cause and one next step for every new warning-or-worse pattern, every rule hit and every flood; the backlog gets at most half the hourly budget. Ollama is started on demand and stopped after 30 idle minutes; while a Steam game runs nothing is sent (the rules still alert). With `[triage.trace].url` set (Phoenix: `http://127.0.0.1:6006/v1/traces`) every judgment is an OpenInference trace — the pattern in, the verdict out, the Ollama call with its messages, tokens and timings — sent by `otlp.py` (stdlib OTLP/protobuf); the agents board links each verdict to it.
 
-High and critical alerts go out at once (desktop notification, `~/.local/share/twindash/events.jsonl`, and the Mac's
-`xe-alerts` poller from bashos `chui/`); warnings arrive as a digest every 6 h. With `[triage.elk].url` set, the
-journal and the verdicts are also shipped to the fleet's Logstash `journal-in` (bamr87 hub, `docs/OBSERVABILITY.md`).
+High and critical alerts go out at once (desktop notification, `~/.local/share/twindash/events.jsonl`, and the Mac's `xe-alerts` poller from bashos `chui/`); warnings arrive as a digest every 6 h. With `[triage.elk].url` set, the journal and the verdicts are also shipped to the fleet's Logstash `journal-in` (bamr87 hub, `docs/OBSERVABILITY.md`).
 
 ```sh
 twindash triage top --since 2h      # the journal grouped into patterns, with verdicts (works without the daemon)
@@ -100,13 +74,8 @@ twindash triage install             # (re)write and restart the unit; `twindash 
 
 ## The pilot: x870e
 
-`machines/x870e.toml` adopts the stack that ran there before (compose project `xe-metrics`, its volumes and
-ports, the `xe_*` metric names), so the history from before twindash carries on, and `replaces` the old
-`xe-exporter.service`. Its terminal session runs on its own tmux socket (`twindash`), so the older `xe-dash`
-session is untouched. To go back: `systemctl --user disable --now twindash-exporter`, then
-`bash ~/.local/share/xe-dash/metrics/metrics.sh up` on the box.
+`machines/x870e.toml` adopts the stack that ran there before (compose project `xe-metrics`, its volumes and ports, the `xe_*` metric names), so the history from before twindash carries on, and `replaces` the old `xe-exporter.service`. Its terminal session runs on its own tmux socket (`twindash`), so the older `xe-dash` session is untouched. To go back: `systemctl --user disable --now twindash-exporter`, then `bash ~/.local/share/xe-dash/metrics/metrics.sh up` on the box.
 
 ## Not yet exercised
 
-The docker runtime path, NVIDIA GPUs (only amdgpu sysfs is read) and firewalls other than firewalld have no machine
-to test on yet; they degrade to "no data" rather than failing.
+The docker runtime path, NVIDIA GPUs (only amdgpu sysfs is read) and firewalls other than firewalld have no machine to test on yet; they degrade to "no data" rather than failing.
