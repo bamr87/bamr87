@@ -193,6 +193,13 @@ class PlanTests(Base):
         self.assertIn("own rules", doc["items"][0]["skip"])
         self.assertIn("not green", doc["items"][1]["skip"])
 
+    def test_merge_plan_skips_what_needs_a_second_read(self):
+        self.fleet({"merge": {"enabled": True}})
+        self.gh.prs[("o/app", 9)] = live(9, files=[{"path": ".github/workflows/ci.yml", "changeType": "MODIFIED"}])
+        self.gh.prs[("o/app", 10)] = live(10, labels=[{"name": "second-read"}])
+        doc = self.plan("merge", ["o/app#9", "o/app#10"])
+        self.assertEqual([(i["do"], "second read" in i["skip"]) for i in doc["items"]], [(False, True), (False, True)])
+
     def test_gitorio_dependabot_goes_through_its_label(self):
         self.fleet({"repo_rules": {"o/app": {"dependabot_merge_label": "dep:merge-approved"}}})
         self.gh.prs[("o/app", 7)] = live(7, author={"login": "dependabot", "is_bot": True}, title="Bump x from 1.0.0 to 1.0.1")
@@ -344,6 +351,7 @@ class ApplyTests(Base):
         doc = self.plan("agent", ["o/app#7", "o/app#8"], {"task": "fix-ci"})
         self.assertEqual(doc["counts"]["do"], 1)
         self.assertEqual(doc["ceiling_usd"], 1.0)
+        self.assertTrue(doc["items"][0]["preview"].endswith("then the pull request is labelled second-read"), doc["items"][0]["preview"])
         self.assertEqual(doc["items"][0]["op"]["failing"][0]["run_id"], 12)
         called = []
         q.apply(doc["plan_id"], do_apply=True, root=self.root, runner=self.gh, out=self.out.append,
@@ -747,13 +755,13 @@ class PrDetailTests(unittest.TestCase):
         return LiveRowTests.node(
             self, additions=30, deletions=2, body=f"Fixes it.\n<!-- a hidden note -->\ntoken {secret}\n\nGoverned by: FR12\n",
             files={"totalCount": 2, "nodes": [{"path": "docs/a.md", "changeType": "MODIFIED"},
-                                              {"path": ".github/workflows/ci.yml", "changeType": "MODIFIED"}]},
+                                              {"path": "docs/constitution.md", "changeType": "MODIFIED"}]},
             fileStats={"nodes": [{"path": "docs/a.md", "additions": 5, "deletions": 1, "changeType": "MODIFIED"},
-                                 {"path": ".github/workflows/ci.yml", "additions": 25, "deletions": 1, "changeType": "MODIFIED"}]},
+                                 {"path": "docs/constitution.md", "additions": 25, "deletions": 1, "changeType": "MODIFIED"}]},
             threads={"nodes": [
                 {"isResolved": True, "isOutdated": False, "path": "docs/a.md", "line": 3,
                  "comments": {"nodes": [{"author": {"login": "amr"}, "body": "done", "url": "t1", "createdAt": "2026-11-13T00:00:00Z"}]}},
-                {"isResolved": False, "isOutdated": False, "path": ".github/workflows/ci.yml", "line": 9,
+                {"isResolved": False, "isOutdated": False, "path": "docs/constitution.md", "line": 9,
                  "comments": {"nodes": [{"author": {"login": "github-actions"}, "body": "**Warning** pin the action",
                                          "url": "t2", "createdAt": "2026-11-13T00:00:00Z"}]}}]},
             reviewList={"nodes": [
@@ -778,10 +786,10 @@ class PrDetailTests(unittest.TestCase):
         self.assertEqual(len(seen), 1)
         self.assertEqual((doc["schema"], doc["key"], doc["state"]), ("pr-detail/v1", "o/app#7", "OPEN"))
         self.assertEqual(doc["size"], {"additions": 30, "deletions": 2, "files": 2})
-        self.assertEqual(doc["files"][0], {"path": ".github/workflows/ci.yml", "additions": 25, "deletions": 1, "change": "MODIFIED",
+        self.assertEqual(doc["files"][0], {"path": "docs/constitution.md", "additions": 25, "deletions": 1, "change": "MODIFIED",
                                            "gated": "the review gate holds (§ 12.3)"})
         self.assertNotIn("gated", doc["files"][1])
-        self.assertEqual((doc["threads_open"], doc["threads"][0]["resolved"], doc["threads"][0]["path"]), (1, False, ".github/workflows/ci.yml"))
+        self.assertEqual((doc["threads_open"], doc["threads"][0]["resolved"], doc["threads"][0]["path"]), (1, False, "docs/constitution.md"))
         self.assertEqual(len(doc["reviews"]), 1, "the empty wrapper around inline comments is left out")
         self.assertEqual((doc["ai_review"]["kind"], doc["ai_review"]["on_head"]), ("ai-review", True))
         self.assertTrue(doc["ai_review"]["body"].startswith("## AI review"))

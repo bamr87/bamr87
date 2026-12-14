@@ -1742,7 +1742,7 @@ OPS: dict[str, dict] = {
                            "(ai-run --isolate: no GitHub credential; pr_queue.agent's model, turns and dollars, "
                            "API-equivalent, an estimate) that fixes its failing checks or the requested changes, "
                            "an edit to a path the repo keeps agents out of refused, then one commit pushed without "
-                           "force and needs-amr added (a model's change is gated). Spends, so it asks first.",
+                           "force and second-read added (§ 12.8; needs-amr without that label). Spends, so it asks first.",
                       params=["plan_id", "apply"]),
     "agents": dict(title="Agent inventory: every agent against the efficacy contract (check)", group="observe",
                    argv=lambda p: [DASH, "agents", "--check"], needs_token=False,
@@ -1773,7 +1773,7 @@ OPS: dict[str, dict] = {
                                    "in this local session (tier caps in _data/fleet.yml budget.jev; API-equivalent, an "
                                    "estimate) — each a merge commit pushed to the pull request's branch after the "
                                    "repo's own checks pass; never a rebase, a force-push or a merge (§ 12.7), and a "
-                                   "model's resolution carries needs-amr. `dry_run` decides and reports and changes "
+                                   "model's resolution carries second-read. `dry_run` decides and reports and changes "
                                    "nothing; without it the job writes to GitHub, so it asks first.",
                               params=["pr", "dry_run"]),
     "evidence": dict(title="Issue pipeline: build one issue's evidence bundle", group="plan",

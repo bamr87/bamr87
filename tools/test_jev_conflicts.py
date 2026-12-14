@@ -479,7 +479,7 @@ class Stage:
         cf.validate = lambda p, *a, **k: (True, [])
         cf.commit_and_push = lambda w, m: (stage.calls.append("push") or (True, "pushed"))
         cf.escalate = lambda *a, **k: stage.calls.append("escalate")
-        cf.gate_for_review = lambda p, t: stage.calls.append(f"gate:{t}")
+        cf.gate_for_review = lambda p, t, own=False: stage.calls.append(f"gate:{t}")
         cf.git = lambda *a, **k: ""
         os.environ.pop("GITHUB_ACTIONS", None)
         if self.ci:
@@ -1611,6 +1611,19 @@ def test_remove_untracked_takes_what_git_lists_and_nothing_else():
     assert removed == [".gitignore", "link", "made-by-a-shadow.txt", "sub/also.txt"], removed
     assert (repo / "ignored.log").exists() and (repo / "file.txt").exists()
     assert outside.read_text() == "never touched\n", "a link is unlinked, never followed"
+
+
+def test_a_models_resolution_is_labelled_by_whose_gate_the_repo_keeps():
+    saved, calls = cf.gh, []
+    cf.gh = lambda args, *a, **k: calls.append(args)
+    try:
+        for own, label in ((False, "second-read"), (True, "needs-amr")):
+            calls.clear()
+            cf.gate_for_review(SimpleNamespace(repo="o/r", number=1), "tier1", own)
+            added = [c[c.index("--add-label") + 1] for c in calls if "--add-label" in c]
+            assert added == [label], added
+    finally:
+        cf.gh = saved
 
 
 def test_a_failed_run_says_why_even_when_its_subtype_reads_success():

@@ -99,7 +99,7 @@ def register(mcp: Any, c: Any, call: Any, kit: SimpleNamespace) -> None:
         """Every open pull request of the hub and the registry repos in ONE call (docs/PR-QUEUE.md), read as
         decisions. Start with limit=0: `groups` is the queue by the decision each group takes — questions
         (asked of the maintainer), decide (green and ready, the maintainer merges on GitHub), mark-ready
-        (finished green drafts), agent-merge (ungated: an agent merges under § 12.2), fix-checks (failing,
+        (finished green drafts), agent-merge (ungated: an agent merges under § 12.2), second-read (a session that wrote none of it reads it first, § 12.8), fix-checks (failing,
         with `parts` by cause: one fix often covers several), rerun, update, conflicts, waiting, author,
         other — and `hygiene` is the label and comment work an agent can close. Then read one group's rows
         (`group=`). A row is compact: key (owner/repo#n; the URL is github.com/<owner>/<repo>/pull/<n>),
