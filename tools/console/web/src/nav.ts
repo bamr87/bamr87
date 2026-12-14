@@ -100,6 +100,7 @@ export const NAV: NavSection[] = [
       { label: 'Lines', to: '/observe/lines', icon: IconListDetails, hint: 'every workflow with provenance and kill switch' },
       { label: 'Logs', to: '/observe/logs', icon: IconLogs, hint: 'Kibana over the log plane' },
       { label: 'Metrics', to: '/observe/metrics', icon: IconChartBar, hint: 'Grafana' },
+      { label: 'xe', to: '/xe', icon: IconServer2, hint: 'this machine metered like AWS, Azure and GCP, and local tokens against Anthropic, OpenAI and xAI' },
       { label: 'Code index', to: '/observe/index', icon: IconSearch, hint: 'semantic search over the worktree' },
     ],
   },
