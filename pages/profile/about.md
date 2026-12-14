@@ -27,7 +27,7 @@ I'm a **Solutions Architect** and **ERP Specialist** based in Denver, CO, with *
 ### 💻 Programming & Scripting
 
 ```text
-Primary:     Python, Bash, Ruby, JavaScript, SQL
+Primary:     Python, TypeScript, Bash, Ruby, JavaScript, SQL
 Secondary:   PowerShell, C#, Visual Basic, PHP
 Specialized: Progress 4GL, LaTeX, MDX, DAX
 Web:         HTML5, CSS3, XML, JSON
@@ -36,7 +36,8 @@ Web:         HTML5, CSS3, XML, JSON
 ### 🗄️ Databases & Data Platforms
 
 - **Cloud**: DataBricks, Google BigQuery, AWS DynamoDB
-- **Relational**: Microsoft SQL Server, PostgreSQL, MySQL, Oracle SQL
+- **Relational**: Microsoft SQL Server, PostgreSQL, MySQL, Oracle SQL, SQLite
+- **Graph, vector & cache**: Neo4j, Qdrant, Redis
 - **Specialized**: Progress DB, Teradata
 
 ### 📊 Analytics & BI Tools
@@ -48,18 +49,21 @@ Web:         HTML5, CSS3, XML, JSON
 ### ☁️ Cloud & DevOps
 
 - **Cloud Platforms**: AWS, Azure, Google Cloud Platform
-- **DevOps**: Git, Docker, CI/CD Pipelines, Automated Testing
+- **DevOps**: Git, Docker & Docker Compose, GitHub Actions (reusable workflows), CI/CD Pipelines, Automated Testing, release-please
+- **Infrastructure as Code**: OpenTofu, Azure Bicep
+- **Observability**: OpenTelemetry, Prometheus, Grafana
 - **Integration**: RESTful APIs, SOAP, QXtend, Apache Tomcat
 - **Automation**: Microsoft Power Automate, Zapier
 
-### 🤖 AI & Modern Development
+### 🤖 AI Engineering & Modern Development
 
-- AI Agent Platform Development
-- Prompt Engineering
-- Django & Ruby on Rails frameworks
-- Angular & React front-end development
-- Jekyll static site generators
+- **AI agents**: AI agent platform development, Claude Code (agents, skills, hooks, headless loops with spend caps), Model Context Protocol (MCP) servers, multi-agent orchestration (LangGraph, CrewAI)
+- **Retrieval & local models**: retrieval-augmented generation (LlamaIndex, Qdrant), local LLMs (Ollama), speech-to-text (Whisper)
+- **Quality & cost**: LLM evaluation sets, budgets and kill switches for every scheduled agent, prompt engineering
+- **Frameworks**: Django, Wagtail, FastAPI, React, Vite, Angular, Ruby on Rails, Jekyll, Bootstrap, Node.js, VS Code extensions
 
 ## Education
 
-**Bachelor of Science (BS), Finance** — *Northern Illinois University* Focus: Corporate Finance
+- **Master of Science (MS), Information Systems** — *University of Colorado Denver* (2017), emphasis in mobile computing
+- **Bachelor of Science (BS), Finance** — *Northern Illinois University* (2009), cum laude, emphasis in corporate finance and accounting
+- **Study abroad, Arabic and Cultural Studies** — *American University in Cairo* (2008)
