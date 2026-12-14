@@ -175,9 +175,11 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`docker_harmonize.py`](tools/docker_harmonize.py) | The **fleet Docker standard** (`dash docker`) — brings a repo's Dockerfiles and compose files to it from ONE version registry (`_data/fleet.yml` `images:`): variant kept… |
 | [`docker_view.py`](tools/docker_view.py) | The **consolidated Docker view** (`dash docker view --write`) — joins the port registry, the image contract, the smoke recording, the launch/attach configurations and th… |
 | [`docs_index.py`](tools/docs_index.py) | **The generated docs index** (docs/specs/DOCS.md UPS-DOC-02/03): writes the `AUTO:docs-index` span in a repo's `docs/README.md` from each document's own summary line (fr… |
-| [`eval_runs.py`](tools/eval_runs.py) | The model half of `evals.py`: one headless call, which tells a model that failed from a call that never reached one (a spent window, a timeout), and the row `--record` l… |
+| [`eval_local_ask.py`](tools/eval_local_ask.py) | One question to the node's pinned local model through the fleet-langchain kit's `local` tier (ADR 0024), started by `eval_runs.py` with a Python that has the kit's depen… |
+| [`eval_runs.py`](tools/eval_runs.py) | The model half of `evals.py`: one call through the runner the model's provider picks (`claude -p` for a hosted id, the fleet-langchain kit's local tier for a local pin),… |
 | [`evals.py`](tools/evals.py) | **The eval runner** (constitution § 13.1–13.2, [docs/EVALS.md](../docs/EVALS.md)): `list`, and `run <role> |
 | [`evals_index.py`](tools/evals_index.py) | The `index-supplement` eval role (test/evals/index-supplement, docs/EVALS.md): |
+| [`evals_jev.py`](tools/evals_jev.py) | The two JEV adapters of `evals.py`: `jev-tier1-local` (the conflict resolver's local tier on a real trial merge, graded by `validate()` and by the case's expected lines,… |
 | [`fanout.sh`](tools/fanout.sh) | Shared fan-out engine — clone→branch→seed→commit→PR loop with dry-run and external-upstream guard, called by `.github/workflows/fanout.yml` (one dispatch for every kit)… |
 | [`features_index.py`](tools/features_index.py) | **The fleet features index** (`dash features`): `check <repo>` validates a `features/features.yml` (schema `features/v1`; the legacy zer0/it-journey shape is accepted as… |
 | [`fleet-compose.py`](tools/fleet-compose.py) | Projects [`_data/ports.yml`](../_data/ports.yml) onto that stack — generates `compose/fleet.env` and `compose/overrides/*.yml`, and gates the allocation (bands, collisio… |
