@@ -23,7 +23,8 @@ app:
   url: http://127.0.0.1:4000
   ready: /
   timeout_s: 240
-  install: ""
+  # Sphinx and FastAPI, so the build carries the Docs page's generated API reference (tools/apidocs/requirements.txt).
+  install: "pip install --quiet -r tools/apidocs/requirements.txt"
 
 viewports:
   desktop: { width: 1280, height: 800 }

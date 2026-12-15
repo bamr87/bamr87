@@ -11,7 +11,7 @@ pull requests in parallel batches — and keeps the answer in an index on disk
 
 The queue has four kinds, listed in this order:
   needs_amr       an issue or PR carrying a gate label (`needs-amr`, constitution § 12.4)
-  ratification    an open PR that changes a constitution, an amendment or an ADR (§ 8, § 12.3)
+  ratification    an open PR that changes a constitution or an amendment (§ 8, § 12.3)
   dependabot      a Dependabot PR whose checks fail, that conflicts, or that is a major bump
   ready_to_merge  a PR that is not a draft, has no conflicts and whose checks and reviews pass
 
@@ -103,7 +103,6 @@ DEFAULTS: dict[str, Any] = {
             r"(^|/)docs/constitution\.md$",
             r"(^|/)CONSTITUTION\.md$",
             r"(^|/)docs/amendments/(proposed/[^/]+|(?!0000-)\d{4}-[^/]+)\.md$",
-            r"(^|/)docs/adr/(?!0000-)\d{4}-[^/]+\.md$",
         ],
         "title": r"\b(amendment|constitution|ratif\w*)\b",
         "skip_branches": ["chore/jev-ratify"],

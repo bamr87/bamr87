@@ -8,23 +8,21 @@ name: PR review
 # analysis in that comment (§ 19.11), from the repo's CLAUDE_CODE_OAUTH_TOKEN:
 # without it the comment says the analysis could not run. With the repo variable
 # PR_READINESS_ENABLED set to 'true', the same comment also says what is left
-# before the pull request merges (ADR 0012), and the pull-request events below
-# keep it current. The AI review's findings (the kit's pr-ai-review.yml) are
-# posted from here too. All the logic lives in the hub's reusable pr-review.yml;
-# repo-specific checks plug in as inputs there.
+# before the pull request merges (ADR 0012), and the kit's pr-events.yml keeps it
+# current: it runs on the pull-request events that start no CI, and this file
+# runs when it finishes. The AI review's findings (the kit's pr-ai-review.yml)
+# are posted from here too. All the logic lives in the hub's reusable
+# pr-review.yml; repo-specific checks plug in as inputs there.
 # Off switch: set the repo variable PR_REVIEW_ENABLED to 'false'; the AI analysis
 # alone: PR_AI_ANALYSIS_ENABLED to 'false'.
 
+# One trigger. GitHub refuses pull_request_target on a public repository unless an
+# Actions policy allows it (2026-12-02), so this file no longer takes pull-request
+# events itself: pr-events.yml does, and holds nothing.
 on:
   workflow_run:
     workflows: ["**", "!PR review"]
     types: [completed]
-  # Merge readiness: the pull-request events that start no workflow of their own.
-  # pull_request_target runs the hub's reusable file with this repo's token; it
-  # checks out the hub's tooling only and reads the pull request through the API,
-  # never its code.
-  pull_request_target:
-    types: [opened, reopened, ready_for_review, converted_to_draft, synchronize, labeled, unlabeled, edited]
 
 permissions:
   contents: read
@@ -33,7 +31,7 @@ permissions:
 # no update is dropped. The group is keyed like the reusable's but named apart:
 # a caller and its called workflow sharing one group deadlock.
 concurrency:
-  group: pr-review-caller-${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.run_id }}
+  group: pr-review-caller-${{ github.event.workflow_run.head_sha || github.run_id }}
   cancel-in-progress: false
 
 jobs:

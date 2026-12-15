@@ -214,6 +214,9 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-162](docs/features/features.yml) | Checked settings: validate fleet.yml, explain any setting, complete it in the editor | partial | [`tools/fleetcore/settings/models.py`](tools/fleetcore/settings/models.py) · [`docs/SETTINGS.md`](docs/SETTINGS.md) | FR167 |
 | [HUB-163](docs/features/features.yml) | Code index supplement: the dot-directories the scanner skips, indexed by the hub | shipped | [`.github/scripts/dash-gen/fleet_index.py`](.github/scripts/dash-gen/fleet_index.py) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR133, FR45 |
 | [HUB-164](docs/features/features.yml) | A fleet node's host and GPU on the one Prometheus and Grafana, with every node listener registered | partial | [`compose/x870e.yml`](compose/x870e.yml) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR168 |
+| [HUB-165](docs/features/features.yml) | Release notes: every pending release compiled change by change, and reviewed by an agent | shipped | [`tools/console/web/src/pages/Releases.tsx`](tools/console/web/src/pages/Releases.tsx) · [`docs/RELEASE-NOTES.md`](docs/RELEASE-NOTES.md) | FR134, FR169 |
+| [HUB-166](docs/features/features.yml) | The xe node metered like a cloud: hourly capacity and replacement bills, and local tokens at API list prices | shipped | [`tools/xe_meter/meter.py`](tools/xe_meter/meter.py) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR31 |
+| [HUB-167](docs/features/features.yml) | Docs: all of the hub's technical documentation, read in the console | shipped | route `/documentation` · [`docs/CONSOLE-PAGES.md`](docs/CONSOLE-PAGES.md) | FR170 |
 
 **Requirement → feature trace**
 
@@ -260,7 +263,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR29 | HUB-036, HUB-037 |
 | NFR12 | HUB-036, HUB-037, HUB-038 |
 | FR30 | HUB-038 |
-| FR31 | HUB-040 |
+| FR31 | HUB-040, HUB-166 |
 | FR32 | HUB-041 |
 | FR33 | HUB-041 |
 | FR34 | HUB-041 |
@@ -383,7 +386,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR132 | HUB-116 |
 | FR133 | HUB-116, HUB-163 |
 | NFR32 | HUB-116 |
-| FR134 | HUB-117, HUB-144 |
+| FR134 | HUB-117, HUB-144, HUB-165 |
 | FR135 | HUB-117, HUB-144 |
 | FR136 | HUB-118 |
 | FR137 | HUB-121, HUB-132 |
@@ -421,6 +424,8 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR166 | HUB-161 |
 | FR167 | HUB-162 |
 | FR168 | HUB-164 |
+| FR169 | HUB-165 |
+| FR170 | HUB-167 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -583,6 +588,8 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 - FR166: Every non-exempt fleet repo must declare its infrastructure as Terraform (HCL) that stays OpenTofu-compatible, laid out under infra/ with provider-agnostic modules and roots for Google Cloud, AWS and Azure so the repo's deployable workload can be deployed to any of the three through the same module interface, with the provider chosen by variables or stack rather than by rewriting; platform standards must include remote state with locking per provider, no secrets in code or state outputs (each cloud's secret manager and OIDC workload identity federation, no long-lived keys), plan-by-default CI with apply only through an approved human-gated workflow, the ADR 0018 resource labels, budget alerts plus an explicit cost note, fmt/validate/tflint/checkov or equivalent CI checks, and constrained provider versions (constitution § 32; docs/amendments/proposed/terraform-iac-foundation.md). Content-only repos, forks, archived or retired repos, and repos with no deployable workload that declare the exemption are exempt. This requirement creates no cloud resources and authorizes no spend.
 - FR167: Every modelled setting of _data/fleet.yml must be declared once, with its type, default, meaning and limits, and its validation, its editor completion, its explanation and the console's form must be derived from that declaration; an invalid value must be named by its field path before it merges.
 - FR168: A fleet node's metrics (host, GPU and the agents it runs) are scraped by the hub's one Prometheus and shown in the hub's one Grafana through a node overlay and a generated node dashboard; every port a node holds beside the compose stack is registered in _data/ports.yml nodes: with an owner and a bind, a LAN bind only as a recorded exception (constitution § 30.1), and every Prometheus scrape target on a node names a registered port.
+- FR169: The Harness Console must compile every pending release of the fleet (each open release-please pull request) change by change, from its changelog and the commit and pull request behind each entry, with the version, the bump its changes call for and the flags that need a look, and must offer an agent review of each release, run only after the maintainer confirms the spend, whose summary, highlights and risks cite the changes they rest on and are kept until the release changes; it must not write to GitHub.
+- FR170: The Harness Console must publish all of the hub's technical documentation — every Markdown document of its own tree and an API reference generated from the source (the Python API by Sphinx, the HTTP API from the console's OpenAPI document) — as pages of its own, on a running console and in the public build alike, with links between documents kept in the page.
 
 **Non-functional**
 

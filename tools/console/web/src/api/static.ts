@@ -63,6 +63,8 @@ export async function staticGet<T>(path: string): Promise<T> {
   if (p === 'gh-projects' || p.startsWith('gh-projects/')) localOnly('GitHub Projects');
   // The loop switches are read live with the operator's token, and a flip writes repo variables.
   if (p === 'switches' || p.startsWith('switches/')) localOnly('Loop switches');
+  // The release notes read GitHub with the operator's token, and their reviews live under .fleet/.
+  if (p === 'releases') localOnly('The release notes');
   // A repo's README is read from a checkout on the operator's machine; the
   // public build carries none (a private repo's must never be published).
   if (/^project\/[^/]+\/readme$/.test(p)) return { present: false, reason: 'the public page carries no README — read it in the repository' } as T;
@@ -70,6 +72,7 @@ export async function staticGet<T>(path: string): Promise<T> {
   // Outcome learning reads the local lake, and the fleet graph the checkout: the snapshot carries neither.
   if (p === 'learn') localOnly('Outcome learning (it reads the local data lake)');
   if (p === 'graph') localOnly('The fleet graph (it reads the checkout)');
+  if (p === 'xe/meter') localOnly('The xe meter (it reads this machine)');
   if (/^content\/[^/]+\/docs$/.test(p)) return [] as T;
   if (/^content\/[^/]+\/brief$/.test(p)) localOnly('The content brief (it reads the data lake)');
   if (/^jobs\/[^/]+$/.test(p)) localOnly('A console job');
