@@ -1673,8 +1673,8 @@ def render_t3(q: list[dict], cfg: dict, counts: dict) -> str:
 # --------------------------------------------------------------------------- #
 BACKLOG_FIELDS = ("number", "key", "title", "labels", "assignees", "comments",
                   "age_days", "idle_days", "stage", "type", "priority", "priority_auto",
-                  "priority_source", "priority_score", "rank", "size", "autonomy",
-                  "autonomy_reason", "owner", "pr", "readiness", "blocked_by",
+                  "priority_source", "priority_score", "rank", "size",
+                  "owner", "pr", "readiness", "blocked_by",
                   "open_blockers", "open_dependents", "dep_boost", "deps_reason")
 
 
@@ -1687,7 +1687,10 @@ def backlog_list(repos: list[dict]) -> tuple[list[dict], int]:
     A gap row carries its id and who closes it; its text is the same for every
     issue, so it is written once, in the report's `gap_what` (gap_texts). The
     issue URL is left out: it is always github.com/<nwo>/issues/<number>, and
-    work_board puts it back.
+    work_board puts it back. So are `autonomy` and its reason, which the board
+    recomputes from type, size, priority and labels (ip.decide_autonomy), and
+    the repo name, which it derives from `nwo`: together they pushed the
+    snapshot past the 512 KB _data limit again at ~650 issues.
     """
     out: list[dict] = []
     omitted = 0
@@ -1698,7 +1701,7 @@ def backlog_list(repos: list[dict]) -> tuple[list[dict], int]:
         for i in r["issues"]:
             item = {k: i.get(k) for k in BACKLOG_FIELDS}
             item["gaps"] = [{"id": g["id"], "by": g["by"]} for g in i.get("gaps") or []]
-            item.update({"nwo": r["nwo"], "repo": r["name"]})
+            item["nwo"] = r["nwo"]
             out.append(item)
     out.sort(key=queue_sort_key)
     return out, omitted
