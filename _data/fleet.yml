@@ -613,7 +613,16 @@ weekly:
     draft_stale_days: 14        # a draft untouched this long is stale
     never_merge:                # repos whose own constitution keeps every merge with the maintainer: never listed as ready
       - bamr87/lifehacker.dev
+      - bamr87/recon-engine
+    own_gate_repos:             # repos whose own constitution still lists the gate § 12.3 had before amendment 0043:
+      - bamr87/gitorio          # what needs a second read elsewhere is the maintainer's there, until that repo amends it
+      - bamr87/bashcrawl
+      - bash-365/bash-365.com
+      - bamr87/it-journey
+      - bamr87/law-ai
+      - bamr87/zer0-mistakes
     # gate_paths: []            # ADDS to the gated paths in tools/weekly/closeout.py; it can never remove one
+    # read_paths: []            # ADDS to the paths that ask for a second reader (§ 12.8); it can never remove one
     repo_gate_paths:            # a repo's own content gate (§ 12.3): paths that hold a pull request there
       bamr87/it-journey:
         - '(^|/)pages/_quests/'
@@ -804,11 +813,10 @@ decisions:
   dependabot:
     authors: [dependabot, "dependabot[bot]"]
   ratification:
-    paths:                  # a pull request that changes one of these awaits ratification or acceptance (§ 8, § 12.3)
+    paths:                  # a pull request that changes one of these awaits ratification (§ 8, § 12.3)
       - '(^|/)docs/constitution\.md$'
       - '(^|/)CONSTITUTION\.md$'
       - '(^|/)docs/amendments/(proposed/[^/]+|(?!0000-)\d{4}-[^/]+)\.md$'
-      - '(^|/)docs/adr/(?!0000-)\d{4}-[^/]+\.md$'
     title: '\b(amendment|constitution|ratif\w*)\b'   # stands in while a pull request's files are not read yet
     skip_branches: [chore/jev-ratify]                # the ratification-record branch is automation's (§ 12.3)
 
@@ -950,6 +958,34 @@ pr_queue:
     bamr87/it-journey:
       agent_deny_paths:                            # the Warden Pact keeps agents out of the workflows
         - '(^|/)\.github/workflows/'
+
+# --------------------------------------------------------------------------- #
+# Release notes — every pending release compiled change by change and reviewed by
+# an agent (tools/console/release_notes.py, `tools/dash releases`, the console's
+# /releases, the MCP's release_notes; the model in tools/fleetcore/releasenotes.py;
+# docs/RELEASE-NOTES.md).
+#
+# The PR queue's release pull requests (release-please's), each changelog read
+# and, for each entry, the commit and the pull request behind it; cached in
+# .fleet/releases/ (gitignored, owner-only) until the pull request changes or
+# `ttl_s` passes. `review` is the reviewer local:release-notes: one tool-less
+# session per release, on demand (`tools/dash releases review --yes`, the
+# console's releases-review op behind the spend confirm), kept until the release
+# changes. It never writes to GitHub. Every key is optional: the defaults are
+# tools/fleetcore/releasenotes.py DEFAULTS.
+# --------------------------------------------------------------------------- #
+release_notes:
+  ttl_s: 3600               # a changelog read older than this, or before the pull request's last update, is read again
+  budget_s: 40              # the wall clock of one /api/releases answer; past it the answer is partial and says so
+  max_entries: 60           # changes read behind one release (its commit and pull request)
+  body_chars: 1200          # of each pull request's description, for the page and the reviewer
+  review:                   # local:release-notes (_data/agents.yml)
+    enabled: true           # runs only on demand, behind the console's spend confirm or --yes
+    model: claude-sonnet-5-5   # an exact id in ai_models.allowed (§ 13.3)
+    budget_usd: 0.75        # the cap of ONE session (one release), API-equivalent (estimate)
+    max_turns: 2
+    timeout_s: 420
+    max_per_run: 8          # releases one run reviews; the rest wait for the next
 
 # --------------------------------------------------------------------------- #
 # PR review — the fleet's one PR comment (constitution § 19,
@@ -1667,6 +1703,10 @@ harness:
       path: .fleet/assist/page-audit.jsonl (DASH_CONSOLE_PAGE_AUDIT)
       writer: the console's page bridge (tools/console/page_bridge.py, one line per page command, pairing and operator's end)
       slo: on-change
+    release-reviews:
+      path: .fleet/releases/reviews.json (DASH_RELEASES_DIR)
+      writer: local:release-notes (tools/dash releases review --yes)
+      slo: on-change
     github-live:
       path: the GitHub API at run time (the triggering event, the repo, its issues, PRs and run logs)
       writer: GitHub
@@ -1765,6 +1805,21 @@ harness:
       switch: {config: stars.ai.enabled}
       run_record: ai-ledger
       local_entry: tools/dash stars review --yes
+    local:release-notes:
+      # The release notes' reviewer (docs/RELEASE-NOTES.md): one tool-less, capped session per
+      # pending release that writes its summary, highlights (each cites the changes it rests on),
+      # risks and a verdict; release text is data to the model. No schedule, no installer.
+      declare:
+        kind: local-job
+        where: tools/console/release_notes.py
+        trigger: "on demand: tools/dash releases review --yes, or the console's releases-review operation behind the spend confirm"
+        runs: ["tools/dash-gen ai-run --source 'release notes review' (one tool-less session per release)"]
+      reads: [github-live, release-reviews, registry]
+      model_from: release_notes.review.model
+      budget_from: {per_run_usd: release_notes.review.budget_usd, monthly_usd: budget.loops.monthly_usd}
+      switch: {config: release_notes.review.enabled}
+      run_record: ai-ledger
+      local_entry: tools/dash releases review --yes
     local:console-assist:
       # The console's assistant (tools/console/README.md "The assistant", ADR 0013): one capped,
       # read-only session per message a person sends from the dock or the Assist page; no
@@ -2054,6 +2109,7 @@ orchestration:
     weekly: {title: "Weekly routine — close, prepare, plan (LaunchAgent)", kind: local, entry: tools/weekly/cli.py, blocks: [weekly], agents: ["local:weekly"], switches: [hub/weekly], doc: docs/WEEKLY.md}
     expedite-sprint: {title: "Expedite sprints — monitored pilots run by agentic loops", kind: local, entry: tools/jev/sprints.py, switches: [hub/expedite-sprint], doc: docs/EXPEDITE-SPRINTS.md}
     pr-queue-agent: {title: "PR queue agent — the queue's bulk actions, carried out after a confirm", kind: local, entry: tools/console/pr_queue.py, blocks: [pr_queue], agents: ["local:pr-queue-agent"], doc: docs/PR-QUEUE.md}
+    release-notes: {title: "Release notes — every pending release, change by change, reviewed by an agent", kind: local, entry: tools/console/release_notes.py, blocks: [release_notes], agents: ["local:release-notes"], doc: docs/RELEASE-NOTES.md}
     harness-review: {title: "Harness review — the daily import and the weekly reflector", kind: local, entry: tools/install-harness-review.sh, blocks: [harness_refinement], agents: ["local:harness-review"], doc: docs/HARNESS-REFINEMENT.md}
     console-assist: {title: "Console assistant — questions answered over the fleet MCP server", kind: local, entry: tools/console/core.py, blocks: [assistant], agents: ["local:console-assist"], doc: docs/adr/0013-console-page-assistant.md}
     console-assist-local: {title: "Local assistant — the LangChain agent on the node's pinned model, as a console job and on the LangGraph server", kind: local, entry: tools/console/assist_local.py, blocks: [langchain], agents: ["local:console-assist-local", "local:langgraph-server"], doc: docs/adr/0024-langchain-in-the-harness.md}
@@ -3603,9 +3659,12 @@ switches:
         name: FLEET_PM_ENABLED
         semantics: opt_in
       default: 'off'
-      state: unverified
-      verified: false
+      state: 'on'
+      verified: true
       flip: 'gh variable set FLEET_PM_ENABLED -R bamr87/bamr87 --body true  # enable; record the flip here in the same PR'
+      reason: 'flipped on the console''s Switches page with the reason "test"; set true 2026-12-01 05:32 UTC, read back with gh variable list on 2026-12-12'
+      set_by: bamr87
+      set_at: '2026-12-01'
       cron: 7 7 * * *
       dispatch_bypasses: true
     hub/fleet-pulse:
@@ -3799,9 +3858,12 @@ switches:
         name: STARGAZER_ENABLED
         semantics: opt_in
       default: 'off'
-      state: unverified
-      verified: false
+      state: 'on'
+      verified: true
       flip: 'gh variable set STARGAZER_ENABLED -R bamr87/bamr87 --body true  # enable; record the flip here in the same PR'
+      reason: 'flipped on the console''s Switches page with the reason "test"; set true 2026-12-01 05:32 UTC, read back with gh variable list on 2026-12-12'
+      set_by: bamr87
+      set_at: '2026-12-01'
       cron: 53 6 * * *
       dispatch_bypasses: true
     hub/fleet-snapshots:

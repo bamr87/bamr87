@@ -1,0 +1,255 @@
+# x870e — the pilot. ASUS ROG Crosshair X870E Dark Hero: Ryzen 9 9950X3D2 (16c/32t), 64 GB, Radeon RX 9070 XT
+# + the Granite Ridge iGPU. SteamOS 3.9 (read-only root), rootless Podman, no sudo. Games, game dev, LLM serving,
+# general hosting. Everything binds 127.0.0.1; the workstation reaches it over ssh at port + 10000.
+#
+# The pilot adopts the analytics stack that already ran there (compose project xe-metrics, its volumes, ports and
+# the xe_* metric names), so the history from before twindash carries on.
+
+[machine]
+name = "x870e"
+prefix = "xe"
+ssh = "x870e"                       # deck@steamdeck.local, see ~/.ssh/config
+description = "Ryzen 9 9950X3D2 · 64 GB · RX 9070 XT · SteamOS · rootless podman"
+
+[exporter]
+port = 9105
+replaces = ["xe-exporter.service"]  # the pre-twindash exporter (~/.local/share/xe-dash/exporter.py) on the same port
+
+[prometheus]
+port = 9091                         # the fleet stack's own Prometheus keeps :9090
+retention = "1y"
+retention_size = "60GB"
+scrape = "5s"
+extra = [
+  { job = "fleet-prometheus", target = "127.0.0.1:9090" },
+  { job = "fleet-grafana", target = "127.0.0.1:3001" },
+  { job = "qdrant", target = "127.0.0.1:6333" },
+  { job = "triage", target = "127.0.0.1:9107", scrape = "15s", note = "twindash triage: patterns, alerts, local LLM calls" },
+  # Claude Code's own OTel metrics (tokens, cost, sessions): the fleet collector exports them to the fleet Prometheus
+  { job = "claude-code", target = "127.0.0.1:9090", path = "/federate", params = { "match[]" = ['{__name__=~"claude_code_.*"}'] }, honor_labels = true, scrape = "30s" },
+]
+
+[grafana]
+port = 3003                         # :3002 is taken by an unknown host process
+
+[node_exporter]
+args = ["--collector.drm", "--collector.processes", "--no-collector.rapl"]   # energy_uj is root-only on this kernel
+exclude_mounts = '^/(dev|proc|sys|run|var/lib/containers|home/deck/\.local/share/containers)($|/)'
+
+[stack]
+project = "xe-metrics"
+container_prefix = "xe-"
+compose = "~/.local/bin/docker-compose"
+runtime = "podman"
+
+[host]
+nic = "eno1"                        # RTL8126 5 GbE (negotiates 2.5 Gb/s with the switch)
+temps = ["k10temp", "nvme"]
+cpu_temp = { chip = "k10temp", sensor = "Tctl", group_prefix = "Tccd", warn = 85, crit = 95 }
+disk_temp = { chip = "nvme", sensor = "Composite", warn = 70, crit = 80 }
+disks = "nvme.n1|sd[a-z]"
+swap = [80, 95]                     # 31 GB zram: half full is normal here
+mounts = [
+  { path = "/", warn = 95, crit = 98, note = "SteamOS's read-only 5 GB image, near 80% by design" },
+  { path = "/home", warn = 85, crit = 95 },
+  { path = "/var/mnt/fast", warn = 85, crit = 95, note = "2 TB SATA: SteamLibrary, llm" },
+  { path = "/var/mnt/llm", warn = 85, crit = 95, note = "8 TB: models, datasets, checkpoints, backups" },
+]
+
+[storage]
+# what uses the space: du at idle I/O priority every hour (all of home takes ~20 s)
+scan = [
+  { path = "/home/deck", depth = 1 },
+  { path = "/home/deck/.local/share", depth = 1 },   # Steam (the games), containers, flatpak
+  { path = "/var/mnt/fast", depth = 2 },             # SteamLibrary, llm/models (ollama's)
+  { path = "/var/mnt/llm", depth = 1 },
+]
+
+# rated endurance → the write budget (657 GB/day). A crash loop of core dumps ran this drive at ~15× it for 50 h.
+endurance = { nvme0n1 = { tbw = 1200, years = 5 } }   # WD_BLACK SN8100 2 TB
+
+[gpu]
+names = { "0x7550" = "RX 9070 XT" }
+power = [250, 320]
+
+[checks]
+apps = ["ollama"]                   # its own line in the verdicts: which models are loaded
+
+[net]
+firewall = "firewalld"
+ports = { "22" = "sshd", "53" = "dns", "546" = "dhcpv6", "5353" = "mdns", "5355" = "llmnr", "5900" = "vnc", "27036" = "steam", "1716" = "kdeconnect", "9100" = "node-exporter", "9105" = "twindash-exporter", "11434" = "ollama" }
+remote = { "8008" = "cast", "8009" = "cast", "5228" = "google push", "27015" = "steam", "27036" = "steam", "11434" = "ollama" }
+
+[journal]
+exclude_ids = ["ollama"]            # ollama logs every request at warning level; the ollama verdict covers it
+exclude = "Non-zero metrics in the last"   # filebeat's 30 s self-report, logged at err through conmon
+
+[steam]
+enabled = true
+libraries = ["~/.local/share/Steam/steamapps", "/var/mnt/fast/SteamLibrary/steamapps"]
+
+# ---- application probes: each matching container gets its service's own numbers ---------------------------
+# match on container / service (compose) / image globs; the probe finds the container's published host port for
+# `port` (the container port), or uses `port` as is for host-network containers; `url` overrides both.
+[[apps]]
+kind = "postgres"                   # psql inside the container, as its POSTGRES_USER (the fleet's is wikijs)
+service = "db"
+
+[[apps]]
+kind = "redis"
+service = "redis"
+
+[[apps]]
+kind = "elasticsearch"
+service = "elasticsearch"
+
+[[apps]]
+kind = "kibana"
+service = "kibana"
+
+[[apps]]
+kind = "logstash"
+service = "logstash"
+
+[[apps]]
+kind = "prometheus"
+container = "fleet-prometheus-1"
+
+[[apps]]
+kind = "prometheus"
+container = "xe-prometheus"         # this stack's own: host network
+port = 9091
+
+[[apps]]
+kind = "grafana"
+container = "fleet-grafana-1"
+
+[[apps]]
+kind = "grafana"
+container = "xe-grafana"
+port = 3003
+
+[[apps]]
+kind = "qdrant"
+service = "qdrant"                  # fleet's :6333 and ragio-ai's :16333
+
+[[apps]]
+kind = "phoenix"
+service = "phoenix"
+
+[[apps]]
+kind = "langgraph"
+service = "langgraph-dev"
+
+[[apps]]
+kind = "ollama"
+container = "ollama"
+
+[[apps]]
+kind = "http"
+name = "console"
+container = "fleet-console-1"
+port = 4001
+
+[[apps]]
+kind = "http"
+name = "devenv"
+container = "fleet-devenv-1"
+port = 4000
+idle = "nothing listening on :4000 (jekyll not running): a dev shell, idle is normal"
+
+[[apps]]
+kind = "http"
+name = "djangoerp"
+container = "djangoerp-web-1"
+port = 8000
+
+[[apps]]
+kind = "http"
+name = "ragio"
+container = "ragio-ai-app-1"
+port = 8000
+
+[[apps]]
+kind = "http"
+name = "jekyll"
+container = "it-journey-jekyll-1"
+port = 4002
+idle = "jekyll not serving yet"
+
+# ---- terminal --------------------------------------------------------------------------------------------
+[terminal]
+range = "30m"
+
+[terminal.btop]
+conf = "x870e.btop.conf"            # next to this file
+bin = "/usr/bin/btop"
+# /usr/bin/btop has file capabilities → secure-exec → LD_LIBRARY_PATH is ignored. Starting it through the loader
+# drops the caps and lets --library-path find the ROCm SMI library (gpu-tools.sh put it in ~/.local/lib).
+loader = "/usr/lib64/ld-linux-x86-64.so.2"
+lib_path = "~/.local/lib"
+gpu = true
+
+[[terminal.native]]
+name = "top"
+panes = ["@btop"]
+titles = ["btop: cpu, gpu, memory, network, processes"]
+
+[[terminal.native]]
+name = "gpu live"
+panes = ["@btop-gpu"]
+titles = ["btop GPU profile: GPU0|GPU1 utilization over power, a box per GPU (p presets)"]
+requires = "~/.local/lib/librocm_smi64.so"
+
+[[terminal.native]]
+name = "gpu procs"
+panes = ["~/.local/bin/amdgpu_top --smi --no-pc"]   # --no-pc: GRBM counters keep the GPU awake
+titles = ["amdgpu_top --smi: both GPUs' sensors, VRAM/GFX per process"]
+requires = "~/.local/bin/amdgpu_top"
+
+[[terminal.native]]
+name = "net live"
+panes = ["@btop-net", "/usr/bin/nethogs -C -d 2"]
+titles = ["btop net: eno1 download over upload (b/n cycle interfaces)", "nethogs: bandwidth per program (m units, s/r sort)"]
+
+# ---- triage: journal patterns, alert rules, local-LLM verdicts (twindash triage; defaults in triage/__init__.py) ----
+[triage]
+notify = "high"                     # high + critical go out at once (desktop + the Mac's xe-alerts poller); warn → digest
+context = """
+Owner's LAN: 192.168.4.0/22 and fd54:ee0b:8209:8::/64; the owner's Mac reaches the box over ssh (also IPv6 link-local
+fe80::/10), with port forwards (`xe tunnel`, a launchd tunnel for the fleet ports) and Cursor/VS Code remote sessions.
+ssh, sudo or logins from anywhere else are unexpected.
+GPU: AMD (amdgpu driver, ROCm; tools rocm-smi, amdgpu_top) — never NVIDIA. Ollama (LLMs) and Steam games share it.
+SteamOS: read-only root, sudo needs the owner's password; software lives in ~/.local, Flatpak, rootless Podman.
+Containers: rootless Podman. Compose project "fleet" = the owner's dev stack (postgres, redis, ELK, otel collector,
+phoenix, an MCP server, console); "twindash" = this monitoring (prometheus, grafana, node_exporter). Containers named
+*test* or amrchy-ci-* are the owner's tests and are recreated often.
+Known harmless here: KDE Connect "Host timed out without sending any identity" from ::1 (an editor's remote session
+probing ports over ssh); pasta "Couldn't connect flow socket" / "Dropping datagram with no flow" (homeassistant
+container networking); overlayfs index/xino fallback notices when containers start; udev "chown … ::scrolllock/…
+failed" for any keyboard LED (::scrolllock, ::numlock, ::capslock, …) from SteamOS's Steam Deck LED rule when
+the Bluetooth keyboard reconnects; Kibana/Elasticsearch security notices (no TLS, generated encryption keys) on
+this loopback-only dev stack; podman health-check start/stop
+lines; core dumps of /tmp/.mount_twindash-coretest/python3 (deliberate tests of crash detection).
+"""
+
+[triage.llm]
+model = "qwen2.5:14b"
+ollama = "on-demand"                # ollama.service doesn't start at boot (VRAM for games): triage starts it for work
+games = "pause"
+
+[triage.elk]
+url = "http://127.0.0.1:8090"   # Logstash journal-in (hub PR #1135); ships journal lines + triage verdicts
+min_priority = 6                 # notice and worse (0-6); info floods stay local
+
+[triage.trace]
+url = "http://127.0.0.1:6006/v1/traces"   # each judgment → Phoenix (fleet-phoenix-1), project twindash-triage
+
+[agents]
+enabled = true
+observe = "http://127.0.0.1:4981/api"     # agents-observe.service (podman, loopback): Claude Code hooks from xe and the Mac
+dashboard = "http://localhost:14981"     # links, as the Mac's browser reaches it through `xe tunnel` (box port + 10000)
+phoenix = "http://localhost:16006"
+ollama = "http://127.0.0.1:11434"
+otel = true                              # claude_code_* (job claude-code above)
+hosts = { "/Users/" = "mac" }

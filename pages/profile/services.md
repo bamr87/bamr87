@@ -29,9 +29,9 @@ Streamline financial operations with enterprise-grade accounting technology and 
 
 Build modern applications and cloud infrastructure that scale with your business.
 
-- ☁️ **Cloud Architecture** — AWS, Azure, GCP design and management with CI/CD pipelines
-- 🖥️ **Custom Application Development** — Django, Ruby on Rails, Angular web applications
-- 🤖 **AI Integration** — intelligent automation, AI agent platforms, prompt engineering
+- ☁️ **Cloud Architecture** — AWS, Azure, GCP design and management with CI/CD pipelines and infrastructure as code (OpenTofu, Azure Bicep)
+- 🖥️ **Custom Application Development** — Django, FastAPI, Ruby on Rails, React and Angular web applications, and VS Code extensions
+- 🤖 **AI Integration** — AI agent platforms (Claude Code, MCP servers), retrieval-augmented generation, local LLMs, intelligent automation
 - 📊 **Data Engineering** — BI dashboards (PowerBI), data warehouses, analytics platforms
 
 ## IT Strategy & Employee Empowerment

@@ -13,7 +13,7 @@ export interface PrCheckRun {
 }
 /** One thing that is, or is not, left before a pull request merges (ADR 0012). */
 export interface PrReadinessItem { key: string; state: PrItemState; text: string; who?: PrWho; act?: string }
-export interface PrReadiness { verdict: PrVerdict; left: number; merge?: 'maintainer' | 'agent' | null; items: PrReadinessItem[] }
+export interface PrReadiness { verdict: PrVerdict; left: number; merge?: 'maintainer' | 'agent' | 'second-read' | null; items: PrReadinessItem[] }
 /** A question asked of the maintainer, kept as one comment on the pull request (prdecide.py). Its text is
  * data read from GitHub. */
 export interface PrDecision {
