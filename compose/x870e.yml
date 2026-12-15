@@ -1,0 +1,61 @@
+# Overlay for a checkout that runs the hub stack ON the x870e workload node (XE:
+# SteamOS, rootless Podman, RX 9070 XT). Layered over the base file by the node's
+# own compose call, never by `dash up` on the edge:
+#
+#   docker compose -f docker-compose.yml -f compose/x870e.yml --profile elk --profile metrics up -d
+#
+# It changes WHERE the base services read their node-specific inputs and adds
+# the one service only a node has. It never republishes a port beyond loopback
+# (constitution § 30.1) and never alters what a base service is. The second
+# Prometheus and Grafana XE grew beside the hub's (`xe-prometheus` :9091,
+# `xe-grafana` :3003, `xe-node-exporter`) are folded into the hub's stack by
+# this file: their scrape jobs are tools/observability/prometheus/nodes/x870e/,
+# their panels the generated fleet-node dashboard (docs/OBSERVABILITY.md,
+# "A node's metrics"; retiring the old pair is docs/XE-RUNBOOK.md step 8).
+services:
+  prometheus:
+    volumes:
+      # Replaces the base file's empty scrape.d mount (same container path, so
+      # compose takes this entry): the node's scrape jobs.
+      - ./tools/observability/prometheus/nodes/x870e:/etc/prometheus/scrape.d:ro
+
+  # --------------------------------------------------------------------------
+  # node-exporter — the host and the GPU, on the fleet network only.
+  #
+  # ADOPTED over a custom or ROCm exporter (§ 10.8, #1200 scope 1): the `drm`
+  # collector reads amdgpu's sysfs (node_drm_memory_vram_used_bytes,
+  # node_drm_gpu_busy_percent, …) and the default `hwmon` collector the card's
+  # temperature and power, with no ROCm library in the container and no rocm-smi
+  # on the host. Prometheus scrapes it as `node-exporter:9100`; nothing is
+  # published on the host, so it cannot collide with the `xe-node-exporter`
+  # still running while the old stack is retired. The root filesystem is mounted
+  # read-only for the filesystem collector (the model stores /var/mnt/fast and
+  # /var/mnt/llm); pid: host lets it count the host's processes.
+  # --------------------------------------------------------------------------
+  node-exporter:
+    labels:
+      com.bamr87.fleet.repo: bamr87/bamr87
+      com.bamr87.fleet.project: bamr87
+      com.bamr87.fleet.stack: metrics
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    profiles: [metrics]
+    # `latest` on purpose, like phoenix and cloudflared: node-exporter publishes
+    # no floating major tag the fleet could ride, and its exposition is stable.
+    # Pin with NODE_EXPORTER_VERSION in .env when a release ever moves a series.
+    image: quay.io/prometheus/node-exporter:${NODE_EXPORTER_VERSION:-latest}
+    command:
+      - '--path.rootfs=/host'
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--collector.drm'
+      - '--collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|var/lib/containers/.+|host/(dev|proc|run|sys|var/lib/containers/.+))($$|/)'
+    pid: host
+    volumes:
+      - /:/host:ro
+    networks:
+      - fleet
+    restart: unless-stopped

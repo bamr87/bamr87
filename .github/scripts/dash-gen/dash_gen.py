@@ -130,6 +130,7 @@ import ai_activity
 import ai_reconcile
 import ai_usage_collector
 import actions_analytics
+import run_store
 import agent_inventory
 import cv_fragment
 import daily_report
@@ -621,6 +622,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     actions_analytics.add_arguments(p_actions)
 
+    p_runs = sub.add_parser(
+        "runs",
+        help="the Actions run store on the `data/actions-runs` branch: `fetch` its recent months "
+             "into .dash-lake/run-store, `status` reports them, `publish` commits and pushes the "
+             "sweep `actions` just wrote (fleet-pulse)",
+    )
+    run_store.add_arguments(p_runs)
+
     p_daily = sub.add_parser(
         "daily",
         help="prior-day fleet activity digest (the fix queue is `remediate`)",
@@ -672,9 +681,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p_compose = sub.add_parser(
         "compose",
-        help="generate the per-project compose overrides that put every submodule on the shared "
-             "`fleet` network with a non-colliding port map, plus the shared Postgres init "
-             "(--check verifies they match the registry; --resolve is used by `dash up`)",
+        help="generate the core Postgres's per-project databases (tools/fleet/db-init/) from "
+             "`database: true` in _data/projects.yml (--check verifies it matches); ports and "
+             "overrides come from _data/ports.yml via tools/fleet-compose.py",
     )
     fleet_compose.add_arguments(p_compose)
 

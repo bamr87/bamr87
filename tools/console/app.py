@@ -58,6 +58,7 @@ import core
 import langgraph_proxy  # /api/langgraph/*: the LangChain page's door to the LangGraph server (ADR 0024)
 import decision_index
 import gh_projects as gp
+import hub_docs  # /api/docs, /doc-assets: the hub's documentation, the Docs page
 import github_link as ghl
 import page_bridge
 import pr_api
@@ -73,6 +74,7 @@ import orchestration_api  # /api/orchestration: the loop index, one record per l
 # The core both surfaces share (tools/fleetcore): the fleet views the TUI
 # renders, the keys v1 table, and the bashOS palette.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import xe_api  # noqa: E402  /api/xe/meter: the hourly xe report (tools/xe_meter)
 from fleetcore import apps as fapps  # noqa: E402
 from fleetcore import graph as fgraph  # noqa: E402
 from fleetcore import keys as fkeys  # noqa: E402
@@ -524,6 +526,9 @@ async def live_stream(interval: float = Query(default=5.0, ge=1.0, le=60.0)) -> 
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
+xe_api.add_routes(app, require_token)  # /api/xe/meter
+
+
 @app.get("/api/claude-telemetry", dependencies=[Depends(require_token)])
 def claude_telemetry_doc(window: str = Query(default="24h", pattern="^(1h|24h|7d)$"),
                          session: str | None = Query(default=None, max_length=64),
@@ -565,7 +570,7 @@ def telemetry_logs(repo: str | None = Query(default=None, max_length=201),
                    until: str | None = Query(default=None, max_length=40),
                    text: str | None = Query(default=None, max_length=telemetry_query.MAX_TEXT_CHARS),
                    limit: int = Query(default=20, ge=1, le=telemetry_query.MAX_HITS)) -> dict:
-    """Log hits from Elasticsearch logs-fleet.* (telemetry_query.py): ≤ 100, allowlisted fields, redacted."""
+    """Log hits from Elasticsearch logs-fleet.*, a node's journal and triage left out (telemetry_query.py): ≤ 100, allowlisted fields, redacted."""
     return _telemetry_query(telemetry_query.logs_search, repo=repo, run=run, trace=trace, session=session,
                             event=event, level=level, since=since, until=until, text=text, limit=limit)
 
@@ -1241,6 +1246,9 @@ def site_data(name: str):
     return _site_errors(lambda: site_docs.data(name))
 
 
+hub_docs.add_routes(app, require_token)  # /api/docs, /api/docs/{address}, /doc-assets/{path}
+
+
 @app.get("/api/tui/status", dependencies=[Depends(require_token)])
 def tui_status() -> dict:
     """Can the Terminal page start the terminal dash here, and how many run."""
@@ -1566,7 +1574,7 @@ def prs_plan_get(plan_id: str) -> dict:
     return doc
 
 
-pr_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/prs/detail, /api/prs/plans
+pr_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/prs/detail, /api/prs/plans, /api/releases
 
 
 class SwitchPreview(BaseModel):

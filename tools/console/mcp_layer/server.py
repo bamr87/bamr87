@@ -75,7 +75,8 @@ INSTRUCTIONS = (
     "every repo is ONE call: decision_queue (never a sweep of each repo); every open pull request with who moves "
     "it next is ONE call: pr_queue (start with limit=0 for its groups, then one group's rows), pr_detail reads one in "
     "full, and pr_queue_plan proposes a bulk action or ASKS the maintainer a question (a choice that is theirs is "
-    "asked, never guessed); the plan waits on the console, and pr_plans lists what waits. Every loop's kill switch, live against the map, is ONE call: switches_list; switch_preview shows "
+    "asked, never guessed); the plan waits on the console, and pr_plans lists what waits. What each pending release ships, with "
+    "the reviewer's verdict, is ONE call: release_notes. Every loop's kill switch, live against the map, is ONE call: switches_list; switch_preview shows "
     "what a flip would write (it writes nothing) and the user applies it on the console's Switches page. "
     "GitHub Projects (v2) of every owner is ONE call "
     "too: gh_projects, then gh_project_items(project_id) for one board's items (read-only). To reprioritize open "
@@ -972,7 +973,7 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
     def logs_search(repo: str = "", run: str = "", trace: str = "", session: str = "", event: str = "",
                     level: str = "", since: str = "24h", until: str = "", text: str = "", limit: int = 20) -> Any:
         """Log lines from the fleet's Elasticsearch, read-only: always the logs-fleet.* data streams (Actions
-        logs, labelled containers, Claude Code OTel events), newest first. Filters (all optional, ANDed):
+        logs, labelled containers, Claude Code OTel events; never a node's journal or its triage), newest first. Filters (all optional, ANDed):
         repo (owner/name or project), run (Actions run id), trace (hex trace id), session (Claude Code session
         id or prefix), event (event.action, e.g. api_request, tool_result, api_error), level (error, warn,
         info…), since/until (window ≤ 30 days, default the last 24h), text (simple_query_string over the

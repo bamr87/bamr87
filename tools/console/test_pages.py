@@ -56,12 +56,23 @@ def docs() -> dict:
     return _DOCS
 
 
+def _is_hub_doc(key: str) -> bool:
+    """A document of the Docs page that is committed text, or derived from it whole (the index's summaries, a
+    module's docstrings): the HTTP reference is generated here, so it stays under every check."""
+    return key == "docs" or (key.startswith("docs/") and not key.startswith("docs/api/http"))
+
+
 def test_the_snapshot_publishes_nothing_local():
-    blob = json.dumps(docs(), default=str)
+    # The hub's documents are the committed text and nothing else
+    # (test_the_hub_docs_are_the_committed_text), and that text may name a
+    # maintainer's path on purpose (docs/FORGE-HOST.md), so the path checks
+    # read every other document. The credential check reads all of them.
+    blob = json.dumps({k: v for k, v in docs().items() if not _is_hub_doc(k)}, default=str)
     root = str(snapshot.core.REPO_ROOT)
     assert root not in blob, "an absolute path of the build machine is in the snapshot"
     assert str(Path.home()) not in blob, "the build machine's home directory is in the snapshot"
-    assert not re.search(r"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-ant-[A-Za-z0-9\-_]{20,})", blob), \
+    everything = json.dumps(docs(), default=str)
+    assert not re.search(r"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-ant-[A-Za-z0-9\-_]{20,})", everything), \
         "something token-shaped is in the snapshot"
     # Credentials are a console's business: not even their presence is written.
     assert "auth" not in docs(), "the auth document must not be published"
@@ -74,6 +85,75 @@ def test_the_snapshot_publishes_nothing_local():
     assert not [k for k in docs() if k.startswith("switches")], "the loop switches must not be published"
     assert "switches" in snapshot.STATIC_ROUTES and "localOnly('Loop switches')" in (WEB / "api" / "static.ts").read_text()
     assert docs()["capabilities"]["env_tokens"] == {} and docs()["capabilities"]["mode"] == "snapshot"
+
+
+def test_the_hub_docs_are_the_committed_text():
+    """The Docs page publishes every piece of the hub's technical documentation:
+    the index, then one document per address. A written one's Markdown is the
+    file's own text (front matter dropped) and its other fields are the
+    catalogue's, so the build adds nothing a checkout does not already hold; the
+    API reference is generated, under api/, and says so."""
+    import hub_docs
+
+    d = docs()
+    index = d["docs"]
+    assert index["schema"] == "hub-docs/v1" and index["count"] >= 500
+    listed = [m for g in index["groups"] for m in g["docs"]]
+    assert len(listed) == index["count"] and len({m["address"] for m in listed}) == len(listed)
+    addresses = {m["address"] for m in listed}
+    assert {"AGENTS", "CONTRIBUTING", "docs/README", "docs/constitution", "docs/CONSOLE-PAGES", "docs/adr/README",
+            "tools/console/README", "templates/verify/README", "_github/workflows/README", "_claude/README", "test/verify/README"} <= addresses
+    assert not addresses & {"README", "CLAUDE"}, "the profile README and the CLAUDE.md import are not documents"
+    assert not [a for a in addresses if a.startswith(("pages/", "_reports/", "projects/")) or a.endswith(".template")], \
+        "the site's pages, the daily reports, a submodule or a kit's stub was listed"
+    sections = [s["name"] for s in index["sections"]]
+    assert sections == list(hub_docs.SECTIONS) and {g["section"] for g in index["groups"]} <= set(sections)
+    assert all(s["count"] for s in index["sections"] if s["name"] != "API reference"), index["sections"]
+    assert index["groups"][0]["dir"] == "" and index["groups"][1]["dir"] == "docs/"
+    published = sorted(k[len("docs/"):] for k in d if k.startswith("docs/"))
+    assert published == sorted(addresses), "a document of the index has no file of its own, or a file no row"
+    written = 0
+    for addr in sorted(addresses):
+        doc = d[f"docs/{addr}"]
+        if addr.startswith("api/"):
+            assert doc["section"] == "API reference" and ("html" in doc) == (doc["format"] == "html")
+            assert doc["format"] == "html" or doc["markdown"].startswith("<!-- GENERATED"), f"{addr}: a generated page that does not say so"
+            continue
+        written += 1
+        path = snapshot.core.REPO_ROOT / doc["path"]
+        assert doc["address"] == addr and hub_docs.address(doc["path"]) == addr and doc["path"].endswith(".md")
+        assert set(doc) == {"schema", "repo", "path", "address", "dir", "title", "summary", "words", "markdown", "format", "section"}, sorted(doc)
+        text = path.read_text(encoding="utf-8")
+        assert doc["markdown"] in text and text.rstrip().endswith(doc["markdown"].rstrip()), f"{addr}: not the committed text"
+    assert written >= 500
+    ref = index["reference"]
+    assert ref["python"]["present"] == any(a.startswith("api/python") for a in addresses), ref
+    assert ref["http"]["present"] == ("api/http" in addresses), ref
+
+
+def test_a_document_is_served_by_address_only():
+    import hub_docs
+    for bad in ("../fleet", "docs/../AGENTS", "/etc/passwd", "", "docs/a b"):
+        try:
+            hub_docs.document(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"document({bad!r}) was not refused as an address")
+    for absent in ("README", "CLAUDE", "docs/no-such-document", "_data/fleet", "pages/profile/about", "_reports/README",
+                   "_github/ISSUE_TEMPLATE/custom", "templates/sdlc/AGENTS.template", "api/python/nope"):
+        try:
+            hub_docs.document(absent)
+        except KeyError:
+            continue
+        raise AssertionError(f"document({absent!r}) is not in the catalogue and was served")
+    assert hub_docs.document("docs/HARNESS-OPS.md")["address"] == "docs/HARNESS-OPS", "the .md spelling finds the same document"
+    assert hub_docs.document(".github/workflows/README.md")["address"] == "_github/workflows/README", "the repository path finds it too"
+    images = hub_docs.assets()
+    assert images and all(p.rsplit(".", 1)[-1].lower() in {"png", "jpg", "jpeg", "gif", "svg", "webp"} for p in images)
+    assert "tools/console/web/public/headshot.jpg" not in images, "an image no document shows is not served"
+    assert hub_docs.asset_file(images[0]) is not None
+    assert hub_docs.asset_file("docs/HARNESS-OPS.md") is None and hub_docs.asset_file("../README.md") is None
+    assert hub_docs.asset_file("docs/../tools/console/web/public/favicon.svg") is None
 
 
 def test_the_lake_and_local_planes_are_absent_whatever_this_machine_holds():
@@ -280,8 +360,18 @@ def test_build_writes_a_page_per_route_and_the_feeds():
         assert manifest["schema"] == "console-snapshot/v1" and manifest["documents"] >= 40
         for path in ("about/index.html", "portfolio/index.html", "harnesses/health/index.html", "triage/index.html",
                      "404.html", "sitemap.xml", "feed.xml", "robots.txt", "theme.css", ".nojekyll",
-                     "snapshot/state.json", "snapshot/manifest.json", "snapshot/github/fleet.json"):
+                     "snapshot/state.json", "snapshot/manifest.json", "snapshot/github/fleet.json",
+                     "documentation/index.html", "documentation/docs/CONSOLE-PAGES/index.html", "docs/index.html",
+                     "snapshot/docs.json", "snapshot/docs/docs/CONSOLE-PAGES.json", "snapshot/docs/AGENTS.json"):
             assert (out / path).exists(), path
+        # The Docs page: a page per document with its own title, and every image a document shows.
+        import hub_docs
+        doc_page = (out / "documentation" / "docs" / "CONSOLE-PAGES" / "index.html").read_text()
+        assert f"<title>{html.escape(hub_docs.document('docs/CONSOLE-PAGES')['title'])} · " in doc_page
+        assert manifest["doc_assets"] == len(hub_docs.assets()) > 0
+        for rel in hub_docs.assets():
+            copy = out / "doc-assets" / hub_docs.asset_url_path(rel)
+            assert copy.read_bytes() == (snapshot.core.REPO_ROOT / rel).read_bytes(), rel
         name = next(p["name"] for p in snapshot.core.load_yaml(snapshot.core.DATA / "projects.yml"))
         page = (out / "projects" / name / "index.html").read_text()
         assert f"<title>{name} · " in page and 'rel="canonical" href="https://example.test/bamr87/projects/' in page
@@ -558,6 +648,110 @@ def test_the_console_serves_the_site_documents_with_drafts():
         assert client.get("/api/capabilities").json()["mode"] == "console"
     finally:
         if saved is not None:
+            os.environ["DASH_CONSOLE_TOKEN"] = saved
+
+
+def test_an_internal_document_is_never_published():
+    """Constitution § 14.2: front matter `site: exclude`, or a glob in the root
+    `.siteignore`, keeps a document (or an image) out of the catalogue, so
+    neither a console nor the public build serves it."""
+    import hub_docs
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "docs" / "private").mkdir(parents=True)
+        (root / "docs" / "img").mkdir()
+        (root / "AGENTS.md").write_text("# Agents\n\n> How to work here.\n", encoding="utf-8")
+        (root / "docs" / "OPEN.md").write_text("# Open\n\n> Public.\n\n![a](img/a.png) ![s](img/secret.png)\n", encoding="utf-8")
+        (root / "docs" / "INTERNAL.md").write_text("---\nsite: exclude\n---\n# Internal\n", encoding="utf-8")
+        (root / "docs" / "private" / "NOTES.md").write_text("# Notes\n", encoding="utf-8")
+        (root / "docs" / "img" / "a.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x02\x00\x00\x00\x03")
+        (root / "docs" / "img" / "secret.png").write_bytes(b"x")
+        (root / ".siteignore").write_text("# internal\ndocs/private/\ndocs/img/secret.*\n", encoding="utf-8")
+        none = root / "no-apidocs"  # the scratch tree's own: no API reference
+        listed = {d["address"] for d in hub_docs.catalogue(root, apidir=none)}
+        assert listed == {"AGENTS", "docs/OPEN"}, listed
+        for hidden in ("docs/INTERNAL", "docs/private/NOTES"):
+            try:
+                hub_docs.document(hidden, root, apidir=none)
+            except KeyError:
+                continue
+            raise AssertionError(f"{hidden} is internal and was served")
+        assert hub_docs.assets(root) == ["docs/img/a.png"]
+        assert hub_docs.index_doc(root, apidir=none)["image_sizes"] == {"docs/img/a.png": [2, 3]}
+        assert hub_docs.asset_file("docs/img/secret.png", root) is None
+        # A Python reference page whose source .siteignore matches is left out, whatever the build holds.
+        apidir = root / "apidocs"
+        (apidir / "pages-1/autoapi/tools/secret").mkdir(parents=True)
+        (apidir / "pages-1/autoapi/tools/secret/index.fjson").write_text(json.dumps({"title": "tools.secret", "body": ""}))
+        (apidir / "manifest.json").write_text(json.dumps({"schema": "apidocs/v1", "pages_dir": "pages-1", "modules": {},
+            "pages": [{"docname": "autoapi/tools/secret/index", "title": "tools.secret", "summary": "", "words": 1,
+                       "module": "tools.secret", "kind": "module", "source": "docs/private/secret.py"}]}))
+        assert "api/python/tools/secret" not in {d["address"] for d in hub_docs.catalogue(root, apidir=apidir)}
+
+
+def test_an_image_in_a_dot_folder_has_one_url_on_both_faces():
+    """A document under .github/ that shows an image: the image is served at its spelled path (a leading dot as
+    `_`, like a document's address, because the Pages upload drops hidden folders), by a console and in the copy."""
+    import hub_docs
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / ".github" / "docs" / "img").mkdir(parents=True)
+        (root / ".github" / "docs" / "guide.md").write_text("# Guide\n\n> How.\n\n![flow](img/flow.png)\n", encoding="utf-8")
+        (root / ".github" / "docs" / "img" / "flow.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x04\x00\x00\x00\x05")
+        import subprocess
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)  # list hidden folders as the hub does
+        assert hub_docs.assets(root) == [".github/docs/img/flow.png"]
+        assert hub_docs.asset_url_path(".github/docs/img/flow.png") == "_github/docs/img/flow.png"
+        assert hub_docs.asset_file("_github/docs/img/flow.png", root) == (root / ".github/docs/img/flow.png").resolve()
+        assert hub_docs.asset_file(".github/docs/img/flow.png", root) is None, "the unspelled path is not a URL"
+        assert hub_docs.index_doc(root, apidir=root / "none")["image_sizes"] == {".github/docs/img/flow.png": [4, 5]}
+
+
+def test_the_console_serves_the_docs_by_address():
+    """/api/docs and /api/docs/<address> behind the token like every API
+    route; /doc-assets/ without it (an <img> cannot send one) and only for the
+    image files under docs/; /docs stays the API's Swagger UI."""
+    try:
+        from fastapi.testclient import TestClient
+    except ImportError:
+        print("    (skipped: fastapi not installed)")
+        return
+    import app as console_app
+    import hub_docs
+
+    client = TestClient(console_app.app, base_url="http://127.0.0.1:4001")
+    saved = os.environ.pop("DASH_CONSOLE_TOKEN", None)
+    try:
+        index = client.get("/api/docs").json()
+        spec = console_app.app.openapi()
+        assert index["schema"] == "hub-docs/v1" and index["count"] == len(hub_docs.catalogue(spec=spec))
+        # The HTTP reference is this console's own OpenAPI document: the routes it serves, these included.
+        assert index["reference"]["http"]["present"] is True
+        http = client.get("/api/docs/api/http/docs").json()
+        assert http["format"] == "markdown" and "GET /api/docs/{addr}" in http["markdown"]
+        assert client.get("/api/docs/.github/workflows/README.md").json()["address"] == "_github/workflows/README"
+        doc = client.get("/api/docs/docs/CONSOLE-PAGES")
+        assert doc.status_code == 200 and doc.json()["path"] == "docs/CONSOLE-PAGES.md" and doc.json()["markdown"]
+        assert client.get("/api/docs/AGENTS.md").json()["address"] == "AGENTS"
+        assert client.get("/api/docs/docs/no-such-document").status_code == 404
+        assert client.get("/api/docs/README").status_code == 404, "the profile README is not a document"
+        assert client.get("/api/docs/tools/console/app").status_code == 404
+        image = hub_docs.assets()[0]
+        r = client.get(f"/doc-assets/{image}")
+        assert r.status_code == 200 and r.content == (snapshot.core.REPO_ROOT / image).read_bytes()
+        assert r.headers["content-security-policy"].startswith("default-src 'self'")
+        for refused in ("/doc-assets/docs/CONSOLE-PAGES.md", "/doc-assets/tools/console/app.py", "/doc-assets/_data/fleet.yml"):
+            assert client.get(refused).status_code == 404, refused
+        assert "swagger" in client.get("/docs").text.lower(), "/docs is still the API's Swagger UI"
+        os.environ["DASH_CONSOLE_TOKEN"] = "docs-test-token"
+        assert client.get("/api/docs").status_code == 401, "the docs API is behind the console's token"
+        assert client.get(f"/doc-assets/{image}").status_code == 200, "an <img> cannot send the token"
+    finally:
+        if saved is None:
+            os.environ.pop("DASH_CONSOLE_TOKEN", None)
+        else:
             os.environ["DASH_CONSOLE_TOKEN"] = saved
 
 

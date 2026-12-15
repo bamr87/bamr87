@@ -45,7 +45,9 @@ either way:
 from __future__ import annotations
 
 import collections
+import contextlib
 import datetime as dt
+import io
 import sys
 import tempfile
 from pathlib import Path
@@ -367,6 +369,62 @@ def case_the_window_is_paged_not_capped() -> None:
     check("by_repo carries truncated + runs_missed", row["truncated"] and row["runs_missed"] == 2)
     check("the totals and coverage say so too",
           rep["totals"]["truncated"] and rep["coverage"]["truncated_repos"] == ["zer0-cms"])
+
+
+def case_the_window_listing_is_written_for_ai_usage() -> None:
+    """#1087: `ai-usage` listed the same window again right after this step.
+    build_report hands back what it listed, trimmed to what the ledger reads,
+    and the file round-trips to the shape ai_usage_collector reuses."""
+    t0 = NOW - dt.timedelta(days=2)
+    runs = {"bamr87/bamr87": [mkrun(1, created=t0), mkrun(2, created=t0, status="in_progress")],
+            "bamr87/zer0-CMS": [mkrun(3, created=t0, wf=2)]}
+    sink: dict = {}
+    report_of([HUB, SUB], FakeApi(runs, jobs={1: [mkjob(t0, 60)], 3: [mkjob(t0, 60)]}),
+              days=14, runs_listing=sink)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "lake" / "actions_runs_listing.json"
+        actions_analytics.write_runs_listing(path, sink)
+        got = actions_analytics.read_runs_listing(path)
+        check("the listing file is written", path.is_file() and got == sink)
+    check("the listing names its schema and window",
+          got["schema"] == actions_analytics.RUNS_LISTING_SCHEMA
+          and got["window_end"] == iso(NOW)
+          and got["window_start"] == iso(NOW - dt.timedelta(days=14)) and got["max_runs"] == 0)
+    check("one entry per listed repo, with its coverage",
+          sorted(got["repos"]) == ["bamr87/bamr87", "bamr87/zer0-CMS"]
+          and all({"runs", "in_window", "truncated", "runs_missed", "error"} <= set(e)
+                  for e in got["repos"].values()))
+    hub = got["repos"]["bamr87/bamr87"]
+    check("every run is kept, unfinished ones too",
+          hub["in_window"] == 2 and [r["id"] for r in hub["runs"]] == [1, 2]
+          and hub["truncated"] is False and hub["runs_missed"] == 0)
+    check("runs are trimmed to the fields the ledger reads",
+          set(hub["runs"][0]) == set(actions_analytics.RUNS_LISTING_FIELDS))
+    check("an absent or foreign file reads as nothing",
+          actions_analytics.read_runs_listing(Path("/nonexistent.json")) is None
+          and actions_analytics.read_runs_listing(None) is None)
+    with tempfile.TemporaryDirectory() as tmp:
+        blocker = Path(tmp) / "file"
+        blocker.write_text("")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            wrote = actions_analytics.hand_off_runs_listing(blocker / "lake" / "listing.json", sink)
+        check("a listing that cannot be written is a warning, not a failed sweep",
+              wrote is False and out.getvalue().startswith("::warning::runs listing not written"))
+    check("the default path is in the lake",
+          actions_analytics.RUNS_LISTING_DEFAULT == actions_analytics.LAKE_DIR / "actions_runs_listing.json")
+
+
+def case_the_listing_lives_in_runs_listing_and_is_re_exported() -> None:
+    """The listing moved to runs_listing.py to keep actions_analytics.py under
+    the architecture contract's line limit; every caller still reaches it
+    through actions_analytics, and both names are the same object."""
+    import runs_listing
+    for name in ("list_window_runs", "runs_listing_payload", "write_runs_listing",
+                 "read_runs_listing", "hand_off_runs_listing", "as_utc", "iso_z", "LIST_CAP", "MIN_SPLIT_SECONDS",
+                 "RUNS_LISTING_SCHEMA", "RUNS_LISTING_FIELDS"):
+        check(f"actions_analytics.{name} is runs_listing.{name}",
+              getattr(actions_analytics, name) is getattr(runs_listing, name))
 
 
 # --------------------------------------------------------------------------- #
@@ -719,6 +777,8 @@ def main() -> int:
                case_no_job_conclusions_cost_no_request,
                case_the_hub_is_scanned,
                case_the_window_is_paged_not_capped,
+               case_the_window_listing_is_written_for_ai_usage,
+               case_the_listing_lives_in_runs_listing_and_is_re_exported,
                case_only_new_runs_cost_a_request,
                case_the_ceiling_degrades_to_a_marked_sample,
                case_external_mirrors_never_enter_totals,

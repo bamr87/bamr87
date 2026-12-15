@@ -182,6 +182,7 @@ Every phase is its own pull request or deploy step, reversible, and changes no m
 - **The pin.** `qwen3-8b-cc` is pinned under `ai_models.allowed.local` and `ai_models.local`.
 - **The local tier.** JEV's `tier1_local` runs in shadow with the `local` cost source and its eval set ([JEV.md](JEV.md#the-local-tier)).
 - **Kilo Code.** It routes its work to the local model under an Opus orchestrator ([KILO.md](KILO.md)).
+- **The first eval runs (2026-12-08).** Four eval sets ran whole on the pinned model and are recorded with their runner, digest, tokens, wall clock and the card's energy. The judge's set passed; intake, failure analysis and conflict resolution did not, so nothing moves ([EVALS.md](EVALS.md#the-first-local-measurement), [ADR 0027](adr/0027-freehand-in-the-harness.md) phase L3).
 
 ### Next steps for Amr
 

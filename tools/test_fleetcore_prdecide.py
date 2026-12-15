@@ -143,7 +143,7 @@ class QueueTests(unittest.TestCase):
             self.assertEqual(r["group"], "author")
 
     def test_groups_cover_every_row_once_and_in_order(self):
-        gated = detail(files=[{"path": ".github/workflows/ci.yml", "change": "MODIFIED"}])
+        gated = detail(files=[{"path": "docs/constitution.md", "change": "MODIFIED"}])
         red = detail(contexts=[run("build", "FAILURE", "2026-11-14T01:00:00Z", workflow="CI")])
         records = [rec(id="PR_1", number=1), rec(id="PR_2", number=2, draft=True), rec(id="PR_3", number=3),
                    rec(id="PR_4", number=4), rec(id="PR_5", number=5), rec(id="PR_6", number=6),
@@ -167,7 +167,7 @@ class QueueTests(unittest.TestCase):
         self.assertTrue(all(r["group"] in ids for r in doc["rows"]))
 
     def test_hygiene_names_the_label_work_and_what_blocks_it(self):
-        gated = [{"path": ".github/workflows/ci.yml", "change": "MODIFIED"}]
+        gated = [{"path": "docs/constitution.md", "change": "MODIFIED"}]
         has = detail(files=gated, repo={**detail()["repo"], "gate_label": True})
         lacks = detail(files=gated, repo={**detail()["repo"], "gate_label": False})
         doc = pq.build([rec(id="PR_1", number=1), rec(id="PR_2", number=2, repo="o/other")], {"PR_1": has, "PR_2": lacks}, CFG, NOW)
@@ -176,7 +176,7 @@ class QueueTests(unittest.TestCase):
         self.assertEqual((label["blocked"]["count"], label["blocked"]["repos"]), (1, ["o/other"]))
 
     def test_the_compact_row_is_small_and_says_what_decides_the_next_move(self):
-        gated = detail(files=[{"path": ".github/workflows/ci.yml", "change": "MODIFIED"}], decisions=[decision()],
+        gated = detail(files=[{"path": "docs/constitution.md", "change": "MODIFIED"}], decisions=[decision()],
                        contexts=[run(f"check-{i}", "SUCCESS", "2026-11-14T01:00:00Z") for i in range(40)])
         r = self.row(d=gated)
         c = pd.compact(r)

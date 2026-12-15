@@ -1,0 +1,1208 @@
+{
+  "id": "console-docs",
+  "title": "Docs: all of the hub's technical documentation, read in the console",
+  "features": ["HUB-NEW:console-docs"],
+  "path": "test/verify/scenarios/console-docs.yml",
+  "started": "2026-12-13T00:50:48.243Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/documentation",
+          "ok": true,
+          "ms": 748
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Start here"
+          },
+          "ok": true,
+          "ms": 88
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "documents in"
+          },
+          "ok": true,
+          "ms": 16
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main a[href^='/documentation/']",
+              "min": 100
+            }
+          },
+          "ok": true,
+          "value": 938,
+          "ms": 9
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "nav_current",
+            "script": "(() => { const a = document.querySelector(\"nav a[aria-current='page']\"); if (!a || !/Docs/.test(a.innerText)) throw new Error('Docs is not the current page in the navigation'); return a.innerText.trim(); })()"
+          },
+          "ok": true,
+          "value": "Docs",
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-index",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-index.png",
+          "ms": 76
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "[data-page-search]",
+            "value": "constitution"
+          },
+          "ok": true,
+          "ms": 16
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main a[href='/documentation/docs/constitution']"
+          },
+          "ok": true,
+          "ms": 21
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "hidden": "text=Start here"
+          },
+          "ok": true,
+          "ms": 109
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-filtered",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-filtered.png",
+          "ms": 87
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/AGENTS",
+          "ok": true,
+          "ms": 628
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main a[data-internal^='/documentation/docs/constitution#']"
+          },
+          "ok": true,
+          "ms": 25
+        },
+        {
+          "step": "click",
+          "arg": "main a[data-internal^='/documentation/docs/constitution#']",
+          "ok": true,
+          "ms": 27
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "url": "/documentation/docs/constitution#"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 1200
+          },
+          "ok": true,
+          "ms": 1202
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "anchor_landed",
+            "script": "(() => { const id = 'md-' + decodeURIComponent(location.hash.slice(1)); const el = document.getElementById(id); if (!el) throw new Error('no heading ' + id); const top = Math.round(el.getBoundingClientRect().top); if (top < 0 || top > 200) throw new Error(`the heading is at y=${top}, not at the top`); return { id, top }; })()"
+          },
+          "ok": true,
+          "value": {
+            "id": "md-1-mission",
+            "top": 72
+          },
+          "ms": 6
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-anchor",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-anchor.png",
+          "ms": 74
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/docs/SDLC",
+          "ok": true,
+          "ms": 595
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main img[src^='/doc-assets/docs/']"
+          },
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main img[src^='/doc-assets/docs/']",
+              "min": 10
+            }
+          },
+          "ok": true,
+          "value": 15,
+          "ms": 4
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "images_sized_and_loaded",
+            "script": "(async () => { const imgs = [...document.querySelectorAll(\"main img[src^='/doc-assets/']\")]; const unsized = imgs.filter((i) => !i.getAttribute('width') || !i.getAttribute('height')); if (unsized.length) throw new Error(`${unsized.length} image(s) without a size`); imgs[0].scrollIntoView(); await new Promise((r) => setTimeout(r, 1500)); if (!(imgs[0].complete && imgs[0].naturalWidth > 0)) throw new Error('the first screenshot did not load'); return imgs.length; })()"
+          },
+          "ok": true,
+          "value": 15,
+          "ms": 1506
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "other_files_on_github",
+            "script": "(() => { const a = [...document.querySelectorAll('main a[href]')].find((x) => x.getAttribute('href').startsWith('https://github.com/bamr87/bamr87/blob/main/') && !x.closest('[data-page-header]')); if (!a) throw new Error('no repository file linked to GitHub'); if (a.getAttribute('target') !== '_blank') throw new Error('a GitHub link opens in place'); return a.getAttribute('href'); })()"
+          },
+          "ok": true,
+          "value": "https://github.com/bamr87/bamr87/blob/main/_data/projects.yml",
+          "ms": 3
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-images",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-images.png",
+          "ms": 76
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/docs/CONSOLE-PAGES",
+          "ok": true,
+          "ms": 589
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 25
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "docs/CONSOLE-PAGES.md"
+          },
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-reader",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-reader.png",
+          "ms": 64
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/_github/workflows/README",
+          "ok": true,
+          "ms": 620
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 28
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": ".github/workflows/README.md"
+          },
+          "ok": true,
+          "ms": 5
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-technical",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-technical.png",
+          "ms": 64
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation?section=API+reference",
+          "ok": true,
+          "ms": 626
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Python API reference"
+          },
+          "ok": true,
+          "ms": 46
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "HTTP API reference"
+          },
+          "ok": true,
+          "ms": 7
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "section_chips",
+            "script": "(() => { const chips = [...document.querySelectorAll(\"[aria-label='Kind of documentation'] input\")]; const on = chips.find((c) => c.checked); if (chips.length < 8) throw new Error(`${chips.length} section chips`); if (!on || on.value !== 'API reference') throw new Error('the API reference chip is not the one selected'); return chips.length; })()"
+          },
+          "ok": true,
+          "value": 8,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-api-index",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-api-index.png",
+          "ms": 69
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/api/python/tools/console/hub_docs",
+          "ok": true,
+          "ms": 596
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main dl.py > dt.sig"
+          },
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "generated by Sphinx"
+          },
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "python_reference",
+            "script": "(() => { const sigs = document.querySelectorAll('main dl.py > dt.sig').length; if (sigs < 5) throw new Error(`${sigs} signatures`); const src = document.querySelector('main dt.sig a[href^=\"https://github.com/bamr87/bamr87/blob/\"]'); if (!src || !/hub_docs\\.py#L\\d+/.test(src.getAttribute('href'))) throw new Error('no [source] link to the function lines'); const outline = [...document.querySelectorAll(\"nav[aria-label='On this page'] a\")].map((a) => a.innerText); if (!outline.includes('document')) throw new Error('the outline does not list the module functions'); return { sigs, outline: outline.length }; })()"
+          },
+          "ok": true,
+          "value": {
+            "sigs": 18,
+            "outline": 21
+          },
+          "ms": 3
+        },
+        {
+          "step": "click",
+          "arg": "main table a[data-anchor]",
+          "ok": true,
+          "ms": 31
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 800
+          },
+          "ok": true,
+          "ms": 802
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "member_anchor",
+            "script": "(() => { const id = 'md-' + decodeURIComponent(location.hash.slice(1)); const el = document.getElementById(id); if (!el) throw new Error('no element ' + id); const top = Math.round(el.getBoundingClientRect().top); if (top < 0 || top > 200) throw new Error(`the member is at y=${top}`); return { id, top }; })()"
+          },
+          "ok": true,
+          "value": {
+            "id": "md-tools.console.hub_docs.SCHEMA",
+            "top": 72
+          },
+          "ms": 3
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-api-python",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-api-python.png",
+          "ms": 52
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/api/python/tools/fleetcore",
+          "ok": true,
+          "ms": 595
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main a[data-internal^='/documentation/api/python/tools/fleetcore/']"
+          },
+          "ok": true,
+          "ms": 25
+        },
+        {
+          "step": "click",
+          "arg": "main a[data-internal^='/documentation/api/python/tools/fleetcore/']",
+          "ok": true,
+          "ms": 20
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "url": "/documentation/api/python/tools/fleetcore/"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main dl.py"
+          },
+          "ok": true,
+          "ms": 90
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/api/http/docs",
+          "ok": true,
+          "ms": 606
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main table"
+          },
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "GET /api/docs/{addr}"
+          },
+          "ok": true,
+          "ms": 3
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "generated from OpenAPI"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-api-http",
+          "ok": true,
+          "file": "test/evidence/console-docs/desktop-docs-api-http.png",
+          "ms": 48
+        },
+        {
+          "step": "goto",
+          "arg": "/docs/",
+          "ok": true,
+          "ms": 643
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "url": "/documentation"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Start here"
+          },
+          "ok": true,
+          "ms": 67
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/docs/NO-SUCH-DOCUMENT",
+          "ok": true,
+          "ms": 623
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Not found"
+          },
+          "ok": true,
+          "ms": 22
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-docs/desktop-docs-index.png",
+        "test/evidence/console-docs/desktop-docs-filtered.png",
+        "test/evidence/console-docs/desktop-docs-anchor.png",
+        "test/evidence/console-docs/desktop-docs-images.png",
+        "test/evidence/console-docs/desktop-docs-reader.png",
+        "test/evidence/console-docs/desktop-docs-technical.png",
+        "test/evidence/console-docs/desktop-docs-api-index.png",
+        "test/evidence/console-docs/desktop-docs-api-python.png",
+        "test/evidence/console-docs/desktop-docs-api-http.png"
+      ],
+      "evals": {
+        "nav_current": "Docs",
+        "anchor_landed": {
+          "id": "md-1-mission",
+          "top": 72
+        },
+        "images_sized_and_loaded": 15,
+        "other_files_on_github": "https://github.com/bamr87/bamr87/blob/main/_data/projects.yml",
+        "section_chips": 8,
+        "python_reference": {
+          "sigs": 18,
+          "outline": 21
+        },
+        "member_anchor": {
+          "id": "md-tools.console.hub_docs.SCHEMA",
+          "top": 72
+        }
+      },
+      "final_url": "http://127.0.0.1:4391/documentation/docs/NO-SUCH-DOCUMENT"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/documentation",
+          "ok": true,
+          "ms": 734
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Start here"
+          },
+          "ok": true,
+          "ms": 87
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "documents in"
+          },
+          "ok": true,
+          "ms": 15
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main a[href^='/documentation/']",
+              "min": 100
+            }
+          },
+          "ok": true,
+          "value": 938,
+          "ms": 9
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "nav_current",
+            "script": "(() => { const a = document.querySelector(\"nav a[aria-current='page']\"); if (!a || !/Docs/.test(a.innerText)) throw new Error('Docs is not the current page in the navigation'); return a.innerText.trim(); })()"
+          },
+          "ok": true,
+          "value": "Docs",
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-index",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-index.png",
+          "ms": 46
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "[data-page-search]",
+            "value": "constitution"
+          },
+          "ok": true,
+          "ms": 17
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main a[href='/documentation/docs/constitution']"
+          },
+          "ok": true,
+          "ms": 21
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "hidden": "text=Start here"
+          },
+          "ok": true,
+          "ms": 118
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-filtered",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-filtered.png",
+          "ms": 72
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/AGENTS",
+          "ok": true,
+          "ms": 619
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main a[data-internal^='/documentation/docs/constitution#']"
+          },
+          "ok": true,
+          "ms": 25
+        },
+        {
+          "step": "click",
+          "arg": "main a[data-internal^='/documentation/docs/constitution#']",
+          "ok": true,
+          "ms": 28
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "url": "/documentation/docs/constitution#"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 1200
+          },
+          "ok": true,
+          "ms": 1202
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "anchor_landed",
+            "script": "(() => { const id = 'md-' + decodeURIComponent(location.hash.slice(1)); const el = document.getElementById(id); if (!el) throw new Error('no heading ' + id); const top = Math.round(el.getBoundingClientRect().top); if (top < 0 || top > 200) throw new Error(`the heading is at y=${top}, not at the top`); return { id, top }; })()"
+          },
+          "ok": true,
+          "value": {
+            "id": "md-1-mission",
+            "top": 72
+          },
+          "ms": 4
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-anchor",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-anchor.png",
+          "ms": 30
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/docs/SDLC",
+          "ok": true,
+          "ms": 627
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main img[src^='/doc-assets/docs/']"
+          },
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main img[src^='/doc-assets/docs/']",
+              "min": 10
+            }
+          },
+          "ok": true,
+          "value": 15,
+          "ms": 5
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "images_sized_and_loaded",
+            "script": "(async () => { const imgs = [...document.querySelectorAll(\"main img[src^='/doc-assets/']\")]; const unsized = imgs.filter((i) => !i.getAttribute('width') || !i.getAttribute('height')); if (unsized.length) throw new Error(`${unsized.length} image(s) without a size`); imgs[0].scrollIntoView(); await new Promise((r) => setTimeout(r, 1500)); if (!(imgs[0].complete && imgs[0].naturalWidth > 0)) throw new Error('the first screenshot did not load'); return imgs.length; })()"
+          },
+          "ok": true,
+          "value": 15,
+          "ms": 1504
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "other_files_on_github",
+            "script": "(() => { const a = [...document.querySelectorAll('main a[href]')].find((x) => x.getAttribute('href').startsWith('https://github.com/bamr87/bamr87/blob/main/') && !x.closest('[data-page-header]')); if (!a) throw new Error('no repository file linked to GitHub'); if (a.getAttribute('target') !== '_blank') throw new Error('a GitHub link opens in place'); return a.getAttribute('href'); })()"
+          },
+          "ok": true,
+          "value": "https://github.com/bamr87/bamr87/blob/main/_data/projects.yml",
+          "ms": 3
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-images",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-images.png",
+          "ms": 32
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/docs/CONSOLE-PAGES",
+          "ok": true,
+          "ms": 655
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 22
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "docs/CONSOLE-PAGES.md"
+          },
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-reader",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-reader.png",
+          "ms": 26
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/_github/workflows/README",
+          "ok": true,
+          "ms": 580
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 21
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": ".github/workflows/README.md"
+          },
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-technical",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-technical.png",
+          "ms": 28
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation?section=API+reference",
+          "ok": true,
+          "ms": 587
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Python API reference"
+          },
+          "ok": true,
+          "ms": 36
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "HTTP API reference"
+          },
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "section_chips",
+            "script": "(() => { const chips = [...document.querySelectorAll(\"[aria-label='Kind of documentation'] input\")]; const on = chips.find((c) => c.checked); if (chips.length < 8) throw new Error(`${chips.length} section chips`); if (!on || on.value !== 'API reference') throw new Error('the API reference chip is not the one selected'); return chips.length; })()"
+          },
+          "ok": true,
+          "value": 8,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-api-index",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-api-index.png",
+          "ms": 35
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/api/python/tools/console/hub_docs",
+          "ok": true,
+          "ms": 590
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main dl.py > dt.sig"
+          },
+          "ok": true,
+          "ms": 28
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "generated by Sphinx"
+          },
+          "ok": true,
+          "ms": 3
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "python_reference",
+            "script": "(() => { const sigs = document.querySelectorAll('main dl.py > dt.sig').length; if (sigs < 5) throw new Error(`${sigs} signatures`); const src = document.querySelector('main dt.sig a[href^=\"https://github.com/bamr87/bamr87/blob/\"]'); if (!src || !/hub_docs\\.py#L\\d+/.test(src.getAttribute('href'))) throw new Error('no [source] link to the function lines'); const outline = [...document.querySelectorAll(\"nav[aria-label='On this page'] a\")].map((a) => a.innerText); if (!outline.includes('document')) throw new Error('the outline does not list the module functions'); return { sigs, outline: outline.length }; })()"
+          },
+          "ok": true,
+          "value": {
+            "sigs": 18,
+            "outline": 21
+          },
+          "ms": 2
+        },
+        {
+          "step": "click",
+          "arg": "main table a[data-anchor]",
+          "ok": true,
+          "ms": 36
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 800
+          },
+          "ok": true,
+          "ms": 801
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "member_anchor",
+            "script": "(() => { const id = 'md-' + decodeURIComponent(location.hash.slice(1)); const el = document.getElementById(id); if (!el) throw new Error('no element ' + id); const top = Math.round(el.getBoundingClientRect().top); if (top < 0 || top > 200) throw new Error(`the member is at y=${top}`); return { id, top }; })()"
+          },
+          "ok": true,
+          "value": {
+            "id": "md-tools.console.hub_docs.SCHEMA",
+            "top": 72
+          },
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-api-python",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-api-python.png",
+          "ms": 26
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/api/python/tools/fleetcore",
+          "ok": true,
+          "ms": 596
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main a[data-internal^='/documentation/api/python/tools/fleetcore/']"
+          },
+          "ok": true,
+          "ms": 25
+        },
+        {
+          "step": "click",
+          "arg": "main a[data-internal^='/documentation/api/python/tools/fleetcore/']",
+          "ok": true,
+          "ms": 28
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "url": "/documentation/api/python/tools/fleetcore/"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main dl.py"
+          },
+          "ok": true,
+          "ms": 91
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/api/http/docs",
+          "ok": true,
+          "ms": 587
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main table"
+          },
+          "ok": true,
+          "ms": 23
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "GET /api/docs/{addr}"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "generated from OpenAPI"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs-api-http",
+          "ok": true,
+          "file": "test/evidence/console-docs/mobile-docs-api-http.png",
+          "ms": 32
+        },
+        {
+          "step": "goto",
+          "arg": "/docs/",
+          "ok": true,
+          "ms": 621
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "url": "/documentation"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Start here"
+          },
+          "ok": true,
+          "ms": 71
+        },
+        {
+          "step": "goto",
+          "arg": "/documentation/docs/NO-SUCH-DOCUMENT",
+          "ok": true,
+          "ms": 645
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Not found"
+          },
+          "ok": true,
+          "ms": 28
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-docs/mobile-docs-index.png",
+        "test/evidence/console-docs/mobile-docs-filtered.png",
+        "test/evidence/console-docs/mobile-docs-anchor.png",
+        "test/evidence/console-docs/mobile-docs-images.png",
+        "test/evidence/console-docs/mobile-docs-reader.png",
+        "test/evidence/console-docs/mobile-docs-technical.png",
+        "test/evidence/console-docs/mobile-docs-api-index.png",
+        "test/evidence/console-docs/mobile-docs-api-python.png",
+        "test/evidence/console-docs/mobile-docs-api-http.png"
+      ],
+      "evals": {
+        "nav_current": "Docs",
+        "anchor_landed": {
+          "id": "md-1-mission",
+          "top": 72
+        },
+        "images_sized_and_loaded": 15,
+        "other_files_on_github": "https://github.com/bamr87/bamr87/blob/main/_data/projects.yml",
+        "section_chips": 8,
+        "python_reference": {
+          "sigs": 18,
+          "outline": 21
+        },
+        "member_anchor": {
+          "id": "md-tools.console.hub_docs.SCHEMA",
+          "top": 72
+        }
+      },
+      "final_url": "http://127.0.0.1:4391/documentation/docs/NO-SUCH-DOCUMENT"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-13T00:51:11.611Z",
+  "base": "http://127.0.0.1:4391"
+}

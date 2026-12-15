@@ -190,4 +190,5 @@ Beacons watch disk use, services and OOM kills. The reactor answers them, and th
 | `infra/node/*.tf` | OpenTofu: a node's network and volumes |
 | `.github/workflows/infra.yml` | `fmt` and `validate` for every root module |
 | `.fleet/nodes/` | Generated overlays, OpenTofu inputs and the Ansible inventory (gitignored) |
+| `compose/x870e.yml` | The hand-written half of x870e's overlay: the node's Prometheus scrape jobs and its node-exporter with the GPU collectors ([OBSERVABILITY.md](OBSERVABILITY.md#a-nodes-metrics--one-prometheus-one-grafana)); the generated half above carries placement |
 | [ADR 0003](adr/0003-fleet-platform-nodes-iac-and-scale-out.md) | The decision, the prior art and the phases |
