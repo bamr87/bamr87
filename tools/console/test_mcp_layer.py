@@ -754,6 +754,41 @@ class PrQueueTools(unittest.TestCase):
         self.assertNotIn("decide", json.dumps(schema["properties"]["action"]))  # the answer is the maintainer's
 
 
+class ReleaseNotesTool(unittest.TestCase):
+    """release_notes is ONE GET of /api/releases: compact without `pr`, one release in full with it, cut to
+    fit by leaving out the pull requests' bodies. It reads; the reviewer is the console's releases-review."""
+
+    REL = {"key": "o/a#7", "version": "1.2.0", "previous": "1.1.0", "bump": "minor", "entries": 2,
+           "kinds": {"feat": 1, "fix": 1}, "review": "current", "verdict": "ship", "summary": "s"}
+
+    def test_the_list_is_one_get_in_the_compact_view(self):
+        fc = FakeConsole({"/api/releases": {"schema": "release-notes/v1", "releases": [self.REL], "matched": 1}})
+        res, text = call(srv.build_server(fc), "release_notes", {"repo": " o/a "})
+        self.assertFalse(res.is_error, text)
+        self.assertEqual(payload(res, text)["releases"], [self.REL])
+        self.assertEqual(fc.calls, [("GET", "/api/releases", {"repo": "o/a", "refresh": "auto", "view": "compact"}, None)])
+
+    def test_one_release_is_read_in_full_and_fits(self):
+        entries = [{"id": f"{i:07x}", "text": "t", "change": {"pr": {"number": i, "title": "x", "body": "b" * 1200}}}
+                   for i in range(60)]
+        big = {"schema": "release-notes/v1", "releases": [{"key": "o/a#7", "entries": entries, "markdown": "m" * 9000}]}
+        fc = FakeConsole({"/api/releases": big})
+        res, text = call(srv.build_server(fc), "release_notes", {"pr": "o/a#7", "refresh": "never"})
+        self.assertFalse(res.is_error, text)
+        doc = payload(res, text)
+        self.assertEqual(fc.calls[0][2], {"pr": "o/a#7", "refresh": "never", "view": "full"})
+        rel = doc["releases"][0]
+        self.assertTrue(rel["bodies_left_out"])
+        self.assertEqual(rel["entries"][5]["change"]["pr"], {"number": 5, "title": "x"})  # the title and number stay
+        self.assertLessEqual(len(json.dumps(doc)), pr_tools.RELEASE_BUDGET)
+
+    def test_listed_read_only_and_named(self):
+        tools = {t.name: t for t in anyio.run(srv.build_server(FakeConsole(), allow_writes=False, scopes="").list_tools)}
+        self.assertTrue(tools["release_notes"].annotations.read_only_hint)
+        self.assertIn("release_notes", srv.INSTRUCTIONS)
+        self.assertIn("pr_queue", tools["release_notes"].description)
+
+
 class SwitchTools(unittest.TestCase):
     """switches_list is ONE GET of /api/switches, filtered here; switch_preview is ONE POST of
     /api/switches/preview. Neither applies anything: switch_apply exists only with write tools, needs

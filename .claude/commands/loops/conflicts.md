@@ -12,7 +12,7 @@ metadata:
 
 Stage: $ARGUMENTS (no stage means `scan`)
 
-JEV reproduces each conflict in a throwaway clone, classifies it, and spends the cheapest thing that settles it: nothing for generated, fragment and union files, a cheap model for small conflicts, a strong one for large, a person for the rest. Each tier resolves with a merge commit pushed to the pull request's branch after the repo's own checks pass; never a rebase, a force-push or a merge, and a model's resolution carries `needs-amr` (constitution § 12.7, docs/JEV.md).
+JEV reproduces each conflict in a throwaway clone, classifies it, and spends the cheapest thing that settles it: nothing for generated, fragment and union files, a cheap model for small conflicts, a strong one for large, a person for the rest. Each tier resolves with a merge commit pushed to the pull request's branch after the repo's own checks pass; never a rebase, a force-push or a merge, and a model's resolution carries `second-read` (constitution § 12.7–12.8, docs/JEV.md).
 
 | Stage | Runs | Cost and gate |
 | --- | --- | --- |

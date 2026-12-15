@@ -187,6 +187,7 @@ ledger:
     tools/console/mcp_layer/server.py: 2
     tools/console/ops_cli.py: 2
     tools/console/pr_queue.py: 2
+    tools/console/release_notes.py: 2
     tools/console/site_docs.py: 1
     tools/console/smoke_mcp_layer.py: 1
     tools/console/snapshot.py: 2

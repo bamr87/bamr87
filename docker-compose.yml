@@ -1011,7 +1011,8 @@ services:
       # -d as well as -U: without it pg_isready asks for a database named after
       # the user, which passes but logs a FATAL every interval into the log plane.
       test: ["CMD-SHELL", "pg_isready -U ${WIKI_DB_USER:-wikijs} -d ${WIKI_DB_NAME:-wiki}"]
-      interval: 10s
+      # 30s, not 10s: each check writes podman health events to the host journal (2026-12)
+      interval: 30s
       timeout: 5s
       retries: 5
 
@@ -1033,7 +1034,8 @@ services:
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
+      # 30s, not 10s: each check writes podman health events to the host journal (2026-12)
+      interval: 30s
       timeout: 5s
       retries: 3
 

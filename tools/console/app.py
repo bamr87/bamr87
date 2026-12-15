@@ -58,6 +58,7 @@ import core
 import langgraph_proxy  # /api/langgraph/*: the LangChain page's door to the LangGraph server (ADR 0024)
 import decision_index
 import gh_projects as gp
+import hub_docs  # /api/docs, /doc-assets: the hub's documentation, the Docs page
 import github_link as ghl
 import page_bridge
 import pr_api
@@ -73,6 +74,7 @@ import orchestration_api  # /api/orchestration: the loop index, one record per l
 # The core both surfaces share (tools/fleetcore): the fleet views the TUI
 # renders, the keys v1 table, and the bashOS palette.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import xe_api  # noqa: E402  /api/xe/meter: the hourly xe report (tools/xe_meter)
 from fleetcore import apps as fapps  # noqa: E402
 from fleetcore import graph as fgraph  # noqa: E402
 from fleetcore import keys as fkeys  # noqa: E402
@@ -522,6 +524,9 @@ async def live_stream(interval: float = Query(default=5.0, ge=1.0, le=60.0)) -> 
 
     return StreamingResponse(gen(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+xe_api.add_routes(app, require_token)  # /api/xe/meter
 
 
 @app.get("/api/claude-telemetry", dependencies=[Depends(require_token)])
@@ -1241,6 +1246,9 @@ def site_data(name: str):
     return _site_errors(lambda: site_docs.data(name))
 
 
+hub_docs.add_routes(app, require_token)  # /api/docs, /api/docs/{address}, /doc-assets/{path}
+
+
 @app.get("/api/tui/status", dependencies=[Depends(require_token)])
 def tui_status() -> dict:
     """Can the Terminal page start the terminal dash here, and how many run."""
@@ -1566,7 +1574,7 @@ def prs_plan_get(plan_id: str) -> dict:
     return doc
 
 
-pr_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/prs/detail, /api/prs/plans
+pr_api.add_routes(app, require_token, lambda: core.INSTANCE)  # /api/prs/detail, /api/prs/plans, /api/releases
 
 
 class SwitchPreview(BaseModel):

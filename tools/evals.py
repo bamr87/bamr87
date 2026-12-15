@@ -19,9 +19,14 @@ Description: The eval runner (constitution § 13.1–13.2). Each agent role keep
                               validates the set without calling one. A model
                               run uses only ids from _data/fleet.yml
                               `ai_models.allowed` and is capped by
-                              `budget.local_usd`.
-                                t1-intake       one `claude -p` per case.
-                                pr-ai-analysis  one `claude -p` per case: the CI
+                              `budget.local_usd`. The model's provider picks
+                              the RUNNER (tools/eval_runs.py, ADR 0027 L3): a
+                              hosted id is asked through `claude -p`; a `local`
+                              pin is asked on the node, at $0 metered, through
+                              the fleet-langchain kit's local tier, after the
+                              served digest and weights are checked.
+                                t1-intake       one call per case.
+                                pr-ai-analysis  one call per case: the CI
                                                 failure analyst's shipped prompt
                                                 (pr_ai_analysis.compose, SYSTEM).
                                 console-assist  the console's assistant (the
@@ -40,6 +45,7 @@ Usage: python3 tools/evals.py list
        python3 tools/evals.py run --all [--json] [--dry-run]
        python3 tools/evals.py run <role> --cases <path>   # an alternate cases file
        python3 tools/evals.py run <role> --model ID --record   # SPENDS; adds the run to _data/eval_runs.yml
+       python3 tools/evals.py run t1-intake --model <local pin> --record   # $0 metered: the node's model
        python3 tools/evals.py run console-assist --canary [--out DIR]   # SPENDS
        python3 tools/evals.py run console-assist --all-cases            # SPENDS
        python3 tools/evals.py run console-assist --case <id> [--case …] # SPENDS
@@ -47,6 +53,8 @@ Exit:  0 every case passed (or validated, under --dry-run); 1 a case failed or
        the set is malformed; 2 usage error.
 Dependencies: PyYAML; for a model run the `claude` CLI, and for console-assist
        the MCP layer's virtualenv (HARNESS_MCP_VENV, default <repo>/.venv-mcp).
+       A single-call set on a local pin needs a Python with fleet-langchain's
+       `local` extra (FLEET_LANGCHAIN_PYTHON, default <repo>/.venv-console).
 """
 from __future__ import annotations
 
@@ -62,80 +70,26 @@ import subprocess
 import sys
 import tempfile
 import uuid
-from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import yaml
 
-from eval_runs import NoResult, claude_json, record_runs
+import eval_runs
+from eval_runs import (COST_LABEL, CaseResult, NoResult, RoleResult, claude_json, claude_runner as _claude_runner,
+                       load_set, record_runs, stopped as _stopped)
 
 ROOT = Path(__file__).resolve().parent.parent
 EVALS_DIR = ROOT / "test" / "evals"
 FLEET_YML = ROOT / "_data" / "fleet.yml"
 SCHEMA = "evals/v1"
-#: constitution § 10.7: every AI dollar figure this runner prints carries it
-COST_LABEL = "API-equivalent (estimate)"
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-
-# --------------------------------------------------------------------------- #
-# results
-# --------------------------------------------------------------------------- #
-@dataclass
-class CaseResult:
-    id: str
-    passed: bool
-    expected: dict
-    actual: dict = field(default_factory=dict)
-    detail: str = ""
-    #: wall-clock and metered cost of the case, where the adapter measures them (a Phoenix experiment run's
-    #: duration; cost labelled COST_LABEL, 0 for a local model)
-    secs: float = 0.0
-    usd: float = 0.0
-
-
-@dataclass
-class RoleResult:
-    role: str
-    mode: str
-    dry_run: bool = False
-    model: str | None = None
-    cost_usd: float = 0.0
-    errors: list[str] = field(default_factory=list)
-    #: things a reader should know that are neither an error nor a case (where a run's files are, …)
-    notes: list[str] = field(default_factory=list)
-    cases: list[CaseResult] = field(default_factory=list)
-    #: the set's cases by id, as loaded: what a Phoenix experiment records as its dataset (not in to_json)
-    inputs: dict = field(default_factory=dict, repr=False)
-    #: how many cases a ranked set needs to pass (its `min_pass`); None for a set that needs every case
-    min_pass: int | None = None
-
-    @property
-    def passed(self) -> int:
-        return sum(1 for c in self.cases if c.passed)
-
-    @property
-    def failed(self) -> int:
-        return sum(1 for c in self.cases if not c.passed)
-
-    @property
-    def ok(self) -> bool:
-        if self.errors:
-            return False
-        if self.min_pass is not None:
-            return self.passed >= self.min_pass
-        return self.failed == 0
-
-    def to_json(self) -> dict:
-        return {
-            "role": self.role, "mode": self.mode, "dry_run": self.dry_run,
-            "model": self.model, "cost_usd": round(self.cost_usd, 4), "cost_label": COST_LABEL,
-            "passed": self.passed, "failed": self.failed, "min_pass": self.min_pass, "ok": self.ok,
-            "errors": self.errors, "notes": self.notes,
-            "cases": [asdict(c) for c in self.cases],
-        }
+# The JEV pair of model roles (jev-tier1-local, jev-merge-judge) live beside this file; their names stay
+# reachable here, where the tests and the adapter table look for them.
+from evals_jev import (LOCAL_TIER, _judge_conflicts, _tier_for, content_problems,  # noqa: E402,F401
+                       run_jev_merge_judge, run_jev_tier1_local, validate_jev_merge_judge, validate_jev_tier1_local)
 
 
 # --------------------------------------------------------------------------- #
@@ -158,13 +112,6 @@ def budget_cap(cfg: dict) -> float:
 # --------------------------------------------------------------------------- #
 # loading and validating a set
 # --------------------------------------------------------------------------- #
-def load_set(path: Path) -> dict:
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError(f"{path}: not a mapping")
-    return data
-
-
 def validate_common(data: dict, role: str) -> list[str]:
     errs = []
     if data.get("schema") != SCHEMA:
@@ -289,19 +236,40 @@ Gaps:
 Reply with ONE line of JSON and nothing else: {{"exit": "ready|blocked", "type": "<type>"}}"""
 
 
-def _stopped(case_id: str, why, data: dict, res: RoleResult) -> str:
-    return f"stopped at {case_id}: {why}; {len(data['cases']) - len(res.cases)} case(s) have no result"
-
-
-def _ask_model(prompt: str, model: str, cap: float) -> tuple[dict, float]:
-    envelope = claude_json(["claude", "-p", prompt, "--model", model, "--max-turns", "1",
-                             "--max-budget-usd", f"{cap:.2f}", "--output-format", "json"])
-    cost = float(envelope.get("total_cost_usd") or 0)
-    text = str(envelope.get("result") or "").strip()
+def _json_object(text: str) -> dict:
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end < start:
         raise ValueError(f"no JSON object in the model's reply: {text[:120]!r}")
-    return json.loads(text[start:end + 1]), cost
+    return json.loads(text[start:end + 1])
+
+
+def _local_pin(model: str, cfg: dict):
+    """The pin of a local model (`ai_models.local`), or None for a hosted id."""
+    if eval_runs.provider_of(model, cfg) != "local":
+        return None
+    from tools.jev.common import load_local_pins
+    return load_local_pins(cfg).get(model)
+
+
+def _single_call_ready(model: str, cfg: dict, res: RoleResult) -> bool:
+    """Whether a single-call set can ask `model`, with the reason in res.errors when it cannot. A hosted
+    id needs the `claude` CLI. A local pin needs the node to serve exactly the pinned manifest and weights
+    (§ 30.3, JEV's own check) — refused before the first case, never found out case by case — and the run
+    then says what was served."""
+    if eval_runs.provider_of(model, cfg) != "local":
+        if shutil.which("claude") is None:
+            res.errors.append("the `claude` CLI is not installed; use --dry-run for an offline check")
+            return False
+        res.runner = _claude_runner()
+        return True
+    from tools.jev import conflicts as cf
+    pin = _local_pin(model, cfg)
+    problem = f"{model} has no pin in ai_models.local" if pin is None else cf.local_pin_problem(pin)
+    if problem:
+        res.errors.append(f"local model {model}: {problem}")
+        return False
+    res.digest = eval_runs.served_digest(pin.endpoint, pin.tag) or None
+    return True
 
 
 def run_t1_intake(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
@@ -319,8 +287,7 @@ def run_t1_intake(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
     if model not in allowed:
         res.errors.append(f"model {model!r} is not in _data/fleet.yml ai_models.allowed {allowed}")
         return
-    if shutil.which("claude") is None:
-        res.errors.append("the `claude` CLI is not installed; use --dry-run for an offline check")
+    if not _single_call_ready(model, cfg, res):
         return
     res.model = model
     cap = budget_cap(cfg)
@@ -334,18 +301,21 @@ def run_t1_intake(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
         gaps = "\n".join(f"- [{g['by']}] {g['gap']}" for g in inp["gaps"]) or "- none"
         prompt = INTAKE_PROMPT.format(types=types, repo=inp["repo"], title=inp["title"],
                                       summary=inp["summary"], gaps=gaps)
+        how: dict = {}
         try:
-            actual, cost = _ask_model(prompt, model, remaining)
+            text, cost, how = eval_runs.ask(prompt, model, remaining, cfg=cfg)
+            res.cost_usd += cost
+            res.runner = res.runner or how.get("runner")
+            actual = _json_object(text)
         except NoResult as exc:
             res.errors.append(_stopped(case["id"], exc, data, res))
             return
         except (RuntimeError, ValueError) as exc:
-            res.cases.append(CaseResult(case["id"], False, exp, detail=str(exc)))
+            res.cases.append(CaseResult(case["id"], False, exp, detail=str(exc)).ran(how))
             continue
-        res.cost_usd += cost
         problems = [f"{k} {actual.get(k)!r} != expected {exp[k]!r}"
                     for k in ("exit", "type") if k in exp and actual.get(k) != exp[k]]
-        res.cases.append(CaseResult(case["id"], not problems, exp, actual, "; ".join(problems)))
+        res.cases.append(CaseResult(case["id"], not problems, exp, actual, "; ".join(problems)).ran(how))
 
 
 # --------------------------------------------------------------------------- #
@@ -879,6 +849,11 @@ def run_console_assist(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
     if model not in allowed:
         res.errors.append(f"model {model!r} is not in _data/fleet.yml ai_models.allowed {allowed}")
         return
+    if eval_runs.provider_of(model, cfg) == "local":
+        res.errors.append(f"console-assist runs the `assist` op, a Claude Code session: {model} is a local pin, and "
+                          "the local assistant (`assist-local`, ADR 0024) has no adapter in this runner yet "
+                          "(ADR 0027 L3)")
+        return
     env = dict(os.environ if env is None else env)
     env.setdefault("PYTHON", sys.executable)        # tools/dash-gen: the interpreter that has PyYAML
     claude = shutil.which("claude", path=env.get("PATH"))
@@ -896,6 +871,7 @@ def run_console_assist(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
         res.errors.append(why)
         return
     res.model = model
+    res.runner = _claude_runner()
     cap = budget_cap(cfg)
     out = Path(out_dir).expanduser() if out_dir else Path(tempfile.mkdtemp(prefix="evals-console-assist-"))
     res.notes.append(f"each case's prompt, MCP config, trace, console log, result and outcome: {out}")
@@ -1031,8 +1007,7 @@ def run_pr_ai_analysis(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
     if model not in allowed:
         res.errors.append(f"model {model!r} is not in _data/fleet.yml ai_models.allowed {allowed}")
         return
-    if shutil.which("claude") is None:
-        res.errors.append("the `claude` CLI is not installed; use --dry-run for an offline check")
+    if not _single_call_ready(model, cfg, res):
         return
     res.model = model
     cap = budget_cap(cfg)
@@ -1043,271 +1018,22 @@ def run_pr_ai_analysis(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool,
             return
         material = analysis_material(case)
         ids = [int(r["plan"]["id"]) for r in material["runs"]]
+        how: dict = {}
         try:
-            envelope = claude_json(
-                ["claude", "-p", analysis.compose(material), "--append-system-prompt", analysis.SYSTEM,
-                 "--model", model, "--max-turns", "1", "--permission-mode", "default",
-                 "--max-budget-usd", f"{remaining:.2f}", "--output-format", "json"])
-            res.cost_usd += float(envelope.get("total_cost_usd") or 0)
-            parsed = analysis.parse_answer(str(envelope.get("result") or ""), ids)
+            text, cost, how = eval_runs.ask(analysis.compose(material), model, remaining, cfg=cfg,
+                                            system=analysis.SYSTEM, extra_argv=("--permission-mode", "default"))
+            res.cost_usd += cost
+            res.runner = res.runner or how.get("runner")
+            parsed = analysis.parse_answer(text, ids)
         except NoResult as exc:
             res.errors.append(_stopped(case["id"], exc, data, res))
             return
         except (RuntimeError, ValueError) as exc:
-            res.cases.append(CaseResult(case["id"], False, case["expected"], detail=str(exc)[:300]))
+            res.cases.append(CaseResult(case["id"], False, case["expected"], detail=str(exc)[:300]).ran(how))
             continue
         entry = parsed.get(ids[0])
         problems = grade_pr_ai_analysis(case["expected"], entry)
-        res.cases.append(CaseResult(case["id"], not problems, case["expected"], entry, "; ".join(problems)))
-
-
-# --------------------------------------------------------------------------- #
-# adapter: jev-tier1-local — JEV's local tier on real three-way conflicts
-#
-# Constitution § 30.3: a local model runs a JEV tier only where its eval set
-# passes. Each case is one file's base / ours (the pull request) / theirs (main);
-# the adapter builds the repository, merges main into the branch so git writes
-# the markers, and hands the tree to JEV's own resolve_with_model("tier1_local")
-# — the shipped prompt, the capped argv, the credential-free environment, the
-# pin check — then to JEV's own validate() and the case's content checks. The
-# dry run builds every case and proves it conflicts inside tier 1's envelope,
-# offline. A model run spends $0 metered (cost_source local).
-# --------------------------------------------------------------------------- #
-LOCAL_TIER = "tier1_local"
-
-
-def _local_case_repo(case: dict) -> tuple[Path, list]:
-    """A real repository mid-merge for one case: (path, conflicted files)."""
-    from tools.jev import classify as jcls
-    inp = case["input"]
-    rel = str(inp["path"])
-    repo = Path(tempfile.mkdtemp(prefix="eval-jev-local-")) / "repo"
-    repo.mkdir(parents=True)
-
-    def git(*args: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=False)
-
-    git("init", "-q", "-b", "main")
-    git("config", "user.name", "eval")
-    git("config", "user.email", "eval@example.com")
-    target = repo / rel
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(inp["base"], encoding="utf-8")
-    git("add", "-A")
-    git("commit", "-qm", "base")
-    git("checkout", "-qb", "feature")
-    target.write_text(inp["ours"], encoding="utf-8")
-    git("commit", "-qam", "the pull request's change")
-    git("checkout", "-q", "main")
-    target.write_text(inp["theirs"], encoding="utf-8")
-    git("commit", "-qam", "main's change")
-    git("checkout", "-q", "feature")
-    if git("merge", "--no-ff", "main", "-m", "Merge branch 'main' into feature").returncode == 0:
-        return repo, []
-    hunks, lines = jcls.count_conflict_hunks(target.read_text(encoding="utf-8"))
-    return repo, [jcls.ConflictFile(path=rel, hunks=hunks, lines=lines, kind=jcls.kind_of(rel))]
-
-
-def validate_jev_tier1_local(data: dict, cfg: dict) -> list[str]:
-    """Offline: the tier is configured and pinned, and every case is a real
-    conflict inside tier 1's envelope with checks to grade the resolution by."""
-    from tools.jev import classify as jcls
-    from tools.jev.common import JevError, load_config
-    errs: list[str] = []
-    try:
-        jcfg = load_config(cfg)
-    except JevError as exc:
-        return [f"_data/fleet.yml jev: {exc}"]
-    policy = jcfg.tier(LOCAL_TIER)
-    if policy.provider != "local" or jcfg.pin(LOCAL_TIER) is None:
-        return [f"jev.tiers.{LOCAL_TIER} must be a provider: local tier with a pin in ai_models.local"]
-    evals = (((cfg.get("ai_models") or {}).get("local") or {}).get(policy.model) or {}).get("evals") or []
-    if data.get("role") not in evals:
-        errs.append(f"ai_models.local.{policy.model}.evals does not name this set ({data.get('role')})")
-    t1 = jcfg.tier(jcls.TIER1)
-    for case in data["cases"]:
-        cid, inp, exp = case["id"], case["input"], case["expected"]
-        missing = [k for k in ("path", "base", "ours", "theirs") if not isinstance(inp.get(k), str)]
-        if missing:
-            errs.append(f"{cid}: input needs {missing}")
-            continue
-        if not isinstance(exp.get("contains"), list) or not exp["contains"]:
-            errs.append(f"{cid}: expected.contains must list the lines a correct resolution keeps")
-        repo, conflicted = _local_case_repo(case)
-        shutil.rmtree(repo.parent, ignore_errors=True)
-        if not conflicted:
-            errs.append(f"{cid}: the three versions merge cleanly — nothing to resolve")
-            continue
-        tri = jcls.classify(conflicted, tier1_max_files=t1.max_files or 3, tier1_max_lines=t1.max_lines or 40)
-        if tri.tier != jcls.TIER1:
-            errs.append(f"{cid}: triages to {tri.tier}, not tier1 ({tri.reason})")
-    return errs
-
-
-def _tier_for(jcfg, model: str | None, allowed: list[str]):
-    """(jev config, tier) a run of this set uses: the local tier, or — with --model naming a hosted model in
-    ai_models.allowed — tier 1's envelope on that model, so the same cases compare local and hosted (a
-    Phoenix experiment each). Returns an error string instead when the model is not allowed."""
-    import dataclasses
-    local = jcfg.tier(LOCAL_TIER)
-    if not model or model == local.model:
-        return jcfg, LOCAL_TIER, ""
-    if model not in allowed:
-        return jcfg, "", f"--model {model!r} is not in ai_models.allowed {allowed}"
-    from tools.jev import classify as jcls
-    tier = dataclasses.replace(jcfg.tier(jcls.TIER1), model=model)
-    return dataclasses.replace(jcfg, tiers={**jcfg.tiers, jcls.TIER1: tier}), jcls.TIER1, ""
-
-
-def run_jev_tier1_local(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, model: str | None = None,
-                        judge: bool = False, **_) -> None:
-    """`judge`: also ask the merge-intent judge (tools/jev/judge.py) about each resolution; its verdict goes
-    into the case's `actual.judge` — reported, and recorded in a Phoenix experiment, never the case's grade."""
-    import time
-
-    from tools.jev import classify as jcls
-    from tools.jev import conflicts as cf
-    from tools.jev.common import load_config
-    errs = validate_jev_tier1_local(data, cfg)
-    if errs:
-        res.errors.extend(errs)
-        return
-    if dry_run:
-        for case in data["cases"]:
-            res.cases.append(CaseResult(case["id"], True, case["expected"], detail="conflicts in tier 1 (dry run)"))
-        return
-    hosted = [m for kind, ids in (((cfg.get("ai_models") or {}).get("allowed")) or {}).items()
-              if kind != "local" for m in (ids or [])]
-    jcfg, tier, bad = _tier_for(load_config(cfg), model, hosted)
-    if bad:
-        res.errors.append(bad)
-        return
-    if tier == LOCAL_TIER:
-        problem = cf.local_pin_problem(jcfg.pin(LOCAL_TIER))
-        if problem:
-            res.errors.append(f"{LOCAL_TIER}: {problem}")
-            return
-    if shutil.which("claude") is None:
-        res.errors.append("the `claude` CLI is not installed; use --dry-run for an offline check")
-        return
-    judge_cfg = _judge_or_error(cfg, res) if judge else None
-    res.model = jcfg.tier(tier).model
-    for case in data["cases"]:
-        inp, exp, rel = case["input"], case["expected"], case["input"]["path"]
-        repo, conflicted = _local_case_repo(case)
-        started = time.monotonic()
-        try:
-            ws = cf.Workspace(path=repo, pr=cf.PullRequest(repo=f"eval/{case['id']}", number=0, author="eval",
-                                                           base="main", head="feature"),
-                              conflicted=conflicted, merge_failed=True)
-            ok, usd, _model, detail = cf.resolve_with_model(jcfg, ws, jcls.classify(conflicted), tier)
-            res.cost_usd += usd
-            if not ok:  # did the model fail, or was there none to ask? a hosted call that cost nothing never reached one
-                gone = cf.local_pin_problem(jcfg.pin(LOCAL_TIER)) if tier == LOCAL_TIER else "" if usd else detail
-                if gone:
-                    res.errors.append(_stopped(case["id"], gone, data, res))
-                    return
-            good, problems = cf.validate(repo, [rel], None) if ok else (False, [detail])
-            text = (repo / rel).read_text(encoding="utf-8") if (repo / rel).is_file() else ""
-            lost = [s for s in exp.get("contains") or [] if s not in text]
-            kept = [s for s in exp.get("absent") or [] if s in text]
-            why = problems + [f"missing {s!r}" for s in lost] + [f"still has {s!r}" for s in kept]
-            actual = {"resolved": ok, "validated": good}
-            if ws.session:
-                actual["session"] = ws.session
-            if ok:
-                actual["result"] = text[:4000]  # what a reviewer of the Phoenix experiment reads the verdicts against
-            # The judge asks what validate() cannot: only a validated resolution is one to judge. A file that
-            # still has markers is not a resolution, and a rule reading its lines said keeps_both of one.
-            if judge_cfg is not None and good:
-                actual["judge"] = _judgment(judge_cfg, rel, inp, text)
-            res.cases.append(CaseResult(case["id"], ok and good and not lost and not kept, exp, actual,
-                                        "; ".join(why)[:300], secs=round(time.monotonic() - started, 1),
-                                        usd=round(usd, 4)))
-        finally:
-            shutil.rmtree(repo.parent, ignore_errors=True)
-
-
-# --------------------------------------------------------------------------- #
-# adapter: jev-merge-judge — the merge-intent judge (tools/jev/judge.py), a role
-# of the node's pinned local model (§ 30.3). It stays `shadow` until this set
-# passes; a dry run checks every case offline, a model run spends $0 metered.
-# --------------------------------------------------------------------------- #
-def _judge_or_error(cfg: dict, res: RoleResult):
-    from tools.jev.common import JevError
-    from tools.jev.judge import load_judge
-    try:
-        return load_judge(cfg)
-    except JevError as exc:
-        res.errors.append(f"judge: {exc}")
-        return None
-
-
-def _judgment(judge_cfg, rel: str, inp: dict, text: str) -> dict:
-    from tools.jev.judge import judge_merge
-    v = judge_merge(judge_cfg, rel, inp["base"], inp["ours"], inp["theirs"], text)
-    return {"name": judge_cfg.annotation_name, "label": v.label, "score": v.score, "explanation": v.explanation,
-            "error": v.error, "model": v.model, "decided_by": v.decided_by, "status": judge_cfg.status,
-            "secs": round(v.secs, 1)}
-
-
-def _judge_conflicts() -> dict[str, dict]:
-    """The jev-tier1-local cases' inputs, by id: the conflicts the judge's cases point at."""
-    data = load_set(EVALS_DIR / "jev-tier1-local" / "cases.yml")
-    return {c["id"]: c["input"] for c in data.get("cases") or []}
-
-
-def validate_jev_merge_judge(data: dict, cfg: dict) -> list[str]:
-    from tools.jev.judge import LABELS
-    errs: list[str] = []
-    probe = RoleResult(role="jev-merge-judge", mode="model")
-    if _judge_or_error(cfg, probe) is None:
-        return probe.errors
-    try:
-        conflicts = _judge_conflicts()
-    except (OSError, ValueError, yaml.YAMLError) as exc:
-        return [f"test/evals/jev-tier1-local/cases.yml: {exc}"]
-    for case in data["cases"]:
-        cid, inp, exp = case["id"], case["input"], case["expected"]
-        if inp.get("conflict") not in conflicts:
-            errs.append(f"{cid}: input.conflict {inp.get('conflict')!r} is not a jev-tier1-local case")
-        if not isinstance(inp.get("result"), str) or not inp["result"].strip():
-            errs.append(f"{cid}: input.result must be the resolution to judge")
-        if exp.get("label") not in LABELS[:2]:
-            errs.append(f"{cid}: expected.label must be keeps_both or drops_a_side")
-    labels = {c["expected"].get("label") for c in data["cases"]}
-    if labels != {"keeps_both", "drops_a_side"}:
-        errs.append("the set must hold both verdicts: a judge that always says one passes half by default")
-    return errs
-
-
-def run_jev_merge_judge(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, model: str | None = None,
-                        **_) -> None:
-    from tools.jev.judge import judge_merge
-    errs = validate_jev_merge_judge(data, cfg)
-    if errs:
-        res.errors.extend(errs)
-        return
-    if dry_run:
-        for case in data["cases"]:
-            res.cases.append(CaseResult(case["id"], True, case["expected"], detail="well formed (dry run)"))
-        return
-    judge_cfg = _judge_or_error(cfg, res)
-    if model and model != judge_cfg.model:
-        res.errors.append(f"the judge runs only on its pinned model ({judge_cfg.model}, evaluators.judge): "
-                          f"--model {model} would test and record that one instead")
-        return
-    conflicts = _judge_conflicts()
-    res.model = judge_cfg.model
-    for case in data["cases"]:
-        src, exp = conflicts[case["input"]["conflict"]], case["expected"]
-        v = judge_merge(judge_cfg, src["path"], src["base"], src["ours"], src["theirs"], case["input"]["result"])
-        if v.error and v.error.startswith(("not judged", "the judge call failed")):
-            res.errors.append(_stopped(case["id"], v.error, data, res))
-            return
-        res.cases.append(CaseResult(case["id"], v.label == exp["label"], exp,
-                                    {"label": v.label, "decided_by": v.decided_by},
-                                    (v.error or v.explanation)[:300], secs=round(v.secs, 1)))
+        res.cases.append(CaseResult(case["id"], not problems, case["expected"], entry, "; ".join(problems)).ran(how))
 
 
 # --------------------------------------------------------------------------- #
@@ -1376,10 +1102,11 @@ def roles() -> list[str]:
 
 def run_role(role: str, *, cases_path: Path | None = None, dry_run: bool = False,
              model: str | None = None, cfg: dict | None = None, select=None, env: dict | None = None,
-             out_dir: Path | None = None, judge: bool = False) -> RoleResult:
+             out_dir: Path | None = None, judge: bool = False, meter=None) -> RoleResult:
     """`select` (console-assist): which cases a model run takes — "canary", "all" or a list of ids. `env` is
     the environment its sessions run in (default: this process's); `out_dir` where they leave their files.
-    `judge` (jev-tier1-local): also ask the merge-intent judge about each resolution."""
+    `judge` (jev-tier1-local): also ask the merge-intent judge about each resolution. `meter` is the energy
+    meter a model run is wrapped in (default: eval_runs.EnergyMeter, the node's GPU sensor)."""
     cfg = fleet_config() if cfg is None else cfg
     path = cases_path or EVALS_DIR / role / "cases.yml"
     try:
@@ -1399,8 +1126,17 @@ def run_role(role: str, *, cases_path: Path | None = None, dry_run: bool = False
     if res.errors:
         return res
     res.inputs = {c["id"]: c for c in data["cases"]}
-    adapter(data, res, cfg=cfg, dry_run=dry_run, model=model, select=select, env=env, out_dir=out_dir,
-            judge=judge)
+    if dry_run or mode != "model":
+        adapter(data, res, cfg=cfg, dry_run=dry_run, model=model, select=select, env=env, out_dir=out_dir,
+                judge=judge)
+        return res
+    with (meter or eval_runs.EnergyMeter()) as metered:
+        adapter(data, res, cfg=cfg, dry_run=dry_run, model=model, select=select, env=env, out_dir=out_dir,
+                judge=judge)
+    # Energy is this node's: stated for a run on a local model (§ 30.4), never for a hosted one, whose
+    # inference drew nothing here. A run that asked no model has none to state.
+    if res.cases and eval_runs.provider_of(res.model, cfg) == "local" and metered.wh is not None:
+        res.energy_wh, res.energy_source = metered.wh, metered.SOURCE
     return res
 
 
@@ -1411,6 +1147,15 @@ def render_text(res: RoleResult) -> str:
     lines = [f"{head}): {res.passed} passed, {res.failed} failed{floor}"]
     lines += [f"  ERROR {e}" for e in res.errors]
     lines += [f"  note  {n}" for n in res.notes]
+    how = eval_runs.how_it_ran(res)
+    if how and res.cases:
+        tokens = how.get("tokens") or {}
+        parts = [how.get("runner"), f"digest {how['digest'][:19]}…" if how.get("digest") else None,
+                 f"{how['turns']} turn(s)" if how.get("turns") else None,
+                 f"{tokens['input']:,} in / {tokens['output']:,} out tokens" if tokens else None,
+                 f"{how['secs']:g} s" if how.get("secs") else None,
+                 f"{how['energy_wh']:g} Wh ({how['energy_source']})" if "energy_wh" in how else None]
+        lines.append("  how   " + " · ".join(p for p in parts if p))
     lines += [f"  FAIL  {c.id}: {c.detail}" for c in res.cases if not c.passed]
     judged = [c for c in res.cases if isinstance((c.actual or {}).get("judge"), dict)]
     for c in judged:
@@ -1437,7 +1182,8 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--all", action="store_true", help="every role under test/evals/")
     run.add_argument("--json", action="store_true", help="one JSON object per role")
     run.add_argument("--dry-run", action="store_true", help="validate model-backed sets without calling a model")
-    run.add_argument("--model", help="override the set's model (must be in ai_models.allowed)")
+    run.add_argument("--model", help="override the set's model (must be in ai_models.allowed); a local pin is asked "
+                                     "on the node at $0 metered (t1-intake, pr-ai-analysis)")
     run.add_argument("--cases", type=Path, help="an alternate cases file for the role")
     run.add_argument("--record", action="store_true",
                      help="add each model run to _data/eval_runs.yml: the evidence `tools/dash ai switch` reads")

@@ -19,6 +19,8 @@ httpx2
 # `dash-gen lake export` — OpenInference spans over OTLP/HTTP to the Phoenix service
 opentelemetry-sdk
 opentelemetry-exporter-otlp-proto-http
+# The Docs page's Python API reference, built by Sphinx at start when its sources changed (run.sh).
+-r ../apidocs/requirements.txt
 # The Terminal page runs the terminal dash (tools/tui/app.py) on a pty inside
 # this process's environment, so the TUI's own requirements ride along.
 -r ../tui/requirements.txt
