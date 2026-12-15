@@ -25,10 +25,11 @@ mode: model
 target: .github/workflows/pr-review.yml#ai-analysis
 model: claude-sonnet-5-5
 min_cases: 10
-# What this set tests (constitution § 13.2): a change to any of it leaves a recorded run stale.
-under_test:
+under_test: # what this set tests (constitution § 13.2): a change to any of it leaves a recorded run stale
   - .github/scripts/dash-gen/pr_ai_analysis.py # compose, SYSTEM and parse_answer: the shipped prompt
   - fleet: [budget, call_sites, 'pr-review.yml:ai-analysis']
+  # Not covered: the step that makes the call (one turn, no tools) in .github/workflows/pr-review.yml. A set
+  # cannot name one step of a workflow yet, and the whole file would make every unrelated edit a stale run.
 cases:
 - id: drift-check-38625268177-fleet-yml
   source: bamr87/bamr87#353, run 38625268177 (.github/workflows/drift-check.yml)

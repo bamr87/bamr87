@@ -46,12 +46,14 @@ role: console-assist
 mode: model
 target: tools/console/core.py#_assist
 model_from: assistant.model
-# What this set tests (constitution § 13.2): a change to any of it leaves a recorded run stale.
-under_test:
+under_test: # what this set tests (constitution § 13.2): a change to any of it leaves a recorded run stale
   - tools/console/assist.prompt.txt
   - tools/console/assist.page.txt
   - fleet: assistant.max_turns
   - fleet: assistant.budget_usd
+  # Not covered: the code around the prompt. tools/console/core.py (`_assist`: the argv, the allowlist) and
+  # tools/console/mcp_layer/ (the tools and their descriptions) change most days for other reasons, so bound
+  # whole they would keep every run stale. After a change to either that the assistant sees, rerun by judgment.
 min_cases: 20
 
 # What every recorded page shares: what a snapshot says besides its outline, and

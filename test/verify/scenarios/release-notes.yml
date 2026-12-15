@@ -1,0 +1,17 @@
+# The release notes on the published site: never published, so the page says it runs on a console. The console run is recorded by hand in the evidence README.
+id: release-notes
+feature: HUB-165
+title: "The release notes list every pending release, change by change, with the agent's review"
+description: "/releases on the public build renders the Releases header with 'Runs on a console' in place of the notes (they read GitHub under the console's identity and the agent's reviews stay on the operator's machine, so they are never published) and does not scroll sideways. On a running console it shows the counts, the filters, a card per pending release with its version, bump, flags, the reviewer's summary, highlights with their citations, risks and verdict, and every change with the pull request behind it — recorded by hand in the evidence README (test/evidence/release-notes/), never in CI, which serves only the public build."
+viewports: [desktop, mobile]
+ignore_console: ['Failed to load resource', 'net::ERR_']
+steps:
+  - goto: /releases
+  - expect: { status: 200 }
+  - wait: { selector: 'text=Runs on a console' }
+  - expect: { text: 'Releases' }
+  - expect: { text: 'Runs on a console' }
+  - expect: { text: 'they are never published' }
+  - expect: { count: { selector: '[data-release]', max: 0 } }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: release-notes-public

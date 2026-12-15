@@ -29,7 +29,8 @@ from tools import eval_status, evals  # noqa: E402
 aimodels = eval_status._aimodels()   # the one module the code under test reads, so `forget()` reaches its cache
 
 PROMPT = "tools/review.prompt.txt"
-SETTINGS = {"ai_models": {"allowed": {"acme": ["acme-big-1", "acme-small-1"]}},
+SETTINGS = {"ai_models": {"allowed": {"acme": ["acme-big-1", "acme-small-1"], "local": ["node-8b"]},
+                          "local": {"node-8b": {}, "node-embed": {}}},
             "review": {"budget_usd": 2, "model": "acme-big-1"}}
 
 
@@ -79,7 +80,7 @@ class Plane(unittest.TestCase):
         """A whole green run of the set as it stands, appended as the runner appends it."""
         (now,) = [s for s in eval_status.sets(self.root) if s["role"] == "review"]
         row = {**aimodels.run_record("review", model, "acme", 3, 0, aimodels.WHOLE_SET, now["set"], 0.1, "2026-12-08",
-                                      now["under_test"]), **over}
+                                      under_test=now["under_test"]), **over}
         runs = aimodels.eval_runs(self.root) + [row]
         write(self.root, "_data/eval_runs.yml", yaml.safe_dump({"schema": aimodels.RUNS_SCHEMA, "runs": runs}))
         aimodels.yamlio.forget()
@@ -151,7 +152,37 @@ class StaleCheck(Plane):
 
     def test_a_run_recorded_before_the_set_was_bound_is_stale(self):
         self.record(under_test=None)
-        self.assertEqual([f["state"] for f in self.findings()], ["stale"])
+        (found,) = self.findings()
+        self.assertEqual((found["state"], found["level"]), ("stale", "stale"))
+        self.assertIn("recorded before the set said what it tests", found["why"])
+
+    def test_a_run_on_another_model_is_no_baseline(self):
+        """A local candidate's run says nothing of the model the set is held to: the set still only warns."""
+        self.record(model="node-8b", failed=1, passed=2)
+        (found,) = self.findings()
+        self.assertEqual((found["model"], found["state"], found["level"]), ("acme-big-1", "unproven", "warn"))
+        self.assertEqual(self.cli("stale", "--strict")[0], 0)
+        out = self.cli("list")[1]
+        self.assertIn("last run   2026-12-08 on node-8b: 2 passed, 1 failed (all)", out)
+        self.assertIn("stands     unproven on acme-big-1: no run on this model is recorded", out)
+
+    def test_the_rerun_says_what_it_costs(self):
+        self.assertIn("spends", self.findings()[0]["cost"])
+        self.put_set(review_set(model="node-8b"))
+        self.assertIn("$0 metered, on the node", self.findings()[0]["cost"])
+        self.assertIn("$0 metered, on the node", self.cli("stale")[1])
+
+    def test_the_base_is_exported_inside_its_own_folder(self):
+        """A set at the base that names a path outside the tree writes nothing beside the export."""
+        self.put_set(review_set(under_test=[PROMPT, "../escaped.txt", "/etc/hosts"]))
+        base = self.commit("a set that climbs")
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "export"
+            dest.mkdir()
+            eval_status.at_ref(self.root, base, dest)
+            self.assertTrue((dest / PROMPT).is_file())
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], ["export"])
+            self.assertFalse((dest / "etc").exists())
 
     def test_a_failed_run_and_a_sample_are_not_proof(self):
         self.record(failed=1, passed=2)
@@ -190,7 +221,7 @@ class Listing(Plane):
         self.record()
         review = {r["role"]: r for r in eval_status.listing(self.root)}["review"]
         self.assertEqual((review["state"], review["last"]["date"], review["last"]["passed"]), ("proven", "2026-12-08", 3))
-        self.assertIn("2026-12-08 on acme-big-1: 3 passed, 0 failed (all) — proven", self.cli("list")[1])
+        self.assertIn("last run   2026-12-08 on acme-big-1: 3 passed, 0 failed (all)\n  stands     proven on acme-big-1", self.cli("list")[1])
         code, out = self.cli("list", "--json")
         self.assertEqual((code, json.loads(out)[0]["role"]), (0, "review"))
         self.assertEqual(self.cli("list", "--names")[1].split(), ["review", "rules"])
@@ -218,6 +249,16 @@ class Binding(Plane):
         errs = self.errors(review_set(under_test=["tools/gone.txt", {"fleet": "review.no_such_key"}]))
         self.assertEqual(errs, ["under_test: tools/gone.txt cannot be read",
                                 "under_test: fleet: review.no_such_key cannot be read: no such key in _data/fleet.yml"])
+
+    def test_a_part_outside_the_tree_is_refused(self):
+        errs = self.errors(review_set(under_test=["/etc/hosts", "../other/prompt.txt"]))
+        self.assertEqual(errs, ["under_test: /etc/hosts is not a path inside the tree",
+                                "under_test: ../other/prompt.txt is not a path inside the tree"])
+
+    def test_a_local_model_is_never_a_part_either(self):
+        write(self.root, "_data/fleet.yml", yaml.safe_dump({**SETTINGS, "index": {"model": "node-embed"}}))
+        (err,) = self.errors(review_set(under_test=[PROMPT, {"fleet": "index.model"}]))
+        self.assertIn("is a model (node-embed)", err)
 
     def test_the_model_is_never_a_part(self):
         (err,) = self.errors(review_set(under_test=[PROMPT, {"fleet": "review.model"}]))

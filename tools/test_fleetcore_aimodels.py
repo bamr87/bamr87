@@ -60,9 +60,17 @@ def instance(root: Path, block: dict | None = None, settings: dict | None = None
 
 
 def eval_set(root: Path, role: str, mode: str = "model", pin: str | None = "acme-big-1", cases: int = 3) -> Path:
+    """A set as the runner accepts one: a model-backed set says what it tests, here a prompt of its own."""
+    prompt = write(root, f"test/evals/{role}/prompt.txt", f"Do the work of {role}.\n").relative_to(root).as_posix()
     return write(root, f"test/evals/{role}/cases.yml", yaml.safe_dump({
         "schema": "evals/v1", "role": role, "mode": mode, **({"model": pin} if pin else {}),
+        **({"under_test": [prompt]} if mode == "model" else {}),
         "cases": [{"id": f"c{i}"} for i in range(cases)]}))
+
+
+def digest_of(root: Path, path: Path) -> str | None:
+    """What the set at `path` tests, as a recorded run carries it."""
+    return aimodels.tested(root, yaml.safe_load(path.read_text(encoding="utf-8")))[0]
 
 
 def runs_file(root: Path, rows: list[dict]) -> None:
@@ -198,7 +206,8 @@ class EvalStateTests(unittest.TestCase):
         self.sets = {s["role"]: s for s in aimodels.eval_sets(self.root, MODEL)}
 
     def row(self, role="review", model="plat-mid-2", **over):
-        base = aimodels.run_record(role, model, "plat", 3, 0, aimodels.WHOLE_SET, self.sets[role]["set"], 0.5, "2026-11-28")
+        base = aimodels.run_record(role, model, "plat", 3, 0, aimodels.WHOLE_SET, self.sets[role]["set"], 0.5, "2026-11-28",
+                                   under_test=self.sets[role]["under_test"])
         return {**base, **over}
 
     def state(self, rows, role="review", model="plat-mid-2"):
@@ -222,6 +231,32 @@ class EvalStateTests(unittest.TestCase):
     def test_the_latest_run_decides(self):
         self.assertEqual(self.state([self.row(), self.row(failed=2, passed=1)]), "failed")
         self.assertEqual(self.state([self.row(failed=2, passed=1), self.row()]), "proven")
+
+    def test_a_row_says_which_runner_and_a_state_can_be_asked_of_one_runner(self):
+        """§ 30.6 (a): a set passes on a model THROUGH A RUNNER. The latest run of any runner still decides how
+        the set stands on the model; asked of one runner, only that runner's runs count."""
+        one = self.row(runner="runner-a 1.2.3", failed=2, passed=1)
+        two = self.row(runner="runner-b 0.4")
+        rows = [one, two]
+        self.assertEqual(aimodels.runner_name(one), "runner-a")
+        self.assertEqual(aimodels.runner_name(self.row()), "")
+        latest = aimodels.eval_state(rows, self.sets["review"], "plat-mid-2")
+        self.assertEqual((latest["state"], latest["runner"]), ("proven", "runner-b 0.4"))
+        self.assertEqual(aimodels.eval_state(rows, self.sets["review"], "plat-mid-2", runner="runner-a")["state"], "failed")
+        never = aimodels.eval_state(rows, self.sets["review"], "plat-mid-2", runner="runner-c")
+        self.assertEqual(never["state"], "unproven")
+        self.assertIn("through runner-c", never["why"])
+        self.assertNotIn("runner", aimodels.eval_state([self.row()], self.sets["review"], "plat-mid-2"))
+
+    def test_a_row_keeps_only_what_the_run_measured(self):
+        how = {"runner": "runner-a 1.2.3", "digest": "sha256:abc", "turns": 9, "tokens": {"input": 10, "output": 2},
+               "secs": 4.5, "energy_wh": 0.0, "energy_source": "a sensor", "cost_source": "", "made_up": 1}
+        row = aimodels.run_record("review", "plat-mid-2", "plat", 3, 0, aimodels.WHOLE_SET, "sha256:s", 0, "2026-12-08", how=how)
+        self.assertEqual({k: row[k] for k in aimodels.RUN_HOW if k in row},
+                         {k: v for k, v in how.items() if k not in ("cost_source", "made_up")})
+        self.assertEqual(row["energy_wh"], 0.0, "a measured zero is a measurement")
+        self.assertNotIn("made_up", row)
+        self.assertNotIn("runner", aimodels.run_record("review", "plat-mid-2", "plat", 3, 0, "all", "sha256:s", 0, "2026-12-08"))
 
     def test_a_set_that_changes_makes_its_runs_stale(self):
         rows = [self.row()]
@@ -272,8 +307,37 @@ class EvalStateTests(unittest.TestCase):
             self.assertEqual(verdict["state"], "stale")
             self.assertIn("what the set tests", verdict["why"])
         self.assertEqual(aimodels.eval_state(rows, self.bound(), "plat-mid-2")["state"], "proven", "the old text again")
-        self.assertEqual(aimodels.eval_state([self.row(set=was["set"])], was, "plat-mid-2")["state"], "stale",
-                         "a run recorded before the set said what it tests")
+        before = aimodels.eval_state([self.row(set=was["set"], under_test=None)], was, "plat-mid-2")
+        self.assertEqual(before["state"], "stale")
+        self.assertIn("recorded before the set said what it tests", before["why"])
+
+    def test_a_set_that_says_nothing_of_what_it_tests_is_never_proven(self):
+        unbound = self.bound(tests=[])
+        verdict = aimodels.eval_state([self.row(set=unbound["set"], under_test=None)], unbound, "plat-mid-2")
+        self.assertEqual(verdict["state"], "unproven")
+        self.assertIn("does not say what it tests", verdict["why"])
+
+    def test_a_tested_part_is_a_path_inside_the_tree(self):
+        outside = write(Path(self.enterContext(tempfile.TemporaryDirectory())), "other.txt", "not the tree's\n")
+        for entry in (str(outside), "../" + outside.name, "tools/../../x.txt", ""):
+            digest, parts = aimodels.tested(self.root, {"under_test": [entry]})
+            self.assertEqual((digest, parts[0]["sha"]), (None, None), entry)
+        self.assertTrue(aimodels.in_tree(".github/scripts/x.py"))
+        self.assertTrue(aimodels.in_tree("tools/a..b.txt"), "two dots inside a name climb nowhere")
+
+    def test_what_a_set_declares_is_no_part_of_the_cases_it_asks(self):
+        """Naming the model or what is tested leaves the set's own hash alone: each has its own place in a row."""
+        cases = "cases:\n- id: c0\n  input: {model: x, under_test: y}\n"
+        plain = write(self.root, "test/evals/plain/cases.yml", "schema: evals/v1\nmode: model\n" + cases)
+        before = aimodels.set_hash(plain)
+        for said in ("model: acme-big-1\n", "model_from: review.model\n",
+                     "under_test: # why\n  - tools/p.txt # a prompt\n  # not covered: the loop\n  - fleet: review.budget_usd\n",
+                     "under_test:\n- tools/p.txt\n- fleet: review.budget_usd\n"):
+            write(self.root, "test/evals/plain/cases.yml", "schema: evals/v1\nmode: model\n" + said + cases)
+            aimodels.yamlio.forget()
+            self.assertEqual(aimodels.set_hash(plain), before, said)
+        write(self.root, "test/evals/plain/cases.yml", "schema: evals/v1\nmode: model\n" + cases.replace("under_test: y", "under_test: z"))
+        self.assertNotEqual(aimodels.set_hash(plain), before, "inside a case the same word is the case")
 
     def test_the_model_is_no_part_of_what_a_set_tests(self):
         was = self.bound()
@@ -367,7 +431,7 @@ class DocAndPlanTests(unittest.TestCase):
         root = instance(Path(self._tmp.name) / "clean", agents=[{"id": "ci:hub:review", "repo": "own/hub", "model": "acme-small-1"}])
         path = eval_set(root, "review", pin=None)
         runs_file(root, [aimodels.run_record("review", "acme-big-1", "acme", 3, 0, aimodels.WHOLE_SET, aimodels.set_hash(path),
-                                             0.2, "2026-11-28")])
+                                             0.2, "2026-11-28", under_test=digest_of(root, path))])
         plan = aimodels.switch_plan(root, "acme-big-1", cls="fast", framework=root)
         self.assertEqual((plan["easy"]["edits"], plan["safe"]["counts"]), (0, {"proven": 1}))
         self.assertTrue(plan["ready"], plan["reasons"])
@@ -388,7 +452,7 @@ class DocAndPlanTests(unittest.TestCase):
             root = instance(Path(self._tmp.name) / name, agents=agents)
             path = eval_set(root, "review", pin=None)
             runs_file(root, [aimodels.run_record("review", "acme-big-1", "acme", 3, 0, aimodels.WHOLE_SET,
-                                                 aimodels.set_hash(path), 0.2, "2026-11-28")])
+                                                 aimodels.set_hash(path), 0.2, "2026-11-28", under_test=digest_of(root, path))])
             return root
 
         root = clean("complete")
@@ -483,18 +547,38 @@ class RecordTests(unittest.TestCase):
         return res
 
     def record(self, *results):
-        return evals.record_runs(list(results), self.cfg, path=self.path, evals_dir=self.root / "test" / "evals", today="2026-11-28")
+        return evals.record_runs(list(results), self.cfg, path=self.path, evals_dir=self.root / "test" / "evals",
+                                 today="2026-11-28", instance=self.root)
 
     def test_a_whole_run_is_recorded_as_the_reader_expects_it(self):
         notes = self.record(self.result())
         self.assertIn("recorded: review on plat-mid-2 (all: 3 passed, 0 failed)", notes[0])
         (row,) = aimodels.eval_runs(self.root)
         self.assertEqual(row, {"role": "review", "model": "plat-mid-2", "provider": "plat", "date": "2026-11-28", "scope": "all",
-                               "passed": 3, "failed": 0, "set": aimodels.set_hash(self.set), "under_test": None,
+                               "passed": 3, "failed": 0, "set": aimodels.set_hash(self.set),
+                               "under_test": digest_of(self.root, self.set),
                                "cost_usd": 0.4321, "cost_label": "API-equivalent (estimate)"})
         sets = aimodels.eval_sets(self.root, MODEL)
         self.assertEqual(aimodels.agent_state("ci:hub:review", sets, [row], "plat-mid-2")["state"], "proven")
         self.assertTrue(self.path.read_text().startswith("# _data/eval_runs.yml"), "the file keeps the header that says who writes it")
+
+    def test_a_run_on_a_node_is_recorded_with_how_it_ran(self):
+        """ADR 0027 L3: the runner and its version, the served digest, turns, tokens, wall clock and energy.
+        The provider that is the node's own is $0 metered and says so (constitution § 30.4)."""
+        cfg = copy.deepcopy(self.cfg)
+        cfg["ai_models"]["allowed"]["local"] = ["node-8b"]
+        res = self.result(model="node-8b", cost_usd=0.0, runner="runner-a 1.2.3", digest="sha256:abc",
+                          energy_wh=1.25, energy_source="a sensor")
+        for case, (turns, read, wrote, secs) in zip(res.cases, ((2, 100, 10, 1.5), (1, 50, 5, 0.5), (0, 0, 0, 0.0))):
+            case.turns, case.tokens_in, case.tokens_out, case.secs = turns, read, wrote, secs
+        notes = evals.record_runs([res], cfg, path=self.path, evals_dir=self.root / "test" / "evals", today="2026-12-08")
+        self.assertIn("on node-8b through runner-a 1.2.3", notes[0])
+        (row,) = aimodels.eval_runs(self.root)
+        self.assertEqual({k: row.get(k) for k in aimodels.RUN_HOW},
+                         {"cost_source": "local", "runner": "runner-a 1.2.3", "digest": "sha256:abc", "turns": 3,
+                          "tokens": {"input": 150, "output": 15}, "secs": 2.0, "energy_wh": 1.25,
+                          "energy_source": "a sensor"})
+        self.assertEqual((row["provider"], row["cost_usd"]), ("local", 0.0))
 
     def test_a_sample_is_recorded_as_a_sample_and_a_second_run_is_appended(self):
         self.record(self.result(passed=2))
@@ -543,8 +627,9 @@ class NeutralityTests(unittest.TestCase):
         self.assertEqual([c["id"] for c in doc["classes"]], list(settings["ai_models"]["classes"]))
         self.assertEqual([f for f in doc["findings"] if f["rule"] == "classless-model"], [],
                          "every model the hub names is bound to a class, so a switch plan covers every place")
-        self.assertEqual([f for f in doc["findings"] if f["rule"] == "uncovered-set"], [],
-                         "every model-backed eval set is mapped to the agent it tests")
+        # The code index's embedder is no agent. Mapped to one, its set would have to pass on that agent's next model too.
+        self.assertEqual([f["file"] for f in doc["findings"] if f["rule"] == "uncovered-set"], ["test/evals/index-supplement/cases.yml"],
+                         "every other model-backed eval set is mapped to the agent it tests")
         ids = {a["id"] for a in aimodels.agents(HUB)}
         for role, spec in settings["ai_models"]["evals"].items():
             self.assertTrue((HUB / "test" / "evals" / role / "cases.yml").is_file(), f"ai_models.evals.{role} names an eval set that exists")

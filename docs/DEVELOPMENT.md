@@ -2,7 +2,7 @@
 
 > Prerequisites, getting the source, running the console and the site, containers, and which check to run for what you changed.
 
-How to get the hub running on your machine, change it, and check it before a pull request. The root [`README.md`](../README.md) is a GitHub profile; this is the contributor's entry point. Contribution process: [`CONTRIBUTING.md`](../CONTRIBUTING.md). Where everything lives: [`SCHEMA.md`](../SCHEMA.md), the authoritative map, and [`CATALOG.md`](../CATALOG.md), the index of what the hub provides.
+How to get the hub running on your machine, change it, and check it before a pull request. The root [`README.md`](../README.md) is a GitHub profile; this is the contributor's entry point. Contribution process: [`CONTRIBUTING.md`](../CONTRIBUTING.md). The whole delivery lifecycle, with its gates, policy and runbook, on GitHub and in the console: [SDLC.md](SDLC.md). Where everything lives: [`SCHEMA.md`](../SCHEMA.md), the authoritative map, and [`CATALOG.md`](../CATALOG.md), the index of what the hub provides.
 
 ## What this repository is
 

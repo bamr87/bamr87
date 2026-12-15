@@ -106,6 +106,18 @@ def test_the_label_is_derived_from_the_two_answers():
     assert J.Verdict("keeps_both", "", "m").score == 1.0 and J.Verdict("unclear", "", "m").score is None
 
 
+def test_a_model_verdict_says_what_it_read_and_wrote_and_a_rule_verdict_says_nothing():
+    def post(url, body, timeout):
+        content = {"explanation": "checked", "ours_kept": True, "theirs_kept": False}
+        return {"message": {"content": json.dumps(content)}, "prompt_eval_count": 812, "eval_count": 64}
+
+    v = J.judge_merge(JUDGE, "limits.py", BASE, OURS, THEIRS, COMBINED, post=post, pin_problem=lambda pin: None)
+    assert (v.decided_by, v.tokens_in, v.tokens_out) == ("model", 812, 64), v
+    v = J.judge_merge(JUDGE, "limits.py", BASE, OURS, THEIRS, COMBINED, post=_answer(True, True),
+                      pin_problem=lambda pin: None)
+    assert (v.tokens_in, v.tokens_out) == (0, 0), "a server that reports no counts is not read as having counted"
+
+
 def test_the_request_is_pinned_deterministic_credential_free_and_reasons_first():
     seen: list = []
     J.judge_merge(JUDGE, "limits.py", BASE, OURS, THEIRS, COMBINED, post=_answer(True, True, seen),

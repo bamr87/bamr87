@@ -45,7 +45,7 @@ import json
 import os
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import yaml
 
@@ -84,8 +84,9 @@ STATES = ("proven", "partial", "stale", "failed", "unproven")
 
 _FLAG = re.compile(r"--model[ =]+([A-Za-z0-9][A-Za-z0-9._:/-]*)")
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-# An eval set's own `model:` line: a top-level key, so nothing inside a case can look like it.
-_PIN = re.compile(rb"(?m)^model:.*\n?")
+# What an eval set declares beside its cases, as top-level keys, so nothing inside a case can look like
+# one: the model it is held to, which a switch moves, and what it tests, which `tested()` hashes apart.
+_DECLARED = re.compile(rb"(?m)^model(?:_from)?:.*\n?|^under_test:.*\n?(?:(?:[ \t]+|-[ \t]).*\n?)*")
 
 
 class ModelError(ValueError):
@@ -315,18 +316,25 @@ def agents(instance: Path) -> list[dict]:
 
 
 def set_hash(path: Path) -> str | None:
-    """What a set tests: its file without the `model:` pin, then each set its `inputs_from:` names.
-    The pin is left out because the switch itself moves it, and must not void the run that proved
-    the switch; the other sets are in because editing them changes what this one is asked."""
+    """What a set asks: its file without its `model:` / `model_from:` and `under_test:` keys, then each
+    set its `inputs_from:` names. The pin is left out because the switch itself moves it, and must not
+    void the run that proved the switch; what the set tests has its own digest (`tested()`); the other
+    sets are in because editing them changes what this one is asked."""
     doc = _load(path)
     others = _strs(doc.get("inputs_from")) if isinstance(doc, dict) else []
     digest = hashlib.sha256()
     try:
         for part in (path, *(path.parent.parent / role / path.name for role in others)):
-            digest.update(hashlib.sha256(_PIN.sub(b"", part.read_bytes())).digest())
+            digest.update(hashlib.sha256(_DECLARED.sub(b"", part.read_bytes())).digest())
     except OSError:
         return None
     return "sha256:" + digest.hexdigest()
+
+
+def in_tree(rel: str) -> bool:
+    """A path of the tree itself: relative, and never climbing out of it."""
+    p = PurePosixPath(rel)
+    return bool(rel) and not p.is_absolute() and ".." not in p.parts
 
 
 def tested(instance: Path, doc) -> tuple[str | None, list[dict]]:
@@ -337,7 +345,8 @@ def tested(instance: Path, doc) -> tuple[str | None, list[dict]]:
     module that composes the prompt), or `{fleet: a.dotted.key}`, a setting of `_data/fleet.yml`
     hashed by its value (a cap). A key with a dot in it is given as a list. The model is never an
     entry: it is the run's own key, and a switch must not void the run that proved it. The digest is
-    None when the set names nothing or a part cannot be read; the parts say which."""
+    None when the set names nothing or a part cannot be read (a path outside the tree never is); the
+    parts say which."""
     entries = doc.get("under_test") if isinstance(doc, dict) else None
     settings, parts = None, []
     for entry in entries if isinstance(entries, list) else []:
@@ -354,7 +363,7 @@ def tested(instance: Path, doc) -> tuple[str | None, list[dict]]:
             parts.append({"what": "fleet: " + ".".join(keys), "kind": "setting", "value": node, "sha": sha})
             continue
         try:
-            sha = "sha256:" + hashlib.sha256((instance / str(entry)).read_bytes()).hexdigest()
+            sha = "sha256:" + hashlib.sha256((instance / str(entry)).read_bytes()).hexdigest() if in_tree(str(entry)) else None
         except OSError:
             sha = None
         parts.append({"what": str(entry), "kind": "file", "sha": sha})
@@ -385,31 +394,55 @@ def eval_runs(instance: Path) -> list[dict]:
     return [r for r in doc.get("runs") or [] if isinstance(r, dict)] if isinstance(doc, dict) else []
 
 
+#: What a row may say about HOW a run ran (ADR 0027 L3), each only when the writer measured it: the
+#: runner, the digest a node served, turns, tokens, wall clock, energy, and where its cost figure is from.
+RUN_HOW = ("cost_source", "runner", "digest", "turns", "tokens", "secs", "energy_wh", "energy_source")
+
+
 def run_record(role: str, mid: str, provider: str | None, passed: int, failed: int, scope: str, set_digest: str | None,
-               cost_usd: float, date: str, under_test: str | None = None) -> dict:
+               cost_usd: float, date: str, how: dict | None = None, under_test: str | None = None) -> dict:
     """One row of `_data/eval_runs.yml`: the shape its writer (tools/evals.py) and this reader share.
-    `under_test` is the digest of what the set tested on that run (`tested()`)."""
-    return {"role": role, "model": mid, "provider": provider, "date": date, "scope": scope, "passed": int(passed),
-            "failed": int(failed), "set": set_digest, "under_test": under_test, "cost_usd": round(float(cost_usd), 4),
-            "cost_label": "API-equivalent (estimate)"}
+    `under_test` is the digest of what the set tested on that run (`tested()`). `how` adds the keys of
+    RUN_HOW the run measured; an absent key means not measured, never zero."""
+    row = {"role": role, "model": mid, "provider": provider, "date": date, "scope": scope, "passed": int(passed),
+           "failed": int(failed), "set": set_digest, "under_test": under_test, "cost_usd": round(float(cost_usd), 4),
+           "cost_label": "API-equivalent (estimate)"}
+    row.update({k: (how or {})[k] for k in RUN_HOW if (how or {}).get(k) not in (None, "", {})})
+    return row
 
 
-def eval_state(runs: list[dict], eval_set: dict, mid: str) -> dict:
+def runner_name(row: dict) -> str:
+    """A row's runner without its version (`<name> <version>` → `<name>`); "" when the row names none."""
+    return (str(row.get("runner") or "").split() or [""])[0]
+
+
+def eval_state(runs: list[dict], eval_set: dict, mid: str, runner: str | None = None) -> dict:
     """How one eval set stands on one model: the latest recorded run decides, and a run is proof
     only when it ran the whole set, nothing failed, and both the set and what it tests are the
-    ones in the tree."""
-    mine = [r for r in runs if r.get("role") == eval_set["role"] and r.get("model") == mid]
+    ones in the tree. `runner` narrows it to the runs through one runner, which is what an executor on a
+    node is held to (§ 30.6 a: the set passes on that model through that runner); without it the latest
+    run of any runner decides."""
+    mine = [r for r in runs if r.get("role") == eval_set["role"] and r.get("model") == mid
+            and (runner is None or runner_name(r) == runner)]
     if not mine:
-        return {"state": "unproven", "date": None, "why": "no run on this model is recorded"}
+        return {"state": "unproven", "date": None,
+                "why": "no run on this model is recorded" + (f" through {runner}" if runner else "")}
     last = mine[-1]
     base = {"date": last.get("date"), "passed": last.get("passed"), "failed": last.get("failed")}
+    if last.get("runner"):
+        base["runner"] = last["runner"]
     if last.get("failed"):
         return {**base, "state": "failed", "why": f"{last.get('failed')} case(s) failed"}
     if not eval_set["set"] or last.get("set") != eval_set["set"]:
         return {**base, "state": "stale", "why": "the set changed after the run"}
-    if eval_set.get("tests") and (not eval_set.get("under_test") or last.get("under_test") != eval_set["under_test"]):
-        return {**base, "state": "stale", "why": "what the set tests (its prompt, step spec or caps) changed after the run"
-                if eval_set.get("under_test") else "a part the set says it tests cannot be read"}
+    if not eval_set.get("tests"):
+        return {**base, "state": "unproven", "why": "the set does not say what it tests (`under_test`), so no run can prove it"}
+    if not eval_set.get("under_test"):
+        return {**base, "state": "stale", "why": "a part the set says it tests cannot be read"}
+    if not last.get("under_test"):
+        return {**base, "state": "stale", "why": "recorded before the set said what it tests, so nothing says which text it ran"}
+    if last["under_test"] != eval_set["under_test"]:
+        return {**base, "state": "stale", "why": "what the set tests (its prompt, step spec or caps) changed after the run"}
     if last.get("scope") != WHOLE_SET:
         return {**base, "state": "partial", "why": f"the run took a sample ({last.get('scope')}), not the whole set"}
     return {**base, "state": "proven", "why": "the whole set passed on this model"}

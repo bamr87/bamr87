@@ -21,12 +21,12 @@ role: jev-tier1-local
 mode: model
 target: tools/jev/conflicts.py resolve_with_model (jev.tiers.tier1_local)
 model_from: jev.tiers.tier1_local.model
-# What this set tests (constitution § 13.2): a change to any of it leaves a recorded run stale.
-under_test:
+under_test: # what this set tests (constitution § 13.2): a change to any of it leaves a recorded run stale
   - tools/jev/conflicts.py # the prompt (_prompt) and resolve_with_model
   - fleet: jev.tiers.tier1_local.max_files
   - fleet: jev.tiers.tier1_local.max_lines
   - fleet: jev.tiers.tier1_local.max_turns
+  # Not covered: the runner the tier is asked through (tools/jev/headless.py); a row names its version.
 min_cases: 8
 cases:
   - id: py-both-add-an-import

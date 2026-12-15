@@ -119,7 +119,6 @@ ledger:
     tools/console/switches.py: 1
     tools/docker_harmonize.py: 2
     tools/evals.py: 1
-    tools/fleet-compose.py: 2
     tools/fleet-config.py: 1
     tools/fleetcore/aimodels.py: 1
     tools/fleetcore/clouds.py: 4
@@ -187,6 +186,7 @@ ledger:
     tools/console/mcp_layer/server.py: 2
     tools/console/ops_cli.py: 2
     tools/console/pr_queue.py: 2
+    tools/console/release_notes.py: 2
     tools/console/site_docs.py: 1
     tools/console/smoke_mcp_layer.py: 1
     tools/console/snapshot.py: 2

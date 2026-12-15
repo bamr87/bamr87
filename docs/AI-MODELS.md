@@ -83,23 +83,31 @@ runs:
     scope: all                  # or "5 of 24 cases" when the run took a sample
     passed: 24
     failed: 0
-    set: sha256:…               # the cases that ran: the file without its `model:` pin, and every set its `inputs_from:` names
+    set: sha256:… # the cases that ran: the file without the keys that name its model and what it tests, and every set its `inputs_from:` names
     under_test: sha256:… # what the set tested: its prompt, step spec and caps (`under_test:` in the set), never the model
     cost_usd: 1.2345
     cost_label: API-equivalent (estimate)
+    # how the run ran, each key only when the runner measured it (ADR 0027 L3, docs/EVALS.md#runners):
+    cost_source: local          # a run on a node's own model: $0 metered, never summed with an API figure
+    runner: <name> <version>    # how the model was asked
+    digest: sha256:…            # the manifest a node served for a local pin
+    turns: 31
+    tokens: {input: 120000, output: 4000}
+    secs: 412.5
+    energy_wh: 31.2             # with energy_source: what was measured, and what it leaves out
 ```
 
 The eval runner is its only writer: `python3 tools/evals.py run <role> --model <id> --record`. Never edit a row by hand. A dry run, a deterministic role and a run that stopped on an error (a spent usage window, a timeout, a refused credential) leave no row, and `--record` refuses `--dry-run` and `--cases`.
 
-The latest row for a role and a model decides how the set stands on that model:
+The latest row for a role and a model decides how the set stands on that model. A set can also be asked how it stands through one runner (`eval_state(..., runner=<name>)`): an executor on a node is held to the set passing on that model through that runner (constitution § 30.6 a), so a pass through one runner is not read as a pass through another.
 
 | State | Means |
 | --- | --- |
 | `proven` | the whole set ran, nothing failed, and the set in the tree and what it tests are the ones that ran |
 | `partial` | the run took a sample of the set |
-| `stale` | the set, or the prompt, step spec or cap it tests, changed after the run ([EVALS.md](EVALS.md#what-a-set-tests)) |
+| `stale` | the set, or the prompt, step spec or cap it tests, changed after the run, or the run was recorded before the set said what it tests ([EVALS.md](EVALS.md#what-a-set-tests)) |
 | `failed` | a case failed |
-| `unproven` | no run on this model is recorded |
+| `unproven` | no run on this model is recorded, or the set does not say what it tests |
 
 An **agent** is proven only when every model-backed set that covers it is proven. `ai_models.evals` says which agents a set covers, and `covers:` says when it tests only part of one: an agent that only such sets cover reads `partial`, never proven. An agent no set covers reads `no-evals`.
 

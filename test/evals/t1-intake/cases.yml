@@ -26,8 +26,7 @@ mode: model
 target: test/evals/t1-intake/prompt.txt (a stand-in for the decision rule of issue-pipeline.yml#tier1)
 model: claude-sonnet-5-5
 min_cases: 10
-# What this set tests (constitution § 13.2): a change to any of it leaves a recorded run stale.
-under_test:
+under_test: # what this set tests (constitution § 13.2): a change to any of it leaves a recorded run stale
   - test/evals/t1-intake/prompt.txt
 cases:
   # ---- blocked: a human gap remains -------------------------------------- #
