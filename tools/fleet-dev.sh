@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 # ============================================================================
 # File:          tools/fleet-dev.sh
-# Description:   THE entry point for the fleet dev stack — launch, debug and
-#                work on any submodule (or all of them) from the hub.
+# Description:   THE fleet launcher — starts the hub's core and any submodule
+#                (or all of them) as containers; `tools/dash up` and
+#                `tools/dash dev` both run this.
 # Author:        bamr87
 # Created:       2026-09-20
-# Last Modified: 2026-09-20
-# Version:       1.0.0
+# Last Modified: 2026-12-03
+# Version:       2.0.0
 # Usage:
-#   tools/fleet-dev.sh up [project...|--all]     start (default: hub)
-#   tools/fleet-dev.sh up --group G [project...] a collection from _data/fleet.yml containers.groups
+#   tools/fleet-dev.sh up [hub] [project...]     start (default: hub, the core)
+#   tools/fleet-dev.sh up --group G [project...] a collection from _data/fleet.yml containers.groups, without the core (`dash up --group G` adds it)
+#   tools/fleet-dev.sh up --all [--force]        ...the core and every checked-out project (capped)
 #   tools/fleet-dev.sh up <project> --debug      ...with the repo's debugpy layer
 #   tools/fleet-dev.sh up <project> --profile P  ...plus a compose profile (zer0-cms: imagegen)
 #   tools/fleet-dev.sh up <project> --wait S     ...wait up to S seconds for it to answer (default 300)
 #   tools/fleet-dev.sh up <project> --no-wait    ...return once the containers are created
-#   tools/fleet-dev.sh down [project...|--group G|--all]   stop
+#   tools/fleet-dev.sh down [hub] [project...|--group G|--all] [-- -v]
+#                                                stop (the core last); `-- -v` drops volumes too
 #   tools/fleet-dev.sh build <project> [svc...]  build images
 #   tools/fleet-dev.sh ps [project...|--group G] what is running, with URLs
 #   tools/fleet-dev.sh groups                    the collections and their projects
@@ -36,16 +39,19 @@
 # claimed by 5 projects, `redis` by 4, `worker`/`frontend`/`web` by 3 each.
 # One file would silently fuse law-ai's frontend with ai-seed's.
 #
-# So each submodule runs as its OWN compose project (`-p <name>`), and they
-# interconnect over the external network `fleet-net`. That is the standard
-# multi-repo pattern and it is what actually scales to ~40 repos: per-project
-# namespacing, `down` on one leaves the others alone, containers auto-named
-# `<project>-<service>-1`, and a submodule started from its own directory joins
-# the same network.
+# So each submodule runs as its OWN compose project (`-p <name>`). The hub's
+# core (docker-compose.yml, compose project `fleet`, `hub` here) runs on its own
+# `fleet` network. Projects reach the few services they share through a second,
+# narrow network, `fleet-net`: only the core's Phoenix, Postgres and Redis are
+# attached to it, under the names projects use (`phoenix`, `fleet-db`,
+# `fleet-redis`), and only the project services that need one join it. A
+# service joins every network it is on under its service name, so one broad
+# network had `redis` resolve to three containers and fredgar-ai's web reach
+# djangoerp's Postgres (tools/fleet-compose.py says how membership is earned).
 #
 # The hub owns WHERE things are published (compose/overrides/*.yml, generated
 # from _data/ports.yml); each submodule stays authoritative for WHAT it builds
-# and is never modified. See docs/FLEET-COMPOSE.md.
+# and is never modified. See docs/CONTAINERS.md and docs/FLEET-COMPOSE.md.
 
 set -euo pipefail
 
@@ -79,6 +85,8 @@ NETWORK="fleet-net"
 DEBUG=0
 EXTRA=()
 PROFILES=()
+ALL=0
+FORCE=0
 # Seconds `up` waits for a project's allocated services to answer; 0 = don't.
 WAIT="${FLEET_UP_WAIT:-300}"
 
@@ -100,6 +108,10 @@ reg = yaml.safe_load(open(os.path.join(root, "_data/ports.yml"))) or {}
 projects = reg.get("projects") or {}
 what = sys.argv[1]
 
+def containers():
+    fleet = yaml.safe_load(open(os.path.join(root, "_data/fleet.yml"))) or {}
+    return fleet.get("containers") or {}
+
 if what == "compose-projects":
     for name, spec in projects.items():
         if (spec or {}).get("host") == "compose":
@@ -115,8 +127,7 @@ elif what == "profiles":
 elif what in ("group", "groups"):
     # Collections are _data/fleet.yml `containers.groups`, the same list
     # `tools/dash up --group` reads, so a group is defined once for both.
-    fleet = yaml.safe_load(open(os.path.join(root, "_data/fleet.yml"))) or {}
-    groups = (fleet.get("containers") or {}).get("groups") or {}
+    groups = containers().get("groups") or {}
     if what == "groups":
         for name, members in groups.items():
             print(f"{name}\t{' '.join(members or [])}")
@@ -126,19 +137,21 @@ elif what in ("group", "groups"):
     else:
         print(f"fleet-dev: no such group '{sys.argv[2]}' (have: {', '.join(sorted(groups)) or 'none'})", file=sys.stderr)
         sys.exit(1)
+elif what == "cap":
+    print(int(containers().get("max_projects") or 8))
 elif what == "list":
     for name, spec in projects.items():
         spec = spec or {}
         svcs = list((spec.get("services") or {}).keys())
         print(f"{name}\t{spec.get('host','?')}\t{','.join(svcs) or '-'}")
 elif what == "urls":
-    name = sys.argv[2]
+    name = "bamr87" if sys.argv[2] == "hub" else sys.argv[2]
     spec = projects.get(name) or {}
     # An excluded service is never started, so printing a URL for it would
     # advertise a port nothing is listening on.
     skip = set(spec.get("exclude") or {})
     for sname, alloc in (spec.get("services") or {}).items():
-        if sname in skip:
+        if sname in skip or (alloc or {}).get("served_by"):
             continue
         band = (alloc or {}).get("band", "")
         if band in ("jekyll", "frontend", "api", "docs", "hub"):
@@ -160,9 +173,10 @@ ensure_env() {
 }
 
 # `fleet-net` is external so it outlives any one compose project and a
-# submodule started from its own directory can join the hub's Phoenix. It is
-# created with an upstream DNS server where the engine needs one (rootless
-# Podman behind a loopback resolver; tools/fleet_networks.py says why).
+# submodule started from its own directory can still reach the shared
+# services. It is created with an upstream DNS server where the engine needs
+# one (rootless Podman behind a loopback resolver; tools/fleet_networks.py says
+# why).
 ensure_network() {
   if ! docker network inspect "$NETWORK" >/dev/null 2>&1; then
     c_dim "  creating network $NETWORK"
@@ -190,7 +204,7 @@ prepare_networks() {
 # fleet_smoke.py works that set out from the config with every profile on.
 wait_ready() {
   local p="$1" timeout="$2" label="$1" svcs model=""
-  [[ "$p" == "hub" ]] && label="fleet-hub"
+  [[ "$p" == "hub" ]] && label="${COMPOSE_PROJECT_NAME:-fleet}"
   svcs="$(dc "$p" config --services </dev/null 2>/dev/null | tr '\n' ',')" || svcs=""
   if [[ -n "$svcs" && ${#EXTRA[@]} -gt 0 ]]; then
     model="$(dc "$p" --profile '*' config --format json </dev/null 2>/dev/null)" || model=""
@@ -199,32 +213,34 @@ wait_ready() {
     ${svcs:+--services "$svcs"} ${model:+"--up-args=${EXTRA[*]}"} <<<"$model"
 }
 
-# The shared trace store, on the network the projects are on. `fleet-hub`
-# attaches its own Phoenix to fleet-net (compose/shared.yml). The core that
-# `tools/dash up` runs (compose project `fleet`) has Phoenix on the `fleet`
-# network only, so a project that exports to `phoenix:4317` (bashos, law-ai)
-# resolved no such host and ran without traces. Attach the core's Phoenix with
-# the same two aliases. Recreating that container drops the attachment and the
-# next `up` puts it back.
-SHARED_ALIASES=(phoenix fleet-phoenix)
+# The shared plane: the core's services that projects use, attached to
+# `fleet-net` under the names projects use. Phoenix is shared by default
+# (law-ai and bashos export to `phoenix:6006`, and their own copy is profiled
+# out by their override); Postgres and Redis are there for a project that opts
+# in by pointing its connection at `fleet-db` / `fleet-redis`. Recreating one
+# of these containers drops its attachment; the next `up` restores it. The
+# service name itself (`db`, `redis`) is never an alias here, so a project's
+# own `db` keeps meaning its own.
+SHARED_ATTACH=("phoenix:phoenix fleet-phoenix" "db:fleet-db" "redis:fleet-redis")
 ensure_shared() {
-  local core="${COMPOSE_PROJECT_NAME:-fleet}" cid a args=()
-  # fleet-hub's own Phoenix already answers; a second one would split the traces.
-  [[ -z "$(docker ps -q --filter label=com.docker.compose.project=fleet-hub \
-            --filter label=com.docker.compose.service=phoenix 2>/dev/null)" ]] || return 0
-  cid="$(docker ps -q --filter "label=com.docker.compose.project=${core}" \
-          --filter label=com.docker.compose.service=phoenix 2>/dev/null | head -1)"
-  [[ -n "$cid" ]] || return 0
-  if docker inspect -f '{{range $k, $_ := .NetworkSettings.Networks}}{{$k}} {{end}}' "$cid" \
-      | tr ' ' '\n' | grep -qx "$NETWORK"; then
-    return 0
-  fi
-  for a in "${SHARED_ALIASES[@]}"; do args+=(--alias "$a"); done
-  if docker network connect "${args[@]}" "$NETWORK" "$cid" 2>/dev/null; then
-    c_dim "  shared Phoenix attached to $NETWORK as ${SHARED_ALIASES[*]}"
-  else
-    c_warn "  could not attach the shared Phoenix to $NETWORK: traces from this project are dropped"
-  fi
+  local core="${COMPOSE_PROJECT_NAME:-fleet}" entry svc aliases cid a args
+  for entry in "${SHARED_ATTACH[@]}"; do
+    svc="${entry%%:*}"; aliases="${entry#*:}"
+    cid="$(docker ps -q --filter "label=com.docker.compose.project=${core}" \
+            --filter "label=com.docker.compose.service=${svc}" 2>/dev/null | head -1)"
+    [[ -n "$cid" ]] || continue
+    if docker inspect -f '{{range $k, $_ := .NetworkSettings.Networks}}{{$k}} {{end}}' "$cid" \
+        | tr ' ' '\n' | grep -qx "$NETWORK"; then
+      continue
+    fi
+    args=()
+    for a in $aliases; do args+=(--alias "$a"); done
+    if docker network connect "${args[@]}" "$NETWORK" "$cid" 2>/dev/null; then
+      c_dim "  shared $svc attached to $NETWORK as $aliases"
+    else
+      c_warn "  could not attach the core's $svc to $NETWORK: projects that use it cannot reach it"
+    fi
+  done
 }
 
 ensure_submodule() {
@@ -232,16 +248,36 @@ ensure_submodule() {
   [[ -f "$ROOT/$path" ]] || die "projects/$name is not checked out (run: git submodule update --init projects/$name)"
 }
 
+# Can `up` start this name? The core always; a project when it is a compose
+# project in _data/ports.yml and checked out.
+startable() {
+  local p="$1" path
+  [[ "$p" == "hub" ]] && return 0
+  if ! is_project "$p"; then
+    c_warn "  $p: not a compose-hosted project in _data/ports.yml (tools/dash dev list) — skipped"
+    return 1
+  fi
+  path="$(reg_query compose-path "$p")"
+  if [[ ! -f "$ROOT/$path" ]]; then
+    c_warn "  $p: not checked out (git submodule update --init projects/$p) — skipped"
+    return 1
+  fi
+}
+
 # --- compose argv for one project -----------------------------------------
-# The hub is a pseudo-project backed by compose/fleet.yml; everything else is
-# the submodule's own file plus the hub's generated override. `-f base -f
-# override` resolves relative paths against the FIRST file's directory, so the
-# submodule's build contexts stay correct while the hub owns the port mapping.
+# `hub` is the core: the root docker-compose.yml under its pinned project name,
+# with the root .env (no --env-file, which would replace it: the Podman keys in
+# it keep devenv and console from crash-looping) and FLEET_PROFILES plus any
+# --profile. Everything else is the submodule's own file plus the hub's
+# generated override. `-f base -f override` resolves relative paths against the
+# FIRST file's directory, so the submodule's build contexts stay correct while
+# the hub owns the port mapping.
 compose_args() {
   local name="$1"
   local prof
   if [[ "$name" == "hub" ]]; then
-    printf '%s\n' -p fleet-hub --env-file "$ENV_FILE" -f "$ROOT/compose/fleet.yml"
+    printf '%s\n' --project-directory "$ROOT"
+    for prof in ${FLEET_PROFILES:-}; do printf '%s\n' --profile "$prof"; done
     for prof in ${PROFILES[@]+"${PROFILES[@]}"}; do printf '%s\n' --profile "$prof"; done
     return
   fi
@@ -298,18 +334,36 @@ dc() {
   docker compose "${ARGS[@]}" "$@"
 }
 
-# Projects named on the command line, or every checked-out one for --all.
+# What a command acts on, one name per line, each once: the core first wherever
+# `hub` was typed (a refused core must stop the run before a project starts), then
+# --all (every checked-out compose project) or the names given, which --group's
+# members already joined (see main). No name at all means the core.
 targets() {
-  if [[ $# -eq 0 ]]; then echo hub; return; fi
-  if [[ "$1" == "--all" ]]; then
-    echo hub
+  local seen=" " p path
+  emit() { [[ "$seen" == *" $1 "* ]] && return 0; seen+="$1 "; echo "$1"; }
+  if [[ "$ALL" == "1" ]]; then
+    emit hub
     while IFS= read -r p; do
-      local path; path="$(reg_query compose-path "$p")"
-      [[ -f "$ROOT/$path" ]] && echo "$p"
+      path="$(reg_query compose-path "$p")"
+      [[ -f "$ROOT/$path" ]] && emit "$p"
     done < <(reg_query compose-projects)
-    return
   fi
-  printf '%s\n' "$@"
+  for p in "$@"; do [[ "$p" == "hub" ]] && emit hub; done
+  for p in "$@"; do emit "$p"; done
+  [[ "$ALL" == "1" || $# -gt 0 ]] || emit hub
+}
+
+# --all starts everything checked out, up to containers.max_projects: this bench
+# OOM-killed Elasticsearch at a 1 GB heap with five extra containers, and
+# law-ai alone pulls neo4j, ollama, vllm and Phoenix.
+check_cap() {
+  [[ "$ALL" == "1" && "$FORCE" != "1" ]] || return 0
+  local cap n
+  cap="$(reg_query cap)"
+  n="$(targets | grep -vcx hub || true)"
+  if (( n > cap )); then
+    die "refusing --all: $n projects exceeds containers.max_projects ($cap). Name the ones you want, use --group, or pass --force."
+  fi
 }
 
 print_urls() {
@@ -324,7 +378,9 @@ print_urls() {
 # --- commands --------------------------------------------------------------
 # Warn BEFORE `up` when a Postgres volume is behind its image. Otherwise the
 # database restarts in a loop with "database files are incompatible with server",
-# which reads as a broken stack rather than a one-command migration.
+# which reads as a broken stack rather than a one-command migration. For the
+# core this REFUSES instead (returns 1): a recreate there replaces the database
+# every project uses with one that restarts in a loop.
 pg_preflight() {
   local p="$1" a out rc=0 args=()
   while IFS= read -r a; do args+=("$a"); done < <(compose_args "$p" 2>/dev/null)
@@ -336,6 +392,11 @@ pg_preflight() {
   local tag svc old new how
   while IFS=$'\t' read -r tag svc old new how; do
     [[ "$tag" == "MISMATCH" ]] || continue
+    if [[ "$p" == "hub" ]]; then
+      c_err "  ✗ fleet/$svc: its volume holds PostgreSQL $old but the image is $new — it would restart in a loop."
+      c_err "    fix: tools/pg-major-upgrade.sh --service $svc --yes -- --project-directory .    (backs up first; a dry run without --yes)"
+      continue
+    fi
     c_warn "  ⚠ $p/$svc: its volume holds PostgreSQL $old but the image is $new — it will refuse to start."
     if [[ "$how" == "auto" ]]; then
       c_warn "    fix: tools/dash dev db-upgrade $p --service $svc --yes    (backs up first; a dry run without --yes)"
@@ -343,6 +404,37 @@ pg_preflight() {
       c_warn "    TimescaleDB: dump/restore by hand (docs/DOCKER.md), or drop the volume if the data is disposable."
     fi
   done <<<"$out"
+  [[ "$p" != "hub" ]]
+}
+
+# One database and role per project that declares `database: true` in
+# _data/projects.yml, re-applied on every start: Postgres runs its init
+# directory only on an EMPTY volume, so a volume that predates a project would
+# never get one. Every statement in the script is guarded.
+provision_databases() {
+  local initsh="$ROOT/tools/fleet/db-init/10-fleet-databases.sh" _
+  [[ -f "$initsh" ]] || return 0
+  for _ in $(seq 1 30); do
+    # </dev/null: `compose exec` forwards stdin even with -T.
+    dc hub exec -T db pg_isready -q </dev/null >/dev/null 2>&1 && break
+    sleep 2
+  done
+  dc hub exec -T db bash -s < "$initsh" 2>&1 | sed 's/^/  /' \
+    || c_warn "  databases not provisioned (db not ready); the next \`tools/dash up\` does it"
+}
+
+up_hub() {
+  # A `fleet-hub` stack started before the launchers merged (2026-12-03) holds
+  # 4000/4001, and nothing here stops it any more: `hub` means the core.
+  if [[ -n "$(docker ps -q --filter label=com.docker.compose.project=fleet-hub 2>/dev/null)" ]]; then
+    c_warn "  a leftover fleet-hub stack is running (from before 2026-12-03); stop it first:"
+    c_warn "    docker compose -p fleet-hub --profile '*' down"
+  fi
+  pg_preflight hub </dev/null || return 1
+  prepare_networks hub
+  dc hub up -d ${EXTRA[@]+"${EXTRA[@]}"} || return 1
+  provision_databases
+  print_urls hub
 }
 
 # The names a command acts on, read in full BEFORE anything runs: a command in
@@ -355,12 +447,22 @@ read_targets() {
 }
 
 cmd_up() {
-  ensure_env; ensure_network
-  local failed=0 started=() p
+  ensure_env; ensure_network; check_cap
+  local failed=0 started=() p explicit=" $* "
   read_targets "$@"
   for p in ${TARGETS[@]+"${TARGETS[@]}"}; do
+    # A name given on the command line that cannot start is a failure; a
+    # --group or --all member that is not checked out is a skip with a reason.
+    if ! startable "$p"; then [[ "$explicit" == *" $p "* ]] && failed=1; continue; fi
     c_ok "→ up $p"
-    [[ "$p" == "hub" ]] || ensure_shared
+    if [[ "$p" == "hub" ]]; then
+      # Every project needs the core's network, Phoenix and databases; a core
+      # that did not start (a refused Postgres volume above all) stops here.
+      if up_hub; then started+=("$p"); else c_err "  the core did not start — not starting the projects"; return 1; fi
+      ensure_shared
+      continue
+    fi
+    ensure_shared
     pg_preflight "$p" </dev/null
     prepare_networks "$p"
     if dc "$p" up -d ${EXTRA[@]+"${EXTRA[@]}"} </dev/null; then print_urls "$p"; started+=("$p"); else c_err "  $p failed"; failed=1; fi
@@ -379,14 +481,26 @@ cmd_up() {
   return $failed
 }
 
+# Projects first, the core LAST: it owns the shared services every project
+# above may be attached to. A name given on the command line that is no project
+# here fails, as in `up`: a typo must not read as "stopped".
 cmd_down() {
   ensure_env
-  local p
+  local p hub=0 failed=0 explicit=" $* "
   read_targets "$@"
   for p in ${TARGETS[@]+"${TARGETS[@]}"}; do
+    if [[ "$p" == "hub" ]]; then hub=1; continue; fi
+    if ! startable "$p"; then [[ "$explicit" == *" $p "* ]] && failed=1; continue; fi
     c_ok "→ down $p"
     dc "$p" down ${EXTRA[@]+"${EXTRA[@]}"} </dev/null || c_warn "  $p: nothing to stop"
   done
+  if [[ $hub -eq 1 ]]; then
+    c_ok "→ down hub"
+    # Every profile, or a service started under one (elk, traces…) keeps
+    # running and keeps the `fleet` network from being removed.
+    dc hub --profile '*' down ${EXTRA[@]+"${EXTRA[@]}"} </dev/null || c_warn "  the core: nothing to stop"
+  fi
+  return $failed
 }
 
 cmd_ps() {
@@ -437,7 +551,7 @@ cmd_list() {
     printf '%s%-23s %-10s %s\n' "$mark" "$name" "$host" "$svcs"
   done < <(reg_query list)
   printf -- '---------------------------------------------------------------------\n'
-  c_dim "  ! = submodule not checked out    host=devenv → docker compose exec devenv"
+  c_dim "  ! = submodule not checked out    host=hub → the core (tools/dash up)    host=devenv → docker compose exec devenv"
 }
 
 # The collections `--group` takes. A member that is not a checked-out,
@@ -472,7 +586,11 @@ main() {
   PROFILES=()
   DEBUG=0
   local args=() groups=()
-  local seen=0 want_profile=0 want_group=0 want_wait=0 wait_set=0
+  local seen=0 want_profile=0 want_wait=0 want_group=0 wait_set=0
+  # --all and --force pick targets, so only the commands that take
+  # targets read them; `exec <p> <svc> cmd --all` keeps its own.
+  local takes_targets=0
+  [[ "$cmd" == "up" || "$cmd" == "down" || "$cmd" == "ps" ]] && takes_targets=1
   for a in "$@"; do
     if [[ $seen -eq 1 ]]; then EXTRA+=("$a")
     elif [[ $want_profile -eq 1 ]]; then PROFILES+=("$a"); want_profile=0
@@ -487,6 +605,9 @@ main() {
     elif [[ "$cmd" == "up" && "$a" == "--no-wait" ]]; then WAIT=0; wait_set=1
     elif [[ "$cmd" == "up" && "$a" == "--wait" ]]; then want_wait=1
     elif [[ "$cmd" == "up" && "$a" == --wait=* ]]; then WAIT="${a#--wait=}"; wait_set=1
+    elif [[ $takes_targets -eq 1 && "$a" == "--all" ]]; then ALL=1
+    elif [[ $takes_targets -eq 1 && "$a" == "--force" ]]; then FORCE=1
+    elif [[ $takes_targets -eq 1 && "$a" == -* ]]; then die "unknown flag '$a' (try: help)"
     else args+=("$a"); fi
   done
   [[ $want_profile -eq 0 ]] || die "--profile needs a name"

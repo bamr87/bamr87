@@ -12,6 +12,7 @@ Run: python3 tools/test_jev_conflicts.py
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -479,7 +480,7 @@ class Stage:
         cf.validate = lambda p, *a, **k: (True, [])
         cf.commit_and_push = lambda w, m: (stage.calls.append("push") or (True, "pushed"))
         cf.escalate = lambda *a, **k: stage.calls.append("escalate")
-        cf.gate_for_review = lambda p, t: stage.calls.append(f"gate:{t}")
+        cf.gate_for_review = lambda p, t, own=False: stage.calls.append(f"gate:{t}")
         cf.git = lambda *a, **k: ""
         os.environ.pop("GITHUB_ACTIONS", None)
         if self.ci:
@@ -1507,6 +1508,25 @@ def test_a_model_runs_session_id_is_kept_for_the_phoenix_outcome_join():
     assert ws.session == "", "an unreadable run has no session, never the previous one's"
 
 
+def test_a_model_run_says_its_turns_and_tokens():
+    """The CLI's own JSON says how many turns the run took and what it read and wrote; the workspace keeps
+    them for the eval runner's run row (ADR 0027 L3). Input counts cached input too: it was still read."""
+    ws, triage = _triaged()
+    payload = {"total_cost_usd": 0.01, "subtype": "success", "num_turns": 7,
+               "usage": {"input_tokens": 1200, "cache_read_input_tokens": 300, "cache_creation_input_tokens": 50,
+                         "output_tokens": 410, "server_tool_use": {"web_search_requests": 0}}}
+
+    def fake(argv, cwd=None, env=None, timeout=900, stdin=None):
+        return Run(0, "2.1.308 (Claude Code)\n", "") if argv[1:] == ["--version"] else Run(0, json.dumps(payload), "")
+
+    cf.resolve_with_model(_model_cfg(), ws, triage, "tier1", runner=fake)
+    assert ws.usage == {"turns": 7, "input": 1550, "output": 410}, ws.usage
+    cf.resolve_with_model(_model_cfg(), ws, triage, "tier1", runner=lambda argv, **kw: (
+        Run(0, "2.1.308 (Claude Code)\n", "") if argv[1:] == ["--version"] else Run(1, "not json", "boom")))
+    assert ws.usage == {}, "an unreadable run measured nothing, never the previous run's figures"
+    assert cf.cli_usage({"num_turns": True, "usage": "n/a"}) == {"turns": 0, "input": 0, "output": 0}
+
+
 def test_a_shadow_row_carries_its_own_session_and_leaves_the_tiers_alone():
     cfg = load_config(_fleet_with_local())
     ws, triage = _triaged()
@@ -1622,6 +1642,19 @@ def test_remove_untracked_takes_what_git_lists_and_nothing_else():
     assert removed == [".gitignore", "link", "made-by-a-shadow.txt", "sub/also.txt"], removed
     assert (repo / "ignored.log").exists() and (repo / "file.txt").exists()
     assert outside.read_text() == "never touched\n", "a link is unlinked, never followed"
+
+
+def test_a_models_resolution_is_labelled_by_whose_gate_the_repo_keeps():
+    saved, calls = cf.gh, []
+    cf.gh = lambda args, *a, **k: calls.append(args)
+    try:
+        for own, label in ((False, "second-read"), (True, "needs-amr")):
+            calls.clear()
+            cf.gate_for_review(SimpleNamespace(repo="o/r", number=1), "tier1", own)
+            added = [c[c.index("--add-label") + 1] for c in calls if "--add-label" in c]
+            assert added == [label], added
+    finally:
+        cf.gh = saved
 
 
 def test_a_failed_run_says_why_even_when_its_subtype_reads_success():

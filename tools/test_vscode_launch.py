@@ -49,7 +49,8 @@ TASK_FRONT_DOORS = (
     "shellcheck ", "actionlint ", "test ", "[ ", "for ",
 )
 GATE_FRONT_DOORS = ("tools/", "python3 ", "shellcheck ", "actionlint ")
-# What an entry may never do beside the running `fleet` core (.vscode/README.md "Ports").
+# What an entry may never do beside the running `fleet` core (.vscode/README.md "Ports"):
+# the core is started by `tools/dash up` alone, and `--all` starts everything.
 FORBIDDEN = ("fleet-dev.sh", "dev up hub", "dev up --all", "dev down --all")
 
 

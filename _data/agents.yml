@@ -15,26 +15,26 @@ contract:
     R5: its run records reach the reflector
     R6: a local entry point
 totals:
-  agents: 147
+  agents: 148
   by_category:
     ci-agent-step: 128
     local-loop-step: 5
     jev-tier: 4
-    scheduled-local-job: 10
+    scheduled-local-job: 11
   by_kind:
     ci-scheduled: 49
     ci-event: 39
     ci-mention: 40
     loop-step: 5
     jev-tier: 4
-    local-job: 10
-  with_gaps: 135
+    local-job: 11
+  with_gaps: 136
   gaps_by_rule:
     R1: 57
-    R2: 135
+    R2: 136
     R3: 0
     R4: 0
-    R5: 7
+    R5: 8
     R6: 74
 kpis:
   accepted_per_usd:
@@ -215,6 +215,10 @@ sources:
   assist-page-audit:
     path: .fleet/assist/page-audit.jsonl (DASH_CONSOLE_PAGE_AUDIT)
     writer: the console's page bridge (tools/console/page_bridge.py, one line per page command, pairing and operator's end)
+    slo: on-change
+  release-reviews:
+    path: .fleet/releases/reviews.json (DASH_RELEASES_DIR)
+    writer: local:release-notes (tools/dash releases review --yes)
     slo: on-change
   github-live:
     path: the GitHub API at run time (the triggering event, the repo, its issues, PRs and run logs)
@@ -421,7 +425,7 @@ agents:
   repo: bamr87/bamr87
   where: .github/workflows/pr-ai-review.yml
   owner: bamr87
-  trigger: pull_request_target; workflow_call; workflow_dispatch
+  trigger: pull_request; workflow_call; workflow_dispatch
   switch:
     variable: PR_AI_REVIEW_ENABLED
     loop: hub/pr-ai-review
@@ -452,7 +456,7 @@ agents:
   repo: bamr87/bamr87
   where: .github/workflows/pr-review.yml
   owner: bamr87
-  trigger: pull_request_target; workflow_call; workflow_run
+  trigger: workflow_call; workflow_run
   switch:
     variable: PR_AI_ANALYSIS_ENABLED
     loop: hub/pr-ai-analysis
@@ -4400,7 +4404,7 @@ agents:
   run_record: null
   feeds_reflector: false
   local_entry: python3 tools/console/live_collector.py --once
-  first_seen: '2026-12-11'
+  first_seen: '2026-12-15'
   gaps: []
 - id: local:pr-queue-agent
   kind: local-job
@@ -4431,6 +4435,39 @@ agents:
   feeds_reflector: false
   local_entry: tools/dash prs apply --plan-id <id> --apply
   first_seen: '2026-11-15'
+  gaps:
+  - R2:missing:permission_denials,tool_errors
+  - R5:no-reflector
+- id: local:release-notes
+  kind: local-job
+  category: scheduled-local-job
+  repo: bamr87/bamr87
+  where: tools/console/release_notes.py
+  owner: bamr87
+  trigger: 'on demand: tools/dash releases review --yes, or the console''s releases-review operation behind the spend confirm'
+  runs:
+  - tools/dash-gen ai-run --source 'release notes review' (one tool-less session per release)
+  switch:
+    config: release_notes.review.enabled
+  budget:
+    per_run_usd: 0.75
+    monthly_usd: 50.0
+  model: claude-sonnet-5-5
+  kpis:
+    accepted_per_usd: null
+    accepted_per_actions_min: null
+    time_to_outcome_h: null
+    false_signal_pct: 20
+    silent_failure_pct: 5
+  reads:
+    fleet-config: maintainer (reviewed PR)
+    github-live: GitHub
+    registry: maintainer (reviewed PR); reconcile-registry.yml proposes the changes
+    release-reviews: local:release-notes (tools/dash releases review --yes)
+  run_record: ai-ledger
+  feeds_reflector: false
+  local_entry: tools/dash releases review --yes
+  first_seen: '2026-12-13'
   gaps:
   - R2:missing:permission_denials,tool_errors
   - R5:no-reflector
