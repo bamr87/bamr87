@@ -89,6 +89,11 @@ def test_ready_deletes_the_comment_and_reviews_the_head_commit_once():
     assert "already carries its readiness review" in go(again, ready_row("ready", [DONE])) and not again.writes
 
 
+def test_a_ready_pull_request_that_needs_a_second_read_says_so():
+    body = R.ready_body(SHA, ready_row("ready", [DONE], merge="second-read")["readiness"], "sig")
+    assert "**Merge:** An agent may merge it after a second read" in body and "(§ 12.8)" in body and "§ 12.2" not in body
+
+
 def test_a_new_head_commit_that_is_ready_gets_its_own_review():
     gh = world([run(conclusion="success")])
     gh.routes["pulls/7/reviews"] = [{"body": R.READY_MARKER.format(sha="b" * 40)}]
@@ -183,6 +188,38 @@ def test_a_pull_request_event_reports_on_the_open_pull_request_alone():
     closed.routes["pulls/7"] = {"state": "closed", "head": {"sha": SHA}}
     assert R.report_pr(closed, 7, False, "pull_request_target", "x", row_of=lambda _r, _n: ready_row()) == "#7 is not an open pull request"
     assert not closed.writes
+
+
+def test_the_sticky_counts_the_findings_and_those_over_the_caps():
+    """Readiness owns the hub's sticky, so the inline caps' overflow is counted there too (#1225)."""
+    runs, zips = T.several("Tests", per=8)
+    gh = T.fworld(*zips, runs=runs)
+    gh.__class__ = FakeGh
+    go(gh, ready_row())
+    assert len(T.inline(gh)) == P.MAX_PER_SOURCE
+    body = next(w[2] for w in gh.writes if w[0] == "post")
+    assert "**Findings on this commit's diff:** 8 warnings, posted inline" in body, body
+    assert "3 of them are over the inline caps (5 open per check, 10 per pull request)" in body, body
+    assert body.index("## Not ready to merge") < body.index("**Findings on this commit's diff:**")
+
+
+def test_a_pull_request_event_keeps_the_findings_line_it_did_not_read():
+    """A pull-request event reads no findings: dropping the line there would make every event and
+    every finished workflow rewrite the comment in turn."""
+    runs, zips = T.several("Tests", per=8)
+    first = T.fworld(*zips, runs=runs)
+    first.__class__ = FakeGh
+    go(first, ready_row())
+    body = next(w[2] for w in first.writes if w[0] == "post")
+    gh = world([run(conclusion="success")], comments=[{"id": 9, "body": body, "user": {"type": "Bot"}}])
+    gh.routes["pulls/7"] = {"state": "open", "head": {"sha": SHA}}
+    assert R.report_pr(gh, 7, False, "pull_request_target", "x", say=lambda _b: None,
+                       row_of=lambda _r, _n: ready_row()) == "comment is already current"
+    assert not gh.writes
+    assert R.carried_findings({"body": body, "user": {"type": "Bot"}}, "b" * 40) == {}, "another commit's findings are not carried"
+    assert R.carried_findings({"body": body, "user": {"type": "User"}}, SHA) == {}, "a person's comment is never read"
+    forged = P.MARKER + '\n<!-- fleet:pr-review-state {"sha":"' + SHA + '","findings":{"error":"[x](http://evil)","warning":2},"over_cap":"9"} -->'
+    assert R.carried_findings({"body": forged, "user": {"type": "Bot"}}, SHA) == {"counts": {"warning": 2}, "over": 0}
 
 
 def test_an_old_commit_and_a_run_with_no_pull_request_stay_silent():

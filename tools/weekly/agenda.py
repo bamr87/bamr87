@@ -162,7 +162,8 @@ def render(record: dict) -> str:
         lines += ["## Where Friday's close-out stands now", "",
                   f"{co['open']['pr']} open pull requests: {c['merge']['pr']} "
                   + ("ready to merge" if co.get("scanned") else "mechanically ready (their changed files were not read)")
-                  + f", {c['ratify']['pr'] + c['amr']['pr']} waiting on you, "
+                  + f", {(c.get('read') or {}).get('pr', 0)} needing a second read, "
+                  f"{c['ratify']['pr'] + c['amr']['pr']} waiting on you, "
                   f"{c['resolve']['pr']} conflicting, {c['fix']['pr']} failing checks, {c['stale']['pr']} stale. "
                   f"{co['open']['issue']} open issues, {c['stale']['issue']} of them stale.", ""]
     return "\n".join(lines).rstrip() + "\n"

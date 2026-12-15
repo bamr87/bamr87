@@ -35,7 +35,7 @@ The root [`README.md`](../README.md) is a GitHub profile. To work in the repo st
 | [`docs/CONSOLE-PAGES.md`](CONSOLE-PAGES.md) | The public site is the Harness Console built static: the API snapshot it reads, connecting GitHub or a running console from the page, and what is never published. |
 | [`docs/CONSOLIDATION.md`](CONSOLIDATION.md) | The 2026-10-19 repository consolidation: which repositories merged into which, the zer0-CMS recipe, the hub's add and retire steps, and the decisions still open. |
 | [`docs/constitution.md`](constitution.md) | The rules every change to this repo must satisfy, whoever makes it — a human or an AI agent. Agents read this before [AGENTS.md](../AGENTS.md) conventions, the [PRD](../PRD.md), or the [feature catalog](features/features.yml). Ratified by… |
-| [`docs/CONTAINERS.md`](CONTAINERS.md) | How some two dozen compose files run as one fleet: the shared network, Postgres and Redis, the registry-driven port map, the generated overrides, and `dash up`. |
+| [`docs/CONTAINERS.md`](CONTAINERS.md) | How some two dozen compose files run as one fleet: the core, the shared services and the narrow network projects reach them by, the one port map, the generated overrides, and `dash up`. |
 | [`docs/CONTENT-ATLAS.md`](CONTENT-ATLAS.md) | Content observability and editorial direction for the fleet's content sites, and the committed editorial plan in `_data/editorial.yml`. |
 | [`docs/DAILY-ANALYSIS.md`](DAILY-ANALYSIS.md) | The daily fleet loop (`fleet-pulse.yml`): gather every signal, rank the failing and expensive workflows into one queue, and let the doctor open the fixes. |
 | [`docs/DASH.md`](DASH.md) | The dash architecture — the registry as the source of truth, the surfaces, monitoring, the drift gates and the self-evolution loop. Start here for the machinery. |
@@ -44,6 +44,7 @@ The root [`README.md`](../README.md) is a GitHub profile. To work in the repo st
 | [`docs/DEPENDENCIES.md`](DEPENDENCIES.md) | The always-latest dependency policy: no exact pins, no ceilings, no committed lockfiles, and the few sanctioned exceptions. |
 | [`docs/DESIGN-HARMONIZATION.md`](DESIGN-HARMONIZATION.md) | How the fleet's front-ends move to one shell, layout and design language: inventory, shared tokens and shell, a warn-then-fail check, and fan-out PRs. Rule: proposed amendment… |
 | [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) | Prerequisites, getting the source, running the console and the site, containers, and which check to run for what you changed. |
+| [`docs/DNS.md`](DNS.md) | Where the fleet's own domain is registered and answered from, what it holds, and the runbook for moving its DNS to Azure. This is a plan: nothing in it has been done. |
 | [`docs/DOCKER.md`](DOCKER.md) | One image standard for every Dockerfile and compose file in the fleet — versions from `_data/fleet.yml`, a harmonizer, a fan-out — and the `/docker/` view. |
 | [`docs/DOCS-SYSTEM.md`](DOCS-SYSTEM.md) | Plan (2026-10-03) for documentation by role across the fleet — a Jekyll front door, MkDocs guides, Sphinx API reference and a private handbook, on one content contract; its repo layer is now docs/specs/DOCS.md. |
 | [`docs/ESTIMATION.md`](ESTIMATION.md) | Every project as a client: deterministic estimates from open issues, actuals from usage evidence, and the leverage between them. |
@@ -78,10 +79,12 @@ The root [`README.md`](../README.md) is a GitHub profile. To work in the repo st
 | [`docs/PR-QUEUE.md`](PR-QUEUE.md) | Every open pull request of the hub and the registry repos in one queue, read as decisions: what is asked of the maintainer, what is ready for his merge, and what an agent or a loop moves next. Each row has its checks with superseded runs… |
 | [`docs/PROJECTS-FRAMEWORK.md`](PROJECTS-FRAMEWORK.md) | Status: **ratified** (amendment 0003, 2026-10-30; § 10 by 0005, § 11 by 0006) — [amendment 0003](amendments/0003-github-projects-work-tracking.md), features `github-projects-framework`, `projects-coverage-gate`, `projects-sync-console` and… |
 | [`docs/qa-lead-prior-art.md`](qa-lead-prior-art.md) | Amendment 0008 ([`harness-prior-art-research`](amendments/0008-harness-prior-art-research.md), ratified in #480) requires a needs assessment, a survey of existing tools and a recorded build-vs-adopt decision before any new loop is built.… |
+| [`docs/RELEASE-NOTES.md`](RELEASE-NOTES.md) | Every repo in the fleet releases through release-please ([RELEASES.md](RELEASES.md)): an open release pull request carries the next version and its changelog, and merging it publishes the release. The release notes compile each of those… |
 | [`docs/RELEASES.md`](RELEASES.md) | Release and versioning methodology across the fleet. |
 | [`docs/SCHEMA-FRAMEWORK.md`](SCHEMA-FRAMEWORK.md) | The Pyramid Schema — `SCHEMA.md` structural contracts across the fleet, and how to follow, propagate and verify them. |
 | [`docs/SCHEMA.md`](SCHEMA.md) | Operator documentation for the dash machinery — how the hub, gates, and fleet workflows are meant to be run. |
 | [`docs/SCOUT.md`](SCOUT.md) | The daily repo-scout loop — a sample of repos a day, an agent that proposes, a filer that opens issues for the issue pipeline. |
+| [`docs/SDLC.md`](SDLC.md) | The manual page for how a change moves through the fleet from an idea to running software: the lifecycle and its gates, the definitions, the policy with the rule behind each line, the same process on GitHub and in the Harness Console, and… |
 | [`docs/SECURITY-POSTURE.md`](SECURITY-POSTURE.md) | A weekly, read-only OpenSSF Scorecard sweep of every public registry repo, recorded as the `security:` block of the conformance snapshot and shown as the dash's `scorecard` column. It files nothing and changes nothing. |
 | [`docs/SETTINGS.md`](SETTINGS.md) | The plan behind [ADR 0021](adr/0021-one-settings-framework.md): every setting is declared once as a typed model, and the CLI, the API, the console's forms, the command palette and the editor are all derived from it. Status: S1 is built… |
 | [`docs/SHOWCASE.md`](SHOWCASE.md) | The Quest Log campaign: each repo the daily deep dive processes is also showcased on LinkedIn (an article and a post on Amr's profile, a post on the BASH Consulting page) and given a better first screen, each piece a PR Amr merges. |
@@ -146,5 +149,6 @@ The root [`README.md`](../README.md) is a GitHub profile. To work in the repo st
 | Document | What it covers |
 | --- | --- |
 | [`docs/assets/guides/SCHEMA.md`](assets/guides/SCHEMA.md) | One directory per hub guide that carries visual evidence; files are referenced from the guide Markdown (constitution section 24). |
+| [`docs/assets/guides/SDLC/`](assets/guides/SDLC/README.md) | The screenshots [`docs/SDLC.md`](SDLC.md) shows, what each one is evidence of, and how to take them again. |
 
 <!-- AUTO:docs-index:end -->

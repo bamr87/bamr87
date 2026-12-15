@@ -1230,9 +1230,12 @@ features:
       PR check, post one sticky summary updated in place (silent when clean), severity-tagged deduplicated
       inline findings and a fleet signature footer, as github-actions or the fleet app, never Amr's token;
       proposed by amendment fleet-pr-review. Shipped so far are the CI-failure sticky (amendment
-      ci-failure-summary), inline findings from each check's fleet-findings artifact, and the AI review
-      of § 19.7 in the hub (pr-ai-review.yml, feature ai-pr-review), which this workflow posts; the fleet
-      stub for that review and the fleet-app identity (bamr87/bamr87#565) are still to come.
+      ci-failure-summary), inline findings from each check's fleet-findings artifact (all of a pass's
+      new ones in one comment-only review, at most 5 open per check and 10 per pull request, the rest
+      counted in the sticky and listed in the job summary; Prettier's one finding per file, bamr87/bamr87#1225),
+      and the AI review of § 19.7 in the hub (pr-ai-review.yml, feature ai-pr-review), which this workflow
+      posts; the fleet stub for that review and the fleet-app identity (bamr87/bamr87#565) are still to
+      come.
     implemented: true
     status: partial
     surface: infra
@@ -1246,6 +1249,7 @@ features:
     tests:
     - .github/scripts/dash-gen/test_pr_review.py
     - .github/scripts/dash-gen/test_workflow_atlas.py
+    - tools/test_prettier_findings.py
     prd:
     - FR61
   - id: HUB-066
@@ -4350,3 +4354,132 @@ features:
     prd:
     - FR133
     - FR45
+  - id: HUB-164
+    title: A fleet node's host and GPU on the one Prometheus and Grafana, with every node listener registered
+    description: 'A node''s scrape jobs (its node-exporter with the amdgpu drm and hwmon collectors, its
+      twindash exporter and triage agent) ride the hub''s Prometheus through prometheus.yml''s scrape_config_files
+      and a node overlay (compose/x870e.yml) that mounts tools/observability/prometheus/nodes/x870e/ over
+      the base file''s empty scrape.d; the generated fleet-node Grafana dashboard shows VRAM, GPU busy,
+      temperature, power, CPU, memory, the model stores and up-by-job; _data/ports.yml gained a nodes: block
+      that names the owner, bind, probe, scrape job and status of every port a node holds beside the compose
+      stack, held to the scrape files by test_observe_contract.py and to constitution § 30.1 by tools/fleet-compose.py.
+      Folds XE''s second Prometheus and Grafana into the hub''s; stopping the old pair is an approved runbook
+      step (bamr87/bamr87#1200, #1205).'
+    implemented: true
+    status: partial
+    surface: infra
+    link: compose/x870e.yml
+    docs: docs/OBSERVABILITY.md
+    tags:
+    - observability
+    - prometheus
+    - grafana
+    - node
+    - gpu
+    - x870e
+    - ports
+    date: 2026-12-11
+    tests:
+    - .github/scripts/dash-gen/test_observe_contract.py
+    - .github/scripts/dash-gen/test_fleet_compose.py
+    prd:
+    - FR168
+  - id: HUB-165
+    title: 'Release notes: every pending release compiled change by change, and reviewed by an agent'
+    description: 'The console''s /releases (tools/dash releases, GET /api/releases, the MCP''s release_notes)
+      compiles each open release-please pull request of the fleet from its changelog and, for every entry,
+      the commit and the pull request behind it: the version and the bump its changes call for, each change
+      by kind with its size and description, and flags (a bump too small, a breaking change, a repeated
+      entry, a change without a pull request). The reviewer local:release-notes (one capped, tool-less Claude
+      session per release, on demand behind the spend confirm) writes a summary, up to five highlights and
+      the risks, each citing the changes it rests on, whether the version fits and a verdict (ship, check,
+      hold); a point that cites no change of the release is dropped, and a review is kept until the release
+      changes. The notes copy as Markdown. Read-only on GitHub; the reviews stay on the operator''s machine,
+      so the public build says it runs on a console.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/console/web/src/pages/Releases.tsx
+    docs: docs/RELEASE-NOTES.md
+    tags:
+    - console
+    - releases
+    - agents
+    date: 2026-12-12
+    tests:
+    - tools/test_fleetcore_releasenotes.py
+    - tools/console/test_release_notes.py
+    - tools/console/web/src/pages/releasesView.test.ts
+    scenarios:
+    - test/verify/scenarios/release-notes.yml
+    evidence:
+    - test/evidence/release-notes
+    prd:
+    - FR134
+    - FR169
+  - id: HUB-166
+    title: 'The xe node metered like a cloud: hourly capacity and replacement bills, and local tokens at
+      API list prices'
+    description: 'Every hour a host user timer runs tools/xe_meter/meter.py on the x870e node: the host,
+      every container and the tokens Ollama evaluated, each named as an AWS, Azure and GCP product at list
+      price (a capacity bill and a per-service replacement bill, never added together), and the same tokens
+      priced as electricity and at Anthropic, OpenAI and xAI list rates. Reports stay in the checkout''s
+      gitignored .fleet/xe-meter/; the console shows the latest at Observe → xe (GET /api/xe/meter, refresh=1
+      measures again), and the published site does not carry it.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/xe_meter/meter.py
+    docs: docs/OBSERVABILITY.md
+    tags:
+    - observability
+    - node
+    - cost
+    - console
+    date: 2026-12-11
+    tests:
+    - tools/xe_meter/test_meter.py
+    scenarios: []
+    evidence: []
+    prd:
+    - FR31
+  - id: HUB-167
+    title: 'Docs: all of the hub''s technical documentation, read in the console'
+    description: 'Operate → Docs (/documentation) publishes all of the hub''s technical documentation through
+      the Harness Console, in seven sections: the guides and records (root documents of record, docs/),
+      the READMEs and guides beside the code, the kits, the workflows and their agents, the AI layer, verification,
+      and the API reference generated from the source — the Python API by Sphinx (tools/apidocs: sphinx-autoapi
+      reads the hub''s packages without importing them, the JSON builder writes a page per module, each
+      object linked to its lines on GitHub) and the console''s HTTP API from its own OpenAPI document. The
+      index groups by folder and filters by section, text and folder; each document is a page rendered from
+      its committed text (or Sphinx''s HTML) with an outline, links between documents kept in the page,
+      GitHub''s heading anchors, the screenshots a guide shows served by the site, and every other repository
+      file linked on GitHub. tools/console/hub_docs.py and api_reference.py are the one source: a console
+      serves /api/docs, /api/docs/<address> and /doc-assets/<path> and rebuilds the Python reference at
+      start when its sources change, and snapshot.py writes the same documents into the public build after
+      build-pages.sh runs Sphinx. Internal documents (site: exclude, .siteignore) are never published; the
+      retired /docs/ address redirects here.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: /documentation
+    docs: docs/CONSOLE-PAGES.md
+    tags:
+    - console
+    - docs
+    - site
+    - sphinx
+    - openapi
+    - api-reference
+    date: 2026-12-13
+    tests:
+    - tools/console/test_pages.py
+    - tools/console/test_api_reference.py
+    - tools/test_apidocs.py
+    - tools/console/web/src/lib/docLinks.test.ts
+    scenarios:
+    - test/verify/scenarios/console-docs.yml
+    evidence:
+    - test/evidence/console-docs
+    prd:
+    - FR170

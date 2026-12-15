@@ -42,6 +42,7 @@ Chrome and Firefox let an `https://` page reach `http://127.0.0.1`. Safari does 
 
 - `fleet/<sort>.json` is one file per sort key. The page applies `q` and `health` with fleetcore's own predicate.
 - `project/<name>.json` is one file per registry project.
+- `docs.json` is the Docs page's index and `docs/<address>.json` one hub document (`tools/console/hub_docs.py`). A written document is its committed text, at its path without `.md` (`docs/docs/HARNESS-OPS.json`; a leading dot in a name is spelled `_`, because the Pages upload drops hidden folders). These are the root documents of record and every Markdown file of `docs/`, `tools/`, `infra/`, `compose/`, `schemas/`, `_data/`, `.vscode/`, `templates/`, `.github/`, `.claude/`, `.agents/` and `test/`. The API reference is generated, under `docs/api/`. The Python API is the Sphinx build in `HUB_APIDOCS_DIR`, which `build-pages.sh` runs first ([tools/apidocs/](../tools/apidocs/README.md)), and is published as each page's HTML. The HTTP API comes from the console's OpenAPI document, which `api_reference.openapi_spec` reads by importing the app in a fresh interpreter. Each part is left out, and the index says so, when Sphinx or FastAPI is not installed. The images the written documents show are copied to `<out>/doc-assets/<repository path>` (a leading dot spelled `_` there too), the address a console serves them at too.
 
 The snapshot never publishes, whatever the build machine holds (`test_pages.py` asserts each of these):
 
@@ -53,7 +54,7 @@ The snapshot never publishes, whatever the build machine holds (`test_pages.py` 
 
 Beside the documents it writes:
 
-- one `index.html` per route, with its own title, description, canonical link and Open Graph tags, so a deep link returns 200; every page's card image is the profile's wide `site.image` (a large card), or the avatar when none is set
+- one `index.html` per route, with its own title, description, canonical link and Open Graph tags, so a deep link returns 200 (every hub document has one, at `/documentation/<address>`, titled and described by the document itself); every page's card image is the profile's wide `site.image` (a large card), or the avatar when none is set
 - `404.html`
 - `sitemap.xml`, `feed.xml` (Atom) and `robots.txt`
 - `theme.css`
@@ -69,6 +70,7 @@ Beside the documents it writes:
 | Long-form pages | `pages/profile/<slug>.md`, routed at `/<slug>`; the four in `nav.ts` `PROFILE_PAGES` |
 | Posts | `pages/posts/YYYY-MM-DD-<slug>.md`, at `/blog/<slug>`; a series entry (`site_docs.SERIES`: the daily chronicle, the weekly retro) and a slug two files share are at `/blog/YYYY-MM-DD-<slug>`; the excerpt is `excerpt`, else `description`, else the first paragraph; `draft: true` shows only on a console (layout: `pages/SCHEMA.md`) |
 | Registries the pages read | `site_docs.PUBLIC_DATA` — the only `_data` files served at `/api/data/<name>` |
+| The hub's technical documentation (Operate → Docs) | every Markdown document of the hub's own tree outside `pages/`, `_reports/` and the submodules, at `/documentation/<path without .md>`, its title and summary its own (`tools/docs_index.py`), in seven sections; the generated API reference at `/documentation/api/python/…` (Sphinx, `tools/apidocs/`) and `/documentation/api/http/…` (the console's OpenAPI document); the images a document shows; front matter `site: exclude` or a glob in the root `.siteignore` keeps a file off both faces (constitution § 14.2) |
 
 Markdown is rendered in the browser with `marked` and sanitized with DOMPurify. The public build also carries a Content-Security-Policy `<meta>`, because Pages cannot send headers: no inline script, network access only to itself, `api.github.com` and a console.
 
@@ -86,7 +88,7 @@ Markdown is rendered in the browser with `marked` and sanitized with DOMPurify. 
 | `/issue-pipeline/` | `/loops/issue_pipeline` |
 | `/docker/` | `/containers` (the recorded Docker view) |
 | `/resume/` | `/experience` |
-| `/docs/` | `/portfolio` |
+| `/docs/` | `/documentation` (the hub's docs; a console keeps `/docs` for the API's Swagger UI) |
 
 ## Site builds: the same console at another address
 

@@ -21,16 +21,23 @@ AI-written and never change the verdict, so a bot can never waive or invent a re
   python3 qa_lead.py collect --plan DIR/plan.json --reply FILE --out DIR     (qa-lead.yml)
   python3 qa_lead.py local --repo OWNER/NAME --pr N   (or --ref OWNER/NAME#N) the review, printed
   python3 qa_lead.py facts --repo OWNER/NAME --pr N                          what it grades, as JSON (eval cases)
+  python3 qa_lead.py withdraw --repo OWNER/NAME [--pr N ...] [--apply]       after switching it off: dismiss its standing requests
 
 WHO POSTS. qa-lead.yml runs on `pull_request`, so it runs the pull request's own copy of
 itself and holds no write token. It leaves the advisory notes as the `qa-lead-notes` artifact.
 pr-review.yml — the fleet's one PR commenter (§ 19.1), run from the default branch — calls
-`post()` when a qa-lead.yml run finishes: it RECOMPUTES the gate and the four lines from live
-GitHub with the default branch's copy of this file, so a pull request that edits QA Lead cannot
-grade itself, and it takes only the notes from the artifact, escaped. It posts one review per
-(head commit, result): `REQUEST_CHANGES` when any line is a gap, `COMMENT` when none is, never
-`APPROVE` (§ 19.5), and dismisses its own earlier request for changes once nothing is missing
-or the pull request is no longer one it reviews. `QA_LEAD_ENABLED` is checked there too.
+`post()` when a workflow run on a pull request finishes: it RECOMPUTES the gate and the four
+lines from live GitHub with the default branch's copy of this file, so a pull request that edits
+QA Lead cannot grade itself, and it takes only the notes from the artifact, escaped, and only
+from a trusted author's own branch. QA Lead's own run and a CI workflow's run grade the pull
+request (a linked run is graded again once it is green, and a pull request that deletes its
+copy of qa-lead.yml is still reviewed); any other run only looks for a QA Lead pass that a
+cancelled pr-review run lost. It posts one review per (head commit, result): `REQUEST_CHANGES`
+when any line is a gap, `COMMENT` when none is, never `APPROVE` (§ 19.5), and dismisses its own
+earlier request for changes once nothing is missing or the pull request is no longer one it
+reviews. An AI read that lands after the review (a draft marked ready) is added to it in place.
+Dependabot and release pull requests are out of scope (§ 19.6). `QA_LEAD_ENABLED` is checked
+there too; switching it off leaves standing requests, which `withdraw --apply` dismisses.
 A pull request opened by QA Lead's own identity gets one comment-only review saying the
 maintainer reviews it instead (§ 15.5). Settings: _data/fleet.yml `qa_lead`. Doc:
 docs/qa-lead-prior-art.md.
@@ -46,6 +53,7 @@ import os
 import re
 import sys
 import zipfile
+import zlib
 from pathlib import Path
 
 try:
@@ -60,6 +68,8 @@ CALL_SITE = "qa-lead.yml:review"
 MODEL = "claude-sonnet-5-5"          # the workflow's literal; test_qa_lead.py holds the two equal
 NOTES_ARTIFACT = "qa-lead-notes"
 MARKER_RX = re.compile(r"<!-- fleet:qa-lead sha=([0-9a-f]{40}) result=([0-9a-f]{12}) -->")
+#: the newest finished QA Lead run on the commit when the review was last brought up to date (`_lost`)
+RUN_RX = re.compile(r"<!-- fleet:qa-lead-run id=(\d+) -->")
 SHA_RX = re.compile(r"[0-9a-f]{40}")
 #: the only review events QA Lead ever builds; APPROVE is not among them (§ 15.5, § 19.5)
 EVENTS = ("COMMENT", "REQUEST_CHANGES")
@@ -68,10 +78,16 @@ TITLES = {"tests": "Tests listed", "ci": "Green CI for the head commit",
           "visual": "Visual evidence at ≥ 2 viewports", "template": "PR template: docs and feature index"}
 MAX_NOTES, MAX_NOTE_CHARS, MAX_REPLY_BYTES = 5, 300, 20_000
 MAX_DIFF_CHARS, MAX_BODY_CHARS = 30_000, 8_000
+#: § 19.6: Dependabot and release pull requests are out of scope (pr_review.py's own scope; a test holds them equal)
+DEPENDABOT, RELEASE_REF = "dependabot[bot]", "release-please--"
+#: The workflow step that makes the paid read: an earlier run on the same commit that ran it spends the commit's one read
+AI_STEP = "AI read"
+ZWSP = "\u200b"
 
 DEFAULTS: dict = {
     "model": MODEL,
     "usd": 1,
+    "ai_label": "review",        # § 19.7: the explicit ask for an AI read, the label pr-ai-review.yml answers too
     "major_label": "major",
     "skip_evidence_label": "skip-evidence",
     "identities": ["github-actions[bot]"],   # who QA Lead posts as: it never reviews their pull requests
@@ -328,11 +344,26 @@ def is_self(author: str, cfg: dict) -> bool:
     return str(author or "").lower() in {i.lower() for i in cfg["identities"]}
 
 
+def out_of_scope(facts: dict) -> str:
+    """§ 19.6: content and docs checks skip Dependabot and release pull requests, and QA Lead's docs
+    and template lines are such checks. A dependency bump or a release is graded by its own CI."""
+    if str(facts.get("author") or "") == DEPENDABOT:
+        return "a Dependabot pull request (§ 19.6)"
+    # A branch name anyone can pick: from a fork it claims nothing. Fleet release pull requests are
+    # opened from the repository itself, under the token the release workflow holds.
+    if str(facts.get("head_ref") or "").startswith(RELEASE_REF) and not facts.get("fork"):
+        return "a release pull request (§ 19.6)"
+    return ""
+
+
 def decide(facts: dict, cfg: dict) -> dict:
     """The whole deterministic review of one pull request's facts."""
     cls = classify(list(facts.get("files") or []), list(facts.get("labels") or []), cfg,
                    additions=int(facts.get("additions") or 0), deletions=int(facts.get("deletions") or 0),
                    frontend_paths=facts.get("frontend_paths") or [])
+    scope = out_of_scope(facts)
+    if scope:
+        return {"status": "skip", "reason": scope, "classify": cls, "lines": [], "event": None}
     if not cls["review"]:
         return {"status": "skip", "reason": "neither major nor frontend", "classify": cls, "lines": [], "event": None}
     if is_self(facts.get("author", ""), cfg):
@@ -366,11 +397,17 @@ def facts_of(gh, number: int) -> dict:
             r = {}
         runs.append({"id": int(rid), "head_match": r.get("head_sha") == head, "conclusion": r.get("conclusion"),
                      "workflow": str(r.get("path") or "").split("@")[0]})
+    base_repo = (pr.get("base") or {}).get("repo") or {}
+    # A deleted fork has no head repository: that is a fork too.
+    head_repo = str(((pr.get("head") or {}).get("repo") or {}).get("full_name") or "")
     return {"number": number, "head_sha": head, "author": str((pr.get("user") or {}).get("login") or ""),
-            "private": bool((pr.get("base") or {}).get("repo", {}).get("private")),
+            "private": bool(base_repo.get("private")),
             "labels": [str(lb.get("name")) for lb in pr.get("labels") or []], "body": body, "files": files,
             "additions": int(pr.get("additions") or 0), "deletions": int(pr.get("deletions") or 0),
-            "ci_runs": runs, "frontend_paths": frontend_paths_of(gh, str((pr.get("base") or {}).get("ref") or ""))}
+            "ci_runs": runs, "frontend_paths": frontend_paths_of(gh, str((pr.get("base") or {}).get("ref") or "")),
+            "head_ref": str((pr.get("head") or {}).get("ref") or ""), "state": str(pr.get("state") or ""),
+            "draft": bool(pr.get("draft")), "association": str(pr.get("author_association") or ""),
+            "fork": head_repo.lower() != str(base_repo.get("full_name") or "").lower()}
 
 
 def frontend_paths_of(gh, ref: str) -> list[str]:
@@ -437,12 +474,23 @@ def parse_notes(reply: str) -> list[str]:
 
 
 def _escape(text: str) -> str:
-    """Model or artifact text made inert: no link, image, mention or HTML renders."""
-    return re.sub(r"([\\`*_{}\[\]<>()#|!~@])", r"\\\1", " ".join(str(text).split()))
+    """Model or artifact text made inert: no link, image, mention, reference or HTML renders.
+    Markdown punctuation is backslash-escaped. GitHub links a mention, an issue reference, a bare
+    URL and an e-mail address after the Markdown is rendered, where a backslash no longer counts,
+    so those are broken with a zero-width space instead: `@name` pings nobody, `#12` and `GH-12`
+    write on no other issue's timeline, `https://…` is not a link. `&` is escaped too, or an entity
+    (`&commat;`, `&num;`) would bring the `@` or `#` back after the break. File names a fork
+    controls pass through here, so this holds for every pull request, not only the model's notes."""
+    flat = " ".join(re.sub(r"[\u200b-\u200d\u2060\ufeff]", "", str(text)).split())
+    flat = re.sub(r"([\\`*_{}\[\]<>()#|!~&])", r"\\\1", flat)
+    flat = flat.replace("@", "@" + ZWSP).replace("#", "#" + ZWSP)
+    flat = re.sub(r"(?i)(gh)-(?=\d)", lambda m: m.group(1) + "-" + ZWSP, flat)
+    flat = re.sub(r"(?i)\b([a-z][a-z0-9+.-]*):(?=//)", lambda m: m.group(1) + ZWSP + ":", flat)
+    return re.sub(r"(?i)\bwww\.", "www" + ZWSP + ".", flat)
 
 
 # ------------------------------------------------------------------- the review
-def render(facts: dict, decided: dict, notes: list[str], signature: str, sha: str) -> str:
+def render(facts: dict, decided: dict, notes: list[str], signature: str, sha: str, graded_run: int | None = None) -> str:
     mark = {"pass": "✅", "gap": "❌", "n/a": "➖"}
     if decided["status"] == "self":
         result = "self"
@@ -463,7 +511,13 @@ def render(facts: dict, decided: dict, notes: list[str], signature: str, sha: st
             parts += ["", "<details><summary>AI read (advisory: written by a model, never changes the verdict)</summary>", ""]
             parts += [f"- {_escape(n)}" for n in notes] + ["", "</details>"]
         parts += ["", "The only waiver is the `skip-evidence` label with a reason in the body, and it waives the visual line alone."]
-    return "\n".join(parts + ["", f"<!-- fleet:qa-lead sha={sha} result={result if result != 'self' else '0' * 12} -->", signature])
+    run_mark = [f"<!-- fleet:qa-lead-run id={int(graded_run)} -->"] if graded_run else []
+    return "\n".join(parts + ["", f"<!-- fleet:qa-lead sha={sha} result={result if result != 'self' else '0' * 12} -->", *run_mark, signature])
+
+
+def _recorded_run(body: str) -> int:
+    m = RUN_RX.search(str(body or ""))
+    return int(m.group(1)) if m else 0
 
 
 def _reviews(gh, number: int) -> list[dict]:
@@ -477,36 +531,122 @@ def _reviews(gh, number: int) -> list[dict]:
     return out
 
 
+#: Every review QA Lead writes starts with this; the AI review and the readiness review, which post as
+#: the same identity, start with their own marker
+OWN_HEADING = "## QA Lead"
+
+
+def _own_reviews(gh, number: int, cfg: dict) -> list[dict]:
+    """The reviews QA Lead itself wrote, oldest first, dismissed ones included. The marker is
+    computable, so a review by anyone else (the author included) never counts, and neither does
+    another review by the same bot identity: the AI review quotes a model-chosen path in its body,
+    which could carry QA Lead's marker and run record. Only a body that starts as QA Lead's does
+    counts; inside one, `_escape` makes any quoted marker inert."""
+    return [rv for rv in _reviews(gh, number)
+            if is_self(str((rv.get("user") or {}).get("login") or ""), cfg)
+            and str(rv.get("body") or "").startswith(OWN_HEADING) and MARKER_RX.search(str(rv.get("body") or ""))]
+
+
+def _qa_runs(gh, sha: str, per_page: int = 5) -> list[dict]:
+    """qa-lead.yml's runs on one commit, newest first: the runs of a pull request event only."""
+    found = gh.get(f"actions/workflows/{WORKFLOW_PATH.rsplit('/', 1)[-1]}/runs?head_sha={sha}&per_page={per_page}") or {}
+    return [r for r in (found.get("workflow_runs") or []) if isinstance(r, dict) and r.get("event") == "pull_request"]
+
+
+def _notes_artifact(gh, run: dict) -> dict | None:
+    arts = (gh.get(f"actions/runs/{int(run.get('id') or 0)}/artifacts?per_page=100") or {}).get("artifacts") or []
+    return next((a for a in arts if isinstance(a, dict) and a.get("name") == NOTES_ARTIFACT and not a.get("expired")), None)
+
+
 def _notes_from_run(gh, run: dict, number: int, sha: str) -> list[str]:
     """The advisory notes a qa-lead.yml run left. Untrusted (the run used the PR's own copy of the
-    workflow), so only a bounded list of strings is taken, and every one is escaped on render."""
+    workflow), so only a bounded list of strings is taken, and every one is escaped on render. A
+    broken or hostile zip is no notes, never an error: the review is posted without them."""
     try:
-        arts = (gh.get(f"actions/runs/{run.get('id')}/artifacts?per_page=100") or {}).get("artifacts") or []
-        art = next((a for a in arts if isinstance(a, dict) and a.get("name") == NOTES_ARTIFACT and not a.get("expired")), None)
+        art = _notes_artifact(gh, run)
         if not art or int(art.get("size_in_bytes") or 0) > 64_000:
             return []
         with zipfile.ZipFile(io.BytesIO(gh.blob(f"actions/artifacts/{int(art['id'])}/zip"))) as z:
             name = next((n for n in z.namelist() if n.endswith(".json")), None)
             info = z.getinfo(name) if name else None
-            if not info or info.file_size > MAX_REPLY_BYTES:
+            # upload-artifact deflates; any other method is not ours and its decoder is not trusted here
+            if not info or info.file_size > MAX_REPLY_BYTES or info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
                 return []
             doc = json.loads(z.read(name).decode("utf-8", "replace"))
-    except (RuntimeError, ValueError, KeyError, zipfile.BadZipFile, OSError):
+    except (RuntimeError, ValueError, TypeError, KeyError, EOFError, OSError, NotImplementedError, zlib.error,
+            zipfile.BadZipFile, zipfile.LargeZipFile):
         return []
     if not isinstance(doc, dict) or doc.get("number") != number or doc.get("head_sha") != sha:
         return []
     return parse_notes(json.dumps({"notes": doc.get("notes")}))
 
 
+def _notes_for(gh, run: dict, facts: dict, sha: str, qa_runs: list[dict]) -> list[str]:
+    """The advisory notes for this head commit: from the newest successful QA Lead run on it that
+    left any, so a read paid for on one run (a draft marked ready, the label) is not lost to a
+    later run that made none, or to a pass for another workflow. Taken only from a trusted author's
+    own branch: a fork, or a stranger, runs its own copy of qa-lead.yml and can upload any notes."""
+    if facts.get("fork") or facts.get("association") not in TRUSTED:
+        return []
+    own = str(run.get("path") or "").split("@")[0] == WORKFLOW_PATH and run.get("event") == "pull_request"
+    runs = [run] if own and run.get("conclusion") == "success" else []
+    runs += [r for r in qa_runs if r.get("conclusion") == "success" and r.get("id") != run.get("id")]
+    for r in runs[:3]:
+        notes = _notes_from_run(gh, r, int(facts["number"]), sha)
+        if notes:
+            return notes
+    return []
+
+
+def _lost(gh, number: int, sha: str, cfg: dict) -> bool:
+    """On a pass for a workflow that is neither QA Lead nor CI: was QA Lead's own pass for this head
+    lost? pr-review.yml keeps one pending run per commit, and a newer one cancels it. Lost when the
+    newest finished QA Lead run on this head left notes (so it had a review to give) and no review of
+    QA Lead's on this head, dismissed ones included, was brought up to date with it: a description
+    edited to fix a gap starts no CI run, so its QA Lead pass is the only one that grades it. A review
+    records the run it was last brought up to date with (`RUN_RX`); one written before that marker
+    counts when it was submitted after the run ended. Two calls for a pull request QA Lead does not
+    review, three for one it does."""
+    done = [r for r in _qa_runs(gh, sha, per_page=1) if r.get("status") == "completed"]
+    if not done or _notes_artifact(gh, done[0]) is None:
+        return False
+    newest = int(done[0].get("id") or 0)
+    for rv in _own_reviews(gh, number, cfg):
+        body = str(rv.get("body") or "")
+        if MARKER_RX.search(body).group(1) != sha:
+            continue
+        recorded = _recorded_run(body)
+        # GitHub's timestamps share one format (ISO 8601, UTC), so they compare as text.
+        if recorded >= newest or (not recorded and str(rv.get("submitted_at") or "") >= str(done[0].get("updated_at") or "")):
+            return False
+    return True
+
+
 def post(gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, cfg: dict | None = None) -> str:
-    """After a qa-lead.yml run finishes (pr_review.report): the review, recomputed here from live
-    GitHub with this branch's rules, posted once per (head commit, result)."""
+    """After a workflow run on a pull request finishes (pr_review.report): the review, recomputed
+    here from live GitHub with this branch's rules, posted once per (head commit, result).
+
+    QA Lead's own run grades the pull request, and so does a CI workflow's (`ci_workflows`): a
+    linked run that was still going when QA Lead graded it is graded again once it is green, and
+    a pull request that deletes or breaks its copy of qa-lead.yml is still reviewed. Any other
+    run grades only when QA Lead's own pass for this head was lost (`_lost`)."""
     cfg = cfg or config()
-    if str(run.get("path") or "").split("@")[0] != WORKFLOW_PATH or run.get("event") not in ("pull_request", "pull_request_target"):
+    path = str(run.get("path") or "").split("@")[0]
+    # A skipped or cancelled run graded nothing (a cancelled QA Lead run gave way to a newer one on the
+    # same pull request, which has its own pass), and pr-review.yml runs no job for either.
+    if run.get("event") not in ("pull_request", "pull_request_target") or run.get("conclusion") in ("skipped", "cancelled"):
         return ""
+    own = path == WORKFLOW_PATH
     import pr_review as P  # noqa: PLC0415  it imports this module
     sha = str(run.get("head_sha") or "")
-    number = P.find_pr(gh, run)[0] if SHA_RX.fullmatch(sha) else None
+    if not SHA_RX.fullmatch(sha):
+        return "QA Lead: no pull request for this run" if own else ""
+    if not own and not is_ci({"workflow": path}, cfg):
+        # A fork's run names no pull request; its CI and QA Lead passes still grade it.
+        listed = next((int(r["number"]) for r in run.get("pull_requests") or [] if isinstance(r, dict) and r.get("number")), None)
+        if not listed or not _lost(gh, listed, sha, cfg):
+            return ""
+    number = P.find_pr(gh, run)[0]
     if not number:
         return "QA Lead: no pull request for this run"
     facts = facts_of(gh, number)
@@ -514,13 +654,12 @@ def post(gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, c
         return "QA Lead: a newer commit is on the pull request; its own run reviews it"
     if facts["private"]:
         return "QA Lead: private repository, skipped"
+    if facts.get("state") == "closed":
+        return f"QA Lead: #{number} is closed, nothing posted"
     decided = decide(facts, cfg)
     # Only reviews QA Lead itself wrote, and that still stand, count: the marker is computable, so a
     # review by anyone else (the author included) must neither suppress nor trigger anything.
-    previous = [rv for rv in _reviews(gh, number)
-                if is_self(str((rv.get("user") or {}).get("login") or ""), cfg)
-                and str(rv.get("state") or "").upper() != "DISMISSED"
-                and MARKER_RX.search(str(rv.get("body") or ""))]
+    previous = [rv for rv in _own_reviews(gh, number, cfg) if str(rv.get("state") or "").upper() != "DISMISSED"]
 
     def dismiss_earlier(why: str) -> int:
         # Its own earlier requests for changes no longer stand.
@@ -535,13 +674,38 @@ def post(gh, run: dict, dry_run: bool, trigger: str, self_url: str, say=print, c
         n = dismiss_earlier(f"QA Lead no longer reviews this pull request: it is {decided['reason']} at {sha[:7]}.")
         return f"QA Lead: #{number} is {decided['reason']}" + (f"; {n} earlier request(s) for changes dismissed" if n and not dry_run else "")
     clean = f"QA Lead found nothing missing on {sha[:7]}."
-    notes = _notes_from_run(gh, run, number, sha) if run.get("conclusion") == "success" else []
-    body = render(facts, decided, notes, f"<!-- fleet:source=qa-lead trigger={trigger} run={self_url} -->", sha)
+    qa_runs = _qa_runs(gh, sha)
+    # The newest finished QA Lead run this pass has seen, this run included when it is one.
+    seen = [int(r.get("id") or 0) for r in qa_runs if r.get("status") == "completed"]
+    seen += [int(run.get("id") or 0)] if own and run.get("event") == "pull_request" else []
+    graded = max(seen, default=0) or None
+    notes = _notes_for(gh, run, facts, sha, qa_runs) if decided["status"] == "reviewed" else []
+    body = render(facts, decided, notes, f"<!-- fleet:source=qa-lead trigger={trigger} run={self_url} -->", sha, graded)
     marker = MARKER_RX.search(body).group(0)
-    if previous and marker in str(previous[-1].get("body") or ""):  # reviews arrive oldest first
+    last = str(previous[-1].get("body") or "") if previous else ""
+    if previous and marker in last:  # reviews arrive oldest first
         if decided["event"] == "COMMENT":
             dismiss_earlier(clean)
-        return f"QA Lead: #{number} already carries this review for {sha[:7]}"
+        shown = "\n".join(f"- {_escape(n)}" for n in notes)
+        new_read = bool(notes) and shown not in last
+        if not new_read and (not graded or _recorded_run(last) >= graded):
+            return f"QA Lead: #{number} already carries this review for {sha[:7]}"
+        if new_read:
+            # The read was paid for after this review was posted (a draft marked ready, the label):
+            # it goes into the review in place, since the verdict and the commit are unchanged.
+            updated, what = body, "added the AI read to"
+        else:
+            # Same verdict, newer QA Lead run: record the run, so later passes know nothing was lost
+            # and do not grade again. The review's text, notes included, stays as it is.
+            mark = f"<!-- fleet:qa-lead-run id={int(graded)} -->"
+            updated = RUN_RX.sub(mark, last) if RUN_RX.search(last) else last.replace(marker, f"{marker}\n{mark}", 1)
+            what = "recorded the newest QA Lead run on"
+        say(updated)
+        if dry_run:
+            return f"QA Lead: dry run, would have {what} its review of {sha[:7]} on #{number}"
+        gh._run("-X", "PUT", f"repos/{gh.repo}/pulls/{number}/reviews/{int(previous[-1]['id'])}", "--input", "-",
+                stdin=json.dumps({"body": updated}))
+        return f"QA Lead: {what} its review of {sha[:7]} on #{number}"
     say(body)
     if dry_run:
         return f"QA Lead: dry run, would post {decided['event']} on #{number}"
@@ -572,9 +736,50 @@ def _summary(text: str) -> None:
             fh.write(text + "\n")
 
 
-#: § 19.7: an AI read on the asks, never on every push
-AI_EVENTS = ("opened", "reopened", "ready_for_review", "labeled", "workflow_dispatch", "local")
+#: § 19.7: an AI read on the asks (opened as ready, marked ready, the `ai_label` label), never on a
+#: push, a reopen or any other label; a dispatch and `local` are a person asking for a dry run
+AI_EVENTS = ("opened", "ready_for_review", "labeled", "workflow_dispatch", "local")
+#: the automatic asks: at most one paid read per head commit between them
+AUTO_ASKS = ("opened", "ready_for_review")
 TRUSTED = ("OWNER", "MEMBER", "COLLABORATOR")
+
+
+def _read_ran(gh, sha: str) -> bool:
+    """Did another QA Lead run on this commit already start its AI read? Read from the runs' jobs,
+    so it holds whichever copy of the workflow ran. An API error counts as yes: no read is the
+    cheap side of an advisory note."""
+    me = os.environ.get("GITHUB_RUN_ID", "")
+    try:
+        for r in _qa_runs(gh, sha, per_page=10):
+            if str(r.get("id")) == me:
+                continue
+            for job in (gh.get(f"actions/runs/{int(r['id'])}/jobs?per_page=20") or {}).get("jobs") or []:
+                if any(str(s.get("name") or "").startswith(AI_STEP) and s.get("conclusion") not in (None, "skipped")
+                       for s in job.get("steps") or []):
+                    return True
+    except (RuntimeError, ValueError, KeyError, TypeError):
+        return True
+    return False
+
+
+def ai_refusal(gh, event: str, label: str, facts: dict, decided: dict, cfg: dict) -> str:
+    """Why this run makes no AI read, or "" when it makes one (§ 19.7, § 13)."""
+    asked = event in ("workflow_dispatch", "local")
+    if decided["status"] != "reviewed":
+        return "nothing to read"
+    if event not in AI_EVENTS:
+        return f"`{event}` is not an ask (§ 19.7)"
+    if event == "labeled" and label != cfg["ai_label"]:
+        return f"only the `{cfg['ai_label']}` label asks for a read"
+    if facts.get("state") == "closed":
+        return "the pull request is closed"
+    if facts.get("draft"):
+        return "a draft: the read comes when it is marked ready"
+    if not asked and (facts.get("fork") or facts.get("association") not in TRUSTED):
+        return "not a trusted author's own branch: its notes would not be taken"
+    if event in AUTO_ASKS and _read_ran(gh, facts["head_sha"]):
+        return "this commit already had its read (one per commit; the label asks again)"
+    return ""
 
 
 def cmd_plan(args, gh=None) -> int:
@@ -585,20 +790,28 @@ def cmd_plan(args, gh=None) -> int:
     decided = decide(facts, cfg)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    pr = gh.get(f"pulls/{args.pr}") or {}
-    ai = (decided["status"] == "reviewed" and args.event in AI_EVENTS and not pr.get("draft")
-          and (pr.get("author_association") in TRUSTED or args.event in ("workflow_dispatch", "local")))
+    why = ai_refusal(gh, args.event, getattr(args, "label", "") or "", facts, decided, cfg)
+    diff = ""
+    if not why:
+        try:
+            diff = gh._run("-H", "Accept: application/vnd.github.diff", f"repos/{args.repo}/pulls/{args.pr}")
+        except RuntimeError as e:
+            # GitHub refuses a diff past its size limit: the check stays green and the read is skipped.
+            why = f"the diff was not served ({P.scrub(str(e))[:120]})"
+    ai = not why
     plan = {"repo": args.repo, "number": args.pr, "head_sha": facts["head_sha"], "status": decided["status"],
-            "event": decided["event"], "classify": decided["classify"], "lines": decided["lines"], "ai": bool(ai)}
+            "event": decided["event"], "classify": decided["classify"], "lines": decided["lines"], "ai": ai,
+            "no_read": why}
     (out / "plan.json").write_text(json.dumps(plan, indent=2), encoding="utf-8")
     if ai:
-        diff = gh._run("-H", "Accept: application/vnd.github.diff", f"repos/{args.repo}/pulls/{args.pr}") if hasattr(gh, "_run") else ""
         _output("prompt", compose(facts, decided, P.scrub(diff)))
         _output("system", SYSTEM)
     _output("go", "true" if decided["status"] != "skip" else "false")
     _output("ai", "true" if ai else "false")
     msg = (f"QA Lead #{args.pr}: {decided['status']} — " + ("; ".join(decided["classify"]["reasons"][:4]) or decided.get("reason", ""))
            + (f" → {decided['event']}" if decided["event"] else ""))
+    if why and decided["status"] == "reviewed":
+        msg += f" (no AI read: {why})"
     _summary(msg)
     print(msg)
     if decided["status"] != "skip":
@@ -642,6 +855,39 @@ def cmd_facts(args) -> int:
     return 0
 
 
+def cmd_withdraw(args, gh=None) -> int:
+    """After `vars.QA_LEAD_ENABLED` is switched off: QA Lead's own requests for changes that still
+    stand on open pull requests. Nothing runs to dismiss them any more, so each would block its pull
+    request for good. Lists them; `--apply` dismisses them (a person runs it, with their own `gh`)."""
+    import pr_review as P  # noqa: PLC0415
+    gh = gh or P.Gh(args.repo)
+    cfg = config()
+    numbers = list(args.pr or [])
+    page = 1
+    while not args.pr and page <= 10:
+        rows = gh.get(f"pulls?state=open&per_page=100&page={page}") or []
+        numbers += [int(r["number"]) for r in rows if isinstance(r, dict) and r.get("number")]
+        if len(rows) < 100:
+            break
+        page += 1
+    found = 0
+    for number in numbers:
+        for rv in _own_reviews(gh, number, cfg):
+            if str(rv.get("state") or "").upper() != "CHANGES_REQUESTED":
+                continue
+            found += 1
+            sha = MARKER_RX.search(str(rv.get("body") or "")).group(1)
+            print(f"#{number}: QA Lead's request for changes on {sha[:7]} (review {int(rv['id'])})"
+                  + (", dismissed" if args.apply else ", would be dismissed"))
+            if args.apply:
+                gh._run("-X", "PUT", f"repos/{gh.repo}/pulls/{number}/reviews/{int(rv['id'])}/dismissals", "--input", "-",
+                        stdin=json.dumps({"event": "DISMISS", "message": "QA Lead is switched off (vars.QA_LEAD_ENABLED): "
+                                          "its request for changes no longer stands."}))
+    print(f"{found} standing request(s) on {len(numbers)} open pull request(s)"
+          + ("" if args.apply or not found else "; run again with --apply to dismiss them"))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="QA Lead: the § 15 completeness review.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -654,6 +900,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--repo", required=True)
     p.add_argument("--pr", type=int, required=True)
     p.add_argument("--event", default="workflow_dispatch")
+    p.add_argument("--label", default="", help="the label a `labeled` event added")
     p.add_argument("--out", required=True)
     k = sub.add_parser("collect", help="hold the AI read to its contract and write the notes artifact")
     k.add_argument("--plan", required=True)
@@ -666,6 +913,10 @@ def main(argv: list[str] | None = None) -> int:
     fa = sub.add_parser("facts", help="print the facts QA Lead grades for one pull request (read-only)")
     fa.add_argument("--repo", required=True)
     fa.add_argument("--pr", type=int, required=True)
+    wd = sub.add_parser("withdraw", help="after switching QA Lead off: list, or with --apply dismiss, its standing requests")
+    wd.add_argument("--repo", required=True)
+    wd.add_argument("--pr", type=int, action="append", help="only these pull requests (default: every open one)")
+    wd.add_argument("--apply", action="store_true", help="dismiss them (default: a dry run that lists them)")
     args = ap.parse_args(argv)
     if args.cmd == "local":
         m = re.fullmatch(r"([\w.-]+/[\w.-]+)#(\d+)", args.ref or "")
@@ -678,7 +929,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "classify":
         print(json.dumps(classify(args.files, args.label, config(), additions=args.additions, deletions=args.deletions), indent=2))
         return 0
-    return {"plan": cmd_plan, "collect": cmd_collect, "local": cmd_local, "facts": cmd_facts}[args.cmd](args)
+    return {"plan": cmd_plan, "collect": cmd_collect, "local": cmd_local, "facts": cmd_facts,
+            "withdraw": cmd_withdraw}[args.cmd](args)
 
 
 if __name__ == "__main__":

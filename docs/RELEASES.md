@@ -9,6 +9,7 @@ How versioning, changelogs, releases, and the merge-to-main quality gate work ac
 - Write **[Conventional Commits](https://www.conventionalcommits.org/)**. That's the only manual step.
 - **[release-please](https://github.com/googleapis/release-please)** turns commits into a version bump + `CHANGELOG.md` via a **release PR**.
 - Merge the release PR → it tags `vX.Y.Z`, creates the GitHub Release, and publishes the package.
+- Before you merge, the console's **Releases** page (`/releases`, `tools/dash releases`) shows what every pending release PR ships, change by change, and an agent's review of it: a summary, the highlights, the risks and a verdict ([RELEASE-NOTES.md](RELEASE-NOTES.md)).
 - Merges to `main` are gated by the repo's CI. The shared gate is this hub's reusable **[`standard-ci.yml`](../.github/workflows/standard-ci.yml)** (stack-detected lint, test and build), called by 19 member repos (2026-10-03); other repos run their own CI or none. `bamr87/.github`'s reusable `ci.yml` has no callers.
 
 ## The pipeline
@@ -206,6 +207,7 @@ A repo that declares stage branches plans each stage's own ruleset with `--stage
 - **Reference migration:** [zer0-mistakes](https://github.com/bamr87/zer0-mistakes) (`ruby`) — replaced ~1000 lines of bespoke release bash.
 - **Pilots:** [zpl-viewer](https://github.com/bamr87/zpl-viewer) (`node`/npm), [fredgar-ai](https://github.com/bamr87/fredgar-ai) (`simple`).
 - Adoption + current version per repo is tracked in [`_data/projects.yml`](../_data/projects.yml) (`release:` block) and surfaced on the [dash](https://bamr87.github.io/bamr87/). Run `python3 .claude/skills/run-dash/driver.py releases` for a fleet view.
+- The pending releases, compiled change by change and reviewed by an agent: [RELEASE-NOTES.md](RELEASE-NOTES.md) (`tools/dash releases`, the console's `/releases`).
 
 ## FAQ
 

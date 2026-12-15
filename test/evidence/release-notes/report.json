@@ -1,0 +1,48 @@
+{
+  "runner": {
+    "schema": "verify-report/v1",
+    "base": "http://127.0.0.1:4032",
+    "generated": "2026-12-13T02:35:53.038Z",
+    "by": "human",
+    "run": null,
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "scenarios": [
+      {
+        "id": "release-notes",
+        "title": "The release notes list every pending release, change by change, with the agent's review",
+        "features": ["HUB-NEW:release-notes"],
+        "ok": true,
+        "dir": "test/evidence/release-notes",
+        "screenshots": [
+          "test/evidence/release-notes/desktop-release-notes-public.png",
+          "test/evidence/release-notes/mobile-release-notes-public.png"
+        ]
+      }
+    ]
+  },
+  "console": {
+    "cards": 6,
+    "order": [
+      "bamr87/godotgo#51",
+      "bamr87/lifehacker.dev#987",
+      "bamr87/gitorio#207",
+      "bamr87/it-journey#990",
+      "bamr87/ragio-ai#36",
+      "bamr87/bamr87.github.io#93"
+    ],
+    "counts": "Pending releases\n6\nin 6 repos\nChanges\n6\n5 a user notices\nReviewed\n1 of 6\n0 changed since \u00b7 5 not yet\nVerdicts\n1 ship\n0 check \u00b7 0 hold",
+    "reviewed": 1,
+    "highlights": 2,
+    "refs": 4,
+    "hscroll": false,
+    "entries_shown": 1,
+    "to_review": 5,
+    "flagged": 2,
+    "confirm_text": "This spends Claude budget\n\nReview the pending releases with the agent that have no current review: one tool-less Claude session a release reads its changes as data and writes a summary, the highlights, the risks and a verdict (ship, check or hold). Each session is capped at release_notes.review.budget_usd and recorded in the AI ledger (API-equivalent, an estimate). The reviews stay on this machine (.fleet/releases/); nothing is posted to GitHub.\n\nOne review run at a time. `tools/dash releases review` without --yes prints the plan (which releases, the ceiling) for $0. The console never commits, merges or files.\n\nCancel\nRun it",
+    "mobile_hscroll": false,
+    "mobile_filters_fit": true,
+    "console_errors": []
+  }
+}

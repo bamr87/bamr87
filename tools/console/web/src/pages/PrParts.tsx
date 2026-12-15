@@ -89,7 +89,7 @@ export function LeftBadge({ r }: { r: PrRow }) {
   const left = leftItems(r);
   const v = r.readiness?.verdict;
   if (v === 'ready') {
-    return <Tooltip label={r.readiness.merge === 'agent' ? 'Nothing is left: an agent may merge it (§ 12.2)' : 'Nothing is left: the merge is yours'}><Badge size="sm" variant="light" color="teal">ready</Badge></Tooltip>;
+    return <Tooltip label={r.readiness.merge === 'agent' ? 'Nothing is left: an agent may merge it (§ 12.2)' : r.readiness.merge === 'second-read' ? 'An agent may merge it after a second read (§ 12.8)' : 'Nothing is left: the merge is yours'}><Badge size="sm" variant="light" color="teal">ready</Badge></Tooltip>;
   }
   if (v === 'waiting') return <Badge size="sm" variant="light" color="blue">waiting</Badge>;
   return (
