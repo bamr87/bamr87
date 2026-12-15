@@ -1225,9 +1225,6 @@
   status: active
   featured: false
   maintained: true
-  dev_port:
-    8040 # python range; `dash-gen compose` remaps this project's
-    # published HOST ports from here (_data/fleet.yml containers.ports)
   live_url: null
   docs_url: null
   schema:
