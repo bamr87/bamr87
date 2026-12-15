@@ -40,6 +40,9 @@ describe('to: plain pages', () => {
     expect(to.features()).toBe('/features');
     expect(to.engagements()).toBe('/engagements');
     expect(to.toolbox()).toBe('/toolbox');
+    expect(to.docs()).toBe('/documentation');
+    expect(to.docs('adr')).toBe('/documentation?q=adr');
+    expect(to.doc('docs/HARNESS-OPS', '#the-local-stack')).toBe('/documentation/docs/HARNESS-OPS#the-local-stack');
     expect(to.connect()).toBe('/connect');
     expect(to.projects()).toBe('/projects');
     expect(to.apps()).toBe('/apps');

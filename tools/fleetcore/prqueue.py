@@ -76,7 +76,7 @@ GATE_LABEL = "needs-amr"
 VERDICTS = ("ready", "waiting", "not-ready")
 VERDICT_TITLES = {"ready": "Ready to merge", "waiting": "Waiting", "not-ready": "Not ready to merge"}
 #: An item is `done`, `todo` (someone has work), `wait` (a machine is still working), `held` (the review
-#: gate: the maintainer's decision, never work for an agent) or `note` (a gap that blocks nothing yet).
+#: gate: the maintainer's decision, never work for an agent; or a second read, § 12.8) or `note` (a gap that blocks nothing yet).
 ITEM_STATES = ("done", "todo", "wait", "held", "note")
 #: A commit status of this name is the report's own and never one of the checks it reports on.
 READINESS_CONTEXT = "Merge readiness"
@@ -443,10 +443,11 @@ def settle_next(r: dict) -> dict:
     unticked tasks or an evolution-loop head sat in the agent-merge group while readiness said
     "not ready", and a merge plan would have taken them."""
     nxt = r.get("next") or {}
-    if not (nxt.get("who") == "agent" and nxt.get("act") == "merge"):
+    reads = nxt.get("action") == pd.SECOND_READ
+    if not (nxt.get("who") == "agent" and (nxt.get("act") == "merge" or reads)):
         return nxt
     rd = r.get("readiness") or {}
-    if rd.get("verdict") == "ready" and rd.get("merge") == "agent":
+    if rd.get("verdict") == "ready" and rd.get("merge") == ("second-read" if reads else "agent"):
         return nxt
     items = rd.get("items") or []
     todo = next((i for i in items if i.get("state") == "todo"), None)
@@ -454,7 +455,7 @@ def settle_next(r: dict) -> dict:
         out = {"who": todo.get("who") or "author", "action": SETTLE_ACTIONS.get(str(todo.get("key")), "finish what is left"),
                "why": str(todo.get("text") or "readiness has an item left")}
         return {**out, "act": todo["act"]} if todo.get("act") else out
-    held = next((i for i in items if i.get("state") == "held"), None)
+    held = next((i for i in items if i.get("state") == "held" and i.get("key") != "second-read"), None)
     if held or rd.get("merge") == "maintainer":
         return {"who": "amr", "action": "review and merge it", "act": "merge",
                 "why": str((held or {}).get("text") or "the merge is the maintainer's")}
@@ -520,6 +521,8 @@ def readiness_of(r: dict, detail: dict) -> dict:
             add("label", "done", "labelled needs-amr")
     else:
         add("gate", "done", "no review gate holds it (§ 12.3)")
+        if gate.get("second_read"):
+            add("second-read", "held", str(gate.get("reason")), "agent")
     by_maintainer = bool(gate.get("gated"))
     held_by = sorted(set(r.get("labels") or []) & set(HOLD_LABELS))
     if held_by:
@@ -577,7 +580,8 @@ def readiness_of(r: dict, detail: dict) -> dict:
     todo = [i for i in items if i["state"] == "todo"]
     waiting = [i for i in items if i["state"] == "wait"]
     verdict = "not-ready" if todo else "waiting" if waiting else "ready"
-    return {"verdict": verdict, "left": len(todo), "merge": "maintainer" if by_maintainer else "agent", "items": items}
+    return {"verdict": verdict, "left": len(todo), "items": items,
+            "merge": "maintainer" if by_maintainer else "second-read" if gate.get("second_read") else "agent"}
 
 
 # --------------------------------------------------------------------------- #
@@ -665,7 +669,9 @@ def gate_of(rec: dict, detail: dict, cfg: dict, index_kinds: Iterable[str] = ())
     where, why = verdict
     if where == "amr":
         return {"gated": True, "reason": why}
-    return {"gated": False, "reason": why}
+    if where == "read" and "ratification" in set(index_kinds):
+        return {"gated": True, "reason": "it changes a governing document: only the maintainer merges it (§ 8)"}
+    return {"gated": False, "reason": why, **({"second_read": True} if where == "read" else {})}
 
 
 def agent_merge_of(rec: dict, detail: dict, cfg: dict, collapsed: list[dict]) -> dict:
@@ -678,8 +684,9 @@ def agent_merge_of(rec: dict, detail: dict, cfg: dict, collapsed: list[dict]) ->
              "private": repo.get("private")}
     verdict = closeout.gate_verdict(_gate_pr(rec, detail, live=True, collapsed=collapsed), cfg["closeout"],
                                     {"labels": closeout.GATE_LABELS}, cfg["trust"], str(rec.get("repo") or ""), facts)
-    return {"ok": True, "why": "every gate a machine can read has passed (§ 12.1, § 12.3)"} if verdict is None \
-        else {"ok": False, "why": verdict[1]}
+    if verdict is None:
+        return {"ok": True, "why": "every gate a machine can read has passed (§ 12.1, § 12.3)"}
+    return {"ok": False, "why": verdict[1], **({"second_read": True} if verdict[0] == "read" else {})}
 
 
 def next_of(rec: dict, detail: dict, checks: dict, gate: dict, agent_merge: dict, cfg: dict, now: datetime,
@@ -753,6 +760,8 @@ def next_of(rec: dict, detail: dict, checks: dict, gate: dict, agent_merge: dict
         return nxt("amr", "decide: nothing proves it green", "no check succeeded on it (§ 12.1)", "merge")
     if agent_merge["ok"]:
         return nxt("agent", "merge it (§ 12.2: merge commit, live recheck)", agent_merge["why"], "merge")
+    if agent_merge.get("second_read"):  # no `act`: no bulk action merges what nobody else has read
+        return nxt("agent", pd.SECOND_READ, agent_merge["why"])
     return nxt("amr", "merge it", agent_merge["why"], "merge")
 
 
@@ -882,8 +891,8 @@ ACTIONS: dict[str, dict[str, Any]] = {
                "writes": "the question's comment, edited in place with the answer",
                "governed": "§ 11.8: the answer is the maintainer's own, so it is never applied by an agent or under standing approval"},
     "agent": {"title": "Dispatch a capped local Claude Code session", "op": "prs-agent", "spend": True,
-              "writes": "one commit pushed to each pull request's branch, then needs-amr",
-              "governed": "§ 10.9 (local first) · § 29 (registered agent local:pr-queue-agent) · § 12.7's gate on a model's change"},
+              "writes": "one commit pushed to each pull request's branch, then the second-read label (or needs-amr)",
+              "governed": "§ 10.9 (local first) · § 29 (registered agent local:pr-queue-agent) · § 12.8 (a second read of a model's change)"},
     "close": {"title": "Close as superseded", "op": "prs-act", "writes": "the pull request's state, with a comment saying why",
               "governed": "not in § 11.1's allowlist for pull requests: behind pr_queue.close.enabled until an amendment says so",
               "switch": "close"},
@@ -985,6 +994,8 @@ def applies(action: str, r: dict, cfg: dict) -> tuple[bool, str]:
     if action == "merge":
         if repo.lower() in {str(x).lower() for x in cfg["closeout"]["never_merge"]}:
             return False, "this repo's own rules keep every merge with the maintainer, outside any agent"
+        if (r.get("gate") or {}).get("second_read"):
+            return False, "it needs a second read first (§ 12.8), which no bulk action does"
         if r.get("draft"):
             return False, "a draft"
         if checks.get("state") not in ("green",):

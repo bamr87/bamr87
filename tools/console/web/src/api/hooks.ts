@@ -13,7 +13,9 @@ import type {
   WorkflowAtlas, WorkflowHealth, Scaffold, DraftLint, RefineDoc, EvidenceDoc, TextFile, AssistDoc, AssistActivity, LangChainDoc, JobTail, PrQueue, PrDetail, PrPlans, NodesDoc, SprintsDoc, VoicesDoc,
   GhProjectsDoc, GhProjectItemsDoc, DecisionsDoc, StarsDoc,
 } from './types';
+import type { ReleaseNotes } from './releaseTypes';
 import type { SwitchesDoc } from './switchTypes';
+import type { DocsIndex, HubDoc } from './docsTypes';
 import type {
   GraphCheck, GraphDiff, GraphExport, GraphFind, GraphModules, GraphPath, GraphReport, GraphShow, GraphSummary, GraphWalk, LearnDoc, OrchestrationIndex, OrchestrationLoopDoc,
 } from './orchestrationTypes';
@@ -155,6 +157,10 @@ export const usePrDetail = (key: string | null) =>
 export const usePrPlans = (enabled = true) =>
   useQuery({ queryKey: ['prs', 'plans'], queryFn: () => api<PrPlans>('/api/prs/plans?state=all'), enabled, staleTime: 15_000,
     placeholderData: keepPreviousData });
+/** Every pending release, change by change, with the reviewer's verdict (never part of the public build). */
+export const useReleaseNotes = (enabled = true) =>
+  useQuery({ queryKey: ['releases', 'auto'], queryFn: () => api<ReleaseNotes>('/api/releases?refresh=auto'), enabled, staleTime: 60_000,
+    placeholderData: keepPreviousData });
 export const useWork = () => useQuery({ queryKey: ['work'], queryFn: () => api<WorkBoard>('/api/work'), staleTime: 30_000 });
 /** The board as a staged plan would leave it; nothing is written. */
 export const useWorkPreview = (plan: WorkPlan | null) =>
@@ -243,6 +249,15 @@ export const useSitePage = (slug: string) =>
   useQuery({ queryKey: ['site', 'page', slug], queryFn: () => api<SitePage>(`/api/site/page/${encodeURIComponent(slug)}`), staleTime: 10 * minute });
 export const useSitePost = (slug: string) =>
   useQuery({ queryKey: ['site', 'post', slug], queryFn: () => api<SitePost>(`/api/site/post/${encodeURIComponent(slug)}`), staleTime: 10 * minute });
+/** The hub's documentation (hub_docs.py): the index, and one document by its address (its path without .md). */
+export const useDocs = () => useQuery({ queryKey: ['docs'], queryFn: () => api<DocsIndex>('/api/docs'), staleTime: 10 * minute });
+export const useDoc = (address: string) =>
+  useQuery({
+    queryKey: ['docs', address],
+    queryFn: () => api<HubDoc>(`/api/docs/${address.split('/').map(encodeURIComponent).join('/')}`),
+    staleTime: 10 * minute,
+    enabled: Boolean(address),
+  });
 /** One committed registry (site_docs.PUBLIC_DATA). */
 export const useData = <T = any>(name: string) =>
   useQuery({ queryKey: ['data', name], queryFn: () => api<T>(`/api/data/${encodeURIComponent(name)}`), staleTime: 5 * minute });

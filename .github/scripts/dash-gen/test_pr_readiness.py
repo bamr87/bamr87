@@ -89,6 +89,11 @@ def test_ready_deletes_the_comment_and_reviews_the_head_commit_once():
     assert "already carries its readiness review" in go(again, ready_row("ready", [DONE])) and not again.writes
 
 
+def test_a_ready_pull_request_that_needs_a_second_read_says_so():
+    body = R.ready_body(SHA, ready_row("ready", [DONE], merge="second-read")["readiness"], "sig")
+    assert "**Merge:** An agent may merge it after a second read" in body and "(§ 12.8)" in body and "§ 12.2" not in body
+
+
 def test_a_new_head_commit_that_is_ready_gets_its_own_review():
     gh = world([run(conclusion="success")])
     gh.routes["pulls/7/reviews"] = [{"body": R.READY_MARKER.format(sha="b" * 40)}]

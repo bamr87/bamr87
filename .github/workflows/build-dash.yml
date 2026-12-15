@@ -79,6 +79,13 @@ jobs:
 
       - uses: ./.github/actions/setup/dash-gen
 
+      # The generated API reference the Docs page publishes: Sphinx builds the
+      # hub's Python API (tools/apidocs), and FastAPI lets the snapshot read the
+      # console's OpenAPI document for the HTTP API. Always latest, like every
+      # hub dependency; build-pages.sh runs the build.
+      - name: Install the API reference's tools
+        run: pip install -r tools/apidocs/requirements.txt
+
       # A per-project API sweep, only worth paying for a build that deploys: a
       # PR build proves the page builds and is never published.
       - name: Generate monitoring data (ephemeral)
@@ -105,7 +112,7 @@ jobs:
       # The public build's own invariants — asserted here rather than by a
       # second public build in console-web.yml (this PR build covers every path
       # that one did).
-      - name: The public build is whole and keeps its CSP (script-src 'self')
+      - name: The public build is whole, keeps its CSP (script-src 'self') and carries the API reference
         run: |
           test -f _site/snapshot/manifest.json && test -f _site/portfolio/index.html
           if grep -Eq '<script>|<script [^>]*>[^<]+</script>' _site/index.html; then
@@ -113,6 +120,11 @@ jobs:
             exit 1
           fi
           grep -q 'http-equiv="Content-Security-Policy"' _site/index.html || { echo "::error::the public build lost its CSP meta"; exit 1; }
+          # The Docs page's generated API reference (tools/apidocs, api_reference.py): a build
+          # that could not make it says so in its log; the deployed site never ships without it.
+          for ref in python http; do
+            test -f "_site/snapshot/docs/api/$ref.json" || { echo "::error::the public build has no $ref API reference (see the Build site step's log)"; exit 1; }
+          done
 
       # Agents should not have to drive the app. Project the same registries into
       # stable JSON under _site/api/v1/ (+ llms.txt) beside it so Pages serves

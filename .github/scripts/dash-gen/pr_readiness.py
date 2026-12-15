@@ -41,7 +41,9 @@ READY_RX = re.compile(r"<!-- fleet:pr-ready sha=([0-9a-f]{40}) -->")
 VERDICT_TITLE = {"ready": "Ready to merge", "waiting": "Waiting", "not-ready": "Not ready to merge"}
 ITEM_TITLE = {"todo": "To do", "wait": "Waiting", "held": "Held", "note": "Note", "done": "Done"}
 WHO_TITLE = {"amr": "The maintainer", "agent": "An agent", "loop": "A loop", "author": "The author"}
-MERGE_LINE = {"maintainer": "The maintainer merges it.", "agent": "An agent may merge it (§ 12.2)."}
+MERGE_LINE = {"maintainer": "The maintainer merges it.", "agent": "An agent may merge it (§ 12.2).",
+              "second-read": "An agent may merge it after a second read: a session that wrote none of it reads the whole diff "
+                             "and records that here (§ 12.8)."}
 
 
 class Gh(P.Gh):

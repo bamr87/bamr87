@@ -234,6 +234,11 @@ PARAMS: dict[str, dict[str, str]] = {
         "offset": "Index of the first row; pass `more.offset` from the previous answer to continue."},
     "pr_detail": {"pr": "The pull request as owner/repo#number, e.g. `bamr87/bamr87#1047`."},
     "pr_plans": {"state": "pending = waiting for a confirm; applied = already run; all = both."},
+    "release_notes": {
+        "repo": f"Keep one repository's releases: {_REPO}.",
+        "pr": "One release in full: its release pull request as owner/repo#number, e.g. `bamr87/gitorio#207`. "
+              "Empty lists every pending release, compact.",
+        "refresh": _REFRESH3},
     "pr_queue_plan": {
         "action": "The action to plan for every listed pull request. merge and close stay off (constitution § 11.2).",
         "prs": "The pull requests, each as owner/repo#number, e.g. [\"bamr87/bamr87#1047\"]. At most 50; more are dropped.",
@@ -440,6 +445,8 @@ NOTES: dict[str, str] = {
     "cancel_job": "Versus job_cancel: this stops any job; job_cancel stops only a job job_dispatch could have started.",
     "job_cancel": "Versus cancel_job: this stops only a job job_dispatch could have started.",
     "console_cancel": "Prefer cancel_job: the same call with a confirm.",
+    "release_notes": "Versus pr_queue: this is what each pending release ships and the reviewer's verdict; "
+                     "pr_queue is every open pull request with who moves it next.",
 }
 
 # What each note must name: the lint checks the name is in the description when that tool is registered.
@@ -459,6 +466,7 @@ TWINS: dict[str, tuple[str, ...]] = {
     "page_snapshot": ("page_read", "page_data"), "page_read": ("page_snapshot",), "page_data": ("page_snapshot",),
     "run_op": ("job_dispatch", "console_run"), "console_run": ("run_op",), "job_dispatch": ("run_op",),
     "cancel_job": ("job_cancel",), "job_cancel": ("cancel_job",), "console_cancel": ("cancel_job",),
+    "release_notes": ("pr_queue",),
 }
 
 # ------------------------------------------------------------- cut answers

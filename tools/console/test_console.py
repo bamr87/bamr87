@@ -102,6 +102,25 @@ def test_argv_shapes_are_exact_and_never_shell():
         assert all(isinstance(a, str) for a in argv) and "bash" not in argv[0], (op_id, argv)
 
 
+def test_the_release_notes_review_asks_first_and_takes_only_a_release_and_a_count():
+    """releases-review is the reviewer local:release-notes (docs/RELEASE-NOTES.md): it spends, so it asks
+    first; `pr` reviews one release again, `limit` caps the run, and nothing else reaches the argv."""
+    op = core.OPS["releases-review"]
+    assert op["confirm"] == "spend" and op["needs"] == "claude" and op["agent"] == "local:release-notes"
+    argv, remote = core.build_argv("releases-review", {})
+    assert argv[1:] == ["releases", "review", "--yes"] and remote is True
+    argv, _ = core.build_argv("releases-review", {"pr": "o/app#20", "limit": "3"})
+    assert argv[-5:] == ["--pr", "o/app#20", "--again", "--limit", "3"]
+    for bad in ({"pr": "o/app"}, {"pr": "o/app#20; rm -rf ~"}, {"limit": "0"}, {"limit": "51"}, {"limit": "two"}):
+        try:
+            core.build_argv("releases-review", bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"accepted {bad}")
+    argv, remote = core.build_argv("releases", {})
+    assert argv[1:] == ["releases"] and remote is False
+
+
 def test_pr_queue_ops_apply_a_plan_by_id_and_ask_first():
     """prs-act / prs-agent take only a plan id: the plan itself (targets, ops, bytes) was made from live GitHub
     and previewed, and the CLI re-plans and refuses it if it moved. With apply they write, so they ask."""
