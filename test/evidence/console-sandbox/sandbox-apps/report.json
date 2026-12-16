@@ -1,0 +1,144 @@
+{
+  "id": "sandbox-apps",
+  "title": "Apps: every repo opens as an app inside the console",
+  "features": [
+    "HUB-078"
+  ],
+  "path": "test/verify/console/scenarios/13-apps.yml",
+  "started": "2026-12-16T01:57:28.513Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 953
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "console · /api/apps",
+            "out": [
+              "{{api:/api/apps|summary.repos}} repos · {{api:/api/apps|summary.live}} live sites · {{api:/api/apps|summary.local}} local stacks"
+            ]
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 14
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] button[aria-expanded=\"false\"]:has-text(\"Fleet\")",
+            "optional": true,
+            "dx": 60
+          },
+          "ok": true,
+          "ms": 43
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] a[href=\"/apps\"]",
+            "dx": 70
+          },
+          "ok": true,
+          "ms": 86
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/apps"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "scroll",
+          "arg": {
+            "by": 420,
+            "ms": 1200
+          },
+          "ok": true,
+          "ms": 3
+        },
+        {
+          "step": "goto",
+          "arg": "/apps/kvlite",
+          "ok": true,
+          "ms": 905
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "kvlite",
+            "timeout_ms": 10000
+          },
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "step": "caption",
+          "arg": "A repo without a site gets an app page the console generates: health, CI, standards, open work.",
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "hold",
+          "arg": 1200,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "goto",
+          "arg": "/apps/netprobe",
+          "ok": true,
+          "ms": 937
+        },
+        {
+          "step": "hold",
+          "arg": 1100,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "goto",
+          "arg": "/apps/fleet-mobile",
+          "ok": true,
+          "ms": 923
+        },
+        {
+          "step": "hold",
+          "arg": 1100,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "repo-app",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-apps/desktop-repo-app.png",
+          "ms": 39
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-apps/desktop-repo-app.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/apps/fleet-mobile"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:32.502Z",
+  "base": "http://127.0.0.1:65097"
+}

@@ -1,0 +1,173 @@
+{
+  "id": "sandbox-jobs",
+  "title": "Jobs: an operation started from the palette runs as a job with a live log",
+  "features": [
+    "HUB-013"
+  ],
+  "path": "test/verify/console/scenarios/09-jobs.yml",
+  "started": "2026-12-16T01:57:19.586Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 972
+        },
+        {
+          "step": "say",
+          "arg": "Now some processing: one check through the console’s job API, allowlisted and read-only.",
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "playwright · press",
+            "args": "⌘K \"lint the hub\""
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "press",
+          "arg": "ControlOrMeta+K",
+          "ok": true,
+          "ms": 35
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "input[placeholder^=\"Go to a page\"]"
+          },
+          "ok": true,
+          "ms": 16
+        },
+        {
+          "step": "type",
+          "arg": "lint the hub",
+          "ok": true,
+          "ms": 45
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": ".mantine-Spotlight-action:has-text(\"Lint the hub\")",
+            "dx": 120
+          },
+          "ok": true,
+          "ms": 247
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "error(s)",
+            "timeout_ms": 60000
+          },
+          "ok": true,
+          "ms": 1271
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "0 error(s)"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "console · /api/jobs",
+            "args": "\"workflows-lint\"",
+            "out": [
+              "{{api:/api/jobs|0.op}} · exit {{api:/api/jobs|0.exit_code}} · <span class=\"ok\">0 error(s)</span>"
+            ]
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 3
+        },
+        {
+          "step": "caption",
+          "arg": "<b>0</b> errors. The same jobs serve the CLI, the terminal and MCP.",
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "hold",
+          "arg": 900,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "press",
+          "arg": "Escape",
+          "ok": true,
+          "ms": 3
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] button[aria-expanded=\"false\"]:has-text(\"Operate\")",
+            "optional": true,
+            "dx": 60
+          },
+          "ok": true,
+          "ms": 24
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] a[href=\"/jobs\"]",
+            "dx": 70
+          },
+          "ok": true,
+          "ms": 78
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/jobs"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Lint the hub",
+            "timeout_ms": 10000
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "screenshot",
+          "arg": "jobs",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-jobs/desktop-jobs.png",
+          "ms": 63
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-jobs/desktop-jobs.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/jobs"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:22.452Z",
+  "base": "http://127.0.0.1:65097"
+}

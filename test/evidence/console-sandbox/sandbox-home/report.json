@@ -1,0 +1,147 @@
+{
+  "id": "sandbox-home",
+  "title": "Home: the console opens on the portfolio that is also the fleet's control plane",
+  "features": [
+    "HUB-013"
+  ],
+  "path": "test/verify/console/scenarios/01-home.yml",
+  "started": "2026-12-16T01:57:00.277Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 2104
+        },
+        {
+          "step": "say",
+          "arg": "I’ll start a sandboxed copy of the console: no credentials, nothing but loopback.",
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "Bash",
+            "args": "tools/dash verify console --demo",
+            "out": [
+              "<span class=\"ok\">✓</span> sandbox up · <span class=\"hl\">{{base}}</span> · GitHub writes off · 0 tokens"
+            ]
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 1
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "console · /api/state",
+            "out": [
+              "<span class=\"em\">{{api:/api/state|harnesses.totals.repos}}</span> repos · <span class=\"em\">{{api:/api/state|harnesses.totals.ai_workflows}}</span> AI workflows · <span class=\"em\">{{api:/api/state|harnesses.totals.harnesses_conformant}}</span> on the standard",
+              "{{api:/api/state|harnesses.totals.scheduled_agents}} scheduled agents, each behind a kill switch"
+            ]
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 181
+        },
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 893
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "api": {
+              "get": "/api/health",
+              "has": "ok"
+            }
+          },
+          "ok": true,
+          "value": {
+            "status": 200,
+            "value": true
+          },
+          "ms": 10
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "nav[aria-label=\"Console\"]"
+          },
+          "ok": true,
+          "ms": 33
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Projects",
+            "timeout_ms": 10000
+          },
+          "ok": true,
+          "ms": 8
+        },
+        {
+          "step": "scroll",
+          "arg": {
+            "by": 470,
+            "ms": 1300
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "ring",
+          "arg": {
+            "selector": "main >> text=Projects",
+            "tag": "{{api:/api/fleet|kpis.projects}} projects",
+            "ms": 1500
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 10
+        },
+        {
+          "step": "hold",
+          "arg": 900,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "home",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-home/desktop-home.png",
+          "ms": 67
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-home/desktop-home.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:03.795Z",
+  "base": "http://127.0.0.1:65097"
+}

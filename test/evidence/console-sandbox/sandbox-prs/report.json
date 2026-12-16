@@ -1,0 +1,147 @@
+{
+  "id": "sandbox-prs",
+  "title": "PR queue: every open pull request, grouped by the decision it takes",
+  "features": [
+    "HUB-117",
+    "HUB-144"
+  ],
+  "path": "test/verify/console/scenarios/05-prs.yml",
+  "started": "2026-12-16T01:57:08.149Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 1101
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "console · /api/prs",
+            "args": "limit: 0",
+            "out": [
+              "<span class=\"em\">{{api:/api/prs?limit=0&refresh=never|counts.total}}</span> open PRs → <span class=\"em\">{{api:/api/prs?limit=0&refresh=never|counts.groups.decide}}</span> ready for your decision",
+              "{{api:/api/prs?limit=0&refresh=never|counts.groups.fix-checks}} failing checks · {{api:/api/prs?limit=0&refresh=never|counts.groups.conflicts}} conflicts → JEV"
+            ]
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 31
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] button[aria-expanded=\"false\"]:has-text(\"Fleet\")",
+            "optional": true,
+            "dx": 60
+          },
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] a[href=\"/prs\"]",
+            "dx": 70
+          },
+          "ok": true,
+          "ms": 75
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/prs"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "api": {
+              "get": "/api/prs?limit=0&refresh=never",
+              "has": "counts.total",
+              "min": 1
+            }
+          },
+          "ok": true,
+          "value": {
+            "status": 200,
+            "value": 100
+          },
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Ready for your decision",
+            "timeout_ms": 15000
+          },
+          "ok": true,
+          "ms": 507
+        },
+        {
+          "step": "ring",
+          "arg": {
+            "selector": "text=/^Ready for your decision/",
+            "tag": "decide",
+            "ms": 1400
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "console · /api/decisions",
+            "out": [
+              "<span class=\"em\">{{api:/api/decisions?limit=0&refresh=never|total}}</span> decisions across {{api:/api/decisions?limit=0&refresh=never|inventory.repos}} repos — one call, no repo sweep"
+            ]
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 6
+        },
+        {
+          "step": "caption",
+          "arg": "What waits on the maintainer across <b>{{api:/api/decisions?limit=0&refresh=never|inventory.repos}}</b> repos: one call.",
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "scroll",
+          "arg": {
+            "by": 520,
+            "ms": 1400
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "pr-queue",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-prs/desktop-pr-queue.png",
+          "ms": 43
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-prs/desktop-pr-queue.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/prs"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:10.024Z",
+  "base": "http://127.0.0.1:65097"
+}

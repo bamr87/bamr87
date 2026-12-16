@@ -1,0 +1,123 @@
+{
+  "id": "sandbox-desktop",
+  "title": "Desktop: every fleet app is an icon, opened in a window of the bashOS desktop",
+  "features": [
+    "HUB-079"
+  ],
+  "path": "test/verify/console/scenarios/04-desktop.yml",
+  "started": "2026-12-16T01:57:06.797Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 941
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "playwright · click",
+            "args": "\"Desktop\""
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] button[aria-expanded=\"false\"]:has-text(\"Fleet\")",
+            "optional": true,
+            "dx": 60
+          },
+          "ok": true,
+          "ms": 49
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] a[href=\"/desktop\"]",
+            "dx": 70
+          },
+          "ok": true,
+          "ms": 90
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/desktop"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "nav[aria-label=\"Apps\"]"
+          },
+          "ok": true,
+          "ms": 78
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "role=button[name=/^Close Welcome/]",
+            "optional": true,
+            "dx": 8
+          },
+          "ok": true,
+          "skipped_optional": true,
+          "ms": 3
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Apps\"] button:has-text(\"Console\")",
+            "dx": 28
+          },
+          "ok": true,
+          "ms": 31
+        },
+        {
+          "step": "hold",
+          "arg": 1800,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "desktop",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-desktop/desktop-desktop.png",
+          "ms": 41
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "role=link[name=/classic console/i]",
+            "optional": true,
+            "dx": 40
+          },
+          "ok": true,
+          "ms": 39
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-desktop/desktop-desktop.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/overview"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:08.149Z",
+  "base": "http://127.0.0.1:65097"
+}

@@ -1,0 +1,173 @@
+{
+  "id": "sandbox-terminal",
+  "title": "Terminal: the terminal dash runs inside the console page, driven from the keyboard",
+  "features": [
+    "HUB-021"
+  ],
+  "path": "test/verify/console/scenarios/10-terminal.yml",
+  "started": "2026-12-16T01:57:22.453Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 948
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "playwright · press",
+            "args": "⌘K \"terminal\""
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "press",
+          "arg": "ControlOrMeta+K",
+          "ok": true,
+          "ms": 34
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "input[placeholder^=\"Go to a page\"]"
+          },
+          "ok": true,
+          "ms": 14
+        },
+        {
+          "step": "type",
+          "arg": "terminal",
+          "ok": true,
+          "ms": 44
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": ".mantine-Spotlight-action:has-text(\"Terminal\")",
+            "dx": 120
+          },
+          "ok": true,
+          "ms": 251
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/terminal"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[role=\"group\"][aria-label=\"Terminal\"]",
+            "timeout_ms": 20000
+          },
+          "ok": true,
+          "ms": 812
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "connected",
+            "timeout_ms": 20000
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "hold",
+          "arg": 2200,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "[role=\"group\"][aria-label=\"Terminal\"]",
+            "dx": 260,
+            "dy": 200
+          },
+          "ok": true,
+          "ms": 16
+        },
+        {
+          "step": "press",
+          "arg": "ArrowDown",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "press",
+          "arg": "ArrowDown",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "press",
+          "arg": "ArrowDown",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "press",
+          "arg": "ArrowDown",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "press",
+          "arg": "3",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "hold",
+          "arg": 1100,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "press",
+          "arg": "1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "hold",
+          "arg": 900,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "terminal",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-terminal/desktop-terminal.png",
+          "ms": 32
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-terminal/desktop-terminal.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/terminal"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:24.687Z",
+  "base": "http://127.0.0.1:65097"
+}

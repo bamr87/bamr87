@@ -1,0 +1,152 @@
+{
+  "id": "sandbox-graph",
+  "title": "Graph: what the control plane manages and how it relates, searchable to one node",
+  "features": [
+    "HUB-096"
+  ],
+  "path": "test/verify/console/scenarios/08-graph.yml",
+  "started": "2026-12-16T01:57:15.795Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 945
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "playwright · click",
+            "args": "\"Graph\""
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] button[aria-expanded=\"false\"]:has-text(\"Harnesses\")",
+            "optional": true,
+            "dx": 60
+          },
+          "ok": true,
+          "ms": 38
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] a[href=\"/graph\"]",
+            "dx": 70
+          },
+          "ok": true,
+          "ms": 66
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/graph"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "api": {
+              "get": "/api/graph",
+              "has": "nodes",
+              "min": 100
+            }
+          },
+          "ok": true,
+          "value": {
+            "status": 200,
+            "value": 2031
+          },
+          "ms": 1730
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "input[placeholder*=\"an id or a label\"]",
+            "dx": 100
+          },
+          "ok": true,
+          "ms": 34
+        },
+        {
+          "step": "type",
+          "arg": "issue-pipeline",
+          "ok": true,
+          "ms": 16
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "console · /api/graph",
+            "args": "impact: \"issue-pipeline\""
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "main button:has-text(\"issue-pipeline\")",
+            "dx": 120
+          },
+          "ok": true,
+          "ms": 815
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "node="
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "caption",
+          "arg": "Search a loop: see what it reads, writes and spends.",
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "scroll",
+          "arg": {
+            "by": 520,
+            "ms": 1200
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "graph-node",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-graph/desktop-graph-node.png",
+          "ms": 55
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-graph/desktop-graph-node.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/graph?node=agent%3Aci%3Abamr87%3Aissue-pipeline"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:19.586Z",
+  "base": "http://127.0.0.1:65097"
+}

@@ -1,0 +1,96 @@
+{
+  "id": "sandbox-stars",
+  "title": "Stars: the open-source radar, sorted and matched to the fleet",
+  "features": [
+    "HUB-137"
+  ],
+  "path": "test/verify/console/scenarios/11-stars.yml",
+  "started": "2026-12-16T01:57:24.687Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 961
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "console · /api/stars",
+            "out": [
+              "{{api:/api/stars|totals.starred}} starred · {{api:/api/stars|totals.trending}} trending · {{api:/api/stars|totals.incorporate}} matched to fleet projects"
+            ]
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 38
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] button[aria-expanded=\"false\"]:has-text(\"Fleet\")",
+            "optional": true,
+            "dx": 60
+          },
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] a[href=\"/stars\"]",
+            "dx": 70
+          },
+          "ok": true,
+          "ms": 54
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/stars"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "role=tab[name=/^Fleet match/]",
+            "dx": 40
+          },
+          "ok": true,
+          "ms": 796
+        },
+        {
+          "step": "hold",
+          "arg": 1500,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "stars",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-stars/desktop-stars.png",
+          "ms": 59
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-stars/desktop-stars.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/stars?tab=fleet"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:26.704Z",
+  "base": "http://127.0.0.1:65097"
+}

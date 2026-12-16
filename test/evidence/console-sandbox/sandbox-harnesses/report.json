@@ -1,0 +1,177 @@
+{
+  "id": "sandbox-harnesses",
+  "title": "Harnesses: the AI workflows graded against one standard, the scorecard, the agents",
+  "features": [
+    "HUB-005",
+    "HUB-006",
+    "HUB-105"
+  ],
+  "path": "test/verify/console/scenarios/07-harnesses.yml",
+  "started": "2026-12-16T01:57:14.185Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 1001
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "console · harness health",
+            "out": [
+              "completion <span class=\"ok\">{{api:/api/fleet|scorecard.completion_rate_pct.value}}%</span> · effectiveness <span class=\"ok\">{{api:/api/fleet|scorecard.effectiveness_pct.value}}%</span>"
+            ]
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] button[aria-expanded=\"false\"]:has-text(\"Harnesses\")",
+            "optional": true,
+            "dx": 60
+          },
+          "ok": true,
+          "ms": 36
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] a[href=\"/harnesses\"]",
+            "dx": 70
+          },
+          "ok": true,
+          "ms": 92
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/harnesses"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "On the standard",
+            "timeout_ms": 15000
+          },
+          "ok": true,
+          "ms": 269
+        },
+        {
+          "step": "ring",
+          "arg": {
+            "selector": "main >> text=On the standard",
+            "tag": "{{api:/api/state|harnesses.totals.harnesses_conformant}} / {{api:/api/state|harnesses.totals.harnesses_graded}}",
+            "ms": 1400
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] a[href=\"/harnesses/health\"]",
+            "dx": 70
+          },
+          "ok": true,
+          "ms": 21
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/harnesses/health"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "caption",
+          "arg": "Health: <b>{{api:/api/fleet|scorecard.completion_rate_pct.value}}%</b> completion, and trip wires that flag trouble.",
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "ring",
+          "arg": {
+            "selector": "main >> text=/trip wires/i",
+            "tag": "trip wires",
+            "ms": 1200
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "hold",
+          "arg": 700,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] a[href=\"/agents\"]",
+            "dx": 70
+          },
+          "ok": true,
+          "ms": 55
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/agents"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "caption",
+          "arg": "Every loop and agent has one record: owner, trigger, cap, switch.",
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "scroll",
+          "arg": {
+            "by": 420,
+            "ms": 1100
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "agents",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-harnesses/desktop-agents.png",
+          "ms": 47
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-harnesses/desktop-agents.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/agents"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:15.794Z",
+  "base": "http://127.0.0.1:65097"
+}

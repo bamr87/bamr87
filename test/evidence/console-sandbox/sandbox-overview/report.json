@@ -1,0 +1,117 @@
+{
+  "id": "sandbox-overview",
+  "title": "Overview: the fleet's health, budget direction and attention, in one screen",
+  "features": [
+    "HUB-126"
+  ],
+  "path": "test/verify/console/scenarios/02-overview.yml",
+  "started": "2026-12-16T01:57:03.795Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 938
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "playwright · click",
+            "args": "\"Overview\""
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] a[href=\"/overview\"]",
+            "dx": 70
+          },
+          "ok": true,
+          "ms": 72
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/overview"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "main h1:has-text(\"Overview\")"
+          },
+          "ok": true,
+          "ms": 99
+        },
+        {
+          "step": "ring",
+          "arg": {
+            "selector": "main >> text=Fleet health",
+            "tag": "health",
+            "ms": 1500
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "scroll",
+          "arg": {
+            "by": 900,
+            "ms": 1600
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "playwright · scroll",
+            "out": [
+              "health · budgets · harness standard · flow · signal freshness"
+            ]
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "scroll",
+          "arg": {
+            "by": 900,
+            "ms": 1500
+          },
+          "ok": true,
+          "ms": 3
+        },
+        {
+          "step": "screenshot",
+          "arg": "overview",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-overview/desktop-overview.png",
+          "ms": 87
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-overview/desktop-overview.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/overview"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:05.092Z",
+  "base": "http://127.0.0.1:65097"
+}

@@ -1,0 +1,117 @@
+{
+  "id": "sandbox-work",
+  "title": "Work board: every issue, PR and roadmap item in the order the loops take them, from the palette",
+  "features": [
+    "HUB-028"
+  ],
+  "path": "test/verify/console/scenarios/06-work.yml",
+  "started": "2026-12-16T01:57:10.025Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 974
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "playwright · press",
+            "args": "⌘K \"work board\""
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "press",
+          "arg": "ControlOrMeta+K",
+          "ok": true,
+          "ms": 31
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "input[placeholder^=\"Go to a page\"]"
+          },
+          "ok": true,
+          "ms": 17
+        },
+        {
+          "step": "type",
+          "arg": "work board",
+          "ok": true,
+          "ms": 48
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": ".mantine-Spotlight-action:has-text(\"Work board\")",
+            "dx": 120
+          },
+          "ok": true,
+          "ms": 258
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/work"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Next run",
+            "timeout_ms": 15000
+          },
+          "ok": true,
+          "ms": 1439
+        },
+        {
+          "step": "ring",
+          "arg": {
+            "selector": "main >> text=Next run",
+            "tag": "{{api:/api/work|totals.next_run}} next",
+            "ms": 1400
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 1242
+        },
+        {
+          "step": "scroll",
+          "arg": {
+            "by": 640,
+            "ms": 1300
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "work",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-work/desktop-work.png",
+          "ms": 52
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-work/desktop-work.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/work"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:14.185Z",
+  "base": "http://127.0.0.1:65097"
+}

@@ -1,0 +1,108 @@
+{
+  "id": "sandbox-docs",
+  "title": "Docs: every technical document of the hub, browsable in the console",
+  "features": [
+    "HUB-167"
+  ],
+  "path": "test/verify/console/scenarios/12-docs.yml",
+  "started": "2026-12-16T01:57:26.705Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 946
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] button[aria-expanded=\"false\"]:has-text(\"Operate\")",
+            "optional": true,
+            "dx": 60
+          },
+          "ok": true,
+          "ms": 42
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] a[href=\"/documentation\"]",
+            "dx": 70
+          },
+          "ok": true,
+          "ms": 56
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/documentation"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "main h1:has-text(\"Docs\")"
+          },
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "api": {
+              "get": "/api/docs",
+              "has": "count",
+              "min": 50
+            }
+          },
+          "ok": true,
+          "value": {
+            "status": 200,
+            "value": 661
+          },
+          "ms": 459
+        },
+        {
+          "step": "scroll",
+          "arg": {
+            "by": 600,
+            "ms": 1300
+          },
+          "ok": true,
+          "ms": 111
+        },
+        {
+          "step": "hold",
+          "arg": 800,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "docs",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-docs/desktop-docs.png",
+          "ms": 70
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-docs/desktop-docs.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/documentation"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:28.512Z",
+  "base": "http://127.0.0.1:65097"
+}

@@ -1,0 +1,178 @@
+{
+  "schema": "verify-report/v1",
+  "base": "http://127.0.0.1:65097",
+  "generated": "2026-12-16T01:57:32.622Z",
+  "by": "human",
+  "run": null,
+  "total": 13,
+  "passed": 13,
+  "failed": 0,
+  "sandbox": {
+    "network": "local",
+    "blocked_requests": {
+      "fonts.googleapis.com": 1,
+      "avatars.githubusercontent.com": 19
+    }
+  },
+  "scenarios": [
+    {
+      "id": "sandbox-apps",
+      "title": "Apps: every repo opens as an app inside the console",
+      "features": [
+        "HUB-078"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-apps",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-apps/desktop-repo-app.png"
+      ]
+    },
+    {
+      "id": "sandbox-desktop",
+      "title": "Desktop: every fleet app is an icon, opened in a window of the bashOS desktop",
+      "features": [
+        "HUB-079"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-desktop",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-desktop/desktop-desktop.png"
+      ]
+    },
+    {
+      "id": "sandbox-docs",
+      "title": "Docs: every technical document of the hub, browsable in the console",
+      "features": [
+        "HUB-167"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-docs",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-docs/desktop-docs.png"
+      ]
+    },
+    {
+      "id": "sandbox-graph",
+      "title": "Graph: what the control plane manages and how it relates, searchable to one node",
+      "features": [
+        "HUB-096"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-graph",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-graph/desktop-graph-node.png"
+      ]
+    },
+    {
+      "id": "sandbox-harnesses",
+      "title": "Harnesses: the AI workflows graded against one standard, the scorecard, the agents",
+      "features": [
+        "HUB-005",
+        "HUB-006",
+        "HUB-105"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-harnesses",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-harnesses/desktop-agents.png"
+      ]
+    },
+    {
+      "id": "sandbox-home",
+      "title": "Home: the console opens on the portfolio that is also the fleet's control plane",
+      "features": [
+        "HUB-013"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-home",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-home/desktop-home.png"
+      ]
+    },
+    {
+      "id": "sandbox-jobs",
+      "title": "Jobs: an operation started from the palette runs as a job with a live log",
+      "features": [
+        "HUB-013"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-jobs",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-jobs/desktop-jobs.png"
+      ]
+    },
+    {
+      "id": "sandbox-overview",
+      "title": "Overview: the fleet's health, budget direction and attention, in one screen",
+      "features": [
+        "HUB-126"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-overview",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-overview/desktop-overview.png"
+      ]
+    },
+    {
+      "id": "sandbox-projects",
+      "title": "Projects: every repo on one row, searchable, each opening into its own page",
+      "features": [
+        "HUB-002"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-projects",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-projects/desktop-project.png"
+      ]
+    },
+    {
+      "id": "sandbox-prs",
+      "title": "PR queue: every open pull request, grouped by the decision it takes",
+      "features": [
+        "HUB-117",
+        "HUB-144"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-prs",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-prs/desktop-pr-queue.png"
+      ]
+    },
+    {
+      "id": "sandbox-stars",
+      "title": "Stars: the open-source radar, sorted and matched to the fleet",
+      "features": [
+        "HUB-137"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-stars",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-stars/desktop-stars.png"
+      ]
+    },
+    {
+      "id": "sandbox-terminal",
+      "title": "Terminal: the terminal dash runs inside the console page, driven from the keyboard",
+      "features": [
+        "HUB-021"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-terminal",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-terminal/desktop-terminal.png"
+      ]
+    },
+    {
+      "id": "sandbox-work",
+      "title": "Work board: every issue, PR and roadmap item in the order the loops take them, from the palette",
+      "features": [
+        "HUB-028"
+      ],
+      "ok": true,
+      "dir": "test/evidence/console-sandbox/sandbox-work",
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-work/desktop-work.png"
+      ]
+    }
+  ]
+}

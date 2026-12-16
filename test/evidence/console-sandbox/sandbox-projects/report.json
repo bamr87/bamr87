@@ -1,0 +1,183 @@
+{
+  "id": "sandbox-projects",
+  "title": "Projects: every repo on one row, searchable, each opening into its own page",
+  "features": [
+    "HUB-002"
+  ],
+  "path": "test/verify/console/scenarios/03-projects.yml",
+  "started": "2026-12-16T01:57:05.092Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/",
+          "ok": true,
+          "ms": 1066
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "console · /api/fleet",
+            "args": "sort: \"featured\"",
+            "out": [
+              "<span class=\"em\">{{api:/api/fleet|kpis.projects}}</span> projects · {{api:/api/fleet|kpis.submodules}} submodules · {{api:/api/fleet|kpis.active}} active · {{api:/api/fleet|kpis.featured}} featured"
+            ]
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] button[aria-expanded=\"false\"]:has-text(\"Fleet\")",
+            "optional": true,
+            "dx": 60
+          },
+          "ok": true,
+          "ms": 39
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "nav[aria-label=\"Console\"] a[href=\"/projects\"]",
+            "dx": 70
+          },
+          "ok": true,
+          "ms": 73
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/projects"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main tbody tr",
+            "timeout_ms": 30000
+          },
+          "ok": true,
+          "ms": 90
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main tbody tr",
+              "min": 10
+            }
+          },
+          "ok": true,
+          "value": 43,
+          "ms": 1
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "input[placeholder*=\"Search projects\"]",
+            "dx": 90
+          },
+          "ok": true,
+          "ms": 40
+        },
+        {
+          "step": "type",
+          "arg": "zer0",
+          "ok": true,
+          "ms": 54
+        },
+        {
+          "step": "tool",
+          "arg": {
+            "name": "playwright · click",
+            "args": "\"zer0-mistakes\""
+          },
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "main tbody tr:has-text(\"zer0-mistakes\")",
+            "dx": 90
+          },
+          "ok": true,
+          "ms": 65
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/projects/zer0-mistakes"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "caption",
+          "arg": "Open one, and its AI harnesses and schedules are a tab away.",
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "role=tab[name=/^Harness/]",
+            "dx": 30
+          },
+          "ok": true,
+          "ms": 110
+        },
+        {
+          "step": "hold",
+          "arg": 900,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": {
+            "selector": "role=tab[name=/^Schedule/]",
+            "dx": 34
+          },
+          "ok": true,
+          "ms": 32
+        },
+        {
+          "step": "hold",
+          "arg": 900,
+          "ok": true,
+          "demo_only": true,
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "project",
+          "ok": true,
+          "file": "test/evidence/console-sandbox/sandbox-projects/desktop-project.png",
+          "ms": 45
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-sandbox/sandbox-projects/desktop-project.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:65097/projects/zer0-mistakes?tab=schedule"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T01:57:06.797Z",
+  "base": "http://127.0.0.1:65097"
+}
