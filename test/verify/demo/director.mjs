@@ -17,7 +17,7 @@
 //   transcript: false | {title, welcome: [html lines], hint, prompt},
 //   outro: [steps], start: /path, color_scheme, accent, music: true, crf: 17,
 //   frame_init: <js file injected into the app's documents before its scripts>,
-//   redact: [regex], dismiss: [selector], busy: <selector>, busy_when_empty: <selector>,
+//   redact: [regex] (added to verify.yml's top-level `redact:`, which applies to every screenshot), dismiss: [selector], busy: <selector>, busy_when_empty: <selector>,
 //   ignore_requests: <regex>, reading_cps: 18, max_frames, max_wall_min
 // A scenario's own `demo:` block: {chapter, headline, verb, narration, skip}.
 // =============================================================================
@@ -35,6 +35,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const strip = (html) => String(html || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const selectorOf = (arg) => (arg && typeof arg === 'object' ? arg.selector : arg);
 const DEFAULT_BUSY = '[aria-busy="true"], [data-loading="true"], .mantine-Skeleton-root, .mantine-Loader-root, .skeleton, .spinner';
+
+let topRedact = [];
+const redactList = (demo) => [...new Set([...topRedact, ...[].concat(demo.redact || [])])];
 
 /** The script injected into every app document (at document start, before the app's own scripts). */
 function appInit(origin, demo, hook) {
@@ -61,7 +64,7 @@ function appInit(origin, demo, hook) {
   const css = 'html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important}html{scrollbar-width:none}[data-verify-redact]{filter:blur(6px)!important}';
   const addCss = () => { const s = document.createElement('style'); s.textContent = css; (document.head || document.documentElement).appendChild(s); };
   if (document.head) addCss(); else document.addEventListener('DOMContentLoaded', addCss);
-  const red = ${JSON.stringify([].concat(demo.redact || []))}.map((r) => new RegExp(r));
+  const red = ${JSON.stringify(redactList(demo))}.map((r) => new RegExp(r));
   if (red.length) {
     const scan = (root) => {
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
@@ -88,6 +91,7 @@ function appInit(origin, demo, hook) {
 export async function runDemo(o) {
   const { chromium, cfg, scenarios, runStep, resolve } = o;
   const demo = cfg.demo || {};
+  topRedact = [].concat(cfg.redact || []); // verify.yml `redact:` blurs in the demo as in every screenshot
   const base = o.base();
   const appOrigin = new URL(base).origin;
   const repo = path.basename(process.cwd());
@@ -298,8 +302,9 @@ export async function runDemo(o) {
     const steps = s.steps || [];
     const ctx = ctxFor(s); fs.mkdirSync(ctx.outDir, { recursive: true });
     const inline = steps.some((st) => Object.keys(st)[0] === 'chapter');
-    // a scenario's chapter card shows as its first page opens, unless it places one itself
-    const firstNav = steps.findIndex((st) => ['goto', 'click'].includes(Object.keys(st)[0]));
+    // a scenario's chapter card shows as its first page opens, unless it places one itself;
+    // an optional click (a collapsed section header, a notice) opens nothing and does not count
+    const firstNav = steps.findIndex((st) => 'goto' in st || ('click' in st && !(st.click && typeof st.click === 'object' && st.click.optional)));
     const recs = []; let introduced = inline || d.chapter === false;
     const introduce = async () => {
       if (introduced) return; introduced = true;

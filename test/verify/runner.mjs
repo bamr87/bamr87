@@ -405,6 +405,25 @@ async function startSandbox() {
   return { dir, port, log, network: sandbox.network || 'open' };
 }
 
+// --------------------------------------------------------------------------- redaction
+// verify.yml `redact:` (regexes): text that matches is blurred in every screenshot, test and demo alike
+// (spend figures, personal data), so a committed evidence bundle never shows it.
+const REDACT = [].concat(cfg.redact || []);
+const redactScript = (patterns) => `(() => {
+  const red = ${JSON.stringify(patterns)}.map((r) => new RegExp(r));
+  const css = '[data-verify-redact]{filter:blur(6px)!important}';
+  const addCss = () => { const s = document.createElement('style'); s.textContent = css; (document.head || document.documentElement).appendChild(s); };
+  if (document.head) addCss(); else document.addEventListener('DOMContentLoaded', addCss);
+  const scan = (root) => {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) if (red.some((r) => r.test(n.textContent)) && n.parentElement && !n.parentElement.closest('code,pre,textarea,input')) n.parentElement.setAttribute('data-verify-redact', '');
+  };
+  let queued = false;
+  const obs = new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; scan(document.body); }); });
+  const go = () => { scan(document.body); obs.observe(document.body, { childList: true, subtree: true, characterData: true }); };
+  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+})();`;
+
 // --------------------------------------------------------------------------- test mode
 async function runScenario(browser, s, blocked) {
   const outDir = path.join(OUT_DIR, slug(s.id));
@@ -418,6 +437,7 @@ async function runScenario(browser, s, blocked) {
   for (const vp of (s.viewports || ['desktop']).map(asViewport)) {
     const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1 });
     await applyNetworkPolicy(context, blocked);
+    if (REDACT.length) await context.addInitScript(redactScript(REDACT));
     const page = await context.newPage();
     const ctx = { viewport: vp, outDir, consoleErrors: [], screenshots: [], evals: {}, lastStatus: null };
     page.on('console', (m) => { if (m.type() === 'error' && !ignore.some((r) => r.test(m.text()))) ctx.consoleErrors.push(m.text().slice(0, 200)); });

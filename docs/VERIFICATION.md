@@ -95,6 +95,7 @@ What the sandbox (`--start`, `verify.yml` `sandbox:`) guarantees:
 - **No hidden CLIs:** `path_deny` hides named executables from the app through shadow PATH entries, so an AI CLI is unreachable while node and python stay.
 - **Fixtures:** `setup` runs once before the build, for seeding.
 - **No network:** with `network: local` the browser reaches the app on loopback and nothing else, every refused host is counted in the report, and an image gets a neutral placeholder.
+- **Redaction:** verify.yml `redact:` (regexes) blurs matching text in every screenshot and in the demo, so a committed evidence bundle never shows spend or personal data. The console redacts `$12` and `552.49 USD`.
 
 The hub's adopter is the Harness Console itself: [`test/verify/console.yml`](../test/verify/console.yml), `tools/dash verify console [--demo]`.
 

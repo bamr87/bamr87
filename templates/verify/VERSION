@@ -25,7 +25,8 @@ changelog: |
   captions held long enough to read, chapter lower-thirds, title and end
   cards — with every load and fetch cut from the video; the demo-only steps
   (caption, say, tool, prompt, ring, hold, card, chapter, done) are no-ops in a
-  test run. demo/ holds the director, the screencast recorder (with a
+  test run. verify.yml `redact:` blurs matching text (spend, personal data) in
+  every screenshot, test and demo alike. demo/ holds the director, the screencast recorder (with a
   frame/time watchdog: a hung take once wrote 54 GB), a zero-dependency
   synthesised score composed to the take's timeline, and the ffmpeg finish
   (H.264 BT.709, -16 LUFS, SubRip captions). Every step is still checked in a

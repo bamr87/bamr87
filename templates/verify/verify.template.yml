@@ -66,6 +66,8 @@ agent:
     - "sign in with real credentials"
 
 # --- Optional since kit 0.4.0 --------------------------------------------------
+# redact: []                      # regexes: matching text is blurred in every screenshot and the demo
+#
 # A SANDBOX: `node verify/runner.mjs --start` starts the app itself — a free
 # port (${PORT}), a fresh temp dir (${SANDBOX}), an environment with every
 # token/secret/password/key removed, and a browser that reaches only the app.

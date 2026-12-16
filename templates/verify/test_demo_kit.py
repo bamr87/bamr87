@@ -178,6 +178,13 @@ class ConsoleAdopter(unittest.TestCase):
             self.assertNotRegex(str(v), r"gh[pousr]_[A-Za-z0-9]{20,}|sk-ant-", f"{k} looks like a secret")
         self.assertIn("${PORT}", self.cfg["app"]["url"])
 
+    def test_spend_figures_are_redacted_in_every_screenshot(self):
+        red = [re.compile(r) for r in self.cfg["redact"]]
+        for text in ("projected monthly Claude CI spend 552.49 USD", "Claude in CI $1,234"):
+            self.assertTrue(any(r.search(text) for r in red), text)
+        for text in ("43 projects", "2,036 nodes", "89.1% completion"):
+            self.assertFalse(any(r.search(text) for r in red), text)
+
     def test_demo_plays_scenarios_that_exist(self):
         order = self.cfg["demo"]["scenarios"]
         self.assertEqual(sorted(order), sorted(self.scenarios), "every console scenario is in the film, and only those")

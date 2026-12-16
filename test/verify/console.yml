@@ -72,6 +72,9 @@ sandbox:
 viewports:
   desktop: { width: 1440, height: 900 }
 
+# Spend figures never reach a committed screenshot or the video ("$12", "552.49 USD").
+redact: ['\$\s?\d', '\d[\d,.]*\s?USD\b']
+
 features: docs/features/features.yml
 scenarios: test/verify/console/scenarios
 evidence_dir: test/evidence/console-sandbox
@@ -79,7 +82,6 @@ evidence_dir: test/evidence/console-sandbox
 demo:
   name: harness-console-tour
   frame_init: test/verify/console/frame-init.js
-  redact: ['\$\s?\d']            # spend figures stay out of a public video
   busy_when_empty: main          # a lazy route renders an empty main before its data
   transcript:
     title: claude — ~/bamr87
