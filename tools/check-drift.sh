@@ -79,6 +79,10 @@
 #   (u) the settings models (ADR 0021): schemas/settings/fleet.schema.json is what
 #       tools/fleetcore/settings/models.py generates, and _data/fleet.yml holds no
 #       value a model refuses. An unknown key only warns. Offline; needs pydantic.
+#   (v) the agent-skills mirror: .agents/skills, read by agent hosts that do not
+#       read .claude/ (Codex, OpenCode-based hosts), holds the same tracked files
+#       as .claude/skills, byte for byte. .claude/skills is the one skills root;
+#       the mirror is copied from it, never edited (#1071). Offline.
 # (e) is LOCAL-ONLY (skipped when submodules aren't checked out, e.g. CI).
 # (c) the internal-link check needs a built _site + lychee, so it is NOT part of
 #     the CI gate (which no longer builds the site) — run it locally with --links.
@@ -1152,6 +1156,39 @@ if "$PY" -c 'import pydantic, yaml' >/dev/null 2>&1; then
   done
 else
   warn "skipped (pydantic unavailable: pip install -r .github/scripts/dash-gen/requirements.txt)"
+fi
+
+# --- (v): the agent-skills mirror (.agents/skills == .claude/skills) --------
+# .claude/skills is the one skills root. .agents/skills is its mirror for agent
+# hosts that read that path instead. A host's own migration once rewrote the
+# copy ("Claude Code" to "Codex", `.claude/` to a path that does not exist) and
+# nothing noticed for weeks (#1071), so the copy is held equal here. Tracked
+# files only: a local __pycache__ or .DS_Store never fails it.
+echo "(v) agent skills mirror (.agents/skills ← .claude/skills)"
+if [[ -d "$ROOT/.agents/skills" ]]; then
+  v_checked=0 v_drift=0
+  while IFS= read -r v_rel; do
+    [[ -n "$v_rel" ]] || continue
+    v_checked=$((v_checked + 1))
+    if ! cmp -s "$ROOT/.claude/skills/$v_rel" "$ROOT/.agents/skills/$v_rel"; then
+      v_drift=$((v_drift + 1))
+      if [[ $v_drift -le 5 ]]; then warn ".agents/skills/$v_rel is missing or differs from .claude/skills/$v_rel"; fi
+    fi
+  done < <(git -C "$ROOT" ls-files -- .claude/skills | sed 's|^\.claude/skills/||')
+  while IFS= read -r v_rel; do
+    [[ -n "$v_rel" ]] || continue
+    if [[ ! -e "$ROOT/.claude/skills/$v_rel" ]]; then
+      v_drift=$((v_drift + 1))
+      if [[ $v_drift -le 5 ]]; then warn ".agents/skills/$v_rel has no source in .claude/skills"; fi
+    fi
+  done < <(git -C "$ROOT" ls-files -- .agents/skills | sed 's|^\.agents/skills/||')
+  if [[ $v_drift -eq 0 ]]; then
+    ok "all ${v_checked} skill files match their source"
+  else
+    bad "${v_drift} skill file(s) differ: edit .claude/skills, then: rsync -a --checksum --delete .claude/skills/ .agents/skills/"
+  fi
+else
+  ok "no .agents/skills mirror to hold equal"
 fi
 
 # --- (c): internal links ---------------------------------------------------

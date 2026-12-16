@@ -13,7 +13,7 @@ servers:
     transports: [stdio]
     entrypoint: 'npx -y @modelcontextprotocol/server-github'
     secret_env: [GITHUB_TOKEN]
-    notes: 'UPS baseline; maps env GITHUB_PERSONAL_ACCESS_TOKEN ← ${GITHUB_TOKEN}'
+    notes: 'UPS baseline; maps env GITHUB_PERSONAL_ACCESS_TOKEN ← ${GITHUB_TOKEN}; its merge, push, file-write and repo-create tools are denied in .claude/settings.json (§ 25.7)'
 
   - id: memory
     role: client-config
