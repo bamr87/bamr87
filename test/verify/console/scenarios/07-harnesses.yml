@@ -1,0 +1,28 @@
+# Harnesses: every AI workflow graded against one standard, its health, its agents and their switches.
+id: sandbox-harnesses
+start: /
+features: [HUB-005, HUB-006, HUB-105]
+title: "Harnesses: the AI workflows graded against one standard, the scorecard, the agents"
+description: "The Harness inventory shows how many AI workflows meet the standard, Health shows the six-layer scorecard and its trip wires, and Agents lists every loop's record."
+demo:
+  chapter: Harnesses
+  headline: Every AI workflow, graded against one standard
+  verb: Grading…
+  narration: "<b>{{api:/api/state|harnesses.totals.harnesses_graded}}</b> AI workflows, graded against one standard."
+steps:
+  - tool: { name: "console · harness health", out: ['completion <span class="ok">{{api:/api/fleet|scorecard.completion_rate_pct.value}}%</span> · effectiveness <span class="ok">{{api:/api/fleet|scorecard.effectiveness_pct.value}}%</span>'] }
+  - click: { selector: 'nav[aria-label="Console"] button[aria-expanded="false"]:has-text("Harnesses")', optional: true, dx: 60 }
+  - click: { selector: 'nav[aria-label="Console"] a[href="/harnesses"]', dx: 70 }
+  - expect: { url: /harnesses }
+  - expect: { text: On the standard, timeout_ms: 15000 }
+  - ring: { selector: 'main >> text=On the standard', tag: "{{api:/api/state|harnesses.totals.harnesses_conformant}} / {{api:/api/state|harnesses.totals.harnesses_graded}}", ms: 1400 }
+  - click: { selector: 'nav[aria-label="Console"] a[href="/harnesses/health"]', dx: 70 }
+  - expect: { url: /harnesses/health }
+  - caption: "Health: <b>{{api:/api/fleet|scorecard.completion_rate_pct.value}}%</b> completion, and trip wires that flag trouble."
+  - ring: { selector: 'main >> text=/trip wires/i', tag: trip wires, ms: 1200 }
+  - hold: 700
+  - click: { selector: 'nav[aria-label="Console"] a[href="/agents"]', dx: 70 }
+  - expect: { url: /agents }
+  - caption: "Every loop and agent has one record: owner, trigger, cap, switch."
+  - scroll: { by: 420, ms: 1100 }
+  - screenshot: agents

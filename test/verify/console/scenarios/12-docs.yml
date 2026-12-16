@@ -1,0 +1,20 @@
+# Docs: the hub's technical documentation, read inside the console.
+id: sandbox-docs
+start: /
+feature: HUB-167
+title: "Docs: every technical document of the hub, browsable in the console"
+description: "The Docs page lists the hub's documentation by section and renders a document in place."
+demo:
+  chapter: Docs
+  headline: The hub's documentation, in the console
+  verb: Reading…
+  narration: "<b>{{api:/api/docs|count}}</b> documents, organised and rendered in place."
+steps:
+  - click: { selector: 'nav[aria-label="Console"] button[aria-expanded="false"]:has-text("Operate")', optional: true, dx: 60 }
+  - click: { selector: 'nav[aria-label="Console"] a[href="/documentation"]', dx: 70 }
+  - expect: { url: /documentation }
+  - expect: { visible: 'main h1:has-text("Docs")' }
+  - expect: { api: { get: /api/docs, has: count, min: 50 } }
+  - scroll: { by: 600, ms: 1300 }
+  - hold: 800
+  - screenshot: docs

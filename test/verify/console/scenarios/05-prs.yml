@@ -1,0 +1,23 @@
+# The PR queue: every open pull request read as a decision, who moves it next, and the bulk action.
+id: sandbox-prs
+start: /
+features: [HUB-117, HUB-144]
+title: "PR queue: every open pull request, grouped by the decision it takes"
+description: "Served from the sandbox's seeded index (test/verify/console/fixtures/), with no GitHub call: the PR queue shows its decision groups with counts, and the decision queue's inventory is behind it."
+demo:
+  chapter: PR queue
+  headline: Every open pull request, read as a decision
+  verb: Triaging…
+  narration: "<b>{{api:/api/prs?limit=0&refresh=never|counts.total}}</b> open pull requests, each read as a decision."
+steps:
+  - tool: { name: "console · /api/prs", args: "limit: 0", out: ['<span class="em">{{api:/api/prs?limit=0&refresh=never|counts.total}}</span> open PRs → <span class="em">{{api:/api/prs?limit=0&refresh=never|counts.groups.decide}}</span> ready for your decision', '{{api:/api/prs?limit=0&refresh=never|counts.groups.fix-checks}} failing checks · {{api:/api/prs?limit=0&refresh=never|counts.groups.conflicts}} conflicts → JEV'] }
+  - click: { selector: 'nav[aria-label="Console"] button[aria-expanded="false"]:has-text("Fleet")', optional: true, dx: 60 }
+  - click: { selector: 'nav[aria-label="Console"] a[href="/prs"]', dx: 70 }
+  - expect: { url: /prs }
+  - expect: { api: { get: "/api/prs?limit=0&refresh=never", has: counts.total, min: 1 } }
+  - expect: { text: Ready for your decision, timeout_ms: 15000 }
+  - ring: { selector: 'text=/^Ready for your decision/', tag: decide, ms: 1400 }
+  - tool: { name: "console · /api/decisions", out: ['<span class="em">{{api:/api/decisions?limit=0&refresh=never|total}}</span> decisions across {{api:/api/decisions?limit=0&refresh=never|inventory.repos}} repos — one call, no repo sweep'] }
+  - caption: "What waits on the maintainer across <b>{{api:/api/decisions?limit=0&refresh=never|inventory.repos}}</b> repos: one call."
+  - scroll: { by: 520, ms: 1400 }
+  - screenshot: pr-queue

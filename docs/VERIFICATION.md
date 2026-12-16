@@ -73,11 +73,37 @@ Coverage is graded from **files on disk**: a `tests:` path that does not exist i
 
 ### `scenario/v1` (user scenario)
 
-`id`, `feature` (id or list), `title`, `description`, `viewports` (names from `verify.yml` or `{width,height}`), optional `ignore_console` (regexes), optional `continue_on_failure`, and `steps`: `goto` · `click` · `fill {selector, value}` · `press` · `select` · `hover` · `wait {selector|ms|url}` · `expect {visible|hidden|text|title|url|count|no_console_errors|no_horizontal_scroll|status}` · `screenshot <name>` · `eval {name, script}`. Every step is recorded as ok/failed with its error; a failure takes a screenshot; the run always writes a bundle.
+`id`, `feature` (id or list), `title`, `description`, `viewports` (names from `verify.yml` or `{width,height}`), optional `ignore_console` (regexes), optional `continue_on_failure`, and `steps`: `goto` · `click` · `fill {selector, value}` · `press` · `select` · `hover` · `wait {selector|ms|url}` · `expect {visible|hidden|text|title|url|count|no_console_errors|no_horizontal_scroll|status}` · `screenshot <name>` · `eval {name, script}`. Since kit 0.4.0, also: `start` (where the scenario begins), `scroll {to|y|by}`, `type`, `click {selector, optional}`, `expect {api: {get, status, has, min}}`, `{{api:/path|field}}` templating in any string, a `demo` block (`chapter`, `headline`, `verb`, `narration`), and demo-only steps (`caption`, `say`, `tool`, `prompt`, `ring`, `hold`, `card`, `chapter`, `done`) that a test run skips. Every step is recorded as ok/failed with its error; a failure takes a screenshot; the run always writes a bundle.
 
 ### `verify/v1` (run config)
 
-`app: {build, start, static_dir, url, ready, timeout_s, install}`, `viewports`, `features`, `scenarios`, `evidence_dir`, `agent: {entry_routes, never}`. Stack examples are in the template.
+`app: {build, start, static_dir, url, ready, timeout_s, install}`, `viewports`, `features`, `scenarios`, `evidence_dir`, `agent: {entry_routes, never}`, and since 0.4.0 the optional `sandbox` and `demo` blocks ([below](#sandbox-and-demo)). Stack examples are in the template.
+
+## Sandbox and demo
+
+Since kit 0.4.0, every repo with a web frontend gets a feature test suite and a feature demo from the same files: the scenarios that check each feature also script a narrated video of it. Kit guide: [`templates/verify/demo/README.md`](../templates/verify/demo/README.md).
+
+| Mode | Command | What it does |
+| --- | --- | --- |
+| test | `node verify/runner.mjs --start` | Starts the app in a sandbox, runs every scenario per viewport, and writes evidence bundles. |
+| demo | `node verify/runner.mjs --start --demo` | Plays the scenarios in `demo.scenarios` order as one take on a 1920x1080 stage. Every step is still checked; the result is a scored, captioned video in `~/.cache/verify-demo/<repo>/`. |
+
+What the sandbox (`--start`, `verify.yml` `sandbox:`) guarantees:
+
+- **Isolation:** the app gets a free port (`${PORT}`) and a fresh temp dir (`${SANDBOX}`, deleted afterwards).
+- **No credentials:** every environment variable whose name says token, secret, password or key is removed, along with `env_unset`.
+- **No hidden CLIs:** `path_deny` hides named executables from the app through shadow PATH entries, so an AI CLI is unreachable while node and python stay.
+- **Fixtures:** `setup` runs once before the build, for seeding.
+- **No network:** with `network: local` the browser reaches the app on loopback and nothing else, every refused host is counted in the report, and an image gets a neutral placeholder.
+
+The hub's adopter is the Harness Console itself: [`test/verify/console.yml`](../test/verify/console.yml), `tools/dash verify console [--demo]`.
+
+- **Scenarios:** thirteen, one per console feature (Home, Overview, Projects, Desktop, PR queue, Work board, Harnesses, Graph, Jobs, Terminal, Stars, Docs, Apps), in `test/verify/console/scenarios/`. They run the real `tools/console/run.sh`, so jobs stream live logs and the terminal dash runs over its websocket.
+- **What the sandbox removes:** no token and an empty `GH_CONFIG_DIR`, GitHub writes off, `claude` hidden, every state directory (jobs, ledger, Django, audits, lake) in the temp dir, and Docker, Prometheus, Elasticsearch and Phoenix pointed at nothing.
+- **PR data:** the PR queue and the decision queue are served from a recorded, public snapshot (`test/verify/console/fixtures/`), seeded fresh so the console never asks GitHub. Refresh it from a live console's index with `python3 test/verify/console/seed.py capture <decisions/index.json> <prqueue/detail.json>`; private repos are dropped.
+- **Narration:** every number the narration quotes is read from the sandbox's API when the step runs (`{{api:…}}`), and the job scene checks its `0 error(s)` before the caption says so.
+
+Not automated yet: no workflow runs the console suite (it needs the console's Python and page build on the runner), and a fleet repo adopts the demo by filling its `sandbox:` and `demo:` blocks after `tools/fanout.sh --kit verify --upgrade`.
 
 ## CI: `fleet-verify.yml`
 
@@ -107,6 +133,7 @@ tools/dash features coverage [path]    # per-feature tests / scenarios / evidenc
 tools/dash features fleet --write      # every checked-out submodule + the hub → _data/features_index.yml
 tools/dash features fleet --check      # stale? (drift-style)
 tools/dash verify [--only id]          # the hub's own scenarios (test/verify/runner.mjs)
+tools/dash verify console [--demo]     # the live console in a sandbox: the test suite, or its filmed demo
 tools/dash verify deploy --gaps        # fan the kit out to repos the index grades as missing it (dry-run)
 ```
 

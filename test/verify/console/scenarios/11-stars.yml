@@ -1,0 +1,19 @@
+# Stars: the open-source radar, matched to the fleet projects each repo could help.
+id: sandbox-stars
+start: /
+feature: HUB-137
+title: "Stars: the open-source radar, sorted and matched to the fleet"
+description: "The Stars page reads the committed radar (_data/stars.json): totals, categories, and the Fleet match tab pairing starred repos with the projects they could help. Avatars are outside the sandbox and render as placeholders."
+demo:
+  chapter: Stars
+  headline: The open-source radar
+  verb: Scouting…
+  narration: "The stars radar matches open source to the repos it could help."
+steps:
+  - tool: { name: "console · /api/stars", out: ['{{api:/api/stars|totals.starred}} starred · {{api:/api/stars|totals.trending}} trending · {{api:/api/stars|totals.incorporate}} matched to fleet projects'] }
+  - click: { selector: 'nav[aria-label="Console"] button[aria-expanded="false"]:has-text("Fleet")', optional: true, dx: 60 }
+  - click: { selector: 'nav[aria-label="Console"] a[href="/stars"]', dx: 70 }
+  - expect: { url: /stars }
+  - click: { selector: 'role=tab[name=/^Fleet match/]', dx: 40 }
+  - hold: 1500
+  - screenshot: stars

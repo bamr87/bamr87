@@ -1,0 +1,25 @@
+# The fleet graph: search a loop, open its node, read what it touches.
+id: sandbox-graph
+start: /
+feature: HUB-096
+title: "Graph: what the control plane manages and how it relates, searchable to one node"
+description: "The Graph page shows the model's node and edge counts; searching issue-pipeline finds the loop, and its node page lists what it reads, writes and depends on."
+demo:
+  chapter: Fleet graph
+  headline: What the control plane manages, and how it relates
+  verb: Graphing…
+  narration: "The fleet graph: <b>{{api:/api/graph|nodes}}</b> nodes, <b>{{api:/api/graph|edges}}</b> edges."
+steps:
+  - tool: { name: "playwright · click", args: '"Graph"' }
+  - click: { selector: 'nav[aria-label="Console"] button[aria-expanded="false"]:has-text("Harnesses")', optional: true, dx: 60 }
+  - click: { selector: 'nav[aria-label="Console"] a[href="/graph"]', dx: 70 }
+  - expect: { url: /graph }
+  - expect: { api: { get: /api/graph, has: nodes, min: 100 } }
+  - click: { selector: 'input[placeholder*="an id or a label"]', dx: 100 }
+  - type: issue-pipeline
+  - tool: { name: "console · /api/graph", args: 'impact: "issue-pipeline"' }
+  - click: { selector: 'main button:has-text("issue-pipeline")', dx: 120 }
+  - expect: { url: node= }
+  - caption: "Search a loop: see what it reads, writes and spends."
+  - scroll: { by: 520, ms: 1200 }
+  - screenshot: graph-node

@@ -1,0 +1,21 @@
+# Overview: the whole fleet on one screen, every number linking to the page that explains it.
+id: sandbox-overview
+start: /
+feature: HUB-126
+title: "Overview: the fleet's health, budget direction and attention, in one screen"
+description: "From Home's nav the Overview opens, shows the fleet health story and scrolls through its sections; spend figures are blurred in the demo."
+demo:
+  chapter: Overview
+  headline: The fleet in one screen
+  verb: Surveying…
+  narration: "One screen for the whole fleet: health, budgets, signal freshness."
+steps:
+  - tool: { name: "playwright · click", args: '"Overview"' }
+  - click: { selector: 'nav[aria-label="Console"] a[href="/overview"]', dx: 70 }
+  - expect: { url: /overview }
+  - expect: { visible: 'main h1:has-text("Overview")' }
+  - ring: { selector: 'main >> text=Fleet health', tag: health, ms: 1500 }
+  - scroll: { by: 900, ms: 1600 }
+  - tool: { name: "playwright · scroll", out: ["health · budgets · harness standard · flow · signal freshness"] }
+  - scroll: { by: 900, ms: 1500 }
+  - screenshot: overview

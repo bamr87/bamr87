@@ -514,6 +514,24 @@
       "presentation": { "group": "2-site", "order": 6 }
     },
     {
+      "name": "🧪 Verify: the live console in a sandbox, every feature as a test (→ test/evidence/console-sandbox/)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash verify console",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Verify: install Playwright",
+      "presentation": { "group": "2-site", "order": 11 }
+    },
+    {
+      "name": "🎬 Verify: film the console's demo from the same scenarios (sandbox, narrated 1080p → ~/.cache/verify-demo/)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash verify console --demo",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Verify: install Playwright",
+      "presentation": { "group": "2-site", "order": 12 }
+    },
+    {
       "name": "🎨 UX: audit every console page against the UX contract (headless, :5173)",
       "type": "node-terminal",
       "request": "launch",

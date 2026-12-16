@@ -1,0 +1,29 @@
+# Projects: every repo in the registry on one row; one opens into its harnesses and schedules.
+id: sandbox-projects
+start: /
+feature: HUB-002
+title: "Projects: every repo on one row, searchable, each opening into its own page"
+description: "The Projects board lists the registry, the search narrows it as you type, and a project opens on its page with Harness and Schedule tabs."
+demo:
+  chapter: Fleet
+  headline: Every repo, joined on one row
+  verb: Cross-referencing…
+  narration: "Every repo on one row: health, CI, triage, open work."
+steps:
+  - tool: { name: "console · /api/fleet", args: 'sort: "featured"', out: ['<span class="em">{{api:/api/fleet|kpis.projects}}</span> projects · {{api:/api/fleet|kpis.submodules}} submodules · {{api:/api/fleet|kpis.active}} active · {{api:/api/fleet|kpis.featured}} featured'] }
+  - click: { selector: 'nav[aria-label="Console"] button[aria-expanded="false"]:has-text("Fleet")', optional: true, dx: 60 }
+  - click: { selector: 'nav[aria-label="Console"] a[href="/projects"]', dx: 70 }
+  - expect: { url: /projects }
+  - wait: { selector: "main tbody tr", timeout_ms: 30000 }
+  - expect: { count: { selector: "main tbody tr", min: 10 } }
+  - click: { selector: 'input[placeholder*="Search projects"]', dx: 90 }
+  - type: zer0
+  - tool: { name: "playwright · click", args: '"zer0-mistakes"' }
+  - click: { selector: 'main tbody tr:has-text("zer0-mistakes")', dx: 90 }
+  - expect: { url: /projects/zer0-mistakes }
+  - caption: "Open one, and its AI harnesses and schedules are a tab away."
+  - click: { selector: 'role=tab[name=/^Harness/]', dx: 30 }
+  - hold: 900
+  - click: { selector: 'role=tab[name=/^Schedule/]', dx: 34 }
+  - hold: 900
+  - screenshot: project

@@ -8,6 +8,7 @@
 | `verify.template.yml` | `verify/verify.yml` | How to run the app like a user: build/start command, base URL, readiness path, viewports, where scenarios and evidence live, what the agent must never do. |
 | `scenario.template.yml` | `verify/scenarios/smoke-home.yml` | A `scenario/v1` user path: `goto` / `click` / `fill` / `press` / `select` / `hover` / `wait` / `expect` / `screenshot` / `eval`, executed once per viewport. |
 | `runner.mjs` | `verify/runner.mjs` | Dependency-light Playwright executor (`@playwright/test` + `yaml`): runs scenarios → `test/evidence/<id>/` (screenshots, `report.json`, README scaffold) + aggregate report. Every screenshot path in `report.json` is recorded repo-relative: with `--out` outside the checkout (a scratchpad), it records `<evidence_dir>/<id>/<file>`, where the bundle lands once copied in, never a `../…/tmp` path (since 0.3.1; `features_index.py check` fails a bundle that has one). `--stamp` writes `verified:` into the index with comments preserved. |
+| `demo/` | `verify/demo/` | Since 0.4.0: `runner.mjs --demo` plays the scenarios as one narrated, recorded 1080p video. `director.mjs` acts the steps on a stage (`stage.html`), `recorder.mjs` captures it with the waiting cut out, `music.mjs` scores it, and `media.mjs` finishes it with ffmpeg. Upgradeable like `runner.mjs` ([Sandbox and demo](#sandbox-and-demo); adopter guide: `demo/README.md`). |
 | `mcp.json` | `verify/mcp.json` | The Playwright MCP server the verification agent drives the app with (CI passes `--mcp-config verify/mcp.json`; locally `claude --mcp-config verify/mcp.json`). |
 | `verify.yml` | `.github/workflows/verify.yml` | Thin caller of the hub's reusable [`fleet-verify.yml`](../../.github/workflows/fleet-verify.yml): index validation + scenarios on every PR commit; the agent pass on `verify`-labelled PRs or dispatch. Other labels and pushes to the default branch do not run it ([Triggers](#triggers)). Advisory until `gate: true`. |
 | `SKILL.template.md` | `.claude/skills/verify-feature/SKILL.md` | The repo-local skill: scope from the index → start the app → run existing scenarios → drive it via the MCP → write a scenario → write the evidence README → link back + stamp → report honestly. |
@@ -15,6 +16,21 @@
 | `EVIDENCE-README.template.md` | (reference) | The shape of a `test/evidence/<slug>/README.md`. |
 | `VERSION` | — | Kit provenance + changelog. |
 | `archive/` | — | The shapes earlier kit versions seeded (`verify-0.1.0.yml`, `verify-0.2.0.yml`, `verify.template-0.1.0.yml`, `runner-0.1.0.mjs`, `runner-0.2.0.mjs`, `runner-0.3.0.mjs`), so `--upgrade` can tell an untouched seed from a hand-edited copy. It also holds the `verify-<version>-oauth*.yml` variants: the comment-only shapes the 2026-11-15 OAuth-only sweep left in every deployed copy (bamr87/bamr87#829). `tools/test_fanout_upgrade.py` holds each variant to a comment-only difference from its base. Snapshot the outgoing shape here before editing `verify.yml`, `verify.template.yml` or `runner.mjs`, or bumping `VERSION`. |
+
+## Sandbox and demo
+
+Since 0.4.0 the same scenarios are the frontend's test suite and the script of its demo video, so a repo with a web frontend gets both from one file per feature.
+
+- `node verify/runner.mjs --start` starts the app itself from `verify.yml` `sandbox:`:
+  - a free port and a fresh temp dir;
+  - an environment with every token, secret and key removed;
+  - `path_deny` to hide a CLI (an AI CLI: no spend) without losing the rest of its PATH entry;
+  - a `setup` command to seed fixtures;
+  - `network: local`: the browser reaches the app on loopback and nothing else, and every refused host is counted in the report.
+- `node verify/runner.mjs --start --demo` plays the scenarios in `demo.scenarios` order as one take on a 1920x1080 stage. The app is framed in a browser window, with an optional agent-transcript panel and captions, and every load is cut from the video. The result is scored and encoded, and every `expect` is still checked.
+- Scenarios gain `start:`, `scroll`, `type`, optional clicks, `expect: {api: …}`, `{{api:/path|field}}` templating, a `demo:` block, and demo-only steps that a test run skips. See `scenario.template.yml` and `demo/README.md`.
+
+The hub's own adopter is the Harness Console: `test/verify/console.yml` and `tools/dash verify console [--demo]` ([docs/VERIFICATION.md](../../docs/VERIFICATION.md#sandbox-and-demo)).
 
 ## Seed it
 
@@ -26,7 +42,7 @@ tools/dash verify deploy --target <name> [--apply]      # same, via the CLI
 
 Additive-only: a repo that already has `features/features.yml`, `verify/`, or a `verify.yml` workflow keeps its own. The `.claude/` artifacts are dedicated kit artifacts (the agent-context 0.4.0 exception), seeded only when absent.
 
-`--upgrade` refreshes `.github/workflows/verify.yml`, `verify/verify.yml` and `verify/runner.mjs` only where the copy is byte-identical to a shape in `archive/`, which proves nobody edited it. An archive that keeps `__KIT_VERSION__` is rendered with the version in its filename (the stamp that version seeded), then with the current one. A hand-edited copy is reported and left alone. Since 0.2.0 that is the way to move a repo onto the new triggers: `tools/fanout.sh --kit verify --target <name> --upgrade` (dry run), then `--apply`.
+`--upgrade` refreshes `.github/workflows/verify.yml`, `verify/verify.yml`, `verify/runner.mjs` and `verify/demo/*` only where the copy is byte-identical to a shape in `archive/`, which proves nobody edited it. An archive that keeps `__KIT_VERSION__` is rendered with the version in its filename (the stamp that version seeded), then with the current one. A hand-edited copy is reported and left alone. Since 0.2.0 that is the way to move a repo onto the new triggers: `tools/fanout.sh --kit verify --target <name> --upgrade` (dry run), then `--apply`.
 
 ## Triggers
 

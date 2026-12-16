@@ -64,3 +64,31 @@ agent:
   never:
     - "submit forms that send email or create real records against a shared backend"
     - "sign in with real credentials"
+
+# --- Optional since kit 0.4.0 --------------------------------------------------
+# A SANDBOX: `node verify/runner.mjs --start` starts the app itself — a free
+# port (${PORT}), a fresh temp dir (${SANDBOX}), an environment with every
+# token/secret/password/key removed, and a browser that reaches only the app.
+# sandbox:
+#   network: local                 # refuse every request that is not the app or loopback
+#   allow_hosts: []                # hosts the app may still reach from the browser
+#   path_deny: [claude]            # hide these executables from the app (no AI spend)
+#   env_unset: []                  # more names to drop (secret-like names always go)
+#   setup: ""                      # one command before build/start, e.g. seed fixtures
+#   env:                           # set for setup, build and start; ${SANDBOX}/… dirs are created
+#     PORT: ${PORT}
+#     DATA_DIR: ${SANDBOX}/data
+# (with `start:` above, use `url: http://127.0.0.1:${PORT}` so the runner knows where it went)
+#
+# A DEMO: `node verify/runner.mjs --start --demo` plays the scenarios as one
+# narrated 1080p video (verify/demo/; needs ffmpeg with libx264). Steps still run
+# and are checked. Scenarios add a `demo:` block (chapter, headline, narration)
+# and demo-only steps (caption, say, tool, ring, hold); see verify/demo/README.md.
+# demo:
+#   name: __PROJECT_NAME__-demo
+#   scenarios: [smoke-home]        # the order they play in (default: every scenario)
+#   title_card: { eyebrow: "__PROJECT_NAME__", title: "What it does", subtitle: "A tour, end to end." }
+#   end_card: { title: "__PROJECT_NAME__", foot: "github.com/<owner>/__PROJECT_NAME__" }
+#   transcript: false              # or { title, welcome: [..], prompt } for an agent panel
+#   redact: []                     # regexes whose text is blurred on screen
+#   dismiss: []                    # selectors clicked once when shown (cookie banners)

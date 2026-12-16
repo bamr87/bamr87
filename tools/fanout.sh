@@ -621,6 +621,15 @@ seed_verify() {
   fi
   seed_workflow_artifact "verify/runner.mjs" verify/runner.mjs \
     "$tpl/runner.mjs" "$name" "$def" "$VERIFY_VERSION"
+  # Since kit 0.4.0: the demo modules `runner.mjs --demo` loads from beside it.
+  # They carry no version stamp, so an unchanged module stays byte-identical
+  # across kit versions; a changed one is snapshotted into demo/archive/ first,
+  # like runner.mjs, and upgrades the same way.
+  local demo_file
+  for demo_file in director.mjs recorder.mjs music.mjs media.mjs stage.html README.md; do
+    seed_workflow_artifact "verify/demo/$demo_file" "verify/demo/$demo_file" \
+      "$tpl/demo/$demo_file" "$name" "$def" "$VERIFY_VERSION"
+  done
   [[ -f verify/mcp.json ]] || { cp "$tpl/mcp.json" verify/mcp.json; echo "verify/mcp.json: seeded"; }
   seed_workflow_artifact "verify.yml" .github/workflows/verify.yml \
     "$tpl/verify.yml" "$name" "$def" "$VERIFY_VERSION"

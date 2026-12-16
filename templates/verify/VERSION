@@ -1,11 +1,37 @@
 kit: verify
-version: 0.3.1
+version: 0.4.0
 source: bamr87/bamr87 templates/verify/
 seeded-by: tools/fanout.sh --kit verify (fanout.yml, kit verify); `dash verify deploy`
-files: features.template.yml, verify.template.yml, scenario.template.yml, runner.mjs, mcp.json, verify.yml, SKILL.template.md, verifier.template.md, EVIDENCE-README.template.md, archive/{verify-0.1.0.yml,verify-0.1.0-oauth.yml,verify-0.1.0-oauth-short.yml,verify-0.2.0.yml,verify-0.2.0-oauth.yml,verify-0.2.0-oauth-short.yml,verify.template-0.1.0.yml,runner-0.1.0.mjs,runner-0.2.0.mjs,runner-0.3.0.mjs}
+files: features.template.yml, verify.template.yml, scenario.template.yml, runner.mjs, mcp.json, verify.yml, SKILL.template.md, verifier.template.md, EVIDENCE-README.template.md, demo/{director.mjs,recorder.mjs,music.mjs,media.mjs,stage.html,README.md}, archive/{verify-0.1.0.yml,verify-0.1.0-oauth.yml,verify-0.1.0-oauth-short.yml,verify-0.2.0.yml,verify-0.2.0-oauth.yml,verify-0.2.0-oauth-short.yml,verify.template-0.1.0.yml,verify.template-0.3.1.yml,runner-0.1.0.mjs,runner-0.2.0.mjs,runner-0.3.0.mjs,runner-0.3.1.mjs}
 spec: specs/QUALITY.md "Verification" (UPS-QA-50..53); reusable workflow .github/workflows/fleet-verify.yml; hub aggregator tools/features_index.py; docs/VERIFICATION.md
-updated: 2026-11-30
+updated: 2026-12-15
 changelog: |
+  0.4.0 — one suite, two uses: the scenarios that test a frontend also film
+  its demo. Additive: every scenario/v1 file and flag means what it meant.
+  runner.mjs gains --start, a SANDBOX the runner starts itself from
+  verify.yml `sandbox:` — a free port, a fresh temp dir (${SANDBOX}, ${PORT}),
+  an environment with every token, secret, password and key removed,
+  `path_deny` to hide a CLI (an AI CLI: no spend) without losing the rest of
+  its PATH entry, a `setup` command (seed fixtures), `static_dir` served by a
+  built-in server, and `network: local`: the browser reaches the app on
+  loopback and nothing else, refused hosts are counted in the report and an
+  image gets a neutral placeholder. Scenarios gain `start:` (where a scenario
+  begins: a test opens it first, so each scenario stands alone), `scroll`,
+  `type`, `click: {optional: true}`, `expect: {api: …}` (the app's own JSON
+  behind the page), and {{api:/path|field}} templating, so narration and
+  checks quote the data instead of copying it. --demo plays the scenarios
+  (verify.yml `demo:` order) as one narrated take on a 1920x1080 stage —
+  the app framed in a browser window, an optional agent-transcript panel,
+  captions held long enough to read, chapter lower-thirds, title and end
+  cards — with every load and fetch cut from the video; the demo-only steps
+  (caption, say, tool, prompt, ring, hold, card, chapter, done) are no-ops in a
+  test run. demo/ holds the director, the screencast recorder (with a
+  frame/time watchdog: a hung take once wrote 54 GB), a zero-dependency
+  synthesised score composed to the take's timeline, and the ffmpeg finish
+  (H.264 BT.709, -16 LUFS, SubRip captions). Every step is still checked in a
+  demo and the exit code says so. The hub's first adopter is the Harness
+  Console itself (test/verify/console.yml, `tools/dash verify console`).
+  archive/ gains runner-0.3.1.mjs and verify.template-0.3.1.yml.
   0.3.1 — runner.mjs records report.json paths repo-relative. A bundle written
   with --out outside the checkout (a session scratchpad, /tmp) used to record
   path.relative(cwd, file), so committed bundles carried

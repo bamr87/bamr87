@@ -26,6 +26,17 @@
 #   - screenshot: <name>                 → test/evidence/<scenario id>/<viewport>-<name>.png
 #   - eval: { name, script }             record a JS expression's value in report.json
 #
+# Since kit 0.4.0:
+#   start: /route                        (scenario key) where it begins: a test run opens it first
+#   - scroll: { to: <selector> | y: 600 | by: 400 }
+#   - type: "text"                       keyboard typing into the focused element
+#   - click: { selector, optional: true } click only when present (a collapsed menu, a notice)
+#   - expect: { api: { get: /api/x, status: 200, has: field.path, min: 1 } }   the app's own JSON
+#   "{{api:/api/x|field.path}}"          any string can quote the app's data
+# Demo-only steps (no-ops in a test run; acted in `--demo`): caption, say, tool,
+# prompt, ring, hold, card, chapter, done — and a scenario `demo:` block
+# {chapter, headline, verb, narration}. See verify/demo/README.md.
+#
 # `viewports` lists names from verify/verify.yml (or inline {width,height});
 # the runner executes the whole scenario once per viewport.
 # =============================================================================

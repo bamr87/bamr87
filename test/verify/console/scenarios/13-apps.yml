@@ -1,0 +1,26 @@
+# Apps: every repo is an app inside the console; repos without a frontend get a generated one.
+id: sandbox-apps
+start: /
+feature: HUB-078
+title: "Apps: every repo opens as an app inside the console"
+description: "The Apps page lists every repo as an app; a repo with no frontend of its own opens on the app page the console generates from what the hub knows (health, CI, standards, open work). Live sites are outside the sandbox."
+demo:
+  chapter: Apps
+  headline: Every repo is an app
+  verb: Deep-diving…
+  narration: "<b>{{api:/api/apps|summary.repos}}</b> repos, each opened as an app inside the console."
+steps:
+  - tool: { name: "console · /api/apps", out: ['{{api:/api/apps|summary.repos}} repos · {{api:/api/apps|summary.live}} live sites · {{api:/api/apps|summary.local}} local stacks'] }
+  - click: { selector: 'nav[aria-label="Console"] button[aria-expanded="false"]:has-text("Fleet")', optional: true, dx: 60 }
+  - click: { selector: 'nav[aria-label="Console"] a[href="/apps"]', dx: 70 }
+  - expect: { url: /apps }
+  - scroll: { by: 420, ms: 1200 }
+  - goto: /apps/kvlite
+  - expect: { text: kvlite, timeout_ms: 10000 }
+  - caption: "A repo without a site gets an app page the console generates: health, CI, standards, open work."
+  - hold: 1200
+  - goto: /apps/netprobe
+  - hold: 1100
+  - goto: /apps/fleet-mobile
+  - hold: 1100
+  - screenshot: repo-app

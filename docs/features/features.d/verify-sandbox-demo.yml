@@ -1,0 +1,20 @@
+id: HUB-NEW
+slug: verify-sandbox-demo
+title: "Every web frontend's feature test suite and feature demo, from the same scenarios, in a sandbox"
+description: "Verify kit 0.4.0: `runner.mjs --start` starts the app in a sandbox (a free port, a temp dir, no tokens or keys, hidden CLIs such as claude, a browser that reaches only loopback), and `--demo` plays the same scenarios as one narrated, captioned, scored 1080p video with every wait cut out, still checking each step. The Harness Console is the first adopter: `tools/dash verify console` runs thirteen console features as a test against the live console with a recorded PR-queue fixture, and `--demo` films them as its tour. Fleet repos receive it through `tools/fanout.sh --kit verify --upgrade`."
+implemented: true
+status: shipped
+surface: cli
+link: templates/verify/demo/director.mjs
+docs: docs/VERIFICATION.md
+tags: [verification, demo, sandbox, frontend, playwright]
+date: 2026-12-15
+tests:
+  - templates/verify/test_demo_kit.py
+evidence:
+  - test/evidence/console-sandbox
+prd: ["FR-NEW:frontend-demo-and-tests", "FR6", "FR79"]
+prd_new:
+  - key: frontend-demo-and-tests
+    kind: FR
+    text: "Every fleet repo with a web frontend must ship a feature test suite and a feature demo built from the same scenarios: the verify kit's runner executes them against the app started in a sandbox (no credentials, no network beyond the app) as a test, and renders them as a narrated demo video, so the demo never shows what the tests do not check."

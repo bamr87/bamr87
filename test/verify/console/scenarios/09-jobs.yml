@@ -1,0 +1,29 @@
+# Operate: an allowlisted operation runs as a job with a live log, from the palette.
+id: sandbox-jobs
+start: /
+feature: HUB-013
+title: "Jobs: an operation started from the palette runs as a job with a live log"
+description: "The palette starts the read-only workflows-lint operation through the console's job API; its drawer streams the log to a result of 0 errors, and the Jobs page lists the run."
+demo:
+  chapter: Operate
+  headline: Every operation is a job with a live log
+  verb: Processing…
+  narration: "Work runs as jobs. Here, a lint of every workflow, with a live log."
+steps:
+  - say: "Now some processing: one check through the console’s job API, allowlisted and read-only."
+  - tool: { name: "playwright · press", args: '⌘K "lint the hub"' }
+  - press: ControlOrMeta+K
+  - wait: { selector: 'input[placeholder^="Go to a page"]' }
+  - type: lint the hub
+  - click: { selector: '.mantine-Spotlight-action:has-text("Lint the hub")', dx: 120 }
+  - expect: { text: "error(s)", timeout_ms: 60000 }
+  - expect: { text: "0 error(s)" }
+  - tool: { name: "console · /api/jobs", args: '"workflows-lint"', out: ['{{api:/api/jobs|0.op}} · exit {{api:/api/jobs|0.exit_code}} · <span class="ok">0 error(s)</span>'] }
+  - caption: "<b>0</b> errors. The same jobs serve the CLI, the terminal and MCP."
+  - hold: 900
+  - press: Escape
+  - click: { selector: 'nav[aria-label="Console"] button[aria-expanded="false"]:has-text("Operate")', optional: true, dx: 60 }
+  - click: { selector: 'nav[aria-label="Console"] a[href="/jobs"]', dx: 70 }
+  - expect: { url: /jobs }
+  - expect: { text: "Lint the hub", timeout_ms: 10000 }
+  - screenshot: jobs

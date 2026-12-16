@@ -1,0 +1,22 @@
+# The work board, opened from the command palette.
+id: sandbox-work
+start: /
+feature: HUB-028
+title: "Work board: every issue, PR and roadmap item in the order the loops take them, from the palette"
+description: "The command palette (⌘K / Ctrl+K) finds the Work board and opens it; the board shows its Next run lane and the queue below."
+demo:
+  chapter: Work board
+  headline: Every issue, PR and spec, in the order the loops take them
+  verb: Prioritizing…
+  narration: "<b>{{api:/api/work|totals.items}}</b> issues, PRs and specs, in the order the agent loops will take them."
+steps:
+  - tool: { name: "playwright · press", args: '⌘K "work board"' }
+  - press: ControlOrMeta+K
+  - wait: { selector: 'input[placeholder^="Go to a page"]' }
+  - type: work board
+  - click: { selector: '.mantine-Spotlight-action:has-text("Work board")', dx: 120 }
+  - expect: { url: /work }
+  - expect: { text: Next run, timeout_ms: 15000 }
+  - ring: { selector: 'main >> text=Next run', tag: "{{api:/api/work|totals.next_run}} next", ms: 1400 }
+  - scroll: { by: 640, ms: 1300 }
+  - screenshot: work

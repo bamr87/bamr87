@@ -1,0 +1,31 @@
+# The terminal dash, running inside the page over the console's websocket.
+id: sandbox-terminal
+start: /
+feature: HUB-021
+title: "Terminal: the terminal dash runs inside the console page, driven from the keyboard"
+description: "The Terminal page connects its websocket and starts the TUI in a pty; arrow keys move its selection and number keys switch its views."
+demo:
+  chapter: Terminal
+  headline: The terminal dash, in the page
+  verb: Attaching…
+  narration: "Prefer the keyboard? The terminal dash runs in the page."
+steps:
+  - tool: { name: "playwright · press", args: '⌘K "terminal"' }
+  - press: ControlOrMeta+K
+  - wait: { selector: 'input[placeholder^="Go to a page"]' }
+  - type: terminal
+  - click: { selector: '.mantine-Spotlight-action:has-text("Terminal")', dx: 120 }
+  - expect: { url: /terminal }
+  - wait: { selector: '[role="group"][aria-label="Terminal"]', timeout_ms: 20000 }
+  - expect: { text: connected, timeout_ms: 20000 }
+  - hold: 2200
+  - click: { selector: '[role="group"][aria-label="Terminal"]', dx: 260, dy: 200 }
+  - press: ArrowDown
+  - press: ArrowDown
+  - press: ArrowDown
+  - press: ArrowDown
+  - press: "3"
+  - hold: 1100
+  - press: "1"
+  - hold: 900
+  - screenshot: terminal

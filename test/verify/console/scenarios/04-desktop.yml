@@ -1,0 +1,22 @@
+# bashOS: the console as a desktop, every app an icon, each opened in a window.
+id: sandbox-desktop
+start: /
+feature: HUB-079
+title: "Desktop: every fleet app is an icon, opened in a window of the bashOS desktop"
+description: "The bashOS desktop renders its dock and icons, closes its Welcome window, and opens the console itself in a window. Live sites are outside the sandbox, so the windows opened here are the console's own."
+demo:
+  chapter: bashOS desktop
+  headline: Every fleet app, one window manager
+  verb: Windowing…
+  narration: "bashOS turns the console into a desktop: every app an icon, each in a window."
+steps:
+  - tool: { name: "playwright · click", args: '"Desktop"' }
+  - click: { selector: 'nav[aria-label="Console"] button[aria-expanded="false"]:has-text("Fleet")', optional: true, dx: 60 }
+  - click: { selector: 'nav[aria-label="Console"] a[href="/desktop"]', dx: 70 }
+  - expect: { url: /desktop }
+  - expect: { visible: 'nav[aria-label="Apps"]' }
+  - click: { selector: 'role=button[name=/^Close Welcome/]', optional: true, dx: 8 }
+  - click: { selector: 'nav[aria-label="Apps"] button:has-text("Console")', dx: 28 }
+  - hold: 1800
+  - screenshot: desktop
+  - click: { selector: 'role=link[name=/classic console/i]', optional: true, dx: 40 }

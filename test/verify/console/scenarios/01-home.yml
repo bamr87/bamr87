@@ -1,0 +1,24 @@
+# The console opens on Home: the owner's portfolio and, below it, the fleet's control plane.
+id: sandbox-home
+start: /
+feature: HUB-013
+title: "Home: the console opens on the portfolio that is also the fleet's control plane"
+description: "The sandboxed console answers on loopback with no credential, its health endpoint says ok, and Home renders the shell (the Console nav) with the fleet's project tiles."
+demo:
+  chapter: Home
+  headline: A portfolio that is also a control plane
+  verb: Orienting…
+  narration: "The control plane for <b>{{api:/api/fleet|kpis.projects}}</b> repos and the AI agents that work on them."
+steps:
+  - say: "I’ll start a sandboxed copy of the console: no credentials, nothing but loopback."
+  - tool: { name: Bash, args: "tools/dash verify console --demo", out: ['<span class="ok">✓</span> sandbox up · <span class="hl">{{base}}</span> · GitHub writes off · 0 tokens'] }
+  - tool: { name: "console · /api/state", out: ['<span class="em">{{api:/api/state|harnesses.totals.repos}}</span> repos · <span class="em">{{api:/api/state|harnesses.totals.ai_workflows}}</span> AI workflows · <span class="em">{{api:/api/state|harnesses.totals.harnesses_conformant}}</span> on the standard', '{{api:/api/state|harnesses.totals.scheduled_agents}} scheduled agents, each behind a kill switch'] }
+  - goto: /
+  - expect: { status: 200 }
+  - expect: { api: { get: /api/health, has: ok } }
+  - expect: { visible: 'nav[aria-label="Console"]' }
+  - expect: { text: Projects, timeout_ms: 10000 }
+  - scroll: { by: 470, ms: 1300 }
+  - ring: { selector: 'main >> text=Projects', tag: "{{api:/api/fleet|kpis.projects}} projects", ms: 1500 }
+  - hold: 900
+  - screenshot: home
