@@ -1673,9 +1673,34 @@ def render_t3(q: list[dict], cfg: dict, counts: dict) -> str:
 # --------------------------------------------------------------------------- #
 BACKLOG_FIELDS = ("number", "key", "title", "labels", "assignees", "comments",
                   "age_days", "idle_days", "stage", "type", "priority", "priority_auto",
-                  "priority_source", "priority_score", "rank", "size", "autonomy",
-                  "autonomy_reason", "owner", "pr", "readiness", "blocked_by",
+                  "priority_source", "priority_score", "rank", "size",
+                  "owner", "pr", "readiness", "blocked_by",
                   "open_blockers", "open_dependents", "dep_boost", "deps_reason")
+
+
+class _FlowRow(dict):
+    """A backlog row the snapshot writes as one flow mapping on one line."""
+
+
+class _SnapshotDumper(yaml.SafeDumper):
+    pass
+
+
+_SnapshotDumper.add_representer(
+    _FlowRow, lambda d, v: d.represent_mapping("tag:yaml.org,2002:map", v, flow_style=True))
+
+
+def dump_report(report: dict) -> str:
+    """The snapshot's YAML. Leaf lists and maps (labels, gaps) go on one line
+    (default_flow_style=None), and each backlog row is one flow mapping on one
+    line: block style spent an indent and a newline per field on ~700 rows and
+    pushed _data/issue_pipeline.yml past the 512 KB _data limit. Same data,
+    any YAML reader loads it unchanged."""
+    out = dict(report)
+    if isinstance(out.get("backlog"), list):
+        out["backlog"] = [_FlowRow(r) if isinstance(r, dict) else r for r in out["backlog"]]
+    return yaml.dump(out, Dumper=_SnapshotDumper, sort_keys=False, allow_unicode=True,
+                     default_flow_style=None, width=1_000_000)
 
 
 def backlog_list(repos: list[dict]) -> tuple[list[dict], int]:
@@ -1687,7 +1712,10 @@ def backlog_list(repos: list[dict]) -> tuple[list[dict], int]:
     A gap row carries its id and who closes it; its text is the same for every
     issue, so it is written once, in the report's `gap_what` (gap_texts). The
     issue URL is left out: it is always github.com/<nwo>/issues/<number>, and
-    work_board puts it back.
+    work_board puts it back. So are `autonomy` and its reason, which the board
+    recomputes from type, size, priority and labels (ip.decide_autonomy), and
+    the repo name, which it derives from `nwo`: together they pushed the
+    snapshot past the 512 KB _data limit again at ~650 issues.
     """
     out: list[dict] = []
     omitted = 0
@@ -1698,7 +1726,7 @@ def backlog_list(repos: list[dict]) -> tuple[list[dict], int]:
         for i in r["issues"]:
             item = {k: i.get(k) for k in BACKLOG_FIELDS}
             item["gaps"] = [{"id": g["id"], "by": g["by"]} for g in i.get("gaps") or []]
-            item.update({"nwo": r["nwo"], "repo": r["name"]})
+            item["nwo"] = r["nwo"]
             out.append(item)
     out.sort(key=queue_sort_key)
     return out, omitted
@@ -1996,10 +2024,7 @@ def run(args: argparse.Namespace) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w") as fh:
             fh.write(GENERATED_HEADER)
-            # default_flow_style=None writes leaf lists and maps (labels, gaps)
-            # on one line: the same data in ~10% less room under the 512 KB cap
-            yaml.safe_dump(report, fh, sort_keys=False, allow_unicode=True,
-                           default_flow_style=None)
+            fh.write(dump_report(report))
         sys.stderr.write(f"Wrote {out}\n")
 
     for k, v in (sprint.outputs() if sprint is not None else sprint_outputs()).items():

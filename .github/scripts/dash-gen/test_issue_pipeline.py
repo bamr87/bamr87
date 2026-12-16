@@ -1451,6 +1451,20 @@ def test_pagination_bound():
               not in _source_of(ip.collect_repo))
 
 
+def test_snapshot_dump():
+    """Each backlog row is one line in the snapshot, and the YAML loads back unchanged."""
+    report = {"totals": {"open": 2}, "backlog": [
+        {"number": 1, "title": "a: 'quoted' title", "labels": ["bug", "P1"], "gaps": [{"id": "x", "by": "agent"}],
+         "rank": None, "nwo": "bamr87/app"},
+        {"number": 2, "title": "two", "labels": [], "gaps": [], "rank": 3, "nwo": "bamr87/app"},
+    ]}
+    text = ip.dump_report(report)
+    check("the snapshot loads back to the same data", yaml.safe_load(text) == report)
+    rows = [ln for ln in text.splitlines() if ln.startswith("- {")]
+    check("each backlog row is one flow line", len(rows) == 2)
+    check("the dump leaves the caller's report untouched", type(report["backlog"][0]) is dict)
+
+
 def _raises_index_error(fn) -> bool:
     try:
         fn()
@@ -1486,6 +1500,7 @@ def main() -> int:
     test_verdict_backstop()
     test_contract_github_io()
     test_workflow_wiring()
+    test_snapshot_dump()
     print()
     if FAILURES:
         print(f"FAILED — {len(FAILURES)} check(s):")

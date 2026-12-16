@@ -351,6 +351,8 @@ def test_pipeline_honours_order():
     check("the board reads a backlog gap's text back from gap_what",
           full and got[0]["gaps"] == [{"id": "no-acceptance", "by": "agent", "what": "no acceptance"}])
     check("the backlog list leaves out the derivable issue URL", "url" not in rows[0])
+    check("the backlog list leaves out what the board recomputes (autonomy, its reason, the repo name)",
+          not {"autonomy", "autonomy_reason", "repo"} & set(rows[0]))
     check("the board puts the issue URL back from nwo and number",
           got[0]["url"] == f"https://github.com/{HUB}/issues/2")
 
