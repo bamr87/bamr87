@@ -1,7 +1,7 @@
 # docs/features/features.d/claude-handler-write-permissions.yml
 id: HUB-NEW
 slug: claude-handler-write-permissions
-title: "The @claude mention handler pushes its branch and opens the pull request"
+title: 'The @claude mention handler pushes its branch and opens the pull request'
 description: "The agent-context kit's mention handler (templates/agent-context/claude.yml, kit 0.8.0; the hub's own .github/workflows/claude.yml is that kit rendered) grants its claude job contents, pull-requests and issues write, the three grants anthropics/claude-code-action documents as required, so a trusted @claude work order ends in a pull request instead of a commit stranded on the runner. bash-365/bash-365.com#116 wrote the post, committed it, and git push came back 403 for github-actions[bot] because the job token had contents: read. The top-level permissions stay contents: read, so the harness standard's least-privilege control is unchanged, and the trusted-author gate, exact model, dollar ceiling, ordered credential and timeout are as before. The outgoing 0.7.0 shape is archived, so fanout.sh --upgrade reaches every untouched fleet copy through the normal fan-out; test_harness_registry.py holds the job grants, the read-only top level and the hub copy's identity with the kit."
 implemented: true
 status: shipped
@@ -12,7 +12,7 @@ tags: [harness, kit, agent-context, permissions]
 date: 2026-12-16
 tests:
   - .github/scripts/dash-gen/test_harness_registry.py
-prd: ["FR113", "FR-NEW:mention-handler-opens-prs"]
+prd: ['FR113', 'FR-NEW:mention-handler-opens-prs']
 prd_new:
   - key: mention-handler-opens-prs
     kind: FR
