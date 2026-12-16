@@ -1,0 +1,21 @@
+id: HUB-NEW
+slug: console-nav-rail
+title: "The console's sidebar collapses to a rail of icons"
+description: "A toggle at the far left of the console's header (tools/console/web/src/components/Shell.tsx) folds the sidebar from 236px to a 60px rail and back, from the sm breakpoint up, and this browser remembers the choice (console_nav_rail, beside the open sections in lib/prefs.ts). The rail is the same sidebar without its labels (ShellNav.tsx, navRail.ts): every page in an open section is its icon alone, named by a tooltip (the page, what it is for, and the number it carries) and by its accessible name; every section's header is the chevron that folds it, on a rule, with a dot when a folded section holds something that needs attention; a page's live count becomes a dot on its icon; a one-page section sits under a rule of its own; the keys row at the foot becomes one icon; and with the sidebar narrow the header carries the status chips from sm instead of md. The page takes the width the sidebar gave up, and the rail never scrolls sideways. Below sm the sidebar stays the full-width drawer the burger opens, with every label, whatever the choice. Every edit to the shell hot-swaps in a paired tab."
+implemented: true
+status: shipped
+surface: ui
+link: tools/console/web/src/components/navRail.ts
+docs: tools/console/README.md
+tags: [console, navigation, sidebar, accessibility]
+date: 2026-12-16
+tests:
+  - tools/console/web/src/components/navRail.test.ts
+  - tools/console/web/src/components/layout.test.ts
+scenarios:
+  - test/verify/scenarios/console-nav-rail.yml
+  - test/verify/scenarios/console-nav-rail-phone.yml
+evidence:
+  - test/evidence/console-nav-rail
+  - test/evidence/console-nav-rail-phone
+prd: ['FR89']

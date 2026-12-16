@@ -1,14 +1,16 @@
 // The frame every page renders in: a header that says where you are working
 // (branch, tree state, credentials, running jobs) and a sidebar grouped by
-// what you are doing. Each header chip is a link to the page that fixes it.
+// what you are doing, which folds to a rail of icons. Each header chip is a
+// link to the page that fixes it.
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import {
-  ActionIcon, Anchor, AppShell, Badge, Box, Burger, Button, Group, Indicator, Kbd, ScrollArea, Text, Tooltip, UnstyledButton, VisuallyHidden, useComputedColorScheme, useMantineColorScheme,
+  ActionIcon, Anchor, AppShell, Badge, Box, Burger, Button, Group, Indicator, Kbd, ScrollArea, Text, Tooltip, UnstyledButton, VisuallyHidden, useComputedColorScheme, useMantineColorScheme, useMantineTheme,
 } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
+import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import { spotlight } from '@mantine/spotlight';
 import {
-  IconApi, IconBox, IconBrandGithub, IconCamera, IconGitBranch, IconKey, IconMoonStars, IconPlugConnected, IconRefresh, IconSearch, IconSparkles, IconSun,
+  IconApi, IconBox, IconBrandGithub, IconCamera, IconGitBranch, IconKey, IconKeyboard, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconMoonStars, IconPlugConnected,
+  IconRefresh, IconSearch, IconSparkles, IconSun,
 } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -18,12 +20,13 @@ import { clearSnapshotCache } from '../api/static';
 import { AssistDock } from '../assist/AssistDock';
 import { bindPage, toggleOpen, useDock } from '../assist/session';
 import { when } from '../lib/format';
-import { rememberPage } from '../lib/prefs';
+import { readPref, rememberPage, writePref } from '../lib/prefs';
 import { activeIndex, FLAT } from '../nav';
 import { to } from '../lib/links';
 import { LAYOUT } from '../theme';
 import { ErrorBoundary } from './ErrorBoundary';
 import { KEYS_EVENT } from './GlobalKeys';
+import { RAIL_KEY, RAIL_WIDTH, railShown } from './navRail';
 import { PageTitleContext, type PageTitle } from './pageTitle';
 import { ShellNav } from './ShellNav';
 import { Banner } from './ui';
@@ -151,8 +154,30 @@ const LEGACY: Record<string, string> = {
   observe: '/observe/traces', content: '/content', fleet: '/projects', contract: '/config', auth: '/auth', jobs: '/jobs',
 };
 
+/** The desktop's sidebar toggle: the full sidebar, or a rail of its icons. Below sm the burger opens the sidebar instead. */
+function RailToggle({ rail, onToggle }: { rail: boolean; onToggle: () => void }) {
+  const says = rail ? 'Expand the sidebar' : 'Collapse the sidebar to icons';
+  return (
+    <Tooltip label={says}>
+      <ActionIcon variant="default" size="lg" visibleFrom="sm" onClick={onToggle} aria-label={says} aria-controls="console-nav" aria-expanded={!rail}
+        data-testid="nav-rail-toggle">
+        {rail ? <IconLayoutSidebarLeftExpand size={18} /> : <IconLayoutSidebarLeftCollapse size={18} />}
+      </ActionIcon>
+    </Tooltip>
+  );
+}
+
 export function Shell() {
   const [opened, { toggle, close }] = useDisclosure();
+  // The rail is this browser's choice, kept across loads; it applies only where the sidebar sits beside the page.
+  const [railPref, setRailPref] = useState(() => readPref<boolean>(RAIL_KEY, false) === true);
+  const theme = useMantineTheme();
+  const besidePage = useMediaQuery(`(min-width: ${theme.breakpoints.sm})`, true, { getInitialValueInEffect: false });
+  const rail = railShown(railPref, besidePage);
+  const toggleRail = () => {
+    setRailPref(!railPref);
+    writePref(RAIL_KEY, !railPref);
+  };
   const { pathname, hash, search } = useLocation();
   const navigate = useNavigate();
   useEffect(() => {
@@ -220,13 +245,14 @@ export function Shell() {
     <a href="#main" className={navClasses.skip} onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to content</a>
     <VisuallyHidden aria-live="polite" aria-atomic>{pageTitle}</VisuallyHidden>
     <AppShell
-      header={{ height: LAYOUT.headerHeight }} navbar={{ width: LAYOUT.navbarWidth, breakpoint: 'sm', collapsed: { mobile: !opened } }}
+      header={{ height: LAYOUT.headerHeight }} navbar={{ width: rail ? RAIL_WIDTH : LAYOUT.navbarWidth, breakpoint: 'sm', collapsed: { mobile: !opened } }}
       aside={{ width: LAYOUT.assistWidth, breakpoint: 'md', collapsed: { desktop: !assist.open, mobile: !assist.open } }} padding="lg"
     >
       <AppShell.Header px="md">
         <Group h="100%" justify="space-between" wrap="nowrap" gap="sm">
           <Group gap="sm" wrap="nowrap">
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Menu" aria-expanded={opened} aria-controls="console-nav" />
+            <RailToggle rail={railPref} onToggle={toggleRail} />
             <UnstyledButton component={Link} to="/">
               <Group gap={8} wrap="nowrap">
                 <img src={asset(MARK)} width={24} height={24} alt="" />
@@ -234,7 +260,8 @@ export function Shell() {
                 <Text size="xs" c="dimmed" visibleFrom="lg" className={u.nowrap}>Harness Console</Text>
               </Group>
             </UnstyledButton>
-            <Box visibleFrom="md" className={u.clip}><HeaderStatus /></Box>
+            {/* With the sidebar a rail, its foot has no room for the chips, so the header holds them from sm. */}
+            <Box visibleFrom={rail ? 'sm' : 'md'} className={u.clip}><HeaderStatus /></Box>
           </Group>
           <Group gap={8} wrap="nowrap">
             <Button variant="default" size="sm" fw={400} c="dimmed" visibleFrom="xs"
@@ -268,17 +295,29 @@ export function Shell() {
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="xs" id="console-nav" aria-label="Console">
-        <AppShell.Section grow component={ScrollArea}>
-          <ShellNav active={active} />
+        <AppShell.Section grow component={ScrollArea} scrollbarSize={rail ? 4 : undefined}>
+          <ShellNav active={active} rail={rail} />
         </AppShell.Section>
         <AppShell.Section>
-          <Box hiddenFrom="md" px={8} pt={6}><HeaderStatus stacked /></Box>
-          <Group gap={6} px={8} py={6} wrap="wrap">
-            <UnstyledButton onClick={() => window.dispatchEvent(new Event(KEYS_EVENT))} aria-label="Show the keyboard keys">
-              <Badge variant="default" size="sm" leftSection={<Kbd size="xs">?</Kbd>} className={u.pointer}>keys</Badge>
-            </UnstyledButton>
-            <Text size="xs" c="dimmed">keys v1 · same as <Anchor component={Link} to={to.terminal()} size="xs">the TUI</Anchor></Text>
-          </Group>
+          {rail ? (
+            <Group justify="center" py={6}>
+              <Tooltip label="Keys (?): keys v1, the same as the TUI" position="right">
+                <ActionIcon variant="default" size="md" onClick={() => window.dispatchEvent(new Event(KEYS_EVENT))} aria-label="Show the keyboard keys">
+                  <IconKeyboard size={16} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          ) : (
+            <>
+              <Box hiddenFrom="md" px={8} pt={6}><HeaderStatus stacked /></Box>
+              <Group gap={6} px={8} py={6} wrap="wrap">
+                <UnstyledButton onClick={() => window.dispatchEvent(new Event(KEYS_EVENT))} aria-label="Show the keyboard keys">
+                  <Badge variant="default" size="sm" leftSection={<Kbd size="xs">?</Kbd>} className={u.pointer}>keys</Badge>
+                </UnstyledButton>
+                <Text size="xs" c="dimmed">keys v1 · same as <Anchor component={Link} to={to.terminal()} size="xs">the TUI</Anchor></Text>
+              </Group>
+            </>
+          )}
         </AppShell.Section>
       </AppShell.Navbar>
       <AppShell.Main ref={main} id="main" tabIndex={-1}>

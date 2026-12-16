@@ -1,0 +1,48 @@
+# The sidebar folds to a rail of icons from the header, and this browser remembers it.
+id: console-nav-rail
+feature: HUB-NEW:console-nav-rail
+title: 'The sidebar collapses to a rail of icons, each named by its tooltip'
+description: "The header's sidebar toggle folds the sidebar to a 60px rail: every page in an open section is its icon alone, named by a tooltip and its accessible name, every section's header is the chevron that folds it, and a number that needs attention is a dot. The page takes the width the sidebar gave up, nothing scrolls sideways, the choice survives a reload, and the same toggle brings the labels back."
+viewports: [desktop]
+ignore_console: ['Failed to load resource', 'net::ERR_']
+steps:
+  - goto: /overview
+  - wait: { selector: "nav a[aria-current='page']" }
+  - expect: { visible: "#console-nav a[aria-current='page'] .mantine-NavLink-label" }
+  - screenshot: sidebar-full
+  - click: "[data-testid='nav-rail-toggle']"
+  - wait: { selector: "#console-nav a[aria-current='page'][aria-label^='Overview']" }
+  - expect: { hidden: '#console-nav .mantine-NavLink-label' }
+  - eval:
+      {
+        name: rail_width,
+        script: "(() => { const w = Math.round(document.querySelector('#console-nav').getBoundingClientRect().width); if (w !== 60) throw new Error(`the rail is ${w}px wide`); return w; })()",
+      }
+  - eval:
+      {
+        name: every_icon_named,
+        script: "(() => { const shown = [...document.querySelectorAll('#console-nav a, #console-nav button')].filter((e) => e.checkVisibility()); const bare = shown.filter((e) => !(e.getAttribute('aria-label') || '').trim()); if (bare.length) throw new Error(`${bare.length} rail controls have no name`); return shown.length; })()",
+      }
+  - eval:
+      {
+        name: rail_fits,
+        script: "(() => { const v = document.querySelector('#console-nav .mantine-ScrollArea-viewport'); if (v.scrollWidth > v.clientWidth) throw new Error(`the rail scrolls sideways: ${v.scrollWidth} > ${v.clientWidth}`); return v.clientWidth; })()",
+      }
+  - hover: "#console-nav a[aria-current='page']"
+  - wait: { selector: "[role='tooltip']:has-text('attention, KPIs')" }
+  - wait: { ms: 400 }
+  - screenshot: sidebar-rail
+  - click: "#console-nav button[aria-label^='Harnesses']"
+  - wait: { selector: "#console-nav a[aria-label^='Inventory']" }
+  - goto: /overview
+  - wait: { selector: "#console-nav a[aria-current='page'][aria-label^='Overview']" }
+  - expect: { visible: "#console-nav a[aria-label^='Inventory']" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: sidebar-rail-after-reload
+  - click: "[data-testid='nav-rail-toggle']"
+  - wait: { selector: "#console-nav a[aria-current='page'] .mantine-NavLink-label" }
+  - eval:
+      {
+        name: full_width,
+        script: "(() => Math.round(document.querySelector('#console-nav').getBoundingClientRect().width))()",
+      }

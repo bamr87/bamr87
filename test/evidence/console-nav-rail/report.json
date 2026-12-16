@@ -1,0 +1,224 @@
+{
+  "id": "console-nav-rail",
+  "title": "The sidebar collapses to a rail of icons, each named by its tooltip",
+  "features": [
+    "HUB-NEW:console-nav-rail"
+  ],
+  "path": "test/verify/scenarios/console-nav-rail.yml",
+  "started": "2026-12-16T23:44:41.860Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/overview",
+          "ok": true,
+          "ms": 1669
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "nav a[aria-current='page']"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "#console-nav a[aria-current='page'] .mantine-NavLink-label"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "sidebar-full",
+          "ok": true,
+          "file": "test/evidence/console-nav-rail/desktop-sidebar-full.png",
+          "ms": 31
+        },
+        {
+          "step": "click",
+          "arg": "[data-testid='nav-rail-toggle']",
+          "ok": true,
+          "ms": 72
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "#console-nav a[aria-current='page'][aria-label^='Overview']"
+          },
+          "ok": true,
+          "ms": 15
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "hidden": "#console-nav .mantine-NavLink-label"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "rail_width",
+            "script": "(() => { const w = Math.round(document.querySelector('#console-nav').getBoundingClientRect().width); if (w !== 60) throw new Error(`the rail is ${w}px wide`); return w; })()"
+          },
+          "ok": true,
+          "value": 60,
+          "ms": 10
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "every_icon_named",
+            "script": "(() => { const shown = [...document.querySelectorAll('#console-nav a, #console-nav button')].filter((e) => e.checkVisibility()); const bare = shown.filter((e) => !(e.getAttribute('aria-label') || '').trim()); if (bare.length) throw new Error(`${bare.length} rail controls have no name`); return shown.length; })()"
+          },
+          "ok": true,
+          "value": 10,
+          "ms": 6
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "rail_fits",
+            "script": "(() => { const v = document.querySelector('#console-nav .mantine-ScrollArea-viewport'); if (v.scrollWidth > v.clientWidth) throw new Error(`the rail scrolls sideways: ${v.scrollWidth} > ${v.clientWidth}`); return v.clientWidth; })()"
+          },
+          "ok": true,
+          "value": 39,
+          "ms": 9
+        },
+        {
+          "step": "hover",
+          "arg": "#console-nav a[aria-current='page']",
+          "ok": true,
+          "ms": 50
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[role='tooltip']:has-text('attention, KPIs')"
+          },
+          "ok": true,
+          "ms": 174
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 400
+          },
+          "ok": true,
+          "ms": 401
+        },
+        {
+          "step": "screenshot",
+          "arg": "sidebar-rail",
+          "ok": true,
+          "file": "test/evidence/console-nav-rail/desktop-sidebar-rail.png",
+          "ms": 36
+        },
+        {
+          "step": "click",
+          "arg": "#console-nav button[aria-label^='Harnesses']",
+          "ok": true,
+          "ms": 42
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "#console-nav a[aria-label^='Inventory']"
+          },
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "goto",
+          "arg": "/overview",
+          "ok": true,
+          "ms": 1558
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "#console-nav a[aria-current='page'][aria-label^='Overview']"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "#console-nav a[aria-label^='Inventory']"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "sidebar-rail-after-reload",
+          "ok": true,
+          "file": "test/evidence/console-nav-rail/desktop-sidebar-rail-after-reload.png",
+          "ms": 27
+        },
+        {
+          "step": "click",
+          "arg": "[data-testid='nav-rail-toggle']",
+          "ok": true,
+          "ms": 87
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "#console-nav a[aria-current='page'] .mantine-NavLink-label"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "full_width",
+            "script": "(() => Math.round(document.querySelector('#console-nav').getBoundingClientRect().width))()"
+          },
+          "ok": true,
+          "value": 236,
+          "ms": 5
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-nav-rail/desktop-sidebar-full.png",
+        "test/evidence/console-nav-rail/desktop-sidebar-rail.png",
+        "test/evidence/console-nav-rail/desktop-sidebar-rail-after-reload.png"
+      ],
+      "evals": {
+        "rail_width": 60,
+        "every_icon_named": 10,
+        "rail_fits": 39,
+        "full_width": 236
+      },
+      "final_url": "http://127.0.0.1:5173/overview"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-16T23:44:46.139Z",
+  "base": "http://127.0.0.1:5173"
+}
