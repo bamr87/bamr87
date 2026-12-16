@@ -32,7 +32,13 @@ import * as media from './media.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const STAGE = 'http://stage.verify/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const strip = (html) => String(html || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+// plain text for captions and the title: drop tags until none is left, then decode the three entities in one pass
+const ENTITY = { '&amp;': '&', '&lt;': '<', '&gt;': '>' };
+const strip = (html) => {
+  let s = String(html || ''), prev;
+  do { prev = s; s = s.replace(/<[^>]*>/g, ''); } while (s !== prev);
+  return s.replace(/&(?:amp|lt|gt);/g, (m) => ENTITY[m]);
+};
 const selectorOf = (arg) => (arg && typeof arg === 'object' ? arg.selector : arg);
 const DEFAULT_BUSY = '[aria-busy="true"], [data-loading="true"], .mantine-Skeleton-root, .mantine-Loader-root, .skeleton, .spinner';
 
