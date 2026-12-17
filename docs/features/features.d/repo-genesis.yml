@@ -1,0 +1,16 @@
+id: HUB-NEW
+slug: repo-genesis
+title: "Repo genesis: a foundation run on XE for every new repository"
+description: "Every new repository under bamr87 or a hub-listed organization gets a genesis run on the XE node: a harness job that audits its foundation against the hub's standards and kits, then proposes what is missing as draft pull requests and agent:hold issues, with local models doing the bulk work and the Anthropic API planning, orchestrating and validating. Proposed in amendment `repo-genesis-xe`; not implemented until Claude Code builds the follow-ups after ratification."
+implemented: false
+status: planned
+surface: docs
+link: docs/amendments/proposed/repo-genesis-xe.md
+docs: docs/constitution.md
+tags: [governance, constitution, amendment]
+date: 2026-12-16
+prd: ['FR-NEW:repo-genesis-run']
+prd_new:
+  - key: repo-genesis-run
+    kind: FR
+    text: "Every repository created under bamr87 or an organization listed in hub.owners, unless exempt, must get a genesis run on the XE node that audits its foundation against the hub's standards and kits and proposes what is missing only as draft pull requests and agent:hold issues, within maintainer-set budgets, behind a kill switch, and with every diff validated by a model other than the one that wrote it."
