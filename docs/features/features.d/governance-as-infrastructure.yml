@@ -4,7 +4,7 @@ title: "Governance as orchestrated hub infrastructure"
 description: "A machine-readable amendment lifecycle and registry, an agent engine on XE, a status surface, a check that implementation and CI gate exist, and legal mappings. Proposed in amendment `governance-as-infrastructure`; not implemented until Claude Code builds the follow-ups after ratification."
 implemented: false
 status: planned
-surface: governance
+surface: docs
 link: docs/amendments/proposed/governance-as-infrastructure.md
 docs: docs/constitution.md
 tags: [governance, constitution, amendment]
