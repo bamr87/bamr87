@@ -105,7 +105,7 @@ Frameworks that put AI agents to work on repositories.
 
 ERP, finance data and CV tooling.
 
-- **[djangoerp](https://github.com/bamr87/djangoerp)**: Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and MRP planning. · `🧪 experimental`
+- **[djangoerp](https://github.com/bash-365/djangoerp)**: Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and MRP planning. · `🧪 experimental`
 - **[fredgar-ai](https://github.com/bamr87/fredgar-ai)**: Django + React app for exploring SEC EDGAR company data and FRED macro series, with AI-assisted summaries. · [live site](https://bamr87.github.io/fredgar-ai/)
 
 ### 🛠️ Developer tools & extensions
