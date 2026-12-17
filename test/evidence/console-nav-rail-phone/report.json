@@ -5,7 +5,7 @@
     "HUB-NEW:console-nav-rail"
   ],
   "path": "test/verify/scenarios/console-nav-rail-phone.yml",
-  "started": "2026-12-16T23:44:38.442Z",
+  "started": "2026-12-17T00:11:02.280Z",
   "viewports": [
     {
       "name": "mobile",
@@ -17,7 +17,7 @@
           "step": "goto",
           "arg": "/overview",
           "ok": true,
-          "ms": 1753
+          "ms": 1626
         },
         {
           "step": "eval",
@@ -33,7 +33,7 @@
           "step": "goto",
           "arg": "/overview",
           "ok": true,
-          "ms": 1544
+          "ms": 1612
         },
         {
           "step": "wait",
@@ -41,7 +41,7 @@
             "selector": "button[aria-label='Menu']"
           },
           "ok": true,
-          "ms": 11
+          "ms": 12
         },
         {
           "step": "expect",
@@ -55,7 +55,7 @@
           "step": "click",
           "arg": "button[aria-label='Menu']",
           "ok": true,
-          "ms": 48
+          "ms": 57
         },
         {
           "step": "wait",
@@ -75,14 +75,14 @@
             "sw": 390,
             "cw": 390
           },
-          "ms": 6
+          "ms": 8
         },
         {
           "step": "screenshot",
           "arg": "drawer-keeps-labels",
           "ok": true,
           "file": "test/evidence/console-nav-rail-phone/mobile-drawer-keeps-labels.png",
-          "ms": 19
+          "ms": 17
         }
       ],
       "console_errors": [],
@@ -96,6 +96,6 @@
     }
   ],
   "ok": true,
-  "finished": "2026-12-16T23:44:41.860Z",
+  "finished": "2026-12-17T00:11:05.646Z",
   "base": "http://127.0.0.1:5173"
 }

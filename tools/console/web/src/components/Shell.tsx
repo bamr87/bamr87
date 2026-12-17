@@ -295,9 +295,15 @@ export function Shell() {
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="xs" id="console-nav" aria-label="Console">
-        <AppShell.Section grow component={ScrollArea} scrollbarSize={rail ? 4 : undefined}>
-          <ShellNav active={active} rail={rail} />
-        </AppShell.Section>
+        {rail ? (
+          <AppShell.Section grow className={navClasses.railScroll}>
+            <ShellNav active={active} rail />
+          </AppShell.Section>
+        ) : (
+          <AppShell.Section grow component={ScrollArea} offsetScrollbars="present">
+            <ShellNav active={active} />
+          </AppShell.Section>
+        )}
         <AppShell.Section>
           {rail ? (
             <Group justify="center" py={6}>

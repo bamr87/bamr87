@@ -1,19 +1,31 @@
-// The sidebar: nine sections that fold, so the page you are on is always in
-// view however long the console's list of pages grows. The section holding the
-// current page opens itself; the rest stay as you left them. A number beside a
-// page is live — what needs attention there — and a folded section sums its own.
-// Collapsed to a rail (navRail.ts), each page is its icon and each section its
-// chevron, named by their tooltips; a number becomes a dot on the icon.
-import { useEffect, useId, useState } from 'react';
+// The sidebar (ADR 0031, decisions 4 and 5), in two forms.
+//
+// Labelled: nine sections that fold, so the page you are on is always in view
+// however long the list grows. The section holding the current page opens
+// itself; the rest stay as you left them; one button over them shows or hides
+// every section at once. A number beside a page is live — what needs attention
+// there — and a folded section sums its own.
+//
+// Rail: nothing folds. Each section is one icon of its own; click, Enter or
+// Space (or a hover that lingers) opens a flyout beside the rail naming the
+// section's pages — the same links as the labelled sidebar. It is a disclosure
+// over a list of links inside the nav landmark, never role="menu"; Escape or
+// focus leaving closes it. A section of one page is that page's link.
+import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
-import { Badge, Box, Collapse, Group, Indicator, NavLink, Text, Tooltip, UnstyledButton, VisuallyHidden } from '@mantine/core';
-import { IconChevronRight } from '@tabler/icons-react';
+import {
+  Badge, Box, Collapse, Group, Indicator, NavLink, Popover, Stack, Text, Tooltip, UnstyledButton, VisuallyHidden,
+} from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
+import { IconChevronRight, IconChevronsDown, IconChevronsUp } from '@tabler/icons-react';
 import { useJobs, useStateDoc } from '../api/hooks';
 import { readPref, writePref } from '../lib/prefs';
 import { FLAT, NAV, type NavItem, type NavSection } from '../nav';
 import { to } from '../lib/links';
 import { toneColor, type Tone } from '../theme';
-import { itemTip, sectionTip } from './navRail';
+import {
+  HOVER_CLOSE_MS, HOVER_OPEN_MS, foldState, itemTip, sectionIcon, sectionName, showAllLabel, showAllNext,
+} from './navRail';
 import u from '../styles/utils.module.css';
 import classes from './ShellNav.module.css';
 
@@ -37,37 +49,24 @@ function useCounts(): Record<string, Count> {
   return out;
 }
 
+const toneOf = (count: Count) => (count.tone === 'info' ? 'var(--accent)' : toneColor[count.tone]);
+
 function CountBadge({ count }: { count: Count }) {
   return (
-    <Badge size="xs" variant="light" c="var(--ink)" color={count.tone === 'info' ? 'var(--accent)' : toneColor[count.tone]}>
+    <Badge size="xs" variant="light" c="var(--ink)" color={toneOf(count)}>
       {count.n}<VisuallyHidden> {count.says}</VisuallyHidden>
     </Badge>
   );
 }
 
-const toneOf = (count: Count) => (count.tone === 'info' ? 'var(--accent)' : toneColor[count.tone]);
-
-/** A page in the rail: its icon alone, named by the tooltip and the accessible name; a count is a dot. */
-function RailItem({ item, active, count }: { item: NavItem; active: boolean; count?: Count }) {
-  const Ico = item.icon;
-  return (
-    <Tooltip label={itemTip(item, count)} position="right">
-      <UnstyledButton component={Link} to={item.to} className={classes.railItem} data-active={active || undefined}
-        aria-current={active ? 'page' : undefined} aria-label={count ? `${item.label}, ${count.n} ${count.says}` : item.label}>
-        <Indicator disabled={!count} color={count ? toneOf(count) : undefined} size={8} offset={1}>
-          <Ico size={19} stroke={1.6} />
-        </Indicator>
-      </UnstyledButton>
-    </Tooltip>
-  );
-}
-
-function Item({ item, active, count, keyHint, rail }: { item: NavItem; active: boolean; count?: Count; keyHint?: number; rail: boolean }) {
-  if (rail) return <RailItem item={item} active={active} count={count} />;
+/** A page as a labelled link: in the labelled sidebar, and in a rail flyout. */
+function Item({ item, active, count, keyHint, onFollow }: {
+  item: NavItem; active: boolean; count?: Count; keyHint?: number; onFollow?: () => void;
+}) {
   const Ico = item.icon;
   return (
     <NavLink component={Link} to={item.to} label={item.label} active={active} aria-current={active ? 'page' : undefined}
-      leftSection={<Ico size={17} stroke={1.6} />} title={item.hint}
+      leftSection={<Ico size={17} stroke={1.6} />} title={item.hint} onClick={onFollow}
       rightSection={count || keyHint ? (
         <Group gap={6} wrap="nowrap">
           {count ? <CountBadge count={count} /> : null}
@@ -77,27 +76,12 @@ function Item({ item, active, count, keyHint, rail }: { item: NavItem; active: b
   );
 }
 
-function Section({ section, index, open, onToggle, activeItem, counts, rail }: {
-  section: NavSection; index: number; open: boolean; onToggle: () => void; activeItem?: NavItem; counts: Record<string, Count>; rail: boolean;
+function Section({ section, index, open, onToggle, activeItem, counts }: {
+  section: NavSection; index: number; open: boolean; onToggle: () => void; activeItem?: NavItem; counts: Record<string, Count>;
 }) {
   const id = useId();
   const inside = section.items.map((it) => counts[it.to]).filter((c): c is Count => Boolean(c));
   const sum = inside.reduce((n, c) => n + c.n, 0);
-  const items = section.items.map((item) => <Item key={item.to} item={item} active={item === activeItem} count={counts[item.to]} rail={rail} />);
-  if (rail) {
-    return (
-      <Box mb={2}>
-        <Tooltip label={sum && !open ? `${sectionTip(section, index, open)} · ${sum} need attention` : sectionTip(section, index, open)} position="right">
-          <UnstyledButton className={classes.railSection} onClick={onToggle} aria-expanded={open} aria-controls={id}
-            aria-label={!open && sum ? `${section.label}, ${sum} need attention` : section.label}>
-            <IconChevronRight size={12} className={classes.chevron} />
-            {!open && sum ? <Box component="span" className={classes.railDot} bg={toneOf(inside[0])} /> : null}
-          </UnstyledButton>
-        </Tooltip>
-        <Collapse expanded={open} transitionDuration={120} id={id}>{items}</Collapse>
-      </Box>
-    );
-  }
   return (
     <Box mb={2}>
       <UnstyledButton className={classes.section} onClick={onToggle} aria-expanded={open} aria-controls={id}>
@@ -107,8 +91,142 @@ function Section({ section, index, open, onToggle, activeItem, counts, rail }: {
         {!open && sum ? <CountBadge count={{ n: sum, tone: inside[0].tone, says: `in ${section.label}` }} /> : null}
         <Text size="xs" ff="monospace" span>{index + 1}</Text>
       </UnstyledButton>
-      <Collapse expanded={open} transitionDuration={120} id={id}>{items}</Collapse>
+      <Collapse expanded={open} transitionDuration={120} id={id}>
+        {section.items.map((item) => <Item key={item.to} item={item} active={item === activeItem} count={counts[item.to]} />)}
+      </Collapse>
     </Box>
+  );
+}
+
+/** The one button over the sections: it says what it will do, and does it to every section. */
+function ShowAll({ open, onChange }: { open: string[]; onChange: (next: string[]) => void }) {
+  const { allOpen } = foldState(open);
+  const Ico = allOpen ? IconChevronsUp : IconChevronsDown;
+  return (
+    <UnstyledButton className={classes.showAll} onClick={() => onChange(showAllNext(open))} aria-expanded={allOpen}
+      data-testid="nav-show-all">
+      <Ico size={13} />
+      <Text size="xs" span>{showAllLabel(open)}</Text>
+    </UnstyledButton>
+  );
+}
+
+/** A one-page section in the rail: that page's link, named by its tooltip (hover and focus) and its accessible name. */
+function RailLink({ item, active, count }: { item: NavItem; active: boolean; count?: Count }) {
+  const Ico = item.icon;
+  return (
+    <Tooltip label={itemTip(item, count)} position="right" events={{ hover: true, focus: true, touch: false }}>
+      <UnstyledButton component={Link} to={item.to} className={classes.railItem} data-current={active || undefined}
+        aria-current={active ? 'page' : undefined} aria-label={count ? `${item.label}, ${count.n} ${count.says}` : item.label}>
+        <Indicator disabled={!count} color={count ? toneOf(count) : undefined} size={8} offset={1}>
+          <Ico size={20} stroke={1.6} />
+        </Indicator>
+      </UnstyledButton>
+    </Tooltip>
+  );
+}
+
+type Fly = { label: string; by: 'hover' | 'click' } | null;
+
+/** A section in the rail: its icon is a disclosure button; its flyout lists the section's pages as links. */
+function RailSection({ section, index, activeItem, counts, fly, setFly, canHover }: {
+  section: NavSection; index: number; activeItem?: NavItem; counts: Record<string, Count>;
+  fly: Fly; setFly: (next: Fly | ((now: Fly) => Fly)) => void; canHover: boolean;
+}) {
+  const base = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const open = fly?.label === section.label;
+  const here = activeItem !== undefined && section.items.includes(activeItem);
+  const inside = section.items.map((it) => counts[it.to]).filter((c): c is Count => Boolean(c));
+  const sum = inside.reduce((n, c) => n + c.n, 0);
+  const Ico = sectionIcon(section);
+  const later = (fn: () => void, ms: number) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(fn, ms);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const close = (focusButton = false) => {
+    window.clearTimeout(timer.current);
+    setFly((now) => (now?.label === section.label ? null : now));
+    if (focusButton) button.current?.focus();
+  };
+  // Hover is an addition: it waits before opening and grants grace on leaving, and a flyout opened
+  // by a click stays until it is closed on purpose.
+  const hoverIn = () => {
+    if (canHover && !open) later(() => setFly((now) => (now?.by === 'click' ? now : { label: section.label, by: 'hover' })), HOVER_OPEN_MS);
+    else window.clearTimeout(timer.current);
+  };
+  const hoverOut = () => {
+    if (!canHover) return;
+    later(() => setFly((now) => (now?.label === section.label && now.by === 'hover' ? null : now)), HOVER_CLOSE_MS);
+  };
+  const onClick = () => {
+    window.clearTimeout(timer.current);
+    setFly((now) => (now?.label === section.label && now.by === 'click' ? null : { label: section.label, by: 'click' }));
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && open) {
+      e.stopPropagation();
+      close(true);
+    }
+  };
+  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) close();
+  };
+  const headingId = `${base}-heading`;
+  // Mantine names the dropdown only when it adds its own dialog roles, which a nav flyout must not carry.
+  const flyoutId = `${base}-flyout`;
+  return (
+    <div onKeyDown={onKeyDown} onBlur={onBlur} onMouseEnter={hoverIn} onMouseLeave={hoverOut}>
+      <Popover opened={open} onChange={(next) => { if (!next) close(); }} position="right-start" offset={10}
+        withinPortal={false} floatingStrategy="fixed" withRoles={false} closeOnEscape={false} returnFocus={false} trapFocus={false}
+        width={260} shadow="md" radius="md">
+        <Popover.Target>
+          <Tooltip label={`${section.label} · key ${index + 1}`} position="right" disabled={open}
+            events={{ hover: false, focus: true, touch: false }}>
+            <UnstyledButton ref={button} className={classes.railItem} data-current={here || undefined} data-open={open || undefined}
+              aria-expanded={open} aria-controls={flyoutId} aria-label={sectionName(section.label, here, sum)} onClick={onClick}>
+              <Indicator disabled={!sum} color={sum ? toneOf(inside[0]) : undefined} size={8} offset={1}>
+                <Ico size={20} stroke={1.6} />
+              </Indicator>
+            </UnstyledButton>
+          </Tooltip>
+        </Popover.Target>
+        <Popover.Dropdown p={6} className={classes.flyout} id={flyoutId}>
+          <Group justify="space-between" wrap="nowrap" px={10} pt={4} pb={6}>
+            <Text id={headingId} size="xs" fw={700} tt="uppercase" lts={0.6} c="dimmed">{section.label}</Text>
+            <Text size="xs" c="dimmed" ff="monospace" aria-hidden>{index + 1}</Text>
+          </Group>
+          <ul className={classes.flyList} aria-labelledby={headingId}>
+            {section.items.map((item) => (
+              <li key={item.to}>
+                <Item item={item} active={item === activeItem} count={counts[item.to]} onFollow={() => close()} />
+              </li>
+            ))}
+          </ul>
+        </Popover.Dropdown>
+      </Popover>
+    </div>
+  );
+}
+
+/** The rail: one entry per section, in the sidebar's order; one flyout open at a time. */
+function RailNav({ activeItem, counts }: { activeItem?: NavItem; counts: Record<string, Count> }) {
+  const [fly, setFly] = useState<Fly>(null);
+  // Hover opens a flyout only where the pointer can hover and is precise; touch and pens click.
+  const canHover = useMediaQuery('(hover: hover) and (pointer: fine)', false, { getInitialValueInEffect: false }) ?? false;
+  // Arriving on another page closes whatever was open.
+  useEffect(() => setFly(null), [activeItem]);
+  return (
+    <Stack gap={4}>
+      {NAV.map((section, si) => section.items.length === 1 ? (
+        <RailLink key={section.label} item={section.items[0]} active={section.items[0] === activeItem} count={counts[section.items[0].to]} />
+      ) : (
+        <RailSection key={section.label} section={section} index={si} activeItem={activeItem} counts={counts}
+          fly={fly} setFly={setFly} canHover={canHover} />
+      ))}
+    </Stack>
   );
 }
 
@@ -140,19 +258,18 @@ export function ShellNav({ active, rail = false }: { active: number; rail?: bool
     return () => window.clearTimeout(t);
   }, [active, rail]);
 
+  if (rail) return <RailNav activeItem={activeItem} counts={counts} />;
   return (
     <>
+      <ShowAll open={open} onChange={save} />
       {NAV.map((section, si) => (
         // A section of one page is that page: there is nothing to fold.
-        // In the rail a rule stands for the header it does not have, so its icon
-        // does not read as the previous section's last page.
         section.items.length === 1 ? (
           <Box key={section.label} mb={2}>
-            {rail ? <Box className={classes.railRule} /> : null}
-            <Item item={section.items[0]} active={section.items[0] === activeItem} count={counts[section.items[0].to]} keyHint={si + 1} rail={rail} />
+            <Item item={section.items[0]} active={section.items[0] === activeItem} count={counts[section.items[0].to]} keyHint={si + 1} />
           </Box>
         ) : (
-          <Section key={section.label} section={section} index={si} open={open.includes(section.label)} activeItem={activeItem} counts={counts} rail={rail}
+          <Section key={section.label} section={section} index={si} open={open.includes(section.label)} activeItem={activeItem} counts={counts}
             onToggle={() => save(open.includes(section.label) ? open.filter((l) => l !== section.label) : [...open, section.label])} />
         )
       ))}

@@ -1,48 +1,58 @@
-# The sidebar folds to a rail of icons from the header, and this browser remembers it.
+# ADR 0031 S1: the sidebar shows or hides every section at once, and collapses to a rail of sections whose pages open in a flyout.
 id: console-nav-rail
 feature: HUB-NEW:console-nav-rail
-title: 'The sidebar collapses to a rail of icons, each named by its tooltip'
-description: "The header's sidebar toggle folds the sidebar to a 60px rail: every page in an open section is its icon alone, named by a tooltip and its accessible name, every section's header is the chevron that folds it, and a number that needs attention is a dot. The page takes the width the sidebar gave up, nothing scrolls sideways, the choice survives a reload, and the same toggle brings the labels back."
+title: 'The sidebar shows or hides every section at once, and collapses to a rail of sections'
+description: "Over the labelled sidebar's sections one button reads Show all sections or Hide all sections and does what it says. The header's toggle collapses the sidebar to a 60px rail of nine section icons: a section's icon is a disclosure button whose flyout lists its pages as links inside the nav (never role=menu), Escape closes it and returns focus, hover opens it after a pause, following a link marks that page's section as the current one, the choice survives a reload, and the same toggle brings the labels back. Nothing scrolls sideways."
 viewports: [desktop]
 ignore_console: ['Failed to load resource', 'net::ERR_']
 steps:
   - goto: /overview
   - wait: { selector: "nav a[aria-current='page']" }
   - expect: { visible: "#console-nav a[aria-current='page'] .mantine-NavLink-label" }
-  - screenshot: sidebar-full
+  - expect: { visible: "[data-testid='nav-show-all']:has-text('Show all sections')" }
+  - click: "[data-testid='nav-show-all']"
+  - wait: { selector: "#console-nav a:has-text('Inventory')" }
+  - expect: { visible: "[data-testid='nav-show-all']:has-text('Hide all sections')" }
+  - eval:
+      name: every_section_open
+      script: "(() => { const s = [...document.querySelectorAll('#console-nav button[aria-controls]')].filter((b) => !b.dataset.testid); const shut = s.filter((b) => b.getAttribute('aria-expanded') !== 'true'); if (shut.length) throw new Error(`${shut.length} sections still folded`); return s.length; })()"
+  - wait: { ms: 300 }
+  - screenshot: sidebar-show-all
+  - click: "[data-testid='nav-show-all']"
+  - wait: { selector: "[data-testid='nav-show-all']:has-text('Show all sections')" }
+  - eval:
+      name: every_section_folded
+      script: "(() => { const open = [...document.querySelectorAll('#console-nav button[aria-controls][aria-expanded=\"true\"]')].filter((b) => !b.dataset.testid); if (open.length) throw new Error(`${open.length} sections still open`); return 0; })()"
   - click: "[data-testid='nav-rail-toggle']"
   - wait: { selector: "#console-nav a[aria-current='page'][aria-label^='Overview']" }
-  - expect: { hidden: '#console-nav .mantine-NavLink-label' }
+  - expect: { hidden: "#console-nav .mantine-NavLink-label" }
   - eval:
-      {
-        name: rail_width,
-        script: "(() => { const w = Math.round(document.querySelector('#console-nav').getBoundingClientRect().width); if (w !== 60) throw new Error(`the rail is ${w}px wide`); return w; })()",
-      }
+      name: rail
+      script: "(() => { const w = Math.round(document.querySelector('#console-nav').getBoundingClientRect().width); const n = document.querySelectorAll('#console-nav [class*=railItem]').length; if (w !== 60) throw new Error(`the rail is ${w}px wide`); if (n !== 9) throw new Error(`${n} rail entries, not one per section`); const bare = [...document.querySelectorAll('#console-nav a, #console-nav button')].filter((e) => e.checkVisibility() && !(e.getAttribute('aria-label') || '').trim()); if (bare.length) throw new Error(`${bare.length} rail controls have no name`); return { width: w, entries: n }; })()"
+  - click: "#console-nav button[aria-label^='Fleet']"
+  - wait: { selector: "#console-nav ul[aria-labelledby] a:has-text('PR queue')" }
   - eval:
-      {
-        name: every_icon_named,
-        script: "(() => { const shown = [...document.querySelectorAll('#console-nav a, #console-nav button')].filter((e) => e.checkVisibility()); const bare = shown.filter((e) => !(e.getAttribute('aria-label') || '').trim()); if (bare.length) throw new Error(`${bare.length} rail controls have no name`); return shown.length; })()",
-      }
+      name: flyout_is_a_disclosure
+      script: "(() => { const b = document.querySelector('#console-nav button[aria-label^=\"Fleet\"]'); const list = document.getElementById(b.getAttribute('aria-controls'))?.querySelector('ul'); if (b.getAttribute('aria-expanded') !== 'true') throw new Error('the section button is not expanded'); if (!list || !list.closest('#console-nav')) throw new Error('the flyout is not inside the nav landmark'); if (document.querySelector('[role=menu], [role=menuitem]')) throw new Error('a role=menu is on the page'); return list.querySelectorAll('a').length; })()"
+  - wait: { ms: 250 }
+  - screenshot: rail-flyout
+  - press: Escape
   - eval:
-      {
-        name: rail_fits,
-        script: "(() => { const v = document.querySelector('#console-nav .mantine-ScrollArea-viewport'); if (v.scrollWidth > v.clientWidth) throw new Error(`the rail scrolls sideways: ${v.scrollWidth} > ${v.clientWidth}`); return v.clientWidth; })()",
-      }
-  - hover: "#console-nav a[aria-current='page']"
-  - wait: { selector: "[role='tooltip']:has-text('attention, KPIs')" }
-  - wait: { ms: 400 }
-  - screenshot: sidebar-rail
-  - click: "#console-nav button[aria-label^='Harnesses']"
-  - wait: { selector: "#console-nav a[aria-label^='Inventory']" }
-  - goto: /overview
-  - wait: { selector: "#console-nav a[aria-current='page'][aria-label^='Overview']" }
-  - expect: { visible: "#console-nav a[aria-label^='Inventory']" }
+      name: escape_returns_focus
+      script: "(async () => { await new Promise((r) => setTimeout(r, 200)); const a = document.activeElement; if (!a?.getAttribute('aria-label')?.startsWith('Fleet')) throw new Error(`focus is on ${a?.tagName} ${a?.getAttribute('aria-label')}`); if (a.getAttribute('aria-expanded') !== 'false') throw new Error('the flyout is still open'); return a.getAttribute('aria-label'); })()"
+  - hover: "#console-nav button[aria-label^='Harnesses']"
+  - wait: { selector: "#console-nav ul[aria-labelledby] a:has-text('Inventory')" }
+  - click: "[data-testid='nav-rail-toggle']"
+  - click: "[data-testid='nav-rail-toggle']"
+  - click: "#console-nav button[aria-label^='Fleet']"
+  - click: "#console-nav ul[aria-labelledby] a:has-text('Inbox')"
+  - wait: { url: '/inbox' }
+  - wait: { selector: "#console-nav button[aria-label^='Fleet, current section']" }
+  - goto: /inbox
+  - wait: { selector: "#console-nav button[aria-label^='Fleet, current section']" }
   - expect: { no_horizontal_scroll: true }
-  - screenshot: sidebar-rail-after-reload
+  - wait: { ms: 300 }
+  - screenshot: rail-current-section
   - click: "[data-testid='nav-rail-toggle']"
   - wait: { selector: "#console-nav a[aria-current='page'] .mantine-NavLink-label" }
-  - eval:
-      {
-        name: full_width,
-        script: "(() => Math.round(document.querySelector('#console-nav').getBoundingClientRect().width))()",
-      }
+  - eval: { name: full_width, script: "(() => Math.round(document.querySelector('#console-nav').getBoundingClientRect().width))()" }
