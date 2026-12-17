@@ -1,0 +1,16 @@
+id: HUB-NEW
+slug: inherit-shared-capabilities
+title: "Inherit shared capabilities from one canonical fleet source"
+description: "A capability used in two or more repositories is extracted into one canonical, versioned shared source owned by a designated bot and consumed by the others, with a promotion path and a duplication and drift check. Proposed in amendment `inherit-shared-capabilities`; not implemented until Claude Code builds the follow-ups after ratification."
+implemented: false
+status: planned
+surface: governance
+link: docs/amendments/proposed/inherit-shared-capabilities.md
+docs: docs/constitution.md
+tags: [governance, constitution, amendment]
+date: 2026-12-16
+prd: ['FR-NEW:inherit-shared-capabilities']
+prd_new:
+  - key: inherit-shared-capabilities
+    kind: FR
+    text: "A capability that appears in two or more fleet repositories must live in one canonical, versioned shared source that the other repositories consume, so fixes land once and copies do not drift."

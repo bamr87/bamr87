@@ -1,0 +1,16 @@
+id: HUB-NEW
+slug: keyboard-first-ui-standard
+title: "Keyboard-first UI standard and shared UI keyboard framework"
+description: "Every front-end surface is fully keyboard-operable, with documented, remappable shortcuts and tooltips on hover and focus that show the shortcut, delivered through the shared hub kit templates/ui-keyboard/ and checked by a keyboard-conformance CI gate. Proposed in amendment `keyboard-first-ui-standard`; not implemented until Claude Code builds the follow-ups after ratification."
+implemented: false
+status: planned
+surface: docs
+link: docs/amendments/proposed/keyboard-first-ui-standard.md
+docs: docs/constitution.md
+tags: [governance, constitution, amendment]
+date: 2026-12-16
+prd: ['FR-NEW:keyboard-first-ui-standard']
+prd_new:
+  - key: keyboard-first-ui-standard
+    kind: FR
+    text: "Every fleet front-end surface must be fully operable by keyboard, offer documented and remappable shortcuts whose defaults avoid common OS, browser and editor bindings, and show contextual tooltips on hover and focus with the shortcut, so users of every input method can operate and discover the interface."

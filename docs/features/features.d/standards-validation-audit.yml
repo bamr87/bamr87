@@ -1,0 +1,16 @@
+id: HUB-NEW
+slug: standards-validation-audit
+title: "Standing review and validation of fleet standards"
+description: "A quarterly agent-driven audit on XE verifies that ratified standards are implemented across the fleet, publishes docs/compliance/YYYY-QN.md with a Legal risk section, files held remediation issues and prevents regressions. Proposed in amendment `standards-validation-audit`; not implemented until Claude Code builds the follow-ups after ratification."
+implemented: false
+status: planned
+surface: governance
+link: docs/amendments/proposed/standards-validation-audit.md
+docs: docs/constitution.md
+tags: [governance, constitution, amendment]
+date: 2026-12-16
+prd: ['FR-NEW:standards-validation-audit']
+prd_new:
+  - key: standards-validation-audit
+    kind: FR
+    text: "The fleet must periodically verify that ratified standards are actually implemented in every repository, publish the result, and file remediation for gaps, so standards are enforced in practice."
