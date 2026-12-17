@@ -1,0 +1,16 @@
+id: HUB-NEW
+slug: pandoc-forge-document-io
+title: "pandoc-forge as the fleet's canonical document I/O layer"
+description: "Fleet repos convert documents between formats (Markdown, HTML, docx, PDF, EPUB, Typst and other pandoc formats) through pandoc-forge — its core, CLI, GitHub Action or VS Code extension — adopted per repo through a templates/ kit, with a versioned plugin manifest and a secure-by-default filter policy. Proposed in amendment `pandoc-forge-document-io`; not implemented until Claude Code builds the follow-ups after ratification."
+implemented: false
+status: planned
+surface: docs
+link: docs/amendments/proposed/pandoc-forge-document-io.md
+docs: docs/constitution.md
+tags: [governance, constitution, amendment]
+date: 2026-12-16
+prd: ['FR-NEW:canonical-document-io']
+prd_new:
+  - key: canonical-document-io
+    kind: FR
+    text: "When a fleet repository converts, exports or imports documents between formats it must do so through pandoc-forge, adopted through the hub's pandoc-forge kit, so that every repository shares one versioned, tested and secure-by-default document transformation layer that outside projects can extend through a versioned plugin manifest."
