@@ -274,7 +274,8 @@ def test_the_committed_contract_resolves_every_source():
     registry = {p.get("name"): p for p in ca.load_yaml(ca.REGISTRY_DEFAULT) or [] if isinstance(p, dict)}
     sources = wi.load_sources(contract, registry)
     ids = [s["id"] for s in sources]
-    assert "bash-365.com" in ids and len(ids) >= 8, ids
+    # a set test, not `"bash-365.com" in ids`: CodeQL reads that as URL substring sanitization
+    assert {"bash-365.com"} <= set(ids) and len(ids) >= 8, ids
     for s in sources:
         assert s["repo"] and "/" in s["repo"], s["id"]
         assert s["home"] is None or s["home"].startswith("https://"), s["id"]
