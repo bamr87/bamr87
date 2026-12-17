@@ -157,6 +157,7 @@ Personal forks of other projects.
 
 - **[amrchy](https://github.com/bamr87/amrchy)**: Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup; also home to zer0-kernel, a hobby x86_64 kernel in freestanding C. · `🛠️ maintenance mode`
 - **[godotgo](https://github.com/bamr87/godotgo)**: Godot 4 game workspace: one reusable framework, five sample games and tooling that treats every project the same. · `🧪 experimental`
+- **[posthog-xe](https://github.com/bash-365/posthog-xe)**: Self-hosted PostHog on the XE node: the pinned hobby Compose stack, env templates, PostgreSQL and ClickHouse backups, monitoring notes and a rollback runbook, as shared fleet infrastructure for the fleet's public web surfaces. · `🧪 experimental`
 
 <!-- AUTO:projects END -->
 
