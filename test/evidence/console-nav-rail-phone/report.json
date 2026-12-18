@@ -1,0 +1,97 @@
+{
+  "id": "console-nav-rail-phone",
+  "title": "On a phone the sidebar keeps its labels, whatever the rail choice",
+  "features": ["HUB-NEW:console-nav-rail"],
+  "path": "test/verify/scenarios/console-nav-rail-phone.yml",
+  "started": "2026-12-17T00:11:02.280Z",
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/overview",
+          "ok": true,
+          "ms": 1626
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "rail_chosen",
+            "script": "(() => { localStorage.setItem('console_nav_rail', 'true'); return localStorage.getItem('console_nav_rail'); })()"
+          },
+          "ok": true,
+          "value": "true",
+          "ms": 3
+        },
+        {
+          "step": "goto",
+          "arg": "/overview",
+          "ok": true,
+          "ms": 1612
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "button[aria-label='Menu']"
+          },
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "hidden": "[data-testid='nav-rail-toggle']"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "click",
+          "arg": "button[aria-label='Menu']",
+          "ok": true,
+          "ms": 57
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "#console-nav a[aria-current='page'] .mantine-NavLink-label"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 8
+        },
+        {
+          "step": "screenshot",
+          "arg": "drawer-keeps-labels",
+          "ok": true,
+          "file": "test/evidence/console-nav-rail-phone/mobile-drawer-keeps-labels.png",
+          "ms": 17
+        }
+      ],
+      "console_errors": [],
+      "screenshots": ["test/evidence/console-nav-rail-phone/mobile-drawer-keeps-labels.png"],
+      "evals": {
+        "rail_chosen": "true"
+      },
+      "final_url": "http://127.0.0.1:5173/overview"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-17T00:11:05.646Z",
+  "base": "http://127.0.0.1:5173"
+}

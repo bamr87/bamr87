@@ -267,6 +267,14 @@ def test_graph_and_learning_routes_serve_the_shared_views():
     assert client.get("/api/graph", params={"action": "impact"}).status_code == 400          # no node
     assert client.get("/api/graph", params={"action": "nonsense"}).status_code == 400
     assert client.get("/api/graph", params={"action": "find", "kind": "widget"}).status_code == 400
+    rep = client.get("/api/graph", params={"action": "report", "node": ".github/workflows/fleet-pulse.yml", "depth": 1}).json()
+    assert rep["markdown"].startswith("### Change impact: `.github/workflows/fleet-pulse.yml`") and rep["count"] > 0, rep.get("count")
+    same = client.get("/api/graph", params={"action": "diff", "base": "HEAD"}).json()       # read from git objects
+    assert same["base"]["label"].startswith("HEAD (") and same["head"]["label"] == "this checkout", same["base"]
+    for bad in ("--output=x", "a..b", "no-such-ref-anywhere"):                               # an option, a range, unknown
+        assert client.get("/api/graph", params={"action": "diff", "base": bad}).status_code in (400, 422), bad
+    loops = client.get("/api/graph", params={"action": "export", "kind": "loop"}).json()
+    assert loops["nodes"] and {n["kind"] for n in loops["nodes"]} == {"loop"}
     with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"DASH_LAKE_DIR": tmp}):  # no lake here
         learning = client.get("/api/learn", params={"loop": "repo-scout"}).json()
         assert learning["schema"] == "learning/v1" and learning["mode"] == "shadow"

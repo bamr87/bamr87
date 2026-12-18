@@ -1,0 +1,198 @@
+{
+  "id": "graph",
+  "title": "The Graph page draws the fleet graph on a console and says so on the published site",
+  "features": ["HUB-NEW:graph-module"],
+  "path": "test/verify/scenarios/graph.yml",
+  "started": "2026-12-11T17:43:15.804Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/graph",
+          "ok": true,
+          "ms": 618
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Runs on a console"
+          },
+          "ok": true,
+          "ms": 14
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Graph"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": ".react-flow",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-testid=graph-workbench]",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "graph-public",
+          "ok": true,
+          "file": "test/evidence/graph/desktop-graph-public.png",
+          "ms": 16
+        }
+      ],
+      "console_errors": [],
+      "screenshots": ["test/evidence/graph/desktop-graph-public.png"],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4021/graph/"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/graph",
+          "ok": true,
+          "ms": 602
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Runs on a console"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Graph"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": ".react-flow",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-testid=graph-workbench]",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "graph-public",
+          "ok": true,
+          "file": "test/evidence/graph/mobile-graph-public.png",
+          "ms": 7
+        }
+      ],
+      "console_errors": [],
+      "screenshots": ["test/evidence/graph/mobile-graph-public.png"],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4021/graph/"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-11T17:43:17.119Z",
+  "base": "http://127.0.0.1:4021"
+}

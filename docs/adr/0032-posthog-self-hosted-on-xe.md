@@ -1,6 +1,7 @@
 # ADR 0032 — Self-host PostHog on the local XE server as shared fleet infrastructure for the fleet's public web surfaces
 
-- **Status**: proposed
+- **Status**: accepted
+- **Accepted in**: https://github.com/bamr87/bamr87/pull/1376 (merged 2026-12-18 by @bamr87)
 - **Date**: 2026-12-16
 - **Deciders**: Amr (maintainer), who chose self-hosting on XE on a voice call, Dec 16, 2026, 5:10 PM MT, and chose on Dec 16, 2026, 7:39 PM MST to move the plan from bamr87/gitorio into bamr87/bamr87 as shared fleet infrastructure; originally recorded by the Tools agent in bamr87/gitorio (proposed ADR 0002 there, bamr87/gitorio#217), ported here by the Platform Architect agent
 - **Related**: epic #1368; tasks #1369, #1370, #1371, #1372, #1373, #1374, #1375; feature `HUB-NEW:posthog-self-host-public-web`; backlog item #584; originals bamr87/gitorio#209 and bamr87/gitorio#217; constitution § 10.5 (hands off the Mac; approved deploy steps), § 22 (repository cap)

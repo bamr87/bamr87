@@ -63,8 +63,10 @@ def names(help: str) -> Any:
 
 
 def by_file(default: Any, help: str = "") -> Any:
-    extra = {"x-edit": "file"}
+    extra: dict[str, Any] = {"x-edit": "file"}
     if isinstance(default, (dict, list)):
+        if default:  # a factory's value reaches the schema only when declared; an empty one reads as not set
+            extra["default"] = default
         return Field(default_factory=lambda: type(default)(default), description=help or None, json_schema_extra=extra)
     return Field(default, description=help or None, json_schema_extra=extra)
 
@@ -408,6 +410,31 @@ class Variables(OpenBlock):
     FLEET_HUB: str = text("value", "owner/repo of the hub")
 
 
+class Graph(Block):
+    model_config = section("Fleet graph", "docs/FLEET-GRAPH.md",
+                           "How the fleet graph is built and served (ADR 0010; `tools/dash graph`). The console edits "
+                           "the four knobs; a rule's severity, the parity exemptions and the builders change only in "
+                           "the file, by pull request, because an error fails `dash graph check` and the hub's graph "
+                           "test. No switch lives here (§ 17.2): the graph runs no loop.")
+    cache_s: int = whole(30, "seconds the console keeps a built graph before reading the checkout again (0 rebuilds every time)")
+    depth: int = whole(3, "how far impact, lineage and report walk when the caller gives no depth (clamped to 1–6)")
+    limit: int = whole(40, "rows a view returns when the caller gives no limit (clamped to 1–500)")
+    diff_base: str = text("value", "the branch, tag or commit `diff` compares this checkout with when none is given",
+                          "origin/main")
+    parts: list[str] = by_file(["registry", "workflows", "switches", "fleet", "agents", "governance", "surfaces"],
+                               "the builders that run, in order; one left out leaves its nodes and its checks out")
+    severity: dict[str, Literal["error", "warn", "info"]] = by_file(
+        {"dangling-edge": "error", "source-without-writer": "warn", "loop-without-workflow": "warn",
+         "scheduled-without-loop": "warn", "uses-missing": "warn", "feature-file-missing": "warn",
+         "route-without-tool": "info", "command-without-operation": "info"},
+        "each check rule's severity, merged over this default: error fails `dash graph check`, warn fails it "
+        "with --strict, info is a note")
+    route_exempt: dict[str, str] = by_file({}, "console API routes a browser needs and an agent does not, each with "
+                                               "why; a key ending in * is a prefix (the route-without-tool rule)")
+    command_exempt: dict[str, str] = by_file({}, "dash commands that are a surface themselves or act on this machine, "
+                                                 "each with why (the command-without-operation rule)")
+
+
 class Hub(Block):
     model_config = section("Hub — who this instance is", "docs/adr/0011-one-framework-many-instances.md",
                            "The instance's identity, read through fleetcore.identity. Changed only in the file, by PR.")
@@ -429,6 +456,7 @@ class FleetSettings(Block):
     issue_pipeline: IssuePipeline = block(IssuePipeline)
     evolution: Evolution = block(Evolution)
     harness: Harness = block(Harness)
+    graph: Graph = block(Graph)
     harnesses: Harnesses = block(Harnesses)
     observability: Observability = block(Observability)
     ai_auth: AiAuth = block(AiAuth)

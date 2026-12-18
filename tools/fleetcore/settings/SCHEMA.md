@@ -18,7 +18,7 @@ coverage: listed
 | --- | --- | --- | --- |
 | `__init__.py` | file | The package's interface: `load()`, `Settings`, `Problem`, `sections()`, `PATTERNS` | required |
 | `models.py` | file | One pydantic model per section: type, default, help, limits, and whether the console may edit it (`x-edit`); `check()` validates and names each problem by its field path | required |
-| `load.py` | file | `load()`: the file through `yamlio`, the framework's defaults under the instance's overlay through `instance.py`, and which of them each value came from | required |
+| `load.py` | file | `load()`: the file through `yamlio`, the framework's defaults under the instance's overlay through `instance.py`, and which of them each value came from; `FILE`, the file's path from an instance's root, for what names it to a person | required |
 | `schema.py` | file | The generated schema written from the models, and everything read back from it: the console's sections and one setting's declaration | required |
 | `__main__.py` | file | `tools/dash config validate`, `schema` and `explain` | required |
 

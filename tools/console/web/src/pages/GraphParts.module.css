@@ -1,0 +1,19 @@
+/* The Graph page's shared parts and its workbench (GraphParts.tsx, GraphWorkbench.tsx). */
+
+/* "terminal" and "MCP" in one column, so the two lines start together. */
+.twinLabel {
+  flex: 0 0 rem(64px);
+  padding-top: rem(2px);
+}
+
+.action {
+  max-width: rem(220px);
+}
+
+/* A document or report shown whole, scrolling inside the page. */
+.doc {
+  max-height: rem(480px);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -46,6 +46,10 @@
           "additionalProperties": {
             "type": "string"
           },
+          "default": {
+            "oauth": "CLAUDE_CODE_OAUTH_TOKEN",
+            "api_key": "ANTHROPIC_API_KEY"
+          },
           "description": "the secret each method uses (a name, never a value)",
           "type": "object",
           "x-edit": "file"
@@ -102,6 +106,9 @@
           "x-edit": "file"
         },
         "assisted_types": {
+          "default": [
+            "security"
+          ],
           "description": "issue types a person must look at",
           "items": {
             "type": "string"
@@ -110,6 +117,9 @@
           "x-edit": "file"
         },
         "assisted_sizes": {
+          "default": [
+            "size:xl"
+          ],
           "description": "sizes a person must look at",
           "items": {
             "type": "string"
@@ -330,6 +340,103 @@
         }
       },
       "type": "object"
+    },
+    "Graph": {
+      "additionalProperties": true,
+      "description": "How the fleet graph is built and served (ADR 0010; `tools/dash graph`). The console edits the four knobs; a rule's severity, the parity exemptions and the builders change only in the file, by pull request, because an error fails `dash graph check` and the hub's graph test. No switch lives here (§ 17.2): the graph runs no loop.",
+      "properties": {
+        "cache_s": {
+          "default": 30,
+          "description": "seconds the console keeps a built graph before reading the checkout again (0 rebuilds every time)",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "depth": {
+          "default": 3,
+          "description": "how far impact, lineage and report walk when the caller gives no depth (clamped to 1–6)",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "limit": {
+          "default": 40,
+          "description": "rows a view returns when the caller gives no limit (clamped to 1–500)",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "diff_base": {
+          "default": "origin/main",
+          "description": "the branch, tag or commit `diff` compares this checkout with when none is given",
+          "pattern": "^[A-Za-z0-9._/@:+\\- ]{1,120}$",
+          "type": "string",
+          "x-edit": "console",
+          "x-kind": "value"
+        },
+        "parts": {
+          "default": [
+            "registry",
+            "workflows",
+            "switches",
+            "fleet",
+            "agents",
+            "governance",
+            "surfaces"
+          ],
+          "description": "the builders that run, in order; one left out leaves its nodes and its checks out",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-edit": "file"
+        },
+        "severity": {
+          "additionalProperties": {
+            "enum": [
+              "error",
+              "warn",
+              "info"
+            ],
+            "type": "string"
+          },
+          "default": {
+            "dangling-edge": "error",
+            "source-without-writer": "warn",
+            "loop-without-workflow": "warn",
+            "scheduled-without-loop": "warn",
+            "uses-missing": "warn",
+            "feature-file-missing": "warn",
+            "route-without-tool": "info",
+            "command-without-operation": "info"
+          },
+          "description": "each check rule's severity, merged over this default: error fails `dash graph check`, warn fails it with --strict, info is a note",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "route_exempt": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "console API routes a browser needs and an agent does not, each with why; a key ending in * is a prefix (the route-without-tool rule)",
+          "type": "object",
+          "x-edit": "file"
+        },
+        "command_exempt": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "dash commands that are a surface themselves or act on this machine, each with why (the command-without-operation rule)",
+          "type": "object",
+          "x-edit": "file"
+        }
+      },
+      "title": "Fleet graph",
+      "type": "object",
+      "x-docs": "docs/FLEET-GRAPH.md"
     },
     "Harness": {
       "additionalProperties": true,
@@ -1474,6 +1581,9 @@
     },
     "harness": {
       "$ref": "#/$defs/Harness"
+    },
+    "graph": {
+      "$ref": "#/$defs/Graph"
     },
     "harnesses": {
       "$ref": "#/$defs/Harnesses"

@@ -123,7 +123,7 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "schedules": ("Schedules", "Crons, caps and collisions across the fleet."),
     "agents": ("Agents", "Every loop the hub runs, one record each: its schedule, kill switches, agents, models, dollar caps, learning keys and every setting with the file and key it lives at, and where two copies of a value disagree."),
     "learning": ("Learning", "Outcome learning, shadow only: what became of each loop's output, the landing estimate per loop and repo, the plan for the next slots and the replay test — read on a console from its local lake."),
-    "graph": ("Graph", "The fleet graph: what the control plane manages and how it relates — impact, lineage, paths and the surface-parity check, read on a console from its checkout."),
+    "graph": ("Graph", "The fleet graph: what the control plane manages and how it relates — impact, lineage, paths, the surface-parity check and the workbench's report, diff and export, read on a console from its checkout."),
     "loops": ("Loops", "The control-plane loops and their outputs."),
     "switches": ("Switches", "Every loop's kill switch against _data/fleet.yml switches: — read live and flipped on a console, never published."),
     "workflows": ("Workflows", "Every hub workflow and composite action, the standards they are held to, and why runs fail."),

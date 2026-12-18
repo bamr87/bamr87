@@ -46,3 +46,81 @@
     transform: none;
   }
 }
+
+/* The "Show all sections" / "Hide all sections" button over the sections (ADR 0031, decision 4). */
+.showAll {
+  display: flex;
+  align-items: center;
+  gap: rem(6px);
+  padding: rem(4px) rem(10px) rem(6px);
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-dimmed);
+
+  @mixin hover {
+    color: var(--mantine-color-text);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--accent);
+    outline-offset: rem(-2px);
+  }
+}
+
+/* The rail (ADR 0031, decision 5): one target per section, the rail's width less its padding and border. */
+.railItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: rem(40px);
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-text);
+
+  @mixin hover {
+    background: var(--mantine-color-default-hover);
+  }
+
+  &[data-open] {
+    background: var(--mantine-color-default-hover);
+  }
+
+  /* The current section: lit, and marked by a bar on its edge, so it never rests on colour alone. */
+  &[data-current] {
+    background: var(--mantine-primary-color-light);
+    color: var(--mantine-primary-color-light-color);
+  }
+
+  &[data-current]::before {
+    content: '';
+    position: absolute;
+    inset-block: rem(8px);
+    inset-inline-start: 0;
+    width: rem(3px);
+    border-radius: 0 rem(3px) rem(3px) 0;
+    background: var(--mantine-primary-color-filled);
+  }
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--accent);
+    outline-offset: rem(-2px);
+  }
+}
+
+/* A section's flyout: a heading over its pages, the same links as the labelled sidebar. */
+.flyout {
+  max-height: calc(100dvh - rem(80px));
+  overflow-y: auto;
+}
+
+/* The rail's own scroller: no ScrollArea, so nothing clips the current-section bar; a flyout is fixed and escapes it. */
+.railScroll {
+  overflow: hidden auto;
+}
+
+.flyList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
