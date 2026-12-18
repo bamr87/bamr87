@@ -97,7 +97,7 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash conflicts [scan|triage|resolve|sweep|budget]${c_off} resolve merge conflicts in a local session: \`sweep\` runs every conflicting PR up the tiers, script first, then a capped model; never merges (docs/JEV.md)
   ${c_bold}dash ledger${c_off}            accrue engagement actuals + variance from usage evidence (/engagements/ portal)
   ${c_bold}dash lake [sync|sessions|assist|review|recall|status|export]${c_off} the local data lake — \`sync\` extracts GitHub runs/jobs/steps/logs/issues/workflows/.factory into .dash-lake/fleet.sqlite; \`sessions\` extracts this machine's Claude Code transcripts; \`assist\` reads the console assistant's page audit and AI-ledger rows in and reports them with the sessions that drove a page, docked or paired; \`review\` analyzes BOTH planes offline; \`recall --query WORDS [--days N] [--repo R] [--limit N] [--json]\` searches the stored sessions by keyword (read-only, redacted excerpts); \`status\` reports it; \`export [--local] [--dry-run]\` ships OpenInference traces to Phoenix (:6006; docs/HARNESS-OPS.md)
-  ${c_bold}dash content [sync|report|plan|brief|file|trace]${c_off} the CONTENT ATLAS — \`sync\` extracts the fleet.yml \`content.sites\` (lifehacker.dev, it-journey, …) into the lake; \`report\` shows topics/activity/aging/hygiene/pillar coverage + suggestions; \`plan\` approves/rejects directives in _data/editorial.yml; \`brief\` renders a site's brief; \`file [--apply]\` opens approved directives as issues in the site's repo; \`trace [--apply]\` reads back the pull request that answers each filed directive (docs/CONTENT-ATLAS.md)
+  ${c_bold}dash content [sync|report|plan|brief|file|trace|writing]${c_off} the CONTENT ATLAS — \`sync\` extracts the fleet.yml \`content.sites\` (lifehacker.dev, it-journey, …) into the lake; \`report\` shows topics/activity/aging/hygiene/pillar coverage + suggestions; \`plan\` approves/rejects directives in _data/editorial.yml; \`brief\` renders a site's brief; \`file [--apply]\` opens approved directives as issues in the site's repo; \`trace [--apply]\` reads back the pull request that answers each filed directive; \`writing [--verify]\` writes the writing index behind the console's Writing page, a featured article and a sample from every publication linked where it lives (_data/writing.yml) (docs/CONTENT-ATLAS.md)
   ${c_bold}dash dev <cmd> [project...]${c_off} the fleet DEV STACK — launch/debug any submodule from the hub
                          up|down|ps|logs|exec|build|config|ports|list|groups; --all for everything,
                          --group G for a collection (containers.groups),
@@ -940,6 +940,7 @@ cmd_lake() { dash_gen lake "$@"; }
 #   dash content brief --site S      the site's editorial brief (Markdown)
 #   dash content file --site S [--apply]   approved directives → issues in the site's repo
 #   dash content trace [--site S] [--apply]   filed directives → the pull request that answers each
+#   dash content writing [--verify]  the writing index behind /blog → _data/writing.yml
 cmd_content() { dash_gen content "${@:-report}"; }
 
 # The local LOG plane (docs/OBSERVABILITY.md). Phoenix holds traces, Grafana
