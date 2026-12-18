@@ -88,6 +88,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - The hub's AI review and the pull-request half of merge readiness start again: since 2026-12-03 every `pull_request_target` run ended `startup_failure` with no job.
 - The CI-failure comment names GitHub's `pull_request_target` policy when a refused run is one of that event, where it used to suggest a missing `uses:` reference.
 - `tools/conformance.py` UPS-QA-10 (tests present) recognises Go `*_test.go`, Java/Kotlin `*Test` and `*Tests` files and Rust/Go/Java files in a tests directory, so a Go repo with root tests (netprobe) no longer fails it as having none (#1002).
+- `templates/agent-context/claude.yml` (kit 0.8.0): the `@claude` mention handler's `claude` job carries `contents: write`, `pull-requests: write` and `issues: write`, so a trusted work order ends in a pull request instead of a commit stranded on the runner (bash-365/bash-365.com#116: `git push` refused with 403 for `github-actions[bot]` under `contents: read`). The top-level `permissions:` stays `contents: read`, and the trusted-author gate, exact model, dollar ceiling, ordered credential and timeout are unchanged. The 0.7.0 shape is archived as `archive/claude-0.7.0.yml`, so `tools/fanout.sh --upgrade` reaches every untouched fleet copy; the hub's own `.github/workflows/claude.yml` is the kit rendered.
 
 ## [2.2.0] - 2026-11-16
 
