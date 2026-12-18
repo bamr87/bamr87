@@ -50,7 +50,7 @@ This is a plan, so it is deleted when it has shipped (UPS-DOC-06). Nothing here 
 | --- | --- |
 | 49 references to a fleet workflow or action at `@main` | 46 files in 21 repositories (UPS-WORK-10): `claude-run` ×11, `fleet-verify.yml` ×10, `ai-lane.yml` ×9, `zer0-CMS` workflows ×8, `claude-auth` ×6, `bamr87/.github` ×3, `fleet-conformance.yml` ×2. Three are the hub's own `weekly-*.yml` callers, which [WORKFLOW-VERSIONING.md](WORKFLOW-VERSIONING.md) says call by local path. |
 | About 270 literal toolchain versions | Python 3.12 ×83, 3.x ×35, 3.13 ×14, 3.11 ×6; Node 20, 22, 24 and 26; Ruby 3.3 ×59, 3.2 ×9, 3.4 ×2. 48 read a variable or an input, which is the rule (UPS-QA-21). |
-| Two pinning rules | The standard says actions ride major tags, and the atlas fails a SHA; the open #1183 asks for 95% SHA pins. Both cannot hold. Today 1,396 references are major tags and 8 are SHAs. |
+| Two pinning rules | The standard says actions ride major tags, and the atlas fails a SHA; the open #1183 asks for 95% SHA pins. Both cannot hold. Today 1,396 references are major tags and 8 are SHAs. Settled by decision 2 below. |
 | About 25 stale action majors | `checkout@v5` ×8, `upload-artifact@v4` ×4, `download-artifact@v4` and `v5` ×5, and single uses of six more. |
 | Triggers GitHub refuses, or the standard avoids | `pull_request_target` in 3 files, refused since 2026-12-02 (#1179). `workflow_run` in 8 files outside the sanctioned `pr-review` stub. |
 
@@ -94,7 +94,7 @@ A workflow file in a spoke is one of two things. A **caller** runs a fleet job: 
 
 | Tier | Callers |
 | --- | --- |
-| experiment | `ci.yml`, `claude.yml` (the lite kit, § 36.5) |
+| experiment | `ci.yml`, `claude.yml` (the lite kit, § 36.5); `release.yml` only where the repository publishes a package |
 | active | the lite kit, `pr-review.yml`, `release.yml`, `conformance.yml`, `markdown-oneline.yml`; `verify.yml` with an app; `site-quality.yml` with a site |
 | fork | its upstream's own |
 
@@ -115,7 +115,7 @@ A workflow file in a spoke is one of two things. A **caller** runs a fleet job: 
 
 ### References
 
-The existing rules, with the gaps closed: fleet workflows and actions at `@v2` and never `@main` (UPS-WORK-10); the hub calls its own by `./`; one home for each reusable workflow; toolchain versions from `vars.*` (UPS-QA-21); `utilities/publish-data` and `utilities/upsert-issue` join the versioned interface so a spoke can call them.
+The existing rules, with the gaps closed: fleet workflows and actions at `@v2` and never `@main` (UPS-WORK-10); the hub calls its own by `./`; the hub is the one home for a fleet reusable workflow, and a product workflow other repositories call is tagged by its owner; toolchain versions from `vars.*` (UPS-QA-21); `utilities/publish-data` and `utilities/upsert-issue` join the versioned interface so a spoke can call them. An action from GitHub (`actions/*`, `github/*`) or from the fleet rides its major tag. An action from any other publisher is a full commit SHA with the version in a trailing comment, moved by Dependabot in one grouped pull request per repository.
 
 ### Comments
 
@@ -142,23 +142,25 @@ The order is the point: retire before converging, converge before polishing. Eve
 
 | # | Phase | Slices | Done when | Tracked by |
 | --- | --- | --- | --- | --- |
-| 0 | Decide | Amr answers the six questions below. | The answers are recorded here. |  |
+| 0 | Decide | Done 2026-12-18: Amr took the six recommendations below. | The answers are recorded here. |  |
 | 1 | Subtract | (a) Render `posthog-xe` `release.yml`. (b) The lite kit for the experiment tier: one pull request per repository drops the heavy-kit callers, 54 files in 13 repositories. (c) Dead triggers: `pull_request_target`, `master`, `develop`, `claude/**`. (d) Switch off the scheduled agents that fail § 36.7's test, from `tools/dash agents`. (e) Copies of a hub job: `lint-workflows` ×2, unstamped `site-quality` ×3, `codeql-analysis` renamed. | No experiment repository carries more than the lite kit and its own product workflows. | #1179 |
 | 2 | Converge the kit layer | Hub first, one pull request each: the three `./` self-references and the three missing concurrency groups; `markdown-oneline.yml` as a reusable workflow; `standard-ci.yml` detects Cargo, Go, Gradle, OpenTofu and shell, and no longer passes empty (#329); kit headers lose their template residue. Amr cuts the tag. Then one "kit callers to current" pull request per active repository (29), which also moves every `@main` to the tag. | No `@main`. Every caller is byte-equal to its kit. | #1182, #329 |
 | 3 | Consolidate the families | One family at a time. (a) Pull-request comments become `fleet-findings`, and the cost table becomes a summary: `it-journey`, `lifehacker.dev`, `zer0-mistakes`, the two twin sites, `githubai`. (b) One auto-merge gate, with a merge commit and no approval. (c) The twin sites call one set of shared workflows. (d) Site deploys become `pages.yml`. (e) The PAT names collapse to `FLEET_TOKEN`: a plan, since secrets are Amr's to apply. (f) Bare pushes go through `publish-data`. | The atlas reports no `pr-comment`, `bare-push` or `pr-token` finding in the fleet. | #1187, #1185 |
 | 4 | Conventions | The contract goes into the [workflow standards](../.github/workflows/README.md#standards) with five atlas rules at `warn`: `name-style`, `header`, `toolchain-literal`, `bot-identity`, `merge-method`. The hub applies them to itself in four pull requests: reusable workflows, gates, loops, then the README and LOOPS tables generated from the headers. A spoke takes them with its phase 2 and 3 pull requests and whenever a file is touched, never in a rename-only pull request. | The hub lints clean on the five rules. |  |
 | 5 | Hold the line | `tools/dash workflows sync` and `--fleet lint` run in the existing weekly close-out. A rule moves from `warn` to `error` when its fleet count reaches zero, and the UPS rows lose their `rollout: warn`. | A new `@main`, squash or emoji name fails its pull request. | #1183 |
 
-## Decisions for Amr
+## Decisions
 
-| # | Question | Recommended |
+Amr decided all six on 2026-12-18 by taking the recommendation for each. The one name still to confirm is in decision 6.
+
+| # | Question | Decided |
 | --- | --- | --- |
 | 1 | The display-name style. | Sentence case with no emoji. The kit callers and the hub's plain names already fit. About 225 files change: 96 that show their file stem (38 of them `markdown-oneline` and `evolve`, which phases 1 and 2 rewrite anyway), 70 in Title Case, 50 with an emoji. The hub's change in phase 4 and a spoke's on touch. |
-| 2 | Major tags or SHA pins. | Major tags for GitHub's own actions and the fleet's, a full SHA with a version comment for the 27 other publishers, kept fresh by Dependabot. It changes the atlas `sha-pin` rule and settles #1183. |
+| 2 | Major tags or SHA pins. | Major tags for GitHub's own actions and the fleet's; a full SHA with a version comment for the 28 actions from 21 other publishers (242 uses, 2 of them pinned by SHA today), kept fresh by Dependabot. The atlas `sha-pin` rule changes to say so in phase 4, which settles #1183. A kit caller takes its pin from the kit, so one kit release moves it everywhere. |
 | 3 | The experiment tier. | All of it moves to the lite kit. `law-ai` and `godotgo` keep their own product workflows and lose only the heavy-kit callers. An experiment that publishes a package keeps `release.yml`. |
 | 4 | Second homes for reusable workflows. | The hub is the home. The three callers of `bamr87/.github`'s `release-please.yml` move to the hub's and that copy is retired; `publish.yml` stays where UPS-QA-32 names it. `zer0-CMS` tags the three workflows other sites call. |
-| 5 | The per-repository AI loops. | § 36.7's test decides: no accepted outcome in 30 days, off. AI review of a pull request is the fleet's `pr-ai-review.yml` and nothing else. |
-| 6 | Where the twin sites' shared workflows live. | In the repository that owns their framework, as tagged reusable workflows. Amr names it. |
+| 5 | The per-repository AI loops. | § 36.7's test decides: no accepted outcome in 30 days, off. It applies once #1389 is ratified. AI review of a pull request is the fleet's `pr-ai-review.yml` and nothing else. |
+| 6 | Where the twin sites' shared workflows live. | In the repository that owns their framework, as tagged reusable workflows. The candidate is `year-of-ai/year-of-ai.github.io`: it alone carries `genome-sync.yml`, the gate for the framework's genome, and both sites' workflows guard the same `lineage/framework/**` paths. Amr confirms the name when phase 3 (c) opens. |
 
 ## Measures
 
@@ -167,6 +169,7 @@ The order is the point: retire before converging, converge before polishing. Eve
 | Workflow files, lines | 485, 59,418 | about 420, under 50,000 |
 | Comment share of lines | 25% | under 20%, no header over ten lines |
 | References at `@main` | 49 | 0 |
+| Third-party action uses pinned by SHA | 2 of 242 | all |
 | Kit callers on the current version | `pr-review` 0 of 28 | all |
 | Workflows that post on a pull request by themselves | 30 | 0 |
 | Display-name styles, emoji names | 5, 50 | 1, 0 |
