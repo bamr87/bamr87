@@ -348,8 +348,20 @@ def test_the_harness_review_agent_is_discovered_from_its_installer():
     assert review["runs"] == ["tools/dash-gen lake sessions --days 2",
                               "tools/dash-gen lake assist --days 7",
                               "tools/dash-gen lake sync --days 2 --jobs ai --logs ai",
+                              "tools/dash-gen observe ship --days 2",
                               "tools/dash-gen lake review --days 7 --json",
                               "tools/dash refine reflect --scheduled"], review["runs"]
+
+
+def test_the_live_collector_is_a_keepalive_service_discovered_from_its_installer():
+    """tools/install-live-collector.sh installs a service, not a schedule: launchd
+    KeepAlive (or a systemd Restart=always unit). The inventory reads it as always
+    running and its one command, the collector itself, as what it runs."""
+    found = {i["name"]: i for i in ai.discover_installers(ai.REPO_ROOT / "tools")}
+    live = found["live-collector"]
+    assert live["schedule"] == "always (started at login, restarted by launchd)", live["schedule"]
+    assert live["runs"] == ["tools/console/live_collector.py"], live["runs"]
+    assert live["uninstall"] == "tools/install-live-collector.sh --uninstall"
 
 
 def test_the_consoles_assistant_is_a_registered_agent_with_its_numbers_read_from_the_config():
