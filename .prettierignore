@@ -52,6 +52,7 @@ SCHEMA.md
 /_data/stars_history.json
 /_data/token_rotation.yml
 /_data/weekly_plan.yml
+/_data/writing.yml
 # fleet-pulse.yml's daily reports, written only by bamr87-bot.
 /_reports/
 

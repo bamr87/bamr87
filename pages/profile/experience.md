@@ -43,4 +43,4 @@ Led global accounting systems strategy for a multi-billion dollar agriculture an
 
 ---
 
-> For complete experience and credentials, review the [full CV (PDF)](https://github.com/bamr87/cv-pro/blob/main/cv/cv.pdf).
+> For complete experience and credentials, review the [full CV (PDF)](https://bamr87.github.io/cv-pro/cv.pdf).

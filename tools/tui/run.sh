@@ -5,7 +5,8 @@
 #   DASH_DOCKER_HOST  comma-separated Docker endpoints to poll; `local` is this
 #                     machine's current context (where `tools/dash up` runs the
 #                     shared core), anything else goes to `docker -H`.
-#                     Default: local,ssh://forge. Empty string: no Docker.
+#                     Default: local plus the workload node from _data/fleet.yml nodes:
+#                     (nodes.hosts.x870e.docker = ssh://x870e). Empty string: no Docker.
 #   TUI_VENV          virtualenv path (default .venv-tui at the repo root)
 #   TUI_SKIP_INSTALL  1 to skip the always-latest upgrade (faster start)
 set -euo pipefail
@@ -27,6 +28,6 @@ if [[ "${TUI_SKIP_INSTALL:-0}" != "1" ]]; then
   "$VENV/bin/pip" install --quiet --upgrade -r "$HERE/requirements.txt"
 fi
 
-export DASH_DOCKER_HOST="${DASH_DOCKER_HOST-local,ssh://forge}"
+export DASH_DOCKER_HOST="${DASH_DOCKER_HOST-local,ssh://x870e}"
 cd "$ROOT"
 exec "$VENV/bin/python" "$HERE/app.py"
