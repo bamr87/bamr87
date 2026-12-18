@@ -95,7 +95,6 @@ Applications and experiments built on LLMs.
 
 Frameworks that put AI agents to work on repositories.
 
-- **[ai-seed](https://github.com/bamr87/ai-seed)**: Self-evolving project template: plant a kernel in any repo and let Claude Code Actions germinate and grow it. · `💤 unmaintained`
 - **[bashos](https://github.com/bash-365/bashos)**: Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto the OpenCode engine.
 - **[githubai](https://github.com/bamr87/githubai)**: Claude Code SDLC framework: reusable GitHub Actions that triage issues, implement work, review PRs and cut releases.
 - **[gitorio](https://github.com/bamr87/gitorio)**: Factorio-style factory builder for GitHub automation: blueprints compile to Actions workflows running Claude Code. · [live site](https://bamr87.github.io/gitorio/)
@@ -156,6 +155,7 @@ Personal forks of other projects.
 ### 🛠️ Developer Tools & Experiments
 
 - **[amrchy](https://github.com/bamr87/amrchy)**: Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup; also home to zer0-kernel, a hobby x86_64 kernel in freestanding C. · `🛠️ maintenance mode`
+- **[email](https://github.com/bamr87/email)**: Basic local email server for people and AI agents: SMTP in, an HTTP API, MCP tools and a web inbox in one Docker container. It never relays. · `🧪 experimental`
 - **[godotgo](https://github.com/bamr87/godotgo)**: Godot 4 game workspace: one reusable framework, five sample games and tooling that treats every project the same. · `🧪 experimental`
 
 <!-- AUTO:projects END -->
