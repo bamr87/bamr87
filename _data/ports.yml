@@ -261,6 +261,12 @@ projects:
     start: "docker compose exec -w /workspace/projects/rewind-arcade/arcade devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; exec npx vite --host 0.0.0.0 --port 5001'"
     services:
       vite: { port: 5001, band: workspace_node, var: REWIND_ARCADE_PORT }
+  1984-bookstore:
+    host: compose
+    compose: projects/1984-bookstore/compose.yml
+    services:
+      app: { port: 8113, band: api, var: BOOKSTORE_APP_PORT }
+    notes: 'The catalog is SQLite in the bookstore-data volume: no database or cache to deconflict.'
 
 # ---------------------------------------------------------------------------
 # Nodes — what listens on a fleet NODE beside the compose stack above: host

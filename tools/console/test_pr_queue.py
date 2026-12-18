@@ -14,6 +14,7 @@ Offline, no pytest:  python3 tools/console/test_pr_queue.py"""
 from __future__ import annotations
 
 import copy
+import io
 import json
 import os
 import subprocess
@@ -21,7 +22,9 @@ import sys
 import tempfile
 import time
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -192,6 +195,47 @@ class PlanTests(Base):
         self.assertEqual([i["do"] for i in doc["items"]], [False, False, False])
         self.assertIn("own rules", doc["items"][0]["skip"])
         self.assertIn("not green", doc["items"][1]["skip"])
+
+    def test_a_merge_batch_is_ordered_by_its_ties_and_carries_its_script(self):
+        self.gh.prs[("o/app", 10)] = live(10, headRefName="feat/top", baseRefName="docs/fix",
+                                          files=[{"path": "docs/b.md", "changeType": "ADDED"}])
+        self.gh.prs[("o/app", 12)] = live(12, headRefName="fix/other", body="Merge after #7.",
+                                          files=[{"path": "docs/a.md", "changeType": "MODIFIED"}])
+        doc = self.plan("merge", ["o/app#10", "o/app#12", "o/app#7"])
+        self.assertEqual([i["key"] for i in doc["items"]], ["o/app#7", "o/app#10", "o/app#12"])
+        self.assertEqual([i["order"]["step"] for i in doc["items"]], [1, 2, 3])
+        self.assertEqual(doc["items"][1]["order"]["after"], ["o/app#7"])
+        self.assertEqual(doc["items"][2]["order"]["after"], ["o/app#7"])
+        self.assertEqual(doc["items"][0]["order"]["recheck"][0]["key"], "o/app#12")  # both change docs/a.md
+        self.assertTrue(any("read that one again" in w for w in doc["items"][0]["warnings"]))
+        self.assertNotIn("_node", json.dumps(doc), "the read files are not kept in the plan")
+        script = doc["script"]
+        self.assertLess(script.index("merge 7 --repo o/app"), script.index("merge 10 --repo o/app"))
+        self.assertLess(script.index("merge 10 --repo o/app"), script.index("merge 12 --repo o/app"))
+        self.assertIn(f"--match-head-commit {SHA}", script)
+        self.assertEqual(self.gh.writes, [], "planning a batch writes nothing")
+        self.assertEqual(doc["plan_id"], self.plan("merge", ["o/app#7", "o/app#12", "o/app#10"])["plan_id"],
+                         "the same batch in any order is the same plan")
+
+    def test_a_batch_member_stacked_on_one_left_out_is_held(self):
+        self.gh.prs[("o/app", 8)] = live(8, isDraft=True, headRefName="feat/draft")
+        self.gh.prs[("o/app", 11)] = live(11, headRefName="feat/next", baseRefName="feat/draft")
+        doc = self.plan("merge", ["o/app#11", "o/app#8"])
+        self.assertEqual([i["do"] for i in doc["items"]], [False, False])
+        held = next(i for i in doc["items"] if i["key"] == "o/app#11")
+        self.assertIn("waits on o/app#8", held["skip"])
+        self.assertIn("#   o/app#11: waits on o/app#8", doc["script"])
+        self.assertNotIn("gh pr merge 11", doc["script"])
+
+    def test_the_merge_script_is_printed_alone(self):
+        doc = self.plan("merge", ["o/app#7"])
+        printed = io.StringIO()
+        with mock.patch.object(q, "plan", lambda *a, **k: doc), redirect_stdout(printed):
+            self.assertEqual(q.main(["plan", "merge", "--pr", "o/app#7", "--script"]), 0)
+        self.assertEqual(printed.getvalue(), doc["script"])
+        ready = self.plan("ready", ["o/app#8"])
+        with mock.patch.object(q, "plan", lambda *a, **k: ready), redirect_stderr(io.StringIO()):
+            self.assertEqual(q.main(["plan", "ready", "--pr", "o/app#8", "--script"]), 2)
 
     def test_merge_plan_skips_what_needs_a_second_read(self):
         self.fleet({"merge": {"enabled": True}})
@@ -435,6 +479,16 @@ class DetailTests(unittest.TestCase):
         self.assertEqual(d["head_at"], "2026-11-15T09:00:00Z")
         self.assertNotIn("Private words", json.dumps(d))
 
+    def test_the_declared_dependencies_are_kept_as_references_only(self):
+        node = copy.deepcopy(self.NODE)
+        node["body"] = "Private words.\n\nDepends on #3 and o/lib#4.\nCloses #9"
+        d = q.detail_record(node, 1.0)
+        self.assertEqual(d["deps"], ["o/app#3", "o/lib#4"])
+        self.assertNotIn("Private words", json.dumps(d))
+        unasked = copy.deepcopy(self.NODE)
+        del unasked["body"]
+        self.assertNotIn("deps", q.detail_record(unasked, 1.0), "a read that did not ask says nothing")
+
     def test_a_repo_without_the_gate_label_says_so_and_an_unasked_read_stays_unknown(self):
         self.assertIs(q.detail_record(copy.deepcopy(self.NODE), 1.0)["repo"]["gate_label"], False)
         has = copy.deepcopy(self.NODE)
@@ -625,7 +679,7 @@ class DecisionTests(OwnState):
         (one,) = d["decisions"]
         self.assertEqual((one["id"], one["comment_id"], one["url"], one["open"], one["decided"]["choice"]),
                          ("flag-or-not", 2, "u2", False, "A"))
-        self.assertTrue(q.CACHE_SCHEMA.endswith("/v4"), "a cache read before the questions is read again")
+        self.assertGreaterEqual(int(q.CACHE_SCHEMA.rsplit("/v", 1)[1]), 4, "a cache read before the questions is read again")
 
 
 class StandingTests(OwnState):

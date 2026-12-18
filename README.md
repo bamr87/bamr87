@@ -104,6 +104,7 @@ Frameworks that put AI agents to work on repositories.
 
 ERP, finance data and CV tooling.
 
+- **[1984-bookstore](https://github.com/bamr87/1984-bookstore)**: Back from the memory hole: scan, catalog, track, search, organize and analyze a bookstore's stock, with barcode and inventory-card intake, Open Library matching with a review queue, a web app and an API.
 - **[djangoerp](https://github.com/bash-365/djangoerp)**: Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and MRP planning. · `🧪 experimental`
 - **[fredgar-ai](https://github.com/bamr87/fredgar-ai)**: Django + React app for exploring SEC EDGAR company data and FRED macro series, with AI-assisted summaries. · [live site](https://bamr87.github.io/fredgar-ai/)
 
@@ -157,6 +158,7 @@ Personal forks of other projects.
 - **[amrchy](https://github.com/bamr87/amrchy)**: Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop setup; also home to zer0-kernel, a hobby x86_64 kernel in freestanding C. · `🛠️ maintenance mode`
 - **[email](https://github.com/bamr87/email)**: Basic local email server for people and AI agents: SMTP in, an HTTP API, MCP tools and a web inbox in one Docker container. It never relays. · `🧪 experimental`
 - **[godotgo](https://github.com/bamr87/godotgo)**: Godot 4 game workspace: one reusable framework, five sample games and tooling that treats every project the same. · `🧪 experimental`
+- **[posthog-xe](https://github.com/bash-365/posthog-xe)**: Self-hosted PostHog on the XE node: the pinned hobby Compose stack, env templates, PostgreSQL and ClickHouse backups, monitoring notes and a rollback runbook, as shared fleet infrastructure for the fleet's public web surfaces. · `🧪 experimental`
 
 <!-- AUTO:projects END -->
 
