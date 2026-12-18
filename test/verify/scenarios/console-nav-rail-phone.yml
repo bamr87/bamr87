@@ -1,6 +1,6 @@
 # On a phone the sidebar is a full-width drawer: a rail chosen on a wider screen never strips its labels.
 id: console-nav-rail-phone
-feature: HUB-NEW:console-nav-rail
+feature: HUB-173
 title: 'On a phone the sidebar keeps its labels, whatever the rail choice'
 description: 'With the rail chosen in this browser, a phone has no sidebar toggle in the header, and the burger opens the full-width drawer with every label, as before.'
 viewports: [mobile]

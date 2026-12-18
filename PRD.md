@@ -222,6 +222,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-170](docs/features/features.yml) | The node's pipelines unstalled and its local-model callers observed: Filebeat on rootless Podman, the lake-and-ship timer and the live collector as services, JEV's tier labels and the GenAI conventions in the collector | partial | [`tools/install-live-collector.sh`](tools/install-live-collector.sh) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR172 |
 | [HUB-171](docs/features/features.yml) | Writing: a featured piece from every publication in the fleet, each linked where it lives | shipped | [`tools/console/web/src/pages/Profile.tsx`](tools/console/web/src/pages/Profile.tsx) · [`docs/CONTENT-ATLAS.md`](docs/CONTENT-ATLAS.md) | FR173 |
 | [HUB-172](docs/features/features.yml) | PR queue ties, priority and the merge batch: what to merge first, what changes the same files, and an ordered script the maintainer runs | shipped | [`tools/console/web/src/pages/PrDeps.tsx`](tools/console/web/src/pages/PrDeps.tsx) · [`docs/PR-QUEUE.md`](docs/PR-QUEUE.md) | FR134, FR156 |
+| [HUB-173](docs/features/features.yml) | The console's sidebar shows or hides every section at once, and collapses to a rail of sections | shipped | [`tools/console/web/src/components/navRail.ts`](tools/console/web/src/components/navRail.ts) · [`tools/console/README.md`](tools/console/README.md) | FR89 |
 
 **Requirement → feature trace**
 
@@ -331,7 +332,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR87 | HUB-088 |
 | FR88 | HUB-088 |
 | NFR17 | HUB-088 |
-| FR89 | HUB-089 |
+| FR89 | HUB-089, HUB-173 |
 | FR90 | HUB-090 |
 | NFR18 | HUB-090 |
 | FR91 | HUB-091 |

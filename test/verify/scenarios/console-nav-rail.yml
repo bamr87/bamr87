@@ -1,6 +1,6 @@
 # ADR 0031 S1: the sidebar shows or hides every section at once, and collapses to a rail of sections whose pages open in a flyout.
 id: console-nav-rail
-feature: HUB-NEW:console-nav-rail
+feature: HUB-173
 title: 'The sidebar shows or hides every section at once, and collapses to a rail of sections'
 description: "Over the labelled sidebar's sections one button reads Show all sections or Hide all sections and does what it says. The header's toggle collapses the sidebar to a 60px rail of nine section icons: a section's icon is a disclosure button whose flyout lists its pages as links inside the nav (never role=menu), Escape closes it and returns focus, hover opens it after a pause, following a link marks that page's section as the current one, the choice survives a reload, and the same toggle brings the labels back. Nothing scrolls sideways."
 viewports: [desktop]

@@ -4645,3 +4645,42 @@ features:
     prd:
     - FR134
     - FR156
+  - id: HUB-173
+    title: The console's sidebar shows or hides every section at once, and collapses to a rail of sections
+    description: 'Phase S1 of ADR 0031 (tools/console/web/src/components/ShellNav.tsx, navRail.ts, Shell.tsx).
+      The labelled sidebar stays the default; over its sections one button reads Show all sections while
+      any is folded and Hide all sections when every one is open, and does what it says. A toggle at the
+      far left of the header collapses the sidebar from 236px to a 60px rail and back, from the sm breakpoint
+      up, and this browser remembers the choice (console_nav_rail). The rail has one entry per section:
+      a section icon no page uses, or, for a section of one page, that page''s link. A section''s icon is
+      a disclosure button (aria-expanded, aria-controls): click, Enter or Space opens a flyout beside the
+      rail, rendered inside the nav landmark and never as role=menu, with the section''s name and key over
+      its pages as the same links the labelled sidebar shows, counts included; a hover that lingers 300ms
+      on a fine pointer opens it too, with 500ms of grace on leaving; Escape closes it and returns focus,
+      focus leaving or a click outside closes it, following a link closes it. The current section''s icon
+      is lit, marked by a bar on its edge, and named as the current section; a section holding counts shows
+      a dot and its name carries the sum. Nothing folds inside the rail. With the sidebar narrow the header
+      carries the status chips from sm; below sm the sidebar stays the full-width drawer with every label,
+      whatever the choice.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/console/web/src/components/navRail.ts
+    docs: tools/console/README.md
+    tags:
+    - console
+    - navigation
+    - sidebar
+    - accessibility
+    date: 2026-12-16
+    tests:
+    - tools/console/web/src/components/navRail.test.ts
+    - tools/console/web/src/components/layout.test.ts
+    scenarios:
+    - test/verify/scenarios/console-nav-rail.yml
+    - test/verify/scenarios/console-nav-rail-phone.yml
+    evidence:
+    - test/evidence/console-nav-rail
+    - test/evidence/console-nav-rail-phone
+    prd:
+    - FR89
