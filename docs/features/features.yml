@@ -1247,9 +1247,9 @@ features:
     - review
     date: 2026-11-01
     tests:
-    - .github/scripts/dash-gen/test_pr_review.py
-    - .github/scripts/dash-gen/test_workflow_atlas.py
-    - tools/test_prettier_findings.py
+      - .github/scripts/dash-gen/test_pr_review.py
+      - .github/scripts/dash-gen/test_workflow_atlas.py
+      - tools/test_prettier_fix.py
     prd:
     - FR61
   - id: HUB-066
@@ -4483,3 +4483,22 @@ features:
     - test/evidence/console-docs
     prd:
     - FR170
+  - id: HUB-168
+    title: Self-hosted PostHog analytics, session replay and errors for the fleet's public web surfaces
+    description: 'Planned: optional posthog-js analytics, session replay and browser error tracking for
+      the fleet''s public web surfaces, sent to self-hosted PostHog on the local XE server run as shared
+      fleet infrastructure; Gitorio''s browser UI is one consumer. No LLM tracing or bot feature flags;
+      agent and CI telemetry stays in Phoenix and ELK. Tracked by epic #1368 and proposed in ADR 0032.'
+    implemented: false
+    status: planned
+    surface: infra
+    link: docs/adr/0032-posthog-self-hosted-on-xe.md
+    docs: docs/adr/0032-posthog-self-hosted-on-xe.md
+    tags:
+    - posthog
+    - analytics
+    - observability
+    - xe
+    date: 2026-12-16
+    prd:
+    - TBD

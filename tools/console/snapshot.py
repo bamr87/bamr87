@@ -96,7 +96,8 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "services": ("Services", ""),
     "contact": ("Contact", ""),
     "portfolio": ("Portfolio", "Every project in the fleet, featured first, with its live health."),
-    "blog": ("Writing", "Notes on enterprise architecture, DevOps, cloud and practical AI workflows."),
+    "blog": ("Writing", "This site's posts and a featured sample from every publication in the fleet, in this account "
+                        "and outside it, each linked where it lives."),
     "projects": ("Projects", "Every registry project with health, triage and CI state."),
     "desktop": ("Desktop", "The bashOS desktop: an icon for every fleet app, each opened in a window with the same controls."),
     "apps": ("Apps", "Every fleet frontend in one place: open the live site or a local stack inside the console, at any device size."),

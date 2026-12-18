@@ -508,7 +508,7 @@
   slug: djangoerp
   submodule_path: projects/djangoerp
   branch: main
-  repo_url: https://github.com/bamr87/djangoerp
+  repo_url: https://github.com/bash-365/djangoerp
   description: "Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and MRP planning."
   stack: [django, python]
   category: full-stack-ai

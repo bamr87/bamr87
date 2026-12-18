@@ -1186,7 +1186,26 @@ def test_the_outgoing_kit_shape_is_archived():
     shapes = hr.kit_shapes(kit_version())
     assert "current" in shapes.values()
     assert "claude-0.5.0.yml" in shapes.values() and "claude-0.4.0.yml" in shapes.values()
+    assert "claude-0.7.0.yml" in shapes.values()  # the read-only shape 0.8.0 upgrades from
     assert len(shapes) == len(set(shapes.values()))  # no two shapes collapse
+
+
+def test_the_kit_handler_can_push_its_branch_and_open_a_pull_request():
+    """bash-365/bash-365.com#116: a trusted work order wrote the post and
+    committed it on the runner, and `git push` came back 403 for
+    github-actions[bot], because the job token had `contents: read`. The job
+    carries the three writes claude-code-action documents as required, and
+    nothing else widens: the top level stays read-only, which is what the
+    standard's `least-privilege` control reads."""
+    text = hr.KIT_DIR.joinpath("claude.yml").read_text().replace("__KIT_VERSION__", kit_version())
+    data = yaml.safe_load(text)
+    assert data["permissions"] == {"contents": "read"}, data["permissions"]
+    job = data["jobs"]["claude"]["permissions"]
+    assert job == {"contents": "write", "pull-requests": "write", "issues": "write",
+                   "id-token": "write", "actions": "read"}, job
+    # the shape the fan-out upgrades from is the one that could not push
+    old = yaml.safe_load(hr.KIT_DIR.joinpath("archive", "claude-0.7.0.yml").read_text())
+    assert old["jobs"]["claude"]["permissions"]["contents"] == "read"
 
 
 def test_pristine_is_a_byte_comparison_not_the_stamp():
