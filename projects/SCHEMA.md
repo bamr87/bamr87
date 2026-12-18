@@ -18,6 +18,7 @@ coverage: listed
 |---|---|---|---|
 | `README.md` | file | Projects index page | |
 | `*.code-workspace` | pattern | VS Code multi-root workspace over a group of these projects (folder paths relative to this dir) | |
+| `1984-bookstore/` | dir | Back from the memory hole: scan, catalog, track, search, organize and analyze a bookstore's stock,… | terminal |
 | `README/` | dir | Context engine for the bamr87 fleet: crawlers and distillers that build queryable docs for every pr… | terminal |
 | `SCHEMA/` | dir | Pyramid Schema: the SCHEMA.md protocol and linter that let AI agents look up repo structure instead… | terminal |
 | `ai-world-view.github.io/` | dir | AI World View — the root site of the self-growing country knowledge-base network; the per-country r… | terminal |

@@ -104,6 +104,7 @@ Frameworks that put AI agents to work on repositories.
 
 ERP, finance data and CV tooling.
 
+- **[1984-bookstore](https://github.com/bamr87/1984-bookstore)**: Back from the memory hole: scan, catalog, track, search, organize and analyze a bookstore's stock, with barcode and inventory-card intake, Open Library matching with a review queue, a web app and an API.
 - **[djangoerp](https://github.com/bash-365/djangoerp)**: Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and MRP planning. · `🧪 experimental`
 - **[fredgar-ai](https://github.com/bamr87/fredgar-ai)**: Django + React app for exploring SEC EDGAR company data and FRED macro series, with AI-assisted summaries. · [live site](https://bamr87.github.io/fredgar-ai/)
 
