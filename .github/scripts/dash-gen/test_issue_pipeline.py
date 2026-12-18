@@ -488,8 +488,12 @@ def test_dependencies():
     check("dependencies.enabled: false turns the hold off", not off["open_blockers"])
 
     row = ip.backlog_list([repo(HUB, issues=[dependent, blocker])])[0]
+    full = [ip.expand_backlog_row(r) for r in row]
     check("the backlog snapshot carries the dependency fields",
-          all(k in row[0] for k in ("blocked_by", "open_blockers", "open_dependents", "deps_reason")))
+          all(k in full[0] for k in ("blocked_by", "open_blockers", "open_dependents", "deps_reason")))
+    held = next(r for r in row if r["number"] == dependent["number"])
+    check("a row keeps a dependency field that is not at its default",
+          held.get("open_blockers") == dependent["open_blockers"], str(held))
 
 
 def test_tier3_queue():

@@ -155,6 +155,10 @@
 	path = projects/dot-github
 	url = https://github.com/bamr87/.github.git
 	branch = main
+[submodule "projects/email"]
+	path = projects/email
+	url = https://github.com/bamr87/email.git
+	branch = main
 [submodule "projects/posthog-xe"]
 	path = projects/posthog-xe
 	url = https://github.com/bash-365/posthog-xe.git
