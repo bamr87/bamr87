@@ -37,7 +37,7 @@ class FreezeTests(unittest.TestCase):
         git(self.root, "add", "-A")
         git(self.root, "commit", "-qm", "base")
         git(self.root, "checkout", "-qb", "work")
-        self.cfg = {**flow.DEFAULTS, "freeze": {"until": "2027-01-31", "exempt": ["flow-first"]}}
+        self.cfg = {**flow.DEFAULTS, "freeze": {"until": "2027-01-31", "allow": ["flow-first"]}}
 
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
@@ -80,7 +80,7 @@ class ConfigTests(unittest.TestCase):
         self.assertGreater(cfg["wip"]["hub"], cfg["wip"]["per_repo"])
         self.assertEqual(flow.limit_for("bamr87/bamr87", cfg), cfg["wip"]["hub"])
         self.assertEqual(flow.limit_for("bamr87/README", cfg), cfg["wip"]["per_repo"])
-        self.assertIn("flow-first", cfg["freeze"]["exempt"])
+        self.assertIn("flow-first", cfg["freeze"]["allow"])
         self.assertIn("needs-amr", cfg["labels"]["held"])
 
 

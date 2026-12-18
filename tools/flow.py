@@ -36,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = {
     "wip": {"per_repo": 5, "hub": 15, "fleet": 60, "owners": ["bamr87"]},
-    "freeze": {"until": None, "exempt": []},
+    "freeze": {"until": None, "allow": []},
     "labels": {"held": ["agent:hold", "needs-amr"], "max_age_days": 14},
 }
 PROPOSED_RX = re.compile(r"^docs/amendments/proposed/(?P<slug>[a-z0-9][a-z0-9-]*)\.md$")
@@ -77,7 +77,7 @@ def _agents_total(text: str | None) -> int | None:
 
 def freeze_breaches(root: Path, base: str, cfg: dict) -> list[str]:
     """What this branch adds that the freeze forbids, judged against `base`."""
-    exempt = {str(x) for x in cfg["freeze"].get("exempt") or []}
+    exempt = {str(x) for x in cfg["freeze"].get("allow") or []}
     added = [ln.split("\t", 1)[1] for ln in _git(root, "diff", "--name-status", "--no-renames", f"{base}...HEAD").splitlines()
              if ln.startswith("A\t")]
     out = []

@@ -36,7 +36,7 @@ python3 tools/flow.py labels    # held items past the age limit
 
 ## The freeze (§ 36.4)
 
-Until 2027-01-31 (`flow.freeze.until`) the factory does not grow: no new amendment proposal, no new scheduled workflow and no net new agent. Drift check (w) runs `python3 tools/flow.py freeze --base origin/main` and fails a pull request that adds one. Fixes, retirements and repeals pass; `flow.freeze.exempt` names what the cleanup itself adds.
+Until 2027-01-31 (`flow.freeze.until`) the factory does not grow: no new amendment proposal, no new scheduled workflow and no net new agent. Drift check (w) runs `python3 tools/flow.py freeze --base origin/main` and fails a pull request that adds one. Fixes, retirements and repeals pass; `flow.freeze.allow` names what the cleanup itself adds.
 
 ## Right-sized spokes (§ 36.5)
 

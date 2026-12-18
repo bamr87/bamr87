@@ -907,7 +907,7 @@ pr_ai_review:
 # OWNER/REPO` before it opens one, and at the limit (exit 3) it files nothing.
 # `freeze` stops the factory growing while it is cleaned up: no new amendment
 # proposal, scheduled workflow or registered agent until `until` (drift check
-# (w)); `exempt` names the slugs and paths the cleanup itself adds. `labels`
+# (w)); `allow` names the slugs and paths the cleanup itself adds. `labels`
 # is how long an item may wait on `agent:hold` or `needs-amr` before it is
 # decided or released (`python3 tools/flow.py labels`, the weekly close-out).
 # --------------------------------------------------------------------------- #
@@ -919,7 +919,7 @@ flow:
     owners: [bamr87]
   freeze:
     until: '2027-01-31'
-    exempt: [flow-first]
+    allow: [flow-first] # slugs and paths the cleanup itself adds
   labels:
     held: ['agent:hold', 'needs-amr']
     max_age_days: 14
