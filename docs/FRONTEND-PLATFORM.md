@@ -102,7 +102,6 @@ Until a repo's own component is in the shell it opens as the **generated repo ap
 | fleet-infra | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | kvlite | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | netprobe | terminal | generated app for now | its terminal UI in a shell window and a demo for the public page (F3) |
-| fleet-observe | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | zer0-id | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | sec-lab | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | recon-engine | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
