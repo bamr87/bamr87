@@ -334,26 +334,6 @@
     entry_url: https://bamr87.github.io/fredgar-ai/
     shell: own
 
-- name: ai-seed
-  slug: ai-seed
-  # Checkout retired 2026-10-20: an archived repo is shown on the dash, not
-  # carried in every clone (docs/CONSOLIDATION.md). Archive it on GitHub too.
-  submodule_path: null
-  branch: main
-  repo_url: https://github.com/bamr87/ai-seed
-  description: "Self-evolving project template: plant a kernel in any repo and let Claude Code Actions germinate and grow it."
-  stack: [javascript, docker, ai]
-  category: dev-tools
-  # Last feature commit 2025-07-23 — thirteen months. A README-first project whose
-  # implementation never arrived; githubai carries the concept with working code.
-  status: archived
-  featured: false
-  maintained: false
-  live_url: null
-  docs_url: null
-  schema:
-    status: none
-
 - name: vs-sonic-pi
   slug: vs-sonic-pi
   submodule_path: projects/vs-sonic-pi
