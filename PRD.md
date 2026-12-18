@@ -221,6 +221,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-169](docs/features/features.yml) | The @claude mention handler pushes its branch and opens the pull request | shipped | [`templates/agent-context/claude.yml`](templates/agent-context/claude.yml) · [`docs/HARNESS-OPS.md`](docs/HARNESS-OPS.md) | FR113, FR171 |
 | [HUB-170](docs/features/features.yml) | The node's pipelines unstalled and its local-model callers observed: Filebeat on rootless Podman, the lake-and-ship timer and the live collector as services, JEV's tier labels and the GenAI conventions in the collector | partial | [`tools/install-live-collector.sh`](tools/install-live-collector.sh) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR172 |
 | [HUB-171](docs/features/features.yml) | Writing: a featured piece from every publication in the fleet, each linked where it lives | shipped | [`tools/console/web/src/pages/Profile.tsx`](tools/console/web/src/pages/Profile.tsx) · [`docs/CONTENT-ATLAS.md`](docs/CONTENT-ATLAS.md) | FR173 |
+| [HUB-172](docs/features/features.yml) | PR queue ties, priority and the merge batch: what to merge first, what changes the same files, and an ordered script the maintainer runs | shipped | [`tools/console/web/src/pages/PrDeps.tsx`](tools/console/web/src/pages/PrDeps.tsx) · [`docs/PR-QUEUE.md`](docs/PR-QUEUE.md) | FR134, FR156 |
 
 **Requirement → feature trace**
 
@@ -390,7 +391,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR132 | HUB-116 |
 | FR133 | HUB-116, HUB-163 |
 | NFR32 | HUB-116 |
-| FR134 | HUB-117, HUB-144, HUB-165 |
+| FR134 | HUB-117, HUB-144, HUB-165, HUB-172 |
 | FR135 | HUB-117, HUB-144 |
 | FR136 | HUB-118 |
 | FR137 | HUB-121, HUB-132 |
@@ -413,7 +414,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR153 | HUB-140 |
 | FR154 | HUB-141 |
 | FR155 | HUB-142 |
-| FR156 | HUB-144 |
+| FR156 | HUB-144, HUB-172 |
 | FR157 | HUB-144 |
 | FR158 | HUB-144 |
 | NFR34 | HUB-144 |
