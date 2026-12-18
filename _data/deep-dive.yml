@@ -8,7 +8,7 @@ label: deep-dive
 cycle: 1
 cycle_start: '2026-10-30'
 cycle_days: 42
-refreshed_at: '2026-12-17T12:22:53Z'
+refreshed_at: '2026-12-18T12:23:45Z'
 repos:
 - day: 1
   repo: it-journey
@@ -70,8 +70,8 @@ repos:
   - https://github.com/bamr87/bamr87/pull/1093
   - https://github.com/bamr87/bamr87/pull/1155
   - https://github.com/bamr87/bamr87/pull/1162
-  open_issues: 10
-  open_prs: 1
+  open_issues: 1
+  open_prs: 0
   findings: 'Cycle 1 day 2, final. Outcomes: Amr merged #508 (docs_index --lint fix) and #509 (governance-records-lint feature); issues #500-#505 filed (dead amendment links + FR45/HUB-049 #500, amendment status/§ 13 ordering #501, NFR11 budget mismatch #502, ungated docs_index lint #503, console a11y #504, governance-records-lint #505). Previously known python-tests and v1/v2 tag items were already fixed. HUB-039 has no PRD requirement (warning).'
   score: 78.0
   next_focus: 'Amr: go-ahead on #500 and #501 status flips; budget decision in #502. Gate docs_index --lint in CI (#503); console a11y pass (#504) with § 15 evidence; land #494/#496 so § 15/§ 16 numbering is final.'
@@ -703,7 +703,7 @@ repos:
   - https://github.com/bamr87/fleet-observe/pull/25
   - https://github.com/bamr87/fleet-observe/pull/26
   open_issues: 9
-  open_prs: 1
+  open_prs: 0
   findings: 'Cycle 1 day 31. Phase-1 compose stack (OTel Collector 0.111.0, Prometheus v2.54.1, Grafana 11.2.0) is well built: loopback-only ports, required Grafana password, health checks, persistent volumes; validate.sh/smoke.sh/check_compose.py are careful and CI (build+smoke) was green on main 2026-11-18. Local box: shellcheck clean, otelcol validate + promtool check pass with the pinned versions, governance_lint ok; docker not available so smoke/check_compose not run locally (check_compose.py tracebacks without docker, #20). UPS conformance 41/48, MUST failing 4 (docs index -> PR #25 closes #13; ai-lane@main pin already #12), SHOULD pre-commit already #14, WARN release-please not wired + sdlc kinds infra invalid (#20). Security: all three images ~2 years stale, Grafana missing 10 patch/security releases, nothing bumps them since dependabot is actions-only by kit (#15, needs Amr decision on a docker-compose deviation); PVR off and main unprotected (#16, needs Amr). Architecture: FR2
     unserved - the only scrape job hits the exporter :8889, not collector self-telemetry :8888, and the pipeline has no memory_limiter/batch (#17). Traces dropped by debug exporter, no logs pipeline, no Grafana provisioning or dashboards (UX design #19). Governance: amendment 0002 merged in #11 but still proposed, FOBS-008 planned, FOBS-003 title truncated (PR #24); constitution s7 gate stale and fails as written (#18, needs amendment 0003). Feature requests FR7 Tempo (#23), FR8 logs (#21), FR9 fleet activity ingest (#22) planned in PR #26.'
   score: 66.0
@@ -788,8 +788,8 @@ repos:
   prs:
   - https://github.com/bamr87/edgar-pipeline/pull/24
   - https://github.com/bamr87/edgar-pipeline/pull/23
-  open_issues: 10
-  open_prs: 1
+  open_issues: 0
+  open_prs: 0
   findings: 'Foundation-stage Python package (config.py only: User-Agent fail-fast + CIK validation; 19 tests pass locally; CI and conformance on main green, last run 2026-11-18). Already open: scout #10 docs index (UPS-DOC-03), #11 EDGP-008 status drift, #12 EDGP-002 fetcher (cross-linked to #18/#19). UPS check (experiment tier): 48/70, 18 MUST failing; 11 are not-applicable FE/FB/verify rows because sdlc.yml declares kinds [app] with no frontend (#17, needs Amr; 45/56 as lib). New: security settings (needs Amr): PVR off though SECURITY.md points to it, main unprotected/no rulesets, CodeQL not configured (#13); evolve.yml calls ai-lane.yml@main + manifest uses_tokens drift (#14); no ruff/pytest config (#15); release-please promised but absent, version in two places (#16); build-vs-adopt ADR vs edgartools/sec-edgar-downloader/secedgar/SEC bulk zips before EDGP-002 (#18); rate cap at the 10 req/s ceiling, not configurable, tautological test (#19). Features #20 bulk backfill FR7, #21 provenance
     FR8, #22 filing-text feed for law-ai FR9 (PR23, also marks EDGP-008 shipped). PR24 adds docs/DATA-SOURCES.md.'
   score: 64.0
@@ -843,7 +843,7 @@ repos:
   prs:
   - https://github.com/bamr87/fleet-mobile/pull/28
   - https://github.com/bamr87/fleet-mobile/pull/29
-  open_issues: 13
+  open_issues: 7
   open_prs: 0
   findings: 'Foundation-stage KMP repo: one shared module (FleetStatus.kt, RepoStatus + needsAttention) with 9 JVM tests; no Android/iOS module and no UI yet. GitHub shows Python as primary (11.3 KB vendored tools/unwrap-prose.py vs 4.2 KB Kotlin) (#18). CI/Conformance/markdown green on main (last push run 2026-11-18); evolve lane idles (switch off). UPS check (app, tier active vs sdlc experiment): 47/70, 17 MUST failing: real gaps are evolve.yml ai-lane.yml@main pin (#15), release-please promised but absent (#16), docs index (scout #14, already open); the rest are web-only FE/FB/verify rows plus a UPS-QA-10 false negative on Kotlin commonTest (#19, needs Amr). Kotlin plugin pinned 2.2.20 while Gradle floats and Dependabot only watches actions (#17). Security (needs Amr, #20): PVR off though SECURITY.md routes to it; main unprotected/no rulesets; secret scanning + push protection on. fleet.manifest.yml uses_tokens still lists ANTHROPIC_API_KEY after OAuth-only #9 (#21). FR3 data source undefined
     (hub snapshot vs GitHub API, rate limits, auth) -> ADR (#22). UX spec for FMOB-004 (#23). Mission names bot runs but no FR did: FRs #24 bot-run view, #25 zer0-id sign-in, #26 offline snapshot, #27 deep links (build-vs-adopt: GitHub Mobile already does review/Actions); PR #28 plans FR7-FR10/FMOB-009..012 and marks FMOB-008 shipped; PR #29 README status/scope + AGENTS.md commands/layout.'
@@ -866,7 +866,7 @@ repos:
   prs:
   - https://github.com/bamr87/schema-lang/pull/28
   - https://github.com/bamr87/schema-lang/pull/29
-  open_issues: 7
+  open_issues: 0
   open_prs: 0
   findings: 'Phase-1 Rust crate (lexer.rs with spans/escapes/typed errors + CLI with --spans, exit codes; 14 tests pass locally; zero deps; 0.2.0 released, release PR #18 for 0.3.0 open). Governance lint ok. Architecture: the DSL is not yet mapped to the Pyramid Schema v0.1 it must emit (kinds file/dir/pattern, rules required/generated/terminal, coverage): examples use ''require'', and the extension differs across PRD (.schema), README (SCHEMA.blueprint) and tests (.sl); digit-leading identifiers lex as Ident (#22, feeds scout #20 grammar and #21 parser). CLI has no ''--'' end-of-options (#23). Testing: no property/snapshot/fuzz tests before the parser lands (#26). UPS check: 3 MUST failing; UPS-QA-10 is a false positive (checker ignores .rs tests; added to hub bamr87#1002), and the pins are already #14/#19. SHOULD: no SCHEMA.md pyramid (fixed by PR #28), no pre-commit or launch.json; WARN release-type rust vs sdlc simple (#27, needs Amr). Cargo.lock: scout #16 would delete it, but Cargo
     guidance is to commit it for binaries; commented and flagged for Amr. Catalog drift: SLANG-001 linked Cargo.toml, SLANG-008 implemented:true but planned (fixed in PR #29). FRs: #24 --format json (FR7/SLANG-009), #25 snippet diagnostics + error codes via ADR, build-vs-adopt ariadne/miette/codespan-reporting (FR8/SLANG-010); PR #29 plans both. PR #28 adds root SCHEMA.md (schema_lint PASS) + README status.'
