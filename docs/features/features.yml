@@ -1247,9 +1247,9 @@ features:
     - review
     date: 2026-11-01
     tests:
-    - .github/scripts/dash-gen/test_pr_review.py
-    - .github/scripts/dash-gen/test_workflow_atlas.py
-    - tools/test_prettier_findings.py
+      - .github/scripts/dash-gen/test_pr_review.py
+      - .github/scripts/dash-gen/test_workflow_atlas.py
+      - tools/test_prettier_fix.py
     prd:
     - FR61
   - id: HUB-066
