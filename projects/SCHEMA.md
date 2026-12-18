@@ -45,6 +45,7 @@ coverage: listed
 | `netprobe/` | dir | A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP prob… | terminal |
 | `ocrmd/` | dir | Scan books and pages into cross-checked Markdown: local OCR diffed against a Claude vision read, wi… | terminal |
 | `outbox/` | dir | Async competitive outbox harness for three agents: mailbox protocol, injected lag, confidence race… | terminal |
+| `posthog-xe/` | dir | Self-hosted PostHog on the XE node: the pinned hobby Compose stack, env templates, PostgreSQL and C… | terminal |
 | `ragio-ai/` | dir | Fully local RAG engine over Radiolab episodes: Whisper transcription, Qdrant hybrid retrieval, Llam… | terminal |
 | `recon-engine/` | dir | Recon Engine: operational events reconciled against the general ledger — one monthly residual, six… | terminal |
 | `rewind-arcade/` | dir | Retro gaming workspace: browser arcade recreations, console emulation via ES-DE, and a physical gam… | terminal |
