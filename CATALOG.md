@@ -578,6 +578,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`LOOPS.md`](docs/LOOPS.md) | Every loop and operator surface of the hub: the scheduled workflows, the `tools/dash` subcommands and the consoles, with what each does and where its doc is. |
 | [`MACHINE-API.md`](docs/MACHINE-API.md) | The agent-facing JSON the site publishes (`/api/v1/*.json`, `llms.txt`) and how to start from it. |
 | [`MCP-SERVERS.md`](docs/MCP-SERVERS.md) | Status: **proposed** (constitution § 25, amendment `mcp-lifecycle`; epic [#683](https://github.com/bamr87/bamr87/issues/683), backlog [#684](https://github.com/bamr87/ba… |
+| [`MODULE-BUILDOUT.md`](docs/MODULE-BUILDOUT.md) | The routine every Harness Console module goes through, one module at a time: six phases that leave it drawn, operable from the page, configured in one place, reachable f… |
 | [`OBSERVABILITY.md`](docs/OBSERVABILITY.md) | The local log, metrics and trace planes joined on one `trace.id`: retention, redaction, the console's Observe portal and the code index. |
 | [`ONPREM-COMPUTE.md`](docs/ONPREM-COMPUTE.md) | A plan for the X870E, Amr's on-premise machine and the fleet's workload node (`x870e`), to serve local LLMs, host Claude Code sessions, take over the local housekeeping… |
 | [`ORCHESTRATION.md`](docs/ORCHESTRATION.md) | One index of the hub's loops, one read model that joins every setting each loop has, and one console section that shows it. |
@@ -658,7 +659,7 @@ The pages of the public site — the Harness Console built static ([`docs/CONSOL
 | Harnesses | Deep dive | `/deep-dive` | one repo a day, every repo once per cycle |
 | Harnesses | Refine | `/refine` | the harness itself: surface check, Propose–Probe–Compose plans, evidence, the experience library, the review queue |
 | Harnesses | Learning | `/learning` | outcome learning, shadow only: what became of each loop’s output, landing estimates, the plan and the replay test |
-| Harnesses | Graph | `/graph` | the fleet graph: search a node, its edges, what it impacts and what it depends on, and the parity check |
+| Harnesses | Graph | `/graph` | the fleet graph, drawn: a node, what it impacts and needs, a path, the parity check, and the workbench (report, diff, export) |
 | Spend | Costs | `/costs` | Claude spend and Actions minutes vs budget |
 | Spend | Live activity | `/live` | sessions, jobs, spend, health and deep-dive — pushed every 5 s |
 | Spend | Agent activity | `/activity` | local sessions + CI agent runs, from the lake |
