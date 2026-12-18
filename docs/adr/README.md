@@ -53,3 +53,4 @@ Add an ADR in the same PR as the change it justifies.
 | 0027 | [FreeHand on the local model: every agent run moves to the x870e node, a class of work leaves Claude when its eval set passes locally, and the rules that assumed a Claude login are revised](0027-freehand-in-the-harness.md) | accepted |
 | 0028 | [The hub's VS Code extension: a fifth operator surface that attaches to the console's runtime, runs the console's pages from the same source, and adds only what an editor can](0028-hub-vscode-extension.md) | accepted |
 | 0031 | [The console's app shell: five regions, one page registry, and a sidebar that folds to a rail of sections](0031-console-app-shell.md) | proposed |
+| 0032 | [Self-host PostHog on the local XE server as shared fleet infrastructure for the fleet's public web surfaces](0032-posthog-self-hosted-on-xe.md) | proposed |

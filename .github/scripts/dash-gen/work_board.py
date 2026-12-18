@@ -432,7 +432,8 @@ def _issue_rows(inp: dict) -> tuple[list[dict], bool]:
         what = pipe.get("gap_what") or {}
         rows = []
         for r in pipe["backlog"]:
-            row = dict(r)
+            # the snapshot leaves out the key and every field at its usual value
+            row = ip.expand_backlog_row(r)
             # the snapshot leaves the URL out: it is github.com/<nwo>/issues/<number>
             if not row.get("url") and row.get("nwo") and row.get("number"):
                 row["url"] = f"https://github.com/{row['nwo']}/issues/{row['number']}"
