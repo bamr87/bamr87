@@ -26,7 +26,10 @@
     "@xterm/addon-unicode11": "*",
     "@xterm/addon-web-links": "*",
     "@xterm/xterm": "*",
+    "@xyflow/react": "*",
     "dompurify": "*",
+    "graphology": "*",
+    "graphology-layout-forceatlas2": "*",
     "highlight.js": "*",
     "katex": "*",
     "marked": "*",
@@ -34,13 +37,15 @@
     "react-dom": "*",
     "react-is": "*",
     "react-router": "*",
-    "recharts": "*"
+    "recharts": "*",
+    "sigma": "*"
   },
   "devDependencies": {
     "@types/node": "*",
     "@types/react": "*",
     "@types/react-dom": "*",
     "@vitejs/plugin-react": "*",
+    "graphology-types": "*",
     "jsdom": "*",
     "postcss": "*",
     "postcss-preset-mantine": "*",

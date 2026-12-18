@@ -82,6 +82,9 @@ export const to = {
   agent: (id: string, tab?: string) => `/agents/${enc(id)}${tab && tab !== 'overview' ? `?tab=${enc(tab)}` : ''}`,
   learning: (loop?: string) => `/learning${loop ? `?loop=${enc(loop)}` : ''}`,
   graph: (node?: string) => `/graph${node ? `?node=${enc(node)}` : ''}`,
+  /** The graph page on one tab: `check`, or the workbench with one action chosen. */
+  graphTool: (act: string) =>
+    act === 'check' ? '/graph?tab=check' : `/graph?tab=workbench&act=${enc(act)}`,
   switches: () => '/switches',
   workflows: (tab?: string, q?: string) => {
     const qs = new URLSearchParams();

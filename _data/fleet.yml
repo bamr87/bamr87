@@ -2129,6 +2129,71 @@ orchestration:
     live-collector: {title: "Live collector — this host's Claude Code processes for the console's /live page", kind: local, entry: tools/install-live-collector.sh, agents: ["local:live-collector"], doc: tools/console/docs/realtime-bot-dashboard-spec.md}
 
 # --------------------------------------------------------------------------- #
+# The fleet graph — what the control plane manages and how it relates, as one
+# model (ADR 0010; docs/FLEET-GRAPH.md; `tools/dash graph`, tools/fleetcore/graph.py,
+# the model in tools/fleetcore/settings/models.py).
+#
+# Read from the checkout, offline, $0. No switch lives here (constitution
+# § 17.2): the graph runs no loop. The console edits the four knobs at the top;
+# a rule's severity, the parity exemptions and the builders change only here,
+# by pull request: an error fails `dash graph check` and the hub's graph test,
+# and an exemption hides a parity gap for good.
+# --------------------------------------------------------------------------- #
+graph:
+  cache_s: 30 # the console keeps a built graph this long before reading the checkout again
+  depth: 3 # how far impact, lineage and report walk when no depth is given (1-6)
+  limit: 40 # rows a view returns when no limit is given (1-500)
+  diff_base: origin/main # what `diff` compares this checkout with when no base is given
+  parts: [registry, workflows, switches, fleet, agents, governance, surfaces] # the builders that run
+  # Each rule's severity (the rules and their fixes are graph.py's RULES):
+  # error fails `dash graph check`, warn fails it with --strict, info is a note.
+  severity:
+    dangling-edge: error # a builder bug
+    source-without-writer: warn
+    loop-without-workflow: warn
+    scheduled-without-loop: warn
+    uses-missing: warn
+    feature-file-missing: warn
+    route-without-tool: info # the surface-parity notes
+    command-without-operation: info
+  # API routes a person's browser needs and an agent does not, with why. A key
+  # ending in `*` is a prefix; any other is the exact path. The hub's graph test
+  # fails when one names a route that no longer exists.
+  route_exempt:
+    /api: the route index
+    /api/health: liveness; console_overview reports it
+    /api/keys: the page's key bindings
+    /api/theme: the page's colours
+    /api/capabilities: which tools this host has; console_overview and ops_list cover it
+    '/api/auth*': credentials stay out of an agent's reach (§ 11.7)
+    '/api/github/oauth*': a person's sign-in flow
+    /api/github/status: a person's sign-in state
+    '/api/tui*': the terminal page's pty
+    '/api/site*': the public profile pages' content
+    /api/live/stream: a server-sent-event stream; live_snapshot reads the same state
+    '/api/workflows*': fleet_workflows and workflow_lint read the same atlas from the checkout, with no console
+    /api/graph: fleet_graph serves the same view from the checkout, with no console
+    /api/learn: fleet_learning serves the same view from the lake, with no console
+  # Dash commands that are a surface themselves, or act on this machine, with
+  # why. The test fails when one names a command that no longer exists.
+  command_exempt:
+    console: starts the console itself
+    serve: starts the console's static build
+    tui: starts the terminal surface
+    mcp: starts the MCP server
+    gen: the generic generator runner; each generator has its own operation
+    foreach: runs an arbitrary shell command in every submodule
+    run: runs a script from the scripts submodule
+    host: changes the forge host
+    infra: changes infrastructure (OpenTofu); needs --yes at a terminal
+    up: starts this machine's containers
+    down: stops this machine's containers
+    protect: changes branch protection, which § 11.2 keeps off every surface
+    new: scaffolds a new project interactively
+    sync: moves submodule pointers in this checkout
+    ops: "runs the console's operations from a terminal: it is that surface (tools/console/ops_cli.py)"
+
+# --------------------------------------------------------------------------- #
 # Learning — what happened to each loop's output, and where its next slots would
 # pay (ADR 0010; docs/LEARNING.md; `tools/dash learn`, tools/fleetcore/learn.py).
 #

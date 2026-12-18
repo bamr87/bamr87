@@ -43,7 +43,8 @@ LANES = ("triage", "ready", "doing", "review", "blocked", "hold")               
 WORK_KINDS = ("issue", "pr", "roadmap", "spec", "backlog")                          # server.WORK_KEY_RX
 PRIORITIES = ("P0", "P1", "P2", "P3")                                               # server.WORK_PRIORITIES
 JOB_STATUSES = ("queued", "running", "succeeded", "failed", "cancelled", "interrupted")  # core_jobs.py
-GRAPH_ACTIONS = ("summary", "find", "show", "impact", "lineage", "path", "check")   # fleetcore.graph.ACTIONS
+GRAPH_ACTIONS = ("summary", "find", "show", "impact", "lineage", "path", "check", "report", "diff",
+                 "export", "modules")                                                # fleetcore.graph.ACTIONS
 GRAPH_KINDS = ("repo", "workflow", "action", "ext", "loop", "group", "var", "secret", "file", "source", "agent",
                "feature", "req", "roadmap", "adr", "amendment", "issue", "cmd", "op", "route", "tool",
                "page")                                                               # fleetcore.graph.KINDS
@@ -313,12 +314,18 @@ PARAMS: dict[str, dict[str, str]] = {
     "fleet_graph": {
         "action": "What to do with the graph.",
         "node": "A node id `<kind>:<key>`, e.g. `workflow:bamr87/bamr87:fleet-pulse` or `file:_data/agents.yml`, or any "
-                "unique tail of one. Needed by show, impact, lineage and path.",
+                "unique tail of one. Needed by show, impact, lineage, path and report; report also takes a hub file "
+                "path, e.g. `.github/workflows/fleet-pulse.yml`.",
         "to": "The other node, for action=path.",
         "text": "A substring of an id or label, for action=find.",
-        "kind": "A node kind, for action=find. Empty searches every kind.",
-        "depth": "How many edges to follow from the node, 1–6 (clamped). Default 3.",
-        "limit": "Nodes returned, 1–500 (clamped). Default 40."},
+        "kind": "A node kind, for action=find (empty searches every kind) and action=export (empty exports the whole "
+                "graph, which is large).",
+        "depth": "How many edges to follow from the node, 0–6 (clamped). 0 uses `graph.depth` in _data/fleet.yml "
+                 "(3 unless changed).",
+        "limit": "Nodes returned, 0–500 (clamped). 0 uses `graph.limit` in _data/fleet.yml (40 unless changed). For "
+                 "diff, rows per list.",
+        "base": "For action=diff: the branch, tag or commit to compare this checkout with, read from git objects and "
+                "never checked out. Empty means `graph.diff_base` in _data/fleet.yml (origin/main unless changed)."},
     "fleet_learning": {
         "loop": "One loop of `_data/fleet.yml` `learning.loops`, e.g. `repo-scout`. Empty keeps every loop.",
         "slots": "How many of the loop's next outputs to share out between repos, 1–50 (clamped). Default 5.",

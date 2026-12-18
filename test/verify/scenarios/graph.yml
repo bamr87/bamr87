@@ -1,0 +1,17 @@
+# The Graph page on the published site: it has a page, and it says the graph runs on a console.
+id: graph
+feature: HUB-NEW:graph-module
+title: 'The Graph page draws the fleet graph on a console and says so on the published site'
+description: "/graph on the public build answers 200, renders the page header and the 'Runs on a console' banner, draws no graph, renders no workbench and publishes no graph document (the snapshot has none: every question is graph.view() over a checkout, and a diff reads git objects; docs/FLEET-GRAPH.md 'The public site'), and does not scroll sideways. On a running console the page draws the overview, a node's neighbourhood, impact and lineage, a path and the check, and the workbench runs report, diff and export with their terminal and MCP twins, says which graph: settings it uses and links to the Config page's graph block — recorded by hand in the evidence README from a console on a spare port."
+viewports: [desktop, mobile]
+ignore_console: ['Failed to load resource', 'net::ERR_']
+steps:
+  - goto: /graph
+  - expect: { status: 200 }
+  - wait: { selector: 'text=Runs on a console' }
+  - expect: { text: 'Graph' }
+  - expect: { text: 'Runs on a console' }
+  - expect: { count: { selector: '.react-flow', max: 0 } }
+  - expect: { count: { selector: '[data-testid=graph-workbench]', max: 0 } }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: graph-public
