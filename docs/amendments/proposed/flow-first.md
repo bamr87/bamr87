@@ -1,4 +1,5 @@
 <!-- kit: governance v0.1.0 -->
+
 # NEW — Flow first: WIP limits, merge on green, a freeze, right-sized spokes and one home per concern
 
 - **Status:** proposed
