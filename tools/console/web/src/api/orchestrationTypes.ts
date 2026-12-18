@@ -390,17 +390,30 @@ export interface GraphReport {
   markdown: string;
 }
 
-export interface GraphDiffSides<T> { added: T[]; removed: T[] }
-export interface GraphEdgeRef { from: string; rel: string; to: string }
+export interface GraphDiffSides<T> {
+  added: T[];
+  removed: T[];
+}
+export interface GraphEdgeRef {
+  from: string;
+  rel: string;
+  to: string;
+}
 /** `diff`: what this checkout adds to, drops from or changes in a base (a git ref, or a saved export at the CLI). */
 export interface GraphDiff {
   schema: string;
   base: { label: string; nodes: number; edges: number };
   head: { label: string; nodes: number; edges: number };
   same: boolean;
-  tally: { nodes: { added: number; removed: number; changed: number }; edges: { added: number; removed: number }; findings: { added: number; removed: number } };
+  tally: {
+    nodes: { added: number; removed: number; changed: number };
+    edges: { added: number; removed: number };
+    findings: { added: number; removed: number };
+  };
   by_kind: Record<string, { added: number; removed: number; changed: number }>;
-  nodes: GraphDiffSides<GraphNodeRef> & { changed: (GraphNodeRef & { changes: Record<string, { base: unknown; head: unknown }> })[] };
+  nodes: GraphDiffSides<GraphNodeRef> & {
+    changed: (GraphNodeRef & { changes: Record<string, { base: unknown; head: unknown }> })[];
+  };
   edges: GraphDiffSides<GraphEdgeRef>;
   findings: GraphDiffSides<GraphCheckFinding>;
   /** Inputs one side read and the other did not. */

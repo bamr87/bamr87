@@ -1,9 +1,7 @@
 {
   "id": "graph",
   "title": "The Graph page draws the fleet graph on a console and says so on the published site",
-  "features": [
-    "HUB-NEW:graph-module"
-  ],
+  "features": ["HUB-NEW:graph-module"],
   "path": "test/verify/scenarios/graph.yml",
   "started": "2026-12-11T17:43:15.804Z",
   "viewports": [
@@ -96,9 +94,7 @@
         }
       ],
       "console_errors": [],
-      "screenshots": [
-        "test/evidence/graph/desktop-graph-public.png"
-      ],
+      "screenshots": ["test/evidence/graph/desktop-graph-public.png"],
       "evals": {},
       "final_url": "http://127.0.0.1:4021/graph/"
     },
@@ -191,9 +187,7 @@
         }
       ],
       "console_errors": [],
-      "screenshots": [
-        "test/evidence/graph/mobile-graph-public.png"
-      ],
+      "screenshots": ["test/evidence/graph/mobile-graph-public.png"],
       "evals": {},
       "final_url": "http://127.0.0.1:4021/graph/"
     }

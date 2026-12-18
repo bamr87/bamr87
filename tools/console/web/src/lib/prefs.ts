@@ -21,9 +21,18 @@ export function writePref(key: string, value: unknown): void {
 }
 
 /** A list this browser keeps, read back through `clean` so a stale or foreign value is dropped. */
-export function usePrefList<T>(key: string, clean: (v: unknown) => T[]): [T[], (next: T[]) => void] {
+export function usePrefList<T>(
+  key: string,
+  clean: (v: unknown) => T[]
+): [T[], (next: T[]) => void] {
   const [value, setValue] = useState<T[]>(() => clean(readPref<unknown>(key, [])));
-  return [value, (next) => { setValue(next); writePref(key, next); }];
+  return [
+    value,
+    (next) => {
+      setValue(next);
+      writePref(key, next);
+    },
+  ];
 }
 
 export interface RecentPage { path: string; label: string }

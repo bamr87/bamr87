@@ -5,7 +5,16 @@
 // the canvas renders, as pure functions, so a drawing reads the same on every
 // load and is tested without a browser. Nothing here fetches or renders.
 import type {
-  GraphCheck, GraphCheckFinding, GraphNodeRef, GraphPath, GraphShow, GraphSummary, GraphWalk, GraphWalkNode, JsonValue, Severity,
+  GraphCheck,
+  GraphCheckFinding,
+  GraphNodeRef,
+  GraphPath,
+  GraphShow,
+  GraphSummary,
+  GraphWalk,
+  GraphWalkNode,
+  JsonValue,
+  Severity,
 } from '../api/orchestrationTypes';
 import { formatValue } from './agentsView';
 
@@ -77,7 +86,14 @@ export function groupCheck(doc: Pick<GraphCheck, 'findings' | 'rules'>): CheckGr
     let g = groups.get(f.rule);
     if (!g) {
       const r = rules.get(f.rule);
-      g = { rule: f.rule, severity: f.severity, means: r?.means ?? null, fix: r?.fix ?? null, file: r?.file ?? null, findings: [] };
+      g = {
+        rule: f.rule,
+        severity: f.severity,
+        means: r?.means ?? null,
+        fix: r?.fix ?? null,
+        file: r?.file ?? null,
+        findings: [],
+      };
       groups.set(f.rule, g);
     }
     g.findings.push(f);
@@ -152,13 +168,25 @@ type Sev = Map<string, Severity>;
 const colX = (col: number): number => col * (NODE_W + COL_GAP);
 
 /** The relation `a → b` (as written), stored left to right by column. */
-function orient(a: string, b: string, rel: string, cols: Map<string, number>, rels: Rels, label?: string): DrawEdge {
+function orient(
+  a: string,
+  b: string,
+  rel: string,
+  cols: Map<string, number>,
+  rels: Rels,
+  label?: string
+): DrawEdge {
   const ca = cols.get(a) ?? 0;
   const cb = cols.get(b) ?? 0;
   const forward = ca <= cb;
   return {
-    id: `${a}|${rel}|${b}`, source: forward ? a : b, target: forward ? b : a, rel,
-    cls: relClass(rels?.[rel]?.dependent), arrow: forward ? 'end' : 'start', label,
+    id: `${a}|${rel}|${b}`,
+    source: forward ? a : b,
+    target: forward ? b : a,
+    rel,
+    cls: relClass(rels?.[rel]?.dependent),
+    arrow: forward ? 'end' : 'start',
+    label,
   };
 }
 
@@ -167,10 +195,10 @@ function stack(columns: Map<number, DrawNode[]>): void {
   for (const [col, list] of columns) {
     let y = 0;
     for (const n of list) {
-      if (n.kind === 'head' && y > 0) y += GROUP_GAP;  // a gap above every relation group but the first
+      if (n.kind === 'head' && y > 0) y += GROUP_GAP; // a gap above every relation group but the first
       n.x = colX(col);
       n.y = y;
-      y += (n.kind === 'head' ? HEAD_H + 2 : NODE_H + ROW_GAP);
+      y += n.kind === 'head' ? HEAD_H + 2 : NODE_H + ROW_GAP;
     }
     const shift = -(y - ROW_GAP) / 2;
     for (const n of list) n.y += shift;
@@ -178,7 +206,14 @@ function stack(columns: Map<number, DrawNode[]>): void {
 }
 
 const node = (ref: GraphNodeRef, col: number, sev?: Sev): DrawNode => ({
-  id: ref.id, kind: ref.kind, label: ref.label, x: 0, y: 0, col, node: ref.id, severity: sev?.get(ref.id) ?? null,
+  id: ref.id,
+  kind: ref.kind,
+  label: ref.label,
+  x: 0,
+  y: 0,
+  col,
+  node: ref.id,
+  severity: sev?.get(ref.id) ?? null,
 });
 
 /**
@@ -187,7 +222,13 @@ const node = (ref: GraphNodeRef, col: number, sev?: Sev): DrawNode => ({
  * neighbour opened in place: one on the right adds what it points to one column
  * further right, one on the left what points into it one column further left.
  */
-export function neighbourhood(focus: GraphShow, open: Record<string, GraphShow> = {}, rels: Rels = {}, sev?: Sev, max = DRAW_MAX): Drawing {
+export function neighbourhood(
+  focus: GraphShow,
+  open: Record<string, GraphShow> = {},
+  rels: Rels = {},
+  sev?: Sev,
+  max = DRAW_MAX
+): Drawing {
   const columns = new Map<number, DrawNode[]>();
   const cols = new Map<string, number>();
   const edges = new Map<string, DrawEdge>();
@@ -203,9 +244,20 @@ export function neighbourhood(focus: GraphShow, open: Record<string, GraphShow> 
   cols.set(root, 0);
 
   const spread = (from: string, doc: GraphShow, side: 'in' | 'out', col: number) => {
-    for (const [rel, group] of Object.entries(doc[side] ?? {}).sort((a, b) => a[0].localeCompare(b[0]))) {
+    for (const [rel, group] of Object.entries(doc[side] ?? {}).sort((a, b) =>
+      a[0].localeCompare(b[0])
+    )) {
       const fresh = group.nodes.filter((r) => !cols.has(r.id));
-      if (fresh.length || group.count > group.nodes.length) push(col, { id: `head:${col}:${from}:${rel}`, kind: 'head', label: side === 'out' ? `${rel} →` : `← ${rel}`, x: 0, y: 0, col, node: null });
+      if (fresh.length || group.count > group.nodes.length)
+        push(col, {
+          id: `head:${col}:${from}:${rel}`,
+          kind: 'head',
+          label: side === 'out' ? `${rel} →` : `← ${rel}`,
+          x: 0,
+          y: 0,
+          col,
+          node: null,
+        });
       let left = group.count - group.nodes.length;
       for (const ref of group.nodes) {
         if (!cols.has(ref.id)) {
@@ -224,7 +276,16 @@ export function neighbourhood(focus: GraphShow, open: Record<string, GraphShow> 
       if (left > 0) {
         hidden += left;
         const more = `more:${col}:${from}:${rel}`;
-        push(col, { id: more, kind: 'more', label: `+${left} more`, x: 0, y: 0, col, node: null, count: left });
+        push(col, {
+          id: more,
+          kind: 'more',
+          label: `+${left} more`,
+          x: 0,
+          y: 0,
+          col,
+          node: null,
+          count: left,
+        });
         cols.set(more, col);
         const [a, b] = side === 'out' ? [from, more] : [more, from];
         const e = orient(a, b, rel, cols, rels);
@@ -249,7 +310,13 @@ export function neighbourhood(focus: GraphShow, open: Record<string, GraphShow> 
 }
 
 /** The real direction of a walk's step, from the walk's mode and the relation's dependent end. */
-function walkEdge(parent: string, child: string, rel: string, mode: 'impact' | 'lineage', rels: Rels): [string, string] {
+function walkEdge(
+  parent: string,
+  child: string,
+  rel: string,
+  mode: 'impact' | 'lineage',
+  rels: Rels
+): [string, string] {
   const dep = rels?.[rel]?.dependent;
   // impact: the child depends on the parent; lineage: the parent depends on the child.
   const dependent = mode === 'impact' ? child : parent;
@@ -268,7 +335,8 @@ export function walkTree(w: GraphWalk, rels: Rels = {}, sev?: Sev): Drawing {
     if (list) list.push(n);
     else kids.set(n.via.from, [n]);
   }
-  for (const list of kids.values()) list.sort((a, b) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id));
+  for (const list of kids.values())
+    list.sort((a, b) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id));
   const out: DrawNode[] = [];
   const cols = new Map<string, number>();
   let row = 0;
@@ -304,8 +372,17 @@ export function pathRow(p: GraphPath, rels: Rels = {}, sev?: Sev): Drawing {
   const refs = new Map((p.nodes ?? []).map((n) => [n.id, n]));
   const cols = new Map(ids.map((id, i) => [id, i]));
   const nodes = ids.map((id, i): DrawNode => {
-    const ref = refs.get(id) ?? { id, kind: id.split(':')[0], label: id.split(':').slice(1).join(':') };
-    return { ...node(ref, i, sev), x: colX(i), y: -NODE_H / 2, focus: i === 0 || i === ids.length - 1 };
+    const ref = refs.get(id) ?? {
+      id,
+      kind: id.split(':')[0],
+      label: id.split(':').slice(1).join(':'),
+    };
+    return {
+      ...node(ref, i, sev),
+      x: colX(i),
+      y: -NODE_H / 2,
+      focus: i === 0 || i === ids.length - 1,
+    };
   });
   const edges = p.hops.map((h) => {
     const [a, b] = h.direction === '->' ? [h.from, h.to] : [h.to, h.from];
@@ -334,8 +411,11 @@ export function linkRows(s: Pick<GraphSummary, 'kind_links'>): KindLinkRow[] {
     row.count += l.count;
     row.rels.push({ rel: l.rel, count: l.count });
   }
-  for (const row of pairs.values()) row.rels.sort((a, b) => b.count - a.count || a.rel.localeCompare(b.rel));
-  return [...pairs.values()].sort((a, b) => b.count - a.count || a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+  for (const row of pairs.values())
+    row.rels.sort((a, b) => b.count - a.count || a.rel.localeCompare(b.rel));
+  return [...pairs.values()].sort(
+    (a, b) => b.count - a.count || a.from.localeCompare(b.from) || a.to.localeCompare(b.to)
+  );
 }
 
 /** The worst finding on each node the check names. */
@@ -351,10 +431,15 @@ export function worstByNode(findings: readonly GraphCheckFinding[]): Map<string,
 
 /** A family's colour: a theme role, validated as one palette in both colour schemes (theme.ts). Marks only, never text. */
 export const FAMILY_COLOR: Record<string, string> = {
-  repos: 'var(--family-repos)', code: 'var(--series-1)', control: 'var(--series-2)',
-  agents: 'var(--family-agents)', surfaces: 'var(--family-surfaces)', governance: 'var(--family-governance)',
+  repos: 'var(--family-repos)',
+  code: 'var(--series-1)',
+  control: 'var(--series-2)',
+  agents: 'var(--family-agents)',
+  surfaces: 'var(--family-surfaces)',
+  governance: 'var(--family-governance)',
 };
-export const familyColor = (family: string | undefined): string => FAMILY_COLOR[family ?? ''] ?? 'var(--muted)';
+export const familyColor = (family: string | undefined): string =>
+  FAMILY_COLOR[family ?? ''] ?? 'var(--muted)';
 
 // --------------------------------------------------------------------------- //
 // the page's state, in the URL so a drawing can be shared
@@ -382,8 +467,13 @@ export interface GraphState {
   base: string;
 }
 
-const pick = <T extends string>(v: string | null, all: readonly T[], fallback: T): T => (all as readonly string[]).includes(v ?? '') ? (v as T) : fallback;
-const list = (v: string | null): string[] => (v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+const pick = <T extends string>(v: string | null, all: readonly T[], fallback: T): T =>
+  (all as readonly string[]).includes(v ?? '') ? (v as T) : fallback;
+const list = (v: string | null): string[] =>
+  (v ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
 
 /** The state a URL holds; a bare `?node=` (every link into the page) opens that node. */
 export function readState(sp: URLSearchParams, depth = 3): GraphState {
@@ -423,19 +513,41 @@ export function writeState(s: GraphState, depth = 3): URLSearchParams {
 // --------------------------------------------------------------------------- //
 // the workbench — every action of the graph, with its CLI and MCP twins
 // --------------------------------------------------------------------------- //
-export const WB_ACTIONS = ['report', 'diff', 'find', 'show', 'impact', 'lineage', 'path', 'check', 'modules', 'export', 'summary'] as const;
+export const WB_ACTIONS = [
+  'report',
+  'diff',
+  'find',
+  'show',
+  'impact',
+  'lineage',
+  'path',
+  'check',
+  'modules',
+  'export',
+  'summary',
+] as const;
 export type WbAction = (typeof WB_ACTIONS)[number];
 export type WbField = 'node' | 'to' | 'text' | 'kind' | 'depth' | 'base';
 
 /** What each action asks for, in the order the form shows it. */
 export const WB_FIELDS: Record<WbAction, WbField[]> = {
-  report: ['node', 'depth'], diff: ['base'], find: ['text', 'kind'], show: ['node'], impact: ['node', 'depth'],
-  lineage: ['node', 'depth'], path: ['node', 'to'], check: [], modules: [], export: ['kind'], summary: [],
+  report: ['node', 'depth'],
+  diff: ['base'],
+  find: ['text', 'kind'],
+  show: ['node'],
+  impact: ['node', 'depth'],
+  lineage: ['node', 'depth'],
+  path: ['node', 'to'],
+  check: [],
+  modules: [],
+  export: ['kind'],
+  summary: [],
 };
 
 /** One line on what an action answers: the workbench's picker says it. */
 export const WB_SAYS: Record<WbAction, string> = {
-  report: 'What depends on a node or a hub file, what to regenerate and the findings it touches, as Markdown for a PR',
+  report:
+    'What depends on a node or a hub file, what to regenerate and the findings it touches, as Markdown for a PR',
   diff: 'What this checkout adds to or drops from a branch, tag or commit: nodes, edges, findings',
   find: 'Nodes whose id or label holds the text',
   show: 'One node with every edge in and out',
@@ -443,19 +555,30 @@ export const WB_SAYS: Record<WbAction, string> = {
   lineage: 'What a node depends on',
   path: 'The shortest chain of relations between two nodes',
   check: 'The findings, each with its fix and the file to make it in',
-  modules: "Every console module scored on visuals, tools, config, doors and evidence, the lowest first: the next build-out's order",
+  modules:
+    "Every console module scored on visuals, tools, config, doors and evidence, the lowest first: the next build-out's order",
   export: 'The whole graph as JSON, or one kind of node and the edges that touch it',
   summary: 'Counts by kind and relation, and every input read',
 };
 
-export interface WbQuery { act: WbAction; node: string; to: string; text: string; kind: string; depth: number; base: string }
+export interface WbQuery {
+  act: WbAction;
+  node: string;
+  to: string;
+  text: string;
+  kind: string;
+  depth: number;
+  base: string;
+}
 
 /** Whether the action has what it needs to run. */
 export const wbReady = (q: WbQuery): boolean =>
-  !WB_FIELDS[q.act].includes('node') || (Boolean(q.node.trim()) && (q.act !== 'path' || Boolean(q.to.trim())));
+  !WB_FIELDS[q.act].includes('node') ||
+  (Boolean(q.node.trim()) && (q.act !== 'path' || Boolean(q.to.trim())));
 
 /** A word as the shell needs it: bare when it is safe, else single-quoted. */
-export const shq = (s: string): string => /^[A-Za-z0-9_./:@%+=,-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`;
+export const shq = (s: string): string =>
+  /^[A-Za-z0-9_./:@%+=,-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`;
 
 /** The same question at a terminal: `tools/dash graph …`, printing the document the page shows. */
 export function cliFor(q: WbQuery, depth = 3): string {
@@ -485,15 +608,24 @@ export function mcpFor(q: WbQuery, depth = 3): string {
 }
 
 /** A finding as a GitHub issue's title and body, to copy: the page files nothing. */
-export function issueFor(f: GraphCheckFinding, g: Pick<CheckGroup, 'means' | 'fix' | 'file'>): { title: string; body: string } {
+export function issueFor(
+  f: GraphCheckFinding,
+  g: Pick<CheckGroup, 'means' | 'fix' | 'file'>
+): { title: string; body: string } {
   const where = f.file ?? g.file;
   const node = f.node ? f.node.split(':').slice(1).join(':') : f.rule;
   const lines = [
-    `The fleet graph's check reports a **${f.severity}** \`${f.rule}\`${f.node ? ` on \`${f.node}\`` : ''}:`, '', `> ${f.message}`, '',
+    `The fleet graph's check reports a **${f.severity}** \`${f.rule}\`${f.node ? ` on \`${f.node}\`` : ''}:`,
+    '',
+    `> ${f.message}`,
+    '',
     ...(g.means ? [`**What it means:** ${g.means}.`, ''] : []),
     ...(g.fix ? [`**Fix:** ${g.fix}.`, ''] : []),
     ...(where ? [`**Where:** \`${where}\``, ''] : []),
-    '## Acceptance criteria', '', `- [ ] \`tools/dash graph check --rule ${f.rule}\` no longer reports ${f.node ? `\`${f.node}\`` : 'it'}.`, '',
+    '## Acceptance criteria',
+    '',
+    `- [ ] \`tools/dash graph check --rule ${f.rule}\` no longer reports ${f.node ? `\`${f.node}\`` : 'it'}.`,
+    '',
     `Found by \`tools/dash graph check\` (docs/FLEET-GRAPH.md).`,
   ];
   return { title: `graph: ${f.rule} — ${node}`, body: lines.join('\n') };
@@ -506,21 +638,36 @@ export const PINS_KEY = 'graph.pins';
 export const VIEWS_KEY = 'graph.views';
 export const PINS_MAX = 12;
 export const VIEWS_MAX = 20;
-export interface SavedView { name: string; search: string }
+export interface SavedView {
+  name: string;
+  search: string;
+}
 
 /** A node pinned, or unpinned when it already is; the newest first, at most PINS_MAX. */
 export const togglePin = (pins: string[], id: string, max = PINS_MAX): string[] =>
   pins.includes(id) ? pins.filter((p) => p !== id) : [id, ...pins].slice(0, max);
 
 /** A view saved under a name (the same name replaces it); the newest first, at most VIEWS_MAX. */
-export function saveView(views: SavedView[], name: string, search: string, max = VIEWS_MAX): SavedView[] {
+export function saveView(
+  views: SavedView[],
+  name: string,
+  search: string,
+  max = VIEWS_MAX
+): SavedView[] {
   const n = name.trim();
   if (!n) return views;
   return [{ name: n, search }, ...views.filter((v) => v.name !== n)].slice(0, max);
 }
 
 /** Only well-formed entries survive a read: a browser's storage is not trusted to hold what we wrote. */
-export const cleanPins = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, PINS_MAX) : [];
-export const cleanViews = (v: unknown): SavedView[] => Array.isArray(v)
-  ? v.filter((x): x is SavedView => Boolean(x) && typeof x.name === 'string' && typeof x.search === 'string').slice(0, VIEWS_MAX)
-  : [];
+export const cleanPins = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, PINS_MAX) : [];
+export const cleanViews = (v: unknown): SavedView[] =>
+  Array.isArray(v)
+    ? v
+        .filter(
+          (x): x is SavedView =>
+            Boolean(x) && typeof x.name === 'string' && typeof x.search === 'string'
+        )
+        .slice(0, VIEWS_MAX)
+    : [];

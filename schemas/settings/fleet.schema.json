@@ -106,9 +106,7 @@
           "x-edit": "file"
         },
         "assisted_types": {
-          "default": [
-            "security"
-          ],
+          "default": ["security"],
           "description": "issue types a person must look at",
           "items": {
             "type": "string"
@@ -117,9 +115,7 @@
           "x-edit": "file"
         },
         "assisted_sizes": {
-          "default": [
-            "size:xl"
-          ],
+          "default": ["size:xl"],
           "description": "sizes a person must look at",
           "items": {
             "type": "string"
@@ -396,11 +392,7 @@
         },
         "severity": {
           "additionalProperties": {
-            "enum": [
-              "error",
-              "warn",
-              "info"
-            ],
+            "enum": ["error", "warn", "info"],
             "type": "string"
           },
           "default": {

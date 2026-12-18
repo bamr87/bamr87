@@ -7,8 +7,18 @@
 import '@xyflow/react/dist/base.css';
 import { memo, useMemo } from 'react';
 import {
-  Background, BackgroundVariant, Controls, Handle, MarkerType, MiniMap, Position, ReactFlow,
-  type Edge, type EdgeMarker, type Node, type NodeProps,
+  Background,
+  BackgroundVariant,
+  Controls,
+  Handle,
+  MarkerType,
+  MiniMap,
+  Position,
+  ReactFlow,
+  type Edge,
+  type EdgeMarker,
+  type Node,
+  type NodeProps,
 } from '@xyflow/react';
 import { useComputedColorScheme } from '@mantine/core';
 import type { Severity } from '../api/orchestrationTypes';
@@ -22,7 +32,11 @@ type CardData = {
 };
 type CardNode = Node<CardData, 'card'>;
 
-const SEVERITY_LABEL: Record<Severity, string> = { error: 'an error', warn: 'a warning', info: 'a note' };
+const SEVERITY_LABEL: Record<Severity, string> = {
+  error: 'an error',
+  warn: 'a warning',
+  info: 'a note',
+};
 
 const Card = memo(function Card({ data }: NodeProps<CardNode>) {
   const { d, colour, open } = data;
@@ -37,19 +51,39 @@ const Card = memo(function Card({ data }: NodeProps<CardNode>) {
       title={d.node ?? d.label}
     >
       <Handle type="target" position={Position.Left} isConnectable={false} className={c.handle} />
-      {more ? <span className={c.label}>{d.label}</span> : (
+      {more ? (
+        <span className={c.label}>{d.label}</span>
+      ) : (
         <>
           <span className={c.kind}>
             {d.kind}
-            {d.count !== undefined ? <span className={c.count}> · {d.count.toLocaleString()}</span> : null}
-            {d.severity ? <span className={`${c.sev} ${c[d.severity]}`} aria-label={`has ${SEVERITY_LABEL[d.severity]}`} title={`the check reports ${SEVERITY_LABEL[d.severity]} here`} /> : null}
+            {d.count !== undefined ? (
+              <span className={c.count}> · {d.count.toLocaleString()}</span>
+            ) : null}
+            {d.severity ? (
+              <span
+                className={`${c.sev} ${c[d.severity]}`}
+                aria-label={`has ${SEVERITY_LABEL[d.severity]}`}
+                title={`the check reports ${SEVERITY_LABEL[d.severity]} here`}
+              />
+            ) : null}
           </span>
           <span className={c.label}>{d.label}</span>
         </>
       )}
       {open && d.node && !d.focus ? (
-        <button type="button" className={`${c.open} nodrag`} aria-label={`Open ${d.node} in place`} title="Open in place: draw its own edges further out"
-          onClick={(e) => { e.stopPropagation(); open(d.node as string); }}>+</button>
+        <button
+          type="button"
+          className={`${c.open} nodrag`}
+          aria-label={`Open ${d.node} in place`}
+          title="Open in place: draw its own edges further out"
+          onClick={(e) => {
+            e.stopPropagation();
+            open(d.node as string);
+          }}
+        >
+          +
+        </button>
       ) : null}
       <Handle type="source" position={Position.Right} isConnectable={false} className={c.handle} />
     </div>
@@ -58,10 +92,16 @@ const Card = memo(function Card({ data }: NodeProps<CardNode>) {
 
 const NODE_TYPES = { card: Card };
 
-const marker = (): EdgeMarker => ({ type: MarkerType.ArrowClosed, width: 16, height: 16, color: 'var(--muted)' });
+const marker = (): EdgeMarker => ({
+  type: MarkerType.ArrowClosed,
+  width: 16,
+  height: 16,
+  color: 'var(--muted)',
+});
 
 /** A key that changes when the drawing does, so the canvas refits instead of keeping a stale viewport. */
-const drawingKey = (d: Drawing): string => `${d.nodes.length}:${d.edges.length}:${d.nodes[0]?.id ?? ''}:${d.nodes[d.nodes.length - 1]?.id ?? ''}`;
+const drawingKey = (d: Drawing): string =>
+  `${d.nodes.length}:${d.edges.length}:${d.nodes[0]?.id ?? ''}:${d.nodes[d.nodes.length - 1]?.id ?? ''}`;
 
 export interface GraphCanvasProps {
   drawing: Drawing;
@@ -77,31 +117,51 @@ export interface GraphCanvasProps {
   compact?: boolean;
 }
 
-export function GraphCanvas({ drawing, families, label, onPick, onOpen, compact }: GraphCanvasProps) {
+export function GraphCanvas({
+  drawing,
+  families,
+  label,
+  onPick,
+  onOpen,
+  compact,
+}: GraphCanvasProps) {
   const scheme = useComputedColorScheme('dark');
-  const nodes = useMemo<CardNode[]>(() => drawing.nodes.map((d) => ({
-    id: d.id,
-    type: 'card',
-    position: { x: d.x, y: d.y },
-    data: { d, colour: familyColor(families[d.kind]), open: onOpen },
-    draggable: d.kind !== 'head',
-    selectable: d.kind !== 'head',
-    focusable: d.kind !== 'head',
-    ariaLabel: d.kind === 'head' ? undefined : d.node ? `${d.kind} ${d.label}` : d.label,
-  })), [drawing, families, onOpen]);
-  const edges = useMemo<Edge[]>(() => drawing.edges.map((e) => ({
-    id: e.id,
-    source: e.source,
-    target: e.target,
-    label: e.label,
-    className: c[e.cls],
-    markerEnd: e.arrow === 'end' ? marker() : undefined,
-    markerStart: e.arrow === 'start' ? marker() : undefined,
-    focusable: false,
-    selectable: false,
-  })), [drawing]);
+  const nodes = useMemo<CardNode[]>(
+    () =>
+      drawing.nodes.map((d) => ({
+        id: d.id,
+        type: 'card',
+        position: { x: d.x, y: d.y },
+        data: { d, colour: familyColor(families[d.kind]), open: onOpen },
+        draggable: d.kind !== 'head',
+        selectable: d.kind !== 'head',
+        focusable: d.kind !== 'head',
+        ariaLabel: d.kind === 'head' ? undefined : d.node ? `${d.kind} ${d.label}` : d.label,
+      })),
+    [drawing, families, onOpen]
+  );
+  const edges = useMemo<Edge[]>(
+    () =>
+      drawing.edges.map((e) => ({
+        id: e.id,
+        source: e.source,
+        target: e.target,
+        label: e.label,
+        className: c[e.cls],
+        markerEnd: e.arrow === 'end' ? marker() : undefined,
+        markerStart: e.arrow === 'start' ? marker() : undefined,
+        focusable: false,
+        selectable: false,
+      })),
+    [drawing]
+  );
   return (
-    <div className={`${c.wrap} ${compact ? c.compact : ''}`} role="region" aria-label={label} data-testid="graph-canvas">
+    <div
+      className={`${c.wrap} ${compact ? c.compact : ''}`}
+      role="region"
+      aria-label={label}
+      data-testid="graph-canvas"
+    >
       <ReactFlow
         key={drawingKey(drawing)}
         nodes={nodes}
@@ -123,7 +183,12 @@ export function GraphCanvas({ drawing, families, label, onPick, onOpen, compact 
         <Background variant={BackgroundVariant.Dots} gap={18} size={1} />
         <Controls showInteractive={false} />
         {drawing.nodes.length > 12 ? (
-          <MiniMap pannable zoomable nodeColor={(n) => familyColor(families[(n as CardNode).data.d.kind])} nodeStrokeWidth={0} />
+          <MiniMap
+            pannable
+            zoomable
+            nodeColor={(n) => familyColor(families[(n as CardNode).data.d.kind])}
+            nodeStrokeWidth={0}
+          />
         ) : null}
       </ReactFlow>
     </div>
