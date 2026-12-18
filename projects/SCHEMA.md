@@ -18,6 +18,7 @@ coverage: listed
 |---|---|---|---|
 | `README.md` | file | Projects index page | |
 | `*.code-workspace` | pattern | VS Code multi-root workspace over a group of these projects (folder paths relative to this dir) | |
+| `1984-bookstore/` | dir | Back from the memory hole: scan, catalog, track, search, organize and analyze a bookstore's stock,… | terminal |
 | `README/` | dir | Context engine for the bamr87 fleet: crawlers and distillers that build queryable docs for every pr… | terminal |
 | `SCHEMA/` | dir | Pyramid Schema: the SCHEMA.md protocol and linter that let AI agents look up repo structure instead… | terminal |
 | `ai-world-view.github.io/` | dir | AI World View — the root site of the self-growing country knowledge-base network; the per-country r… | terminal |
@@ -45,6 +46,7 @@ coverage: listed
 | `netprobe/` | dir | A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP prob… | terminal |
 | `ocrmd/` | dir | Scan books and pages into cross-checked Markdown: local OCR diffed against a Claude vision read, wi… | terminal |
 | `outbox/` | dir | Async competitive outbox harness for three agents: mailbox protocol, injected lag, confidence race… | terminal |
+| `posthog-xe/` | dir | Self-hosted PostHog on the XE node: the pinned hobby Compose stack, env templates, PostgreSQL and C… | terminal |
 | `ragio-ai/` | dir | Fully local RAG engine over Radiolab episodes: Whisper transcription, Qdrant hybrid retrieval, Llam… | terminal |
 | `recon-engine/` | dir | Recon Engine: operational events reconciled against the general ledger — one monthly residual, six… | terminal |
 | `rewind-arcade/` | dir | Retro gaming workspace: browser arcade recreations, console emulation via ES-DE, and a physical gam… | terminal |

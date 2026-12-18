@@ -31,8 +31,15 @@ One row per open pull request carries:
             commands, parsed as a hint for the person — never as an instruction.
   decisions the questions asked of the maintainer on it (`<!-- fleet:decision -->`
             comments, prdecide.py): an open one waits on him before anything else.
+  deps      what ties it to other open pull requests (prdeps.py): the ones it
+            builds on or says it depends on, the ones that build on it, the
+            ones that change the same files, and ties outside the queue.
+  priority  a score, its tier (P0–P3) and the reasons (prdeps.py): it orders
+            the page and the merge batch, and decides nothing.
 
-The document also carries `groups` (the rows by the decision each group takes)
+The document also carries `groups` (the rows by the decision each group takes),
+`clusters` (pull requests tied together, in the order to merge them), `shared` (the
+files two or more of them change), `hot_paths`
 and `standing` (which reversible actions an agent may apply without a confirm
 per plan, and whether that is switched on). Docs: docs/PR-QUEUE.md.
 """
@@ -52,8 +59,10 @@ if str(ROOT) not in sys.path:  # tools/weekly is imported as `tools.weekly`, fro
 from tools.weekly import closeout  # noqa: E402
 
 from . import prdecide as pd  # noqa: E402
+from . import prdeps  # noqa: E402
 
 SCHEMA = "pr-queue/v1"
+PRIORITY_TIERS = ("P0", "P1", "P2", "P3")
 PLAN_SCHEMA = "pr-queue-plan/v1"
 TRIAGE_MARKER = "<!-- fleet:pr-triage -->"
 SOURCE_SIGNATURE = "<!-- fleet:source=pr-queue trigger=console run=local -->"
@@ -822,16 +831,28 @@ def batch_heads_of(records: Iterable[dict], min_repos: int) -> dict[str, list[st
 
 
 def build(records: Iterable[dict], details: dict[str, dict], cfg: dict, now: datetime,
-          index_kinds: dict[str, list[str]] | None = None) -> dict:
+          index_kinds: dict[str, list[str]] | None = None, others: Iterable[dict] = ()) -> dict:
     """Every open pull request as one row, the fan-out batches and the counts. `records` are the
-    decision index's pull-request records; `details` the detail reads by record id."""
+    decision index's pull-request records; `details` the detail reads by record id; `others` the index's
+    open pull requests outside the queue (`{repo, number, head}`), which a row may wait on."""
     records = [r for r in records if isinstance(r, dict) and r.get("repo") and r.get("number")]
     heads = batch_heads_of(records, cfg["batch_min_repos"])
     index_kinds = index_kinds or {}
-    rows = [row(rec, details.get(rec.get("id") or "") or {}, cfg, now, set(heads), index_kinds.get(rec.get("id") or "", []))
-            for rec in records]
+    pairs = [(rec, details.get(rec.get("id") or "") or {}) for rec in records]
+    rows = [row(rec, d, cfg, now, set(heads), index_kinds.get(rec.get("id") or "", [])) for rec, d in pairs]
     for r in rows:  # what each bulk action would do here, by the last read; the plan asks GitHub again
         r["applies"] = [a for a in ACTIONS if applies(a, r, cfg)[0]]
+    analysed = prdeps.analyse(
+        [prdeps.node_of(r["key"], r["repo"], r["number"], rec.get("head"), rec.get("base"),
+                        d.get("files") if d.get("read") else None, d.get("files_total"), d.get("deps"))
+         for r, (rec, d) in zip(rows, pairs)],
+        [{"key": f"{o.get('repo')}#{o.get('number')}", "repo": o.get("repo"), "head": o.get("head")}
+         for o in others if isinstance(o, dict) and o.get("repo") and o.get("number")])
+    for r in rows:
+        dep = prdeps.summary(analysed["by_key"].get(r["key"]))
+        if dep:
+            r["deps"] = dep
+        r["priority"] = prdeps.priority(r, dep)
     rows.sort(key=lambda r: (WHO.index(r["next"]["who"]), not r["gate"]["gated"], str(r["repo"]).lower(), -int(r["number"])))
     standing = standing_view(cfg)
     active = standing["actions"] if standing["enabled"] else []
@@ -863,9 +884,16 @@ def build(records: Iterable[dict], details: dict[str, dict], cfg: dict, now: dat
         "decisions": {"open": sum(len(pd.open_decisions(r)) for r in rows),
                       "total": sum(len(r.get("decisions") or []) for r in rows)},
         "groups": {g["id"]: g["count"] for g in grouped},
+        "priority": {t: sum(r["priority"]["tier"] == t for r in rows) for t in PRIORITY_TIERS},
+        "deps": {"stacked": sum(any(e["why"] == "stacked" for e in (r.get("deps") or {}).get("after") or []) for r in rows),
+                 "declared": sum(any(e["why"] == "declared" for e in (r.get("deps") or {}).get("after") or []) for r in rows),
+                 "overlapping": sum(bool((r.get("deps") or {}).get("overlaps")) for r in rows),
+                 "outside": sum(any(e.get("open") for e in (r.get("deps") or {}).get("external") or []) for r in rows),
+                 "clusters": len(analysed["clusters"]), "shared": len(analysed["shared"])},
     }
     return {"schema": SCHEMA, "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "rows": rows, "batches": batches,
             "groups": grouped, "hygiene": pd.hygiene(rows, active), "counts": counts, "standing": standing,
+            "clusters": analysed["clusters"], "shared": analysed["shared"], "hot_paths": analysed["hot"],
             "actions": actions_view(cfg)}
 
 

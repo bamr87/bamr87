@@ -1220,6 +1220,61 @@
     entry_url: null
     shell: own
 
+- name: posthog-xe
+  slug: posthog-xe
+  submodule_path: projects/posthog-xe
+  branch: main
+  repo_url: https://github.com/bash-365/posthog-xe
+  description: "Self-hosted PostHog on the XE node: the pinned hobby Compose stack, env templates, PostgreSQL and ClickHouse backups, monitoring notes and a rollback runbook, as shared fleet infrastructure for the fleet's public web surfaces."
+  stack: [docker-compose, posthog, clickhouse, postgresql, bash]
+  category: dev-tools
+  status: experiment
+  featured: false
+  maintained: true
+  live_url: null
+  docs_url: null
+  release:
+    engine: release-please
+    type: simple
+    registries: [github]
+    status: pending
+  schema:
+    status: none
+  license: null
+  frontend:
+    type: none
+    tier: none
+    framework: none
+    surfaces: []
+    token_version: none
+    entry_url: null
+    shell: none
+
+- name: 1984-bookstore
+  slug: 1984-bookstore
+  submodule_path: projects/1984-bookstore
+  branch: main
+  repo_url: https://github.com/bamr87/1984-bookstore
+  description: "Back from the memory hole: scan, catalog, track, search, organize and analyze a bookstore's stock, with barcode and inventory-card intake, Open Library matching with a review queue, a web app and an API."
+  stack: [python, fastapi, sqlite, typer, open-library, barcode]
+  category: full-stack-ai
+  status: active
+  featured: false
+  maintained: true
+  live_url: null
+  docs_url: null
+  schema:
+    status: none
+  license: MIT
+  frontend:
+    type: app
+    tier: shell
+    framework: static-html+fastapi
+    surfaces: [browser]
+    token_version: none
+    entry_url: null
+    shell: own
+
 # Registry-only (no submodule): shown on the dash, not drift-checked. amrchy is a
 # 248 MB personal fork; the two demo sites already live in zer0-CMS sites/.
 # zer0-kernel was absorbed into amrchy's zer0-kernel/ on 2026-12-03 (docs/CONSOLIDATION.md).

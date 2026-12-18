@@ -1,0 +1,198 @@
+{
+  "id": "pr-queue-ties",
+  "title": "The PR queue sorts by priority, shows what ties pull requests together, and plans a merge batch in dependency order",
+  "features": ["HUB-NEW:pr-queue-ties"],
+  "path": "test/verify/scenarios/pr-queue-ties.yml",
+  "started": "2026-12-12T16:59:58.315Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/prs?view=deps",
+          "ok": true,
+          "ms": 682
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Runs on a console"
+          },
+          "ok": true,
+          "ms": 15
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "PR queue"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-cluster]",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-merge-batch]",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "pr-queue-ties-public",
+          "ok": true,
+          "file": "test/evidence/pr-queue-ties/desktop-pr-queue-ties-public.png",
+          "ms": 21
+        }
+      ],
+      "console_errors": [],
+      "screenshots": ["test/evidence/pr-queue-ties/desktop-pr-queue-ties-public.png"],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4031/prs/?view=deps"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/prs?view=deps",
+          "ok": true,
+          "ms": 670
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Runs on a console"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "PR queue"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-cluster]",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-merge-batch]",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "pr-queue-ties-public",
+          "ok": true,
+          "file": "test/evidence/pr-queue-ties/mobile-pr-queue-ties-public.png",
+          "ms": 9
+        }
+      ],
+      "console_errors": [],
+      "screenshots": ["test/evidence/pr-queue-ties/mobile-pr-queue-ties-public.png"],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4031/prs/?view=deps"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-12T16:59:59.765Z",
+  "base": "http://127.0.0.1:4031"
+}

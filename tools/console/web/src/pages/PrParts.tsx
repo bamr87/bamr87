@@ -3,16 +3,51 @@
 // options, the button that plans a group's action, and the plan's preview with
 // its Apply. A plan is always made from live GitHub by the server; nothing
 // here writes.
-import { useState, type ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import {
-  Anchor, Badge, Button, Code, Group, List, Modal, Paper, ScrollArea, Stack, Table, Text, TextInput, ThemeIcon, Tooltip, UnstyledButton,
+  Anchor,
+  Badge,
+  Button,
+  Code,
+  CopyButton,
+  Group,
+  List,
+  Modal,
+  Paper,
+  ScrollArea,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  ThemeIcon,
+  Tooltip,
+  UnstyledButton,
 } from '@mantine/core';
-import { IconCheck, IconCircleDot, IconClock, IconHandStop, IconInfoCircle, IconListCheck } from '@tabler/icons-react';
+import {
+  IconCheck,
+  IconCircleDot,
+  IconClock,
+  IconCopy,
+  IconHandStop,
+  IconInfoCircle,
+  IconListCheck,
+} from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Dict, PrDecision, PrPlan, PrQueue, PrReadinessItem, PrRow, PrWho } from '../api/types';
 import { Banner, External, Status, type Tone } from '../components/ui';
 import { useRunner } from '../jobs/JobRunner';
-import { WHO_COLOR, WHO_LABEL, ageText, answerText, leftItems, shortKey, type Offer } from './prQueueView';
+import {
+  TIER_COLOR,
+  WHO_COLOR,
+  WHO_LABEL,
+  ageText,
+  answerText,
+  leftItems,
+  shortKey,
+  tiesOf,
+  type Offer,
+  type Tie,
+} from './prQueueView';
 import classes from './PrQueue.module.css';
 
 /** What a view needs from the page: the document, its rows by key, how to plan and how to open a row. */
@@ -25,6 +60,8 @@ export interface PrCtx {
   busy: string | null;
   /** Open one pull request in the drawer. */
   open: (key: string) => void;
+  /** Show a pull request with everything tied to it, in the table. */
+  relate?: (key: string) => void;
 }
 
 const CHECK_TONE: Record<string, Tone> = {
@@ -44,6 +81,81 @@ export function ChecksBadge({ r }: { r: PrRow }) {
         </Tooltip>
       ) : null}
     </Group>
+  );
+}
+
+/** The priority tier, with the reasons that make its score in the tooltip. */
+export function PriorityBadge({ r }: { r: PrRow }) {
+  const p = r.priority;
+  if (!p) return null;
+  return (
+    <Tooltip
+      multiline
+      maw={340}
+      label={
+        <Stack gap={2}>
+          <Text size="xs" fw={600}>{`Score ${p.score}`}</Text>
+          {p.why.map((w) => (
+            <Text key={w} size="xs">
+              {w}
+            </Text>
+          ))}
+        </Stack>
+      }
+    >
+      <Badge
+        size="sm"
+        variant={p.tier === 'P0' ? 'filled' : 'light'}
+        color={TIER_COLOR[p.tier]}
+        className={classes.noShrink}
+        data-priority={p.tier}
+      >
+        {p.tier}
+      </Badge>
+    </Tooltip>
+  );
+}
+
+const TIE_COLOR: Record<Tie['kind'], string> = {
+  after: 'violet',
+  outside: 'violet',
+  blocks: 'pink',
+  overlaps: 'yellow',
+};
+
+/** What ties a pull request to others, as small badges; a click shows it with everything tied to it. */
+export function TieBadges({ r, ctx }: { r: PrRow; ctx: PrCtx }) {
+  const ties = tiesOf(r);
+  if (!ties.length) return null;
+  return (
+    <>
+      {ties.map((t) => (
+        <Tooltip
+          key={t.kind}
+          multiline
+          maw={420}
+          label={
+            <Text size="xs" style={{ whiteSpace: 'pre-line' }}>
+              {t.title}
+            </Text>
+          }
+        >
+          <UnstyledButton
+            className={classes.tie}
+            data-tie={t.kind}
+            aria-label={`${t.label}: show ${r.key} with what is tied to it`}
+            onClick={(e: MouseEvent) => {
+              e.stopPropagation();
+              ctx.relate?.(r.key);
+            }}
+          >
+            <Badge size="xs" variant="outline" color={TIE_COLOR[t.kind]}>
+              {t.label}
+            </Badge>
+          </UnstyledButton>
+        </Tooltip>
+      ))}
+    </>
   );
 }
 
@@ -103,11 +215,13 @@ export function LeftBadge({ r }: { r: PrRow }) {
 export function RowLine({ r, ctx, extra }: { r: PrRow; ctx: PrCtx; extra?: ReactNode }) {
   return (
     <Group gap="xs" wrap="nowrap" className={classes.line} data-pr={r.key}>
+      <PriorityBadge r={r} />
       <Text size="xs" c="dimmed" ff="monospace" className={classes.ref}>{shortKey(r.key)}</Text>
       <UnstyledButton className={classes.title} onClick={() => ctx.open(r.key)} aria-label={`Open ${r.key}: ${r.title}`}>
         <Text size="sm" lineClamp={1}>{r.title}</Text>
       </UnstyledButton>
       {r.draft ? <Badge size="xs" variant="outline" color="gray" className={classes.noShrink}>draft</Badge> : null}
+      <TieBadges r={r} ctx={ctx} />
       {extra}
       <ChecksBadge r={r} />
       <LeftBadge r={r} />
@@ -179,10 +293,147 @@ export function QuestionCard({ row, d, ctx }: { row: PrRow; d: PrDecision; ctx: 
 
 /** A plan's preview: each pull request's exact op or why it is skipped. Apply runs the console operation
  * with the plan's id behind the confirm; the job plans again first and refuses a plan that moved. */
+/** A merge plan: the batch in the order to merge it, what each step waits for and what to read again after it,
+ * then the script that runs it. The console never merges (§ 11.2, amendment 0040): the maintainer runs the
+ * script under his own login, or merges each one on GitHub in this order. */
+function MergeBatch({ plan }: { plan: PrPlan }) {
+  const steps = plan.items.filter((i) => i.do);
+  const skipped = plan.items.filter((i) => !i.do);
+  return (
+    <Stack gap="sm" data-merge-batch>
+      <Banner tone="info" title="You run this batch">
+        The console never merges (constitution § 11.2, amendment 0040). Run the script below in a
+        terminal under your own gh login, or merge each pull request on GitHub in this order. Each
+        merge is pinned to the head commit planned here, so GitHub refuses one that moved, and the
+        script stops at the first refusal or conflict.
+      </Banner>
+      <ScrollArea.Autosize mah="38vh" type="auto" offsetScrollbars>
+        <Table verticalSpacing={6} data-plan={plan.plan_id}>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th w={40}>#</Table.Th>
+              <Table.Th>Pull request</Table.Th>
+              <Table.Th>Merge</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {steps.map((i) => (
+              <Table.Tr key={i.key} data-step={i.order?.step}>
+                <Table.Td>
+                  <Text fw={700}>{i.order?.step ?? '·'}</Text>
+                </Table.Td>
+                <Table.Td>
+                  <External href={i.url}>{i.key}</External>
+                  {i.title ? (
+                    <Text size="xs" c="dimmed" lineClamp={1}>
+                      {i.title}
+                    </Text>
+                  ) : null}
+                  {i.order?.after?.length ? (
+                    <Text
+                      size="xs"
+                      c="violet"
+                    >{`after ${i.order.after.map(shortKey).join(', ')}`}</Text>
+                  ) : null}
+                </Table.Td>
+                <Table.Td>
+                  <Code block className={classes.preview}>
+                    {i.preview}
+                  </Code>
+                  {i.warnings.map((w) => (
+                    <Text key={w} size="xs" c="yellow">
+                      ! {w}
+                    </Text>
+                  ))}
+                </Table.Td>
+              </Table.Tr>
+            ))}
+            {skipped.map((i) => (
+              <Table.Tr key={i.key}>
+                <Table.Td>
+                  <Text c="dimmed">–</Text>
+                </Table.Td>
+                <Table.Td>
+                  <External href={i.url}>{i.key}</External>
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm" c="dimmed">
+                    not in this batch: {i.skip}
+                  </Text>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </ScrollArea.Autosize>
+      {plan.script && steps.length ? (
+        <Stack gap={4}>
+          <Group justify="space-between">
+            <Text size="sm" fw={600}>
+              The script
+            </Text>
+            <CopyButton value={plan.script} timeout={2000}>
+              {({ copied, copy }) => (
+                <Button
+                  size="xs"
+                  variant={copied ? 'light' : 'filled'}
+                  color={copied ? 'teal' : undefined}
+                  onClick={copy}
+                  data-copy-script
+                  leftSection={copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                >
+                  {copied
+                    ? 'Copied'
+                    : `Copy the script (${steps.length} merge${steps.length === 1 ? '' : 's'})`}
+                </Button>
+              )}
+            </CopyButton>
+          </Group>
+          <Code block className={classes.script} data-script>
+            {plan.script}
+          </Code>
+          <Text
+            size="xs"
+            c="dimmed"
+          >{`Or from a terminal: tools/dash prs plan merge ${steps.map((i) => `--pr ${i.key}`).join(' ')} --script > merge-batch.sh && bash merge-batch.sh`}</Text>
+        </Stack>
+      ) : (
+        <Text size="sm" c="dimmed">
+          Nothing in this selection can be merged now: each one says why above.
+        </Text>
+      )}
+    </Stack>
+  );
+}
+
 export function PlanModal({ plan, onClose }: { plan: PrPlan | null; onClose: () => void }) {
   const { runOp } = useRunner();
   const qc = useQueryClient();
   if (!plan) return null;
+  if (plan.action === 'merge') {
+    return (
+      <Modal
+        opened
+        onClose={onClose}
+        size="xl"
+        title={`Merge batch ${plan.plan_id}: ${plan.counts.do} in order, ${plan.counts.skip} left out`}
+      >
+        <Stack gap="sm">
+          {plan.warning ? (
+            <Banner tone="warn" title="This plan was not saved">
+              {plan.warning}
+            </Banner>
+          ) : null}
+          <MergeBatch plan={plan} />
+          <Group justify="flex-end">
+            <Button variant="default" onClick={onClose}>
+              Close
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    );
+  }
   const apply = async () => {
     const job = await runOp(plan.op, { plan_id: plan.plan_id, apply: true });
     if (job) {

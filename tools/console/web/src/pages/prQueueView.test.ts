@@ -1,13 +1,35 @@
 // prQueueView.ts decides what the PR queue page offers: a group's button plans
 // only the pull requests its action applies to and never more than one plan
-// holds, it is off with the server's reason when the action is off, a merge
-// and an answer have no bulk button at all, and the address bar's filters pick
-// rows the way the server's do.
+// holds, it is off with the server's reason when the action is off, an answer
+// has no bulk button at all, a merge is a batch to plan (never applied here),
+// and the address bar's filters pick rows the way the server's do. Rows sort by
+// priority, group into sections, and show what ties them to each other.
 import { describe, expect, it } from 'vitest';
 import type { PrAction, PrDecision, PrGroup, PrQueue, PrRow } from '../api/types';
 import {
-  PLAN_CAP, ageText, answerText, asView, byKey, filterRows, greenDrafts, groupOffer, leftItems, offerFor, openQuestions, owedByAuthor,
-  readyCandidates, rowsOf, shortKey, standingText, type Filters,
+  PLAN_CAP,
+  ageText,
+  answerText,
+  asGroupBy,
+  asView,
+  byKey,
+  byPriority,
+  filterRows,
+  greenDrafts,
+  groupOffer,
+  groupRows,
+  leftItems,
+  mergeable,
+  offerFor,
+  openQuestions,
+  owedByAuthor,
+  readyCandidates,
+  relatedKeys,
+  rowsOf,
+  shortKey,
+  standingText,
+  tiesOf,
+  type Filters,
 } from './prQueueView';
 
 function row(n: number, more: Partial<PrRow> = {}): PrRow {
@@ -17,8 +39,15 @@ function row(n: number, more: Partial<PrRow> = {}): PrRow {
     checks: { state: 'green', total: 1, superseded: 0, failing: [], cancelled: [], pending: [], action_required: [], green: 1, skipped: 0, false_red: false },
     check_runs: [], gate: { gated: false, reason: 'no gate holds it' }, agent_merge: { ok: true, why: 'ok' },
     next: { who: 'agent', action: 'merge it', why: 'ok', act: 'merge' },
-    readiness: { verdict: 'ready', left: 0, merge: 'agent', items: [{ key: 'ci', state: 'done', text: '1 check passes' }] },
-    group: 'agent-merge', ...more,
+    readiness: {
+      verdict: 'ready',
+      left: 0,
+      merge: 'agent',
+      items: [{ key: 'ci', state: 'done', text: '1 check passes' }],
+    },
+    group: 'agent-merge',
+    priority: { score: 0, tier: 'P3', why: [] },
+    ...more,
   };
 }
 
@@ -63,10 +92,14 @@ describe('a group offers one plan', () => {
     expect(offerFor('ready', drafts.map((r) => r.key), doc([action('ready', { standing: true })]), rows)?.standing).toBe(true);
   });
 
-  it('never for a merge, an answer, or a group with no action', () => {
+  it('never for an answer, or a group with no action', () => {
     const d = doc([action('merge', { enabled: false }), action('decide'), action('ready')]);
-    expect(groupOffer(group({ id: 'decide', act: null, keys: ['bamr87/app#4'] }), d, rows)).toBeNull();
-    expect(offerFor('merge', ['bamr87/app#4'], d, rows)).toBeNull();
+    expect(
+      groupOffer(group({ id: 'decide', act: null, keys: ['bamr87/app#4'] }), d, rows)
+    ).toBeNull();
+    expect(offerFor('merge', ['bamr87/app#4'], d, rows)?.blocked).toBe(
+      'nothing here it applies to'
+    );
     expect(offerFor('decide', ['bamr87/app#4'], d, rows)).toBeNull();
     expect(offerFor('ready', [], doc([]), rows)).toBeNull();
   });
@@ -170,5 +203,121 @@ describe('the author\'s group: green drafts and what they owe', () => {
     expect(readyCandidates([tasked, wip, red]).map((r) => r.number)).toEqual([1057]);
     const offer = offerFor('ready', readyCandidates([tasked, wip]).map((r) => r.key), doc([action('ready')]), byKey([tasked, wip]));
     expect(offer).toMatchObject({ action: 'ready', keys: ['bamr87/app#1057'], label: 'Plan: mark 1 ready' });
+  });
+});
+
+describe('a merge batch', () => {
+  it('is planned while the console merge stays off, because it is never applied here', () => {
+    const d = doc([action('merge', { enabled: false, why: 'off: § 11.2' })]);
+    const ready = byKey([row(5, { applies: ['merge'] }), row(6, { applies: ['merge'] }), row(7)]);
+    const offer = offerFor('merge', ['bamr87/app#5', 'bamr87/app#6', 'bamr87/app#7'], d, ready);
+    expect(offer?.label).toBe('Plan: merge batch of 2');
+    expect(offer?.keys).toEqual(['bamr87/app#5', 'bamr87/app#6']);
+    expect(offer?.blocked).toBeUndefined();
+    expect(mergeable([...ready.values()]).map((r) => r.number)).toEqual([5, 6]);
+  });
+
+  it('leaves out what waits on a pull request it leaves out, down the chain, as the plan would', () => {
+    const after = (n: number) => ({ after: [{ key: `bamr87/app#${n}`, why: 'stacked' as const }] });
+    const draft = row(1);
+    const next = row(2, { applies: ['merge'], deps: after(1) });
+    const last = row(3, { applies: ['merge'], deps: after(2) });
+    const outside = row(4, {
+      applies: ['merge'],
+      deps: { external: [{ key: 'bamr87/lib#9', why: 'declared', open: true }] },
+    });
+    const free = row(5, { applies: ['merge'] });
+    expect(mergeable([draft, next, last, outside, free]).map((r) => r.number)).toEqual([5]);
+    const base = row(1, { applies: ['merge'] });
+    expect(mergeable([base, next, last]).map((r) => r.number)).toEqual([1, 2, 3]);
+  });
+});
+
+describe('priority and ties', () => {
+  const a = row(1, {
+    priority: { score: 10, tier: 'P3', why: [] },
+    deps: { blocks: [{ key: 'bamr87/app#2', why: 'stacked' }], cluster: 'c1' },
+  });
+  const b = row(2, {
+    priority: { score: 40, tier: 'P1', why: [] },
+    deps: {
+      after: [{ key: 'bamr87/app#1', why: 'stacked' }],
+      overlaps: [{ key: 'bamr87/app#3', paths: ['docs/a.md'], shared: 1 }],
+      cluster: 'c1',
+    },
+  });
+  const c = row(3, {
+    repo: 'bamr87/lib',
+    key: 'bamr87/lib#3',
+    priority: { score: 60, tier: 'P0', why: [] },
+    deps: { overlaps: [{ key: 'bamr87/app#2', paths: ['docs/a.md'], shared: 1 }], cluster: 'c1' },
+  });
+  const d = row(4, { priority: { score: 20, tier: 'P2', why: [] } });
+  const all = [a, b, c, d];
+
+  it('sorts the highest score first', () => {
+    expect(byPriority(all).map((r) => r.number)).toEqual([3, 2, 4, 1]);
+  });
+
+  it('names what a row waits on, what waits on it and what shares its files', () => {
+    expect(tiesOf(b).map((t) => [t.kind, t.label])).toEqual([
+      ['after', 'after app#1'],
+      ['overlaps', 'overlaps 1'],
+    ]);
+    expect(tiesOf(a).map((t) => t.label)).toEqual(['blocks 1']);
+    expect(tiesOf(d)).toEqual([]);
+    expect([...relatedKeys('bamr87/app#2', byKey(all))].sort()).toEqual([
+      'bamr87/app#1',
+      'bamr87/app#2',
+      'bamr87/app#3',
+    ]);
+  });
+
+  it('filters by tier and by a pull request with its ties', () => {
+    const none: Filters = {
+      who: 'all',
+      kind: '',
+      gate: 'all',
+      batch: '',
+      repo: '',
+      group: '',
+      flag: '',
+      verdict: '',
+      q: '',
+    };
+    expect(filterRows(all, { ...none, prio: 'P0' }).map((r) => r.number)).toEqual([3]);
+    expect(filterRows(all, { ...none, rel: 'bamr87/app#1' }).map((r) => r.number)).toEqual([1, 2]);
+  });
+
+  it('groups into sections', () => {
+    const doc2 = {
+      groups: [group({ id: 'agent-merge', title: 'An agent may merge these' })],
+      clusters: [
+        {
+          id: 'c1',
+          keys: ['bamr87/app#1', 'bamr87/app#2', 'bamr87/lib#3'],
+          repos: ['bamr87/app', 'bamr87/lib'],
+          strong: 1,
+          overlaps: 1,
+          edges: [],
+        },
+      ],
+    };
+    expect(groupRows(all, 'priority', doc2).map((g) => [g.id, g.rows.length])).toEqual([
+      ['P0', 1],
+      ['P1', 1],
+      ['P2', 1],
+      ['P3', 1],
+    ]);
+    expect(groupRows(all, 'cluster', doc2).map((g) => [g.id, g.rows.map((r) => r.number)])).toEqual(
+      [
+        ['c1', [1, 2, 3]],
+        ['untied', [4]],
+      ]
+    );
+    expect(groupRows(all, 'repo', doc2).map((g) => g.id)).toEqual(['bamr87/app', 'bamr87/lib']);
+    expect(groupRows(all, 'none', doc2)[0].rows).toHaveLength(4);
+    expect(asGroupBy('nonsense')).toBe('none');
+    expect(asView('deps')).toBe('deps');
   });
 });
