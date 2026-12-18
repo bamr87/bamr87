@@ -67,9 +67,19 @@ function Body({ doc, onPlan }: { doc: Doc; onPlan: (plan: PrPlan) => void }) {
           : <Empty>Nothing waits. A plan an agent proposes with pr_queue_plan, or one you make and leave, shows up here for a week.</Empty>}
         {yours.length ? (
           <Stack gap="xs" mt="md" data-plans-yours>
-            <Title order={3} fz={14}>To run yourself <Badge variant="light" color="gray" ml={4}>{yours.length}</Badge></Title>
-            <Text size="sm" c="dimmed" maw={900}>Their action is off, so the console applies none of them. A merge batch is a script you run in a terminal, or an order to merge in on GitHub (§ 11.2): Review opens it.</Text>
-            {yours.map((p) => <Waiting key={p.plan_id} p={p} onReview={(id) => void review(id)} busy={busy} />)}
+            <Title order={3} fz={14}>
+              To run yourself{' '}
+              <Badge variant="light" color="gray" ml={4}>
+                {yours.length}
+              </Badge>
+            </Title>
+            <Text size="sm" c="dimmed" maw={900}>
+              Their action is off, so the console applies none of them. A merge batch is a script
+              you run in a terminal, or an order to merge in on GitHub (§ 11.2): Review opens it.
+            </Text>
+            {yours.map((p) => (
+              <Waiting key={p.plan_id} p={p} onReview={(id) => void review(id)} busy={busy} />
+            ))}
           </Stack>
         ) : null}
         {doc.counts.stale ? <Text size="xs" c="dimmed" mt={6}>{`${doc.counts.stale} older plan(s) with nothing to do, or past a week, are not shown: their pull requests have moved, so plan again.`}</Text> : null}

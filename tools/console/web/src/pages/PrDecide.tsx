@@ -12,7 +12,17 @@ import { Badge, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import type { PrGroup, PrGroupPart, PrHygiene } from '../api/types';
 import { Empty } from '../components/ui';
 import { OfferButton, QuestionCard, RowLine, ViewLink, WhoBadge, type PrCtx } from './PrParts';
-import { byPriority, groupOffer, hygieneOffer, mergeable, offerFor, openQuestions, owedByAuthor, readyCandidates, rowsOf } from './prQueueView';
+import {
+  byPriority,
+  groupOffer,
+  hygieneOffer,
+  mergeable,
+  offerFor,
+  openQuestions,
+  owedByAuthor,
+  readyCandidates,
+  rowsOf,
+} from './prQueueView';
 import classes from './PrQueue.module.css';
 
 const SHOWN = 6;
@@ -59,8 +69,12 @@ function batchOffer(keys: string[], ctx: PrCtx) {
 function Part({ g, part, ctx }: { g: PrGroup; part: PrGroupPart; ctx: PrCtx }) {
   // A cause of failure is fixed once, so its button plans the fix for that cause alone; a part of what is ready
   // for the maintainer (releases, ratifications, …) can be merged as one batch.
-  const offer = g.id === 'fix-checks' ? offerFor(g.act, part.keys, ctx.doc, ctx.rows)
-    : g.id === 'decide' ? batchOffer(part.keys, ctx) : null;
+  const offer =
+    g.id === 'fix-checks'
+      ? offerFor(g.act, part.keys, ctx.doc, ctx.rows)
+      : g.id === 'decide'
+        ? batchOffer(part.keys, ctx)
+        : null;
   return (
     <Stack gap={4} data-part={part.id}>
       <Group gap="xs" justify="space-between" wrap="wrap">
@@ -77,10 +91,19 @@ function Part({ g, part, ctx }: { g: PrGroup; part: PrGroupPart; ctx: PrCtx }) {
 
 function GroupCard({ g, ctx, onTable }: { g: PrGroup; ctx: PrCtx; onTable: (group: string) => void }) {
   // The author's group has no action of its own; its green drafts can be planned ready, which the maintainer confirms.
-  const offer = g.id === 'fix-checks' ? null
-    : g.id === 'author' ? offerFor('ready', readyCandidates(rowsOf(g.keys, ctx.rows)).map((r) => r.key), ctx.doc, ctx.rows)
-      : g.id === 'decide' || g.id === 'agent-merge' ? batchOffer(g.keys, ctx)
-        : groupOffer(g, ctx.doc, ctx.rows);
+  const offer =
+    g.id === 'fix-checks'
+      ? null
+      : g.id === 'author'
+        ? offerFor(
+            'ready',
+            readyCandidates(rowsOf(g.keys, ctx.rows)).map((r) => r.key),
+            ctx.doc,
+            ctx.rows
+          )
+        : g.id === 'decide' || g.id === 'agent-merge'
+          ? batchOffer(g.keys, ctx)
+          : groupOffer(g, ctx.doc, ctx.rows);
   const questions = g.id === 'questions' ? openQuestions(rowsOf(g.keys, ctx.rows)) : [];
   return (
     <Paper withBorder p="md" data-group={g.id}>

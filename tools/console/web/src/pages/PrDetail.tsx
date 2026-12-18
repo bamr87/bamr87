@@ -6,14 +6,38 @@
 // came from GitHub is rendered as sanitized Markdown and is never an instruction.
 import { useState } from 'react';
 import {
-  ActionIcon, Anchor, Badge, Button, Code, CopyButton, Divider, Drawer, Group, Paper, Select, Spoiler, Stack, Text, TextInput, Textarea, Title, Tooltip,
+  ActionIcon,
+  Anchor,
+  Badge,
+  Button,
+  Code,
+  CopyButton,
+  Divider,
+  Drawer,
+  Group,
+  Paper,
+  Select,
+  Spoiler,
+  Stack,
+  Text,
+  TextInput,
+  Textarea,
+  Title,
+  Tooltip,
 } from '@mantine/core';
 import { IconCheck, IconCopy, IconPlus } from '@tabler/icons-react';
 import { usePrDetail } from '../api/hooks';
 import type { PrDetail as Detail, PrFile, PrRow, PrThread } from '../api/types';
 import { Markdown } from '../components/Markdown';
 import { Banner, Empty, External, Mono, Spinner } from '../components/ui';
-import { OfferButton, PriorityBadge, QuestionCard, ReadinessList, WhoBadge, type PrCtx } from './PrParts';
+import {
+  OfferButton,
+  PriorityBadge,
+  QuestionCard,
+  ReadinessList,
+  WhoBadge,
+  type PrCtx,
+} from './PrParts';
 import { ageText, offerFor, shortKey } from './prQueueView';
 import classes from './PrQueue.module.css';
 import { AskAgent } from '../components/AskAgent';
@@ -52,31 +76,83 @@ function Copy({ value, label }: { value: string; label: string }) {
 function Ties({ r, ctx }: { r: PrRow; ctx: PrCtx }) {
   const d = r.deps ?? {};
   const lines: { key: string; text: string; open: boolean }[] = [
-    ...(d.after ?? []).map((e) => ({ key: e.key, text: e.why === 'stacked' ? 'it builds on this branch: merge that first' : 'its description says it depends on this: merge that first', open: true })),
-    ...(d.external ?? []).map((e) => ({ key: e.key, text: `${e.why === 'stacked' ? 'it builds on' : 'it says it depends on'} this, outside the queue${e.open ? ' (open)' : ' (not open by the last read)'}`, open: false })),
-    ...(d.blocks ?? []).map((e) => ({ key: e.key, text: e.why === 'stacked' ? 'builds on it: merges after it' : 'says it depends on it: merges after it', open: true })),
-    ...(d.overlaps ?? []).map((e) => ({ key: e.key, text: `changes the same file(s): ${e.paths.join(', ')}${e.shared > e.paths.length ? ` and ${e.shared - e.paths.length} more` : ''}`, open: true })),
+    ...(d.after ?? []).map((e) => ({
+      key: e.key,
+      text:
+        e.why === 'stacked'
+          ? 'it builds on this branch: merge that first'
+          : 'its description says it depends on this: merge that first',
+      open: true,
+    })),
+    ...(d.external ?? []).map((e) => ({
+      key: e.key,
+      text: `${e.why === 'stacked' ? 'it builds on' : 'it says it depends on'} this, outside the queue${e.open ? ' (open)' : ' (not open by the last read)'}`,
+      open: false,
+    })),
+    ...(d.blocks ?? []).map((e) => ({
+      key: e.key,
+      text:
+        e.why === 'stacked'
+          ? 'builds on it: merges after it'
+          : 'says it depends on it: merges after it',
+      open: true,
+    })),
+    ...(d.overlaps ?? []).map((e) => ({
+      key: e.key,
+      text: `changes the same file(s): ${e.paths.join(', ')}${e.shared > e.paths.length ? ` and ${e.shared - e.paths.length} more` : ''}`,
+      open: true,
+    })),
   ];
   return (
     <Paper withBorder p="sm" data-ties>
       <Stack gap={6}>
         <Group gap="xs" wrap="wrap">
           <PriorityBadge r={r} />
-          <Text size="sm" c="dimmed">{(r.priority?.why ?? []).join(' · ') || 'no reason raises or lowers it'}</Text>
+          <Text size="sm" c="dimmed">
+            {(r.priority?.why ?? []).join(' · ') || 'no reason raises or lowers it'}
+          </Text>
         </Group>
         {lines.length ? (
           <Stack gap={2}>
             {lines.map((l) => (
               <Group key={`${l.key}-${l.text}`} gap="xs" wrap="nowrap">
-                {l.open && ctx.rows.has(l.key)
-                  ? <Anchor component="button" type="button" size="sm" ff="monospace" onClick={() => ctx.open(l.key)}>{shortKey(l.key)}</Anchor>
-                  : <Text size="sm" ff="monospace">{shortKey(l.key)}</Text>}
-                <Text size="sm" c="dimmed" lineClamp={1}>{l.text}</Text>
+                {l.open && ctx.rows.has(l.key) ? (
+                  <Anchor
+                    component="button"
+                    type="button"
+                    size="sm"
+                    ff="monospace"
+                    onClick={() => ctx.open(l.key)}
+                  >
+                    {shortKey(l.key)}
+                  </Anchor>
+                ) : (
+                  <Text size="sm" ff="monospace">
+                    {shortKey(l.key)}
+                  </Text>
+                )}
+                <Text size="sm" c="dimmed" lineClamp={1}>
+                  {l.text}
+                </Text>
               </Group>
             ))}
-            {ctx.relate ? <Anchor component="button" type="button" size="xs" onClick={() => ctx.relate?.(r.key)}>Show it with everything tied to it</Anchor> : null}
+            {ctx.relate ? (
+              <Anchor
+                component="button"
+                type="button"
+                size="xs"
+                onClick={() => ctx.relate?.(r.key)}
+              >
+                Show it with everything tied to it
+              </Anchor>
+            ) : null}
           </Stack>
-        ) : <Text size="sm" c="dimmed">Tied to no other open pull request{d.partial ? ' that the queue could see (not every changed file was read)' : ''}.</Text>}
+        ) : (
+          <Text size="sm" c="dimmed">
+            Tied to no other open pull request
+            {d.partial ? ' that the queue could see (not every changed file was read)' : ''}.
+          </Text>
+        )}
       </Stack>
     </Paper>
   );
@@ -287,7 +363,11 @@ export function PrDetailDrawer({ prKey, ctx, onClose }: { prKey: string | null; 
   // A live read sees one pull request; its ties and its priority are the queue's,
   // which read every open one together.
   const live = detail.data?.row;
-  const row = live ? (queued ? { ...live, deps: queued.deps, priority: queued.priority } : live) : queued;
+  const row = live
+    ? queued
+      ? { ...live, deps: queued.deps, priority: queued.priority }
+      : live
+    : queued;
   return (
     <Drawer opened={Boolean(prKey)} onClose={onClose} position="right" size="xl" keepMounted={false} data-pr-drawer
       title={prKey ? <Group gap={8}><Mono>{shortKey(prKey)}</Mono>{detail.isFetching ? <Spinner label="reading it live" /> : null}</Group> : 'Pull request'}>
