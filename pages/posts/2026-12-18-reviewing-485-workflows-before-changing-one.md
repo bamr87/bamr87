@@ -2,15 +2,15 @@
 title: Reviewing 485 GitHub Actions workflows before changing one
 date: 2026-12-18
 categories:
-    - devops
-    - ai
+  - devops
+  - ai
 tags:
-    - github-actions
-    - ci-cd
-    - conventions
-    - claude-code
-    - monorepo
-    - code-review
+  - github-actions
+  - ci-cd
+  - conventions
+  - claude-code
+  - monorepo
+  - code-review
 excerpt: The ask was to review every workflow in about forty repositories and plan how to harmonize them. The useful part was not reading YAML. It was turning the files into rows that can be counted, reading what the workflows actually post, and finding out that the plan's shape had been decided earlier the same day.
 draft: true
 lastmod: 2026-12-18T12:00:00.000Z

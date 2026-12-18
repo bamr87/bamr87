@@ -2,7 +2,7 @@
 
 > The 2026-12-18 review of every GitHub Actions workflow in the fleet (485 files in 44 repositories) and the plan that follows from it: subtract first, converge the kit layer, consolidate the copied families, then hold names, comments and output to one short contract.
 
-| | |
+|  |  |
 | --- | --- |
 | **Read** | The hub's 50 workflows, 42 of the 43 owned registry repositories and `bash-365/.github`, at each default branch's head on 2026-12-18. `schema-lang` could not be read. `skills` and `archify` are external upstreams and were not read. `amrchy` is a fork: its 8 workflows are its upstream's, so they are counted here and exempt from the plan. |
 | **Method** | Every file parsed with the atlas's own `parse_workflow()` and `lint_workflow()` ([WORKFLOW-ATLAS.md](WORKFLOW-ATLAS.md)), plus a one-off count of names, comments, references and output. The 300 newest issue and pull-request comments of four repositories were read for what workflows actually post. No run history was read: the lake was not on the machine. |
@@ -109,9 +109,9 @@ A workflow file in a spoke is one of two things. A **caller** runs a fleet job: 
 | Step | Every `run:` step has a `name:`, imperative and in sentence case. | `Run the drift gate` |
 | Kill switch | `<STEM>_ENABLED`, projected from `_data/fleet.yml` so it is never unset (§ 17.2). | `FLEET_PULSE_ENABLED` |
 | Concurrency | `<stem>-${{ github.ref }}` for a gate, `<stem>` for a loop. Never `github.workflow`. | `ci-${{ github.ref }}` |
-| Write token | `FLEET_TOKEN`, or the release app. No per-workflow PAT. | |
+| Write token | `FLEET_TOKEN`, or the release app. No per-workflow PAT. |  |
 | Artifact | `<stem>-<what>`, kept 14 days unless the workflow says why. | `verify-evidence` |
-| Commit identity | The fleet bot and its noreply address (UPS-QA-30). | |
+| Commit identity | The fleet bot and its noreply address (UPS-QA-30). |  |
 
 ### References
 
@@ -142,11 +142,11 @@ The order is the point: retire before converging, converge before polishing. Eve
 
 | # | Phase | Slices | Done when | Tracked by |
 | --- | --- | --- | --- | --- |
-| 0 | Decide | Amr answers the six questions below. | The answers are recorded here. | |
+| 0 | Decide | Amr answers the six questions below. | The answers are recorded here. |  |
 | 1 | Subtract | (a) Render `posthog-xe` `release.yml`. (b) The lite kit for the experiment tier: one pull request per repository drops the heavy-kit callers, 54 files in 13 repositories. (c) Dead triggers: `pull_request_target`, `master`, `develop`, `claude/**`. (d) Switch off the scheduled agents that fail § 36.7's test, from `tools/dash agents`. (e) Copies of a hub job: `lint-workflows` ×2, unstamped `site-quality` ×3, `codeql-analysis` renamed. | No experiment repository carries more than the lite kit and its own product workflows. | #1179 |
 | 2 | Converge the kit layer | Hub first, one pull request each: the three `./` self-references and the three missing concurrency groups; `markdown-oneline.yml` as a reusable workflow; `standard-ci.yml` detects Cargo, Go, Gradle, OpenTofu and shell, and no longer passes empty (#329); kit headers lose their template residue. Amr cuts the tag. Then one "kit callers to current" pull request per active repository (29), which also moves every `@main` to the tag. | No `@main`. Every caller is byte-equal to its kit. | #1182, #329 |
 | 3 | Consolidate the families | One family at a time. (a) Pull-request comments become `fleet-findings`, and the cost table becomes a summary: `it-journey`, `lifehacker.dev`, `zer0-mistakes`, the two twin sites, `githubai`. (b) One auto-merge gate, with a merge commit and no approval. (c) The twin sites call one set of shared workflows. (d) Site deploys become `pages.yml`. (e) The PAT names collapse to `FLEET_TOKEN`: a plan, since secrets are Amr's to apply. (f) Bare pushes go through `publish-data`. | The atlas reports no `pr-comment`, `bare-push` or `pr-token` finding in the fleet. | #1187, #1185 |
-| 4 | Conventions | The contract goes into the [workflow standards](../.github/workflows/README.md#standards) with five atlas rules at `warn`: `name-style`, `header`, `toolchain-literal`, `bot-identity`, `merge-method`. The hub applies them to itself in four pull requests: reusable workflows, gates, loops, then the README and LOOPS tables generated from the headers. A spoke takes them with its phase 2 and 3 pull requests and whenever a file is touched, never in a rename-only pull request. | The hub lints clean on the five rules. | |
+| 4 | Conventions | The contract goes into the [workflow standards](../.github/workflows/README.md#standards) with five atlas rules at `warn`: `name-style`, `header`, `toolchain-literal`, `bot-identity`, `merge-method`. The hub applies them to itself in four pull requests: reusable workflows, gates, loops, then the README and LOOPS tables generated from the headers. A spoke takes them with its phase 2 and 3 pull requests and whenever a file is touched, never in a rename-only pull request. | The hub lints clean on the five rules. |  |
 | 5 | Hold the line | `tools/dash workflows sync` and `--fleet lint` run in the existing weekly close-out. A rule moves from `warn` to `error` when its fleet count reaches zero, and the UPS rows lose their `rollout: warn`. | A new `@main`, squash or emoji name fails its pull request. | #1183 |
 
 ## Decisions for Amr
