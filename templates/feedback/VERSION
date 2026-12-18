@@ -1,13 +1,24 @@
 kit: feedback
-version: 0.2.0
+version: 0.2.1
 source: bamr87/bamr87 templates/feedback/
 seeded-by: tools/fanout.sh --kit feedback --target <name> [--apply]
 files: fleet-feedback.js, capture.js, feedback_types.yml, page_feedback.yml,
   adapters/jekyll.html, adapters/FeedbackButton.tsx, adapters/nextjs.tsx,
   adapters/django.html, tests/contract.test.mjs, archive/fleet-feedback-0.1.0.js
 spec: specs/FEEDBACK.md (UPS-FB)
-updated: 2026-09-07
+updated: 2026-12-10
 changelog: |
+  0.2.1 — the scrubber reads what the kit itself writes (#1157).
+
+  * The generic key rule now matches JSON- and JS-quoted keys
+    (`{"apiKey":"…"}`, `{ token: '…' }`): stringify() turns every logged
+    object into JSON, and the closing quote before `:` let the value through.
+  * New rules: fine-grained GitHub PATs (`github_pat_`), Stripe `sk_/rk_
+    live|test`, AWS access key ids (AKIA/ASIA), Slack `xox?-` tokens, Google
+    `AIza` keys, and S3/GCS presigned-URL credentials and signatures.
+  * archive/ holds the outgoing fleet-feedback-0.2.0.js and capture-0.2.0.js,
+    so deployed 0.2.0 copies stay upgradeable.
+
   0.2.0 — the kit becomes deliverable, and its contract becomes testable.
 
   * THREE LAYERS IN ONE FILE. fleet-feedback.js is now capture buffer +

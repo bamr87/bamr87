@@ -340,8 +340,10 @@ def test_pipeline_honours_order():
             "prs": []}
     pub = {"nwo": HUB, "name": "bamr87", "private": False, "issues": [issue(HUB, 2)], "prs": []}
     rows, omitted = ip.backlog_list([priv, pub])
-    check("the public backlog list omits private repos' issues", [r["key"] for r in rows] == [f"{HUB}#2"]
-          and omitted == 1)
+    check("the public backlog list omits private repos' issues",
+          [ip.expand_backlog_row(r)["key"] for r in rows] == [f"{HUB}#2"] and omitted == 1)
+    check("the backlog list leaves out the derivable key and the default-valued fields",
+          "key" not in rows[0] and not {"rank", "pr", "deps_reason", "autonomy_reason"} & set(rows[0]), str(rows[0]))
     check("the backlog list keeps gap ids but not the long `how` or the repeated `what`",
           rows[0]["gaps"] == [{"id": "no-acceptance", "by": "agent"}])
     check("each gap's text is written once, for public repos only",
@@ -353,6 +355,9 @@ def test_pipeline_honours_order():
     check("the backlog list leaves out the derivable issue URL", "url" not in rows[0])
     check("the board puts the issue URL back from nwo and number",
           got[0]["url"] == f"https://github.com/{HUB}/issues/2")
+    check("the board puts the key and the default-valued fields back",
+          got[0]["key"] == f"{HUB}#2" and got[0]["rank"] is None and got[0]["autonomy_reason"] == "no gate matched"
+          and got[0]["priority_auto"] == got[0]["priority"], str(got[0]))
 
 
 # --------------------------------------------------------------------------- #

@@ -1,0 +1,38 @@
+id: FF-NEW
+slug: fleet-token-release-branch-environment
+title: Scope write-capable secrets to the release branch through an Actions environment
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P2
+effort: M
+category: infra
+problem: >-
+  A workflow file on any branch of the hub can read every repository secret, including `FLEET_TOKEN`, the write-capable fleet token that 18 hub workflow files read (`secrets.FLEET_TOKEN`, counted on `main` on 2026-12-11). Agents push branches all day, and staged promotion (ADR 0029, proposed in bamr87/bamr87#1224) would add two long-lived branches that are not the default; that ADR records that the stages add no exposure and remove none. Only `build-dash.yml` declares an `environment:` today.
+proposal: >-
+  Move `FLEET_TOKEN`, then the other write-capable secrets in the token contract, from repository secrets into a GitHub Actions environment whose deployment-branch rule allows only `main`. Every job that needs the token declares that environment. The 18 readers run on a schedule, a manual dispatch, a push to `main`, an issue event, a repository dispatch or a workflow call, and none runs on a pull request event, so no pull-request check loses the token. `token-rotation.yml` and `dash secrets sync` learn the environment scope so a rotation still writes hub-first, and a drift check fails a job that reads a contract secret without the environment. The maintainer applies the setting (constitution § 4). Hub first; the fleet follows through the kit only if it holds.
+acceptance:
+  - '`FLEET_TOKEN` is an environment secret on bamr87/bamr87 whose deployment-branch rule allows only `main`, and is no longer a repository secret.'
+  - 'One recorded test run shows a workflow on a non-default branch that references `secrets.FLEET_TOKEN` getting no value or a refused job.'
+  - 'Every scheduled and dispatched loop that needs the token runs green from `main` for a week after the switch.'
+  - 'A drift check lists every job that reads a write-capable contract secret and fails one that declares no environment and is not a declared exception.'
+  - '`token-rotation.yml` writes and audits the environment secret hub-first, and `_data/fleet.yml` `tokens:` names the environment.'
+  - 'The pull request carries the inventory of the readers by trigger, each with its disposition.'
+scope:
+  in:
+    - "the hub's `FLEET_TOKEN` and the other write-capable secrets in the token contract"
+    - 'the `environment:` declarations in hub workflows and the drift check that holds them'
+    - 'the write path of token rotation and `dash secrets sync`'
+  out:
+    - 'fleet repos (a follow-up through the kit)'
+    - 'branch rulesets (ADR 0015 P3, ADR 0029 P2)'
+    - 'rotating or re-minting any credential (FF-0053)'
+risks:
+  - 'A job that declares an environment records a deployment on every run; with dozens of scheduled jobs that can flood the deployments list. Confirm whether it can be suppressed before moving every reader.'
+  - '`ai-lane.yml` is a reusable workflow; how an environment secret reaches a `workflow_call` job must be proven on one caller first.'
+  - 'A manual dispatch from a branch other than `main` is refused the token. That is the intent, and it also removes the way a workflow change that needs the token is tried before it merges.'
+  - 'A missed job gets no token; a publish step must fail on the `gh api user` probe, not fall back to `GITHUB_TOKEN` and open a pull request that gets no CI.'
+  - 'Open: which secrets count as write-capable, whether deployment-branch rules are available to this personal account, and whether moving a fleet-wide secret needs an amendment.'
+source: scout
+created: 2026-12-11
+issue_url: null
