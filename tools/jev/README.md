@@ -160,6 +160,8 @@ Validation proves a resolution is sound, not that it kept both sides: a resoluti
 
 Each attempt is appended to `_data/jev_resolutions.yml` with its tier, model, outcome and `cost_usd`, and whether that figure was **reported** by the CLI (`total_cost_usd`) or **estimated** — the ledger reports the estimated share separately rather than presenting a measured half as a whole (the lesson of HUB-032 / NFR10). The same records carry `call_site: jev-conflicts` so the fleet's wider Claude accounting can read them.
 
+A CI deferral is recorded only when tier 0's resolution failed validation on a runner, as an `outcome: deferred` row with `head_sha`, `memo_key` (a digest of the base-side blob ids of the conflicted paths, `conflicts.memo_key`) and `memo_paths`. The next scheduled run recomputes the key through the contents API and, at the same head and key, defers before `trial_merge` clones anything (`conflicts.memoised_deferral`, [#1131](https://github.com/bamr87/bamr87/issues/1131)). The fields are additive (`schema: jev-resolutions/v1` is unchanged, and `append()` drops them when empty). `attempts()` ignores `deferred` rows, and local sessions never consult the memo.
+
 Swapping the model is a one-line change in `_data/fleet.yml` `jev.tiers.<tier>.model`; [`docs/JEV.md`](../../docs/JEV.md) lists the alternatives that fit each tier's envelope, including local inference.
 
 ## Tests
