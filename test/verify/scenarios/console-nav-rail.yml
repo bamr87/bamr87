@@ -22,10 +22,10 @@ steps:
   - wait: { selector: "[data-testid='nav-show-all']:has-text('Show all sections')" }
   - eval:
       name: every_section_folded
-      script: "(() => { const open = [...document.querySelectorAll('#console-nav button[aria-controls][aria-expanded=\"true\"]')].filter((b) => !b.dataset.testid); if (open.length) throw new Error(`${open.length} sections still open`); return 0; })()"
+      script: '(() => { const open = [...document.querySelectorAll(''#console-nav button[aria-controls][aria-expanded="true"]'')].filter((b) => !b.dataset.testid); if (open.length) throw new Error(`${open.length} sections still open`); return 0; })()'
   - click: "[data-testid='nav-rail-toggle']"
   - wait: { selector: "#console-nav a[aria-current='page'][aria-label^='Overview']" }
-  - expect: { hidden: "#console-nav .mantine-NavLink-label" }
+  - expect: { hidden: '#console-nav .mantine-NavLink-label' }
   - eval:
       name: rail
       script: "(() => { const w = Math.round(document.querySelector('#console-nav').getBoundingClientRect().width); const n = document.querySelectorAll('#console-nav [class*=railItem]').length; if (w !== 60) throw new Error(`the rail is ${w}px wide`); if (n !== 9) throw new Error(`${n} rail entries, not one per section`); const bare = [...document.querySelectorAll('#console-nav a, #console-nav button')].filter((e) => e.checkVisibility() && !(e.getAttribute('aria-label') || '').trim()); if (bare.length) throw new Error(`${bare.length} rail controls have no name`); return { width: w, entries: n }; })()"
@@ -33,7 +33,7 @@ steps:
   - wait: { selector: "#console-nav ul[aria-labelledby] a:has-text('PR queue')" }
   - eval:
       name: flyout_is_a_disclosure
-      script: "(() => { const b = document.querySelector('#console-nav button[aria-label^=\"Fleet\"]'); const list = document.getElementById(b.getAttribute('aria-controls'))?.querySelector('ul'); if (b.getAttribute('aria-expanded') !== 'true') throw new Error('the section button is not expanded'); if (!list || !list.closest('#console-nav')) throw new Error('the flyout is not inside the nav landmark'); if (document.querySelector('[role=menu], [role=menuitem]')) throw new Error('a role=menu is on the page'); return list.querySelectorAll('a').length; })()"
+      script: '(() => { const b = document.querySelector(''#console-nav button[aria-label^="Fleet"]''); const list = document.getElementById(b.getAttribute(''aria-controls''))?.querySelector(''ul''); if (b.getAttribute(''aria-expanded'') !== ''true'') throw new Error(''the section button is not expanded''); if (!list || !list.closest(''#console-nav'')) throw new Error(''the flyout is not inside the nav landmark''); if (document.querySelector(''[role=menu], [role=menuitem]'')) throw new Error(''a role=menu is on the page''); return list.querySelectorAll(''a'').length; })()'
   - wait: { ms: 250 }
   - screenshot: rail-flyout
   - press: Escape
@@ -55,4 +55,8 @@ steps:
   - screenshot: rail-current-section
   - click: "[data-testid='nav-rail-toggle']"
   - wait: { selector: "#console-nav a[aria-current='page'] .mantine-NavLink-label" }
-  - eval: { name: full_width, script: "(() => Math.round(document.querySelector('#console-nav').getBoundingClientRect().width))()" }
+  - eval:
+      {
+        name: full_width,
+        script: "(() => Math.round(document.querySelector('#console-nav').getBoundingClientRect().width))()",
+      }

@@ -1,9 +1,7 @@
 {
   "id": "console-nav-rail",
   "title": "The sidebar shows or hides every section at once, and collapses to a rail of sections",
-  "features": [
-    "HUB-NEW:console-nav-rail"
-  ],
+  "features": ["HUB-NEW:console-nav-rail"],
   "path": "test/verify/scenarios/console-nav-rail.yml",
   "started": "2026-12-17T00:11:05.646Z",
   "viewports": [

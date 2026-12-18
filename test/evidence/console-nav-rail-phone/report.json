@@ -1,9 +1,7 @@
 {
   "id": "console-nav-rail-phone",
   "title": "On a phone the sidebar keeps its labels, whatever the rail choice",
-  "features": [
-    "HUB-NEW:console-nav-rail"
-  ],
+  "features": ["HUB-NEW:console-nav-rail"],
   "path": "test/verify/scenarios/console-nav-rail-phone.yml",
   "started": "2026-12-17T00:11:02.280Z",
   "viewports": [
@@ -86,9 +84,7 @@
         }
       ],
       "console_errors": [],
-      "screenshots": [
-        "test/evidence/console-nav-rail-phone/mobile-drawer-keeps-labels.png"
-      ],
+      "screenshots": ["test/evidence/console-nav-rail-phone/mobile-drawer-keeps-labels.png"],
       "evals": {
         "rail_chosen": "true"
       },
