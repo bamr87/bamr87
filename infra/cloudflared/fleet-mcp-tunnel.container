@@ -1,0 +1,59 @@
+# cloudflared — the remote door to the fleet MCP server on an enrolled node
+# (constitution § 25.6, § 30.1; tools/console/docs/mcp-layer.md; docs/XE-RUNBOOK.md).
+#
+# The Quadlet twin of docker-compose.yml's `mcp-tunnel` service, for a node whose
+# `mcp` sidecar runs under rootless Podman and should keep its tunnel across a
+# compose restart or a reboot. Copy to ~/.config/containers/systemd/, then
+#   systemctl --user daemon-reload && systemctl --user start fleet-mcp-tunnel
+# It reaches the sidecar by its compose alias `mcp` on the shared `fleet` network
+# and rewrites Host to the loopback name the server allows; the bearer
+# HARNESS_MCP_TOKEN (the node's .env, read by the sidecar) is the gate, and
+# writes stay off. Nothing here listens on the LAN: the metrics port is published
+# on loopback only, for `tools/dash mcp --tunnel-url`.
+[Unit]
+Description=cloudflared tunnel to fleet-mcp (:4002)
+# SteamOS never reaches network-online.target: a unit that waits for it blocks
+# 90 s at every start (XE, 2026-12-03, bamr87/bamr87#1197). Podman's own
+# ordering is enough, so the implicit network dependency is switched off below.
+
+[Quadlet]
+DefaultDependencies=false
+
+[Container]
+ContainerName=fleet-mcp-tunnel
+# `latest` as in docker-compose.yml: cloudflared publishes no floating major tag
+# the fleet could pin to, and a quick tunnel needs a current client. Refresh with
+# `podman pull docker.io/cloudflare/cloudflared:latest` before a restart.
+Image=docker.io/cloudflare/cloudflared:latest
+Network=fleet
+# QUICK tunnel (default): a random *.trycloudflare.com hostname that changes on
+# every start; read it with `tools/dash mcp --tunnel-url`, which asks :4003.
+Exec=tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://mcp:4002 --http-host-header 127.0.0.1:4002
+# NAMED tunnel (stable hostname; needs a domain on Cloudflare — mcp-layer.md
+# "Stable hostname"): replace the Exec line with the one below, create the token
+# as a Podman secret (never a file in the tree, never a value in this unit) and
+# set HARNESS_MCP_ALLOW_HOSTS=<hostname> in the node's .env for the `mcp` sidecar.
+#   printf '%s' "<TUNNEL_TOKEN_PLACEHOLDER>" | podman secret create fleet-mcp-tunnel-token -
+# Exec=tunnel --no-autoupdate --metrics 0.0.0.0:2000 run
+# Secret=fleet-mcp-tunnel-token,type=env,target=TUNNEL_TOKEN
+PublishPort=127.0.0.1:4003:2000
+# The log plane's attribution (UPS-OPS-17), as on the Ollama Quadlet: without
+# the labels Filebeat never ships this container, and without k8s-file there is
+# no ctr.log for it to read (a Quadlet logs to journald by default).
+Label=com.bamr87.fleet.repo=bamr87/bamr87
+Label=com.bamr87.fleet.project=bamr87
+Label=com.bamr87.fleet.stack=tunnel
+LogDriver=k8s-file
+HealthCmd=cloudflared tunnel --metrics 127.0.0.1:2000 ready
+HealthInterval=30s
+HealthStartPeriod=30s
+
+[Service]
+Restart=always
+TimeoutStartSec=120
+
+# Boot start is a per-node choice (bamr87/bamr87#1197): keep this section for a
+# tunnel that should come back after a reboot, or `systemctl --user disable
+# fleet-mcp-tunnel` on a node where every tunnel start is its own approval.
+[Install]
+WantedBy=default.target
