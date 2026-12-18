@@ -19,13 +19,14 @@ The **content atlas** answers those questions for every content site in the flee
                        trace ◀── the pull request that answers it (see "The topic loop")
 ```
 
-## The three files
+## The files
 
 | File | Committed | Owner | Holds |
 | --- | --- | --- | --- |
 | `_data/fleet.yml` → `content:` | yes | the contract | which sites are watched and how: scan roots, date semantics, hygiene rules, suggestion thresholds, the directive label |
 | `_data/editorial.yml` | yes | **a human** | per site: `narrative`, `audience`, `voice`, `pillars` (match rules and `target_share`), and `directives` (the decisions) |
 | `.dash-lake/fleet.sqlite` → `content_sites`, `content_docs`, `content_commits` | **no** (gitignored) | `dash content sync` | the extracted corpus: every document's front matter, body metrics and git history, plus each site's commit stream |
+| `_data/writing.yml` | yes, generated | `dash content writing` | the writing index: a featured article and a sample from every `content.writing` source, each referenced at its own address ([below](#the-writing-index)) |
 
 The lake is a cache of other repos, so it never enters git. The plan records decisions, so it goes through review like any other decision. The console and the CLI write the plan in the working tree with its comments preserved (a ruamel round-trip, byte-identical outside the edited lines), and committing the change is the approval of record.
 
@@ -44,6 +45,7 @@ tools/dash content file --site S           # DRY RUN: what would be filed
 tools/dash content file --site S --apply   # one issue per approved directive, in the site's repo
 tools/dash content trace [--site S]        # DRY RUN: each filed directive's issue state and pull request
 tools/dash content trace [--site S] --apply  # …and record `pr` + `pr_state` in the plan
+tools/dash content writing [--verify]      # the writing index → _data/writing.yml (see below)
 ```
 
 The same operations run as jobs in the **Harness Console** (`tools/dash console`, then the **Content** tab). They are listed under the `content` group on the Jobs tab, and `content-file` with apply asks for confirmation like every other GitHub write.
@@ -63,7 +65,7 @@ A local checkout is read as it stands, uncommitted drafts included, because thos
 
 The atlas reads files the same way Jekyll does. Anything under a `_name` directory is a collection (`pages/_posts/hacks/x.md` → collection `posts`, section `hacks`). A Markdown file without front matter is not a document. `_config.yml`'s `exclude` list is honoured, except when a site declares explicit `roots:`. irony-works needs that exception: its `vault/` reaches the build through `transplant.mjs`, so Jekyll's exclude says nothing about it. A site entry's own `exclude:` skips pages Jekyll does build but that are structure rather than content: each pattern is a directory prefix or a glob matched against the repo-relative path, and a glob's `*` crosses directories. bash-365.com uses it for its admin settings pages, its search page, its case-study listing and the section indexes under `pages/_posts/` (`pages/_posts/*-index.md`), the same section indexes its own content lint exempts.
 
-A site can live inside another project's repository. `registry: zer0-CMS` tells the atlas to read the zer0-CMS checkout (or its cached clone) and `roots: [sites/irony-works/vault]` names the sub-path inside it, so a site merged into a monorepo keeps its own name, narrative and pillars in `editorial.yml`; irony-works, wargames and 2005 are declared this way since their original repositories were retired (2026-10-20). Git-derived signals (`dates: git`, authors, bot share) come from the monorepo's history, which the imports preserved.
+A site can live inside another project's repository. `registry: lifehacker.dev` tells the atlas to read the lifehacker.dev checkout (or its cached clone) and `roots: [agencies/irony-works/vault]` names the sub-path inside it, so a site that moved into another repository keeps its own name, narrative and pillars in `editorial.yml`. irony-works, wargames and 2005 are declared this way: their own repositories were retired on 2026-10-20, the zer0-CMS monorepo held them until 2026-11-24 (bamr87/zer0-CMS#107), and lifehacker.dev holds them now under `agencies/` and, for wargames, the published `pages/_wargames/` (its `_data/agencies.yml` is the list of record). lifehacker.dev imported the files without their history, so git-derived signals (`dates: git`, authors, bot share) start at the import on 2026-11-22. `live_url: false` marks a site published nowhere even when the repository it is read from is, as irony-works is.
 
 For every document the atlas records the title, description, author, collection and section, tags and categories, the publication date (front matter, then the filename's `YYYY-MM-DD-` prefix, then `planted`/`created`), `lastmod`, and draft status. It also measures words, headings, links, wikilinks and images, excluding code fences and Liquid. From **one** `git log` pass it takes the first and last commit dates and the commit count. Each commit is classified as human or bot by its author.
 
@@ -148,6 +150,33 @@ The committed `_data/editorial.yml` was seeded on 2026-09-26 from each site's ow
 
 To tune: move a target on the Content tab (Save targets), re-match a pillar, or reject a suggestion that does not apply. The wargames mirror, for example, carries a pre-rejected `cadence`, because a vendored mirror changes only when upstream does.
 
+## The writing index
+
+The atlas measures the content sites; the writing index presents them. It is what the console's Writing page (`/blog`) shows beside the hub's own posts: a featured article and a sample from every publication in the fleet, in the bamr87 account and outside it (bash-365, year-of-ai, ai-world-view), each referenced at the one address where it lives.
+
+```bash
+tools/dash content writing             # every content.writing source → _data/writing.yml
+tools/dash content writing --verify    # …and check each live address against its site's sitemap.xml
+tools/dash content writing --dry-run   # the per-source summary; writes nothing
+tools/dash content writing --local     # read local checkouts (drafts included) instead of the published branches
+```
+
+**Referenced, never copied.** An article is written once, in its own repository, and read on its own site. The index keeps its title, date, excerpt, word count, tags and address, and no body. The README submodule's aggregated copies show what the other way costs: every copied page is one more place to go stale.
+
+**Sources** are declared in `_data/fleet.yml` → `content.writing.sources`, in display order. A source is a publication, not a repository. `site:` reuses a `content.sites` entry, with its repo, live address and excludes; `registry:` or `repo:` with `roots:` declares one the atlas does not watch, including a sub-path of another repository. lifehacker.dev's `agencies/` holds several: the year-of-ai and ai-world-view networks, which are copies of their own organizations' repositories (`custody: mirror` in lifehacker.dev's `_data/agencies.yml`), and the irony-works, 1987 and drsai trees it keeps itself. `collections:` says what counts as an article (`posts` by default, `*` for every built page), `home:` is the live address (`false`: published nowhere), and `featured:` pins a source's featured article by repo path or file stem.
+
+**Read from the published branch.** The index is public data, so each source is read from a blob-less clone of its published branch in `.dash-lake/content/`, never from a local checkout that may carry an operator's draft; sources in one repository share a clone. An article is a document in one of the source's collections with a title, at least `min_words` long, and not a draft, an index page, an ALL-CAPS repository document (`TIMELINE.md`) or a post dated in the future. A document with no date of its own stays undated, because in an imported tree its first commit is the import; a source with `dates: git` is dated by first commit instead.
+
+**Addresses are Jekyll's.** Each address is computed the way Jekyll writes it, from the `_config.yml` nearest the file: the front matter's `permalink`, else the collection's, else the site's permalink style, with an aware date filed under the site's timezone (UTC when it names none, as on a Pages build). The source's own site is addressed under its `home`; a member site inside it (year-of-ai's 2011, ai-world-view's china) under its own `url` and `baseurl` when that is on the home's host. A tree published nowhere is linked on GitHub, and `canonical_url` front matter wins over both. `--verify` fetches each site's `sitemap.xml` (then a HEAD) and re-points a confirmed 404 at GitHub. On 2026-12-16 it caught irony-works and 1987, which had inherited lifehacker.dev's address, and confirmed every other address in the index.
+
+**One entry per article.** The same address, or the same title on the same date in two sources, collapses into the entry of the source listed first; the other addresses are kept in the article's `also` and in the index's `duplicates` list. The first build found one: "AquaAid's Devastating Desert Mission" is on both bamr87.github.io and lifehacker.dev.
+
+**The sample.** Per source, the featured article is the `featured:` pin, else the newest the author flagged `featured: true`, else the newest at least `feature_min_words` long with an excerpt; then come the newest `sample` others. A network, a source whose articles sit under two or more member sites, is sampled round-robin, so every member repository has a piece on the page. The hub's own posts are not in the index: the page reads them from `pages/posts/`, and `featured: true` on one makes it this site's featured card.
+
+**Refreshing.** `tools/dash content writing --verify`, or **Refresh the index** on the Writing page of a console (the `content-writing` op), writes `_data/writing.yml` in the working tree; commit it like any other generated registry. A source that cannot be read keeps the committed index's entries, marked with the error, and the command exits 1. Nothing refreshes the index on a schedule yet.
+
+Fixture tests: `python3 .github/scripts/dash-gen/test_writing_index.py`.
+
 ## Adding a site
 
 Add an entry to `_data/fleet.yml` → `content.sites`. A registry project needs only `name:`, because the repo, live URL and branch come from `_data/projects.yml`. A site outside the registry also needs `repo:`. Run `tools/dash content sync --site <name>`, then write its narrative and pillars on the Content tab, which creates the entry in `_data/editorial.yml`. `test_content_atlas.py` fails if the plan names a site the contract does not declare.
@@ -155,5 +184,5 @@ Add an entry to `_data/fleet.yml` → `content.sites`. A registry project needs 
 ## Limits
 
 - **Read-only on content.** Only `file --apply` writes to a site repo, and it writes an issue, never a commit. `trace` only reads. The site's own loop and a human still decide what ships.
-- **Local-only.** Nothing is published. The lake stays on this machine, like the rest of the local stack (docs/HARNESS-OPS.md, "The local stack").
+- **Local-only.** The lake stays on this machine, like the rest of the local stack (docs/HARNESS-OPS.md, "The local stack"). The one thing published is the writing index, and only once someone commits it.
 - **Issues are the delivery channel.** Issues reach every site today: it-journey's issue autopilot and lifehacker.dev's triage both consume them. A per-site adapter would let a directive feed a site's native queue directly, for example lifehacker.dev's `_data/backlog.yml` or irony-works' domain rotation. None exists yet.

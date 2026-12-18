@@ -28,7 +28,7 @@
 	branch = main
 [submodule "projects/djangoerp"]
 	path = projects/djangoerp
-	url = https://github.com/bamr87/djangoerp.git
+	url = https://github.com/bash-365/djangoerp.git
 	branch = main
 [submodule "projects/fredgar-ai"]
 	path = projects/fredgar-ai
@@ -154,6 +154,14 @@
 [submodule "projects/dot-github"]
 	path = projects/dot-github
 	url = https://github.com/bamr87/.github.git
+	branch = main
+[submodule "projects/email"]
+	path = projects/email
+	url = https://github.com/bamr87/email.git
+	branch = main
+[submodule "projects/posthog-xe"]
+	path = projects/posthog-xe
+	url = https://github.com/bash-365/posthog-xe.git
 	branch = main
 [submodule "projects/1984-bookstore"]
 	path = projects/1984-bookstore

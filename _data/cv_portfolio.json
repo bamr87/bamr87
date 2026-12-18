@@ -11,7 +11,7 @@
         "django",
         "python"
       ],
-      "github": "https://github.com/bamr87/djangoerp",
+      "github": "https://github.com/bash-365/djangoerp",
       "startDate": "",
       "featured": true,
       "fleet_status": "experiment"
@@ -387,6 +387,7 @@
         "accounting",
         "agents",
         "ai",
+        "aiosmtpd",
         "android",
         "appsec",
         "arch-linux",
@@ -399,6 +400,7 @@
         "claude",
         "claude-code",
         "cli",
+        "clickhouse",
         "compiler",
         "compose-multiplatform",
         "ctf",
@@ -452,6 +454,8 @@
         "osdev",
         "parsing",
         "platformio",
+        "postgresql",
+        "posthog",
         "prometheus",
         "python",
         "qdrant",

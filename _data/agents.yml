@@ -15,19 +15,19 @@ contract:
     R5: its run records reach the reflector
     R6: a local entry point
 totals:
-  agents: 147
+  agents: 146
   by_category:
-    ci-agent-step: 128
+    ci-agent-step: 126
     local-loop-step: 5
     jev-tier: 4
-    scheduled-local-job: 10
+    scheduled-local-job: 11
   by_kind:
-    ci-scheduled: 49
+    ci-scheduled: 48
     ci-event: 39
-    ci-mention: 40
+    ci-mention: 39
     loop-step: 5
     jev-tier: 4
-    local-job: 10
+    local-job: 11
   with_gaps: 136
   gaps_by_rule:
     R1: 57
@@ -1245,7 +1245,7 @@ agents:
   repo: bash-365/bash-365.com
   where: .github/workflows/content-gardener.yml
   owner: bamr87
-  trigger: schedule Mon 14:23 UTC weekly; workflow_dispatch
+  trigger: schedule Mon 14:24 UTC weekly; workflow_dispatch
   switch:
     variable: CONTENT_GARDENER_ENABLED
     loop: bash-365.com/content-gardener
@@ -1274,7 +1274,7 @@ agents:
   repo: bash-365/bash-365.com
   where: .github/workflows/content-loop.yml
   owner: bamr87
-  trigger: schedule daily 14:11 UTC; workflow_dispatch
+  trigger: schedule daily 14:12 UTC; workflow_dispatch
   switch:
     variable: CONTENT_LOOP_ENABLED
     loop: bash-365.com/content-loop
@@ -1304,7 +1304,7 @@ agents:
   repo: bash-365/bash-365.com
   where: .github/workflows/content-review.yml
   owner: bamr87
-  trigger: schedule Thu 14:37 UTC weekly; workflow_dispatch
+  trigger: schedule Thu 14:38 UTC weekly; workflow_dispatch
   switch:
     variable: CONTENT_REVIEW_ENABLED
     loop: bash-365.com/content-review
@@ -1391,7 +1391,7 @@ agents:
   repo: bash-365/bash-365.com
   where: .github/workflows/preacher.yml
   owner: bamr87
-  trigger: schedule Sat 14:42 UTC weekly; workflow_dispatch
+  trigger: schedule Sat 14:43 UTC weekly; workflow_dispatch
   switch:
     variable: PREACHER_ENABLED
     loop: bash-365.com/preacher
@@ -3380,60 +3380,6 @@ agents:
   - R1:model
   - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
-- id: ci:sensor-mesh:claude
-  kind: ci-mention
-  category: ci-agent-step
-  repo: bamr87/sensor-mesh
-  where: .github/workflows/claude.yml
-  status: archived
-  owner: bamr87
-  trigger: issue_comment; issues; pull_request_review; pull_request_review_comment
-  switch:
-    exempt: runs only when a person mentions it (harness_registry's switch-missing excuse)
-  budget:
-    per_run_usd: 20.0
-  model: claude-sonnet-5-5
-  kpis:
-    accepted_per_usd: null
-    accepted_per_actions_min: null
-    time_to_outcome_h: 4
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry:
-    exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
-  first_seen: '2026-11-07'
-  gaps: []
-- id: ci:sensor-mesh:evolve
-  kind: ci-scheduled
-  category: ci-agent-step
-  repo: bamr87/sensor-mesh
-  where: .github/workflows/evolve.yml
-  status: archived
-  owner: bamr87
-  trigger: schedule Tue 19:17 UTC weekly; workflow_dispatch
-  switch:
-    variable: EVOLVE_ENABLED
-  budget:
-    per_run_usd: 20.0
-  model: null
-  kpis:
-    accepted_per_usd: 0.05
-    accepted_per_actions_min: 0.02
-    time_to_outcome_h: 72
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    fleet-config: maintainer (reviewed PR)
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry: null
-  first_seen: '2026-11-11'
-  gaps: []
 - id: ci:vs-sonic-pi:claude
   kind: ci-mention
   category: ci-agent-step
@@ -4308,6 +4254,7 @@ agents:
   - tools/dash-gen lake sessions --days 2
   - tools/dash-gen lake assist --days 7
   - tools/dash-gen lake sync --days 2 --jobs ai --logs ai
+  - tools/dash-gen observe ship --days 2
   - tools/dash-gen lake review --days 7 --json
   - tools/dash refine reflect --scheduled
   switch:
@@ -4378,6 +4325,33 @@ agents:
   gaps:
   - R2:no-record
   - R5:no-reflector
+- id: local:live-collector
+  kind: local-job
+  category: scheduled-local-job
+  repo: bamr87/bamr87
+  where: tools/install-live-collector.sh
+  owner: bamr87
+  trigger: 'launchd com.bamr87.live-collector: always (started at login, restarted by launchd)'
+  runs:
+  - tools/console/live_collector.py
+  switch:
+    uninstall: tools/install-live-collector.sh --uninstall
+  budget:
+    per_run_usd: 0.0
+  model: none
+  kpis:
+    accepted_per_usd: null
+    accepted_per_actions_min: null
+    time_to_outcome_h: null
+    false_signal_pct: 20
+    silent_failure_pct: 5
+  reads:
+    fleet-config: maintainer (reviewed PR)
+  run_record: null
+  feeds_reflector: false
+  local_entry: python3 tools/console/live_collector.py --once
+  first_seen: '2026-12-16'
+  gaps: []
 - id: local:pr-queue-agent
   kind: local-job
   category: scheduled-local-job

@@ -30,6 +30,7 @@ coverage: listed
 | `cv-pro/` | dir | CV as code and the CV Builder Pro app in one repository: cv/ holds the data, the CVData contract an… | terminal |
 | `djangoerp/` | dir | Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and M… | terminal |
 | `dot-github/` | dir | Shared reusable GitHub Actions workflows, release-please setup and community health files for every… | terminal |
+| `email/` | dir | Basic local email server for people and AI agents: SMTP in, an HTTP API, MCP tools and a web inbox… | terminal |
 | `fleet-infra/` | dir | GitOps infrastructure for the bamr87 fleet: Terraform/HCL provisioning, a k3s cluster, and Helm cha… | terminal |
 | `fleet-mobile/` | dir | Kotlin Multiplatform app to monitor the bamr87 fleet's bots, CI and PRs from a phone. | terminal |
 | `fleet-observe/` | dir | Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired fo… | terminal |
@@ -45,6 +46,7 @@ coverage: listed
 | `netprobe/` | dir | A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP prob… | terminal |
 | `ocrmd/` | dir | Scan books and pages into cross-checked Markdown: local OCR diffed against a Claude vision read, wi… | terminal |
 | `outbox/` | dir | Async competitive outbox harness for three agents: mailbox protocol, injected lag, confidence race… | terminal |
+| `posthog-xe/` | dir | Self-hosted PostHog on the XE node: the pinned hobby Compose stack, env templates, PostgreSQL and C… | terminal |
 | `ragio-ai/` | dir | Fully local RAG engine over Radiolab episodes: Whisper transcription, Qdrant hybrid retrieval, Llam… | terminal |
 | `recon-engine/` | dir | Recon Engine: operational events reconciled against the general ledger — one monthly residual, six… | terminal |
 | `rewind-arcade/` | dir | Retro gaming workspace: browser arcade recreations, console emulation via ES-DE, and a physical gam… | terminal |
