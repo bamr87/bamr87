@@ -1,5 +1,5 @@
 /*!
- * fleet-feedback capture v0.2.0 — the early console/error ring buffer.
+ * fleet-feedback capture v0.2.1 — the early console/error ring buffer.
  * Source: bamr87/bamr87 templates/feedback/ (spec: specs/FEEDBACK.md, UPS-FB-04).
  *
  * Load this FIRST — before any other script, as high in <head> as you can get
@@ -31,7 +31,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '0.2.0';
+  var VERSION = '0.2.1';
   var LIMIT = 40;
   var MAX_ENTRY = 600;
 
@@ -51,10 +51,16 @@
     // The credential can carry a scheme word of its own ("Authorization: Bearer
     // <token>"), and a rule that stops at the scheme leaves the secret in the
     // buffer — which is exactly what the first version of this did.
-    [/\b(authorization|proxy-authorization|bearer|token|api[-_]?key|access[-_]?token|refresh[-_]?token|client[-_]?secret|secret|password|passwd)(\s*[:=]\s*|\s+)((?:bearer|basic|digest|token)\s+)?([^\s,;"'&]{6,})/gi, '$1$2$3***'],
+    [/\b(authorization|proxy-authorization|bearer|token|api[-_]?key|access[-_]?token|refresh[-_]?token|client[-_]?secret|secret|password|passwd)(["']?\s*[:=]\s*["']?|\s+)((?:bearer|basic|digest|token)\s+)?([^\s,;"'&]{6,})/gi, '$1$2$3***'],
     [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+/g, '***jwt***'],
     [/\bgh[pousr]_[A-Za-z0-9]{16,}/g, '***github-token***'],
     [/\bsk-[A-Za-z0-9_-]{16,}/g, '***api-key***'],
+    [/\bgithub_pat_[A-Za-z0-9_]{20,}/g, '***github-token***'],
+    [/\b[sr]k_(?:live|test)_[A-Za-z0-9]{10,}/g, '***api-key***'],
+    [/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g, '***aws-key***'],
+    [/\bxox[abprs]-[A-Za-z0-9-]{10,}/g, '***slack-token***'],
+    [/\bAIza[0-9A-Za-z_-]{35}\b/g, '***google-key***'],
+    [/\b(X-Amz-Signature|X-Amz-Credential|X-Goog-Signature|X-Goog-Credential)=[^&\s"']+/gi, '$1=***'],
     [/\b[\w.+-]+@[\w-]+\.[\w.-]{2,}\b/g, '***@***']
   ];
 

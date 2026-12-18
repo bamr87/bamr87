@@ -57,8 +57,8 @@ OPTIONS:
     --no-push           Don't push changes (even in CI)
 
 ARGUMENTS:
-    SUBMODULE           A submodule to update. Accepts the path (projects/cv),
-                        the short name (cv), or the .gitmodules name.
+    SUBMODULE           A submodule to update. Accepts the path (projects/cv-pro),
+                        the short name (cv-pro), or the .gitmodules name.
 
 EXAMPLES:
     $0                  # Refresh all submodules onto their declared branch
