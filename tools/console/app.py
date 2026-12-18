@@ -1525,19 +1525,19 @@ def prs(repo: str = Query(default="", max_length=140), kind: str = Query(default
         flag: str = Query(default="", pattern=r"^[a-z-]{0,24}$"), verdict: str = Query(default="", pattern=r"^[a-z-]{0,12}$"),
         refresh: str = Query(default="auto", pattern=r"^[a-z]{1,10}$"), budget: float = Query(default=0, ge=0, le=60),
         limit: int = Query(default=500, ge=0, le=1000), offset: int = Query(default=0, ge=0, le=10000),
-        group: str = Query(default="", pattern=r"^[a-z-]{0,16}$"), view: str = Query(default="full", pattern=r"^(full|compact)$")) -> dict:
+        group: str = Query(default="", pattern=r"^[a-z-]{0,16}$"), view: str = Query(default="full", pattern=r"^(full|compact)$"),
+        priority: str = Query(default="", pattern=r"^(|P[0-3])$")) -> dict:
     """The PR queue (pr_queue.py over fleetcore.prqueue; docs/PR-QUEUE.md): every open pull request of the
     hub and the registry repos with its checks collapsed per check, the review gate, the merge method and
     who moves it next, plus the fan-out batches and the bulk actions with their switches. Each row also
     says where the page disagrees with that reading (`flags`: a gated pull request with no needs-amr label,
     a next-action comment the facts contradict or none at all, unticked tasks); `flag` filters on one. `groups`
-    is the queue by the decision each group takes and `group` filters on one; `view=compact` is the agent's
-    view (a few hundred characters a row, paged by `offset`). Read-only; never part of the public snapshot."""
+    is the queue by decision (`group` filters); `priority` (P0-P3) and `deps` come from the whole queue. Read-only."""
     try:
         return pr_queue.queue(core.INSTANCE, refresh=refresh, budget_s=budget or None, limit=limit, offset=offset, view=view,
                               token=lambda: ghl.token_source()[1],
                               filters={"repo": repo, "kind": kind, "who": who, "gate": gate, "batch": batch, "check": check,
-                                       "flag": flag, "verdict": verdict, "group": group})
+                                       "flag": flag, "verdict": verdict, "group": group, "priority": priority})
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 

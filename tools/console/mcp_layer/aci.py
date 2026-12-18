@@ -230,7 +230,8 @@ PARAMS: dict[str, dict[str, str]] = {
         "flag": "Keep rows with this hygiene flag. Empty keeps all.",
         "verdict": "Keep rows with this readiness verdict. Empty keeps all.",
         "group": "Keep one decision group, by an id from the answer's `groups`, e.g. `decide`, `mark-ready` or `fix-checks`.",
-        "offset": "Index of the first row; pass `more.offset` from the previous answer to continue."},
+        "offset": "Index of the first row; pass `more.offset` from the previous answer to continue.",
+        "priority": "Keep the pull requests of one priority (P0 highest). Empty keeps all."},
     "pr_detail": {"pr": "The pull request as owner/repo#number, e.g. `bamr87/bamr87#1047`."},
     "pr_plans": {"state": "pending = waiting for a confirm; applied = already run; all = both."},
     "release_notes": {
