@@ -645,9 +645,19 @@ def estimate_job_minutes(contexts: list[dict]) -> None:
     ratio stays its own. Reads each context's `wall_min` (bounded, and 0 for a
     run its job list proved jobless); measured runs with no wall time (and the
     structural zeros of `no-jobs`) do not enter a ratio.
+
+    A `cancelled` run is priced from the MEASURED cancelled runs of its own
+    workflow first, over their elapsed time: a supersession cancelled while
+    pending never starts a job, and pricing its seconds at a success run's
+    rounded-up ratio invented 336.7 "cancelled" job-minutes for pr-review.yml
+    (0 of 40 sampled cancelled runs had started a job).
     """
     sums: dict[tuple, list[float]] = {}
     for c in contexts:
+        if c.get("job_basis") in ("jobs", "cache") and c["conclusion"] == "cancelled" and c["dur"] > 0:
+            s = sums.setdefault(("cancelled", c["nwo"], c["workflow_id"]), [0.0, 0.0])
+            s[0] += float(c["job_min"])
+            s[1] += min(c["dur"], MAX_RUN_MIN)
         if c.get("job_basis") not in ("jobs", "cache") or c["wall_min"] <= 0:
             continue
         for key in (("wf", c["nwo"], c["workflow_id"]), ("repo", c["nwo"]), ("fleet",)):
@@ -658,7 +668,10 @@ def estimate_job_minutes(contexts: list[dict]) -> None:
         if c.get("job_basis") is not None:
             continue
         ratio = 1.0
-        for key in (("wf", c["nwo"], c["workflow_id"]), ("repo", c["nwo"]), ("fleet",)):
+        keys = [("wf", c["nwo"], c["workflow_id"]), ("repo", c["nwo"]), ("fleet",)]
+        if c["conclusion"] == "cancelled":
+            keys.insert(0, ("cancelled", c["nwo"], c["workflow_id"]))
+        for key in keys:
             s = sums.get(key)
             if s and s[1] > 0:
                 ratio = s[0] / s[1]
