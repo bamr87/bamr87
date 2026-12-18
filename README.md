@@ -55,7 +55,7 @@ The control plane, shared CI and the standards every repo follows.
 - **[bamr87](https://github.com/bamr87/bamr87)**: Amr's profile README and fleet control-plane monorepo: ~40 project submodules, shared standards, CI and dashboards. · [live site](https://bamr87.github.io/bamr87/)
 - **[fleet-infra](https://github.com/bamr87/fleet-infra)**: GitOps infrastructure for the bamr87 fleet: Terraform/HCL provisioning, a k3s cluster, and Helm charts reconciled from git. · `🧪 experimental`
 - **[fleet-mobile](https://github.com/bamr87/fleet-mobile)**: Kotlin Multiplatform app to monitor the bamr87 fleet's bots, CI and PRs from a phone. · `🧪 experimental`
-- **[fleet-observe](https://github.com/bamr87/fleet-observe)**: Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired for every fleet service. · `🧪 experimental`
+- **[fleet-observe](https://github.com/bamr87/fleet-observe)**: Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired for every fleet service. · `💤 unmaintained`
 - **[README](https://github.com/bamr87/README)**: Context engine for the bamr87 fleet: crawlers and distillers that build queryable docs for every project, incl. MCP. · [live site](https://bamr87.github.io/README/)
 - **[SCHEMA](https://github.com/bamr87/SCHEMA)**: Pyramid Schema: the SCHEMA.md protocol and linter that let AI agents look up repo structure instead of guessing it.
 - **[scripts](https://github.com/bamr87/scripts)**: Standalone Bash utilities for project scaffolding, GitHub repository management and multi-repo maintenance.
