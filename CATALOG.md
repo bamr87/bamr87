@@ -95,7 +95,7 @@ Where each spec row was lifted from — go here for a proven implementation, not
 
 ## 4. Registries and data
 
-[`_data/projects.yml`](_data/projects.yml) is THE project registry (44 projects: 23 active, 15 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
+[`_data/projects.yml`](_data/projects.yml) is THE project registry (45 projects: 24 active, 15 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
 
 | File | Purpose | Rules |
 | --- | --- | --- |
@@ -274,6 +274,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_fleetcore_nodes.py`](tools/test_fleetcore_nodes.py) | Fixture tests for tools/fleetcore/nodes.py — where each hub workload runs (ADR 0003, docs/PLATFORM.md). |
 | [`test_fleetcore_orchestration.py`](tools/test_fleetcore_orchestration.py) | Tests for tools/fleetcore/orchestration.py — the loop index as one read model (`orchestration/v1`, docs/ORCHESTRATION.md): the hub's own index is complete (every hub swi… |
 | [`test_fleetcore_prdecide.py`](tools/test_fleetcore_prdecide.py) | Tests for tools/fleetcore/prdecide.py and what tools/fleetcore/prqueue.py builds on it: a question for the maintainer as one marked comment (written, read back, answered… |
+| [`test_fleetcore_prdeps.py`](tools/test_fleetcore_prdeps.py) | Tests for tools/fleetcore/prdeps.py and what the queue builds with it: dependencies read from a description, ties between open pull requests (stacked, declared, overlapp… |
 | [`test_fleetcore_prqueue.py`](tools/test_fleetcore_prqueue.py) | Tests for tools/fleetcore/prqueue.py — the PR queue's model: collapsing superseded check runs, the review gate as tools/weekly/closeout.py encodes it, who moves each pul… |
 | [`test_fleetcore_releasenotes.py`](tools/test_fleetcore_releasenotes.py) | Tests for tools/fleetcore/releasenotes.py: the changelog parse, the bump check, the flags, the reviewer's prompt and the hold on its answer, the document and the Markdow… |
 | [`test_fleetcore_settings.py`](tools/test_fleetcore_settings.py) | Tests for tools/fleetcore/settings/ — every setting of _data/fleet.yml declared once (ADR 0021 S1): the loader, the models, the generated schema and what is read from it. |

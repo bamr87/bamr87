@@ -1,6 +1,6 @@
 # The PR queue's Ties view, priority and merge batch on the published site: never published, so the page says it runs on a console. The console run is recorded by hand in the evidence README.
 id: pr-queue-ties
-feature: HUB-NEW:pr-queue-ties
+feature: HUB-172
 title: 'The PR queue sorts by priority, shows what ties pull requests together, and plans a merge batch in dependency order'
 description: "/prs?view=deps on the public build renders the PR queue header with 'Runs on a console' in place of the queue (it reads GitHub under the console's identity, so it is never published) and does not scroll sideways. On a running console the Ties view lists the dependency chains in merge order, the pull requests that change the same files and the hot paths; the All view sorts by priority, filters by it and sections by priority, decision, repo, who or cluster; a tie badge shows a row with everything tied to it; the drawer names each tie; and Plan: merge batch opens the batch in order with the script to run yourself. That part is recorded by hand in the evidence README (test/evidence/pr-queue-ties/), never in CI, which serves only the public build."
 viewports: [desktop, mobile]

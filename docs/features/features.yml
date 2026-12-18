@@ -4600,3 +4600,87 @@ features:
     - test/evidence/writing
     prd:
     - FR173
+  - id: HUB-172
+    title: 'PR queue ties, priority and the merge batch: what to merge first, what changes the same files,
+      and an ordered script the maintainer runs'
+    description: 'The PR queue reads every open pull request together, so it now says what single reads
+      cannot. A pull request stacked on another''s branch, or whose description says it depends on another,
+      is tied to it. Two that change the same files overlap; a hot path that four or more change is listed
+      by itself and ties nothing. Each row gets a priority, P0 to P3, with the reasons that raised or lowered
+      it (a security fix, a question for the maintainer, pull requests that wait on it, only its merge left,
+      age, a draft). The console''s /prs page sorts, filters and sections by priority, decision, repo, who
+      or cluster. Its Ties view lists the dependency chains in merge order, the shared-file sets and the
+      hot paths, a tie badge shows a row with everything tied to it, and the drawer names each tie. A merge
+      batch is a plan merge over several pull requests: read live, put in dependency order, a member that
+      waits on one left out held back, each step naming what to read again once it merges, and a shell script
+      that merges each one pinned to its head commit, stops at the first refusal and resumes where it stopped.
+      The console never runs it (§ 11.2, amendment 0040): the maintainer runs it in a terminal or merges
+      on GitHub in that order. The same model reaches tools/dash prs order, prs plan merge --script, /api/prs?priority=
+      and the MCP pr_queue tool''s priority filter and compact prio and deps.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/console/web/src/pages/PrDeps.tsx
+    docs: docs/PR-QUEUE.md
+    tags:
+    - console
+    - pull-requests
+    - dependencies
+    - priority
+    - merge-batch
+    - fleetcore
+    - mcp
+    date: 2026-12-12
+    tests:
+    - tools/test_fleetcore_prdeps.py
+    - tools/test_fleetcore_prqueue.py
+    - tools/test_fleetcore_prdecide.py
+    - tools/console/test_pr_queue.py
+    - tools/console/test_mcp_layer.py
+    - tools/console/web/src/pages/prQueueView.test.ts
+    scenarios:
+    - test/verify/scenarios/pr-queue-ties.yml
+    evidence:
+    - test/evidence/pr-queue-ties
+    prd:
+    - FR134
+    - FR156
+  - id: HUB-173
+    title: The console's sidebar shows or hides every section at once, and collapses to a rail of sections
+    description: 'Phase S1 of ADR 0031 (tools/console/web/src/components/ShellNav.tsx, navRail.ts, Shell.tsx).
+      The labelled sidebar stays the default; over its sections one button reads Show all sections while
+      any is folded and Hide all sections when every one is open, and does what it says. A toggle at the
+      far left of the header collapses the sidebar from 236px to a 60px rail and back, from the sm breakpoint
+      up, and this browser remembers the choice (console_nav_rail). The rail has one entry per section:
+      a section icon no page uses, or, for a section of one page, that page''s link. A section''s icon is
+      a disclosure button (aria-expanded, aria-controls): click, Enter or Space opens a flyout beside the
+      rail, rendered inside the nav landmark and never as role=menu, with the section''s name and key over
+      its pages as the same links the labelled sidebar shows, counts included; a hover that lingers 300ms
+      on a fine pointer opens it too, with 500ms of grace on leaving; Escape closes it and returns focus,
+      focus leaving or a click outside closes it, following a link closes it. The current section''s icon
+      is lit, marked by a bar on its edge, and named as the current section; a section holding counts shows
+      a dot and its name carries the sum. Nothing folds inside the rail. With the sidebar narrow the header
+      carries the status chips from sm; below sm the sidebar stays the full-width drawer with every label,
+      whatever the choice.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/console/web/src/components/navRail.ts
+    docs: tools/console/README.md
+    tags:
+    - console
+    - navigation
+    - sidebar
+    - accessibility
+    date: 2026-12-16
+    tests:
+    - tools/console/web/src/components/navRail.test.ts
+    - tools/console/web/src/components/layout.test.ts
+    scenarios:
+    - test/verify/scenarios/console-nav-rail.yml
+    - test/verify/scenarios/console-nav-rail-phone.yml
+    evidence:
+    - test/evidence/console-nav-rail
+    - test/evidence/console-nav-rail-phone
+    prd:
+    - FR89
