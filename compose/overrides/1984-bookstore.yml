@@ -9,4 +9,4 @@
 services:
   app:
     ports: !override
-      - "127.0.0.1:${BOOKSTORE_APP_PORT:-8113}:8040"
+      - '127.0.0.1:${BOOKSTORE_APP_PORT:-8113}:8040'
