@@ -217,6 +217,14 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-165](docs/features/features.yml) | Release notes: every pending release compiled change by change, and reviewed by an agent | shipped | [`tools/console/web/src/pages/Releases.tsx`](tools/console/web/src/pages/Releases.tsx) · [`docs/RELEASE-NOTES.md`](docs/RELEASE-NOTES.md) | FR134, FR169 |
 | [HUB-166](docs/features/features.yml) | The xe node metered like a cloud: hourly capacity and replacement bills, and local tokens at API list prices | shipped | [`tools/xe_meter/meter.py`](tools/xe_meter/meter.py) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR31 |
 | [HUB-167](docs/features/features.yml) | Docs: all of the hub's technical documentation, read in the console | shipped | route `/documentation` · [`docs/CONSOLE-PAGES.md`](docs/CONSOLE-PAGES.md) | FR170 |
+| [HUB-168](docs/features/features.yml) | Self-hosted PostHog analytics, session replay and errors for the fleet's public web surfaces | planned | [`docs/adr/0032-posthog-self-hosted-on-xe.md`](docs/adr/0032-posthog-self-hosted-on-xe.md) | TBD |
+| [HUB-169](docs/features/features.yml) | The @claude mention handler pushes its branch and opens the pull request | shipped | [`templates/agent-context/claude.yml`](templates/agent-context/claude.yml) · [`docs/HARNESS-OPS.md`](docs/HARNESS-OPS.md) | FR113, FR171 |
+| [HUB-170](docs/features/features.yml) | The node's pipelines unstalled and its local-model callers observed: Filebeat on rootless Podman, the lake-and-ship timer and the live collector as services, JEV's tier labels and the GenAI conventions in the collector | partial | [`tools/install-live-collector.sh`](tools/install-live-collector.sh) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR172 |
+| [HUB-171](docs/features/features.yml) | Writing: a featured piece from every publication in the fleet, each linked where it lives | shipped | [`tools/console/web/src/pages/Profile.tsx`](tools/console/web/src/pages/Profile.tsx) · [`docs/CONTENT-ATLAS.md`](docs/CONTENT-ATLAS.md) | FR173 |
+| [HUB-172](docs/features/features.yml) | PR queue ties, priority and the merge batch: what to merge first, what changes the same files, and an ordered script the maintainer runs | shipped | [`tools/console/web/src/pages/PrDeps.tsx`](tools/console/web/src/pages/PrDeps.tsx) · [`docs/PR-QUEUE.md`](docs/PR-QUEUE.md) | FR134, FR156 |
+| [HUB-173](docs/features/features.yml) | The console's sidebar shows or hides every section at once, and collapses to a rail of sections | shipped | [`tools/console/web/src/components/navRail.ts`](tools/console/web/src/components/navRail.ts) · [`tools/console/README.md`](tools/console/README.md) | FR89 |
+| [HUB-174](docs/features/features.yml) | The Graph module: the fleet graph drawn, its tools and its settings, on every door | shipped | [`tools/console/web/src/pages/Graph.tsx`](tools/console/web/src/pages/Graph.tsx) · [`docs/FLEET-GRAPH.md`](docs/FLEET-GRAPH.md) | FR96, NFR20, FR174 |
+| [HUB-175](docs/features/features.yml) | The module build-out: the routine, its scorecard and its issue form | shipped | [`tools/fleetcore/modules.py`](tools/fleetcore/modules.py) · [`docs/MODULE-BUILDOUT.md`](docs/MODULE-BUILDOUT.md) | FR96, FR175 |
 
 **Requirement → feature trace**
 
@@ -228,7 +236,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR1 | HUB-008, HUB-018 |
 | FR6 | HUB-009, HUB-010, HUB-019, HUB-023, HUB-027, HUB-028, HUB-033 |
 | NFR3 | HUB-011, HUB-012 |
-| TBD | HUB-014, HUB-021, HUB-020, HUB-124, HUB-157 |
+| TBD | HUB-014, HUB-021, HUB-020, HUB-124, HUB-157, HUB-168 |
 | FR7 | HUB-024, HUB-072, HUB-082, HUB-088 |
 | FR8 | HUB-024 |
 | FR9 | HUB-024 |
@@ -326,7 +334,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR87 | HUB-088 |
 | FR88 | HUB-088 |
 | NFR17 | HUB-088 |
-| FR89 | HUB-089 |
+| FR89 | HUB-089, HUB-173 |
 | FR90 | HUB-090 |
 | NFR18 | HUB-090 |
 | FR91 | HUB-091 |
@@ -335,8 +343,8 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR93 | HUB-093 |
 | FR94 | HUB-093 |
 | FR95 | HUB-095 |
-| FR96 | HUB-096, HUB-149 |
-| NFR20 | HUB-096, HUB-106 |
+| FR96 | HUB-096, HUB-149, HUB-174, HUB-175 |
+| NFR20 | HUB-096, HUB-106, HUB-174 |
 | FR97 | HUB-097, HUB-149 |
 | FR98 | HUB-098 |
 | FR99 | HUB-099 |
@@ -357,7 +365,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR110 | HUB-104 |
 | FR111 | HUB-104 |
 | FR112 | HUB-104 |
-| FR113 | HUB-105 |
+| FR113 | HUB-105, HUB-169 |
 | FR114 | HUB-106 |
 | NFR25 | HUB-106 |
 | FR115 | HUB-107 |
@@ -386,7 +394,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR132 | HUB-116 |
 | FR133 | HUB-116, HUB-163 |
 | NFR32 | HUB-116 |
-| FR134 | HUB-117, HUB-144, HUB-165 |
+| FR134 | HUB-117, HUB-144, HUB-165, HUB-172 |
 | FR135 | HUB-117, HUB-144 |
 | FR136 | HUB-118 |
 | FR137 | HUB-121, HUB-132 |
@@ -409,7 +417,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR153 | HUB-140 |
 | FR154 | HUB-141 |
 | FR155 | HUB-142 |
-| FR156 | HUB-144 |
+| FR156 | HUB-144, HUB-172 |
 | FR157 | HUB-144 |
 | FR158 | HUB-144 |
 | NFR34 | HUB-144 |
@@ -426,6 +434,11 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR168 | HUB-164 |
 | FR169 | HUB-165 |
 | FR170 | HUB-167 |
+| FR171 | HUB-169 |
+| FR172 | HUB-170 |
+| FR173 | HUB-171 |
+| FR174 | HUB-174 |
+| FR175 | HUB-175 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -590,6 +603,11 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 - FR168: A fleet node's metrics (host, GPU and the agents it runs) are scraped by the hub's one Prometheus and shown in the hub's one Grafana through a node overlay and a generated node dashboard; every port a node holds beside the compose stack is registered in _data/ports.yml nodes: with an owner and a bind, a LAN bind only as a recorded exception (constitution § 30.1), and every Prometheus scrape target on a node names a registered port.
 - FR169: The Harness Console must compile every pending release of the fleet (each open release-please pull request) change by change, from its changelog and the commit and pull request behind each entry, with the version, the bump its changes call for and the flags that need a look, and must offer an agent review of each release, run only after the maintainer confirms the spend, whose summary, highlights and risks cite the changes they rest on and are kept until the release changes; it must not write to GitHub.
 - FR170: The Harness Console must publish all of the hub's technical documentation — every Markdown document of its own tree and an API reference generated from the source (the Python API by Sphinx, the HTTP API from the console's OpenAPI document) — as pages of its own, on a running console and in the public build alike, with links between documents kept in the page.
+- FR171: The agent-context kit's @claude mention handler must be able to push its working branch and open a pull request in the repository that mentioned it, through write grants scoped to its job, while its top-level permissions stay read-only and its trusted-author gate, model pin, dollar ceiling, ordered credential and timeout stay in force.
+- FR172: Every scheduled local job that feeds the observability planes (the lake sync and ship, the live collector) runs as a registered service on the Mac and on a Linux node alike; the container-log shipper ships on rootless Podman without a second Docker API client and refuses to start on paths that cannot work; and every local-model caller's telemetry is attributable, with JEV's tier sessions labelled by source, tier and cost source and GenAI-convention spans from any emitter rendered in Phoenix under that emitter's own project and the local provider's $0 metered cost.
+- FR173: The public site must present a featured article and a sample from every writing publication in the fleet, inside the bamr87 account and in other GitHub accounts, from an index that references each article at its canonical address rather than copying it, lists an article published at two addresses once, and is regenerated from the publications' published branches.
+- FR174: Every question the fleet graph answers (summary, find, show, impact, lineage, path, check, report, diff, export) must return the same document from one function on the console page, the CLI, the API, MCP and the terminal dash, and the defaults those doors use must be settings in _data/fleet.yml rather than constants in code.
+- FR175: Every Harness Console module must be scored on visuals, tools, configuration, doors and evidence by one command that reads the checkout at no cost and returns the same document on the CLI, the API, MCP and the console page, the lowest first and each score with its reason, so the order of the module build-out epics is read rather than kept by hand.
 
 **Non-functional**
 

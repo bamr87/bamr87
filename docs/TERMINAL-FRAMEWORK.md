@@ -4,7 +4,7 @@
 
 A plan to put every fleet repo with a terminal surface on one framework, **bashOS**, so each repo extends a shared foundation for its own purpose instead of rebuilding one. Together they form a single, comprehensive terminal tool.
 
-Status: **Phase 0 in progress**, 2026-10-01. §9 records the owner's decisions: two remain open (wtd, optional scope). The four unregistered repos are now registered (§9.5). On 2026-10-07 the hub's two front ends, the Harness Console and the terminal dash, were put on one shared core and one runtime (§10). That is the first slice of keys v1, theme v1 and the bridge.
+Status: **Phase 0 closed without the Phase 1 split**, 2026-12-17. Since 2026-10-01 bashOS absorbed chui (2026-10-17), `os/` (2026-10-30), one-os and an `amrchy/` subtree (2026-11-13) and `bashos boot` (2026-12-13), but the `bashos` core and `bashos[ai]` split, `sh/` and `spec/` were never built, and TermForge stayed in bashcrawl. [ADR 0029](adr/0029-xui-terminal-toolkit.md) (§9 decision 8) moves the toolkit layers to a new repository, `xui`, and keeps bashOS as the framework's runtime and OS image. The 2026-10-01 record follows: §9 records the owner's decisions of that date: two remain open (wtd, optional scope). The four unregistered repos are now registered (§9.5). On 2026-10-07 the hub's two front ends, the Harness Console and the terminal dash, were put on one shared core and one runtime (§10). That is the first slice of keys v1, theme v1 and the bridge.
 
 > **Read the inventory date before acting on a row.** Line counts and library usage below come from a static scan of the checked-out submodules on 2026-10-01. Re-run the scan before a phase starts.
 
@@ -481,6 +481,7 @@ The hub TUI and wtd avoid this, using single keys, but they disagree with each o
 5. **Registration: done.** chui, raising-eliza, outbox and retro-pi are now registry entries *and* submodules, following the 2026-09-07 reconciliation precedent for live repos. Drift parity, README span and `projects/SCHEMA.md` all pass. *(Owner, 2026-10-01.)*
 6. **Keymap: the bashOS desktop keys become the fleet standard, updated to common bindings (§6.1).** *(Owner, 2026-10-01.)*
 7. **Optional scope: open.** Wargames browser worlds, telnet/SSH serving, the retro launcher.
+8. **The toolkit layers move to `xui`; bashOS stays the runtime and OS image.** Decision 1 is amended, not reversed: the environment (chui), machine operations (`xe`; the shared tmux console and the one-os remote agent only if the amrchy question in ADR 0029 decision 6 resolves that way), monitoring (twindash, `bashos boot`, health) and the contracts (keys v1, theme v1, the machine TOML) move to a new repository, `xui` (proposed `bash-365/xui`), by `git filter-repo` with full history; bashOS keeps the AI runtime, the desktop and `os/`, and consumes `xui` as a submodule with forwarders for one release. The record is [ADR 0029](adr/0029-xui-terminal-toolkit.md). _(Owner, 2026-12-17: "new repo, called xui".)_
 
 ## 10. The fleet console: one core, browser and terminal
 

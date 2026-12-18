@@ -3777,3 +3777,123 @@
   source: manual
   created: 2026-12-01
   issue_url: null
+
+- id: FF-0079
+  title: Scope write-capable secrets to the release branch through an Actions environment
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: M
+  category: infra
+  problem: A workflow file on any branch of the hub can read every repository secret, including `FLEET_TOKEN`,
+    the write-capable fleet token that 18 hub workflow files read (`secrets.FLEET_TOKEN`, counted on `main`
+    on 2026-12-11). Agents push branches all day, and staged promotion (ADR 0029, proposed in bamr87/bamr87#1224)
+    would add two long-lived branches that are not the default; that ADR records that the stages add no
+    exposure and remove none. Only `build-dash.yml` declares an `environment:` today.
+  proposal: Move `FLEET_TOKEN`, then the other write-capable secrets in the token contract, from repository
+    secrets into a GitHub Actions environment whose deployment-branch rule allows only `main`. Every job
+    that needs the token declares that environment. The 18 readers run on a schedule, a manual dispatch,
+    a push to `main`, an issue event, a repository dispatch or a workflow call, and none runs on a pull
+    request event, so no pull-request check loses the token. `token-rotation.yml` and `dash secrets sync`
+    learn the environment scope so a rotation still writes hub-first, and a drift check fails a job that
+    reads a contract secret without the environment. The maintainer applies the setting (constitution
+    § 4). Hub first; the fleet follows through the kit only if it holds.
+  acceptance:
+  - '`FLEET_TOKEN` is an environment secret on bamr87/bamr87 whose deployment-branch rule allows only
+    `main`, and is no longer a repository secret.'
+  - One recorded test run shows a workflow on a non-default branch that references `secrets.FLEET_TOKEN`
+    getting no value or a refused job.
+  - Every scheduled and dispatched loop that needs the token runs green from `main` for a week after the
+    switch.
+  - A drift check lists every job that reads a write-capable contract secret and fails one that declares
+    no environment and is not a declared exception.
+  - '`token-rotation.yml` writes and audits the environment secret hub-first, and `_data/fleet.yml` `tokens:`
+    names the environment.'
+  - The pull request carries the inventory of the readers by trigger, each with its disposition.
+  scope:
+    in:
+    - the hub's `FLEET_TOKEN` and the other write-capable secrets in the token contract
+    - the `environment:` declarations in hub workflows and the drift check that holds them
+    - the write path of token rotation and `dash secrets sync`
+    out:
+    - fleet repos (a follow-up through the kit)
+    - branch rulesets (ADR 0015 P3, ADR 0029 P2)
+    - rotating or re-minting any credential (FF-0053)
+  risks:
+  - A job that declares an environment records a deployment on every run; with dozens of scheduled jobs
+    that can flood the deployments list. Confirm whether it can be suppressed before moving every reader.
+  - '`ai-lane.yml` is a reusable workflow; how an environment secret reaches a `workflow_call` job must
+    be proven on one caller first.'
+  - A manual dispatch from a branch other than `main` is refused the token. That is the intent, and it
+    also removes the way a workflow change that needs the token is tried before it merges.
+  - A missed job gets no token; a publish step must fail on the `gh api user` probe, not fall back to
+    `GITHUB_TOKEN` and open a pull request that gets no CI.
+  - 'Open: which secrets count as write-capable, whether deployment-branch rules are available to this
+    personal account, and whether moving a fleet-wide secret needs an amendment.'
+  source: scout
+  created: 2026-12-11
+  issue_url: null
+
+- id: FF-0080
+  title: Run actionlint and shellcheck wherever focus.py runs, and have a fleet.yml change owe the orchestration-index
+    tests
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: S
+  category: enhancement
+  problem: 'A green local pass of `tools/focus.py --run` does not yet mean CI will be green, for two reasons
+    found on bamr87/bamr87#1224 on 2026-12-11. First, `_data/checks.yml` gives the `actionlint` and `shellcheck`
+    checks a `needs:` executable on PATH. The on-prem Linux node has neither, so `focus.py` reports both
+    as not run, `tools/run-all-tests.sh` skips its shellcheck step, and two new workflows got their first
+    actionlint run in the pull request''s CI. Both tools are already fetched elsewhere: pre-commit pulls
+    `shellcheck-py`, and `drift-check.yml` downloads actionlint with its release script. Second, seven
+    checks own `_data/fleet.yml` and none of them runs the orchestration-index tests. A pull request that
+    added two loop switches and a `schedule:` key passed every local check that could run, then failed
+    `tests (rest)` in CI because the switches belonged to no loop in `orchestration.loops`.'
+  proposal: 'Two small changes to the local check pass. (1) One hub-owned, rootless way to get both linters,
+    used by every local runner: either the hub venv that `tools/dash` already falls back to (`.venv-dashgen`)
+    carries them (the `shellcheck-py` wheel, and actionlint from a wheel or from the release script CI
+    uses) and `focus.py` resolves a `needs:` executable from that venv after PATH, or an actionlint hook
+    joins `.pre-commit-config.yaml` and `focus.py` falls back to `pre-commit run <hook> --files` when
+    the executable is missing. The pull request picks one route. A tool found nowhere is still reported
+    as not run, never as passed, and `run-all-tests.sh` uses the same resolution. (2) A check in `_data/checks.yml`
+    so a change to `_data/fleet.yml` owes `tools/test_fleetcore_orchestration.py`.'
+  acceptance:
+  - On a host with neither tool on PATH, after the documented bootstrap, `python3 tools/focus.py --run`
+    on a change that touches `.github/workflows/*.yml` and `tools/*.sh` runs both checks and reports neither
+    as not run.
+  - '`tools/run-all-tests.sh` runs its tools shellcheck step on that host instead of printing `shellcheck
+    not installed`.'
+  - shellcheck runs at `--severity=warning`, the level `_data/checks.yml` and the pre-commit hook already
+    use, and each of the two checks prints the version of the tool it ran.
+  - A test holds the resolution order (PATH, then the hub-provided copy) and that a tool found nowhere
+    is reported as not run.
+  - '`python3 tools/focus.py` on a change to `_data/fleet.yml` lists the orchestration-index tests, and
+    a `switches.loops` record that no loop in `orchestration.loops` claims fails that local pass.'
+  - The bootstrap needs no root, works on macOS and on the Linux node, and is documented in `tools/README.md`
+    (AGENTS.md is at its character cap).
+  scope:
+    in:
+    - executable resolution in `tools/focus.py` and `tools/run-all-tests.sh`
+    - the venv bootstrap or the pre-commit hook that provides the two binaries
+    - one `_data/checks.yml` entry for the orchestration-index tests
+    out:
+    - how CI installs actionlint in `drift-check.yml`
+    - linting inside submodules (FF-0065 covers the fleet's own suites)
+    - new lint rules or a change of severity
+    - a general audit of which CI test files no local check owes
+  risks:
+  - A packaged actionlint can lag the release CI downloads, so a local pass can differ from CI; printing
+    the version makes the skew visible.
+  - Dependencies are always latest (docs/DEPENDENCIES.md), so the venv route adds no pin; a pre-commit
+    `rev:` is the sanctioned exception if the hook route is taken.
+  - The hook route needs pre-commit on PATH and the network on first use, and pre-commit's PATH has been
+    a trap in hub worktrees.
+  - 'The orchestration entry closes one gap in the check map, not the class: another CI test that no check
+    owes can still surprise a pull request.'
+  source: scout
+  created: 2026-12-11
+  issue_url: null

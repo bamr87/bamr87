@@ -5,15 +5,15 @@ coverage: listed
 
 # SCHEMA — tools/tui
 
-> The terminal command center: the Jekyll dash's twin in a TUI — the registry plus the dash's committed signals (health, triage inbox, harness wires), live containers from `DASH_DOCKER_HOST` (local + the `forge` host; docs/FORGE-HOST.md), and a Jobs tab on the Harness Console's runtime. Its data, keys and palette come from `tools/fleetcore/` — the same core the browser console renders (`tools/dash tui [--docker]`).
+> The terminal command center: the Jekyll dash's twin in a TUI — the registry plus the dash's committed signals (health, triage inbox, harness wires), live containers from `DASH_DOCKER_HOST` (local + the `forge` host; docs/FORGE-HOST.md), a Jobs tab on the Harness Console's runtime, and a Graph tab over `fleetcore.graph`. Its data, keys and palette come from `tools/fleetcore/` — the same core the browser console renders (`tools/dash tui [--docker]`).
 
 ## Structure
 
 | entry | kind | purpose | rules |
 |---|---|---|---|
 | `README.md` | file | How to run the terminal dash, its tabs and keys, and what it reads | required |
-| `app.py` | file | The Textual UI over `tools/fleetcore` (views, keys v1, the bashOS theme) + the Jobs tab and `:` palette, which submit to the console via `fleetcore.client` | required |
-| `test_app.py` | file | Headless Textual-Pilot tests of `app.py` (layout, cursor, drill-down, markup safety, refresh, keys v1, the Jobs tab against a fake console and its confirm gate); self-skips without Textual | required |
+| `app.py` | file | The Textual UI over `tools/fleetcore` (views, keys v1, the bashOS theme, the fleet graph) + the Jobs tab and `:` palette, which submit to the console via `fleetcore.client` | required |
+| `test_app.py` | file | Headless Textual-Pilot tests of `app.py` (layout, cursor, drill-down, markup safety, refresh, keys v1, the Jobs tab against a fake console and its confirm gate, the Graph tab on a fixture checkout); self-skips without Textual | required |
 | `run.sh` | file | Bootstraps `.venv-tui` at latest and execs `app.py` (`tools/dash tui`) | required |
 | `requirements.txt` | file | Always-latest deps: `PyYAML` + `textual`, unpinned | required |
 | `__init__.py` | file | Package marker | required |

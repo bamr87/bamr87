@@ -1,0 +1,176 @@
+/* The Graph page's canvas (GraphCanvas.tsx): React Flow's variables pointed at
+   the console's theme roles, so the drawing follows the colour scheme with no
+   palette of its own. A node's family colour arrives as --fam (graphView.ts). */
+.wrap {
+  height: min(64vh, 680px);
+  min-height: 340px;
+  border: 1px solid var(--grid);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.compact {
+  height: 280px;
+  min-height: 240px;
+}
+
+.wrap :global(.react-flow) {
+  --xy-background-color: var(--surface);
+  --xy-background-pattern-color: var(--grid);
+  --xy-edge-stroke: var(--muted);
+  --xy-edge-stroke-selected: var(--accent);
+  --xy-edge-stroke-width: 1.4;
+  --xy-minimap-background-color: var(--panel);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--page) 60%, transparent);
+  --xy-attribution-background-color: transparent;
+  color: var(--ink);
+}
+
+.wrap :global(.react-flow__controls) {
+  box-shadow: none;
+  border: 1px solid var(--grid);
+  border-radius: var(--mantine-radius-sm);
+  overflow: hidden;
+}
+
+.wrap :global(.react-flow__controls-button) {
+  background: var(--panel);
+  color: var(--ink);
+  border-bottom: 1px solid var(--grid);
+  fill: currentColor;
+}
+
+.wrap :global(.react-flow__edge-text) {
+  fill: var(--ink-2);
+  font-size: 11px;
+}
+
+.wrap :global(.react-flow__edge-textbg) {
+  fill: var(--surface);
+}
+
+/* The line says whether the relation carries a dependency (RELS). */
+.depends :global(.react-flow__edge-path) {
+  stroke-dasharray: none;
+}
+
+.produces :global(.react-flow__edge-path) {
+  stroke-dasharray: 8 4;
+}
+
+.none :global(.react-flow__edge-path) {
+  stroke-dasharray: 2 5;
+  opacity: 0.7;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 28px 6px 10px;
+  border: 1px solid var(--grid);
+  border-left: 4px solid var(--fam, var(--muted));
+  border-radius: var(--mantine-radius-sm);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+:global(.react-flow__node.selected) .card,
+:global(.react-flow__node:focus-visible) .card {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.focus {
+  border-color: var(--fam, var(--accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--fam, var(--accent)) 35%, transparent);
+}
+
+.more {
+  border-style: dashed;
+  border-left-width: 1px;
+  color: var(--muted);
+  justify-content: center;
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--fam, var(--muted));
+}
+
+.count {
+  color: var(--ink-2);
+  text-transform: none;
+}
+
+.label {
+  font-family: var(--mantine-font-family-monospace);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head {
+  font-size: 11px;
+  font-family: var(--mantine-font-family-monospace);
+  color: var(--ink-2);
+  padding: 2px 4px;
+  pointer-events: none;
+}
+
+.handle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sev {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+}
+
+.error {
+  background: var(--ansi-red);
+}
+
+.warn {
+  background: var(--ansi-yellow);
+}
+
+.info {
+  background: var(--muted);
+}
+
+.open {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--grid);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.open:hover,
+.open:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}

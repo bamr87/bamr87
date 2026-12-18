@@ -345,8 +345,8 @@ class Bounds(unittest.TestCase):
             self.assertEqual(seen["apps"]["limit"], 100)
             call(s, "fleet_work", {"limit": -3})                # a negative count used to slice from the end
             self.assertEqual(seen["work"]["limit"], 1)
-            call(s, "fleet_graph", {"depth": 99, "limit": 0})
-            self.assertEqual((seen["graph"]["depth"], seen["graph"]["limit"]), (6, 1))
+            call(s, "fleet_graph", {"depth": 99, "limit": -4})  # 0 is documented: the `graph:` setting's value
+            self.assertEqual((seen["graph"]["depth"], seen["graph"]["limit"]), (6, 0))
             call(s, "fleet_learning", {"slots": 0, "limit": 9000})
             self.assertEqual((seen["learning"]["slots"], seen["learning"]["limit"]), (1, 200))
 

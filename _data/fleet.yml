@@ -1762,6 +1762,18 @@ harness:
       budget: {per_run_usd: 0.0}  # no spend
       local_entry: tools/update-submodules.sh --no-commit --no-push
       run_record: none
+    local:live-collector:
+      # tools/install-live-collector.sh: the host-side process lister behind the
+      # console's /live page (a LaunchAgent, or a systemd user service with
+      # --systemd on a node). It reads the host's process table, which is not
+      # a fleet source, so `reads` is empty and the inventory shows that gap
+      # honestly rather than naming a source it does not read.
+      reads: []
+      model: none                 # ps and /proc only: no model call
+      budget: {per_run_usd: 0.0}  # no spend
+      switch: {uninstall: tools/install-live-collector.sh --uninstall}
+      local_entry: python3 tools/console/live_collector.py --once
+      run_record: none
     local:harness-review:
       reads: [claude-transcripts, github-live, lake, harness-health, loop-runs, jev-ledger, harness-library, assist-page-audit]
       model_from: harness_refinement.model
@@ -2114,6 +2126,72 @@ orchestration:
     console-assist: {title: "Console assistant — questions answered over the fleet MCP server", kind: local, entry: tools/console/core.py, blocks: [assistant], agents: ["local:console-assist"], doc: docs/adr/0013-console-page-assistant.md}
     console-assist-local: {title: "Local assistant — the LangChain agent on the node's pinned model, as a console job and on the LangGraph server", kind: local, entry: tools/console/assist_local.py, blocks: [langchain], agents: ["local:console-assist-local", "local:langgraph-server"], doc: docs/adr/0024-langchain-in-the-harness.md}
     workspace-sync: {title: "Workspace sync — keep this machine's checkouts current", kind: local, entry: tools/install-workspace-sync.sh, agents: ["local:workspace-sync"]}
+    live-collector: {title: "Live collector — this host's Claude Code processes for the console's /live page", kind: local, entry: tools/install-live-collector.sh, agents: ["local:live-collector"], doc: tools/console/docs/realtime-bot-dashboard-spec.md}
+
+# --------------------------------------------------------------------------- #
+# The fleet graph — what the control plane manages and how it relates, as one
+# model (ADR 0010; docs/FLEET-GRAPH.md; `tools/dash graph`, tools/fleetcore/graph.py,
+# the model in tools/fleetcore/settings/models.py).
+#
+# Read from the checkout, offline, $0. No switch lives here (constitution
+# § 17.2): the graph runs no loop. The console edits the four knobs at the top;
+# a rule's severity, the parity exemptions and the builders change only here,
+# by pull request: an error fails `dash graph check` and the hub's graph test,
+# and an exemption hides a parity gap for good.
+# --------------------------------------------------------------------------- #
+graph:
+  cache_s: 30 # the console keeps a built graph this long before reading the checkout again
+  depth: 3 # how far impact, lineage and report walk when no depth is given (1-6)
+  limit: 40 # rows a view returns when no limit is given (1-500)
+  diff_base: origin/main # what `diff` compares this checkout with when no base is given
+  parts: [registry, workflows, switches, fleet, agents, governance, surfaces] # the builders that run
+  # Each rule's severity (the rules and their fixes are graph.py's RULES):
+  # error fails `dash graph check`, warn fails it with --strict, info is a note.
+  severity:
+    dangling-edge: error # a builder bug
+    source-without-writer: warn
+    loop-without-workflow: warn
+    scheduled-without-loop: warn
+    uses-missing: warn
+    feature-file-missing: warn
+    route-without-tool: info # the surface-parity notes
+    command-without-operation: info
+  # API routes a person's browser needs and an agent does not, with why. A key
+  # ending in `*` is a prefix; any other is the exact path. The hub's graph test
+  # fails when one names a route that no longer exists.
+  route_exempt:
+    /api: the route index
+    /api/health: liveness; console_overview reports it
+    /api/keys: the page's key bindings
+    /api/theme: the page's colours
+    /api/capabilities: which tools this host has; console_overview and ops_list cover it
+    '/api/auth*': credentials stay out of an agent's reach (§ 11.7)
+    '/api/github/oauth*': a person's sign-in flow
+    /api/github/status: a person's sign-in state
+    '/api/tui*': the terminal page's pty
+    '/api/site*': the public profile pages' content
+    /api/live/stream: a server-sent-event stream; live_snapshot reads the same state
+    '/api/workflows*': fleet_workflows and workflow_lint read the same atlas from the checkout, with no console
+    /api/graph: fleet_graph serves the same view from the checkout, with no console
+    /api/learn: fleet_learning serves the same view from the lake, with no console
+  # Dash commands that are a surface themselves, or act on this machine, with
+  # why. The test fails when one names a command that no longer exists.
+  command_exempt:
+    console: starts the console itself
+    serve: starts the console's static build
+    tui: starts the terminal surface
+    mcp: starts the MCP server
+    gen: the generic generator runner; each generator has its own operation
+    foreach: runs an arbitrary shell command in every submodule
+    run: runs a script from the scripts submodule
+    host: changes the forge host
+    infra: changes infrastructure (OpenTofu); needs --yes at a terminal
+    up: starts this machine's containers
+    down: stops this machine's containers
+    protect: changes branch protection, which § 11.2 keeps off every surface
+    new: scaffolds a new project interactively
+    sync: moves submodule pointers in this checkout
+    ops: "runs the console's operations from a terminal: it is that surface (tools/console/ops_cli.py)"
 
 # --------------------------------------------------------------------------- #
 # Learning — what happened to each loop's output, and where its next slots would
@@ -2729,20 +2807,21 @@ content:
         - pages/search.md
         - pages/_case-studies/index.md # a Liquid listing of the case studies
         - 'pages/_posts/*-index.md' # the section indexes (2000-01-01-index.md), any depth
-    # irony-works, wargames and 2005 live in the zer0-CMS monorepo now (sites/<name>/, imported with
-    # their history); the original repos were deleted or archived on 2026-10-20. `registry:` points the
-    # atlas at the zer0-CMS checkout and `roots:` at the site's sub-path inside it, so each site keeps
-    # its own name, narrative and pillars in editorial.yml while reading from the monorepo.
+    # irony-works and wargames moved twice: into the zer0-CMS monorepo on 2026-10-20, when their own
+    # repos were retired, then on to lifehacker.dev's agencies/ on 2026-11-24, when zer0-CMS handed its
+    # content sites over (bamr87/zer0-CMS#107; lifehacker.dev's _data/agencies.yml is the list of record).
+    # `registry: lifehacker.dev` reads the lifehacker.dev checkout or clone and `roots:` the site's
+    # sub-path in it, so each keeps its own name, narrative and pillars in editorial.yml.
     - name: irony-works
-      registry: zer0-CMS
-      roots: [sites/irony-works/vault]
+      registry: lifehacker.dev
+      roots: [agencies/irony-works/vault]
       exclude: [templates]
       quality: { min_words: 150, require: [title, status] }
-      # No live_url: bamr87.github.io/irony-works went away with the repo, and zer0-CMS's sites.yml does
-      # not deploy irony-works yet (its irony-works.yml only builds).
-    - name: wargames
-      registry: zer0-CMS
-      roots: [sites/wargames/overthewire]
+      live_url: false # published nowhere since bamr87.github.io/irony-works went away with its repo
+    - name: wargames # published by lifehacker.dev at /wargames/; agencies/wargames is its back office
+      registry: lifehacker.dev
+      roots: [pages/_wargames]
+      live_url: https://lifehacker.dev/wargames/
       quality: { min_words: 100, require: [title] }
     # The two lineage orgs: the hub is the front door, the members hold the
     # content. Members are declared individually so each subject gets its own
@@ -2750,11 +2829,11 @@ content:
     - name: year-of-ai.github.io
       repo: year-of-ai/year-of-ai.github.io
       live_url: https://year-of-ai.github.io
-    - name: '2005' # a year-of-ai member; its content lives in zer0-CMS sites/2005 (year-of-ai/2005 is archived)
-      registry: zer0-CMS
-      roots: [sites/2005/_posts]
+    - name: '2005' # a year-of-ai member written in lifehacker.dev (custody: home; year-of-ai/2005 is archived)
+      registry: lifehacker.dev
+      roots: [agencies/year-of-ai/2005/_posts]
       live_url: https://year-of-ai.github.io/2005/
-      dates: git # front-matter `date` is the subject's date (2005), not when it was published
+      dates: git # front-matter `date` is the subject's date (2005); the import on 2026-11-22 carried no history
     - name: ai-world-view.github.io
       repo: ai-world-view/ai-world-view.github.io
       live_url: https://ai-world-view.github.io
@@ -2762,6 +2841,97 @@ content:
       repo: ai-world-view/china
       live_url: https://ai-world-view.github.io/china/
       dates: git
+
+  # The WRITING INDEX behind the console's Writing page (/blog): a featured
+  # article and a sample from every publication, each referenced at the one
+  # address where it lives, never copied (docs/CONTENT-ATLAS.md "The writing
+  # index"; `tools/dash content writing` writes _data/writing.yml). Sources are
+  # in display order, and the one listed first keeps an article two of them
+  # share. `site:` reuses a content.sites entry above; `registry:` or `repo:`,
+  # with `roots:`, declares one the atlas does not watch. `collections:` is what
+  # counts as an article (`*` is every built page); `home:` is the live address
+  # (none: linked on GitHub); `featured:` pins a source's featured article by
+  # repo path or file stem. The network sources read lifehacker.dev's copies of
+  # the year-of-ai and ai-world-view sites and link each article on its live site.
+  writing:
+    sample: 5 # newest articles kept per source besides its featured one; a network keeps one per member
+    excerpt: 240 # characters
+    min_words: 150 # anything shorter is not an article
+    feature_min_words: 400 # the default featured pick is the newest article at least this long
+    sources:
+      - id: bamr87.github.io
+        registry: bamr87.github.io
+        kind: essays
+        blurb: Amr's own site — the Quest Log long reads from the daily deep dive, essays and notes.
+      - id: bash-365.com
+        label: BASH
+        site: bash-365.com
+        kind: company
+        collections: [posts, case-studies]
+        blurb: BASH, the ERP and finance-systems consultancy — essays, technical notes and client case studies.
+      - id: lifehacker.dev
+        site: lifehacker.dev
+        kind: news
+        blurb: The fleet's news agency — field notes, hacks, honest tool reviews and the AI wire.
+      - id: it-journey
+        label: IT-Journey
+        site: it-journey
+        kind: tutorials
+        collections: [quests]
+        blurb: Learn IT as quests you run in your own terminal.
+      - id: zer0-mistakes
+        registry: zer0-mistakes
+        kind: blog
+        blurb: The zer0-mistakes Jekyll theme's own blog — tutorials and experiments built on the theme.
+      - id: year-of-ai
+        label: Year of AI
+        registry: lifehacker.dev
+        roots: [agencies/year-of-ai]
+        home: https://year-of-ai.github.io/
+        owner: year-of-ai
+        kind: knowledge base
+        blurb: A network of self-growing, year-by-year knowledge bases, from 1776 to 2014.
+      - id: ai-world-view
+        label: AI World View
+        registry: lifehacker.dev
+        roots: [agencies/ai-world-view]
+        exclude: [hub, docs, features]
+        home: https://ai-world-view.github.io/
+        owner: ai-world-view
+        kind: knowledge base
+        collections: ['*']
+        blurb: Country-by-country knowledge bases — China, Japan, North Korea and South Korea.
+      - id: irony-works
+        label: Irony Works
+        registry: lifehacker.dev
+        roots: [agencies/irony-works]
+        exclude: [templates, engine]
+        home: false # published nowhere: linked on GitHub
+        kind: encyclopedia
+        collections: ['*']
+        blurb: The perpetual encyclopedia of irony and paradox, grown by a germination engine.
+      - id: wargames
+        label: Wargames
+        site: lifehacker.dev
+        kind: study guides
+        collections: [wargames]
+        featured: bandit0 # where every player starts
+        blurb: OverTheWire security wargames as hint-level study guides, with no solutions.
+      - id: '1987'
+        registry: lifehacker.dev
+        roots: [agencies/1987]
+        home: false # published nowhere: linked on GitHub
+        kind: knowledge base
+        collections: ['*']
+        blurb: A self-growing knowledge base about the year 1987.
+      - id: drsai
+        label: drsai
+        registry: lifehacker.dev
+        roots: [agencies/drsai/pages]
+        home: false # published nowhere: linked on GitHub
+        kind: storybooks
+        collections: [books]
+        blurb: Children's picture books written with AI assistance.
 
 # --------------------------------------------------------------------------- #
 # Containers — how ~24 compose files become ONE runnable fleet.

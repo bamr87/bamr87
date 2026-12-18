@@ -41,6 +41,7 @@ harness         trip_wires.conformance_stale_days:int trip_wires.pass_rate_floor
 harness         trip_wires.cost_spike_multiplier:float trip_wires.cost_spike_min_runs:int trip_wires.cost_spike_min_avg_min:float
 harness         trip_wires.standing_failures_max:int trip_wires.credential_grace_days:int agentic.shadow_days:int
 harness         agentic.parity_tolerance_pct:float agentic.unknown_cost_max_pct:float
+graph           cache_s:int depth:int limit:int diff_base:value
 harnesses       baseline.require_mention_handler:bool baseline.require_agent_context:bool baseline.require_oauth_secret:bool exempt:list
 harnesses       throughput.max_scheduled_ai_per_day_fleet:int throughput.max_scheduled_ai_per_day_repo:int
 harnesses       throughput.max_ai_crons_per_utc_hour:int budget.monthly_ai_usd:float budget.monthly_actions_minutes:int
@@ -138,7 +139,7 @@ class Loader(Fixture):
                 "import core; from fleetcore import settings\n"
                 "print(len(core.CONFIG_FIELDS), settings.load().get('remediation.max_candidates') is not None)")
         out = subprocess.run([sys.executable, "-c", code], cwd=HUB, capture_output=True, text=True, timeout=60)
-        self.assertEqual(out.stdout.split()[-2:], ["92", "True"], out.stderr)
+        self.assertEqual(out.stdout.split()[-2:], ["96", "True"], out.stderr)
 
 
 class Validation(Fixture):

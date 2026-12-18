@@ -1,0 +1,520 @@
+{
+  "id": "writing",
+  "title": "Writing shows a featured piece from every publication, in the bamr87 account and outside it, one list to filter, and where each publication lives",
+  "features": [
+    "HUB-NEW:writing-index"
+  ],
+  "path": "test/verify/scenarios/writing.yml",
+  "started": "2026-12-17T00:47:18.473Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/blog",
+          "ok": true,
+          "ms": 1406
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Featured"
+          },
+          "ok": true,
+          "ms": 17
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "text=Read on bash-365.com"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "text=All writing"
+          },
+          "ok": true,
+          "ms": 3
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "writing-featured",
+          "ok": true,
+          "file": "test/evidence/writing/desktop-writing-featured.png",
+          "ms": 36
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-piece]",
+              "max": 20
+            }
+          },
+          "ok": true,
+          "value": 20,
+          "ms": 2
+        },
+        {
+          "step": "click",
+          "arg": "text=Show all",
+          "ok": true,
+          "ms": 48
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-piece]",
+              "min": 21
+            }
+          },
+          "ok": true,
+          "value": 78,
+          "ms": 1
+        },
+        {
+          "step": "goto",
+          "arg": "/blog?source=bash-365.com",
+          "ok": true,
+          "ms": 965
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-piece]"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "hover",
+          "arg": "[aria-label='Publication']",
+          "ok": true,
+          "ms": 36
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-piece][data-source='bash-365.com']",
+              "min": 1
+            }
+          },
+          "ok": true,
+          "value": 6,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-piece]:not([data-source='bash-365.com'])",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "writing-one-publication",
+          "ok": true,
+          "file": "test/evidence/writing/desktop-writing-one-publication.png",
+          "ms": 34
+        },
+        {
+          "step": "goto",
+          "arg": "/blog?q=quest",
+          "ok": true,
+          "ms": 1005
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-piece]"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "hover",
+          "arg": "[aria-label='Search the writing']",
+          "ok": true,
+          "ms": 31
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-piece]",
+              "min": 1
+            }
+          },
+          "ok": true,
+          "value": 10,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "writing-search",
+          "ok": true,
+          "file": "test/evidence/writing/desktop-writing-search.png",
+          "ms": 35
+        },
+        {
+          "step": "goto",
+          "arg": "/blog",
+          "ok": true,
+          "ms": 950
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Where each publication lives"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "hover",
+          "arg": "text=Where each publication lives",
+          "ok": true,
+          "ms": 36
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "text=bash-365"
+          },
+          "ok": true,
+          "ms": 3
+        },
+        {
+          "step": "screenshot",
+          "arg": "writing-publications",
+          "ok": true,
+          "file": "test/evidence/writing/desktop-writing-publications.png",
+          "ms": 31
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/writing/desktop-writing-featured.png",
+        "test/evidence/writing/desktop-writing-one-publication.png",
+        "test/evidence/writing/desktop-writing-search.png",
+        "test/evidence/writing/desktop-writing-publications.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4018/blog"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/blog",
+          "ok": true,
+          "ms": 1008
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Featured"
+          },
+          "ok": true,
+          "ms": 13
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "text=Read on bash-365.com"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "text=All writing"
+          },
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "writing-featured",
+          "ok": true,
+          "file": "test/evidence/writing/mobile-writing-featured.png",
+          "ms": 14
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-piece]",
+              "max": 20
+            }
+          },
+          "ok": true,
+          "value": 20,
+          "ms": 1
+        },
+        {
+          "step": "click",
+          "arg": "text=Show all",
+          "ok": true,
+          "ms": 44
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-piece]",
+              "min": 21
+            }
+          },
+          "ok": true,
+          "value": 78,
+          "ms": 0
+        },
+        {
+          "step": "goto",
+          "arg": "/blog?source=bash-365.com",
+          "ok": true,
+          "ms": 967
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-piece]"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "hover",
+          "arg": "[aria-label='Publication']",
+          "ok": true,
+          "ms": 37
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-piece][data-source='bash-365.com']",
+              "min": 1
+            }
+          },
+          "ok": true,
+          "value": 6,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-piece]:not([data-source='bash-365.com'])",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "writing-one-publication",
+          "ok": true,
+          "file": "test/evidence/writing/mobile-writing-one-publication.png",
+          "ms": 23
+        },
+        {
+          "step": "goto",
+          "arg": "/blog?q=quest",
+          "ok": true,
+          "ms": 951
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-piece]"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "hover",
+          "arg": "[aria-label='Search the writing']",
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-piece]",
+              "min": 1
+            }
+          },
+          "ok": true,
+          "value": 10,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "writing-search",
+          "ok": true,
+          "file": "test/evidence/writing/mobile-writing-search.png",
+          "ms": 22
+        },
+        {
+          "step": "goto",
+          "arg": "/blog",
+          "ok": true,
+          "ms": 959
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Where each publication lives"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "hover",
+          "arg": "text=Where each publication lives",
+          "ok": true,
+          "ms": 25
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "text=bash-365"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "writing-publications",
+          "ok": true,
+          "file": "test/evidence/writing/mobile-writing-publications.png",
+          "ms": 21
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/writing/mobile-writing-featured.png",
+        "test/evidence/writing/mobile-writing-one-publication.png",
+        "test/evidence/writing/mobile-writing-search.png",
+        "test/evidence/writing/mobile-writing-publications.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4018/blog"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-17T00:47:27.343Z",
+  "base": "http://127.0.0.1:4018"
+}

@@ -108,7 +108,7 @@ MINUTE_LITERAL_RX = re.compile(r"<key>Minute</key>\s*<integer>(\d+)</integer>")
 # condition of an `if` (harness-review tests `lake review` that way, to carry on
 # when it fails). The command ends at a redirect, pipe or `;`.
 RUN_LINE_RX = re.compile(r"^\s*(?:step\s+|(?:if|elif)\s+(?:!\s+)?)?"
-                         r"(tools/(?:dash|dash-gen|update-submodules\.sh)\b[^\n\"'>;|&]*)", re.M)
+                         r"(tools/(?:dash|dash-gen|update-submodules\.sh|console/live_collector\.py)\b[^\n\"'>;|&]*)", re.M)
 
 
 class ContractError(Exception):
@@ -430,6 +430,10 @@ def parse_installer(path: Path) -> dict | None:
             sched = "on a calendar"
     if sched and "<key>RunAtLoad</key>" in text:
         sched += " and at login"
+    elif not sched and "<key>KeepAlive</key>" in text:
+        # A service, not a schedule: launchd starts it at login and restarts it
+        # whenever it exits (the live collector).
+        sched = "always (started at login, restarted by launchd)"
     runs = []
     for line in text.splitlines():
         if line.lstrip().startswith("#"):

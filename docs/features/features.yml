@@ -1247,9 +1247,9 @@ features:
     - review
     date: 2026-11-01
     tests:
-    - .github/scripts/dash-gen/test_pr_review.py
-    - .github/scripts/dash-gen/test_workflow_atlas.py
-    - tools/test_prettier_findings.py
+      - .github/scripts/dash-gen/test_pr_review.py
+      - .github/scripts/dash-gen/test_workflow_atlas.py
+      - tools/test_prettier_fix.py
     prd:
     - FR61
   - id: HUB-066
@@ -4483,3 +4483,280 @@ features:
     - test/evidence/console-docs
     prd:
     - FR170
+  - id: HUB-168
+    title: Self-hosted PostHog analytics, session replay and errors for the fleet's public web surfaces
+    description: 'Planned: optional posthog-js analytics, session replay and browser error tracking for
+      the fleet''s public web surfaces, sent to self-hosted PostHog on the local XE server run as shared
+      fleet infrastructure; Gitorio''s browser UI is one consumer. No LLM tracing or bot feature flags;
+      agent and CI telemetry stays in Phoenix and ELK. Tracked by epic #1368 and proposed in ADR 0032.'
+    implemented: false
+    status: planned
+    surface: infra
+    link: docs/adr/0032-posthog-self-hosted-on-xe.md
+    docs: docs/adr/0032-posthog-self-hosted-on-xe.md
+    tags:
+    - posthog
+    - analytics
+    - observability
+    - xe
+    date: 2026-12-16
+    prd:
+    - TBD
+  - id: HUB-169
+    title: The @claude mention handler pushes its branch and opens the pull request
+    description: 'The agent-context kit''s mention handler (templates/agent-context/claude.yml, kit 0.8.0;
+      the hub''s own .github/workflows/claude.yml is that kit rendered) grants its claude job contents,
+      pull-requests and issues write, the three grants anthropics/claude-code-action documents as required,
+      so a trusted @claude work order ends in a pull request instead of a commit stranded on the runner.
+      bash-365/bash-365.com#116 wrote the post, committed it, and git push came back 403 for github-actions[bot]
+      because the job token had contents: read. The top-level permissions stay contents: read, so the harness
+      standard''s least-privilege control is unchanged, and the trusted-author gate, exact model, dollar
+      ceiling, ordered credential and timeout are as before. The outgoing 0.7.0 shape is archived, so fanout.sh
+      --upgrade reaches every untouched fleet copy through the normal fan-out; test_harness_registry.py
+      holds the job grants, the read-only top level and the hub copy''s identity with the kit.'
+    implemented: true
+    status: shipped
+    surface: infra
+    link: templates/agent-context/claude.yml
+    docs: docs/HARNESS-OPS.md
+    tags:
+    - harness
+    - kit
+    - agent-context
+    - permissions
+    date: 2026-12-16
+    tests:
+    - .github/scripts/dash-gen/test_harness_registry.py
+    prd:
+    - FR113
+    - FR171
+  - id: HUB-170
+    title: 'The node''s pipelines unstalled and its local-model callers observed: Filebeat on rootless Podman,
+      the lake-and-ship timer and the live collector as services, JEV''s tier labels and the GenAI conventions
+      in the collector'
+    description: 'Three streams had stopped on XE without an error anywhere: logs-fleet.actions and the
+      console''s /api/lake (nothing on the node ran lake sync or observe ship), logs-fleet.app with Filebeat''s
+      repeated add_docker_metadata errors (Docker paths under Podman and a second Docker API client), and
+      /api/live (the host collector was never a service). The shipper drops the redundant processor (elk
+      kit 0.3.0, the archive repaired), `tools/dash observe up` refuses Podman paths that are not a socket
+      and a directory, install-harness-review.sh gains --systemd and an observe ship step, install-live-collector.sh
+      runs the collector as a LaunchAgent or a systemd user service, JEV''s local tier labels its sessions
+      through OTEL_RESOURCE_ATTRIBUTES (fleet.source, fleet.tier, fleet.cost_source), and the collector
+      maps OpenTelemetry GenAI-convention spans onto OpenInference under an emitter''s own Phoenix project
+      so LangGraph, a local runner or Kilo render like Claude Code''s spans (bamr87/bamr87#1200 scope 2).'
+    implemented: true
+    status: partial
+    surface: infra
+    link: tools/install-live-collector.sh
+    docs: docs/OBSERVABILITY.md
+    tags:
+    - observability
+    - filebeat
+    - podman
+    - lake
+    - live
+    - jev
+    - otel
+    - genai
+    - phoenix
+    - x870e
+    date: 2026-12-11
+    tests:
+    - tools/test_jev_conflicts.py
+    - tools/test_jev_reflect.py
+    - tools/test_activity_contract.py
+    - .github/scripts/dash-gen/test_agent_inventory.py
+    - templates/elk/tests/contract.test.mjs
+    prd:
+    - FR172
+  - id: HUB-171
+    title: 'Writing: a featured piece from every publication in the fleet, each linked where it lives'
+    description: tools/dash content writing [--verify] reads the published branch of every writing source
+      in _data/fleet.yml content.writing (bamr87.github.io, bash-365.com, lifehacker.dev, IT-Journey, zer0-mistakes,
+      the year-of-ai and ai-world-view networks, and the irony-works, wargames, 1987 and drsai collections
+      in lifehacker.dev's agencies/), computes each article's address the way Jekyll does, folds cross-posts
+      into one entry, picks a featured piece and a sample per source, and writes the reference index _data/writing.yml
+      (writing/v1) without copying any article; --verify checks every address against its site's sitemap
+      and points a missing one at GitHub. The console's Writing page (/blog) shows this site's posts beside
+      one featured card per publication, a list to filter by publication and search, and a table of where
+      each publication lives and which GitHub account owns it; the console op content-writing refreshes
+      it.
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/console/web/src/pages/Profile.tsx
+    docs: docs/CONTENT-ATLAS.md
+    tags:
+    - content
+    - site
+    - writing
+    date: 2026-12-16
+    tests:
+    - .github/scripts/dash-gen/test_writing_index.py
+    - tools/console/web/src/pages/writingView.test.ts
+    scenarios:
+    - test/verify/scenarios/writing.yml
+    evidence:
+    - test/evidence/writing
+    prd:
+    - FR173
+  - id: HUB-172
+    title: 'PR queue ties, priority and the merge batch: what to merge first, what changes the same files,
+      and an ordered script the maintainer runs'
+    description: 'The PR queue reads every open pull request together, so it now says what single reads
+      cannot. A pull request stacked on another''s branch, or whose description says it depends on another,
+      is tied to it. Two that change the same files overlap; a hot path that four or more change is listed
+      by itself and ties nothing. Each row gets a priority, P0 to P3, with the reasons that raised or lowered
+      it (a security fix, a question for the maintainer, pull requests that wait on it, only its merge left,
+      age, a draft). The console''s /prs page sorts, filters and sections by priority, decision, repo, who
+      or cluster. Its Ties view lists the dependency chains in merge order, the shared-file sets and the
+      hot paths, a tie badge shows a row with everything tied to it, and the drawer names each tie. A merge
+      batch is a plan merge over several pull requests: read live, put in dependency order, a member that
+      waits on one left out held back, each step naming what to read again once it merges, and a shell script
+      that merges each one pinned to its head commit, stops at the first refusal and resumes where it stopped.
+      The console never runs it (§ 11.2, amendment 0040): the maintainer runs it in a terminal or merges
+      on GitHub in that order. The same model reaches tools/dash prs order, prs plan merge --script, /api/prs?priority=
+      and the MCP pr_queue tool''s priority filter and compact prio and deps.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/console/web/src/pages/PrDeps.tsx
+    docs: docs/PR-QUEUE.md
+    tags:
+    - console
+    - pull-requests
+    - dependencies
+    - priority
+    - merge-batch
+    - fleetcore
+    - mcp
+    date: 2026-12-12
+    tests:
+    - tools/test_fleetcore_prdeps.py
+    - tools/test_fleetcore_prqueue.py
+    - tools/test_fleetcore_prdecide.py
+    - tools/console/test_pr_queue.py
+    - tools/console/test_mcp_layer.py
+    - tools/console/web/src/pages/prQueueView.test.ts
+    scenarios:
+    - test/verify/scenarios/pr-queue-ties.yml
+    evidence:
+    - test/evidence/pr-queue-ties
+    prd:
+    - FR134
+    - FR156
+  - id: HUB-173
+    title: The console's sidebar shows or hides every section at once, and collapses to a rail of sections
+    description: 'Phase S1 of ADR 0031 (tools/console/web/src/components/ShellNav.tsx, navRail.ts, Shell.tsx).
+      The labelled sidebar stays the default; over its sections one button reads Show all sections while
+      any is folded and Hide all sections when every one is open, and does what it says. A toggle at the
+      far left of the header collapses the sidebar from 236px to a 60px rail and back, from the sm breakpoint
+      up, and this browser remembers the choice (console_nav_rail). The rail has one entry per section:
+      a section icon no page uses, or, for a section of one page, that page''s link. A section''s icon is
+      a disclosure button (aria-expanded, aria-controls): click, Enter or Space opens a flyout beside the
+      rail, rendered inside the nav landmark and never as role=menu, with the section''s name and key over
+      its pages as the same links the labelled sidebar shows, counts included; a hover that lingers 300ms
+      on a fine pointer opens it too, with 500ms of grace on leaving; Escape closes it and returns focus,
+      focus leaving or a click outside closes it, following a link closes it. The current section''s icon
+      is lit, marked by a bar on its edge, and named as the current section; a section holding counts shows
+      a dot and its name carries the sum. Nothing folds inside the rail. With the sidebar narrow the header
+      carries the status chips from sm; below sm the sidebar stays the full-width drawer with every label,
+      whatever the choice.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/console/web/src/components/navRail.ts
+    docs: tools/console/README.md
+    tags:
+    - console
+    - navigation
+    - sidebar
+    - accessibility
+    date: 2026-12-16
+    tests:
+    - tools/console/web/src/components/navRail.test.ts
+    - tools/console/web/src/components/layout.test.ts
+    scenarios:
+    - test/verify/scenarios/console-nav-rail.yml
+    - test/verify/scenarios/console-nav-rail-phone.yml
+    evidence:
+    - test/evidence/console-nav-rail
+    - test/evidence/console-nav-rail-phone
+    prd:
+    - FR89
+  - id: HUB-174
+    title: 'The Graph module: the fleet graph drawn, its tools and its settings, on every door'
+    description: 'The console''s Graph page (/graph) draws the fleet graph (HUB-096): an overview of what
+      it holds by family and kind, how the kinds connect (a Sankey diagram) and the most connected nodes
+      to start from, every node and edge at once to explore (Sigma.js), a node''s neighbourhood, impact
+      and lineage trees, the path between two nodes and the check''s findings on the drawing, each with
+      its table twin and its state in the address. Its workbench runs every action with the terminal command
+      and MCP call that return the same document; the change-impact report (Markdown for a pull request),
+      the diff of this checkout against a branch read from git objects, and the export are on the page,
+      `tools/dash graph`, /api/graph and the MCP''s fleet_graph alike. Its defaults, severities and exemptions
+      are `_data/fleet.yml` `graph:` (the Config page edits the four knobs). The terminal dash has a Graph
+      tab over the same view, and /harness:graph, the assistant''s brief, the command palette and the F5
+      entries reach it. The public site keeps it console-only, recorded in docs/FLEET-GRAPH.md. Offline,
+      $0, read-only. Epic #1106.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/console/web/src/pages/Graph.tsx
+    docs: docs/FLEET-GRAPH.md
+    tags:
+    - graph
+    - console
+    - fleetcore
+    - settings
+    - tui
+    - mcp
+    - parity
+    date: 2026-12-11
+    tests:
+    - tools/test_fleetcore_graph.py
+    - tools/test_fleetcore_settings.py
+    - tools/console/test_mcp_aci.py
+    - tools/console/web/src/pages/graphView.test.ts
+    - tools/console/web/src/pages/graphExplore.test.ts
+    - tools/console/web/src/pages/graphOverview.test.ts
+    - tools/tui/test_app.py
+    scenarios:
+    - test/verify/scenarios/graph.yml
+    evidence:
+    - test/evidence/graph
+    prd:
+    - FR96
+    - NFR20
+    - FR174
+  - id: HUB-175
+    title: 'The module build-out: the routine, its scorecard and its issue form'
+    description: 'The routine every Harness Console module goes through, one at a time, piloted by the Graph
+      module (epic #1106): six phases (frame, visuals, tools, configuration, every door, retro) in docs/MODULE-BUILDOUT.md,
+      an issue form for a module''s epic (.github/ISSUE_TEMPLATE/module-buildout.yml) and the module scorecard.
+      The scorecard rates every console module 0-2 on visuals, tools, configuration, doors and evidence,
+      read from the checkout and the fleet graph at $0, the lowest first, each score with its reason; it
+      is refreshed by running it (`tools/dash graph modules`, `/api/graph?action=modules`, MCP `fleet_graph`
+      action `modules`, the Graph page''s workbench), never by editing it. Read-only.'
+    implemented: true
+    status: shipped
+    surface: cli
+    link: tools/fleetcore/modules.py
+    docs: docs/MODULE-BUILDOUT.md
+    tags:
+    - console
+    - graph
+    - fleetcore
+    - routine
+    - scorecard
+    date: 2026-12-11
+    tests:
+    - tools/test_fleetcore_graph.py
+    - tools/console/test_mcp_aci.py
+    - tools/console/web/src/pages/graphView.test.ts
+    scenarios:
+    - test/verify/scenarios/graph.yml
+    evidence:
+    - test/evidence/graph
+    prd:
+    - FR96
+    - FR175

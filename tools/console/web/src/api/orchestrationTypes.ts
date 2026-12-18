@@ -276,11 +276,63 @@ export interface GraphSummary {
   edges: number;
   by_kind: Record<string, number>;
   by_rel: Record<string, number>;
+  /** Every (kind, relation, kind) the edges use, with how many edges: the overview's lines. */
+  kind_links?: GraphKindLink[];
+  /** The nodes with the most edges, in or out, most first: where a reader starts. */
+  hubs?: GraphHub[];
   inputs: { path: string; present: boolean; count: number; problem: string | null }[];
   problems: string[];
   kinds?: Record<string, string>;
   rels?: Record<string, { means: string; dependent: string | null }>;
+  /** kind -> family (fleetcore.graph.FAMILIES): how a drawing groups and colours the kinds. */
+  families?: Record<string, string>;
+  family_order?: string[];
   check?: SeverityTally;
+  /** The `graph:` block of _data/fleet.yml as this graph read it: what a view uses when the caller gives no value. */
+  config?: GraphConfig;
+}
+
+export interface GraphConfig {
+  cache_s: number;
+  depth: number;
+  limit: number;
+  diff_base: string;
+  /** Where the values live: `file`'s `block:` (the Config page edits them). */
+  file: string;
+  block: string;
+}
+
+export interface GraphHub extends GraphNodeRef {
+  in: number;
+  out: number;
+  /** `in` + `out`. */
+  edges: number;
+}
+
+export interface GraphKindLink {
+  from: string;
+  rel: string;
+  to: string;
+  count: number;
+}
+
+export interface GraphHop {
+  from: string;
+  rel: string;
+  /** `->`: the edge runs from `from` to `to`; `<-`: the other way. */
+  direction: '->' | '<-';
+  to: string;
+}
+
+export interface GraphPath {
+  from: string;
+  to: string;
+  /** null: nothing connects the two. */
+  length: number | null;
+  hops: GraphHop[];
+  /** The path had to go through containment (`owns`, `manages`): nothing else connects them. */
+  containment: boolean;
+  nodes?: GraphNodeRef[];
 }
 
 export interface GraphFind {
@@ -313,11 +365,94 @@ export interface GraphCheckFinding {
   severity: Severity;
   node: string | null;
   message: string;
+  /** The file its fix is made in. */
+  file?: string;
 }
 
 export interface GraphCheck {
   tally: SeverityTally;
   by_rule: Record<string, number>;
   findings: GraphCheckFinding[];
-  rules: { id: string; severity: Severity; means: string; fix: string }[];
+  rules: { id: string; severity: Severity; means: string; fix: string; file?: string }[];
+}
+
+/** `report`: the change-impact report — impact by kind, what to regenerate, the findings it touches. */
+export interface GraphReport {
+  ref: string;
+  nodes: GraphNodeRef[];
+  depth: number;
+  count: number;
+  by_kind: Record<string, number>;
+  groups: { kind: string; nodes: GraphWalkNode[] }[];
+  regenerate: { node: string; label: string; by: string; how: string }[];
+  findings: GraphCheckFinding[];
+  /** The same, ready for a pull request body. */
+  markdown: string;
+}
+
+export interface GraphDiffSides<T> {
+  added: T[];
+  removed: T[];
+}
+export interface GraphEdgeRef {
+  from: string;
+  rel: string;
+  to: string;
+}
+/** `diff`: what this checkout adds to, drops from or changes in a base (a git ref, or a saved export at the CLI). */
+export interface GraphDiff {
+  schema: string;
+  base: { label: string; nodes: number; edges: number };
+  head: { label: string; nodes: number; edges: number };
+  same: boolean;
+  tally: {
+    nodes: { added: number; removed: number; changed: number };
+    edges: { added: number; removed: number };
+    findings: { added: number; removed: number };
+  };
+  by_kind: Record<string, { added: number; removed: number; changed: number }>;
+  nodes: GraphDiffSides<GraphNodeRef> & {
+    changed: (GraphNodeRef & { changes: Record<string, { base: unknown; head: unknown }> })[];
+  };
+  edges: GraphDiffSides<GraphEdgeRef>;
+  findings: GraphDiffSides<GraphCheckFinding>;
+  /** Inputs one side read and the other did not. */
+  inputs: { path: string; base: boolean; head: boolean }[];
+  /** File nodes git ignores here (the lake, run records): whether they exist is not compared. */
+  local: string[];
+  truncated: boolean;
+}
+
+/** `modules`: every console module scored 0-2 on five dimensions, the lowest first (docs/MODULE-BUILDOUT.md). */
+export type ModuleDimension = 'visuals' | 'tools' | 'config' | 'doors' | 'evidence';
+export interface ModuleRow {
+  path: string;
+  label: string;
+  section: string;
+  file: string | null;
+  in_graph: boolean;
+  scores: Record<ModuleDimension, number>;
+  total: number;
+  why: Record<ModuleDimension, string>;
+  tools: string[];
+  ops: string[];
+  docs: string[];
+  features: string[];
+}
+export interface GraphModules {
+  schema: string;
+  dimensions: Record<ModuleDimension, string>;
+  max: number;
+  count: number;
+  tally: Record<ModuleDimension, Record<'0' | '1' | '2', number>>;
+  modules: ModuleRow[];
+  inputs: string[];
+}
+
+/** `export`: the whole graph, or one kind's nodes and the edges that touch them. */
+export interface GraphExport {
+  schema: string;
+  hub: string;
+  nodes: { id: string; kind: string; label: string; attrs: Record<string, unknown> }[];
+  edges: (GraphEdgeRef & Record<string, unknown>)[];
 }

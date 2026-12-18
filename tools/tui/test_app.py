@@ -188,7 +188,7 @@ async def t_query_not_shadowed(root: Path) -> None:
     app = A.DashTui(root=root, hosts=[])
     async with app.run_test(size=SIZE) as pilot:
         await pilot.pause()
-        assert len(app.query("DataTable")) == 7  # six fleet tabs + Jobs
+        assert len(app.query("DataTable")) == 8  # six fleet tabs + Jobs + Graph
 
 
 async def t_markup_is_literal(root: Path) -> None:
@@ -347,7 +347,7 @@ async def t_keys_v1(root: Path) -> None:
         await pilot.press("right_square_bracket")
         assert tabs.active == "tab-inbox", tabs.active
         await pilot.press("left_square_bracket", "left_square_bracket")
-        assert tabs.active == "tab-jobs", tabs.active   # wraps
+        assert tabs.active == "tab-graph", tabs.active   # wraps
         await pilot.press("1", "j")
         await pilot.pause()
         assert apps.cursor_row == 1
@@ -537,6 +537,50 @@ async def t_harness_tab(root: Path) -> None:
         assert cell(app, "harness", 1, 3) == "want ↑  threshold 80"
 
 
+async def t_graph_tab(root: Path) -> None:
+    """8 is the Graph tab: fleetcore.graph built off the UI thread and asked
+    through view(), as every other door asks it. The findings first; enter on a
+    row draws its node, s steps neighbourhood → impact → lineage, esc goes back,
+    / types a node, and one that does not resolve says so."""
+    (root / "_data" / "agents.yml").write_text(yaml.safe_dump({
+        "sources": {"usage": {"path": "_data/usage.yml", "writer": None}},
+        "agents": [{"id": "ci:alpha:claude", "kind": "ci-mention", "repo": "bamr87/alpha",
+                    "where": ".github/workflows/claude.yml", "reads": {"usage": "x"}}]}), encoding="utf-8")
+    app = A.DashTui(root=root, hosts=[])
+    async with app.run_test(size=SIZE) as pilot:
+        await pilot.press("8")
+        tabs = app.query_one("#tabs")
+        assert tabs.active == "tab-graph", tabs.active
+        assert await until(pilot, lambda: app.graph is not None or app.graph_error), "the graph never built"
+        assert app.graph_error is None, app.graph_error
+        await pilot.pause()
+        assert (cell(app, "graph", 0, 0), cell(app, "graph", 0, 1), cell(app, "graph", 0, 2)) == \
+            ("warn", "source:usage", "source-without-writer")
+        await pilot.press("enter")                       # draw the finding's node
+        await pilot.pause()
+        assert app.graph_node == "source:usage"
+        assert ("←reads—", "agent:ci:alpha:claude") in {(cell(app, "graph", i, 0), cell(app, "graph", i, 1))
+                                                        for i in range(app.query_one("#graph").row_count)}
+        sort_before = app.sort_key
+        await pilot.press("s")                           # impact: what depends on the source
+        await pilot.pause()
+        assert app.graph_mode == "impact" and app.sort_key == sort_before
+        assert cell(app, "graph", 0, 1) == "agent:ci:alpha:claude"
+        assert "impact of source:usage" in str(app.query_one("#graph-head").render())
+        await pilot.press("s", "s")                      # lineage, then back to the neighbourhood
+        assert app.graph_mode == "show"
+        await pilot.press("escape")                      # back to the findings
+        await pilot.pause()
+        assert app.graph_node == "" and cell(app, "graph", 0, 2) == "source-without-writer"
+        await pilot.press("slash")
+        assert app.focused is app.query_one("#graph-node")
+        app.query_one("#graph-node").value = "no-such-node"
+        await pilot.press("enter")
+        await pilot.pause()
+        note = app.query_one("#graph-note")
+        assert note.has_class("-show") and "no node matches" in str(note.render()), str(note.render())
+
+
 async def t_reload_on_disk_change(root: Path) -> None:
     app = A.DashTui(root=root, hosts=[])
     async with app.run_test(size=SIZE) as pilot:
@@ -582,6 +626,7 @@ CASES = [
     t_docker_join_and_tab,
     t_docker_node_column,
     t_harness_tab,
+    t_graph_tab,
     t_reload_on_disk_change,
     t_refresh_health_streams_progress,
 ]

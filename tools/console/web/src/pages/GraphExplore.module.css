@@ -1,0 +1,106 @@
+/* The Explore tab's frame (GraphExplore.tsx): the box Sigma.js draws in, with the
+   console's own controls and the picked node's card laid over it. Sigma takes its
+   colours from the theme in the component (WebGL reads no CSS variable). */
+.frame {
+  position: relative;
+}
+
+.wrap {
+  position: relative;
+  height: min(74vh, 860px);
+  min-height: 420px;
+  border: 1px solid var(--grid);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.wrap:fullscreen {
+  height: 100vh;
+  border: 0;
+  border-radius: 0;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+/* The drawing comes up once Sigma has drawn its first frame. */
+.stage[data-shown] {
+  opacity: 1;
+}
+
+/* While the layout is still moving the nodes: a small note with how far it is, top centre: the stage is
+   taller than most windows leave under the page's header, so its foot is often below the fold. */
+.settling {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--grid);
+  border-radius: var(--mantine-radius-xl);
+  background: var(--panel);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.bar {
+  display: block;
+  width: 72px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--grid);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--mantine-primary-color-filled);
+  transition: width 160ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage,
+  .bar > span {
+    transition: none;
+  }
+}
+
+.tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.picked {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  left: 10px;
+  width: min(360px, calc(100% - 20px));
+  background: var(--panel);
+}
+
+.laying {
+  height: min(74vh, 860px);
+  min-height: 420px;
+  justify-content: center;
+  border: 1px dashed var(--grid);
+  border-radius: var(--mantine-radius-md);
+}
+
+.find {
+  display: flex;
+  flex: 0 1 340px;
+  min-width: 220px;
+}

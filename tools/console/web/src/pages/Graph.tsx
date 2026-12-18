@@ -1,209 +1,433 @@
 // The Graph page: the fleet graph (/api/graph, fleetcore/graph.py,
 // docs/FLEET-GRAPH.md, ADR 0010) — registries, workflows, switches, agents,
-// features, decisions and the four operator surfaces as one model. A count of
-// nodes by kind, a search, one node with its attributes and edges, what it
-// impacts and what it depends on, and the check (dangling references, and the
-// surface-parity notes). Lists and tables, no drawing. It reads the checkout,
-// so it needs a console. The rules it applies live in graphView.ts.
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
-import { Accordion, Anchor, Badge, Group, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Tooltip, UnstyledButton } from '@mantine/core';
-import { SimpleGrid } from '../components/Layout';
-import { useDebouncedValue } from '@mantine/hooks';
-import { IconSearch } from '@tabler/icons-react';
+// features, decisions and the four operator surfaces as one model — drawn and
+// explorable (docs/prd/GRAPH-MODULE.md): the overview (what the graph holds, how
+// the kinds connect, a node to start from: GraphOverview.tsx), every node and
+// edge at once (Explore: Sigma.js, its own chunk, loaded when the tab opens), a
+// node's neighbourhood with neighbours opened in place, what it impacts and what
+// it depends on as trees, the path between two nodes, the check with each
+// finding's fix, and the workbench (every action, with its terminal and MCP
+// twins; the change-impact report; the diff against a branch). Every drawing
+// keeps its lists below it as the keyboard and screen-reader twin. The state
+// lives in the URL, so a view can be shared or saved (in this browser, with the
+// pins). It reads the checkout, so it needs a console. Layouts and rules live in
+// graphView.ts and graphOverview.ts.
+import { Suspense, lazy, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { useQueries } from '@tanstack/react-query';
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Group,
+  SegmentedControl,
+  Skeleton,
+  Stack,
+  Tabs,
+  Text,
+  Tooltip,
+} from '@mantine/core';
+import { IconArrowsExchange, IconFileText, IconPin, IconPinnedOff } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
-import { useGraph } from '../api/hooks';
-import type { GraphSummary } from '../api/orchestrationTypes';
-import { Banner, Empty, Load, LocalOnly, Mono, PageHeader, Section, Status } from '../components/ui';
-import { to } from '../lib/links';
+import { graphQuery, useGraph } from '../api/hooks';
+import type { GraphShow, GraphSummary, Severity } from '../api/orchestrationTypes';
+import { Banner, Empty, Load, LocalOnly, Mono, PageHeader, Section } from '../components/ui';
+import { usePrefList } from '../lib/prefs';
 import u from '../styles/utils.module.css';
-import { severityTone } from './agentsView';
-import { DEPTHS, attrRows, clampDepth, edgeRows, findReady, groupCheck } from './graphView';
-import { SeverityPill, WalkList } from './OrchestrationParts';
+import { GraphCanvas } from './GraphCanvas';
+import { GraphOverview } from './GraphOverview';
+import { Check, Legend, NodePicker, NodeView, SavedViews, Search } from './GraphParts';
+import { Workbench } from './GraphWorkbench';
+import {
+  MODES,
+  PINS_KEY,
+  cleanPins,
+  neighbourhood,
+  pathRow,
+  readState,
+  togglePin,
+  walkTree,
+  worstByNode,
+  writeState,
+  type Drawing,
+  type GraphState,
+  type NodeMode,
+} from './graphView';
 
-function Summary({ s, pickKind }: { s: GraphSummary; pickKind: (k: string) => void }) {
-  const kinds = Object.entries(s.by_kind).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  return (
-    <>
-      <Text size="sm" c="dimmed" mb="xs">{s.nodes.toLocaleString()} nodes · {s.edges.toLocaleString()} edges · {s.inputs.length} inputs read</Text>
-      {s.problems.length ? <Banner tone="warn" title="Some inputs did not read">{s.problems.join(' · ')}</Banner> : null}
-      <SimpleGrid cols={{ base: 2, sm: 4, lg: 6 }} spacing="xs">
-        {kinds.map(([k, n]) => (
-          <Tooltip key={k} label={s.kinds?.[k] ?? k} multiline maw={320}>
-            <UnstyledButton onClick={() => pickKind(k)} w="100%" data-kind={k}>
-              <Paper p="xs">
-                <Text size="xs" c="dimmed">{k}</Text>
-                <Text fw={600}>{n}</Text>
-              </Paper>
-            </UnstyledButton>
-          </Tooltip>
-        ))}
-      </SimpleGrid>
-    </>
-  );
+// Sigma.js and graphology are the Explore tab's alone: nothing else on the page pays for them.
+const GraphExplore = lazy(() =>
+  import('./GraphExplore').then((m) => ({ default: m.GraphExplore }))
+);
+
+function Hidden({ d }: { d: Drawing }) {
+  return d.hidden ? (
+    <Text size="xs" c="dimmed">
+      {d.hidden} more not drawn: the lists below have every one.
+    </Text>
+  ) : null;
 }
 
-function Search({ kinds, kind, setKind, pick }: { kinds: string[]; kind: string; setKind: (k: string) => void; pick: (node: string) => void }) {
-  const [text, setText] = useState('');
-  const [debounced] = useDebouncedValue(text, 300);
-  const ready = findReady(debounced, kind);
-  const q = useGraph('find', { text: debounced.trim(), kind, limit: 50 }, ready);
+function NodeDrawing({
+  s,
+  st,
+  set,
+  sev,
+  pinned,
+  pin,
+}: {
+  s: GraphSummary;
+  st: GraphState;
+  set: (p: Partial<GraphState>) => void;
+  sev: Map<string, Severity>;
+  pinned: boolean;
+  pin: () => void;
+}) {
+  const walk = st.mode !== 'neighbourhood';
+  const focus = useGraph('show', { node: st.node }, !walk); // no limit: the `graph.limit` setting's
+  const opened = useQueries({
+    queries: (walk ? [] : st.open).map((id) => graphQuery('show', { node: id })),
+  });
+  const tree = useGraph(
+    st.mode === 'lineage' ? 'lineage' : 'impact',
+    { node: st.node, depth: st.depth, limit: 200 },
+    walk
+  );
+  const open = useMemo(() => {
+    const out: Record<string, GraphShow> = {};
+    opened.forEach((q, i) => {
+      if (q.data) out[st.open[i]] = q.data;
+    });
+    return out;
+  }, [opened, st.open]);
+  const recentre = (id: string) => set({ node: id, open: [] });
+  const families = s.families ?? {};
   return (
-    <Stack gap="xs">
-      <Group gap="sm" wrap="wrap" align="flex-end">
-        <TextInput size="xs" className={u.flexFillWide} placeholder="an id or a label, two characters or more" aria-label="Search the graph"
-          leftSection={<IconSearch size={14} />} value={text} onChange={(e) => setText(e.currentTarget.value)} data-testid="graph-search" />
-        <Select size="xs" w={160} label="kind" clearable placeholder="any kind" data={kinds} value={kind || null} onChange={(v) => setKind(v ?? '')} />
+    <Stack gap="xs" data-testid="graph-drawing">
+      <Group gap="sm" wrap="wrap" justify="space-between">
+        <SegmentedControl
+          size="xs"
+          value={st.mode}
+          onChange={(v) => set({ mode: v as NodeMode, open: [] })}
+          aria-label="What to draw"
+          data={MODES.map((m) => ({
+            value: m,
+            label:
+              m === 'neighbourhood'
+                ? 'Neighbourhood'
+                : m === 'impact'
+                  ? 'Impact — what depends on it'
+                  : 'Lineage — what it needs',
+          }))}
+        />
+        <Group gap="xs">
+          {st.open.length && !walk ? (
+            <Badge variant="light" tt="none">
+              {st.open.length} opened in place
+            </Badge>
+          ) : null}
+          <Tooltip
+            label={
+              pinned ? 'Unpin it' : 'Pin it: pinned nodes stay above the search, in this browser'
+            }
+          >
+            <ActionIcon
+              variant={pinned ? 'light' : 'default'}
+              onClick={pin}
+              aria-label={pinned ? `Unpin ${st.node}` : `Pin ${st.node}`}
+              aria-pressed={pinned}
+              data-testid="graph-pin"
+            >
+              {pinned ? <IconPinnedOff size={16} /> : <IconPin size={16} />}
+            </ActionIcon>
+          </Tooltip>
+          <Button
+            size="xs"
+            variant="default"
+            leftSection={<IconFileText size={14} />}
+            onClick={() => set({ tab: 'workbench', act: 'report' })}
+            data-testid="graph-report"
+          >
+            Change-impact report
+          </Button>
+        </Group>
       </Group>
-      {ready ? (
-        <Load q={q} rows={2}>
-          {(f) => (f.nodes.length ? (
-            <Stack gap={2} data-testid="graph-results">
-              <Text size="xs" c="dimmed">{f.count} match{f.count === 1 ? '' : 'es'}{f.count > f.nodes.length ? `, the first ${f.nodes.length} shown` : ''}</Text>
-              {f.nodes.map((n) => (
-                <Group key={n.id} gap={6} wrap="wrap">
-                  <Badge size="xs" variant="default" tt="none">{n.kind}</Badge>
-                  <Anchor component="button" type="button" size="sm" ff="monospace" ta="left" className={u.anywhere} onClick={() => pick(n.id)}>{n.id}</Anchor>
-                  {n.label && n.label !== n.id.split(':').slice(1).join(':') ? <Text span size="xs" c="dimmed">{n.label}</Text> : null}
-                </Group>
-              ))}
-            </Stack>
-          ) : <Empty>Nothing matches “{debounced.trim()}”{kind ? ` among ${kind} nodes` : ''}.</Empty>)}
+      <Legend s={s} />
+      {walk ? (
+        <Load q={tree}>
+          {(w) => {
+            const d = walkTree(w, s.rels, sev);
+            return (
+              <>
+                <GraphCanvas
+                  drawing={d}
+                  families={families}
+                  onPick={recentre}
+                  label={`${st.mode === 'impact' ? 'What depends on' : 'What is needed by'} ${w.node.id}, within ${w.depth} steps`}
+                />
+                <Text size="xs" c="dimmed">
+                  {w.count} node(s) within depth {w.depth}. Click one to centre on it.
+                </Text>
+                <Hidden d={d} />
+              </>
+            );
+          }}
         </Load>
-      ) : <Text size="xs" c="dimmed">Type two characters or more, or pick a kind (a tile above lists its nodes).</Text>}
+      ) : (
+        <Load q={focus}>
+          {(f) => {
+            const d = neighbourhood(f, open, s.rels, sev);
+            return (
+              <>
+                <GraphCanvas
+                  drawing={d}
+                  families={families}
+                  onPick={recentre}
+                  onOpen={(id) => set({ open: [...st.open.filter((x) => x !== id), id] })}
+                  label={`The neighbourhood of ${f.node.id}: what points to it on the left, what it points to on the right`}
+                />
+                <Text size="xs" c="dimmed">
+                  Left: what points to it. Right: what it points to. Click a node to centre on it; +
+                  draws a neighbour's own edges further out.
+                </Text>
+                <Hidden d={d} />
+              </>
+            );
+          }}
+        </Load>
+      )}
     </Stack>
   );
 }
 
-function NodeView({ node, depth, setDepth }: { node: string; depth: number; setDepth: (d: number) => void }) {
-  const q = useGraph('show', { node, limit: 40 });
+function NodeTab({
+  s,
+  st,
+  set,
+  sev,
+  initialKind,
+}: {
+  s: GraphSummary;
+  st: GraphState;
+  set: (p: Partial<GraphState>) => void;
+  sev: Map<string, Severity>;
+  initialKind: string;
+}) {
+  const [kind, setKind] = useState(initialKind);
+  const [pins, setPins] = usePrefList(PINS_KEY, cleanPins);
   return (
-    <Section title={<>Node <Mono>{node}</Mono></>} description="Its attributes, every edge in and out, and the two walks: what depends on it (impact) and what it depends on (lineage).">
-      <div data-testid="graph-node">
-        <Load q={q}>
-          {(d) => {
-            const attrs = attrRows(d.node.attrs);
-            const edges = edgeRows(d);
-            return (
-              <Stack gap="md">
-                <Group gap="sm" wrap="wrap">
-                  <Badge variant="default" tt="none">{d.node.kind}</Badge>
-                  <Text fw={600}>{d.node.label}</Text>
-                </Group>
-                {attrs.length ? (
-                  <Table.ScrollContainer minWidth={420}>
-                    <Table verticalSpacing={2} fz="sm">
-                      <Table.Thead><Table.Tr><Table.Th>attribute</Table.Th><Table.Th>value</Table.Th></Table.Tr></Table.Thead>
-                      <Table.Tbody>{attrs.map(([k, v]) => <Table.Tr key={k}><Table.Td><Mono>{k}</Mono></Table.Td><Table.Td><Mono>{v}</Mono></Table.Td></Table.Tr>)}</Table.Tbody>
-                    </Table>
-                  </Table.ScrollContainer>
-                ) : null}
-                <Table.ScrollContainer minWidth={640}>
-                  <Table verticalSpacing={4} fz="sm" data-testid="graph-edges">
-                    <Table.Thead><Table.Tr><Table.Th>direction</Table.Th><Table.Th>relation</Table.Th><Table.Th ta="right">count</Table.Th><Table.Th>nodes</Table.Th></Table.Tr></Table.Thead>
-                    <Table.Tbody>
-                      {edges.length ? edges.map((e) => (
-                        <Table.Tr key={`${e.dir}:${e.rel}`}>
-                          <Table.Td className={u.nowrap}>{e.dir === 'out' ? 'out →' : '← in'}</Table.Td>
-                          <Table.Td><Mono>{e.rel}</Mono></Table.Td>
-                          <Table.Td ta="right">{e.count}</Table.Td>
-                          <Table.Td>
-                            <Group gap={8} wrap="wrap">
-                              {e.nodes.map((n) => <Anchor key={n.id} component={Link} to={to.graph(n.id)} size="sm" ff="monospace" className={u.anywhere}>{n.id}</Anchor>)}
-                              {e.count > e.nodes.length ? <Text span size="xs" c="dimmed">+{e.count - e.nodes.length} more</Text> : null}
-                            </Group>
-                          </Table.Td>
-                        </Table.Tr>
-                      )) : <Table.Tr><Table.Td colSpan={4}><Empty>No edges.</Empty></Table.Td></Table.Tr>}
-                    </Table.Tbody>
-                  </Table>
-                </Table.ScrollContainer>
-                <Group gap="sm" align="center" wrap="wrap">
-                  <Text size="sm">Walk depth</Text>
-                  <SegmentedControl size="xs" value={String(depth)} onChange={(v) => setDepth(clampDepth(v))} data={DEPTHS.map((n) => String(n))} aria-label="Walk depth" />
-                </Group>
-                <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
-                  <WalkList node={d.node.id} mode="impact" depth={depth} />
-                  <WalkList node={d.node.id} mode="lineage" depth={depth} />
-                </SimpleGrid>
-              </Stack>
-            );
-          }}
-        </Load>
-      </div>
-    </Section>
+    <Stack gap="md">
+      {pins.length ? (
+        <Group gap={6} wrap="wrap" data-testid="graph-pins">
+          <Text size="xs" c="dimmed">
+            Pinned
+          </Text>
+          {pins.map((p) => (
+            <Button
+              key={p}
+              size="compact-xs"
+              variant={p === st.node ? 'light' : 'default'}
+              ff="monospace"
+              onClick={() => set({ node: p, open: [] })}
+            >
+              {p}
+            </Button>
+          ))}
+        </Group>
+      ) : null}
+      <Section title="Find a node">
+        <Search
+          kinds={Object.keys(s.by_kind).sort()}
+          kind={kind}
+          setKind={setKind}
+          pick={(n) => set({ tab: 'node', node: n, open: [] })}
+        />
+      </Section>
+      {st.node ? (
+        <>
+          <NodeDrawing
+            s={s}
+            st={st}
+            set={set}
+            sev={sev}
+            pinned={pins.includes(st.node)}
+            pin={() => setPins(togglePin(pins, st.node))}
+          />
+          <NodeView node={st.node} depth={st.depth} setDepth={(d) => set({ depth: d })} />
+        </>
+      ) : (
+        <Empty>Search for a node, or click one on a drawing, to draw what is around it.</Empty>
+      )}
+    </Stack>
   );
 }
 
-function Check() {
-  const q = useGraph('check', { limit: 500 });
+function PathTab({
+  s,
+  st,
+  set,
+  sev,
+}: {
+  s: GraphSummary;
+  st: GraphState;
+  set: (p: Partial<GraphState>) => void;
+  sev: Map<string, Severity>;
+}) {
+  const q = useGraph('path', { node: st.node, to: st.to }, Boolean(st.node && st.to));
   return (
-    <Section title="Check" description="What the graph finds wrong: an edge to a node nobody declared (error), a reference that does not resolve (warning), and the surface-parity notes — a route no MCP tool calls, a dash command no console operation runs (info).">
-      <div data-testid="graph-check">
+    <Stack gap="sm" data-testid="graph-path">
+      <Text size="sm" c="dimmed">
+        The shortest chain of relations between two nodes, either way along each edge. Containment
+        (`owns`, `manages`) is used only when nothing else joins them.
+      </Text>
+      <Group gap="sm" wrap="wrap" align="flex-end">
+        <NodePicker
+          label="from"
+          value={st.node}
+          onPick={(n) => set({ node: n })}
+          testId="graph-path-from"
+        />
+        <Tooltip label="Swap the ends">
+          <ActionIcon
+            variant="default"
+            aria-label="Swap the ends"
+            onClick={() => set({ node: st.to, to: st.node })}
+            disabled={!st.node && !st.to}
+          >
+            <IconArrowsExchange size={16} />
+          </ActionIcon>
+        </Tooltip>
+        <NodePicker
+          label="to"
+          value={st.to}
+          onPick={(n) => set({ to: n })}
+          testId="graph-path-to"
+        />
+      </Group>
+      {st.node && st.to ? (
         <Load q={q}>
-          {(c) => {
-            const groups = groupCheck(c);
-            if (!groups.length) return <Status tone="good">Nothing to report.</Status>;
-            const open = groups.filter((g) => g.severity !== 'info').map((g) => g.rule);
+          {(p) => {
+            if (p.length === null)
+              return (
+                <Empty>
+                  Nothing connects <Mono>{p.from}</Mono> and <Mono>{p.to}</Mono>.
+                </Empty>
+              );
+            const d = pathRow(p, s.rels, sev);
             return (
               <Stack gap="xs">
-                <Group gap="xs">
-                  {(['error', 'warn', 'info'] as const).map((s) => <Status key={s} tone={severityTone(s)}>{c.tally[s] ?? 0} {s === 'warn' ? 'warning' : s === 'info' ? 'note' : 'error'}{(c.tally[s] ?? 0) === 1 ? '' : 's'}</Status>)}
-                </Group>
-                <Accordion multiple defaultValue={open} variant="separated">
-                  {groups.map((g) => (
-                    <Accordion.Item key={g.rule} value={g.rule} data-rule={g.rule}>
-                      <Accordion.Control>
-                        <Group gap="sm" wrap="wrap"><SeverityPill severity={g.severity} /><Mono>{g.rule}</Mono><Text span size="sm" c="dimmed">{g.findings.length}</Text></Group>
-                      </Accordion.Control>
-                      <Accordion.Panel>
-                        {g.means ? <Text size="sm">{g.means}</Text> : null}
-                        {g.fix ? <Text size="xs" c="dimmed" mb="xs">Fix: {g.fix}</Text> : null}
-                        <Stack gap={2}>
-                          {g.findings.map((f, i) => (
-                            <Group key={`${f.node ?? ''}:${i}`} gap={6} wrap="wrap">
-                              {f.node ? <Anchor component={Link} to={to.graph(f.node)} size="sm" ff="monospace" className={u.anywhere}>{f.node}</Anchor> : null}
-                              <Text span size="sm" className={u.anywhere}>{f.message}</Text>
-                            </Group>
-                          ))}
-                        </Stack>
-                      </Accordion.Panel>
-                    </Accordion.Item>
+                {p.containment ? (
+                  <Banner tone="warn" title="Joined only by containment">
+                    Nothing but `owns` or `manages` connects them: they share a repo, not a
+                    dependency.
+                  </Banner>
+                ) : null}
+                <GraphCanvas
+                  drawing={d}
+                  families={s.families ?? {}}
+                  compact
+                  label={`The path from ${p.from} to ${p.to}, ${p.length} step(s)`}
+                  onPick={(id) => set({ tab: 'node', node: id, open: [] })}
+                />
+                <Stack gap={2} data-testid="graph-hops">
+                  <Text size="xs" c="dimmed">
+                    {p.length} step{p.length === 1 ? '' : 's'}
+                  </Text>
+                  <Mono>{p.from}</Mono>
+                  {p.hops.map((h, i) => (
+                    <Text key={i} size="sm" pl="md" ff="monospace">
+                      {h.direction === '->' ? `—${h.rel}→` : `←${h.rel}—`} {h.to}
+                    </Text>
                   ))}
-                </Accordion>
+                </Stack>
               </Stack>
             );
           }}
         </Load>
-      </div>
-    </Section>
+      ) : (
+        <Empty>Pick both ends.</Empty>
+      )}
+    </Stack>
   );
 }
 
 function Body() {
   const [sp, setSp] = useSearchParams();
-  const node = sp.get('node') ?? '';
-  const depth = clampDepth(sp.get('depth') ?? 3);
-  const [kind, setKind] = useState('');
   const summary = useGraph('summary');
-  const set = (next: { node?: string; depth?: number }) => {
-    const n = next.node ?? node;
-    const d = next.depth ?? depth;
-    const qs = new URLSearchParams();
-    if (n) qs.set('node', n);
-    if (n && d !== 3) qs.set('depth', String(d));
-    setSp(qs);
-  };
+  const depth = summary.data?.config?.depth ?? 3; // `graph.depth`: a URL without one walks this far
+  const st = readState(sp, depth);
+  const set = (patch: Partial<GraphState>) => setSp(writeState({ ...st, ...patch }, depth));
+  const check = useGraph('check', { limit: 500 });
+  const sev = useMemo(() => worstByNode(check.data?.findings ?? []), [check.data]);
+  const [kindPick, setKindPick] = useState('');
   return (
-    <>
-      <Load q={summary}>{(s) => <Summary s={s} pickKind={setKind} />}</Load>
-      <Text size="xs" c="dimmed" mt={4}>Pick a kind to list its nodes in the search below.</Text>
-      <Section title="Search">
-        <Search kinds={Object.keys(summary.data?.by_kind ?? {}).sort()} kind={kind} setKind={setKind} pick={(n) => set({ node: n, depth: 3 })} />
-      </Section>
-      {node ? <NodeView node={node} depth={depth} setDepth={(d) => set({ depth: d })} /> : null}
-      <Check />
-    </>
+    <Load q={summary}>
+      {(s) => (
+        <Stack gap="md">
+          {s.problems.length ? (
+            <Banner tone="warn" title="Some inputs did not read">
+              {s.problems.join(' · ')}
+            </Banner>
+          ) : null}
+          <Tabs
+            value={st.tab}
+            onChange={(t) => t && set({ tab: t as GraphState['tab'] })}
+            keepMounted={false}
+          >
+            {/* The saved views sit beside the tab list, not in it: a tab list holds tabs only. */}
+            <Group gap="sm" align="flex-end" wrap="nowrap">
+              <Tabs.List className={u.flexFill}>
+                <Tabs.Tab value="overview">Overview</Tabs.Tab>
+                <Tabs.Tab value="explore">Explore</Tabs.Tab>
+                <Tabs.Tab value="node">Node</Tabs.Tab>
+                <Tabs.Tab value="path">Path</Tabs.Tab>
+                <Tabs.Tab
+                  value="check"
+                  rightSection={
+                    s.check && (s.check.error || s.check.warn) ? (
+                      <Badge size="xs" variant="light" color={s.check.error ? 'red' : 'yellow'}>
+                        {s.check.error + s.check.warn}
+                      </Badge>
+                    ) : null
+                  }
+                >
+                  Check
+                </Tabs.Tab>
+                <Tabs.Tab value="workbench">Workbench</Tabs.Tab>
+              </Tabs.List>
+              <SavedViews search={sp.toString()} go={(q) => setSp(new URLSearchParams(q))} />
+            </Group>
+            <Tabs.Panel value="overview" pt="md">
+              <GraphOverview
+                s={s}
+                st={st}
+                set={set}
+                pickKind={(k) => {
+                  setKindPick(k);
+                  set({ tab: 'node' });
+                }}
+              />
+            </Tabs.Panel>
+            <Tabs.Panel value="explore" pt="md">
+              <Suspense fallback={<Skeleton height={420} radius="md" />}>
+                <GraphExplore s={s} st={st} set={set} />
+              </Suspense>
+            </Tabs.Panel>
+            <Tabs.Panel value="node" pt="md">
+              <NodeTab key={kindPick} initialKind={kindPick} s={s} st={st} set={set} sev={sev} />
+            </Tabs.Panel>
+            <Tabs.Panel value="path" pt="md">
+              <PathTab s={s} st={st} set={set} sev={sev} />
+            </Tabs.Panel>
+            <Tabs.Panel value="check" pt="md">
+              <Check />
+            </Tabs.Panel>
+            <Tabs.Panel value="workbench" pt="md">
+              <Workbench key={writeState(st, depth).toString()} s={s} st={st} set={set} />
+            </Tabs.Panel>
+          </Tabs>
+        </Stack>
+      )}
+    </Load>
   );
 }
 
@@ -212,7 +436,7 @@ export function Graph() {
     <div data-testid="graph-page">
       <PageHeader
         title="Graph"
-        description="The fleet graph: what the control plane manages and how it relates, read from the checkout. Search a node, open its edges, and walk what it impacts and what it depends on."
+        description="The fleet graph: what the control plane manages and how it relates, read from this checkout. See it whole, follow what one node impacts and needs, find the path between two, and run the check."
       />
       {hasConsole() ? <Body /> : <LocalOnly what="The fleet graph is read from the checkout on the operator's machine" />}
     </div>

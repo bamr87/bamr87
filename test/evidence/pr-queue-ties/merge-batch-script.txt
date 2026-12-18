@@ -1,0 +1,273 @@
+#!/usr/bin/env bash
+# Merge batch aa072f128b6c2e43, planned 2026-12-12T16:54:33Z: 30 pull request(s), in dependency order.
+# Run it yourself, under your own gh login: the console never merges (constitution § 11.2,
+# amendment 0040). Each merge is pinned to the head commit planned here (--match-head-commit),
+# so GitHub refuses one that moved; the script stops at the first refusal or conflict, and
+# running it again skips what is already merged.
+set -euo pipefail
+
+merged() { [ "$(gh pr view "$1" --repo "$2" --json state --jq .state)" = MERGED ]; }
+# After an earlier merge into the same base, GitHub needs a moment to say whether the next one merges.
+ready() {
+  local n=$1 repo=$2 state=UNKNOWN i
+  for i in $(seq 1 18); do
+    state=$(gh pr view "$n" --repo "$repo" --json mergeable --jq .mergeable)
+    [ "$state" != UNKNOWN ] && break
+    sleep 5
+  done
+  if [ "$state" != MERGEABLE ]; then
+    echo "stopped at $repo#$n: GitHub says $state (it may conflict after the merges above)." >&2
+    exit 1
+  fi
+}
+
+
+# 1/30 bamr87/fredgar-ai#169 — docs(governance): record amendment 0002 as ratified (PR #153)
+#   ! gated (§ 12.3): it changes docs/amendments/0002-mission-statement.md, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+#   ! merging ratifies the governing change it carries (§ 8)
+if merged 169 bamr87/fredgar-ai; then echo 'already merged: bamr87/fredgar-ai#169'; else
+  ready 169 bamr87/fredgar-ai
+  gh pr merge 169 --repo bamr87/fredgar-ai --merge --match-head-commit 25fadbea10e0780137582ccb149094332195a364
+fi
+#   then bamr87/fredgar-ai#170 shares 2 file(s) with it: docs/amendments/0002-mission-statement.md, docs/amendments/README.md
+
+# 2/30 bamr87/bamr87#1218 — fix(observe): the XE pipelines that stalled — Filebeat on rootless Podman, the lake-and-ship timer and the live collector as services, JEV's
+#   ! gated (§ 12.3): it changes .github/scripts/dash-gen/agent_inventory.py, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+if merged 1218 bamr87/bamr87; then echo 'already merged: bamr87/bamr87#1218'; else
+  ready 1218 bamr87/bamr87
+  gh pr merge 1218 --repo bamr87/bamr87 --merge --match-head-commit c574978869608e8a156ceffbe9a1bc5f7c1ac3fc
+fi
+#   then bamr87/bamr87#1145 shares 5 file(s) with it: _data/fleet.yml, docs/JEV.md, tools/dash
+#   then bamr87/bamr87#1224 shares 2 file(s) with it: _data/fleet.yml, tools/dash
+#   then bamr87/bamr87#1238 shares 1 file(s) with it: tools/SCHEMA.md
+
+# 3/30 bamr87/.github#36 — fix(publish): make gem and npm jobs re-runnable (skip an already-published version)
+#   ! gated (§ 12.3): labelled needs-amr — this merge is the maintainer's review
+if merged 36 bamr87/.github; then echo 'already merged: bamr87/.github#36'; else
+  ready 36 bamr87/.github
+  gh pr merge 36 --repo bamr87/.github --merge --match-head-commit 2d3a3d319564423f7beef3601be5bbfe472ec8ce
+fi
+
+# 4/30 bamr87/bamr87#1165 — docs(local-model): file nothing on a schedule, and class A is only work people wrote
+#   ! gated (§ 12.3): it changes docs/adr/0022-home-grown-local-coding-model.md, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+#   ! merging ratifies the governing change it carries (§ 8)
+if merged 1165 bamr87/bamr87; then echo 'already merged: bamr87/bamr87#1165'; else
+  ready 1165 bamr87/bamr87
+  gh pr merge 1165 --repo bamr87/bamr87 --merge --match-head-commit 6529aef3706bc7ecefa76570adbd83ed2c5a529c
+fi
+
+# 5/30 bamr87/bamr87.github.io#93 — chore(main): release 0.5.0
+#   ! gated (§ 12.3): a release pull request: merging it tags and publishes the release — this merge is the maintainer's review
+#   ! a release pull request: merging it tags and publishes the release
+if merged 93 bamr87/bamr87.github.io; then echo 'already merged: bamr87/bamr87.github.io#93'; else
+  ready 93 bamr87/bamr87.github.io
+  gh pr merge 93 --repo bamr87/bamr87.github.io --merge --match-head-commit b1598d33c9d6f5bc65c69aa5998fe666401abbdc
+fi
+
+# 6/30 bamr87/fleet-observe#24 — docs(amendments): record 0002 as ratified by #11 and mark FOBS-008 shipped
+#   ! gated (§ 12.3): it changes docs/amendments/0002-mission-statement.md, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+#   ! merging ratifies the governing change it carries (§ 8)
+if merged 24 bamr87/fleet-observe; then echo 'already merged: bamr87/fleet-observe#24'; else
+  ready 24 bamr87/fleet-observe
+  gh pr merge 24 --repo bamr87/fleet-observe --merge --match-head-commit 7cc70e69f28db3cf4013e60b25b12b21e51ea581
+fi
+
+# 7/30 bamr87/fredgar-ai#175 — build(deps): Bump apache/tika from 4.2.0-2 to 4.3.0-1 in the docker-compose group
+#   ! gated (§ 12.3): it changes docker-compose.yml, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+if merged 175 bamr87/fredgar-ai; then echo 'already merged: bamr87/fredgar-ai#175'; else
+  ready 175 bamr87/fredgar-ai
+  gh pr merge 175 --repo bamr87/fredgar-ai --merge --match-head-commit 2a3ad2f4923a841bd8ae77336908b154be2fd198
+fi
+
+# 8/30 bamr87/fredgar-ai#176 — build(deps): Bump the npm group in /frontend with 3 updates
+#   ! gated (§ 12.3): a Dependabot update that states no versions, so a major bump cannot be ruled out — this merge is the maintainer's review
+if merged 176 bamr87/fredgar-ai; then echo 'already merged: bamr87/fredgar-ai#176'; else
+  ready 176 bamr87/fredgar-ai
+  gh pr merge 176 --repo bamr87/fredgar-ai --merge --match-head-commit 1626a4d248876fd856f94d530e0917ab214c5673
+fi
+
+# 9/30 bamr87/fredgar-ai#177 — build(deps): Bump the python group with 2 updates
+#   ! gated (§ 12.3): a Dependabot update that states no versions, so a major bump cannot be ruled out — this merge is the maintainer's review
+if merged 177 bamr87/fredgar-ai; then echo 'already merged: bamr87/fredgar-ai#177'; else
+  ready 177 bamr87/fredgar-ai
+  gh pr merge 177 --repo bamr87/fredgar-ai --merge --match-head-commit eecfd0e6f45675b612e321c1a2534d1be298e829
+fi
+
+# 10/30 bamr87/githubai#162 — docs(governance): record amendment 0002 as ratified, GHAI-007 shipped; plan GHAI-014
+#   ! gated (§ 12.3): it changes docs/amendments/0002-mission-statement.md, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+#   ! merging ratifies the governing change it carries (§ 8)
+if merged 162 bamr87/githubai; then echo 'already merged: bamr87/githubai#162'; else
+  ready 162 bamr87/githubai
+  gh pr merge 162 --repo bamr87/githubai --merge --match-head-commit a8bf2de79d50fbed25fcc41da94d8f1545abcedc
+fi
+
+# 11/30 bamr87/gitorio#207 — chore(main): release 0.4.1
+#   ! gated (§ 12.3): a release pull request: merging it tags and publishes the release — this merge is the maintainer's review
+#   ! a release pull request: merging it tags and publishes the release
+if merged 207 bamr87/gitorio; then echo 'already merged: bamr87/gitorio#207'; else
+  ready 207 bamr87/gitorio
+  gh pr merge 207 --repo bamr87/gitorio --merge --match-head-commit 55ec1369783f2138ea6799b4d5bbfa8bbd086b89
+fi
+
+# 12/30 bamr87/godotgo#51 — chore(main): release 0.4.1
+#   ! gated (§ 12.3): a release pull request: merging it tags and publishes the release — this merge is the maintainer's review
+#   ! a release pull request: merging it tags and publishes the release
+if merged 51 bamr87/godotgo; then echo 'already merged: bamr87/godotgo#51'; else
+  ready 51 bamr87/godotgo
+  gh pr merge 51 --repo bamr87/godotgo --merge --match-head-commit 5b2c85f03f00f6ccfce04187fda35e60fa6ab18c
+fi
+
+# 13/30 bamr87/it-journey#990 — chore(main): release 0.5.2
+#   ! gated (§ 12.3): a release pull request: merging it tags and publishes the release — this merge is the maintainer's review
+#   ! a release pull request: merging it tags and publishes the release
+if merged 990 bamr87/it-journey; then echo 'already merged: bamr87/it-journey#990'; else
+  ready 990 bamr87/it-journey
+  gh pr merge 990 --repo bamr87/it-journey --merge --match-head-commit 8c7458c272ce1f61ed4100186792bfb859f75a83
+fi
+
+# 14/30 bamr87/kvlite#23 — docs(deep-dive): ratify the 0002 record, ship KVL-008, plan KVL-009–011
+#   ! gated (§ 12.3): it changes docs/amendments/0002-mission-statement.md, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+#   ! merging ratifies the governing change it carries (§ 8)
+if merged 23 bamr87/kvlite; then echo 'already merged: bamr87/kvlite#23'; else
+  ready 23 bamr87/kvlite
+  gh pr merge 23 --repo bamr87/kvlite --merge --match-head-commit 848def649bc0bf73c9fef3ee26d7ab61fec444e7
+fi
+
+# 15/30 bamr87/ragio-ai#28 — docs: ratify amendment 0002, fix truncated feature titles, plan RAGIO-018/019
+#   ! gated (§ 12.3): it changes docs/amendments/0002-mission-statement.md, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+#   ! merging ratifies the governing change it carries (§ 8)
+if merged 28 bamr87/ragio-ai; then echo 'already merged: bamr87/ragio-ai#28'; else
+  ready 28 bamr87/ragio-ai
+  gh pr merge 28 --repo bamr87/ragio-ai --merge --match-head-commit a2302552c3a56c8b999f127272e51ef21ec0588f
+fi
+
+# 16/30 bamr87/ragio-ai#36 — chore(main): release 0.2.2
+#   ! gated (§ 12.3): a release pull request: merging it tags and publishes the release — this merge is the maintainer's review
+#   ! a release pull request: merging it tags and publishes the release
+if merged 36 bamr87/ragio-ai; then echo 'already merged: bamr87/ragio-ai#36'; else
+  ready 36 bamr87/ragio-ai
+  gh pr merge 36 --repo bamr87/ragio-ai --merge --match-head-commit 9688144fc8e4e1e04a6e32c7b74e13c1f5315331
+fi
+
+# 17/30 bamr87/readme#103 — fix: repair the hub spec link, drop unused nltk, stop swallowing errors
+#   ! gated (§ 12.3): it changes AGENTS.md, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+if merged 103 bamr87/readme; then echo 'already merged: bamr87/readme#103'; else
+  ready 103 bamr87/readme
+  gh pr merge 103 --repo bamr87/readme --merge --match-head-commit c16ebf962ab12010fef4803c8c118bea7a171337
+fi
+
+# 18/30 bamr87/sec-lab#28 — docs: record amendment 0002 as ratified and mark SECL-008 shipped
+#   ! gated (§ 12.3): labelled needs-amr — this merge is the maintainer's review
+#   ! merging ratifies the governing change it carries (§ 8)
+if merged 28 bamr87/sec-lab; then echo 'already merged: bamr87/sec-lab#28'; else
+  ready 28 bamr87/sec-lab
+  gh pr merge 28 --repo bamr87/sec-lab --merge --match-head-commit dd552fed4f35323d05d94e1a21559bfde16c63cc
+fi
+
+# 19/30 bamr87/zer0-id#22 — docs: record amendment 0002 as ratified and mark ZID-008 shipped
+#   ! gated (§ 12.3): labelled needs-amr — this merge is the maintainer's review
+#   ! merging ratifies the governing change it carries (§ 8)
+if merged 22 bamr87/zer0-id; then echo 'already merged: bamr87/zer0-id#22'; else
+  ready 22 bamr87/zer0-id
+  gh pr merge 22 --repo bamr87/zer0-id --merge --match-head-commit 874431d859386d6b813294597b43077814ab03c2
+fi
+
+# 20/30 bamr87/bamr87#1219 — feat(xe): remote access to fleet-mcp on XE — the token block, the tunnel Quadlet and the deploy runbook
+#   after bamr87/bamr87#1218
+#   ! gated (§ 12.3): it changes .env.example, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+if merged 1219 bamr87/bamr87; then echo 'already merged: bamr87/bamr87#1219'; else
+  ready 1219 bamr87/bamr87
+  gh pr merge 1219 --repo bamr87/bamr87 --merge --match-head-commit b213004ec45081cda88e113f63795dda4399c1db
+fi
+#   then bamr87/bamr87#1227 shares 1 file(s) with it: docs/MCP-SERVERS.md
+
+# 21/30 bamr87/fredgar-ai#170 — docs(constitution): amendment 0004, a Django-free valuation toolkit (jevv), advisory only
+#   after bamr87/fredgar-ai#169
+#   ! gated (§ 12.3): it changes docs/amendments/0002-mission-statement.md, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+#   ! merging ratifies the governing change it carries (§ 8)
+if merged 170 bamr87/fredgar-ai; then echo 'already merged: bamr87/fredgar-ai#170'; else
+  ready 170 bamr87/fredgar-ai
+  gh pr merge 170 --repo bamr87/fredgar-ai --merge --match-head-commit 88985bb5e9a1b7b7e7648d634aaeb7164fda11a7
+fi
+
+# 22/30 bamr87/godotgo#40 — feat(studio): pinned retro pixel-art toolkit and pixel game template
+#   ! gated (§ 12.3): labelled needs-amr — this merge is the maintainer's review
+#   ! merging ratifies the governing change it carries (§ 8)
+if merged 40 bamr87/godotgo; then echo 'already merged: bamr87/godotgo#40'; else
+  ready 40 bamr87/godotgo
+  gh pr merge 40 --repo bamr87/godotgo --merge --match-head-commit d63f58db0e636ca86ca75e6b35ac58b9c83087e5
+fi
+#   then bamr87/godotgo#46 shares 1 file(s) with it: .gitignore
+
+# 23/30 bamr87/godotgo#46 — feat(games): add Gem Grove, a top-down retro action demo
+#   ! gated (§ 12.3): labelled needs-amr — this merge is the maintainer's review
+if merged 46 bamr87/godotgo; then echo 'already merged: bamr87/godotgo#46'; else
+  ready 46 bamr87/godotgo
+  gh pr merge 46 --repo bamr87/godotgo --merge --match-head-commit 77bfbf342dd6253852c24219019c8c579aeb2685
+fi
+
+# 24/30 bamr87/bamr87#1091 — chore(registry): ryuoctl absorbs sensor-mesh — register ryuoctl, retire sensor-mesh
+#   ! gated (§ 12.3): it changes .gitmodules, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+if merged 1091 bamr87/bamr87; then echo 'already merged: bamr87/bamr87#1091'; else
+  ready 1091 bamr87/bamr87
+  gh pr merge 1091 --repo bamr87/bamr87 --merge --match-head-commit f0f48aa44b35605e30e77a34f1eaba6b16603da3
+fi
+#   then bamr87/bamr87#1175 shares 1 file(s) with it: docs/FRONTEND-PLATFORM.md
+#   then bamr87/bamr87#1177 shares 7 file(s) with it: .gitmodules, .vscode/launch.json, .vscode/tasks.json
+#   then bamr87/bamr87#1224 shares 1 file(s) with it: .vscode/launch.json
+
+# 25/30 bamr87/bamr87#1238 — ci(prettier): fix the lines a pull request changes instead of commenting on them
+#   ! gated (§ 12.3): it changes .github/workflows/README.md, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+if merged 1238 bamr87/bamr87; then echo 'already merged: bamr87/bamr87#1238'; else
+  ready 1238 bamr87/bamr87
+  gh pr merge 1238 --repo bamr87/bamr87 --merge --match-head-commit d876f2ee33712c59dec8f566234c1f00017450e7
+fi
+#   then bamr87/bamr87#1224 shares 1 file(s) with it: .github/workflows/README.md
+#   then bamr87/bamr87#1227 shares 1 file(s) with it: .github/workflows/README.md
+
+# 26/30 bamr87/bamr87#1145 — feat(governance): teach the weekly close-out, PR queue and JEV the second read
+#   ! gated (§ 12.3): it changes .github/scripts/dash-gen/pr_readiness.py, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+if merged 1145 bamr87/bamr87; then echo 'already merged: bamr87/bamr87#1145'; else
+  ready 1145 bamr87/bamr87
+  gh pr merge 1145 --repo bamr87/bamr87 --merge --match-head-commit 29eba4ae64146987027902f4d4f66a1739384a4f
+fi
+#   then bamr87/bamr87#1175 shares 1 file(s) with it: docs/adr/README.md
+#   then bamr87/bamr87#1224 shares 5 file(s) with it: _data/fleet.yml, docs/BRANCHING.md, docs/DASH.md
+#   then bamr87/bamr87#1227 shares 1 file(s) with it: docs/DASH.md
+
+# 27/30 bamr87/bamr87#1175 — docs(adr): propose ADR 0028 — the hub's VS Code extension as a fifth operator surface (V0 of #1167)
+#   ! gated (§ 12.3): labelled needs-amr — this merge is the maintainer's review
+#   ! merging ratifies the governing change it carries (§ 8)
+if merged 1175 bamr87/bamr87; then echo 'already merged: bamr87/bamr87#1175'; else
+  ready 1175 bamr87/bamr87
+  gh pr merge 1175 --repo bamr87/bamr87 --merge --match-head-commit 81c55b71a369849f543b63cd475ee9af3a8a16c7
+fi
+#   then bamr87/bamr87#1177 shares 1 file(s) with it: docs/FRONTEND-PLATFORM.md
+#   then bamr87/bamr87#1224 shares 1 file(s) with it: docs/adr/README.md
+
+# 28/30 bamr87/bamr87#1177 — feat(projects): add email, a local email server for people and agents
+#   ! gated (§ 12.3): it changes .gitmodules, which the review gate holds (§ 12.3) — this merge is the maintainer's review
+if merged 1177 bamr87/bamr87; then echo 'already merged: bamr87/bamr87#1177'; else
+  ready 1177 bamr87/bamr87
+  gh pr merge 1177 --repo bamr87/bamr87 --merge --match-head-commit 62db5190b3c0679e0036cfa771394cbf770396c5
+fi
+#   then bamr87/bamr87#1224 shares 1 file(s) with it: .vscode/launch.json
+#   then bamr87/bamr87#1227 shares 1 file(s) with it: _data/mcp_servers.yml
+
+# 29/30 bamr87/bamr87#1227 — chore(claude): align the hub's agent settings, instructions and skills mirror with its standards
+#   ! gated (§ 12.3): labelled needs-amr — this merge is the maintainer's review
+if merged 1227 bamr87/bamr87; then echo 'already merged: bamr87/bamr87#1227'; else
+  ready 1227 bamr87/bamr87
+  gh pr merge 1227 --repo bamr87/bamr87 --merge --match-head-commit a369b4510aa4b96108ec29b0fa53d074a680a112
+fi
+#   then bamr87/bamr87#1224 shares 4 file(s) with it: .github/workflows/README.md, AGENTS.md, docs/DASH.md
+
+# 30/30 bamr87/bamr87#1224 — feat(branching): staged promotion — devl, staging and a release the maintainer merges, declared and off (ADR 0029, § 12.9)
+#   ! gated (§ 12.3): labelled needs-amr — this merge is the maintainer's review
+#   ! merging ratifies the governing change it carries (§ 8)
+if merged 1224 bamr87/bamr87; then echo 'already merged: bamr87/bamr87#1224'; else
+  ready 1224 bamr87/bamr87
+  gh pr merge 1224 --repo bamr87/bamr87 --merge --match-head-commit 1f3942b0f982cbc835532c144fa22bb11c7482b5
+fi
+
+echo 'merge batch aa072f128b6c2e43: done'

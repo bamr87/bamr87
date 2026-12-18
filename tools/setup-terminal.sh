@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-# chui lives in bashOS (chui/) since bamr87/chui was merged there (2026-10).
+# chui lives in bashOS (chui/) since bamr87/chui was merged there (2026-10); bashOS moved to the bash-365 org.
 BASHOS_ROOT="${BASHOS_ROOT:-$HOME/github/bashos}"
 BASHOS_REPO="${BASHOS_REPO:-https://github.com/bash-365/bashos.git}"
 CHUI_ROOT="${BASHOS_ROOT}/chui"
@@ -54,14 +54,14 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
 fi
 
 ensure_chui() {
-    log_step "Ensuring bamr87/bashos at ${BASHOS_ROOT}"
+    log_step "Ensuring bash-365/bashos at ${BASHOS_ROOT}"
     if [[ -d "${BASHOS_ROOT}/.git" ]]; then
         log_info "bashos already cloned"
         return 0
     fi
     run_cmd mkdir -p "$(dirname "$BASHOS_ROOT")"
     if command -v gh >/dev/null 2>&1; then
-        run_cmd gh repo clone bamr87/bashos "$BASHOS_ROOT"
+        run_cmd gh repo clone bash-365/bashos "$BASHOS_ROOT"
     else
         run_cmd git clone "$BASHOS_REPO" "$BASHOS_ROOT"
     fi

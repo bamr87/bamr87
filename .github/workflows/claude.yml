@@ -1,6 +1,6 @@
 name: Claude
 
-# kit: agent-context v0.7.0
+# kit: agent-context v0.8.0
 # @claude mention handler, seeded from bamr87/bamr87 templates/agent-context/.
 # Mention @claude in an issue or PR comment and Claude Code picks up the task.
 #
@@ -61,12 +61,22 @@ jobs:
         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association))
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Job-scoped write grants under the read-only top level. The handler's
+    # work ends in a pull request: it pushes its own branch, opens or updates
+    # the PR, and answers in the thread that mentioned it, so the job token
+    # carries exactly those three writes (the ones claude-code-action
+    # documents as required) and nothing else. With `contents: read` the push
+    # was refused (kit 0.8.0, VERSION changelog): a trusted work order wrote
+    # the post, committed it on the runner, and `git push` came back 403 for
+    # github-actions[bot], so no pull request was opened. The action's push
+    # wrapper updates only Claude's own branch, and the default branch keeps
+    # the repo's protection.
     permissions:
-      contents: read
-      pull-requests: read
-      issues: read
-      id-token: write
-      actions: read
+      contents: write # push the working branch
+      pull-requests: write # open and update the pull request
+      issues: write # the tracking comment on the issue that mentioned it
+      id-token: write # OIDC exchange for the Claude GitHub App token
+      actions: read # read CI results on pull requests
     steps:
       - uses: actions/checkout@v7
         with:
@@ -92,4 +102,4 @@ jobs:
           # spend the moment the person who wrote it walks away. Both values
           # are the kit's (`budget.call_sites` `claude.yml:claude` in the same
           # file); they change by a kit release and an upgrade fan-out.
-          claude_args: "--model claude-sonnet-5-5 --max-budget-usd 20"
+          claude_args: '--model claude-sonnet-5-5 --max-budget-usd 20'
