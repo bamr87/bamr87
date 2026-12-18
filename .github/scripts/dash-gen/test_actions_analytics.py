@@ -610,6 +610,25 @@ def case_cancelled_minutes_are_published() -> None:
           wf["cancel_min"] <= wf["waste_min"] == 5.0)
 
 
+def case_unmeasured_supersessions_are_priced_as_measured_ones() -> None:
+    """pr-review.yml: ~0.5 min of every 10s pending supersession it never ran, from
+    the success runs' rounded-up ratio. FAILS on the pre-fix code (0.5 each)."""
+    def ctx(conclusion, dur, job_min=None, wf=1):
+        c = {"nwo": "bamr87/bamr87", "workflow_id": wf, "conclusion": conclusion, "dur": dur,
+             "job_basis": None if job_min is None else "jobs", "job_min": job_min}
+        c["wall_min"] = actions_analytics.wall_cost_min(conclusion, dur, None if job_min is None else (1 if job_min else 0))
+        return c
+    measured = [ctx("success", 0.5, 2), ctx("cancelled", 0.17, 0), ctx("cancelled", 0.2, 0)]
+    pending, ok_run = ctx("cancelled", 0.17), ctx("success", 0.5)
+    other = ctx("cancelled", 0.17, wf=2)
+    actions_analytics.estimate_job_minutes(measured + [pending, ok_run, other])
+    check("a cancelled run is priced from its workflow's measured cancelled runs",
+          pending["job_min"] == 0.0 and pending["job_basis"] == "estimated")
+    check("a success run keeps the workflow's success ratio", ok_run["job_min"] == 2.0)
+    check("with no measured cancelled run, the workflow ratio still applies",
+          other["job_min"] == round(0.17 * 2.0 / 0.5, 2))
+
+
 # --------------------------------------------------------------------------- #
 # defect 4 — a policy gate read as flaky (bamr87/bamr87#614)
 # --------------------------------------------------------------------------- #
@@ -787,6 +806,7 @@ def main() -> int:
                case_supersession_is_not_cancel_heavy,
                case_real_cancellation_churn_still_flags,
                case_cancelled_minutes_are_published,
+               case_unmeasured_supersessions_are_priced_as_measured_ones,
                case_pr_contents_are_not_flakiness,
                case_same_commit_flip_is_still_flaky,
                case_default_branch_failures_are_unchanged,

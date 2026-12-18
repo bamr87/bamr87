@@ -67,7 +67,7 @@ Any element with `[data-fleet-feedback-open]` (plus optional `data-type`) opens 
 
 ## Privacy
 
-No cookies, no analytics, no request of any kind until the reader submits. The environment section carries no identity, IP, or form contents. Every captured line is redacted before it enters the ring buffer — bearer tokens, API keys, JWTs, GitHub tokens, email addresses — and the reader previews the logs and can untick them before filing.
+No cookies, no analytics, no request of any kind until the reader submits. The environment section carries no identity, IP, or form contents. Every captured line is redacted before it enters the ring buffer — bearer tokens and API keys (JSON-quoted keys included), JWTs, GitHub, Stripe, AWS, Slack and Google credentials, presigned-URL signatures, email addresses — and the reader previews the logs and can untick them before filing.
 
 ## Theming
 
