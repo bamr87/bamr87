@@ -48,7 +48,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 import yaml
 
@@ -60,14 +60,16 @@ import decision_index as di  # noqa: E402
 import governance_trace_lint as trace_lint  # noqa: E402
 from gh_projects import redact  # noqa: E402
 from fleetcore import prdecide as pd  # noqa: E402
+from fleetcore import prdeps  # noqa: E402
 from fleetcore import prqueue as pq  # noqa: E402
 from fleetcore import yamlio  # noqa: E402
 
 DASH_GEN = str(ROOT / "tools" / "dash-gen")
-CACHE_SCHEMA = "pr-queue-detail/v4"  # v2: tasks, head date, gate label; v3: the governance trace; v4: the questions
+CACHE_SCHEMA = "pr-queue-detail/v5"  # v2: tasks, head date, gate label; v3: the governance trace; v4: the questions;
+#                                      v5: the pull requests a description says it depends on
 REF_RX = re.compile(r"^([A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100})#(\d{1,7})$")
 LIVE_FIELDS = ("number,state,isDraft,title,url,mergeable,mergeStateStatus,reviewDecision,headRefOid,headRefName,"
-               "baseRefName,labels,files,statusCheckRollup,author,updatedAt,createdAt,isCrossRepository")
+               "baseRefName,labels,files,statusCheckRollup,author,updatedAt,createdAt,isCrossRepository,body")
 RERUNNABLE = {"cancelled": "all", "failure": "failed", "timed_out": "failed", "startup_failure": "all"}
 AGENT_TASKS = ("fix-ci", "address-review")
 AGENT_TOOLS = ("Read", "Grep", "Glob", "Edit", "Write", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)",
@@ -183,6 +185,9 @@ def detail_record(node: dict, now: float) -> dict:
         "tasks": pq.tasks_of(node.get("body")), "head_at": commit.get("committedDate"),
         # § 28.4, by the lint's own rule; only a read that asked for the description can say.
         **({"trace": {k: bool(trace_lint.check_body(str(node.get("body") or ""))[k]) for k in ("ok", "exempt")}} if "body" in node else {}),
+        # The pull requests it says it depends on (prdeps.declared_refs): references only, never the text.
+        **({"deps": prdeps.declared_refs(node.get("body"), str(repo.get("nameWithOwner") or ""))}
+           if "body" in node and repo.get("nameWithOwner") else {}),
         "files": [{"path": f.get("path"), "change": f.get("changeType")} for f in files.get("nodes") or [] if f and f.get("path")],
         "files_total": files.get("totalCount"), "rollup": rollup.get("state"),
         "contexts": [{k: c[k] for k in keep if k in c} for c in contexts if isinstance(c, dict)],
@@ -250,7 +255,7 @@ def read_details(records: dict[str, dict], cache: dict[str, dict], cfg: dict, *,
 # --------------------------------------------------------------------------- #
 # The queue: the one function every surface calls
 # --------------------------------------------------------------------------- #
-FILTERS = ("repo", "kind", "who", "gate", "batch", "check", "flag", "verdict", "group")
+FILTERS = ("repo", "kind", "who", "gate", "batch", "check", "flag", "verdict", "group", "priority")
 VIEWS = ("full", "compact")
 
 
@@ -275,6 +280,8 @@ def filtered(rows: list[dict], f: dict) -> list[dict]:
         out = [r for r in out if (r.get("readiness") or {}).get("verdict") == f["verdict"]]
     if f.get("group"):
         out = [r for r in out if r.get("group") == f["group"]]
+    if f.get("priority"):
+        out = [r for r in out if (r.get("priority") or {}).get("tier") == str(f["priority"]).upper()]
     return out
 
 
@@ -301,6 +308,8 @@ def queue(root: Path = ROOT, *, refresh: str = "auto", budget_s: float | None = 
         raise ValueError(f"verdict must be one of {', '.join(pq.VERDICTS)}")
     if f.get("group") and f["group"] not in pd.GROUP_IDS:
         raise ValueError(f"group must be one of {', '.join(pd.GROUP_IDS)}")
+    if f.get("priority") and f["priority"].upper() not in pq.PRIORITY_TIERS:
+        raise ValueError(f"priority must be one of {', '.join(pq.PRIORITY_TIERS)}")
     cfg = pq.config(load_fleet(root))
     clock = now or time.time
     budget = di.Budget(min(di.BUDGET_MAX_S, max(di.BUDGET_MIN_S, float(budget_s or cfg["budget_s"]))))
@@ -330,7 +339,8 @@ def queue(root: Path = ROOT, *, refresh: str = "auto", budget_s: float | None = 
     failed = _write(cache_path, {"schema": CACHE_SCHEMA, "prs": cache})
     if failed:
         warnings.append(failed)
-    doc = pq.build(records.values(), cache, cfg, datetime.fromtimestamp(t, timezone.utc), index_kinds)
+    doc = pq.build(records.values(), cache, cfg, datetime.fromtimestamp(t, timezone.utc), index_kinds,
+                   others=[rec for rid, rec in every.items() if rid not in records])
     old = sum(1 for r in records.values() if not detail_fresh(r, cache.get(r["id"]), cfg["ttl_s"], t))
     if old:
         warnings.append(f"the checks, files and triage comment of {old} of {len(records)} pull request(s) are not current: "
@@ -732,6 +742,10 @@ def plan_one(action: str, repo: str, number: int, params: dict, cfg: dict, di_cf
         item.update(op={"argv": ["gh", "pr", "close", num, "--repo", repo, "--comment", params["reason"]]},
                     preview=f"gh pr close {num} --repo {repo} --comment {json.dumps(params['reason'])}")
     elif action == "merge":
+        # What the batch's order reads (prdeps): its branches, files and declared dependencies. Kept for a
+        # skipped one too, so a pull request stacked on it is held instead of merged first.
+        item["_node"] = prdeps.node_of(item["key"], repo, number, live.get("headRefName"), live.get("baseRefName"),
+                                       live.get("files"), None, prdeps.declared_refs(live.get("body"), repo))
         never = {str(x).lower() for x in cfg["closeout"]["never_merge"]}
         if repo.lower() in never:
             return _skip(item, "this repo's own rules keep every merge with the maintainer, outside any agent (merge it on GitHub)")
@@ -794,6 +808,40 @@ def plan_one(action: str, repo: str, number: int, params: dict, cfg: dict, di_cf
     return item
 
 
+def open_elsewhere(root: Path, keys: Iterable[str]) -> list[dict]:
+    """The decision index's open pull requests not among `keys` ({key, repo, head}): what a batch member may wait on.
+    A missing or untrusted index gives none, so nothing is held on a guess."""
+    index, _ = di.load_index(di.index_path(root))
+    skip = {str(k).lower() for k in keys}
+    return [{"key": f"{rec.get('repo')}#{rec.get('number')}", "repo": rec.get("repo"), "head": rec.get("head")}
+            for rec in (index.get("prs") or {}).values()
+            if isinstance(rec, dict) and rec.get("repo") and rec.get("number")
+            and f"{rec.get('repo')}#{rec.get('number')}".lower() not in skip]
+
+
+def merge_batch(items: list[dict], root: Path = ROOT) -> list[dict]:
+    """A merge plan's items in the order to merge them (prdeps.merge_order): a pull request after the ones it
+    builds on or says it depends on, each step naming the later ones that share its files. One that waits on
+    an open pull request outside the batch is skipped with the reason. The read nodes are not kept."""
+    nodes = [i.pop("_node") for i in items if i.get("_node")]
+    analysed = prdeps.analyse(nodes, open_elsewhere(root, [n["key"] for n in nodes]))
+    for key, why in prdeps.held_in([i["key"] for i in items if i["do"]], analysed).items():
+        _skip(next(i for i in items if i["key"] == key), why)
+    steps = prdeps.merge_order([i["key"] for i in items if i["do"]], analysed)
+    by_key = {i["key"]: i for i in items}
+    ordered = []
+    for s in steps:
+        item = by_key[s["key"]]
+        item["order"] = {k: s[k] for k in ("step", "after", "recheck", "cycle") if s.get(k)}
+        for r in s.get("recheck") or []:
+            item["warnings"].append(f"{prdeps.RECHECK}{r['key']} shares {r['shared']} file(s) with it "
+                                    f"({', '.join(r['paths'])}): read that one again before its merge")
+        if s.get("cycle"):
+            item["warnings"].append("its declared dependencies form a cycle: this order breaks it by preference")
+        ordered.append(item)
+    return ordered + [i for i in items if not i["do"]]
+
+
 def plan(action: str, refs: list[str] | str, params: dict | None = None, *, root: Path = ROOT, runner: Callable = run,
          save: bool = True, workers: int = 6, by: str | None = None, rationale: str | None = None) -> dict:
     """The plan for one bulk action over the named pull requests, from live GitHub. Writes only the plan
@@ -825,6 +873,8 @@ def plan(action: str, refs: list[str] | str, params: dict | None = None, *, root
                     seen += 1
         else:
             items = list(pool.map(lambda t: plan_one(action, t[0], t[1], params, cfg, di_cfg, facts[t[0]], runner, today), targets))
+    if action == "merge":
+        items = merge_batch(items, root)
     ok, why = pq.action_enabled(action, cfg)
     meta = pq.ACTIONS[action]
     doc = {"schema": pq.PLAN_SCHEMA, "plan_id": pq.plan_id(action, params, items), "action": action, "title": meta["title"],
@@ -835,6 +885,10 @@ def plan(action: str, refs: list[str] | str, params: dict | None = None, *, root
         doc["ceiling_usd"] = round(doc["counts"]["do"] * float(cfg["agent"]["usd"]), 2)
         doc["cost_label"] = "API-equivalent (estimate)"
     doc["standing"] = dict(zip(("ok", "why"), pq.standing_ok(action, cfg)))
+    if action == "merge":
+        doc["script"] = prdeps.script(doc["plan_id"], doc["created_at"], [
+            {**{k: i.get(k) for k in ("key", "repo", "number", "title", "skip")}, **(i.get("order") or {}),
+             "argv": (i.get("op") or {}).get("argv") if i["do"] else None, "notes": i.get("warnings") or []} for i in items])
     doc.update({k: v for k, v in (("proposed_by", by), ("rationale", redact(rationale))) if v})
     if save:
         failed = _write(state_dir(root) / "plans" / f"{doc['plan_id']}.json", doc)
@@ -1141,7 +1195,7 @@ def run_agent(item: dict, cfg: dict, root: Path, runner: Callable = run) -> tupl
 
 
 # --------------------------------------------------------------------------- #
-# CLI: tools/dash prs [queue|refresh|plan|apply|actions|ready|show|plans]
+# CLI: tools/dash prs [queue|refresh|plan|apply|actions|ready|show|plans|order]
 # --------------------------------------------------------------------------- #
 def render(doc: dict, limit: int = 60) -> str:
     c = doc["counts"]
@@ -1163,7 +1217,7 @@ def render(doc: dict, limit: int = 60) -> str:
     for r in doc["rows"][:limit]:
         n = r["next"]
         marks = f"  !{','.join(r['flags'])}" if r.get("flags") else ""
-        out.append(f"  {r['key']:<38} {('DRAFT ' if r['draft'] else '')}{str(r['title'] or '')[:58]:<58} "
+        out.append(f"  {(r.get('priority') or {}).get('tier', '  ')} {r['key']:<38} {('DRAFT ' if r['draft'] else '')}{str(r['title'] or '')[:58]:<58} "
                    f"[{r['checks']['state']}{' (false red)' if r['checks'].get('false_red') else ''}] "
                    f"{'GATED' if r['gate']['gated'] else 'open '} → {n['who']}: {n['action']}{marks}")
     if doc["matched"] > limit:
@@ -1172,6 +1226,39 @@ def render(doc: dict, limit: int = 60) -> str:
         out.append(f"batch {b['head']}: {b['count']} PRs in {b['repos']} repos ({b['green']} green, {b['gated']} gated)")
     out += [f"warning: {w}" for w in doc.get("warnings") or []]
     out += [f"error [{e.get('stage')}/{e.get('kind')}]: {e.get('message')}" for e in (doc.get("errors") or [])[:5]]
+    return "\n".join(out)
+
+
+def render_order(doc: dict, keys: set[str] | None = None) -> str:
+    """The queue's dependency clusters, each in the order to merge it, then the hot paths and the pull requests
+    that wait on one outside the queue. `keys` limits it to clusters holding one of them."""
+    rows = {r["key"]: r for r in doc["rows"]}
+    c = (doc.get("counts") or {}).get("deps") or {}
+    out = [f"dependencies: {c.get('clusters', 0)} chain(s) · stacked {c.get('stacked', 0)} · declared {c.get('declared', 0)}"
+           f" · overlapping {c.get('overlapping', 0)} in {c.get('shared', 0)} set(s) of shared files"
+           f" · waiting outside the queue {c.get('outside', 0)}"]
+    for cl in doc.get("clusters") or []:
+        if keys and not keys & set(cl["keys"]):
+            continue
+        out.append(f"\n{cl['id']}: {len(cl['keys'])} pull requests in {', '.join(cl['repos'])}"
+                   f" ({cl['strong']} stacked or declared, {cl['overlaps']} overlapping)")
+        for n, key in enumerate(cl["keys"], 1):
+            r = rows.get(key) or {}
+            d = r.get("deps") or {}
+            ties = [f"after {e['key']} ({e['why']})" for e in d.get("after") or []]
+            out.append(f"  {n:>2}. {(r.get('priority') or {}).get('tier', '  ')} {key:<36} "
+                       f"{(r.get('readiness') or {}).get('verdict', '?'):<9} {str(r.get('title') or '')[:50]}")
+            out += [f"        {t}" for t in ties[:4]]
+    for g in doc.get("shared") or []:
+        if keys and not keys & set(g["keys"]):
+            continue
+        out.append(f"shared in {g['repo']}: {', '.join(g['paths'][:3])}{' …' if g['files'] > 3 else ''} — {', '.join(g['keys'])}")
+    for repo, paths in sorted((doc.get("hot_paths") or {}).items()):
+        out.append(f"hot in {repo}: " + "; ".join(f"{h['path']} ({h['count']} open pull requests)" for h in paths[:5]))
+    waiting = [(r["key"], e) for r in doc["rows"] for e in (r.get("deps") or {}).get("external") or [] if e.get("open")]
+    for key, e in waiting:
+        out.append(f"{key} waits on {e['key']} ({e['why']}), which the queue does not list")
+    out.append("plan a merge batch: tools/dash prs plan merge --pr KEY --pr KEY … --script > merge-batch.sh")
     return "\n".join(out)
 
 
@@ -1187,11 +1274,16 @@ def render_plan(doc: dict) -> str:
     for i in doc["items"]:
         if i["do"]:
             first = i["preview"].splitlines()[0] if i.get("preview") else ""
-            out.append(f"  do   {i['key']} @ {str(i.get('head_sha'))[:9]}: {first}")
+            step = (i.get("order") or {}).get("step")
+            out.append(f"  {f'{step:>2}.' if step else 'do '}  {i['key']} @ {str(i.get('head_sha'))[:9]}: {first}")
             out += [f"         ! {w}" for w in i.get("warnings") or []]
         else:
             out.append(f"  skip {i['key']}: {i.get('skip')}")
-    out.append(f"apply: tools/dash prs apply --plan-id {doc['plan_id']} --apply   (the console: the {doc['op']} operation)")
+    if doc.get("script"):
+        out.append("the console never merges (§ 11.2, amendment 0040): run the batch yourself, "
+                   f"`tools/dash prs plan merge --pr … --script > merge-batch.sh`, then `bash merge-batch.sh`")
+    else:
+        out.append(f"apply: tools/dash prs apply --plan-id {doc['plan_id']} --apply   (the console: the {doc['op']} operation)")
     return "\n".join(out)
 
 
@@ -1225,7 +1317,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--choice", default="", help="decide: the option letter")
     p.add_argument("--by", default="", help="who proposes this plan (an agent's label), shown to whoever confirms it")
     p.add_argument("--why", default="", help="why, one paragraph, shown with the plan")
+    p.add_argument("--script", action="store_true", help="merge: print only the batch's shell script, to run yourself")
     p.add_argument("--json", action="store_true")
+    o = sub.add_parser("order", help="the dependency clusters, each in the order to merge it, and the hot paths")
+    o.add_argument("--pr", action="append", default=[], help="only the clusters holding these (owner/repo#number)")
+    o.add_argument("--refresh", default="auto", choices=di.REFRESH_MODES)
+    o.add_argument("--json", action="store_true")
     a = sub.add_parser("apply", help="re-plan, refuse a plan that moved, then (--apply) run it")
     a.add_argument("--plan-id", required=True)
     a.add_argument("--apply", action="store_true")
@@ -1275,6 +1372,14 @@ def main(argv: list[str] | None = None) -> int:
                         view="compact" if args.compact and args.json else "full", offset=args.offset)
             print(json.dumps(doc, indent=1) if args.json else render(doc, args.limit))
             return 1 if doc["status"] == "unavailable" else 0
+        if args.cmd == "order":
+            doc = queue(ROOT, refresh=args.refresh, limit=1000)
+            keys = {x.strip() for raw in args.pr for x in raw.split(",") if x.strip()} or None
+            if args.json:
+                print(json.dumps({k: doc.get(k) for k in ("clusters", "shared", "hot_paths")} | {"counts": doc["counts"].get("deps")}, indent=1))
+            else:
+                print(render_order(doc, keys))
+            return 1 if doc["status"] == "unavailable" else 0
         if args.cmd == "refresh":
             cfg = pq.config(load_fleet(ROOT))
             doc = queue(ROOT, refresh="force", budget_s=cfg["refresh_budget_s"], limit=0)
@@ -1293,6 +1398,11 @@ def main(argv: list[str] | None = None) -> int:
                 params.update(id=args.id, choice=args.choice)
             doc = plan(args.action, refs, {k: v for k, v in params.items() if v not in ("", None, [])}, root=ROOT,
                        by=args.by, rationale=args.why)
+            if args.script:
+                if not doc.get("script"):
+                    raise ValueError("--script is for a merge plan")
+                print(doc["script"], end="")
+                return 0
             print(json.dumps(doc, indent=1) if args.json else render_plan(doc))
             return 0
         if args.cmd == "apply":

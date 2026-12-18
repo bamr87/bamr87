@@ -3,13 +3,23 @@
 // needs before it merges, and which questions wait for an answer. The model is
 // the server's (tools/fleetcore/prqueue.py, prdecide.py); nothing here decides
 // who moves a pull request.
-import type { PrAction, PrDecision, PrGroup, PrHygiene, PrQueue, PrReadinessItem, PrRow, PrWho } from '../api/types';
+import type {
+  PrAction,
+  PrDecision,
+  PrGroup,
+  PrHygiene,
+  PrQueue,
+  PrReadinessItem,
+  PrRow,
+  PrTier,
+  PrWho,
+} from '../api/types';
 
 export const WHO_LABEL: Record<PrWho, string> = { amr: 'Amr', agent: 'An agent', loop: 'A loop', author: 'The author' };
 export const WHO_COLOR: Record<PrWho, string> = { amr: 'grape', agent: 'cyan', loop: 'gray', author: 'gray' };
 /** A plan holds at most this many pull requests (§ 11.5; pr_queue.max_targets). */
 export const PLAN_CAP = 50;
-export const VIEWS = ['decide', 'all', 'plans'] as const;
+export const VIEWS = ['decide', 'all', 'deps', 'plans'] as const;
 export type View = (typeof VIEWS)[number];
 
 export const asView = (v: string | null): View => (VIEWS.includes(v as View) ? (v as View) : 'decide');
@@ -41,6 +51,7 @@ export function openQuestions(rows: PrRow[]): { row: PrRow; decision: PrDecision
 }
 
 const VERB: Record<string, (n: number) => string> = {
+  merge: (n) => `merge batch of ${n}`,
   ready: (n) => `mark ${n} ready`,
   'update-branch': (n) => `update ${n} from their base`,
   rerun: (n) => `re-run checks on ${n}`,
@@ -79,7 +90,9 @@ export function offerFor(act: string | null | undefined, keys: string[], doc: Pi
     standing: Boolean(action.standing), spend: action.spend,
   };
   if (!picked.length) offer.blocked = 'nothing here it applies to';
-  else if (!action.enabled) offer.blocked = action.why;
+  // A merge plan is a preview and the script the maintainer runs himself; it is never applied here, so the
+  // switch that keeps the console from merging does not keep him from planning one.
+  else if (!action.enabled && act !== 'merge') offer.blocked = action.why;
   return offer;
 }
 
@@ -100,21 +113,45 @@ export function standingText(doc: Pick<PrQueue, 'standing'>): string {
     : 'Standing approval is off: every apply waits for your confirm.';
 }
 
-/** The filters the table reads from the address bar, applied to the rows. */
-export interface Filters { who: string; kind: string; gate: string; batch: string; repo: string; group: string; flag: string; verdict: string; q: string }
+/** The filters the table reads from the address bar, applied to the rows. `prio` is a tier; `rel` a pull request
+ * whose ties are shown (it and everything it is tied to). */
+export interface Filters {
+  who: string;
+  kind: string;
+  gate: string;
+  batch: string;
+  repo: string;
+  group: string;
+  flag: string;
+  verdict: string;
+  q: string;
+  prio?: string;
+  rel?: string;
+}
 
 export function filterRows(rows: PrRow[], f: Filters): PrRow[] {
   const needle = f.q.trim().toLowerCase();
-  return rows.filter((r) => (f.who === 'all' || !f.who || r.next.who === f.who)
-    && (!f.kind || r.kinds.includes(f.kind))
-    && (f.gate === 'all' || !f.gate || r.gate.gated === (f.gate === 'gated'))
-    && (!f.batch || r.head === f.batch)
-    && (!f.repo || r.repo === f.repo)
-    && (!f.group || r.group === f.group)
-    && (!f.flag || (r.flags ?? []).includes(f.flag))
-    && (!f.verdict || r.readiness?.verdict === f.verdict)
-    && (!needle || [r.key, r.title, r.author, r.head, r.next.action, r.gate.reason, ...(r.labels ?? [])]
-      .some((v) => String(v ?? '').toLowerCase().includes(needle))));
+  const related = f.rel ? relatedKeys(f.rel, byKey(rows)) : null;
+  return rows.filter(
+    (r) =>
+      (f.who === 'all' || !f.who || r.next.who === f.who) &&
+      (!f.prio || r.priority?.tier === f.prio) &&
+      (!related || related.has(r.key)) &&
+      (!f.kind || r.kinds.includes(f.kind)) &&
+      (f.gate === 'all' || !f.gate || r.gate.gated === (f.gate === 'gated')) &&
+      (!f.batch || r.head === f.batch) &&
+      (!f.repo || r.repo === f.repo) &&
+      (!f.group || r.group === f.group) &&
+      (!f.flag || (r.flags ?? []).includes(f.flag)) &&
+      (!f.verdict || r.readiness?.verdict === f.verdict) &&
+      (!needle ||
+        [r.key, r.title, r.author, r.head, r.next.action, r.gate.reason, ...(r.labels ?? [])].some(
+          (v) =>
+            String(v ?? '')
+              .toLowerCase()
+              .includes(needle)
+        ))
+  );
 }
 
 /** The answer a question shows once it has one. */
@@ -148,4 +185,161 @@ export function owedByAuthor(r: PrRow): string[] {
  */
 export function readyCandidates(rows: PrRow[]): PrRow[] {
   return greenDrafts(rows).filter((r) => r.readiness.items.some((i) => i.state === 'todo' && i.key !== 'state') || r.next.who !== 'author');
+}
+
+// --- Priority, dependencies and the merge batch (tools/fleetcore/prdeps.py) ---------------------------------
+
+export const TIERS: PrTier[] = ['P0', 'P1', 'P2', 'P3'];
+export const TIER_COLOR: Record<PrTier, string> = {
+  P0: 'red',
+  P1: 'orange',
+  P2: 'blue',
+  P3: 'gray',
+};
+export const TIER_LABEL: Record<PrTier, string> = {
+  P0: 'P0 · now',
+  P1: 'P1 · soon',
+  P2: 'P2 · normal',
+  P3: 'P3 · later',
+};
+
+/** Highest priority first; then the server's own order (who moves it, gated first), which a stable sort keeps. */
+export function byPriority(rows: PrRow[]): PrRow[] {
+  return [...rows].sort((a, b) => (b.priority?.score ?? 0) - (a.priority?.score ?? 0));
+}
+
+/** A pull request and everything tied to it: what it builds on, what builds on it, what shares its files. */
+export function relatedKeys(key: string, rows: Map<string, PrRow>): Set<string> {
+  const out = new Set<string>([key]);
+  const d = rows.get(key)?.deps;
+  for (const e of [...(d?.after ?? []), ...(d?.blocks ?? []), ...(d?.overlaps ?? [])])
+    out.add(e.key);
+  return out;
+}
+
+export interface Tie {
+  label: string;
+  title: string;
+  kind: 'after' | 'blocks' | 'overlaps' | 'outside';
+}
+
+/** A row's ties as short labels, the strongest first: what it waits on, what waits on it, what it overlaps. */
+export function tiesOf(r: PrRow): Tie[] {
+  const d = r.deps;
+  if (!d) return [];
+  const out: Tie[] = [];
+  const after = d.after ?? [];
+  if (after.length) {
+    out.push({
+      kind: 'after',
+      label: after.length === 1 ? `after ${shortKey(after[0].key)}` : `after ${after.length}`,
+      title: after
+        .map(
+          (e) =>
+            `${e.why === 'stacked' ? 'Builds on' : 'Says it depends on'} ${e.key}: merge that first`
+        )
+        .join('\n'),
+    });
+  }
+  const outside = (d.external ?? []).filter((e) => e.open);
+  if (outside.length) {
+    out.push({
+      kind: 'outside',
+      label: `waits on ${shortKey(outside[0].key)}${outside.length > 1 ? ` +${outside.length - 1}` : ''}`,
+      title: outside
+        .map((e) => `Waits on ${e.key} (${e.why}), open and outside the queue`)
+        .join('\n'),
+    });
+  }
+  const blocks = d.blocks ?? [];
+  if (blocks.length) {
+    out.push({
+      kind: 'blocks',
+      label: `blocks ${blocks.length}`,
+      title: blocks
+        .map((e) => `${e.key} ${e.why === 'stacked' ? 'builds on it' : 'says it depends on it'}`)
+        .join('\n'),
+    });
+  }
+  const overlaps = d.overlaps ?? [];
+  if (overlaps.length) {
+    out.push({
+      kind: 'overlaps',
+      label: `overlaps ${overlaps.length}`,
+      title:
+        overlaps
+          .map((e) => `Shares ${e.shared} file(s) with ${e.key}: ${e.paths.join(', ')}`)
+          .join('\n') + '\nThe second to merge may conflict: read it again after the first.',
+    });
+  }
+  return out;
+}
+
+export const GROUP_BY = ['none', 'priority', 'decision', 'repo', 'who', 'cluster'] as const;
+export type GroupBy = (typeof GROUP_BY)[number];
+export const asGroupBy = (v: string | null): GroupBy =>
+  GROUP_BY.includes(v as GroupBy) ? (v as GroupBy) : 'none';
+
+export interface RowGroup {
+  id: string;
+  title: string;
+  rows: PrRow[];
+}
+
+/** The table's rows in sections: by tier, by decision group (the server's order), by repo, by who moves them,
+ * or by dependency cluster (each in its merge order, then the rows tied to nothing). */
+export function groupRows(
+  rows: PrRow[],
+  by: GroupBy,
+  doc: Pick<PrQueue, 'groups' | 'clusters'>
+): RowGroup[] {
+  if (by === 'none') return [{ id: 'all', title: '', rows }];
+  const sections = new Map<string, RowGroup>();
+  const put = (id: string, title: string, r: PrRow) => {
+    if (!sections.has(id)) sections.set(id, { id, title, rows: [] });
+    sections.get(id)!.rows.push(r);
+  };
+  if (by === 'priority') {
+    for (const t of TIERS) sections.set(t, { id: t, title: TIER_LABEL[t], rows: [] });
+    for (const r of rows) put(r.priority?.tier ?? 'P3', TIER_LABEL[r.priority?.tier ?? 'P3'], r);
+  } else if (by === 'decision') {
+    for (const g of doc.groups) sections.set(g.id, { id: g.id, title: g.title, rows: [] });
+    for (const r of rows) put(r.group, r.group, r);
+  } else if (by === 'repo') {
+    for (const r of [...rows].sort((a, b) => a.repo.localeCompare(b.repo))) put(r.repo, r.repo, r);
+  } else if (by === 'who') {
+    for (const w of ['amr', 'agent', 'loop', 'author'] as PrWho[])
+      sections.set(w, { id: w, title: WHO_LABEL[w], rows: [] });
+    for (const r of rows) put(r.next.who, WHO_LABEL[r.next.who], r);
+  } else {
+    const shown = new Map(rows.map((r) => [r.key, r]));
+    for (const c of doc.clusters ?? []) {
+      const members = c.keys.map((k) => shown.get(k)).filter((r): r is PrRow => Boolean(r));
+      if (members.length)
+        sections.set(c.id, {
+          id: c.id,
+          title: `${c.repos.join(', ')} · ${c.keys.length} tied`,
+          rows: members,
+        });
+    }
+    for (const r of rows) if (!r.deps?.cluster) put('untied', 'Tied to nothing', r);
+  }
+  return [...sections.values()].filter((g) => g.rows.length);
+}
+
+/**
+ * The rows a merge batch can hold, by the queue's last read (the plan reads GitHub again):
+ * green and mergeable, and not waiting on an open pull request the batch leaves out, which
+ * the plan would hold back anyway. A wait passes down a chain: what builds on a held one is held.
+ */
+export function mergeable(rows: PrRow[]): PrRow[] {
+  let kept = rows.filter(
+    (r) => r.applies.includes('merge') && !(r.deps?.external ?? []).some((e) => e.open)
+  );
+  for (;;) {
+    const keys = new Set(kept.map((r) => r.key));
+    const next = kept.filter((r) => (r.deps?.after ?? []).every((t) => keys.has(t.key)));
+    if (next.length === kept.length) return kept;
+    kept = next;
+  }
 }
