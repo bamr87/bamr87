@@ -1132,9 +1132,8 @@ def escalate(cfg: JevConfig, pr: PullRequest, triage: cls.Triage, extra: str = "
 def deferred(pr: PullRequest, triage: cls.Triage, tiers: list[str], notes: list[str] | None = None) -> Resolution:
     """A conflict this host won't spend a model on, left for a local session. It
     is not a human's yet, so it gets no label and no comment; the only ledger row
-    it may get is the CI memo `resolve` writes when tier 0 failed validation.
-    The notes of the tiers this host did try (tier 0's failed validators) ride on
-    the reason, so the log and the ledger say why the script tier was rejected."""
+    it may get is the CI memo `resolve` writes when tier 0 failed validation. The
+    notes of the tiers tried here ride on the reason, so the ledger says why."""
     reason = f"needs {tiers[0]}, which runs in a local session (tools/dash conflicts sweep)"
     if notes:
         reason += " — " + "; ".join(notes)
@@ -1276,8 +1275,7 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
         return Resolution(repo=pr.repo, pr=pr.number, tier="none", outcome="skipped",
                           cost_source="no-spend", reason=off.reason)
 
-    memo = memoised_deferral(pr, led)
-    if memo is not None:
+    if (memo := memoised_deferral(pr, led)) is not None:
         return memo
 
     ws = trial_merge(cfg, pr, workdir)
@@ -1397,9 +1395,8 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
 
         if local_only:
             res = deferred(pr, triage, local_only, notes)
-            # The memo: tier 0's validation is the expensive part of a CI run (a full clone plus every
-            # validator, ~14 min on the hub), so record that it failed at this head and key, once, and let
-            # the next scheduled run defer before cloning. Runner only: a local session always retries.
+            # The memo: tier 0's validation (~14 min on the hub) failed at this head and key, so record it once
+            # and let the next scheduled run defer before cloning. Runner only: a local session always retries.
             if tier0_rejected and on_runner() and pr.head_sha and not dry_run:
                 res.head_sha, res.memo_paths = pr.head_sha, [f.path for f in ws.conflicted]
                 res.memo_key = memo_key(local_base_blobs(ws, pr))
