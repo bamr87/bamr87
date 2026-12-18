@@ -913,9 +913,9 @@ pr_ai_review:
 # --------------------------------------------------------------------------- #
 flow:
   wip:
-    per_repo: 5             # open pull requests in one spoke
-    hub: 15                 # open pull requests in bamr87/bamr87
-    fleet: 60               # open pull requests across every owner below
+    per_repo: 5 # open pull requests in one spoke
+    hub: 15 # open pull requests in bamr87/bamr87
+    fleet: 60 # open pull requests across every owner below
     owners: [bamr87]
   freeze:
     until: '2027-01-31'
@@ -960,12 +960,12 @@ pr_queue:
   batch_min_repos: 2        # a head branch open in this many repos is a fan-out batch
   rerun_wait_s: 900         # one re-run must finish before the next on the same pull request starts
   merge:
-    enabled: true           # see above: merge on green (§ 36.2); never_merge repos come from weekly.closeout
-    on_green: true          # standing approval may merge ungated, green, routine pull requests
+    enabled: true # see above: merge on green (§ 36.2); never_merge repos come from weekly.closeout
+    on_green: true # standing approval may merge ungated, green, routine pull requests
   close:
     enabled: false          # see above: off (§ 11.2, amendment 0040)
   standing:
-    enabled: true           # see above: on since amendment flow-first (§ 36.2)
+    enabled: true # see above: on since amendment flow-first (§ 36.2)
     # What an agent may apply while it is on. Only ever a subset of these six; anything else here is ignored.
     actions:
       - ready
@@ -1617,7 +1617,7 @@ harness:
       stores:
         lake:
           where: .dash-lake/fleet.sqlite agent_runs, from each CI agent step's log (`dash lake sync`)
-          missing: []         # cost_source and tool_errors since the flow-first cleanup (fleet_lake.py)
+          missing: [] # cost_source and tool_errors since the flow-first cleanup (fleet_lake.py)
         ai-ledger:
           where: ~/.claude/ai-activity-ledger.json runs, one row per `dash-gen ai-run` (the run-record schema)
           missing: [permission_denials, tool_errors]
