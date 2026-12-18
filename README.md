@@ -6,7 +6,7 @@
 
 I build sustainable enterprise systems and empower internal teams, transforming technology from a cost center into a strategic advantage.
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-blue?style=for-the-badge&logo=linkedin)](https://linkedin.com/in/amrabdel) [![Portfolio](https://img.shields.io/badge/Portfolio-bashconsultants.com-green?style=for-the-badge&logo=googlechrome)](https://bashconsultants.com) [![Email](https://img.shields.io/badge/Email-amr.abdel%40gmail.com-red?style=for-the-badge&logo=gmail)](mailto:amr.abdel@gmail.com) [![CV](https://img.shields.io/badge/CV-Download-orange?style=for-the-badge&logo=adobeacrobatreader)](https://github.com/bamr87/cv-pro/blob/main/cv/cv.pdf)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-blue?style=for-the-badge&logo=linkedin)](https://linkedin.com/in/amrabdel) [![Portfolio](https://img.shields.io/badge/Portfolio-bashconsultants.com-green?style=for-the-badge&logo=googlechrome)](https://bashconsultants.com) [![Email](https://img.shields.io/badge/Email-amr.abdel%40gmail.com-red?style=for-the-badge&logo=gmail)](mailto:amr.abdel@gmail.com) [![CV](https://img.shields.io/badge/CV-Download-orange?style=for-the-badge&logo=adobeacrobatreader)](https://bamr87.github.io/cv-pro/cv.pdf)
 
 **This profile is also a control plane:** one repository that manages, monitors and standardizes about forty others, their AI agents and budgets included.
 
@@ -104,7 +104,7 @@ Frameworks that put AI agents to work on repositories.
 
 ERP, finance data and CV tooling.
 
-- **[djangoerp](https://github.com/bamr87/djangoerp)**: Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and MRP planning. · `🧪 experimental`
+- **[djangoerp](https://github.com/bash-365/djangoerp)**: Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and MRP planning. · `🧪 experimental`
 - **[fredgar-ai](https://github.com/bamr87/fredgar-ai)**: Django + React app for exploring SEC EDGAR company data and FRED macro series, with AI-assisted summaries. · [live site](https://bamr87.github.io/fredgar-ai/)
 
 ### 🛠️ Developer tools & extensions
@@ -468,7 +468,7 @@ mindmap
 - 💼 **LinkedIn**: [linkedin.com/in/amrabdel](https://linkedin.com/in/amrabdel)
 - 🌐 **Website**: [bashconsultants.com](https://bashconsultants.com)
 - 📧 **Email**: [amr.abdel@gmail.com](mailto:amr.abdel@gmail.com)
-- 📄 **CV**: [Download PDF](https://github.com/bamr87/cv-pro/blob/main/cv/cv.pdf)
+- 📄 **CV**: [Download PDF](https://bamr87.github.io/cv-pro/cv.pdf)
 - 🐙 **GitHub**: [@bamr87](https://github.com/bamr87)
 
 ---

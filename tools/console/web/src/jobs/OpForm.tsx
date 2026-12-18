@@ -18,6 +18,7 @@ const BOOL: Record<string, string> = {
   dry_run: 'Dry run (preview only)',
   force: 'Force (resend what was already exported / shipped)',
   no_fetch: 'Local checkouts only (no clone / fetch)',
+  verify: "Verify each address against its site's sitemap",
   hub_only: 'Hub only (the weekly rotation fans out)',
   allow_long_lived: 'Allow keys that outlive the lifetime policy',
   rehearse: 'Rehearse — everything up to the model call, $0 (no attempt, no preview)',

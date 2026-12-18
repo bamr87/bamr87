@@ -733,6 +733,14 @@
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "3-observe", "order": 16 }
     },
+    {
+      "name": "📰 Content: refresh the writing index (/blog)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash content writing --verify",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "3-observe", "order": 17 }
+    },
 
     // -------------------------------------------------------------- GENERATE
     // The registry generators — the same operations the console's Operations
@@ -2102,7 +2110,7 @@
       "id": "verifyScenario",
       "description": "Scenario id (test/verify/scenarios/)",
       "type": "pickString",
-      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-layout", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "pr-queue-ties", "assist-dock", "overview-story", "stars", "console-switches", "langchain", "console-ux-pass", "console-section-briefs", "release-notes", "console-docs"],
+      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-layout", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "pr-queue-ties", "release-notes", "assist-dock", "overview-story", "stars", "console-switches", "langchain", "console-ux-pass", "console-section-briefs", "console-docs", "writing"],
       "default": "home"
     },
     {

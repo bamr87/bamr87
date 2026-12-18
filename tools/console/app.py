@@ -1532,10 +1532,7 @@ def prs(repo: str = Query(default="", max_length=140), kind: str = Query(default
     who moves it next, plus the fan-out batches and the bulk actions with their switches. Each row also
     says where the page disagrees with that reading (`flags`: a gated pull request with no needs-amr label,
     a next-action comment the facts contradict or none at all, unticked tasks); `flag` filters on one. `groups`
-    is the queue by the decision each group takes and `group` filters on one; each row's `priority` (P0 now to
-    P3 later, with the reasons) and `deps` (what it builds on or waits for, what it blocks, what changes the same
-    files) come from the whole queue, and `priority` filters on a tier; `view=compact` is the agent's
-    view (a few hundred characters a row, paged by `offset`). Read-only; never part of the public snapshot."""
+    is the queue by decision (`group` filters); `priority` (P0-P3) and `deps` come from the whole queue. Read-only."""
     try:
         return pr_queue.queue(core.INSTANCE, refresh=refresh, budget_s=budget or None, limit=limit, offset=offset, view=view,
                               token=lambda: ghl.token_source()[1],

@@ -217,6 +217,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-165](docs/features/features.yml) | Release notes: every pending release compiled change by change, and reviewed by an agent | shipped | [`tools/console/web/src/pages/Releases.tsx`](tools/console/web/src/pages/Releases.tsx) · [`docs/RELEASE-NOTES.md`](docs/RELEASE-NOTES.md) | FR134, FR169 |
 | [HUB-166](docs/features/features.yml) | The xe node metered like a cloud: hourly capacity and replacement bills, and local tokens at API list prices | shipped | [`tools/xe_meter/meter.py`](tools/xe_meter/meter.py) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | FR31 |
 | [HUB-167](docs/features/features.yml) | Docs: all of the hub's technical documentation, read in the console | shipped | route `/documentation` · [`docs/CONSOLE-PAGES.md`](docs/CONSOLE-PAGES.md) | FR170 |
+| [HUB-168](docs/features/features.yml) | Self-hosted PostHog analytics, session replay and errors for the fleet's public web surfaces | planned | [`docs/adr/0032-posthog-self-hosted-on-xe.md`](docs/adr/0032-posthog-self-hosted-on-xe.md) | TBD |
 
 **Requirement → feature trace**
 
@@ -228,7 +229,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR1 | HUB-008, HUB-018 |
 | FR6 | HUB-009, HUB-010, HUB-019, HUB-023, HUB-027, HUB-028, HUB-033 |
 | NFR3 | HUB-011, HUB-012 |
-| TBD | HUB-014, HUB-021, HUB-020, HUB-124, HUB-157 |
+| TBD | HUB-014, HUB-021, HUB-020, HUB-124, HUB-157, HUB-168 |
 | FR7 | HUB-024, HUB-072, HUB-082, HUB-088 |
 | FR8 | HUB-024 |
 | FR9 | HUB-024 |

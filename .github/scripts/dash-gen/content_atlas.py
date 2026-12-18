@@ -168,34 +168,39 @@ def load_contract(fleet_path: Path | str = FLEET_DEFAULT, registry_path: Path | 
     block = fleet.get("content") or {}
     contract = _merge(DEFAULTS, {k: v for k, v in block.items() if k != "sites"})
     registry = {p.get("name"): p for p in (load_yaml(Path(registry_path)) or []) if isinstance(p, dict)}
-    sites = []
-    for raw in block.get("sites") or []:
-        if isinstance(raw, str):
-            raw = {"name": raw}
-        name = str(raw.get("name") or "").strip()
-        if not name:
-            continue
-        reg = registry.get(raw.get("registry") or name) or {}
-        repo = raw.get("repo") or _nwo(reg.get("repo_url") or "")
-        sites.append({
-            "name": name,
-            "repo": repo,
-            "registry": raw.get("registry") or (name if reg else None),
-            "submodule_path": reg.get("submodule_path"),
-            "live_url": raw.get("live_url") or reg.get("live_url"),
-            "branch": raw.get("branch") or reg.get("branch") or "main",
-            "roots": list(raw.get("roots") or []),
-            "exclude": list(raw.get("exclude") or []),
-            "checkout": raw.get("checkout"),
-            "description": raw.get("description") or reg.get("description"),
-            "quality": _merge(contract["quality"], raw.get("quality") or {}),
-            # `git`: a document's publication date is its first commit, not its
-            # front-matter `date` — for knowledge bases whose `date` is the
-            # SUBJECT's date (a 2005 article dated 2005-03-14).
-            "dates": raw.get("dates") if raw.get("dates") in ("frontmatter", "git") else "frontmatter",
-        })
-    contract["sites"] = sites
+    sites = [resolve_site(raw, registry, contract) for raw in block.get("sites") or []]
+    contract["sites"] = [s for s in sites if s]
     return contract
+
+
+def resolve_site(raw, registry: dict, contract: dict) -> dict | None:
+    """One `content.sites` entry (or a writing source, writing_index.py) laid
+    over its registry project: the entry names only what the registry does not
+    already know."""
+    if isinstance(raw, str):
+        raw = {"name": raw}
+    name = str(raw.get("name") or "").strip()
+    if not name:
+        return None
+    reg = registry.get(raw.get("registry") or name) or {}
+    return {
+        "name": name,
+        "repo": raw.get("repo") or _nwo(reg.get("repo_url") or ""),
+        "registry": raw.get("registry") or (name if reg else None),
+        "submodule_path": reg.get("submodule_path"),
+        # `live_url: false`: published nowhere, even when its registry project is.
+        "live_url": None if raw.get("live_url") is False else raw.get("live_url") or reg.get("live_url"),
+        "branch": raw.get("branch") or reg.get("branch") or "main",
+        "roots": list(raw.get("roots") or []),
+        "exclude": list(raw.get("exclude") or []),
+        "checkout": raw.get("checkout"),
+        "description": raw.get("description") or reg.get("description"),
+        "quality": _merge(contract["quality"], raw.get("quality") or {}),
+        # `git`: a document's publication date is its first commit, not its
+        # front-matter `date` — for knowledge bases whose `date` is the
+        # SUBJECT's date (a 2005 article dated 2005-03-14).
+        "dates": raw.get("dates") if raw.get("dates") in ("frontmatter", "git") else "frontmatter",
+    }
 
 
 def _nwo(url: str) -> str | None:
@@ -238,20 +243,25 @@ def _is_repo(path: Path) -> bool:
     return (path / ".git").exists() and any(path.iterdir())
 
 
-def locate(site: dict, contract: dict, fetch: bool = True, repo_root: Path = REPO_ROOT) -> tuple[Path | None, str]:
+def locate(site: dict, contract: dict, fetch: bool = True, repo_root: Path = REPO_ROOT,
+           local: bool = True) -> tuple[Path | None, str]:
     """Where to read the site from, and how it got there.
 
     Order: an explicit `checkout:`; a sibling/extra checkout named after the
     repo under any `search_roots` entry (DASH_CONTENT_ROOTS prepends to it);
     the checked-out submodule; finally a clone cached in the lake. A local
     checkout is read AS IS — it may carry the operator's uncommitted drafts,
-    which is exactly what an editor wants to see.
+    which is exactly what an editor wants to see. `local=False` skips the
+    checkouts and reads the published branch (the writing index does: it is
+    public data, so an operator's draft must never reach it).
     """
     candidates: list[Path] = []
+    if not local:
+        site = {**site, "checkout": None, "submodule_path": None}
     if site.get("checkout"):
         candidates.append((repo_root / site["checkout"]).resolve())
     roots = [r for r in (os.environ.get("DASH_CONTENT_ROOTS") or "").split(os.pathsep) if r]
-    roots += list(contract.get("search_roots") or [])
+    roots = roots + list(contract.get("search_roots") or []) if local else []
     names = [n for n in {site["name"], (site.get("repo") or "").split("/")[-1], site.get("registry")} if n]
     for root in roots:
         base = (repo_root / root).resolve() if not os.path.isabs(root) else Path(root)
@@ -1617,6 +1627,13 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     p.add_argument("--site", default=None, help="one site (default: every site with a filed directive)")
     p.add_argument("--apply", action="store_true")
     p.set_defaults(func=cmd_trace)
+
+    # The reference index behind the console's Writing page (/blog). Imported
+    # here, not at the top: writing_index builds on this module.
+    import writing_index
+    writing_index.add_arguments(sub.add_parser(
+        "writing", help="a featured article and a sample from every writing source, each linked where it "
+                        "lives -> _data/writing.yml (reads the published branches; --verify checks sitemaps)"))
 
 
 def main(argv: list[str] | None = None) -> int:
