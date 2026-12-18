@@ -5,5 +5,29 @@
 # The monthly cap lives in _data/fleet.yml budget.jev (docs/JEV.md).
 schema: jev-resolutions/v1
 call_site: jev-conflicts
-generated: '2026-11-10T06:33:38Z'
-resolutions: []
+generated: '2026-12-15T18:35:29Z'
+resolutions:
+- repo: bamr87/djangoerp
+  pr: 67
+  tier: tier0
+  outcome: failed
+  date: '2026-12-15'
+  cost_usd: 0.0
+  cost_source: no-spend
+  files: 1
+  lines: 3
+  reason: 'tier0: docs/README.md: ours + regenerate; push: fatal: could not read Username for ''https://github.com'':
+    No such device or address'
+  call_site: jev-conflicts
+- repo: bamr87/djangoerp
+  pr: 67
+  tier: tier0
+  outcome: failed
+  date: '2026-12-15'
+  cost_usd: 0.0
+  cost_source: no-spend
+  files: 1
+  lines: 3
+  reason: 'tier0: docs/README.md: ours + regenerate; push: fatal: could not read Username for ''https://github.com'':
+    No such device or address'
+  call_site: jev-conflicts
