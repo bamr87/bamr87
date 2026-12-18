@@ -36,4 +36,5 @@
 - [ ] `it-journey` `scripts/quest/mcp.json` + `mcp_server.py` — quest-system MCP server
 - [ ] `bashos` `verify/mcp.json` — Playwright verify kit copy
 - [ ] `ocrmd` `verify/mcp.json` — Playwright verify kit copy
+- [x] `email` `src/fleetmail/mcp_server.py` — local mail for agents, served over HTTP at `/mcp` by the repo's container (registered as a spoke; its own `.mcp.json` points at `127.0.0.1:8025`)
 - [ ] Fleet docker census `fleet-aieo-mcp-server` / `fleet-aieo-mcp-audit` — AIEO compose services (no host ports); confirm owner path

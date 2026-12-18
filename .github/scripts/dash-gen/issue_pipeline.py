@@ -1677,6 +1677,29 @@ BACKLOG_FIELDS = ("number", "key", "title", "labels", "assignees", "comments",
                   "autonomy_reason", "owner", "pr", "readiness", "blocked_by",
                   "open_blockers", "open_dependents", "dep_boost", "deps_reason")
 
+#: A backlog row leaves out a field that holds its usual value, and
+#: expand_backlog_row puts it back. Most of 684 rows (2026-12-16) carried
+#: `rank: null`, `pr: null`, `blocked_by: []`, `priority_source: computed`, …
+#: and the snapshot reached 551 KB, past the 512 KB _data limit
+#: (tools/architecture.py), which failed test_architecture.py on every run.
+BACKLOG_DEFAULTS = {"assignees": [], "comments": 0, "priority_source": "computed", "rank": None,
+                    "autonomy": "auto", "autonomy_reason": "no gate matched", "pr": None,
+                    "blocked_by": [], "open_blockers": [], "open_dependents": 0, "dep_boost": 0,
+                    "deps_reason": None, "gaps": []}
+
+
+def expand_backlog_row(row: dict) -> dict:
+    """The full row backlog_list slimmed: its `key` (always `<nwo>#<number>`),
+    `priority_auto` when it equals `priority`, and every BACKLOG_DEFAULTS field
+    it left out. A row that already carries a field keeps it."""
+    out = dict(row)
+    if "key" not in out and out.get("nwo") and out.get("number") is not None:
+        out["key"] = f"{out['nwo']}#{out['number']}"
+    out.setdefault("priority_auto", out.get("priority"))
+    for k, v in BACKLOG_DEFAULTS.items():
+        out.setdefault(k, list(v) if isinstance(v, list) else v)
+    return out
+
 
 def backlog_list(repos: list[dict]) -> tuple[list[dict], int]:
     """Every open issue, slim, in queue order — the Work board's full view.
@@ -1687,7 +1710,9 @@ def backlog_list(repos: list[dict]) -> tuple[list[dict], int]:
     A gap row carries its id and who closes it; its text is the same for every
     issue, so it is written once, in the report's `gap_what` (gap_texts). The
     issue URL is left out: it is always github.com/<nwo>/issues/<number>, and
-    work_board puts it back.
+    work_board puts it back. So are the `key`, a `priority_auto` equal to
+    `priority` and every field at its BACKLOG_DEFAULTS value:
+    expand_backlog_row restores them.
     """
     out: list[dict] = []
     omitted = 0
@@ -1701,7 +1726,16 @@ def backlog_list(repos: list[dict]) -> tuple[list[dict], int]:
             item.update({"nwo": r["nwo"], "repo": r["name"]})
             out.append(item)
     out.sort(key=queue_sort_key)
-    return out, omitted
+    return [_slim_backlog_row(i) for i in out], omitted
+
+
+def _slim_backlog_row(item: dict) -> dict:
+    """backlog_list's row without what expand_backlog_row can put back."""
+    slim = {k: v for k, v in item.items()
+            if k != "key" and not (k in BACKLOG_DEFAULTS and v == BACKLOG_DEFAULTS[k])}
+    if slim.get("priority_auto") == slim.get("priority"):
+        slim.pop("priority_auto", None)
+    return slim
 
 
 def gap_texts(repos: list[dict]) -> dict[str, str]:

@@ -87,6 +87,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - QA Lead takes AI notes only from a trusted author's own branch, survives a corrupt notes artifact, and breaks mentions, issue references and bare URLs in what it quotes. `qa_lead.py withdraw --apply` dismisses its standing requests for changes after `vars.QA_LEAD_ENABLED` is switched off, and a skipped workflow run no longer displaces a pending `pr-review.yml` run.
 - The hub's AI review and the pull-request half of merge readiness start again: since 2026-12-03 every `pull_request_target` run ended `startup_failure` with no job.
 - The CI-failure comment names GitHub's `pull_request_target` policy when a refused run is one of that event, where it used to suggest a missing `uses:` reference.
+- `tools/conformance.py` UPS-QA-10 (tests present) recognises Go `*_test.go`, Java/Kotlin `*Test` and `*Tests` files and Rust/Go/Java files in a tests directory, so a Go repo with root tests (netprobe) no longer fails it as having none (#1002).
 
 ## [2.2.0] - 2026-11-16
 

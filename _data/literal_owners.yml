@@ -97,6 +97,7 @@ baseline:
     templates/agent-context/archive/claude-0.4.0.yml: 2
     templates/agent-context/archive/claude-0.5.0.yml: 4
     templates/agent-context/archive/claude-0.6.0.yml: 6
+    templates/agent-context/archive/claude-0.7.0.yml: 6
     templates/agent-context/claude.yml: 6
     templates/ai-ready/VERSION: 1
     templates/ai-runner/VERSION: 1
