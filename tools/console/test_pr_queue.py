@@ -712,16 +712,37 @@ class StandingTests(OwnState):
         self.assertEqual(q.audit_path(self.root).stat().st_mode & 0o777, 0o600)
         self.assertIn("standing approval, applied by claude-code", "\n".join(self.out))
 
-    def test_never_a_merge_a_close_or_the_agent_dispatch(self):
+    def test_never_a_close_or_the_agent_dispatch(self):
         self.fleet({"standing": {"enabled": True, "actions": ["ready", "merge", "close", "agent"]},
                     "merge": {"enabled": True}, "close": {"enabled": True}, "agent": {"enabled": True, "model": "m"}})
-        for action, params in (("merge", None), ("close", {"reason": "superseded by #9"}), ("agent", {"task": "fix-ci"})):
+        for action, params in (("close", {"reason": "superseded by #9"}), ("agent", {"task": "fix-ci"})):
             doc = self.plan(action, ["o/app#7"], params)
             self.assertFalse(doc["standing"]["ok"], action)
             with self.assertRaises(q.Refused) as ctx:
                 self.standing(doc["plan_id"])
             self.assertIn("never applied under standing approval", str(ctx.exception))
         self.assertEqual(self.gh.writes, [])
+
+    def test_a_merge_needs_merge_on_green(self):
+        self.fleet({"standing": {"enabled": True}, "merge": {"enabled": True}})
+        doc = self.plan("merge", ["o/app#7"])
+        self.assertFalse(doc["standing"]["ok"])
+        with self.assertRaises(q.Refused) as ctx:
+            self.standing(doc["plan_id"])
+        self.assertIn("merge on green is off", str(ctx.exception))
+        self.assertEqual(self.gh.writes, [])
+
+    def test_merge_on_green_merges_routine_and_skips_gated(self):
+        """§ 36.2 (amendment flow-first): an agent merges an ungated, green pull request under standing
+        approval; a gated one is planned (the maintainer could confirm it) but never merged by the agent."""
+        self.fleet({"standing": {"enabled": True}, "merge": {"enabled": True, "on_green": True}})
+        self.gh.prs[("o/app", 11)] = live(11, labels=[{"name": "needs-amr"}])
+        doc = self.plan("merge", ["o/squashy#3", "o/app#11"])
+        self.assertTrue(doc["standing"]["ok"])
+        res = self.standing(doc["plan_id"])
+        self.assertEqual(self.gh.writes, [["gh", "pr", "merge", "3", "--repo", "o/squashy", "--squash", "--match-head-commit", SHA]])
+        self.assertIn("o/app#11", [s["key"] for s in res["skipped"]])
+        self.assertEqual((res["ok"], res["failed"]), (1, 0))
 
     def test_it_needs_an_actor_and_a_listed_action(self):
         self.fleet({"standing": {"enabled": True, "actions": ["needs-amr"]}})

@@ -1191,6 +1191,29 @@ else
   ok "no .agents/skills mirror to hold equal"
 fi
 
+# --- (w): the sprint freeze (constitution § 36.4, amendment flow-first) -----
+# While _data/fleet.yml flow.freeze.until is in the future, a change adds no
+# amendment proposal, scheduled workflow or registered agent. Judged against
+# the pull request's base (origin/main locally); with no base to diff it skips.
+echo "(w) sprint freeze (_data/fleet.yml flow.freeze)"
+if [[ -f "$ROOT/tools/flow.py" ]] && "$PY" -c 'import yaml' >/dev/null 2>&1; then
+  w_base="origin/${GITHUB_BASE_REF:-main}"
+  if git -C "$ROOT" rev-parse --verify --quiet "$w_base" >/dev/null; then
+    w_rc=0
+    w_out="$("$PY" "$ROOT/tools/flow.py" freeze --base "$w_base" 2>&1)" || w_rc=$?
+    if [[ $w_rc -eq 0 ]]; then
+      ok "$(printf '%s' "$w_out" | tail -1)"
+    else
+      printf '%s\n' "$w_out" | sed '$d'
+      bad "$(printf '%s' "$w_out" | tail -1) (docs/FLOW.md)"
+    fi
+  else
+    warn "skipped (no $w_base to diff against)"
+  fi
+else
+  warn "skipped (tools/flow.py or PyYAML unavailable)"
+fi
+
 # --- (c): internal links ---------------------------------------------------
 if [[ $RUN_LINKS -eq 1 ]]; then
   echo "(c) internal link check"

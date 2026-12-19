@@ -900,6 +900,31 @@ pr_ai_review:
     - '^test/evidence/'               # evidence bundles: screenshots and run records
 
 # --------------------------------------------------------------------------- #
+# Flow — the factory's flow rules (constitution § 36, amendment flow-first;
+# tools/flow.py, docs/FLOW.md). Finish before starting.
+#
+# `wip` caps open pull requests: a loop asks `python3 tools/flow.py gate --repo
+# OWNER/REPO` before it opens one, and at the limit (exit 3) it files nothing.
+# `freeze` stops the factory growing while it is cleaned up: no new amendment
+# proposal, scheduled workflow or registered agent until `until` (drift check
+# (w)); `allow` names the slugs and paths the cleanup itself adds. `labels`
+# is how long an item may wait on `agent:hold` or `needs-amr` before it is
+# decided or released (`python3 tools/flow.py labels`, the weekly close-out).
+# --------------------------------------------------------------------------- #
+flow:
+  wip:
+    per_repo: 5 # open pull requests in one spoke
+    hub: 15 # open pull requests in bamr87/bamr87
+    fleet: 60 # open pull requests across every owner below
+    owners: [bamr87]
+  freeze:
+    until: '2027-01-31'
+    allow: [flow-first] # slugs and paths the cleanup itself adds
+  labels:
+    held: ['agent:hold', 'needs-amr']
+    max_age_days: 14
+
+# --------------------------------------------------------------------------- #
 # PR queue — every open pull request of the hub and the registry repos, who
 # moves each one next, and bulk actions an agent carries out once the maintainer
 # confirms (docs/PR-QUEUE.md, the console's /prs, `tools/dash prs`, the MCP's
@@ -907,19 +932,23 @@ pr_ai_review:
 # pull request (.fleet/prqueue/, gitignored). Every action is planned from live
 # GitHub first and applied only with the same plan_id after the confirm.
 #
-# `merge` and `close` stay off: § 11.2 says the console never merges and that a
-# confirm in the queue does not lift that (amendment 0040), § 11.1 lists no
-# pull-request close, and § 12.2 lets an agent merge only an ungated pull
-# request with a merge commit. Enabling either needs a new ratified amendment.
+# `merge` is on, for merge on green (constitution § 36.2, amendment flow-first,
+# which supersedes 0040): an agent merges a pull request that is mergeable under
+# § 12.1, ungated under § 12.3 and needs no second read (§ 12.8), with the
+# repo's allowed method matched to the head commit:
+#   tools/dash prs plan merge --agent-mergeable --by NAME
+#   tools/dash prs apply --plan-id X --apply --standing --actor NAME
+# Under standing approval a gated, release or ratification pull request is
+# skipped, never merged: those stay the maintainer's merge on GitHub. `close`
+# stays off (§ 11.1 lists no pull-request close).
 #
 # `standing` is standing approval: an agent applying a REVERSIBLE action (mark
 # ready, update branch, re-run, the needs-amr label, the next-action comment, a
-# question) without the maintainer's confirm on that plan
+# question), and merge on green, without the maintainer's confirm on that plan
 # (`tools/dash prs apply --standing --actor NAME`, the MCP's pr_queue_apply
-# under the `prs` scope). It is off: § 11.8 asks for a confirm on every GitHub
-# write and § 13.9 gates a tier change, so turning it on is a gated change
-# (§ 12.3) after an amendment says so. A merge, a close, the agent dispatch and
-# an answer to a question are never part of it, whatever this list says.
+# under the `prs` scope). On since amendment flow-first (§ 36.2); every op is
+# audited and capped at `per_hour`. A close, the agent dispatch and an answer
+# to a question are never part of it, whatever this list says.
 # --------------------------------------------------------------------------- #
 pr_queue:
   ttl_s: 600                # a pull request's detail older than this, or read before its last update, is read again
@@ -931,11 +960,12 @@ pr_queue:
   batch_min_repos: 2        # a head branch open in this many repos is a fan-out batch
   rerun_wait_s: 900         # one re-run must finish before the next on the same pull request starts
   merge:
-    enabled: false          # see above: off (§ 11.2, amendment 0040); never_merge repos come from weekly.closeout
+    enabled: true # see above: merge on green (§ 36.2); never_merge repos come from weekly.closeout
+    on_green: true # standing approval may merge ungated, green, routine pull requests
   close:
     enabled: false          # see above: off (§ 11.2, amendment 0040)
   standing:
-    enabled: false          # see above: off until an amendment says an agent may apply these without a confirm per plan
+    enabled: true # see above: on since amendment flow-first (§ 36.2)
     # What an agent may apply while it is on. Only ever a subset of these six; anything else here is ignored.
     actions:
       - ready
@@ -1587,7 +1617,7 @@ harness:
       stores:
         lake:
           where: .dash-lake/fleet.sqlite agent_runs, from each CI agent step's log (`dash lake sync`)
-          missing: [cost_source, tool_errors]
+          missing: [] # cost_source and tool_errors since the flow-first cleanup (fleet_lake.py)
         ai-ledger:
           where: ~/.claude/ai-activity-ledger.json runs, one row per `dash-gen ai-run` (the run-record schema)
           missing: [permission_denials, tool_errors]

@@ -992,9 +992,9 @@
   description: "Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired for every fleet service."
   stack: [opentelemetry, prometheus, grafana, docker-compose]
   category: dev-tools
-  status: experiment
+  status: archived # retired 2026-12-18: the hub's tools/observability plane is the one home (constitution § 36.6)
   featured: false
-  maintained: true
+  maintained: false
   auto_evolve: false   # within evolution.max_targets; its own evolve lane is wired (off)
   live_url: null
   docs_url: null
