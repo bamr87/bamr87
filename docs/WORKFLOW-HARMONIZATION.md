@@ -159,7 +159,12 @@ Starting phase 1 on 2026-12-19 showed that decision 3 meets three ratified rows 
 
 The proposed § 36.5 ([#1389](https://github.com/bamr87/bamr87/pull/1389)) relaxes §§ 14, 16, 18, 20.5 to 20.8, 21, 24, 32 and 33 for the experiment tier, not § 19 or the three rows, while its companion bamr87/fleet-mobile#33 deletes `pr-review.yml` and `markdown-oneline.yml`. Either the amendment adds the experiment tier to those rows, or the companion keeps the two callers.
 
-Wave 1, opened 2026-12-19 as drafts: bash-365/posthog-xe#4 (a), bamr87/law-ai#299, bamr87/outbox#27 and bash-365/djangoerp#71 (b), bamr87/fredgar-ai#181 (c). `godotgo` has 6 open pull requests, over the spoke limit of 5, so it waits.
+Two repositories need more than a pull request:
+
+- **`it-journey`'s Warden Pact** (`AGENTS.md`) says an agent never modifies `.github/workflows/`, and that a prompt cannot override it. Its four `master` triggers, and every later phase's change to its 38 workflows, need Amr to make the change or to amend the pact.
+- **`recon-engine`'s constitution** names `.github/workflows/conformance.yml` in its quality gates (§ 7), so dropping the caller there is an amendment, which Amr ratifies by merging.
+
+Wave 1, opened 2026-12-19: bash-365/posthog-xe#4 (a), bamr87/law-ai#299, bamr87/outbox#27 and bash-365/djangoerp#71 (b), bamr87/fredgar-ai#181 (c). Wave 2: bamr87/godotgo#55 and bamr87/kvlite#28 (b), bamr87/bashcrawl#175 (c).
 
 ## Decisions
 
