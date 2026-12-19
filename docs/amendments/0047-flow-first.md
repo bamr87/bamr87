@@ -1,9 +1,9 @@
 <!-- kit: governance v0.1.0 -->
 
-# NEW — Flow first: WIP limits, merge on green, a freeze, right-sized spokes and one home per concern
+# 0047 — Flow first: WIP limits, merge on green, a freeze, right-sized spokes and one home per concern
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0047
 - **Date:** 2026-12-18
 - **Proposed by:** Claude Code, at Amr's request on 2026-12-18 ("yes to all … make any decisions on my behalf … clean up the model, process, and establish a consistent and smoother flow of development and progress; reduce and remove anything necessary, and implement best/modern practices where possible"), after the monorepo and factory design review of the same day
 - **Ratified by:**
