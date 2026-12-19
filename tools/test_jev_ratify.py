@@ -837,6 +837,30 @@ def test_guard_reads_the_checks_of_the_head_sha_itself():
     assert calls and all(f"commits/{head}/check-runs" in " ".join(c) for c in calls)
 
 
+def test_guard_ignores_a_cancelled_run_a_later_namesake_replaced():
+    # #1388: a concurrency-cancelled run beside its passing rerun is not a failure.
+    repo, fake, p, head = held_setup()
+    fake.check_runs[head] += [
+        {"id": 1, "name": "Signal pr-review", "status": "completed", "conclusion": "cancelled",
+         "started_at": "2026-12-18T02:24:00Z"},
+        {"id": 2, "name": "Signal pr-review", "status": "completed", "conclusion": "success",
+         "started_at": "2026-12-18T02:25:00Z"}]
+    assert run_guard(repo, fake, head, p)[0] == R.GO
+    # the latest run cancelled still refuses
+    fake.check_runs[head][-1].update(conclusion="cancelled")
+    fake.check_runs[head][-2].update(conclusion="success")
+    code, reasons = run_guard(repo, fake, head, p)
+    assert code == R.REFUSE and "Signal pr-review (cancelled)" in reasons[0]
+    # an earlier FAILURE is never hidden by a passing namesake
+    repo, fake, p, head = held_setup()
+    fake.check_runs[head] += [
+        {"id": 1, "name": "drift", "status": "completed", "conclusion": "failure",
+         "started_at": "2026-12-18T02:24:00Z"},
+        {"id": 2, "name": "drift", "status": "completed", "conclusion": "success",
+         "started_at": "2026-12-18T02:25:00Z"}]
+    assert run_guard(repo, fake, head, p)[0] == R.REFUSE
+
+
 def test_guard_waits_for_mergeability_and_refuses_a_conflict():
     repo, fake, p, head = held_setup()
     fake.pulls[90].update(mergeable=None, mergeable_state="unknown")
