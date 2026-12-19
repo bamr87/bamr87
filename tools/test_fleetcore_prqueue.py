@@ -461,7 +461,8 @@ class HubConfigTests(unittest.TestCase):
         fleet = yaml.safe_load((Path(__file__).resolve().parent.parent / "_data" / "fleet.yml").read_text())
         cfg = pq.config(fleet)
         self.assertIn("pr_queue", fleet, "_data/fleet.yml has no pr_queue: block")
-        self.assertFalse(cfg["merge"]["enabled"], "merge stays off until the amendment is ratified")
+        self.assertTrue(cfg["merge"]["enabled"] and cfg["merge"]["on_green"], "merge on green is on (§ 36.2, flow-first)")
+        self.assertTrue(cfg["standing"]["enabled"], "standing approval is on (§ 36.2, flow-first)")
         self.assertFalse(cfg["close"]["enabled"], "close stays off until the amendment is ratified")
         allowed = {m for ids in (fleet.get("ai_models") or {}).get("allowed", {}).values() for m in ids or []}
         self.assertIn(cfg["agent"]["model"], allowed, "pr_queue.agent.model must be an exact id (§ 13.3)")

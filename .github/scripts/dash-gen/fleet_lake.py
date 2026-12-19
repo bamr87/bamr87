@@ -300,7 +300,8 @@ def connect(lake_dir: Path | str | None = None, create: bool = True) -> sqlite3.
 # alters an existing table, so a lake built earlier gets them here, in place
 # and empty: a NULL `agent_calls` marks a row the current log parser has not
 # read yet (sync re-derives it from the stored logs).
-ADDED_COLUMNS = {"agent_runs": (("agent_calls", "INTEGER"), ("cost_unread", "INTEGER")),
+ADDED_COLUMNS = {"agent_runs": (("agent_calls", "INTEGER"), ("cost_unread", "INTEGER"),  # § 29.2's last two fields:
+                                ("cost_source", "TEXT"), ("tool_errors", "INTEGER")),     # NULL = not re-read yet
                  # What a person did with it (outcome learning, tools/fleetcore/learn.py): why an issue closed
                  # (completed · not_planned · duplicate) and when a pull request merged. NULL on a row synced
                  # before the columns existed, which the reader reports as `unread`, never as a rejection.
@@ -607,11 +608,30 @@ def _entry_calls(text: str, tag: str = "") -> tuple[list[dict], set[str], list[d
     turns = {_stamp_at(offsets, m.start()) or f"{tag}@{m.start()}"
              for m in re.finditer(r'"type"\s*:\s*"assistant"', body)}
     tool_calls = []
+    for m in re.finditer(r'"type"\s*:\s*"tool_result"', body):
+        if _tool_result_failed(body, m.start()):
+            tool_calls.append({"name": None, "at": _stamp_at(offsets, m.start()), "_key": f"{tag}@{m.start()}",
+                               "_error": True})
     for m in re.finditer(r'"type"\s*:\s*"tool_use"', body):
         name = _first(r'"name"\s*:\s*"([^"]+)"', body, m.start(), m.start() + 600)
         if name:
             tool_calls.append({"name": name, "at": _stamp_at(offsets, m.start()), "_key": f"{tag}@{m.start()}"})
     return [{k: v for k, v in c.items() if not k.startswith("_")} for c in calls], turns, tool_calls
+
+
+def _tool_result_failed(body: str, pos: int) -> bool:
+    """Whether the `tool_result` block whose `"type"` key is at `pos` says `"is_error": true` (keys in any order)."""
+    start = body.rfind("{", 0, pos)
+    if start >= 0:
+        try:
+            obj, _ = _DECODER.raw_decode(body, start)
+            if isinstance(obj, dict) and obj.get("type") == "tool_result":
+                return obj.get("is_error") is True
+        except ValueError:
+            pass
+    nxt = body.find('"type"', pos + 6)
+    window = body[pos: nxt if nxt > 0 else pos + 4000]
+    return re.search(r'"is_error"\s*:\s*true', window) is not None
 
 
 def parse_agent_log(text: str) -> dict:
@@ -638,12 +658,16 @@ def parse_agent_log(text: str) -> dict:
     calls: list[dict] = []
     turn_stamps: set[str] = set()
     tools: dict[tuple, dict] = {}
+    tool_errors: set[str] = set()
     for n, entry in enumerate(text.split(ENTRY_SEP)):
         entry_calls, entry_turns, entry_tools = _entry_calls(entry, f"e{n}")
         calls += entry_calls
         turn_stamps |= entry_turns
         for t in entry_tools:
             key = t.pop("_key")
+            if t.pop("_error", False):
+                tool_errors.add(t["at"] or key)
+                continue
             tools.setdefault((t["name"], t["at"] or key), t)
     merged: list[dict] = []
     for call in calls:
@@ -694,6 +718,12 @@ def parse_agent_log(text: str) -> dict:
         out["turns"] = len(turn_stamps)
     if tools:
         out["tool_calls"] = sorted(tools.values(), key=lambda t: t["at"] or "")
+        # Counted only where the log shows the tool calls (full output): without them a zero would be a guess.
+        out["tool_errors"] = len(tool_errors)
+    if merged:
+        # Every dollar figure here is the CLI's own `total_cost_usd` (API-equivalent, estimate);
+        # `unread` when no invocation left one, so a missing cost is never read as $0.
+        out["cost_source"] = "cli" if out.get("cost_usd") is not None else "unread"
     return out
 
 
@@ -877,14 +907,14 @@ def stored_agent_text(conn, run_id: int) -> str:
 
 def reparse_stored(conn, nwo: str, since: str) -> int:
     """Re-derive Claude's facts for this repo's runs since `since` whose
-    agent row predates the current parser (`agent_calls` NULL), from the logs
+    agent row predates the current parser (`agent_calls` or `cost_source` NULL), from the logs
     the lake already holds — offline, no API call. A parser fix then reaches
     every stored run instead of only the runs downloaded after it (a stored
     run is never downloaded again). A re-read that finds no cost never
     replaces a row that had one: the stored text may be capped."""
     ids = [r["run_id"] for r in conn.execute(
         "SELECT a.run_id FROM agent_runs a JOIN runs r ON r.id = a.run_id "
-        "WHERE r.nwo = ? AND r.created_at >= ? AND a.agent_calls IS NULL "
+        "WHERE r.nwo = ? AND r.created_at >= ? AND (a.agent_calls IS NULL OR a.cost_source IS NULL) "
         "AND EXISTS (SELECT 1 FROM logs l WHERE l.run_id = a.run_id)", (nwo, since))]
     n = 0
     for run_id in ids:
@@ -980,6 +1010,7 @@ def record_agent_run(conn, run_id: int, nwo: str, facts: dict) -> None:
         "tool_calls": json.dumps(facts.get("tool_calls")) if facts.get("tool_calls") else None,
         "turns": facts.get("turns"),
         "agent_calls": facts.get("agent_calls", 0), "cost_unread": facts.get("cost_unread", 0),
+        "cost_source": facts.get("cost_source") or "none", "tool_errors": facts.get("tool_errors"),
     }, ["run_id"])
 
 

@@ -118,6 +118,29 @@ def test_parse_agent_log_full_output_turns_and_tools():
     assert facts["tool_calls"][0]["at"].startswith("2026-09-01T10:00:05")
     assert facts["input_tokens"] == 130 and facts["output_tokens"] == 41  # the result block wins
     assert facts["cache_read_tokens"] == 900 and facts["cache_write_tokens"] == 10
+    assert facts["tool_errors"] == 0 and facts["cost_source"] == "cli"
+
+
+def test_parse_agent_log_records_cost_source_and_tool_errors():
+    """The run-record contract's last two fields (constitution § 29.2): a failed
+    tool result is counted whatever its key order, a hidden-output log leaves the
+    count absent rather than 0, and a run with no readable cost says `unread`."""
+    failed = FULL_OUTPUT_LOG.replace('{"type":"tool_result","tool_use_id":"x"}',
+                                     '{"is_error":true,"type":"tool_result","tool_use_id":"x","content":"boom"}')
+    facts = fl.parse_agent_log(failed)
+    assert facts["tool_errors"] == 1 and [c["name"] for c in facts["tool_calls"]] == ["Read", "Bash"], facts
+    hidden = fl.parse_agent_log(DOCTOR_LOG)
+    assert hidden["cost_source"] == "cli" and "tool_errors" not in hidden
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        conn = fl.connect(tmp)
+        fl.record_agent_run(conn, 1, "bamr87/x", {"agent_calls": 1, "cost_unread": 1, "cost_source": "unread"})
+        fl.record_agent_run(conn, 2, "bamr87/x", {})
+        rows = {r[0]: r[1] for r in conn.execute("SELECT run_id, cost_source FROM agent_runs")}
+        conn.close()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert rows == {1: "unread", 2: "none"}, rows
 
 
 def test_ids_are_deterministic_and_nonzero():
