@@ -610,6 +610,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`WEEKLY.md`](docs/WEEKLY.md) | Friday closes the week, Saturday checks that next week's schedule can run, Sunday plans it. |
 | [`WORK-BOARD.md`](docs/WORK-BOARD.md) | Every open issue, pull request, roadmap spec, spec package and backlog item in one place, in the order the loops will take it, with drag and drop to reorder, move and re… |
 | [`WORKFLOW-ATLAS.md`](docs/WORKFLOW-ATLAS.md) | The hub's own GitHub Actions read as one model: what each workflow and composite action does, the standards they are held to, why their runs fail, what can be retired, a… |
+| [`WORKFLOW-HARMONIZATION.md`](docs/WORKFLOW-HARMONIZATION.md) | The 2026-12-18 review of every GitHub Actions workflow in the fleet (485 files in 44 repositories) and the plan that follows from it: subtract first, converge the kit la… |
 | [`WORKFLOW-OPTIMIZATION.md`](docs/WORKFLOW-OPTIMIZATION.md) | The fleet-wide GitHub Actions audit of 2026-09 and the record of what changed because of it. |
 | [`WORKFLOW-VERSIONING.md`](docs/WORKFLOW-VERSIONING.md) | How the reusable workflows are tagged (`vX.Y.Z` plus a floating `vX`), what each bump promises, and how a release is cut and rolled back. |
 | [`XE-RUNBOOK.md`](docs/XE-RUNBOOK.md) | The ordered deploy steps for XE (hostname `steamdeck`, node `x870e`, RX 9070 XT, SteamOS, rootless Podman): the fleet MCP token and its tunnel, the checked-in compose an… |
