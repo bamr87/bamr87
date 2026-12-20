@@ -562,6 +562,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`EVOLUTION.md`](docs/EVOLUTION.md) | The weekly repo-evolution loop — a signal-led, draft-only AI improvement pass in each opted-in submodule's own repository. |
 | [`EXPEDITE-SPRINTS.md`](docs/EXPEDITE-SPRINTS.md) | The fleet's standard for one top-priority, time-boxed sprint at a time (constitution § 27, amendment `expedite-sprints`), driven end to end by the existing loops with th… |
 | [`FLEET-COMPOSE.md`](docs/FLEET-COMPOSE.md) | Launching and debugging any submodule from the hub with its real services, on a port nobody else claims, without a commit in the submodule. |
+| [`FLEET-CONFIG.md`](docs/FLEET-CONFIG.md) | The prose behind each section of `_data/fleet.yml`: what the section is for, who reads it and why its values are what they are. |
 | [`FLEET-GRAPH.md`](docs/FLEET-GRAPH.md) | Everything the control plane manages and how it relates, as one model you can ask: what depends on this, what does this need, how are these two connected, and what is mi… |
 | [`FLEET.md`](docs/FLEET.md) | Organization structure, general information, and a per-repo context table for the bamr87 fleet, including about-section coverage as of 2026-11-16. |
 | [`FLOW.md`](docs/FLOW.md) | How work moves through the factory: WIP limits, merge on green, held items that expire, the sprint freeze, right-sized spokes and one home per concern (constitution § 36… |

@@ -65,10 +65,17 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Kit `pr-review` 0.5.0: the stub drops its `pull_request_target` trigger, and a second file, `pr-events.yml`, takes the same eight pull-request events on `pull_request` with one job that does nothing and holds no token; `pr-review.yml` runs when it finishes. It seeds against the current `v2`.
 - Consolidation: bamr87/ryuoctl (Linux control for the ASUS ROG Ryuo IV cooler screen) becomes the submodule `projects/ryuoctl` and absorbs bamr87/sensor-mesh, whose ESP32 firmware moves to ryuoctl's `firmware/` with its full history (bamr87/ryuoctl#2). The `projects/sensor-mesh` submodule leaves `.gitmodules` and the registry; `docs/CONSOLIDATION.md` records the move and what is left to do (the original's open issues, then archiving).
 - The fleet graph's settings are `_data/fleet.yml` `graph:` (model `Graph`, `tools/fleetcore/settings/models.py`): the cache, the default depth and row limit and the diff base are edited on the Config page; each check rule's severity, the surface-parity exemptions (moved from code unchanged) and the builders that run change by pull request. A caller that gives no depth or limit gets the setting: `fleet_graph`'s `depth` and `limit` now default to `0`, meaning the setting.
+- `_data/fleet.yml` is 4,651 lines instead of 5,309: the prose banner above each section moved verbatim to `docs/FLEET-CONFIG.md`, and the file keeps a one-line pointer per section and its inline comments.
+- The profile README is back under its UPS-DOC-08 budget (933 prose words, was 2,037): the experience, services and skills blocks link the site's profile pages instead of repeating them.
+- fleet-infra, kvlite and netprobe leave the weekly repo-evolution loop (`auto_evolve: false`): at the experiment tier they carry the lite kit only (constitution § 36.5).
 
 ### Deprecated
 
 - `release-please.yml`: the `RELEASE_PLEASE_TOKEN` secret. It is still read where the release app is not provisioned, and goes when the fleet's callers no longer hold it.
+
+### Removed
+
+- The `verification:` block of `_data/fleet.yml`, which no code read; fleet-verify's knobs live in its workflow and `templates/verify/`.
 
 ### Fixed
 
