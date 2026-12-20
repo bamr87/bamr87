@@ -78,6 +78,8 @@ NOTE_CHARS, REASON_CHARS = 500, 200
 DECISION_SELECT = "<!-- fleet:decision id="
 ACTOR_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._@/-]{0,63}$")
 MAINTAINER = "the maintainer"
+#: Plan warnings that keep a merge with the maintainer under standing approval (§ 36.2, merge on green).
+HELD_WARNINGS = ("gated", "a release pull request", "merging ratifies")
 #: What each action's plan may carry. `by` and `why` are the plan's own (who proposes it and why): they
 #: are shown with the plan and never part of its id.
 PARAMS = {"comment": {"note"}, "close": {"reason"}, "agent": {"task"}, "rerun": {"wait"},
@@ -1040,6 +1042,14 @@ def apply(plan_id: str, *, do_apply: bool = False, root: Path = ROOT, runner: Ca
         raise Refused("DASH_CONSOLE_GITHUB_WRITES=off: this console writes nothing to GitHub")
     results = []
     todo = [i for i in fresh["items"] if i["do"]]
+    held: list[dict] = []
+    if standing and stored["action"] == "merge":
+        # Merge on green (§ 36.2) is for routine pull requests only: anything the plan warned is gated,
+        # a release or a ratification stays the maintainer's merge, whatever the plan says.
+        def routine(item: dict) -> bool:
+            return not any(str(w).startswith(HELD_WARNINGS) for w in item.get("warnings") or [])
+        held = [{"key": i["key"], "why": "not routine: " + "; ".join(i.get("warnings") or [])} for i in todo if not routine(i)]
+        todo = [i for i in todo if routine(i)]
     if standing:
         used, cap = standing_ops(root, clock()), int(cfg["standing"]["per_hour"])
         if used + len(todo) > cap:
@@ -1075,10 +1085,12 @@ def apply(plan_id: str, *, do_apply: bool = False, root: Path = ROOT, runner: Ca
     for i in fresh["items"]:
         if not i["do"]:
             out(f"  skip {i['key']}: {i.get('skip')}")
+    for h in held:
+        out(f"  skip {h['key']}: {h['why']}")
     doc = {"plan_id": plan_id, "action": stored["action"], "applied_at": _iso(_now()), "applied": True,
            "actor": who, "standing": bool(standing),
            "ok": sum(r["ok"] for r in results), "failed": sum(not r["ok"] for r in results), "results": results,
-           "skipped": [{"key": i["key"], "why": i.get("skip")} for i in fresh["items"] if not i["do"]]}
+           "skipped": [{"key": i["key"], "why": i.get("skip")} for i in fresh["items"] if not i["do"]] + held}
     _write(state_dir(root) / "results" / f"{plan_id}.json", doc)
     out(f"done: {doc['ok']} ok, {doc['failed']} failed, {len(doc['skipped'])} skipped")
     return doc
@@ -1317,6 +1329,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--choice", default="", help="decide: the option letter")
     p.add_argument("--by", default="", help="who proposes this plan (an agent's label), shown to whoever confirms it")
     p.add_argument("--why", default="", help="why, one paragraph, shown with the plan")
+    p.add_argument("--agent-mergeable", action="store_true",
+                   help="merge: plan every pull request the queue reads as agent-mergeable (§ 36.2, merge on green)")
     p.add_argument("--script", action="store_true", help="merge: print only the batch's shell script, to run yourself")
     p.add_argument("--json", action="store_true")
     o = sub.add_parser("order", help="the dependency clusters, each in the order to merge it, and the hot paths")
@@ -1388,6 +1402,15 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if doc["complete"] and not doc["errors"] else 1
         if args.cmd == "plan":
             refs = [x for raw in args.pr for x in raw.split(",")]
+            if args.agent_mergeable:
+                if args.action != "merge":
+                    raise ValueError("--agent-mergeable goes with the merge action")
+                cfg = pq.config(load_fleet(ROOT))
+                q = queue(ROOT, refresh="auto", budget_s=cfg["refresh_budget_s"], limit=1000)
+                refs += [r["key"] for r in q["rows"] if (r.get("agent_merge") or {}).get("ok")][:cfg["max_targets"]]
+                if not refs:
+                    print("nothing to merge: no pull request in the queue is agent-mergeable")
+                    return 0
             params = {"note": args.note, "reason": args.reason, "task": args.task}
             if args.action == "rerun" and args.no_wait:
                 params["wait"] = False

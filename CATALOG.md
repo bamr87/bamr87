@@ -95,7 +95,7 @@ Where each spec row was lifted from — go here for a proven implementation, not
 
 ## 4. Registries and data
 
-[`_data/projects.yml`](_data/projects.yml) is THE project registry (45 projects: 24 active, 15 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
+[`_data/projects.yml`](_data/projects.yml) is THE project registry (45 projects: 24 active, 1 archived, 14 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
 
 | File | Purpose | Rules |
 | --- | --- | --- |
@@ -191,6 +191,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`fleet_smoke.py`](tools/fleet_smoke.py) | **The monorepo smoke test** (`dash dev smoke`) — connects to every running fleet container and exercises it for real (HTTP GET, TCP connect, a `select` through the conta… |
 | [`fleet_snapshots.py`](tools/fleet_snapshots.py) | **The shrink guard of the weekly fleet snapshots** (#775). |
 | [`fleet_variables.py`](tools/fleet_variables.py) | The pure half of the canonical repository variables, which `fleet-config.py` re-exports: `variable_overrides:`, the comparison of the hub's live values with the declared… |
+| [`flow.py`](tools/flow.py) | flow — the factory's flow rules (constitution § 36, amendment flow-first). |
 | [`focus.py`](tools/focus.py) | **The checks a change owes** ([docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#the-checks-a-change-owes)): `python3 tools/focus.py` lists, and `--run [--keep-going]` runs,… |
 | [`frontend_registry.py`](tools/frontend_registry.py) | **The § 18 frontend registry**: `lint` validates every `_data/projects.yml` `frontend:` block (type, tier, framework, surfaces, token_version, entry_url, shell, enforce;… |
 | [`gen-catalog.py`](tools/gen-catalog.py) | Regenerates the root `CATALOG.md` — the master index of specs, kits, references, registries, tools, workflows, AI layer, docs, dash surfaces, diagrams — from disk + each… |
@@ -280,6 +281,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_fleetcore_settings.py`](tools/test_fleetcore_settings.py) | Tests for tools/fleetcore/settings/ — every setting of _data/fleet.yml declared once (ADR 0021 S1): the loader, the models, the generated schema and what is read from it. |
 | [`test_fleetcore_workflows.py`](tools/test_fleetcore_workflows.py) | Fixture tests for the fleet workflow model (tools/fleetcore/workflows.py, fleet-workflows/v1) and the sync that fills it (.github/scripts/dash-gen/ workflow_sync.py, `to… |
 | [`test_fleetcore_yamlio.py`](tools/test_fleetcore_yamlio.py) | Tests for tools/fleetcore/yamlio.py — the one YAML reader the surfaces share: the same objects `yaml.safe_load` builds, one parse per version of a file, a private copy p… |
+| [`test_flow.py`](tools/test_flow.py) | Tests for tools/flow.py — the flow rules (constitution § 36). |
 | [`test_focus.py`](tools/test_focus.py) | Tests for tools/focus.py — the checks a change owes (ADR 0016): pattern matching, the plan for a set of changed files, the tests found beside a changed module, what a mi… |
 | [`test_frontend_registry.py`](tools/test_frontend_registry.py) | Tests for tools/frontend_registry.py — the § 18 frontend: block lint and the launcher projection. |
 | [`test_governance_lint.py`](tools/test_governance_lint.py) | Tests for tools/governance_lint.py (stdlib + PyYAML). |
@@ -562,6 +564,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`FLEET-COMPOSE.md`](docs/FLEET-COMPOSE.md) | Launching and debugging any submodule from the hub with its real services, on a port nobody else claims, without a commit in the submodule. |
 | [`FLEET-GRAPH.md`](docs/FLEET-GRAPH.md) | Everything the control plane manages and how it relates, as one model you can ask: what depends on this, what does this need, how are these two connected, and what is mi… |
 | [`FLEET.md`](docs/FLEET.md) | Organization structure, general information, and a per-repo context table for the bamr87 fleet, including about-section coverage as of 2026-11-16. |
+| [`FLOW.md`](docs/FLOW.md) | How work moves through the factory: WIP limits, merge on green, held items that expire, the sprint freeze, right-sized spokes and one home per concern (constitution § 36… |
 | [`FORGE-HOST.md`](docs/FORGE-HOST.md) | Running the fleet's containers on the `forge` LAN host while the Mac runs the terminal dash. |
 | [`FRONTEND-PLATFORM.md`](docs/FRONTEND-PLATFORM.md) | How the fleet's frontends share one platform without sharing one framework: six standard layers (tokens, Web Components, one app shell with micro-frontends, one OIDC ide… |
 | [`GAME-EVOLUTION.md`](docs/GAME-EVOLUTION.md) | The weekly evolution loop's game rotation: in a repository that holds games, each pass improves one game, a different one every week, so every game in the fleet takes it… |
@@ -598,6 +601,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`SMOKE.md`](docs/SMOKE.md) | The live smoke test: record every running container's probes, then re-run them and fail on any regression. |
 | [`SPEC-DRIVEN.md`](docs/SPEC-DRIVEN.md) | How a fleet repo turns a backlog item into a merged change with a machine-checked spec record, using machinery the hub owns. |
 | [`STANDARDS.md`](docs/STANDARDS.md) | The tiered standardization baseline — which files each kind of repository must have — and the way to the Universal Project Standard in `docs/specs/`. |
+| [`STANDING-RULES.md`](docs/STANDING-RULES.md) | The hub's standing rules for workflows and agents, and the local-session gotchas, moved out of AGENTS.md so the file every session loads stays inside its UPS-DOC-08 budg… |
 | [`STARGAZER.md`](docs/STARGAZER.md) | Every repository the account has starred on GitHub, sorted, categorised and measured; the repositories rising this week, this month and in the topics the fleet's project… |
 | [`SUBMODULES.md`](docs/SUBMODULES.md) | The submodule workflow, documented once: where the project list lives, how a change moves (commit in the submodule first, then record its pointer here), and what the aut… |
 | [`TERMINAL-FRAMEWORK.md`](docs/TERMINAL-FRAMEWORK.md) | The plan to consolidate the fleet's CLIs and TUIs onto bashOS: the inventory, `keys v1`, the per-repo plan and the phases. |
@@ -610,6 +614,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`WEEKLY.md`](docs/WEEKLY.md) | Friday closes the week, Saturday checks that next week's schedule can run, Sunday plans it. |
 | [`WORK-BOARD.md`](docs/WORK-BOARD.md) | Every open issue, pull request, roadmap spec, spec package and backlog item in one place, in the order the loops will take it, with drag and drop to reorder, move and re… |
 | [`WORKFLOW-ATLAS.md`](docs/WORKFLOW-ATLAS.md) | The hub's own GitHub Actions read as one model: what each workflow and composite action does, the standards they are held to, why their runs fail, what can be retired, a… |
+| [`WORKFLOW-HARMONIZATION.md`](docs/WORKFLOW-HARMONIZATION.md) | The 2026-12-18 review of every GitHub Actions workflow in the fleet (485 files in 44 repositories) and the plan that follows from it: subtract first, converge the kit la… |
 | [`WORKFLOW-OPTIMIZATION.md`](docs/WORKFLOW-OPTIMIZATION.md) | The fleet-wide GitHub Actions audit of 2026-09 and the record of what changed because of it. |
 | [`WORKFLOW-VERSIONING.md`](docs/WORKFLOW-VERSIONING.md) | How the reusable workflows are tagged (`vX.Y.Z` plus a floating `vX`), what each bump promises, and how a release is cut and rolled back. |
 | [`XE-RUNBOOK.md`](docs/XE-RUNBOOK.md) | The ordered deploy steps for XE (hostname `steamdeck`, node `x870e`, RX 9070 XT, SteamOS, rootless Podman): the fleet MCP token and its tunnel, the checked-in compose an… |

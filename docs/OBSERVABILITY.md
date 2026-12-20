@@ -4,6 +4,8 @@
 
 > **`docs/HARNESS-OPS.md` is how the fleet's harnesses are operated; this is how you see what they did.** Phoenix already held traces. This document is the plane that was missing — logs — and the portal that puts all three in one place.
 
+> **This is the fleet's one observability home** (constitution § 36.6). bamr87/fleet-observe, a phase-1 OTel/Prometheus/Grafana skeleton of part of this plane, was retired on 2026-12-18; its loopback-port guard and OTLP smoke test are worth porting here.
+
 ## The model in one paragraph
 
 Three planes run on the bench and each answers a different question. **Logs** (Elasticsearch, searched in Kibana) answer *what exactly did it say* — the raw text of every line the fleet's CI and this machine's containers produced. **Metrics** (Grafana, over the same indices) answer *how much, over time* — volume, error rate, agent spend, index growth against a budget. **Traces** (Phoenix) answer *what shape did this agent run have* — the tree of workflow → job → step → Claude turns → tool calls, with cost and latency per span. They are one system rather than three because every Actions document carries the **same `trace.id`** the Phoenix exporter stamps on the same run, so one id addresses the same work in all three. The Harness Console's **Observe** tab is the front door: three panes, embedded, with the full apps a click away.

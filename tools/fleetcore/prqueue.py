@@ -160,6 +160,7 @@ def config(fleet: dict) -> dict:
     for key in ("merge", "close", "agent"):
         cfg[key] = cfg[key] if isinstance(cfg.get(key), dict) else dict(DEFAULTS[key])
         cfg[key]["enabled"] = cfg[key].get("enabled") is True
+    cfg["merge"]["on_green"] = cfg["merge"]["enabled"] and cfg["merge"].get("on_green") is True
     rules = cfg.get("repo_rules")
     cfg["repo_rules"] = {str(k).lower(): v for k, v in rules.items() if isinstance(v, dict)} if isinstance(rules, dict) else {}
     cfg["harness_paths"] = list(dict.fromkeys([*HARNESS_PATHS, *_listed(cfg.get("harness_paths"))]))
@@ -925,9 +926,9 @@ ACTIONS: dict[str, dict[str, Any]] = {
               "governed": "not in § 11.1's allowlist for pull requests: behind pr_queue.close.enabled until an amendment says so",
               "switch": "close"},
     "merge": {"title": "Merge", "op": "prs-act", "writes": "a merge, by the repo's allowed method, matched to the head commit",
-              "governed": "§ 11.2 says the console never merges, and § 12.2 lets an agent merge only ungated pull requests: "
-                          "behind pr_queue.merge.enabled until an amendment says a merge the maintainer confirms in the "
-                          "console is his own", "switch": "merge"},
+              "governed": "§ 36.2 (merge on green, amendment flow-first): an agent merges an ungated, green pull request "
+                          "under § 12.2; a gated one stays the maintainer's merge on GitHub (§ 12.3–12.5)",
+              "switch": "merge"},
 }
 
 
@@ -941,13 +942,18 @@ def standing_ok(action: str, cfg: dict) -> tuple[bool, str]:
     meta = ACTIONS.get(action)
     if meta is None:
         return False, f"unknown action {action!r}"
-    if not meta.get("reversible"):
+    if not meta.get("reversible") and action != "merge":
         return False, (f"{action} is never applied under standing approval: "
                        + ("the answer is the maintainer's own" if meta.get("maintainer") else "it waits for the maintainer's confirm"))
     st = cfg["standing"]
     if not st["enabled"]:
         return False, ("standing approval is off: _data/fleet.yml pr_queue.standing.enabled is false "
                        "(a ratified amendment turns it on: § 11.8 asks for a confirm, § 13.9 gates a tier change)")
+    if action == "merge":
+        if not (cfg["merge"]["enabled"] and cfg["merge"].get("on_green")):
+            return False, "merge on green is off: _data/fleet.yml pr_queue.merge.enabled and merge.on_green must both be true"
+        return True, ("merge on green (§ 36.2): only ungated, green pull requests that need no second read; "
+                      "a gated, release or ratification pull request is skipped, never merged")
     if action not in st["actions"]:
         return False, f"{action} is not in _data/fleet.yml pr_queue.standing.actions"
     return True, "a reversible action under standing approval: applied with an audit record (§ 13.6, medium)"
