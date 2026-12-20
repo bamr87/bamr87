@@ -1,173 +1,166 @@
 schema: pm-review/v1
-generated_at: '2026-12-19T07:12:39Z'
+generated_at: '2026-12-20T07:13:42Z'
 project:
   available: true
   title: Fleet
   url: https://github.com/users/bamr87/projects/14
-  items: 1437
+  items: 1504
   truncated: false
 scope:
-  repos: 44
+  repos: 43
   unreachable:
   - bamr87/schema-lang
   private: 0
 coverage:
-  open_items: 714
-  on_board: 681
-  fielded: 207
-  pct: 95.4
+  open_items: 422
+  on_board: 414
+  fielded: 171
+  pct: 98.1
   by_repo:
   - repo: bash-365/bashos
-    open: 89
-    on_board: 89
+    open: 83
+    on_board: 83
   - repo: bash-365/1984-bookstore
-    open: 62
-    on_board: 62
+    open: 57
+    on_board: 57
   - repo: bamr87/bamr87
-    open: 44
-    on_board: 35
-  - repo: bamr87/zer0-mistakes
-    open: 41
-    on_board: 38
-  - repo: bamr87/amrchy
     open: 36
     on_board: 36
+  - repo: bamr87/amrchy
+    open: 34
+    on_board: 34
   - repo: bamr87/law-ai
-    open: 35
-    on_board: 35
-  - repo: bamr87/lifehacker.dev
-    open: 33
-    on_board: 30
-  - repo: bamr87/bamr87.github.io
-    open: 21
-    on_board: 20
+    open: 22
+    on_board: 22
   - repo: bash-365/bash-365.com
-    open: 21
-    on_board: 21
-  - repo: bamr87/it-journey
     open: 19
-    on_board: 14
-  - repo: year-of-ai/year-of-ai.github.io
-    open: 19
-    on_board: 17
-  - repo: bamr87/sec-lab
+    on_board: 19
+  - repo: bamr87/zer0-mistakes
     open: 18
     on_board: 18
-  - repo: bamr87/ragio-ai
-    open: 17
-    on_board: 16
-  - repo: bamr87/bashcrawl
-    open: 16
-    on_board: 15
-  - repo: bamr87/gitorio
-    open: 16
-    on_board: 16
-  - repo: bamr87/ocrmd
-    open: 16
-    on_board: 15
   - repo: bash-365/label-studio
     open: 16
     on_board: 16
-  - repo: bamr87/cv-pro
+  - repo: bamr87/lifehacker.dev
+    open: 15
+    on_board: 15
+  - repo: bamr87/it-journey
     open: 14
     on_board: 14
-  - repo: bamr87/zer0-id
-    open: 14
-    on_board: 14
-  - repo: bamr87/fleet-observe
-    open: 13
-    on_board: 11
-  - repo: bamr87/recon-engine
+  - repo: bamr87/ocrmd
     open: 13
     on_board: 13
-  - repo: bamr87/ryuoctl
-    open: 12
-    on_board: 12
-  - repo: bamr87/fleet-infra
-    open: 11
-    on_board: 11
-  - repo: bamr87/fleet-mobile
-    open: 11
-    on_board: 10
-  - repo: bamr87/kvlite
-    open: 11
-    on_board: 11
-  - repo: bamr87/zer0-CMS
-    open: 10
-    on_board: 9
-  - repo: bamr87/githubai
+  - repo: bamr87/bamr87.github.io
     open: 9
     on_board: 9
-  - repo: bamr87/godotgo
-    open: 9
-    on_board: 9
-  - repo: bamr87/netprobe
-    open: 9
-    on_board: 9
-  - repo: bamr87/fredgar-ai
+  - repo: bamr87/cv-pro
     open: 8
     on_board: 8
-  - repo: bamr87/.github
-    open: 7
+  - repo: bamr87/zer0-CMS
+    open: 8
     on_board: 7
-  - repo: bamr87/rewind-arcade
-    open: 7
-    on_board: 7
-  - repo: ai-world-view/ai-world-view.github.io
+  - repo: bamr87/fredgar-ai
     open: 6
     on_board: 6
+  - repo: bamr87/godotgo
+    open: 6
+    on_board: 5
+  - repo: bamr87/bashcrawl
+    open: 5
+    on_board: 4
+  - repo: bamr87/gitorio
+    open: 5
+    on_board: 4
   - repo: bash-365/djangoerp
-    open: 6
-    on_board: 6
-  - repo: bamr87/SCHEMA
     open: 5
     on_board: 5
-  - repo: bamr87/vs-sonic-pi
-    open: 5
-    on_board: 5
-  - repo: bamr87/outbox
-    open: 3
-    on_board: 1
+  - repo: bamr87/ragio-ai
+    open: 4
+    on_board: 4
   - repo: bash-365/posthog-xe
+    open: 4
+    on_board: 4
+  - repo: bamr87/githubai
     open: 3
     on_board: 3
-  - repo: bamr87/README
+  - repo: bamr87/rewind-arcade
+    open: 3
+    on_board: 3
+  - repo: bamr87/vs-sonic-pi
+    open: 3
+    on_board: 3
+  - repo: year-of-ai/year-of-ai.github.io
+    open: 3
+    on_board: 3
+  - repo: bamr87/SCHEMA
+    open: 2
+    on_board: 2
+  - repo: bamr87/kvlite
     open: 2
     on_board: 1
-  - repo: bamr87/email
+  - repo: bamr87/netprobe
+    open: 2
+    on_board: 1
+  - repo: bamr87/ryuoctl
     open: 2
     on_board: 2
-  - repo: bamr87/scripts
+  - repo: bamr87/sec-lab
     open: 2
-    on_board: 2
+    on_board: 1
+  - repo: bamr87/zer0-id
+    open: 2
+    on_board: 1
   - repo: bash-365/bash-365-apex
     open: 2
     on_board: 2
+  - repo: ai-world-view/ai-world-view.github.io
+    open: 1
+    on_board: 1
+  - repo: bamr87/.github
+    open: 1
+    on_board: 1
+  - repo: bamr87/README
+    open: 1
+    on_board: 1
+  - repo: bamr87/fleet-infra
+    open: 1
+    on_board: 1
+  - repo: bamr87/fleet-mobile
+    open: 1
+    on_board: 1
+  - repo: bamr87/outbox
+    open: 1
+    on_board: 1
+  - repo: bamr87/recon-engine
+    open: 1
+    on_board: 1
+  - repo: bamr87/scripts
+    open: 1
+    on_board: 1
   - repo: bash-365/csv-vscoode
     open: 1
     on_board: 1
 findings:
-  total: 1251
-  new: 26
-  private_omitted: 23
+  total: 863
+  new: 113
+  private_omitted: 24
   by_lane:
-    project: 1123
-    release: 10
+    project: 732
+    release: 6
     roadmap: 28
-    hygiene: 90
+    hygiene: 97
   by_kind:
-    board_unregistered: 22
-    closed_not_done: 326
+    board_unregistered: 23
+    closed_not_done: 355
     epic_complete: 1
-    gate_not_mirrored: 38
-    pr_ci_red: 15
-    pr_conflicting: 9
-    pr_idle: 5
-    pr_state_not_mirrored: 91
+    gate_not_mirrored: 18
+    pr_ci_red: 13
+    pr_conflicting: 1
+    pr_idle: 4
+    pr_state_not_mirrored: 27
     priority_conflict: 26
-    priority_missing: 474
-    release_blocked: 3
-    release_pr_waiting: 5
+    priority_missing: 243
+    release_blocked: 4
     release_unreleased: 2
     repo_unreachable: 1
     roadmap_declined: 1
@@ -175,14 +168,14 @@ findings:
     roadmap_shipped: 1
     roadmap_unlinked: 25
     stale_in_progress: 3
-    status_behind: 109
-    unlabelled: 60
-    untracked: 33
+    status_behind: 28
+    unlabelled: 78
+    untracked: 8
   by_severity:
-    high: 41
-    medium: 566
-    low: 620
-    info: 24
+    high: 22
+    medium: 295
+    low: 521
+    info: 25
   items:
   - id: d032b967a9
     lane: project
@@ -234,152 +227,132 @@ findings:
     proposal: Status → Needs Amr
     planned: true
     new: false
-  - id: bbdc93d1a2
+  - id: 8ade6d937c
     lane: project
     kind: gate_not_mirrored
     severity: high
-    ref: bamr87/bamr87.github.io#83
-    title: 'Security settings: private vulnerability reporting off (SECURITY.md points to it), main unprotected (needs Amr)'
+    ref: bamr87/godotgo#42
+    title: 'feat(games): rebuild the five sample games'
     why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
     proposal: Status → Needs Amr
     planned: true
     new: false
-  - id: 9ebbe63698
+  - id: 2e265da079
     lane: project
     kind: gate_not_mirrored
     severity: high
-    ref: bamr87/bashcrawl#161
-    title: 'governance: amendment records out of sync with merges (0003 still proposed, merge-gate never numbered); merge-authority '
+    ref: bamr87/godotgo#46
+    title: 'feat(games): add Gem Grove, a top-down retro action demo'
     why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
     proposal: Status → Needs Amr
     planned: true
     new: false
-  - id: bd75f7ba21
+  - id: 66b11dcc1d
     lane: project
     kind: gate_not_mirrored
     severity: high
-    ref: bamr87/bashcrawl#164
-    title: 'privacy(analytics): session replay records commands typed at the prompt, contradicting ''never send text a person typed'';'
+    ref: bash-365/bash-365.com#101
+    title: 'feat(posts): Every review answered — campaign, anchor article and the restaurant demo'
     why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
     proposal: Status → Needs Amr
     planned: true
     new: false
-  - id: 7ce9461729
+  - id: 7c17f08735
     lane: project
     kind: gate_not_mirrored
     severity: high
-    ref: bamr87/bashcrawl#165
-    title: 'release: two version lines (v3.2.0 tag vs release-please 0.x) make semver ''latest'' wrong and the README inconsistent; re'
+    ref: bash-365/bash-365.com#115
+    title: 'feat(brain): land #112 on main (it merged into #110''s branch)'
     why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
     proposal: Status → Needs Amr
     planned: true
     new: false
-  - id: b378dd0f0a
+  - id: 438f93e0f7
     lane: project
     kind: gate_not_mirrored
     severity: high
-    ref: bamr87/bashcrawl#166
-    title: 'security: npm deps (''*'' ranges, no lockfile) outside Dependabot, CodeQL not configured, PVR unconfirmed'
+    ref: bash-365/bashos#141
+    title: 'docs(adr): ADR 0006, bashOS as an Amrchy product (decisions D1–D7)'
+    why: labelled needs-amr but the project says 'Triage' (§ 12.4)
+    proposal: Status → Needs Amr
+    planned: true
+    new: false
+  - id: 6a3a5bec9d
+    lane: project
+    kind: gate_not_mirrored
+    severity: high
+    ref: bash-365/bashos#152
+    title: Publish bashOS's packages to Amrchy's pacman repository
+    why: labelled needs-amr but the project says 'Triage' (§ 12.4)
+    proposal: Status → Needs Amr
+    planned: true
+    new: false
+  - id: c659bc9026
+    lane: project
+    kind: gate_not_mirrored
+    severity: high
+    ref: bash-365/bashos#189
+    title: 'docs(adr): ADR 0007, Proxmox VE as bash-365''s datacenter (decisions DC1–DC7)'
     why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
     proposal: Status → Needs Amr
     planned: true
     new: false
-  - id: ce5929666c
+  - id: 85b8cfc20e
     lane: project
     kind: gate_not_mirrored
     severity: high
-    ref: bamr87/bashcrawl#168
-    title: 'feat: BASHCRAWL-033 / FR17 localised content (scrolls, courses, UI), starting with one language'
+    ref: bash-365/bashos#193
+    title: 'docs(one-os): the X870E''s firmware checklist and IOMMU groups'
     why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
     proposal: Status → Needs Amr
     planned: true
     new: false
-  - id: 26de0015c1
+  - id: 4eb242a1c0
     lane: project
     kind: gate_not_mirrored
     severity: high
-    ref: bamr87/bashcrawl#170
-    title: 'docs(prd): plan FR16-FR18 (BASHCRAWL-032..034) and mark BASHCRAWL-027 shipped'
+    ref: bash-365/bashos#205
+    title: 'spike: SteamOS as an on-demand VM with the RX 9070 XT passed through'
     why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
     proposal: Status → Needs Amr
     planned: true
     new: false
-  - id: faa9b48212
+  - id: 24a7f957d0
     lane: project
     kind: gate_not_mirrored
     severity: high
-    ref: bamr87/fredgar-ai#161
-    title: 'build(deps-dev): Bump typescript from 6.0.3 to 7.0.2 in /frontend'
+    ref: bash-365/bashos#210
+    title: 'feat(infra): the off-box copy, a restore drill, then backup:'
     why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
     proposal: Status → Needs Amr
     planned: true
     new: false
-  - id: fd94bee0a3
+  - id: 90fb70748e
     lane: project
     kind: gate_not_mirrored
     severity: high
-    ref: bamr87/githubai#161
-    title: 'Rebuild PR #156: amendment 0002 is recorded as "never ratified" though #147 merged; branch conflicts with main'
+    ref: bash-365/label-studio#87
+    title: Enable GitHub Pages so the docs site can deploy
     why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
     proposal: Status → Needs Amr
     planned: true
     new: false
-  - id: 9d807f386b
+  - id: 71b0e52a84
     lane: project
     kind: gate_not_mirrored
     severity: high
-    ref: bamr87/gitorio#210
-    title: 'PostHog (a): provision XE server resources'
+    ref: bash-365/label-studio#88
+    title: 'Release PR cannot open: RELEASE_PLEASE_TOKEN likely lacks bash-365 access after the transfer'
     why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
     proposal: Status → Needs Amr
     planned: true
     new: false
-  - id: 1a81587d46
+  - id: 0bd75582a0
     lane: project
     kind: gate_not_mirrored
     severity: high
-    ref: bamr87/gitorio#211
-    title: 'PostHog (b): Docker Compose install per upstream docs'
-    why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
-    proposal: Status → Needs Amr
-    planned: true
-    new: false
-  - id: fff0bc47a1
-    lane: project
-    kind: gate_not_mirrored
-    severity: high
-    ref: bamr87/gitorio#212
-    title: 'PostHog (c): networking, auth and access control'
-    why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
-    proposal: Status → Needs Amr
-    planned: true
-    new: false
-  - id: d638a82508
-    lane: project
-    kind: gate_not_mirrored
-    severity: high
-    ref: bamr87/gitorio#214
-    title: 'PostHog (e): data-boundary rules between the XE self-host, Phoenix/ELK and Cloud'
-    why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
-    proposal: Status → Needs Amr
-    planned: true
-    new: false
-  - id: 1bfd94e148
-    lane: project
-    kind: gate_not_mirrored
-    severity: high
-    ref: bamr87/gitorio#216
-    title: 'PostHog (g): rollback plan'
-    why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
-    proposal: Status → Needs Amr
-    planned: true
-    new: false
-  - id: 4636e5ffd5
-    lane: project
-    kind: gate_not_mirrored
-    severity: high
-    ref: bamr87/godotgo#40
-    title: 'feat(studio): pinned retro pixel-art toolkit and pixel game template'
+    ref: bash-365/label-studio#89
+    title: Add VSCE_PAT and OVSX_PAT so releases publish to the Marketplace and Open VSX
     why: labelled needs-amr but the project says 'Inbox' (§ 12.4)
     proposal: Status → Needs Amr
     planned: true
@@ -394,6 +367,16 @@ findings:
     proposal: 'docs/RELEASES.md "When the release PR cannot be opened": the release app''s two secrets, or the Actions PR permission'
     planned: false
     new: false
+  - id: a5ff31010a
+    lane: release
+    kind: release_blocked
+    severity: high
+    ref: bamr87/law-ai
+    title: bamr87/law-ai
+    why: 0 feat, 1 fix, 0 breaking since v0.5.1, release-please is adopted, and no release PR is open
+    proposal: 'docs/RELEASES.md "When the release PR cannot be opened": the release app''s two secrets, or the Actions PR permission'
+    planned: false
+    new: true
   - id: 6ca10a9678
     lane: release
     kind: release_blocked
@@ -434,16 +417,6 @@ findings:
     proposal: Priority → P1 from label P1
     planned: true
     new: false
-  - id: 37ce160a6d
-    lane: project
-    kind: priority_missing
-    severity: medium
-    ref: bamr87/bamr87#1130
-    title: 'it-journey: Link Health Guardian counts 2120 unresolved root-relative links as broken'
-    why: on the project with no Priority (§ 10.4)
-    proposal: Priority → P1 from label P1
-    planned: true
-    new: false
   - id: ca1b49e4cb
     lane: project
     kind: priority_missing
@@ -480,16 +453,6 @@ findings:
     severity: medium
     ref: bamr87/bamr87#1247
     title: 'H1 · Graph defects: junk file nodes from a workflow expression, and amendments labelled with an HTML comment'
-    why: on the project with no Priority (§ 10.4)
-    proposal: Priority → P2 from label P2
-    planned: true
-    new: false
-  - id: 961e0ec044
-    lane: project
-    kind: priority_missing
-    severity: medium
-    ref: bamr87/bamr87#1270
-    title: 'lifehacker.dev pipeline: every content-factory PR''s first run is cancelled by the post-agent illustrator push'
     why: on the project with no Priority (§ 10.4)
     proposal: Priority → P2 from label P2
     planned: true
@@ -584,6 +547,46 @@ findings:
     proposal: Priority → P2 from label P2
     planned: true
     new: false
+  - id: 096dfb120d
+    lane: project
+    kind: priority_missing
+    severity: medium
+    ref: bamr87/bamr87#1393
+    title: 'fix(jev): ratify guard ignores a cancelled check run its rerun replaced'
+    why: on the project with no Priority (§ 10.4)
+    proposal: Priority → P2 from the default (no priority label)
+    planned: true
+    new: true
+  - id: 697255d31f
+    lane: project
+    kind: priority_missing
+    severity: medium
+    ref: bamr87/bamr87#1395
+    title: Registry drift needs review (deleted / branch-drift)
+    why: on the project with no Priority (§ 10.4)
+    proposal: Priority → P2 from the default (no priority label)
+    planned: true
+    new: true
+  - id: 12a568ebe5
+    lane: project
+    kind: priority_missing
+    severity: medium
+    ref: bamr87/bamr87#1398
+    title: 🔑 Anthropic API keys need a human
+    why: on the project with no Priority (§ 10.4)
+    proposal: Priority → P2 from the default (no priority label)
+    planned: true
+    new: true
+  - id: 0dc8e6634a
+    lane: project
+    kind: priority_missing
+    severity: medium
+    ref: bamr87/bamr87#1399
+    title: 'perf(jev): memoise a CI tier-0 validation failure per head and conflicted base blobs'
+    why: on the project with no Priority (§ 10.4)
+    proposal: Priority → P2 from the default (no priority label)
+    planned: true
+    new: true
   - id: ff5be5823a
     lane: project
     kind: priority_missing
@@ -593,7 +596,7 @@ findings:
     why: on the project with no Priority (§ 10.4)
     proposal: Priority → P2 from the default (no priority label)
     planned: true
-    new: true
+    new: false
   - id: ee3fa40283
     lane: project
     kind: priority_missing
@@ -604,33 +607,13 @@ findings:
     proposal: Priority → P1 from label P1
     planned: true
     new: false
-  - id: b85663e4ba
-    lane: project
-    kind: priority_missing
-    severity: medium
-    ref: bamr87/bamr87#456
-    title: 'Epic: release-please can''t open PRs fleet-wide — one fix for #406 family (consolidates duplicates)'
-    why: on the project with no Priority (§ 10.4)
-    proposal: Priority → P1 from label P1
-    planned: true
-    new: false
-  - id: d6a3f3507d
-    lane: project
-    kind: priority_missing
-    severity: medium
-    ref: bamr87/bamr87#460
-    title: 'Security: public secret-scanning alert (google_api_key) in zer0-CMS — needs Amr'
-    why: on the project with no Priority (§ 10.4)
-    proposal: Priority → P1 from label P1
-    planned: true
-    new: false
   - id: be8c5f37c5
     lane: project
     kind: stale_in_progress
     severity: medium
     ref: bash-365/bashos#60
     title: 'epic: bashOS as forge''s operating system — Omarchy-style layer + bootable image serving the Harness Console'
-    why: In progress, no activity for 48 days
+    why: In progress, no activity for 49 days
     proposal: move it back to Ready, or say what blocks it
     planned: false
     new: false
@@ -640,7 +623,7 @@ findings:
     severity: medium
     ref: bash-365/bashos#63
     title: 'Deploy 2: boot forge from the bashOS image on USB, once'
-    why: In progress, no activity for 46 days
+    why: In progress, no activity for 47 days
     proposal: move it back to Ready, or say what blocks it
     planned: false
     new: false
@@ -650,206 +633,86 @@ findings:
     severity: medium
     ref: bash-365/bashos#73
     title: 'Epic: bashOS by BASH Consulting — a fork of Omarchy kept current by an AI upstream sync'
-    why: In progress, no activity for 16 days
+    why: In progress, no activity for 17 days
     proposal: move it back to Ready, or say what blocks it
     planned: false
     new: false
-  - id: 62c25282ec
+  - id: b9d5a79000
     lane: project
     kind: untracked
     severity: medium
-    ref: bamr87/bamr87#1389
-    title: 'docs(amendment): flow first — WIP limits, merge on green, a freeze, right-sized spokes'
-    why: open pr is not on the Fleet project (§ 10.1)
-    proposal: add it to the project
-    planned: true
-    new: false
-  - id: 946ba464b6
-    lane: project
-    kind: untracked
-    severity: medium
-    ref: bamr87/bamr87#1393
-    title: 'fix(jev): ratify guard ignores a cancelled check run its rerun replaced'
-    why: open pr is not on the Fleet project (§ 10.1)
-    proposal: add it to the project
-    planned: true
-    new: false
-  - id: ce444ebd40
-    lane: project
-    kind: untracked
-    severity: medium
-    ref: bamr87/bamr87#1395
-    title: Registry drift needs review (deleted / branch-drift)
-    why: open issue is not on the Fleet project (§ 10.1)
-    proposal: add it to the project
-    planned: true
-    new: false
-  - id: 1e79f5cdaa
-    lane: project
-    kind: untracked
-    severity: medium
-    ref: bamr87/bamr87#1396
-    title: 'it-journey: Quest Perfection, Content Factory and PR Freshness are 100% red — expired AUTO_PR_GITHUB_TOKEN (see #761)'
-    why: open issue is not on the Fleet project (§ 10.1)
-    proposal: add it to the project
-    planned: true
-    new: false
-  - id: b8ccc42546
-    lane: project
-    kind: untracked
-    severity: medium
-    ref: bamr87/bamr87#1397
-    title: 'Fleet Pulse: ~29 min/day in serial per-repo API reads (hub repo ~2.5 min in each of actions + ai-usage)'
-    why: open issue is not on the Fleet project (§ 10.1)
-    proposal: add it to the project
-    planned: true
-    new: false
-  - id: e2adf0d3b8
-    lane: project
-    kind: untracked
-    severity: medium
-    ref: bamr87/bamr87#1398
-    title: 🔑 Anthropic API keys need a human
-    why: open issue is not on the Fleet project (§ 10.1)
-    proposal: add it to the project
-    planned: true
-    new: false
-  - id: f6969f03c5
-    lane: project
-    kind: untracked
-    severity: medium
-    ref: bamr87/bamr87#1399
-    title: 'perf(jev): memoise a CI tier-0 validation failure per head and conflicted base blobs'
+    ref: bamr87/bashcrawl#175
+    title: 'ci: trigger on main only, the one trunk'
     why: open pr is not on the Fleet project (§ 10.1)
     proposal: add it to the project
     planned: true
     new: true
-  - id: 5c98e19b0c
+  - id: f12bdb8f9e
     lane: project
     kind: untracked
     severity: medium
-    ref: bamr87/bamr87#1401
-    title: 'docs(workflows): review every fleet workflow and plan the harmonization'
+    ref: bamr87/gitorio#224
+    title: 'docs: workflow studio P0 groundwork and Actions permission label'
     why: open pr is not on the Fleet project (§ 10.1)
     proposal: add it to the project
     planned: true
     new: true
-  - id: 2deb00e443
+  - id: 7e3ea5cf03
     lane: project
     kind: untracked
     severity: medium
-    ref: bamr87/bamr87#1402
-    title: Week 2026-W51 — close-out and plan
-    why: open issue is not on the Fleet project (§ 10.1)
-    proposal: add it to the project
-    planned: true
-    new: true
-  - id: b64b8dd582
-    lane: project
-    kind: untracked
-    severity: medium
-    ref: bamr87/README#107
-    title: 'chore(main): release 0.8.0'
-    why: open pr is not on the Fleet project (§ 10.1)
-    proposal: add it to the project
-    planned: true
-    new: false
-  - id: ecf37c9fd0
-    lane: project
-    kind: untracked
-    severity: medium
-    ref: bamr87/bamr87.github.io#94
-    title: 'feat(site): rebuild the portfolio as a React app on the Harness Console stack'
-    why: open pr is not on the Fleet project (§ 10.1)
-    proposal: add it to the project
-    planned: true
-    new: false
-  - id: 3894166d86
-    lane: project
-    kind: untracked
-    severity: medium
-    ref: bamr87/bashcrawl#173
-    title: 'feat(docs): publish a learning-resource catalogue for sibling sites'
+    ref: bamr87/godotgo#55
+    title: 'ci: drop the conformance caller and the empty verify caller'
     why: open pr is not on the Fleet project (§ 10.1)
     proposal: add it to the project
     planned: true
     new: true
-  - id: 89747ad4c6
+  - id: 0684c0890f
     lane: project
     kind: untracked
     severity: medium
-    ref: bamr87/fleet-mobile#33
-    title: 'chore: carry the lite kit only while at the experiment tier'
-    why: open pr is not on the Fleet project (§ 10.1)
-    proposal: add it to the project
-    planned: true
-    new: false
-  - id: f8d09685f8
-    lane: project
-    kind: untracked
-    severity: medium
-    ref: bamr87/fleet-observe#27
-    title: 'docs(readme): retire the repo in favour of the hub''s observability plane'
-    why: open pr is not on the Fleet project (§ 10.1)
-    proposal: add it to the project
-    planned: true
-    new: false
-  - id: f2b97d9379
-    lane: project
-    kind: untracked
-    severity: medium
-    ref: bamr87/fleet-observe#28
-    title: 'fix(security): bump Grafana to 11.2.10-security-01 and let Dependabot propose image bumps'
+    ref: bamr87/kvlite#28
+    title: 'ci: drop the conformance caller (experiment tier carries the lite kit)'
     why: open pr is not on the Fleet project (§ 10.1)
     proposal: add it to the project
     planned: true
     new: true
-  - id: 9358f0178c
+  - id: de3d2c8ab1
     lane: project
     kind: untracked
     severity: medium
-    ref: bamr87/it-journey#1000
-    title: 'feat(quests): start the quest overhaul: one skeleton, scripted harmonization, figures'
+    ref: bamr87/netprobe#31
+    title: 'ci: drop the conformance caller (experiment tier carries the lite kit)'
     why: open pr is not on the Fleet project (§ 10.1)
     proposal: add it to the project
     planned: true
     new: true
-  - id: 25fe30a4c8
+  - id: 198cd3202c
     lane: project
     kind: untracked
     severity: medium
-    ref: bamr87/it-journey#1001
-    title: '🧭 CMS: daily content improvements (review)'
+    ref: bamr87/sec-lab#33
+    title: 'ci: drop the conformance caller (experiment tier carries the lite kit)'
     why: open pr is not on the Fleet project (§ 10.1)
     proposal: add it to the project
     planned: true
     new: true
-  - id: d6a2db21d7
+  - id: f06f7d93c3
     lane: project
     kind: untracked
     severity: medium
-    ref: bamr87/it-journey#1002
-    title: 'chore(main): release 0.5.4'
+    ref: bamr87/zer0-CMS#120
+    title: 'feat(content): zer0-review, the shared pull-request content reviewer (ADR 0015 step 3)'
     why: open pr is not on the Fleet project (§ 10.1)
     proposal: add it to the project
     planned: true
     new: true
-  - id: 5e8bf6014b
+  - id: 23572c6de2
     lane: project
     kind: untracked
     severity: medium
-    ref: bamr87/it-journey#998
-    title: 'content(quests): illustrate The Sky Citadel and keep its build log unpublished'
-    why: open pr is not on the Fleet project (§ 10.1)
-    proposal: add it to the project
-    planned: true
-    new: true
-  - id: 28494648b9
-    lane: project
-    kind: untracked
-    severity: medium
-    ref: bamr87/it-journey#999
-    title: 'feat(quests): show Bashcrawl courses, games and guides as topic resources'
+    ref: bamr87/zer0-id#25
+    title: 'ci: drop the conformance caller (experiment tier carries the lite kit)'
     why: open pr is not on the Fleet project (§ 10.1)
     proposal: add it to the project
     planned: true
@@ -1064,56 +927,6 @@ findings:
     proposal: mirror it to an issue in its repo and set issue_url
     planned: false
     new: false
-  - id: 5ae4d3953e
-    lane: release
-    kind: release_pr_waiting
-    severity: medium
-    ref: bamr87/bamr87.github.io#93
-    title: 'chore(main): release 0.5.0'
-    why: the release PR has been open 7 days; 1 workflow(s) are red on main
-    proposal: 'merging it tags and publishes the release: that merge is yours'
-    planned: false
-    new: true
-  - id: 44a359dabd
-    lane: release
-    kind: release_pr_waiting
-    severity: medium
-    ref: bamr87/gitorio#207
-    title: 'chore(main): release 0.4.1'
-    why: the release PR has been open 7 days
-    proposal: 'merging it tags and publishes the release: that merge is yours'
-    planned: false
-    new: true
-  - id: 58ca1e7c66
-    lane: release
-    kind: release_pr_waiting
-    severity: medium
-    ref: bamr87/godotgo#51
-    title: 'chore(main): release 0.4.1'
-    why: the release PR has been open 8 days
-    proposal: 'merging it tags and publishes the release: that merge is yours'
-    planned: false
-    new: false
-  - id: d4ca93d17f
-    lane: release
-    kind: release_pr_waiting
-    severity: medium
-    ref: bamr87/lifehacker.dev#987
-    title: 'chore(main): release 0.4.1'
-    why: the release PR has been open 8 days
-    proposal: 'merging it tags and publishes the release: that merge is yours'
-    planned: false
-    new: false
-  - id: ce8c918523
-    lane: release
-    kind: release_pr_waiting
-    severity: medium
-    ref: bamr87/ragio-ai#36
-    title: 'chore(main): release 0.2.2'
-    why: the release PR has been open 7 days
-    proposal: 'merging it tags and publishes the release: that merge is yours'
-    planned: false
-    new: true
   - id: 461be17560
     lane: hygiene
     kind: pr_ci_red
@@ -1144,36 +957,26 @@ findings:
     proposal: fix or re-run the checks
     planned: false
     new: false
-  - id: 6653fc2788
+  - id: c509ff98ae
     lane: hygiene
     kind: pr_ci_red
     severity: medium
-    ref: bamr87/fredgar-ai#161
-    title: 'build(deps-dev): Bump typescript from 6.0.3 to 7.0.2 in /frontend'
+    ref: bamr87/gitorio#221
+    title: 'build(deps): bump the minor-and-patch group across 1 directory with 9 updates'
     why: its checks are failing
     proposal: fix or re-run the checks
     planned: false
-    new: false
-  - id: 9519cf0b76
+    new: true
+  - id: 138a98c643
     lane: hygiene
     kind: pr_ci_red
     severity: medium
-    ref: bamr87/gitorio#208
-    title: 'build(deps-dev): bump the minor-and-patch group in /app with 2 updates'
+    ref: bamr87/it-journey#1000
+    title: 'feat(quests): start the quest overhaul: one skeleton, scripted harmonization, figures'
     why: its checks are failing
     proposal: fix or re-run the checks
     planned: false
-    new: false
-  - id: 7fee07d694
-    lane: hygiene
-    kind: pr_ci_red
-    severity: medium
-    ref: bamr87/law-ai#296
-    title: 'chore(deps): bump the frontend-npm group across 1 directory with 8 updates'
-    why: its checks are failing
-    proposal: fix or re-run the checks
-    planned: false
-    new: false
+    new: true
   - id: e955ba2691
     lane: hygiene
     kind: pr_ci_red
@@ -1224,16 +1027,6 @@ findings:
     proposal: fix or re-run the checks
     planned: false
     new: false
-  - id: c36bdd76a0
-    lane: hygiene
-    kind: pr_ci_red
-    severity: medium
-    ref: bamr87/zer0-mistakes#698
-    title: 'fix(includes): use raster images for SVG social previews'
-    why: its checks are failing
-    proposal: fix or re-run the checks
-    planned: false
-    new: false
   - id: f710f123cf
     lane: hygiene
     kind: pr_ci_red
@@ -1262,86 +1055,6 @@ findings:
     title: 'feat(brain): land #112 on main (it merged into #110''s branch)'
     why: its checks are failing
     proposal: fix or re-run the checks
-    planned: false
-    new: false
-  - id: 41a794732f
-    lane: hygiene
-    kind: pr_conflicting
-    severity: medium
-    ref: bamr87/githubai#156
-    title: 'feat: rebuild githubai as one engine with a hostable core, a web app and a VS Code extension (P0)'
-    why: has merge conflicts with its base
-    proposal: python3 -m tools.jev conflicts triage --pr bamr87/githubai#156
-    planned: false
-    new: false
-  - id: d95cd224c0
-    lane: hygiene
-    kind: pr_conflicting
-    severity: medium
-    ref: bamr87/godotgo#42
-    title: 'feat(games): rebuild the five sample games'
-    why: has merge conflicts with its base
-    proposal: python3 -m tools.jev conflicts triage --pr bamr87/godotgo#42
-    planned: false
-    new: false
-  - id: 0fd6bd4110
-    lane: hygiene
-    kind: pr_conflicting
-    severity: medium
-    ref: bamr87/lifehacker.dev#1013
-    title: 'fix(scout): feed thin backlog lanes first; settle loop ledger (loop-tuner 2026-12-14)'
-    why: has merge conflicts with its base
-    proposal: python3 -m tools.jev conflicts triage --pr bamr87/lifehacker.dev#1013
-    planned: false
-    new: false
-  - id: 8dbcd33c87
-    lane: hygiene
-    kind: pr_conflicting
-    severity: medium
-    ref: bamr87/lifehacker.dev#1051
-    title: 'content(docs): The Skipped Build That Signs Its Own Alibi (DOC-203)'
-    why: has merge conflicts with its base
-    proposal: python3 -m tools.jev conflicts triage --pr bamr87/lifehacker.dev#1051
-    planned: false
-    new: true
-  - id: 0b8717b581
-    lane: hygiene
-    kind: pr_conflicting
-    severity: medium
-    ref: bamr87/lifehacker.dev#950
-    title: 'chore(loop-tuner): settle 2 ledger verdicts, de-starve tool/post/doc backlog'
-    why: has merge conflicts with its base
-    proposal: python3 -m tools.jev conflicts triage --pr bamr87/lifehacker.dev#950
-    planned: false
-    new: false
-  - id: 91a23dbc68
-    lane: hygiene
-    kind: pr_conflicting
-    severity: medium
-    ref: bash-365/1984-bookstore#1
-    title: 'chore(deps-dev): Update pytest requirement from >=8 to >=9.2.0'
-    why: has merge conflicts with its base
-    proposal: python3 -m tools.jev conflicts triage --pr bash-365/1984-bookstore#1
-    planned: false
-    new: false
-  - id: 30a8dd5063
-    lane: hygiene
-    kind: pr_conflicting
-    severity: medium
-    ref: bash-365/1984-bookstore#4
-    title: 'chore(deps): Update pydantic requirement from >=2 to >=2.14.4'
-    why: has merge conflicts with its base
-    proposal: python3 -m tools.jev conflicts triage --pr bash-365/1984-bookstore#4
-    planned: false
-    new: false
-  - id: 01b5479b84
-    lane: hygiene
-    kind: pr_conflicting
-    severity: medium
-    ref: bash-365/1984-bookstore#5
-    title: 'chore(deps): Update fastapi requirement from >=0.110 to >=0.165.2'
-    why: has merge conflicts with its base
-    proposal: python3 -m tools.jev conflicts triage --pr bash-365/1984-bookstore#5
     planned: false
     new: false
   - id: bdc633dafb
@@ -1554,24 +1267,34 @@ findings:
     proposal: Status → Done
     planned: true
     new: false
+  - id: 1fb59ede15
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/bamr87#1393
+    title: 'fix(jev): ratify guard ignores a cancelled check run its rerun replaced'
+    why: 'the project is behind the pull request: CI is unset'
+    proposal: CI → Green
+    planned: true
+    new: true
+  - id: 574bd6cfdf
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/bamr87#1399
+    title: 'perf(jev): memoise a CI tier-0 validation failure per head and conflicted base blobs'
+    why: 'the project is behind the pull request: CI is unset'
+    proposal: CI → Green
+    planned: true
+    new: true
   - id: 68d96d7df3
     lane: project
     kind: pr_state_not_mirrored
     severity: low
     ref: bamr87/bamr87#1400
     title: 'chore(jev): record ratification and acceptance (2 accepted)'
-    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
-    proposal: CI → Green, Merge state → Clean
-    planned: true
-    new: true
-  - id: 19412760d9
-    lane: project
-    kind: pr_state_not_mirrored
-    severity: low
-    ref: ai-world-view/ai-world-view.github.io#55
-    title: 'ci(deps): Bump marocchino/sticky-pull-request-comment from 2 to 4'
-    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
-    proposal: CI → Green, Merge state → Clean
+    why: 'the project is behind the pull request: CI is unset'
+    proposal: CI → Green
     planned: true
     new: false
   - id: 7e840a43c8
@@ -1604,99 +1327,369 @@ findings:
     proposal: CI → Red, Merge state → Clean
     planned: true
     new: false
-  - id: ea06f0a05f
+  - id: e25fd44456
     lane: project
     kind: pr_state_not_mirrored
     severity: low
-    ref: bamr87/bamr87.github.io#93
-    title: 'chore(main): release 0.5.0'
+    ref: bamr87/bamr87.github.io#94
+    title: 'feat(site): rebuild the portfolio as a React app on the Harness Console stack'
+    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
+    proposal: CI → Green, Merge state → Clean
+    planned: true
+    new: true
+  - id: 99bf7cbbeb
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/gitorio#221
+    title: 'build(deps): bump the minor-and-patch group across 1 directory with 9 updates'
+    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
+    proposal: CI → Red, Merge state → Clean
+    planned: true
+    new: true
+  - id: db67d7ce99
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/godotgo#42
+    title: 'feat(games): rebuild the five sample games'
+    why: 'the project is behind the pull request: CI is unset'
+    proposal: CI → Green
+    planned: true
+    new: false
+  - id: 352d8dbeb1
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/godotgo#46
+    title: 'feat(games): add Gem Grove, a top-down retro action demo'
+    why: 'the project is behind the pull request: CI is unset'
+    proposal: CI → Green
+    planned: true
+    new: false
+  - id: 34a09d957c
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/it-journey#1000
+    title: 'feat(quests): start the quest overhaul: one skeleton, scripted harmonization, figures'
+    why: 'the project is behind the pull request: CI is unset'
+    proposal: CI → Red
+    planned: true
+    new: true
+  - id: 4de50d0b7b
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/lifehacker.dev#1020
+    title: 'content(docs): The Redaction Rule That Is Only a Sentence (DOC-200)'
+    why: 'the project is behind the pull request: CI is unset'
+    proposal: CI → Green
+    planned: true
+    new: false
+  - id: 1982f26852
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/lifehacker.dev#1023
+    title: 'fix(ci): run the illustrator as a post-agent step in weekly-epic'
+    why: 'the project is behind the pull request: CI is unset'
+    proposal: CI → Green
+    planned: true
+    new: false
+  - id: ad67be9b85
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/ocrmd#50
+    title: 'test(ci): memoize OCR across the test session, time the slowest tests, cap the macOS job'
+    why: 'the project is behind the pull request: CI is unset'
+    proposal: CI → Red
+    planned: true
+    new: false
+  - id: e885e20c83
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/ocrmd#54
+    title: 'ci: add the markdown-oneline gate and record the bespoke-CI deviation'
+    why: 'the project is behind the pull request: CI is unset'
+    proposal: CI → Red
+    planned: true
+    new: false
+  - id: 184dea5e7f
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/ocrmd#55
+    title: 'feat(llm): read pages with a vision model on your own server (provider = "local")'
+    why: 'the project is behind the pull request: CI is unset'
+    proposal: CI → Red
+    planned: true
+    new: false
+  - id: a6b945d3a4
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/ocrmd#56
+    title: 'feat(plugins): add OCR engines and vision providers from other packages'
+    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
+    proposal: CI → Red, Merge state → Clean
+    planned: true
+    new: false
+  - id: 3dd1fadbe8
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/ocrmd#57
+    title: 'feat(web): a digitized page view — the reading, set cleanly as a page'
+    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
+    proposal: CI → Red, Merge state → Clean
+    planned: true
+    new: false
+  - id: 33a967d87f
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/ragio-ai#38
+    title: 'fix(pipeline): retry failed downloads and self-heal the transcript cache'
+    why: 'the project is behind the pull request: CI is unset'
+    proposal: CI → Green
+    planned: true
+    new: false
+  - id: 071cb858ab
+    lane: project
+    kind: pr_state_not_mirrored
+    severity: low
+    ref: bamr87/ryuoctl#15
+    title: 'fix(media): clean up failed conversions and stop the stderr-pipe deadlock'
     why: 'the project is behind the pull request: CI is unset, Merge state is unset'
     proposal: CI → Green, Merge state → Clean
     planned: true
     new: false
-  - id: 89d0d4eae6
+  - id: 58258c07b9
     lane: project
-    kind: pr_state_not_mirrored
+    kind: priority_conflict
     severity: low
-    ref: bamr87/bashcrawl#170
-    title: 'docs(prd): plan FR16-FR18 (BASHCRAWL-032..034) and mark BASHCRAWL-027 shipped'
-    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
-    proposal: CI → Green, Merge state → Clean
-    planned: true
+    ref: bamr87/cv-pro#31
+    title: Docs, identity and UPS gaps after the 0.3.0 governance wave
+    why: label P2, project P3
+    proposal: 'the project wins (§ 9): relabel to P3'
+    planned: false
     new: false
-  - id: 347c815914
+  - id: '6776503965'
     lane: project
-    kind: pr_state_not_mirrored
+    kind: priority_conflict
     severity: low
-    ref: bamr87/bashcrawl#172
-    title: 'chore(evolve): AI improvement pass — 2026-12-14'
-    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
-    proposal: CI → Green, Merge state → Clean
-    planned: true
+    ref: bamr87/githubai#134
+    title: 'Feature: GitHub Projects project-management loop as a standard githubai capability'
+    why: label P2, project P3
+    proposal: 'the project wins (§ 9): relabel to P3'
+    planned: false
     new: false
-  - id: 523f7a8cb9
+  - id: f7c15432f1
     lane: project
-    kind: pr_state_not_mirrored
+    kind: priority_conflict
     severity: low
-    ref: bamr87/cv-pro#52
-    title: 'feat(cv): restore the dropped experience and present the open-source fleet and current skills'
-    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
-    proposal: CI → Green, Merge state → Clean
-    planned: true
+    ref: bamr87/zer0-CMS#63
+    title: Make deployment checks match the direct-to-main workflow
+    why: label P2, project P1
+    proposal: 'the project wins (§ 9): relabel to P1'
+    planned: false
     new: false
-  - id: 40325881be
+  - id: dba6d01ded
     lane: project
-    kind: pr_state_not_mirrored
+    kind: priority_conflict
     severity: low
-    ref: bamr87/cv-pro#56
-    title: 'chore(main): release 0.3.3'
-    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
-    proposal: CI → Green, Merge state → Clean
-    planned: true
+    ref: bamr87/zer0-CMS#92
+    title: 'epic(newsroom): full journalism and media-agency platform, centered on journalist workflow UX'
+    why: label P2, project P3
+    proposal: 'the project wins (§ 9): relabel to P3'
+    planned: false
     new: false
-  - id: 55c683bda3
+  - id: 4f3ef14d39
     lane: project
-    kind: pr_state_not_mirrored
+    kind: priority_conflict
     severity: low
-    ref: bamr87/cv-pro#57
-    title: 'docs: retire the cv-builder-pro and bamr87/cv links, state the Pages and prose-gate facts'
-    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
-    proposal: CI → Green, Merge state → Clean
-    planned: true
+    ref: bash-365/bashos#134
+    title: 'Amrchy foundation, phase 0: line up the two repositories'
+    why: label P1, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
     new: false
-  - id: f364d33e62
+  - id: a340b01f17
     lane: project
-    kind: pr_state_not_mirrored
+    kind: priority_conflict
     severity: low
-    ref: bamr87/email#2
-    title: 'feat: an internet door that takes mail for the server''s own domains'
-    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
-    proposal: CI → Green, Merge state → Clean
-    planned: true
+    ref: bash-365/bashos#138
+    title: 'Amrchy foundation, phase 4: bashOS in the Amrchy desktop'
+    why: label P3, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
     new: false
-  - id: cb58ac75fb
+  - id: 748cd87860
     lane: project
-    kind: pr_state_not_mirrored
+    kind: priority_conflict
     severity: low
-    ref: bamr87/email#3
-    title: 'feat(infra): a host on Azure for the internet door'
-    why: 'the project is behind the pull request: CI is unset, Merge state is unset'
-    proposal: CI → Green, Merge state → Clean
+    ref: bash-365/bashos#139
+    title: 'Amrchy foundation, phase 5: the bashOS brand and image'
+    why: label P3, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: a95f1237c9
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#140
+    title: 'fix(opencode): keep the user''s OpenCode config away from the managed engine'
+    why: label P1, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: 2d88497363
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#141
+    title: 'docs(adr): ADR 0006, bashOS as an Amrchy product (decisions D1–D7)'
+    why: label P1, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: 17fd41b191
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#142
+    title: 'chore(os): bring the amrchy framework current and move the iso.conf builder pins'
+    why: label P1, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: e9ec0fc743
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#146
+    title: 'amrchy layers v2: a layer''s `menu.jsonc`'
+    why: label P3, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: 0c1a4f62f8
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#147
+    title: 'amrchy layers v2: a layer''s shell `plugins`'
+    why: label P3, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: 8d5dddb0b2
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#148
+    title: 'amrchy layers v2: a layer''s `agents` (harness definitions)'
+    why: label P3, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: b96fa0121a
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#152
+    title: Publish bashOS's packages to Amrchy's pacman repository
+    why: label P3, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: bd92b19b44
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#160
+    title: 'feat(os): the `bashos` shell plugin: a bar widget and a panel'
+    why: label P3, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: 4c7f12420f
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#161
+    title: 'feat(os): a bashOS submenu in the Amrchy menu'
+    why: label P3, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: bd88408a94
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#162
+    title: 'feat(os): bashOS as an Amrchy default agent'
+    why: label P3, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: 86dae2a157
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#163
+    title: 'feat(desktop): `bashos desktop --app` single-app mode'
+    why: label P3, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: 5710b76377
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#164
+    title: 'feat(gui): install the GUI as an Amrchy web app'
+    why: label P3, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: 9671e33a66
+    lane: project
+    kind: priority_conflict
+    severity: low
+    ref: bash-365/bashos#165
+    title: 'feat(os): render bashOS''s surfaces from the active Amrchy theme'
+    why: label P3, project P2
+    proposal: 'the project wins (§ 9): relabel to P2'
+    planned: false
+    new: false
+  - id: fcbbf1a0c1
+    lane: project
+    kind: status_behind
+    severity: low
+    ref: bamr87/bamr87#1131
+    title: 'jev-conflicts: unchanged hub PRs re-run ~14 min of tier-0 validation every 6h before deferring'
+    why: bamr87/bamr87#1399 closes it, the project says 'Inbox'
+    proposal: Status → In review
     planned: true
     new: false
 plan:
   board:
-    ops: 1161
-    adds: 33
-    field_sets: 1128
-    batches: 24
+    ops: 693
+    adds: 8
+    field_sets: 685
+    batches: 14
     by_basis:
-      closed_not_done: 326
-      gate_not_mirrored: 38
-      pr_mirror: 181
-      priority_missing: 474
-      status_behind: 109
-      untracked: 33
+      closed_not_done: 355
+      gate_not_mirrored: 18
+      pr_mirror: 41
+      priority_missing: 243
+      status_behind: 28
+      untracked: 8
   roadmap:
   - id: FF-0005
     from: approved
@@ -1715,15 +1708,15 @@ roadmap:
   active_unlinked: 25
 queues:
   by_status:
-    Inbox: 489
-    Triage: 130
-    Hold: 35
-    Needs Amr: 27
-    Ready: 15
+    Inbox: 219
+    Triage: 136
+    Hold: 32
+    Needs Amr: 20
+    Ready: 12
     In progress: 3
     In review: 1
   by_owner_agent:
-    (none): 700
+    (none): 423
   needs_amr:
   - ref: bamr87/bamr87#565
     title: 'Decide bot identity for PR comments: fleet app vs GITHUB_TOKEN; stop automation posting with Amr''s PAT'
@@ -1745,28 +1738,16 @@ queues:
     title: 'X9: enrol x870e in the node model — GPU, services, ports, leftovers'
   - ref: bamr87/bamr87#1400
     title: 'chore(jev): record ratification and acceptance (2 accepted)'
-  - ref: ai-world-view/ai-world-view.github.io#29
-    title: Secret Expiry Watch — credential degraded
-  - ref: bamr87/.github#18
-    title: 'governance: constitution § 7 gates and § 2 invariants are kit defaults; propose amendment (needs Amr)'
-  - ref: bamr87/.github#19
-    title: 'security(settings): private vulnerability reporting off, main unprotected (needs Amr)'
   - ref: bamr87/bamr87.github.io#29
     title: 'Content curation (owner''s call): stale posts, satirical posts featured site-wide, 8 duplicate-title pairs, deprecated do'
-  - ref: bamr87/bamr87.github.io#47
-    title: 'AI-ready foundation (constitution § 16): add llms.txt, ai-ready.yml, JSON data API and local MCP server'
   - ref: bamr87/law-ai#206
     title: Adopt fleet frontend platform (§18, tier shell)
   - ref: bamr87/law-ai#217
     title: 'ci: main also red from spec-gate@v2 missing, pg_isready as root, and a ruleset that is not live'
-  - ref: bamr87/law-ai#242
-    title: 'lawmode fold-in P6 (needs Amr''s OK): retire the old `lawmode/` tree and archive `bamr87/lawmode` after the fold-in ships'
   - ref: bamr87/law-ai#274
     title: 'security: triage the 25 open code-scanning alerts and 2 Dependabot alerts'
   - ref: bamr87/law-ai#290
     title: another source for case law and statutes
-  - ref: bamr87/law-ai#291
-    title: 'ci(backend): run the unit suite in parallel with pytest-xdist'
   - ref: bamr87/law-ai#293
     title: 'chore(e2e): keep the Playwright pins in step for the 1.66.0 bump (#292)'
   - ref: bamr87/lifehacker.dev#801
@@ -1777,14 +1758,12 @@ queues:
     title: '`OCRMD_MODEL` is not validated against the fleet allowlist, and the xAI provider is an unlisted standard deviation'
   - ref: bash-365/label-studio#56
     title: 'UPS conformance gaps not covered by #40/#41 (40/57 passing, 11 MUST failing on `bab4e4f`)'
-  - ref: year-of-ai/year-of-ai.github.io#60
-    title: Secret Expiry Watch — credential degraded
 releases:
 - repo: bamr87/fredgar-ai
   engine: release-please
   latest: v0.3.0
   published_at: '2026-11-18'
-  commits: 41
+  commits: 46
   feat: 1
   fix: 2
   breaking: 0
@@ -1792,11 +1771,23 @@ releases:
   release_pr: null
   state: blocked
   red_main: 0
+- repo: bamr87/law-ai
+  engine: release-please
+  latest: v0.5.1
+  published_at: '2026-12-19'
+  commits: 7
+  feat: 0
+  fix: 1
+  breaking: 0
+  bump: patch
+  release_pr: null
+  state: blocked
+  red_main: 0
 - repo: bash-365/bashos
   engine: release-please
   latest: bashos-v1.0.0
   published_at: '2026-11-19'
-  commits: 35
+  commits: 45
   feat: 7
   fix: 3
   breaking: 0
@@ -1816,150 +1807,6 @@ releases:
   release_pr: null
   state: blocked
   red_main: 0
-- repo: bamr87/README
-  engine: release-please
-  latest: v0.7.0
-  published_at: '2026-12-09'
-  commits: 6
-  feat: 3
-  fix: 1
-  breaking: 0
-  bump: minor
-  release_pr: 107
-  state: release_pr_open
-  red_main: 0
-- repo: bamr87/bamr87.github.io
-  engine: release-please
-  latest: v0.4.0
-  published_at: '2026-12-08'
-  commits: 14
-  feat: 1
-  fix: 0
-  breaking: 0
-  bump: minor
-  release_pr: 93
-  state: release_pr_open
-  red_main: 1
-- repo: bamr87/cv-pro
-  engine: release-please
-  latest: v0.3.2
-  published_at: '2026-12-09'
-  commits: 3
-  feat: 0
-  fix: 1
-  breaking: 0
-  bump: patch
-  release_pr: 56
-  state: release_pr_open
-  red_main: 0
-- repo: bamr87/githubai
-  engine: release-please
-  latest: v0.7.1
-  published_at: '2026-12-09'
-  commits: 66
-  feat: 10
-  fix: 5
-  breaking: 0
-  bump: minor
-  release_pr: 164
-  state: release_pr_open
-  red_main: 0
-- repo: bamr87/gitorio
-  engine: release-please
-  latest: v0.4.0
-  published_at: '2026-12-08'
-  commits: 98
-  feat: 7
-  fix: 6
-  breaking: 0
-  bump: minor
-  release_pr: 207
-  state: release_pr_open
-  red_main: 0
-- repo: bamr87/godotgo
-  engine: release-please
-  latest: v0.4.0
-  published_at: '2026-12-08'
-  commits: 1
-  feat: 0
-  fix: 1
-  breaking: 0
-  bump: patch
-  release_pr: 51
-  state: release_pr_open
-  red_main: 0
-- repo: bamr87/it-journey
-  engine: release-please
-  latest: v0.5.3
-  published_at: '2026-12-19'
-  commits: 1
-  feat: 0
-  fix: 1
-  breaking: 0
-  bump: patch
-  release_pr: 1002
-  state: release_pr_open
-  red_main: 4
-- repo: bamr87/law-ai
-  engine: release-please
-  latest: v0.5.0
-  published_at: '2026-12-08'
-  commits: 27
-  feat: 0
-  fix: 1
-  breaking: 0
-  bump: patch
-  release_pr: 298
-  state: release_pr_open
-  red_main: 0
-- repo: bamr87/lifehacker.dev
-  engine: release-please
-  latest: v0.4.0
-  published_at: '2026-12-08'
-  commits: 228
-  feat: 0
-  fix: 1
-  breaking: 0
-  bump: patch
-  release_pr: 987
-  state: release_pr_open
-  red_main: 0
-- repo: bamr87/ragio-ai
-  engine: release-please
-  latest: v0.2.1
-  published_at: '2026-12-09'
-  commits: 2
-  feat: 0
-  fix: 1
-  breaking: 0
-  bump: patch
-  release_pr: 36
-  state: release_pr_open
-  red_main: 0
-- repo: bamr87/rewind-arcade
-  engine: release-please
-  latest: v0.3.1
-  published_at: '2026-12-08'
-  commits: 23
-  feat: 0
-  fix: 1
-  breaking: 0
-  bump: patch
-  release_pr: 81
-  state: release_pr_open
-  red_main: 0
-- repo: bamr87/zer0-mistakes
-  engine: release-please
-  latest: v1.33.1
-  published_at: '2026-12-14'
-  commits: 6
-  feat: 0
-  fix: 1
-  breaking: 0
-  bump: patch
-  release_pr: 704
-  state: release_pr_open
-  red_main: 0
 - repo: bamr87/.github
   engine: none
   latest: v1.0.0
@@ -1976,13 +1823,25 @@ releases:
   engine: hand-cut
   latest: v2.1.0
   published_at: '2026-11-15'
-  commits: 1063
+  commits: 1085
   feat: 35
   fix: 21
   breaking: 0
   bump: minor
   release_pr: null
   state: unreleased
+  red_main: 0
+- repo: bamr87/README
+  engine: release-please
+  latest: v0.8.0
+  published_at: '2026-12-19'
+  commits: 0
+  feat: 0
+  fix: 0
+  breaking: 0
+  bump: null
+  release_pr: null
+  state: current
   red_main: 0
 - repo: bamr87/amrchy
   engine: none
@@ -1996,11 +1855,95 @@ releases:
   release_pr: null
   state: current
   red_main: 0
+- repo: bamr87/bamr87.github.io
+  engine: release-please
+  latest: v0.5.0
+  published_at: '2026-12-19'
+  commits: 0
+  feat: 0
+  fix: 0
+  breaking: 0
+  bump: null
+  release_pr: null
+  state: current
+  red_main: 1
 - repo: bamr87/bashcrawl
   engine: release-please
   latest: v0.4.0
   published_at: '2026-11-24'
-  commits: 4
+  commits: 7
+  feat: 0
+  fix: 0
+  breaking: 0
+  bump: null
+  release_pr: null
+  state: current
+  red_main: 0
+- repo: bamr87/cv-pro
+  engine: release-please
+  latest: v0.4.0
+  published_at: '2026-12-20'
+  commits: 0
+  feat: 0
+  fix: 0
+  breaking: 0
+  bump: null
+  release_pr: null
+  state: current
+  red_main: 0
+- repo: bamr87/githubai
+  engine: release-please
+  latest: v0.8.0
+  published_at: '2026-12-19'
+  commits: 3
+  feat: 0
+  fix: 0
+  breaking: 0
+  bump: null
+  release_pr: null
+  state: current
+  red_main: 0
+- repo: bamr87/gitorio
+  engine: release-please
+  latest: v0.4.1
+  published_at: '2026-12-19'
+  commits: 3
+  feat: 0
+  fix: 0
+  breaking: 0
+  bump: null
+  release_pr: null
+  state: current
+  red_main: 0
+- repo: bamr87/godotgo
+  engine: release-please
+  latest: v0.5.0
+  published_at: '2026-12-20'
+  commits: 0
+  feat: 0
+  fix: 0
+  breaking: 0
+  bump: null
+  release_pr: null
+  state: current
+  red_main: 0
+- repo: bamr87/it-journey
+  engine: release-please
+  latest: v0.5.4
+  published_at: '2026-12-20'
+  commits: 1
+  feat: 0
+  fix: 0
+  breaking: 0
+  bump: null
+  release_pr: null
+  state: current
+  red_main: 4
+- repo: bamr87/lifehacker.dev
+  engine: release-please
+  latest: v0.4.2
+  published_at: '2026-12-20'
+  commits: 0
   feat: 0
   fix: 0
   breaking: 0
@@ -2022,8 +1965,8 @@ releases:
   red_main: 0
 - repo: bamr87/ocrmd
   engine: release-please
-  latest: v0.3.1
-  published_at: '2026-11-28'
+  latest: v0.3.2
+  published_at: '2026-12-20'
   commits: 0
   feat: 0
   fix: 0
@@ -2036,6 +1979,18 @@ releases:
   engine: release-please
   latest: v0.2.0
   published_at: '2026-11-18'
+  commits: 1
+  feat: 0
+  fix: 0
+  breaking: 0
+  bump: null
+  release_pr: null
+  state: current
+  red_main: 0
+- repo: bamr87/ragio-ai
+  engine: release-please
+  latest: v0.3.0
+  published_at: '2026-12-20'
   commits: 0
   feat: 0
   fix: 0
@@ -2049,6 +2004,18 @@ releases:
   latest: v0.1.0
   published_at: '2026-11-18'
   commits: 6
+  feat: 0
+  fix: 0
+  breaking: 0
+  bump: null
+  release_pr: null
+  state: current
+  red_main: 0
+- repo: bamr87/rewind-arcade
+  engine: release-please
+  latest: v0.3.2
+  published_at: '2026-12-19'
+  commits: 3
   feat: 0
   fix: 0
   breaking: 0
@@ -2070,8 +2037,20 @@ releases:
   red_main: 0
 - repo: bamr87/zer0-CMS
   engine: release-please
-  latest: v1.2.0
-  published_at: '2026-12-08'
+  latest: v1.3.0
+  published_at: '2026-12-20'
+  commits: 0
+  feat: 0
+  fix: 0
+  breaking: 0
+  bump: null
+  release_pr: null
+  state: current
+  red_main: 0
+- repo: bamr87/zer0-mistakes
+  engine: release-please
+  latest: v1.33.2
+  published_at: '2026-12-19'
   commits: 0
   feat: 0
   fix: 0
@@ -2141,18 +2120,6 @@ releases:
   state: never_released
   red_main: 0
 - repo: bamr87/fleet-mobile
-  engine: none
-  latest: null
-  published_at: null
-  commits: null
-  feat: null
-  fix: null
-  breaking: null
-  bump: null
-  release_pr: null
-  state: never_released
-  red_main: 0
-- repo: bamr87/fleet-observe
   engine: none
   latest: null
   published_at: null
@@ -2417,8 +2384,13 @@ history:
   coverage_pct: 95.4
   findings: 1251
   planned_ops: 1161
-seen: 0046ffa181 00dd5ba916 0106246cb7 0131b60641 014998d51e 01a25f9864 01b5479b84 01dd5f3b11 029114402a 02fe542efe 030bed4fb8 030edc8c7e 036be96020 0391261275 03e1a9bf13 03e8040c4c 041522eead 042a0dbbc6 0463eb6287 04908b03b1 04b791cd60 04ba465869 04d98ac8b4 04e685e972 0518e063f3 05384e027d 054cfc975b 055f4baa21 05d96361df 061b851ecc 0698c7474f 071cb858ab 071f19a271 080aefedc3 088b598dbe 08b1aba48d 08c2517cb0 090d279769 0913ff229c 093b568804 0946c04d15 09b4933d90 09ebef5892 09eca12a40 0a0ad66acf 0a220a13d2 0a306393be 0a46e50495 0a736b5f6f 0ac5269a37 0ac821e16f 0acc3cb500 0ae9a0af42 0b3a9a34d4 0b8717b581 0b94696c91 0b9b650c02 0ba8f1ea0a 0bafcdef8e 0bd498dc09 0bd75582a0 0c0ceb02ee 0c1a4f62f8 0c496b00de 0ca806e9cd 0d07411eab 0d2991757f 0dc3a06a4c 0e3c290e10 0eca21ef43 0ee58facd2 0eedeb49f2 0f1dd69a58 0fab38b389 0fd2793448 0fd6bd4110 0ffae4b14e 0ffcd561b0 102546ec55 1031ac78ed 103aff88b0 103cf6da36 10743e0577 108865e16c 108ef3b770 10a6af8be6 10d7c6626b 10e1201e68 10f63f140e 110b0ba8e0 11261b6903 1149c026cd 1161f105f2 11da9567e8 129fcb5763 136ad1fb97 136f809111 137d687682 13a1a3785c 13d6683b64 13e3924b3c 13fb4c2b2e 13fb6d3056 143bdfd1f8 145becfe49 14f5bdf387 1526655ca6 152b8a428d 154db67cde 157e58f80e 159289c7bb 1618e32a68 165f97ce8a 166052faf8 16b9e4bdc4 170bc9a1d7 17696f54d4 1795217d96 17b30d80ad 17eb10e61e 17fd41b191 180a7b7bfc 181c23bd42 183e9dcdad 184dea5e7f 187768ff67 18a3ca1534 18f7a8370e 191103d8ab 193c3c0bd4 19412760d9 19513adc18 196dcb4a68 1982f26852 19d866ffa4 1a2de1ed56 1a740ba589 1a81587d46 1ad9270c1d 1b322ef9ec 1bfd94e148 1c106624ed 1c66d895cd 1cd2bfea3b 1ce5fb6be6 1ced973c97 1cfc615294 1cfcc43166 1d4e764c4a 1d952a9645 1dfbf71473 1e3086574a 1e32a485c2 1e498d0b2a 1e79f5cdaa 1efd94a22f 1f18d5ce16 1f790b61ae 1f9c73953b 1fae142afa 1fc516beba 20ea2c8dcf 212173895f 212439d50c 219f077935 21f28ca8c0 220795e837 233e1f3c4f 2343f576d1 23d96e5eed 23f0aacc20 245db44b64 24a7f957d0 24bbb3a596 2521585d8a 254837bb28 25fe30a4c8 261a86eede 2638cc80f5 26834d76ac 268ad449e5 26a2b4fe63 26ca8750d4 26de0015c1 271bab53cc 277b6957dc 27cc82149e 27e9da6cc2 282b274014 2840143453 28494648b9 290969c811 290ab1e81c 297a02b60a 29a683279d 29a69e950f 29c66852e7 2a36c5f7d9 2a7381481b 2ae8ca7aa4 2b1cbc2f92 2b293a94c0 2b6694871b 2b867a2964 2bc6110aeb 2c038c2424 2c5a23f68a 2d63177302 2d6d2074ab 2d88497363 2db2afe004 2deb00e443 2df5a8c39b 2dfa46b34e 2e086b76c6 2e15cbf7d3 2e1cf0b9d6 2e265da079 2e5a3b986a 2e5fb5a083 2edce1d6cf 2f3d3e08d2 2f5aa688a4 2f8c1b409f 2fdc23452d 2ffffbf2ad 304438b7b4 30a8dd5063 311c74b1b0 313b3731c5 31662cc479 31de5f831e 3223d201a1 324dbb22ec 327e07b895 331b31ea0d 3343a63d09 33a967d87f 3426514b3a 342960c00d 3441c8402a 3469af33a0 347c815914 3488158738 3494d4ab7f 34d26ee045 3517c4fdc6 352d8dbeb1 353b28f296 3541ce98ef 3562c5bb98 35733cd23f 35b48dcdac 35cb32e5d1 36118da9f7 364831891d 365a00ef87 3669e8327c 368ba7d19f 36b1c6b5e3 36c2549ba9 36cd1be586 36cf754a50 36fc250a1b 370ad77b6d 3711429563 3720854279 373f1ed852 375d94edb7 3762976622 379d533c47 37c0591800 37ce160a6d 37daa5c4e7 38244ae276 3830e48a5c 3894166d86 38a49080ff 38e8d7c191 38fd1444b8 394fd9fe2f 39604fb150 3969c09ac7 39a6af4ee0 39d124f6c7 39fdf8699a 3a9c490194 3aa77e0ee0 3ae9924d47 3b4962c4a9 3bae07899c 3be4c83041 3c06eb2a61 3c521cf185 3ca9770510 3ce2f03828 3cf027acf3 3d1009b967 3d4387c41d 3d43b8d303 3d48280fae 3d4f46352b 3d584dd404 3d5cc42bf8 3d7bd65e55 3dabfc46fb 3dae4b0fa8 3dd1fadbe8 3e4ec8ae97 3e9f2f71d9 3ec55d2200 3ed57011b7 3f13676c18 3f2446fd9b 3f473ca4e0 3f9d16fea9 3fc89d4d54 4018c8206d 40325881be 40717099f1 407d4b40b3 409d0f9ffb 40e0943d16 4107fb56ce 414f7fe12f 41a794732f 41d69d4a1a 41f1db9a90 423266d9eb 4240420195 426704c55f 42c0e90b13 42e0dae993 438f93e0f7 43dda497b7 440de03657 442852107c 444214a335 4442ccaeec 4456a38301 447bbde850 44a359dabd 44f18f528f 44f731d4df 451ee6ca68 455c80189e 457bbf07f4 45804d3caf 459184d0ef 45b4954ac8 45e363824f 460cce5523 461be17560 4636e5ffd5 4655f1c113 4712748041 4730552a8b 4745f077c5 47d0399c6a 480c13a598 481cc88a99 483ec966e5 486d7c2a39 48f8914757 490194a283 4913fee7fe 49282bdb4b 492fee3c40 493b2ed17d 49f86dc8bc 4a0814054a 4a4f42a1a7
-  4a8692f2bf 4b060cbe92 4b170f9216 4b4e1f1a17 4b54d3543a 4b5e400a44 4bacecf828 4bc9bbd088 4bd2b91554 4bf94c6db0 4c02424b03 4c29a3ac9d 4c7066a82e 4c78b6b102 4c7f12420f 4c96113207 4c962f10d3 4ce92e1fa0 4cf9ebda93 4d85169d05 4de50d0b7b 4de9df71ef 4e2cfe4e01 4eb242a1c0 4f28398c1b 4f3ef14d39 4fa7c03826 4fdb8344bf 50344910fd 5069383658 513e27b8f9 514fbb3be0 5187960d9e 519ada07f8 51a33ab24a 523f7a8cb9 5260a17e9d 52731a9acf 528c16f34d 52ad32ffb0 52c6c2dce9 53081462d8 53265a4c31 5339bb7961 5353545026 5353c83702 5359fd4f99 53799c393e 539410a35f 53bf8f9ca9 53f47a3b19 541453abc9 54ed421749 54fbcc6014 5520d098f8 558295dabe 55c683bda3 55dfe8ae70 5625df5248 56d2af7324 56e00170a1 5710b76377 572da4ec15 57b7a6488f 57e04065c0 58258c07b9 585f68bf08 58af1a18cf 58ca1e7c66 58e52ad91e 5949c68e31 59cba764dc 59f91e522e 5a159c3fc1 5a5f437db8 5aa6fb9561 5ac1395092 5ad58c7099 5ae4d3953e 5b2cec1bfb 5b5eff8d91 5b66a639b7 5b6c3bcb4c 5babd1f822 5baf34df26 5c98e19b0c 5ccae1e5b2 5ce6040c6b 5d3b83c8bd 5d92c4ae55 5d94ed4459 5d9e33bde0 5da1faac2d 5dc22fbc3e 5dd3cb28f3 5e109d9c7d 5e208f35ce 5e371b0159 5e37870856 5e3835ceb9 5e5fd88728 5e8bf6014b 5ea0d522ca 5eb3b0b884 5fd7e71903 60a51ad40c 60d910ed19 60e8579e51 61307993cf 62c25282ec 62c775c52c 630c498f66 631da9980f 63a49d43eb 63e59bec20 64232c6d55 64526117b6 645c2725cc 6495e31573 64e60ee670 652fa6c7ae 653c77fd58 656653eb05 659baf2e8a 6613cd0ec3 661c736546 661efc5c76 6653fc2788 66a2b97897 66b11dcc1d 66cb6876e0 6713c2d5cf 676c4a87b0 677159d949 67752a668e 6776503965 679325c401 67b6def2c2 67d2ac0de5 682614714d 683eb66fcc 6861603921 687a2f8bdd 687be46a65 68c777324f 68d96d7df3 69089fe2b2 69c632ef51 69d957f69a 69e53af9b4 6a16043f3c 6a21e6c141 6a3a5bec9d 6a6ada6551 6a9d26b43c 6aedd5e08a 6aeea703ef 6b34004c9b 6bc51082a8 6be0f60c2c 6bfba30466 6c3b75ad20 6c655c42a3 6ca10a9678 6cc82e9aa4 6cffc1f024 6d014b1f09 6e36c4bfc8 6e3bef1580 6e65ba7595 6ed6ce0d4b 6f304ded98 6f5ecf57f7 6f84cdd15b 6f8caac218 6fb0ed44ad 6fe15e70a4 70178a7405 704992f836 704c501e65 704ccca868 70531cae6e 70c4ffa84a 71688d3e2b 71776d904e 7179f9fca2 718549352c 7189d39608 718f563cdb 719948a538 71b0e52a84 71c79863e1 7225ebee86 7228b644b5 729a536062 72bc269c97 72bd96aec2 7322bd1cf5 732b302488 7334f29f31 73393b04c3 73444663f7 7350d24c4d 73679deeb4 73be53028f 73d8377871 73f9eca6bf 74302ce59c 748cd87860 74fa512ebf 751bd70ee3 752187ce35 753d8208a7 75480da1e1 766899d8c2 769a32b665 76a1dcfb59 76a81e1b27 7731b086a3 7750f8883f 778b170d22 77e47ec9ab 7822093aa0 784e9deb33 786e00aa44 788eb1e7de 78b262a21e 78c35b2019 78e9b2d5fa 78eb0df48f 7913ec4d36 791b160a76 795163a1b0 798657112e 79fcaa7e1c 7a133d1798 7a9a9d9860 7a9f6cb6ef 7aa1b064e8 7aa408bc92 7aa7883c5d 7aab999237 7aaf38df28 7b1ad024eb 7b2d15e06f 7b3b27f5f5 7b3cfae573 7b4d47092d 7ba61fa7ab 7c0507b7eb 7c17f08735 7cc27c2467 7cdafef101 7ce9461729 7d581d28bd 7d592ccefc 7d5b97de1c 7da5dc2784 7dbfa76328 7e386216e5 7e4b04ddb2 7e51b34839 7e5ce0a17b 7e840a43c8 7f06cec1bf 7fbba4f206 7fce7d2fdc 7fee07d694 7ff3aceb8e 8012f4e57a 80a6c90479 80de76d0b3 8153f1f74e 81782bec5d 8180b9d440 81a9c373ab 81ca4a58f8 82567bf520 833b0577a4 83563e4c6c 8389d29e3f 839ed4b5b9 83aa6c834c 83dbc8998b 847314db04 847485f3fb 848945d4da 8495ab5050 8498cbd9b6 84f03a1d99 84f1391885 85031b15c5 85270371de 856999676b 85b8cfc20e 85c93e3007 85e66f83bc 85f0604058 861766441c 8655689f04 86587caa51 86cbad7c39 86dae2a157 86f15ba151 86fe6813ae 87ad2bdae9 87b271ad94 87d93b7cc0 881fe4dc31 8920fcaf93 8964dbf5aa 89747ad4c6 897b2ef6d7 89d0d4eae6 89eb4a2143 8a028acab9 8a701a2f71 8ade6d937c 8b19a07126 8bd685c38f 8c40f6a027 8d4fadc29b 8d54b1e021 8d5dddb0b2 8da59a31fa 8dbcd33c87 8e9f8f84cb 8eaeb6e2be 8ec9716355 8efb0714b7 8f6eadd599 8f93bb0673 902da53747 906b7311c1 908c0faaff 90aa678b4d 90da21cb33 90fb70748e 912dc14009 913481d497 9143cbe976 91a23dbc68 92366e0ccd 9248d91906 92b424b033 93072f7ed9 93079b3cd9 9313139f49 933a388f2c 9358e75b4c 9358f0178c 935fc68b63 937329d38c 939b3a26ba 93ab3450c4 93c6058467 93d7e349cd 94231baa3e 9441567d78 94677bbdbf 9468d51a1a 946ba464b6 9481ab3428 9519cf0b76 958c786747 961e0ec044 9671e33a66 96ab8f186a 96bc614ff1 97b3505c81 97b72089bf 9806c13e15 984117ae76
-  9845cb179b 98937d4c45 9968fe021d 99894ec9a2 998faec101 99bb02c2bb 99bf086000 99f9fe1061 9a3c2f0911 9a40cba8cb 9a51604bc3 9a6dd0a2e7 9aa34931fe 9aec55443c 9b313e9a9b 9b58e1e232 9b8dba4cca 9ba284348e 9bab16855b 9bca893cdd 9c10ed27a4 9c197d300e 9c424c1eab 9c49b1c509 9c56ef55a9 9c73980140 9c7ad3602e 9ccc7e4b1a 9ce4ed99c2 9d5ed2f162 9d807f386b 9d89a769dc 9d93201b72 9dbd0a1915 9e10759724 9e68d40467 9e82db738a 9eb72bcbf5 9ebbe63698 9ebdfa675b 9ed1cd48ac 9f361a8e75 9f3906e8ec 9faeb02a5e a0515293bf a24152698c a25d447437 a294bb22d0 a2a8f1bc94 a304eeec7e a340b01f17 a37ab73034 a38f4883fb a3940a5d53 a3cbb76420 a3cf407eb9 a3e8712559 a452a75e45 a455e9d278 a4c62f051c a51f5b64eb a532b1cc93 a54b5d1640 a5a38ff489 a5aa9638c1 a64627450d a653c179b9 a663d95cfe a66510fb6a a67dccdcce a686bde971 a6b945d3a4 a6f995af72 a7925bf5bf a7c815f042 a848550781 a8a495583c a8d3ccc8ed a90b716c2c a91b415633 a95f1237c9 aa32c158b1 aa8d498fd3 aaa6e3c48d aadb4929b5 ab18f71069 ab4d09e0b5 ab5e314313 ab71cb6392 ab968ad858 ab9c444156 ac8f1b744e acd008f2dd ad67be9b85 ad6817c52d ad81b6e369 ada7e5c917 adcacf6abf ae09b88c3b ae40fd6c3e ae94e923b9 aead39e9a9 aef02ccf89 af1daa2658 af344e6921 af9abad16c afba374faa b08ddc67f4 b0ce9090e2 b0e17ec96c b10f5fad9b b15c7089b4 b18b5506a2 b1e7867a00 b2322f35ed b352acbce7 b378dd0f0a b3842b7d32 b38df4638f b390d50c9f b39373fa29 b3b2ef1364 b46a2c551c b4975c0e57 b4af592da3 b4b71fe9ed b4f3359a47 b506d663af b5cbcb2409 b635875e5a b64b8dd582 b6dcb1f6b1 b771517f5e b7b9340492 b7dea148fe b7f4a43d07 b8418f65b9 b85663e4ba b86445ccc7 b87c971841 b8ccc42546 b8cd3d1537 b8da694fdb b96fa0121a b992dc3322 b9bb13c5b3 ba00f6950c ba21d0461b ba47a75450 ba5cab955c baa21a2d2f bac3d54cf7 bb1d89e1c6 bb1fd845cd bb497ef8fe bba125bcb3 bbc7b9df78 bbdc93d1a2 bd150c7897 bd673fc160 bd75f7ba21 bd7d915a74 bd88408a94 bd92b19b44 bdc633dafb bdc8e708ca be376ebe45 be381f020c be56cb6fb2 be8c5f37c5 bf106bd266 bf5cfe5a86 bf8f9be7e3 bfc772b564 bfcbe8a84f bff6b7e975 c021f71484 c116f62f79 c11cc52b59 c1426769fc c16f158bca c20c3bdd9f c2598144fd c270551ba4 c288214a51 c28ac3cc89 c2a1376443 c2b691390e c2f6764afe c3123bb96c c329815f23 c334421529 c337b85404 c36bdd76a0 c36ebfcb34 c3db1c7d52 c3e915fd97 c42ba6fb65 c432101875 c46187aff1 c4646688a3 c46d884ec0 c48acde0af c49b5204fd c4bcc5479b c4da402249 c4ec6e53c8 c5ac3588e9 c5ecdf88a4 c60e0fb553 c616ac8847 c659bc9026 c6e2f4a247 c6ebd57285 c742899e26 c78490ff8b c796026c95 c7986375ba c79ac9e87e c7a3e9df09 c7d1ecdfbf c7f7b92bea c820d7d411 c8235511cf c85d536805 c890f6bc41 c8dac960b8 c8e78cb626 c9037bf58b c91d7f225b c94fda43dc c96d2267b9 c99f8135fb c9c5f4958c ca1b49e4cb ca3e8a1a79 ca53139748 ca5fdf6031 ca693e988f ca933be71d ca97e86427 caab5f08ad cab75ec450 cadddcab2b cadf38903d cb58ac75fb cb78060e79 cc04a8c4ae cc9d87e0a3 ccfb5a988b cd3bca6663 cd7d0f35c5 cd8805aa3d cdad032431 cdcf9af0b5 cdd2aeac80 ce41e64c49 ce444ebd40 ce5929666c ce6357c75d ce8c918523 cec2ac5479 cee602325d cf60c898b8 cf891f339e cfe5b1846c d003c188a9 d01e176465 d032b967a9 d0cc34d944 d197f56234 d1e61be6f1 d21c2e925f d229d68aa3 d28e7a78d4 d2fa7b17a1 d33f7a63fe d35da5929e d379fac557 d389a64f3b d3af661f87 d3d365888e d41b9e374e d4441667aa d45a166767 d4ca93d17f d4d70a69ae d4f11d6aa1 d51e93ad9a d53324f69e d53fb3e8de d5eeab76a0 d5f403d9fb d638a82508 d65da68914 d6a2db21d7 d6a3f3507d d6d5b3a135 d6f6784601 d6ff010cc3 d724695a62 d748b805db d772bf07ac d8a1e789fd d8af6f5e03 d8b31f885a d8b6dafc02 d8c3911dc3 d909fa70e7 d95cd224c0 d9ab8fc18a d9dd05fc1e d9f0d2d0ec da1a979885 da7ae5e3c0 da862fdb0b da967097a3 daa9df8821 db67d7ce99 dba6d01ded dbc7d261bc dc1a7df9a6 dcd1068abd dcd43f197a dcdf64b1be dce841a998 dd1a821390 dd365321b7 dd36e36146 dd58020287 dd87907d6f dde2211921 de104df52b de1bf71275 de2de28856 de334479ab de8dab3a59 deab1fbec4 df002c4cba df0893d748 df22b91aae df718756e1 dffc9885b1 e02baf15da e06c75b7dd e0d8ca880a e132afc177 e184bbbff8 e19051ca1c e1c3c72234 e24d16b900 e26a7e400f e26feb4fd5 e2adf0d3b8 e2f13b5e9a e30f511439 e39f80d77b e413f30003 e4245e1d1e e44a24b33e e47180f64f e478752c88 e496117030 e5166ff510 e551e039e8 e593908065 e5bc479d80 e5ee7a34db e6054b8111 e622255066 e6233dc698 e62a698243 e6eccb6c04
-  e741b7ff71 e789d845e2 e7a2e72cfb e7ed108c0f e824deea9d e858876433 e885e20c83 e8dcd5135f e90ef05669 e92d8fa029 e945f3245a e955ba2691 e966a18689 e979fb07e4 e9857057d7 e9ae78a461 e9ec0fc743 ea06f0a05f ea27dea54f ea3dafdb04 ea54a503af ea663f3aeb ea95779e40 eaa5d5c1f9 eae14c49c3 eb40e1db4f eb41f5011f eb67f93d20 ebe705df6c ec4747a4e0 ec8dde66a4 ecf37c9fd0 ed314ce9d0 ed4bdc1d3a edb5e1a9b9 edc9078e64 ee3fa40283 ee56993fdf ee5f335213 ee764fdbcc ee9171142f eecb42bd57 eee29178cc ef15dcd0ea ef874d7a9e efcdcda2c1 f003834b23 f05722ef5f f0aec7344a f0ca3acb93 f0e3198024 f129dd5f1b f139e4e49a f19a9984fa f1c14b3171 f1d8b77737 f236ca0dca f2669d68c9 f290d84d4b f2b97d9379 f2f9d753fa f364d33e62 f38f15f90c f3c46badd2 f49b093992 f5009c858c f503651af1 f519fe88e2 f57e21fc6c f57e4bd7e9 f5d58b1f1b f5fa6e447e f601d55ac5 f642abdeb4 f66fbfd197 f673deabd0 f6969f03c5 f710f123cf f712f1db02 f7247d7e0b f73ad34251 f769bde560 f7b9b770ab f7c15432f1 f7cc0ca20c f84830babc f85d05a0ca f895967ab1 f8d09685f8 f8d1ebb5dd f95e142877 f964d9e554 f9cd8bbb8e f9fde25252 fa1daf7a3d fa7b1f70f2 fa8a86bed1 faa3cf8f7b faa9b48212 fb23fbe8c4 fb6243b3a4 fb6c270a7a fb73e48929 fba6e69408 fbc862c418 fbeaedd038 fbeb69805b fc1990ec96 fc497f5849 fc4b10289b fca34d0f0d fcbbf1a0c1 fcf440fda0 fd1b0db69f fd34b49c39 fd72cf7eba fd7b60ab71 fd94bee0a3 fdc0147439 fdffd5fcac fe32a15526 fe5b9c1cdc fef9dd1d9b ff06bdbeef ff5be5823a ff70c12e16 ff7ea4377c ff964773e8 ffbc1f2d09 ffced46512 ffd6fd0e3a ffeaa7f681 fff0bc47a1
+- date: '2026-12-20'
+  open_items: 422
+  on_board: 414
+  coverage_pct: 98.1
+  findings: 863
+  planned_ops: 693
+seen: 0046ffa181 00dd5ba916 0102083cf3 0131b60641 018b35b883 029114402a 02fe542efe 036be96020 0391261275 03e1a9bf13 03e8040c4c 041522eead 042a0dbbc6 04908b03b1 04b791cd60 04ba465869 04e685e972 05d96361df 061b851ecc 0684c0890f 06b8197f86 071cb858ab 071f19a271 085164a0b9 08b1aba48d 08c2517cb0 090d279769 093b568804 096dfb120d 09b4933d90 09ebef5892 0a0ad66acf 0a306393be 0ac5269a37 0ac821e16f 0ae9a0af42 0b3a9a34d4 0b888d6bda 0b94696c91 0b9b650c02 0bafcdef8e 0bd75582a0 0c0ceb02ee 0c1a4f62f8 0c496b00de 0d07411eab 0dc3a06a4c 0dc8e6634a 0e3c290e10 0e74d1f6bf 0eca21ef43 0eedeb49f2 0fd2793448 0ffae4b14e 0ffcd561b0 103aff88b0 103cf6da36 10743e0577 10a6af8be6 10e1201e68 110b0ba8e0 11261b6903 1149c026cd 11da9567e8 12a568ebe5 1314bd8188 136f809111 138a98c643 13a1a3785c 13e3924b3c 143bdfd1f8 145becfe49 14f5bdf387 151c6e9be5 152b8a428d 157e58f80e 1618e32a68 165f97ce8a 16b9e4bdc4 170bc9a1d7 173f48d4c6 17696f54d4 17b30d80ad 17eb10e61e 17fd41b191 181c23bd42 183e9dcdad 184dea5e7f 187768ff67 18f7a8370e 191103d8ab 193c3c0bd4 19513adc18 1982f26852 198cd3202c 1994f20244 19d866ffa4 1a740ba589 1ad9270c1d 1c03206843 1c106624ed 1c66d895cd 1cd2bfea3b 1ce5fb6be6 1ced973c97 1cfc615294 1cfcc43166 1d4e764c4a 1d952a9645 1e3086574a 1e32a485c2 1e498d0b2a 1efd94a22f 1f18d5ce16 1f9c73953b 1fb59ede15 1fc516beba 20285502d1 20ea2c8dcf 214bf43532 219f077935 21d8d174fb 21f28ca8c0 23572c6de2 23d96e5eed 23f0aacc20 245db44b64 24a7f957d0 24bbb3a596 2521585d8a 254837bb28 2638cc80f5 26834d76ac 268ad449e5 26a2b4fe63 26ca8750d4 27660e1b32 277b6957dc 27e9da6cc2 282b274014 2840143453 2930950b09 297a02b60a 29a69e950f 29c66852e7 2a36c5f7d9 2a7381481b 2b1cbc2f92 2b293a94c0 2b867a2964 2c038c2424 2d63177302 2d6d2074ab 2d88497363 2d9a9a84d4 2db2afe004 2df37d1b7b 2dfa46b34e 2e086b76c6 2e15cbf7d3 2e265da079 2e5fb5a083 2edce1d6cf 2f3d3e08d2 2f5aa688a4 2f8c1b409f 2fe0926604 2ffffbf2ad 3031187f8b 311c74b1b0 313b3731c5 31662cc479 3223d201a1 3235b65572 324dbb22ec 327e07b895 32b92b6879 339c254dcf 33a967d87f 3441c8402a 3469af33a0 3488158738 3494d4ab7f 34a09d957c 34d26ee045 3517c4fdc6 352d8dbeb1 3541ce98ef 35733cd23f 35b48dcdac 365a00ef87 3669e8327c 36b1c6b5e3 36c2549ba9 36cf754a50 36fc250a1b 370ad77b6d 3711429563 3720854279 373f1ed852 375d94edb7 37daa5c4e7 3830e48a5c 38a49080ff 38e8d7c191 394fd9fe2f 39604fb150 39a6af4ee0 39fdf8699a 3a5bc2fbe2 3aa77e0ee0 3b4962c4a9 3bae07899c 3be4c83041 3c06eb2a61 3ca9770510 3cf027acf3 3d1009b967 3d4387c41d 3d43b8d303 3d48280fae 3d4f46352b 3d584dd404 3d5cc42bf8 3d7bd65e55 3dabfc46fb 3dae4b0fa8 3dd1fadbe8 3e4ec8ae97 3e9f2f71d9 3ed57011b7 3f473ca4e0 3f9d16fea9 40717099f1 407d4b40b3 4107fb56ce 414f7fe12f 427149ffb2 42c0e90b13 42e0dae993 43106d0527 438f93e0f7 43c9dcddee 43dda497b7 43fc620a87 442852107c 444214a335 4456a38301 447bbde850 44f18f528f 44f731d4df 451ee6ca68 455c80189e 459184d0ef 45e363824f 460cce5523 461be17560 4655f1c113 47d0399c6a 47fae33f49 483ec966e5 48e1b290fd 48f8914757 49282bdb4b 492fee3c40 49f86dc8bc 4a0814054a 4a8692f2bf 4aee4f9fb0 4b060cbe92 4b170f9216 4b4e1f1a17 4b54d3543a 4b5e400a44 4bd2b91554 4bf94c6db0 4c02424b03 4c29a3ac9d 4c6825e84b 4c78b6b102 4c7f12420f 4c962f10d3 4ce92e1fa0 4cf9ebda93 4d85169d05 4de50d0b7b 4de9df71ef 4e29c86f38 4e2cfe4e01 4eb242a1c0 4ed3b044af 4f28398c1b 4f3ef14d39 4fdb8344bf 50344910fd 5069383658 513e27b8f9 514fbb3be0 519ada07f8 5260a17e9d 53081462d8 53265a4c31 533f312bc1 5353c83702 5359fd4f99 53799c393e 53f47a3b19 541453abc9 543d4c68af 54c58d04f9 54fbcc6014 558295dabe 55dfe8ae70 5625df5248 5710b76377 574bd6cfdf 57b7a6488f 57e04065c0 58258c07b9 58e52ad91e 593ad09218 5a4d44d341 5a5f437db8 5aa6fb9561 5b2cec1bfb 5babd1f822 5baf34df26 5c39d90e76 5ccae1e5b2 5d92c4ae55 5d9e33bde0 5da1faac2d 5db0b2e650 5dd3cb28f3 5e208f35ce 5e3835ceb9 5e5fd88728 5ea0d522ca 5eb3b0b884 60a51ad40c 60d910ed19 62c775c52c 63a49d43eb 63e59bec20 645c2725cc 653c77fd58 656653eb05 659baf2e8a 6613cd0ec3 661efc5c76 66a2b97897 66b11dcc1d 6713c2d5cf 676c4a87b0 6776503965 67d2ac0de5 683c8e1af9 683eb66fcc 687a2f8bdd 687be46a65 68c777324f 68d96d7df3 697255d31f 69d957f69a 69e53af9b4 6a21e6c141 6a3a5bec9d 6a6ada6551 6aeea703ef 6bc51082a8 6bfba30466 6c3b75ad20
+  6ca10a9678 6cc82e9aa4 6cffc1f024 6e36c4bfc8 6f00d1b221 6f190f7e5d 6f304ded98 6f5ecf57f7 6f84cdd15b 6f8caac218 6fb0ed44ad 6fe15e70a4 70178a7405 704c501e65 70c4ffa84a 70cf5038a6 7168308320 7179f9fca2 718549352c 7189d39608 718f563cdb 71b0e52a84 7228b644b5 729a536062 72bc269c97 72bd96aec2 7322bd1cf5 7334f29f31 73393b04c3 7350d24c4d 73679deeb4 73be53028f 73d8377871 73f9eca6bf 74302ce59c 748cd87860 74fa512ebf 751bd70ee3 752187ce35 75480da1e1 757ecd04b4 766899d8c2 769a32b665 76a1dcfb59 76a81e1b27 778b170d22 77e47ec9ab 7822093aa0 784e9deb33 786e00aa44 788eb1e7de 78b262a21e 78e9b2d5fa 78eb0df48f 7913ec4d36 7934dcf684 798657112e 79fcaa7e1c 7a133d1798 7aa1b064e8 7aa408bc92 7aab999237 7abe883538 7b1ad024eb 7b2d15e06f 7b3cfae573 7b4d47092d 7bf86851fe 7c17f08735 7d592ccefc 7da5dc2784 7dbfa76328 7deb23571b 7e386216e5 7e3ea5cf03 7e4b04ddb2 7e840a43c8 7f7523ac30 7fce7d2fdc 7ff3aceb8e 8012f4e57a 80a6c90479 81782bec5d 8180b9d440 81ca4a58f8 833b0577a4 83563e4c6c 83dbc8998b 847314db04 847485f3fb 848945d4da 8495ab5050 8498cbd9b6 84d1be6c38 84f03a1d99 84f1391885 85031b15c5 85270371de 856999676b 85b8cfc20e 85c93e3007 85e66f83bc 861766441c 86587caa51 86cbad7c39 86dae2a157 86f15ba151 86fe6813ae 87ad2bdae9 87b271ad94 881fe4dc31 8920fcaf93 8964dbf5aa 897b2ef6d7 8ade6d937c 8b19a07126 8b4794e2b0 8cc689dffd 8d4fadc29b 8d5dddb0b2 8e9f8f84cb 8eaeb6e2be 8ec9716355 908c0faaff 90aa678b4d 90da21cb33 90fb70748e 913481d497 92366e0ccd 9248d91906 93072f7ed9 93079b3cd9 9313139f49 933a388f2c 9358e75b4c 935fc68b63 939b3a26ba 93ab3450c4 93c6058467 94231baa3e 9441567d78 9468d51a1a 958c786747 9671e33a66 96ab8f186a 96bc614ff1 96ead6a2a8 97b3505c81 984117ae76 9968fe021d 99bf7cbbeb 99f9fe1061 9a51604bc3 9aec55443c 9b313e9a9b 9b8dba4cca 9ba284348e 9bca893cdd 9c10ed27a4 9c4903811b 9c49b1c509 9c56ef55a9 9c73980140 9ccc7e4b1a 9cd9f43b9d 9d5ed2f162 9d89a769dc 9d93201b72 9dbd0a1915 9e10759724 9e288dc9cf 9e68d40467 9e82db738a 9ebdfa675b 9ed1cd48ac 9faeb02a5e 9ff5115d49 a0146b3916 a0515293bf a25d447437 a2a8f1bc94 a304eeec7e a340b01f17 a3940a5d53 a3cbb76420 a3e8712559 a452a75e45 a455e9d278 a4c62f051c a51f5b64eb a5a38ff489 a5aa9638c1 a5ff31010a a64627450d a66510fb6a a686bde971 a6b945d3a4 a6f995af72 a7925bf5bf a7c815f042 a848550781 a90b716c2c a95f1237c9 aa32c158b1 aadb4929b5 ab18f71069 ab4d09e0b5 ab968ad858 ac8f1b744e aca79d7bd3 acd008f2dd ad67be9b85 ad6817c52d ad81b6e369 ada7e5c917 adcacf6abf ae002d7137 ae09b88c3b ae40fd6c3e ae95e8b008 aead39e9a9 aef02ccf89 aef836e195 af344e6921 af9abad16c afd9c2a37e b131e6ea1d b15c7089b4 b18b5506a2 b1e7867a00 b352acbce7 b3842b7d32 b38df4638f b390d50c9f b3b2ef1364 b46a2c551c b4975c0e57 b4af592da3 b506d663af b635875e5a b6cd149669 b6dcb1f6b1 b771517f5e b7b9340492 b7dea148fe b7f4a43d07 b8190c2d20 b8418f65b9 b85663e4ba b87c971841 b8cd3d1537 b96fa0121a b992dc3322 b9bb13c5b3 b9d5a79000 ba00f6950c ba47a75450 ba4817876d ba5cab955c baa21a2d2f baf618b85d bb1fd845cd bba125bcb3 bbc7b9df78 bd0d5d5b36 bd673fc160 bd7d915a74 bd88408a94 bd92b19b44 bdc633dafb bdc8e708ca be376ebe45 be381f020c be56cb6fb2 be8c5f37c5 be90ac74cf bf5cfe5a86 bf8f9be7e3 bfcbe8a84f bff6b7e975 c01ff8894d c116f62f79 c11cc52b59 c1426769fc c288214a51 c28ac3cc89 c2a1376443 c2b691390e c329815f23 c334421529 c337b85404 c36ebfcb34 c3a11b958a c3db1c7d52 c42ba6fb65 c46187aff1 c46d884ec0 c48acde0af c4bcc5479b c4ec6e53c8 c509ff98ae c5ac3588e9 c5ecdf88a4 c616ac8847 c659bc9026 c6e2f4a247 c6ebd57285 c728c084b5 c742899e26 c796026c95 c79ac9e87e c7c9ece176 c7d1ecdfbf c8235511cf c890f6bc41 c91d7f225b c94fda43dc c96d2267b9 c99f8135fb ca1b49e4cb ca53139748 ca5fdf6031 ca693e988f ca933be71d caab5f08ad cab75ec450 cadf38903d cb5c20577b cb78060e79 cbd9c3ea93 cc04a8c4ae ccfb5a988b ccff4ca7da cd7d0f35c5 cd8805aa3d cdad032431 cdcf9af0b5 cdd2aeac80 ce41e64c49 ce76b20c71 cec2ac5479 cf60c898b8 cfe5b1846c d003c188a9 d01e176465 d032b967a9 d229d68aa3 d2fa7b17a1 d35da5929e d379fac557 d389a64f3b d3d365888e d41b9e374e d4441667aa d489e0ea47 d4f11d6aa1 d53324f69e d53fb3e8de d65da68914 d6a3f3507d d6d5b3a135 d6f6784601 d6ff010cc3 d748b805db d8a1e789fd d8b31f885a d8b6dafc02 d909fa70e7 da1a979885 da862fdb0b da967097a3 daef53986f db67d7ce99
+  dba6d01ded dba8ba2917 dbc7d261bc dcd1068abd dcdf64b1be dce841a998 dd365321b7 dd36e36146 dde2211921 de334479ab de3d2c8ab1 deab1fbec4 dec0c834de df0893d748 df22b91aae df718756e1 e06c75b7dd e132afc177 e184bbbff8 e24d16b900 e25fd44456 e26feb4fd5 e39f80d77b e44a24b33e e478752c88 e496117030 e5166ff510 e551e039e8 e5bc479d80 e5ee7a34db e622255066 e6233dc698 e62a698243 e6521d0e93 e7a2e72cfb e824deea9d e858876433 e885e20c83 e90ef05669 e955ba2691 e979fb07e4 e9857057d7 e9ec0fc743 ea27dea54f ea54a503af ea663f3aeb ea95779e40 eaa5d5c1f9 eb41f5011f eb67f93d20 ebd9b3da0b ec4747a4e0 eca872abe0 ed314ce9d0 ed4bdc1d3a edb5e1a9b9 ee3fa40283 ee56993fdf ee5f335213 ee764fdbcc ee9171142f ef874d7a9e efcdcda2c1 f003834b23 f05722ef5f f06f7d93c3 f0aec7344a f0ca3acb93 f0e3198024 f129dd5f1b f12bdb8f9e f19a9984fa f1aeb4509b f1c14b3171 f1d8b77737 f236ca0dca f2669d68c9 f2ce064e23 f2f9d753fa f503651af1 f57580c1e2 f5d58b1f1b f673deabd0 f710f123cf f769bde560 f7c15432f1 f7cc0ca20c f84830babc f895967ab1 f8d1ebb5dd f9fde25252 fa1daf7a3d fa7b1f70f2 faa3cf8f7b fb6243b3a4 fb6c270a7a fb73e48929 fba6e69408 fbc862c418 fc1990ec96 fc497f5849 fc4b10289b fca34d0f0d fcbbf1a0c1 fd1b0db69f fd7b60ab71 fdc0147439 fe32a15526 fe5b9c1cdc fe6ece5e23 ff06bdbeef ff4a31fa8f ff5be5823a ff70c12e16 ff7ea4377c ffbc1f2d09 ffced46512 ffd6fd0e3a
 note: 'Written by tools/pm_review.py (fleet-pm.yml). Read-only review: nothing here was applied. Board ops are applied through `tools/dash projects apply` after a person has read them (constitution § 11.4). Private repos are counted, not listed.'
