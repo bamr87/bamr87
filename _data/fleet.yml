@@ -658,7 +658,7 @@ qa_lead:
   usd: 1                          # per advisory read, API-equivalent (estimate)
   ai_label: review                # § 19.7: the one label that asks for an AI read (pr-ai-review.yml answers it too)
   major_label: major              # § 15.1: the label overrides the heuristics (created by Amr, not by an agent)
-  skip_evidence_label: skip-evidence   # the fleet-verify label that waives the visual line alone, with a reason
+  skip_evidence_label: skip-evidence # the fleet-verify label that waives the visual line alone, with a reason
   identities: ['github-actions[bot]']  # who QA Lead posts as: it never reviews their pull requests (§ 15.5)
   # § 15.3 default frontend globs ("**/" also matches the root)
   frontend_globs: ['_layouts/**', '_includes/**', '_sass/**', 'assets/**', 'pages/**', '_posts/**',
@@ -1742,12 +1742,36 @@ orchestration:
     # agent workflows that run on an event, a mention or a call
     pr-ai-review: {title: "PR AI review — one capped read-only review per ready pull request", kind: event, blocks: [pr_ai_review], doc: templates/pr-review/README.md}
     # hub/pr-events is pr-events.yml's: the pull-request events that start this loop, on the readiness switch
-    pr-review: {title: "PR review — why each check failed, readiness and the AI analysis", kind: event, blocks: [pr_review], switches: [hub/pr-review, hub/pr-ai-analysis, hub/pr-readiness, hub/pr-events], doc: templates/pr-review/README.md}
-    qa-lead: {title: "QA lead — the completeness review of major and frontend PRs", kind: event, blocks: [qa_lead], doc: docs/constitution.md}
-    claude: {title: "@claude — the mention workflow", kind: mention, doc: docs/AI-INTEGRATION.md}
-    ai-lane: {title: "AI lane — the reusable capped agent step", kind: event, doc: docs/AI-INTEGRATION.md}
-    fleet-verify: {title: "Fleet verify — scenarios driven in a browser", kind: event, blocks: [], doc: docs/VERIFICATION.md}
-    jev-number: {title: "JEV numbering and ratification records", kind: event, doc: docs/JEV.md}
+    pr-review:
+      {
+        title: 'PR review — why each check failed, readiness and the AI analysis',
+        kind: event,
+        blocks: [pr_review],
+        switches: [hub/pr-review, hub/pr-ai-analysis, hub/pr-readiness, hub/pr-events],
+        doc: templates/pr-review/README.md,
+      }
+    qa-lead:
+      {
+        title: 'QA lead — the completeness review of major and frontend PRs',
+        kind: event,
+        blocks: [qa_lead],
+        doc: docs/constitution.md,
+      }
+    claude: { title: '@claude — the mention workflow', kind: mention, doc: docs/AI-INTEGRATION.md }
+    ai-lane:
+      {
+        title: 'AI lane — the reusable capped agent step',
+        kind: event,
+        doc: docs/AI-INTEGRATION.md,
+      }
+    fleet-verify:
+      {
+        title: 'Fleet verify — scenarios driven in a browser',
+        kind: event,
+        blocks: [],
+        doc: docs/VERIFICATION.md,
+      }
+    jev-number: { title: 'JEV numbering and ratification records', kind: event, doc: docs/JEV.md }
     # scheduled housekeeping that calls no model
     api-keys: {title: "API keys — Anthropic Console key expiry", kind: scheduled, blocks: [api_keys], doc: docs/TOKEN-ROTATION.md}
     drift-check: {title: "Drift check — the hub gate, daily", kind: scheduled, doc: docs/DASH.md}
