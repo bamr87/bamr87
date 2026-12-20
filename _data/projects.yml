@@ -917,7 +917,7 @@
   status: experiment
   featured: false
   maintained: true
-  auto_evolve: true
+  auto_evolve: false # experiment tier: lite kit only, no evolution PRs (constitution § 36.5)
   live_url: null
   docs_url: null
   schema:
@@ -943,7 +943,7 @@
   status: experiment
   featured: false
   maintained: true
-  auto_evolve: true
+  auto_evolve: false # experiment tier: lite kit only, no evolution PRs (constitution § 36.5)
   live_url: null
   docs_url: null
   schema:
@@ -969,7 +969,7 @@
   status: experiment
   featured: false
   maintained: true
-  auto_evolve: true
+  auto_evolve: false # experiment tier: lite kit only, no evolution PRs (constitution § 36.5)
   live_url: null
   docs_url: null
   schema:
