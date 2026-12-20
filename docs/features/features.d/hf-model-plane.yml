@@ -1,0 +1,21 @@
+id: HUB-NEW
+slug: hf-model-plane
+title: 'The Hugging Face model plane on the x870e node: pinned open-weight models, one store, a runtime per kind of work, every repo wired'
+description: "_data/hf_models.yml (fleet-hf-models/v1) is the catalog of every open-weight model the fleet pulls from the Hugging Face Hub onto the x870e node: each pinned by repository, 40-hex commit and every file's digest (an LFS sha256 or a Git blob id), with its capability, the runtime that serves it (llama.cpp's server in router mode for every GGUF, speaches for speech on the CPU, the hf-lab ROCm image for batch jobs and training, or the consumer's own process), its fit on the 16 GB card, its sets and the fleet repos that use it; a trust policy refuses pickle weights, unknown publishers, refusal-stripping fine-tunes and restrictive licences. `tools/dash hf` (tools/fleetcore/hfmodels.py) shows each model on disk and served, each runtime answering, each repo's state (aligned, env, change, conflict, optional) and findings (a model Ollama serves outside both lists, a moved digest, a model that needs the card alone); `plan` prints what a pull fetches and its exact commands, `pull --apply` downloads at the pinned commits, checks every digest and appends the node's MANIFEST, `verify --deep` holds the store to the catalog, `resolve` checks each revision on the Hub, `env <repo>` prints the variables that wire a repo to the plane, and `preset --write` generates llama.cpp's router preset. The catalog is not the allowlist: harness work still moves only through ai_models.local and an eval set (§ 30.3). ADR 0033, phase H0: nothing is downloaded or started on the node until Amr approves each deploy step (docs/HUGGINGFACE.md)."
+implemented: true
+status: partial
+surface: cli
+link: tools/fleetcore/hfmodels.py
+docs: docs/HUGGINGFACE.md
+tags: [ai, models, huggingface, local, node, onprem, catalog, supply-chain]
+date: 2026-12-20
+tests:
+  - tools/test_fleetcore_hfmodels.py
+  - .github/scripts/dash-gen/test_fleet_compose.py
+evidence:
+  - test/evidence/hf-model-plane
+prd: ['FR-NEW:hf-model-plane']
+prd_new:
+  - key: hf-model-plane
+    kind: FR
+    text: "Every open-weight model the fleet runs on its own hardware must come from one catalog that pins it by repository, commit and per-file digest under a trust policy (no executable weight formats, trusted publishers, permissive licences), names the runtime that serves it and the fleet repos that use it, and is checked by one read-only command against the node's store and servers; a download happens only on an explicit apply and records each verified file."

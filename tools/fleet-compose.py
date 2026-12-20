@@ -215,7 +215,9 @@ def validate(reg):
 # row is exactly the `*:8081` nobody could name on XE (bamr87/bamr87#1197), and
 # a future allocation must not land on a port a node process already holds.
 NODE_BINDS = ("loopback", "fleet", "internal", "lan")
-NODE_STATUSES = ("active", "retire", "personal", "unidentified")
+# `planned`: a listener whose unit is in the tree but not yet deployed on the
+# node; its row reserves the port so no allocation lands on it first.
+NODE_STATUSES = ("active", "planned", "retire", "personal", "unidentified")
 # A node service with one of these binds holds a port on the node's HOST, so it
 # is claimed against the allocation; `fleet` and `internal` hold a container
 # port only, which another container may hold too.

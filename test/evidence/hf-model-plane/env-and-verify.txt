@@ -1,0 +1,35 @@
+$ tools/dash hf env ragio-ai
+OLLAMA_URL=http://127.0.0.1:11434
+RAGIO_WHISPER_MODEL=large-v3
+HF_HOME=/var/mnt/llm/models/hf
+HF_HUB_OFFLINE=1
+RAGIO_LLM_MODEL=qwen2.5:14b
+RAGIO_EMBED_MODEL=nomic-embed-text
+
+$ tools/dash hf env law-ai --from fleet
+OLLAMA_BASE_URL=http://ollama:11434
+OLLAMA_DEFAULT_MODEL=qwen3-8b-cc
+FALLBACK_MODEL=qwen3-8b-cc
+OLLAMA_EMBED_MODEL=nomic-embed-text
+
+$ tools/dash hf verify
+absent   qwen3.5-9b  (2 file(s): missing)
+absent   granite-4.2-8b  (1 file(s): missing)
+absent   gpt-oss-20b  (1 file(s): missing)
+absent   qwen3.8-27b  (1 file(s): missing)
+absent   qwen4-35b-a3b  (3 file(s): missing)
+absent   qwen3-vl-8b  (2 file(s): missing)
+absent   granite-guardian-4.1-8b  (1 file(s): missing)
+absent   qwen3-embedding-0.6b  (1 file(s): missing)
+absent   qwen3-reranker-0.6b  (1 file(s): missing)
+absent   faster-whisper-large-v3  (5 file(s): missing)
+absent   kokoro-82m  (2 file(s): missing)
+absent   qwen3-asr-1.7b  (10 file(s): missing)
+absent   qwen2-audio-7b  (13 file(s): missing)
+absent   granite-docling-v2-2b  (7 file(s): missing)
+absent   docling-layout-heron  (3 file(s): missing)
+absent   gliner2-base  (8 file(s): missing)
+absent   gliner2-pii  (5 file(s): missing)
+absent   chronos-2  (2 file(s): missing)
+absent   flux2-klein-4b  (18 file(s): missing)
+[exit 0]

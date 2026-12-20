@@ -54,6 +54,13 @@ checks:
       - tools/fleetcore/settings/**
       - tools/fleetcore/instance.py
       - .github/workflows/**
+  - id: hf-models
+    title: The Hugging Face catalog is sound, its preset current, its Ollama pins equal ai_models.local
+    run: python3 tools/test_fleetcore_hfmodels.py
+    paths:
+      - _data/hf_models.yml
+      - _data/fleet.yml
+      - infra/hf/**
   - id: architecture
     title: Structure contract (layers, sizes, sys.path, data files, settings readers)
     run: python3 tools/architecture.py check

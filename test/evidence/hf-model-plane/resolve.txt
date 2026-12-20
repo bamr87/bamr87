@@ -1,0 +1,21 @@
+$ tools/dash hf resolve
+pinned   qwen3.5-9b
+pinned   granite-4.2-8b
+pinned   gpt-oss-20b
+pinned   qwen3.8-27b
+pinned   qwen4-35b-a3b
+pinned   qwen3-vl-8b
+pinned   granite-guardian-4.1-8b
+pinned   qwen3-embedding-0.6b
+pinned   qwen3-reranker-0.6b
+pinned   faster-whisper-large-v3
+pinned   kokoro-82m
+pinned   qwen3-asr-1.7b
+pinned   qwen2-audio-7b
+pinned   granite-docling-v2-2b
+pinned   docling-layout-heron
+pinned   gliner2-base
+pinned   gliner2-pii
+pinned   chronos-2
+pinned   flux2-klein-4b
+[exit 0]

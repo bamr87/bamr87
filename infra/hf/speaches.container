@@ -1,0 +1,37 @@
+# speaches — speech to text (faster-whisper) and text to speech (Kokoro) on the
+# node's CPU, behind OpenAI's audio API (ADR 0033, docs/HUGGINGFACE.md).
+# Rootless Podman Quadlet: copy to ~/.config/containers/systemd/speaches.container, then
+#   systemctl --user daemon-reload && systemctl --user start speaches
+# Every step is a deploy the maintainer approves (constitution § 10.5, § 30.1).
+[Unit]
+Description=speaches speech server (CPU)
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/var/mnt/llm
+
+[Container]
+ContainerName=speaches
+# The latest-cpu tag's digest on 2026-12-20; not yet run on the node. The CPU
+# image on purpose: the card belongs to the language models, and 16 cores
+# transcribe large-v3 in int8 without it. Bump on purpose, not by drift.
+Image=ghcr.io/speaches-ai/speaches@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8
+# Loopback only (§ 30.1); containers reach it as http://speaches:8000 on `fleet`.
+PublishPort=127.0.0.1:11436:8000
+Network=fleet
+NetworkAlias=speaches
+Label=com.bamr87.fleet.repo=bamr87/bamr87
+Label=com.bamr87.fleet.project=bamr87
+Label=com.bamr87.fleet.stack=speaches
+LogDriver=k8s-file
+# speaches reads the Hub's cache from its user's HF_HOME; the store is mounted
+# there so the models `tools/dash hf pull` fetched at their pinned revisions are
+# the ones it serves. Offline: it never downloads one itself.
+Volume=/var/mnt/llm/models/hf:/home/ubuntu/.cache/huggingface:ro
+Environment=HF_HUB_OFFLINE=1
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

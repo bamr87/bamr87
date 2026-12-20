@@ -1,0 +1,986 @@
+# The Hugging Face model plane on the x870e node ("xe"): every open-weight model
+# the fleet pulls from the Hugging Face Hub, pinned, with the runtime on the node
+# that serves it and the fleet repos that use it (ADR 0033, docs/HUGGINGFACE.md).
+#
+#   tools/dash hf                    what is in the store, what is served, what fits
+#   tools/dash hf plan --set core    what a pull would fetch, and the commands
+#   tools/dash hf env <repo>         the variables a repo sets to use the plane
+#
+# What this file is NOT: the allowlist. A model runs a harness step, a JEV tier,
+# a typed decision or an embedding job only when it is pinned under
+# `_data/fleet.yml` `ai_models.local` and its eval set passes there (constitution
+# § 30.3, § 13.4). This catalog is where such a pin comes from and what a fleet
+# repo's own product may load; `harness:` on a model names the pin when one exists.
+#
+# A model is pinned three ways: the repository, the commit (`revision`, 40 hex),
+# and each file's digest: `sha256` for a file Git LFS holds, `git` (the blob's
+# SHA-1) for a small one. `dash hf verify` holds the store to them and `dash hf
+# resolve` holds them to the Hub. A file is never fetched from a branch name.
+#
+# Edit by hand: a model, its sets, its consumers, a repo's wiring. Re-pin by
+# changing `revision` and the files together (`dash hf resolve --model <id>` prints
+# the Hub's answer for that revision). Adding a model to `ai_models.allowed` and
+# `ai_models.local` is the gated change of § 13.3 (§ 12.3), not an edit here.
+
+schema: fleet-hf-models/v1
+node: x870e # _data/fleet.yml nodes.hosts — the only machine this plane runs on
+
+# Where the weights live (the two-tier layout of bamr87/bamr87#1197): the 8 TB
+# disk keeps every pinned revision in the Hub's own cache layout, and a runtime
+# that copies weights into its own store (Ollama) keeps that copy on the SSD.
+store:
+  hf_home: /var/mnt/llm/models/hf # HF_HOME; the cache is <hf_home>/hub/models--<org>--<name>/snapshots/<revision>/
+  hot: /var/mnt/fast/llm/models # runtimes' own stores (Ollama's blobs)
+  manifest: /var/mnt/llm/models/MANIFEST.md # one row per pulled file, appended by `dash hf pull --apply`
+  free_floor_gb: 200 # a pull that would leave less free on the archive disk is refused
+  hf_cli: /mnt/fast/llm/venvs/hf/bin/hf # huggingface_hub's CLI on the node (infra/hf/README.md#the-hf-cli)
+
+gpu:
+  vram_gb: 16 # RX 9070 XT (gfx1201); no fallback to shared memory on Linux
+  headroom_gb: 1.5 # kept free for the desktop and the KV cache's growth
+
+# What may be pulled. A model outside it is refused by `dash hf` (validate).
+trust:
+  formats: [gguf, safetensors, onnx, ctranslate2] # weights that cannot run code when loaded
+  refuse: ['*.pt', '*.pth', '*.pkl', '*.pickle', '*.ckpt', 'pytorch_model*.bin'] # pickle: loading it runs code
+  licenses: [apache-2.0, mit, bsd-3-clause, cdla-permissive-2.0]
+  # First-party labs, and the two quantizers whose builds the llama.cpp project
+  # itself points to. Fine-tunes that strip a model's refusals ("abliterated",
+  # "uncensored", "heretic") are never pulled, whatever their downloads.
+  publishers:
+    first_party:
+      - Qwen
+      - ibm-granite
+      - openai
+      - nomic-ai
+      - amazon
+      - black-forest-labs
+      - docling-project
+      - fastino
+      - Systran
+      - hexgrad
+    quantizers: [unsloth, ggml-org]
+    packagers: [speaches-ai] # repackages an upstream for its runtime; the model names the upstream
+
+# How the node serves a model. `endpoint` is the node's loopback; `fleet_url` is
+# the same server from a container on the `fleet` network (rootless Podman cannot
+# reach a host loopback port from a container).
+runtimes:
+  ollama:
+    status: active
+    kind: server
+    api: [openai, ollama]
+    endpoint: http://127.0.0.1:11434
+    fleet_url: http://ollama:11434
+    formats: [gguf]
+    unit: infra/ollama/ollama.container
+    serves: the stock models of the Ollama library pinned in ai_models.local, and their embeddings
+  llama-server:
+    status: planned
+    kind: server
+    api: [openai, rerank]
+    endpoint: http://127.0.0.1:11435
+    fleet_url: http://llama-server:8080
+    formats: [gguf]
+    unit: infra/hf/llama-server.container
+    mount: /hf # <store.hf_home> inside the container, read-only
+    preset: infra/hf/llama-models.ini # generated: tools/dash hf preset --write
+    serves: every GGUF pulled from the Hub — router mode, one model per name, loaded on demand
+  speaches:
+    status: planned
+    kind: server
+    api: [openai-audio]
+    endpoint: http://127.0.0.1:11436
+    fleet_url: http://speaches:8000
+    formats: [ctranslate2, onnx]
+    unit: infra/hf/speaches.container
+    mount: /home/ubuntu/.cache/huggingface # speaches' own HF_HOME; <store.hf_home> is mounted there
+    device: cpu
+    serves: speech to text (faster-whisper) and text to speech (Kokoro) on the CPU's 16 cores
+  in-process:
+    status: active
+    kind: library
+    formats: [safetensors, onnx]
+    serves: small models a repo loads with its own library from the shared store (HF_HOME, HF_HUB_OFFLINE=1)
+  hf-lab:
+    status: planned
+    kind: batch
+    formats: [safetensors]
+    image: infra/hf/hf-lab.Containerfile
+    exclusive: true # holds the card alone: Ollama and llama-server unload first
+    serves: ROCm PyTorch with transformers, diffusers, PEFT and TRL — batch jobs and adapter training, offline
+
+# Kinds of work, as a consumer asks for them.
+capabilities:
+  chat: instruction following, tool calls, structured output
+  vision: images and scanned pages as input
+  code: repository-scale coding (ADR 0022's ladder)
+  embed: text to vectors for search and retrieval
+  rerank: order retrieved passages by relevance to a query
+  asr: speech to text
+  audio: questions answered about audio
+  tts: text to speech
+  docs: PDF and scan to structured Markdown, layout and tables
+  ner: entities, classification and extraction with labels chosen at call time
+  pii: personal data found for redaction
+  forecast: time series forecasting
+  image: text to image
+  guard: risk scoring of prompts and responses
+
+# Named groups `dash hf plan --set` pulls together.
+sets:
+  core: the first deploy — what the hub and most consumers need; each model fits the card alone
+  ladder: ADR 0022's open-weight candidates, measured against the hosted incumbents
+  vision: images and scanned pages
+  speech: speech in and out
+  docs: document conversion
+  create: image generation
+  guard: risk scoring
+
+# ---------------------------------------------------------------------------
+# The models. Files and digests were read from the Hub's API at each revision
+# on 2026-12-20; `dash hf resolve` re-reads them.
+# ---------------------------------------------------------------------------
+models:
+  qwen3.5-9b:
+    capability: chat
+    also: [vision, code]
+    repo: unsloth/Qwen3.5-9B-GGUF
+    revision: 3885219b6810b007914f3a7950a8d1b469d598a5
+    base: Qwen/Qwen3.5-9B
+    license: apache-2.0
+    format: gguf
+    runtime: llama-server
+    preset: { ctx-size: 32768, mmproj: mmproj-F16.gguf, jinja: true }
+    vram_gb: 7.5
+    fit: card
+    sets: [core, ladder]
+    status: candidate
+    consumers: [bamr87, ragio-ai, bashos, gitorio, outbox, zer0-cms]
+    why: 'The general local model: a 9B the card serves with a 32k window and can train adapters for (LOCAL-MODEL.md § 2). The successor of the pinned qwen3-8b-cc, which it must pass the same eval sets to replace.'
+    files:
+      - path: 'Qwen3.5-9B-Q4_K_M.gguf'
+        bytes: 5680522464
+        sha256: 03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8
+      - path: 'mmproj-F16.gguf'
+        bytes: 918166080
+        sha256: f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f
+  granite-4.2-8b:
+    capability: chat
+    also: [ner]
+    repo: ibm-granite/granite-4.2-8b-GGUF
+    revision: 40810e10af3567962da08f06a982d795f4238bd5
+    base: ibm-granite/granite-4.2-8b
+    license: apache-2.0
+    format: gguf
+    runtime: llama-server
+    preset: { ctx-size: 32768, jinja: true }
+    vram_gb: 7
+    fit: card
+    sets: [core]
+    status: candidate
+    consumers: [law-ai, fredgar-ai, djangoerp, recon-engine, email]
+    why: 'Extraction into a schema and tool calls on business documents; IBM signs each build (a .sig beside the weights).'
+    files:
+      - path: 'granite-4.2-8b-Q4_K_M.gguf'
+        bytes: 5347917952
+        sha256: 16a9369d0805f80b7377d25d87f937a90c05dc04ad79173a52001e42c9aab311
+  gpt-oss-20b:
+    capability: chat
+    also: [code]
+    repo: ggml-org/gpt-oss-20b-GGUF
+    revision: 41e8a94d15d62070b36cf4553a0250717ecf46b8
+    base: openai/gpt-oss-20b
+    license: apache-2.0
+    format: gguf
+    runtime: llama-server
+    preset: { ctx-size: 16384, jinja: true }
+    vram_gb: 13.5
+    fit: card
+    sets: [ladder]
+    status: candidate
+    consumers: [githubai, bashos, law-ai]
+    why: 'A mixture of experts with 3.6B active that fits the card: reasoning and tool use where an OpenAI-shaped client already exists.'
+    files:
+      - path: 'gpt-oss-20b-MXFP4.gguf'
+        bytes: 12109566624
+        sha256: 27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901
+  qwen3.8-27b:
+    capability: code
+    also: [chat]
+    repo: unsloth/Qwen3.8-27B-GGUF
+    revision: 4af51b3542f775b0a8e4b310bfb3f17e01c306c9
+    base: Qwen/Qwen3.8-27B
+    license: apache-2.0
+    format: gguf
+    runtime: llama-server
+    preset: { ctx-size: 32768, jinja: true }
+    vram_gb: 14.5
+    fit: offload
+    sets: [ladder]
+    status: candidate
+    consumers: [bamr87]
+    why: "The strongest model the card nearly holds (LOCAL-MODEL.md § 2): 14.4 GB of weights, so a few layers and the long window spill to system memory. Served for ADR 0022's ladder, which measures what that costs; not trainable here."
+    files:
+      - path: 'Qwen3.8-27B-UD-IQ4_XS.gguf'
+        bytes: 14352911264
+        sha256: 4b194b34ecec99fdfb74caef84445ccd01c987de87d96ae8ca50dc434b4b0a38
+  qwen4-35b-a3b:
+    capability: chat
+    also: [vision, code]
+    repo: unsloth/Qwen4-35B-A3B-GGUF
+    revision: 3260a77d6f04ad2a5b227b1915b6a1d148140fad
+    base: Qwen/Qwen4-35B-A3B
+    license: apache-2.0
+    format: gguf
+    runtime: llama-server
+    preset: { ctx-size: 32768, jinja: true, mmproj: mmproj-F16.gguf, n-cpu-moe: 24 }
+    vram_gb: 15
+    fit: split
+    sets: [ladder]
+    status: candidate
+    consumers: [bamr87]
+    why: 'The newest open release (2026-12-03): 35B with 3B active, its experts split between the card and system memory. Speed on this card is unmeasured: the ladder measures it.'
+    files:
+      - path: 'UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf'
+        bytes: 20516282464
+        sha256: 9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832
+      - path: 'UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf'
+        bytes: 11520258240
+        sha256: 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4
+      - path: 'mmproj-F16.gguf'
+        bytes: 899283200
+        sha256: 3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6
+  qwen3-vl-8b:
+    capability: vision
+    also: [docs, chat]
+    repo: Qwen/Qwen3-VL-8B-Instruct-GGUF
+    revision: f982a07559d4a2f6c8744d840bf6fccab30eea96
+    base: Qwen/Qwen3-VL-8B-Instruct
+    license: apache-2.0
+    format: gguf
+    runtime: llama-server
+    preset: { ctx-size: 16384, mmproj: mmproj-Qwen3VL-8B-Instruct-F16.gguf, jinja: true }
+    ollama_twin: 'qwen3-vl:8b-instruct'
+    vram_gb: 7
+    fit: card
+    sets: [vision, docs]
+    status: candidate
+    consumers: [ocrmd, 1984-bookstore, README, it-journey, djangoerp]
+    why: "Reads scanned pages, covers and screenshots. The Ollama library's build of the same model is already served; this is the Hub's, pinned."
+    files:
+      - path: 'Qwen3VL-8B-Instruct-Q4_K_M.gguf'
+        bytes: 5027784800
+        sha256: 67d1659bfe71b89d50b45a4ad1a9e5b997e5bb16ce5da66a6a6167abd569e9e2
+      - path: 'mmproj-Qwen3VL-8B-Instruct-F16.gguf'
+        bytes: 1159029824
+        sha256: ca524100ebf825c9a870db1c580d03879e0da0ab2541697e2458e64891cf9d38
+  granite-guardian-4.1-8b:
+    capability: guard
+    repo: ibm-granite/granite-guardian-4.1-8b-GGUF
+    revision: bc78f0995361543a70438fe44a60bb7613fed2f0
+    base: ibm-granite/granite-guardian-4.1-8b
+    license: apache-2.0
+    format: gguf
+    runtime: llama-server
+    preset: { ctx-size: 8192, jinja: true }
+    vram_gb: 6.5
+    fit: card
+    sets: [guard]
+    status: candidate
+    consumers: [bamr87]
+    why: "Scores a prompt or a response for harm, jailbreak and groundedness — the input check of a public assistant panel. Apache-2.0 and ungated, where Llama Guard needs Meta's licence."
+    files:
+      - path: 'granite-guardian-4.1-8b-Q4_K_M.gguf'
+        bytes: 5116703808
+        sha256: 979114c9e6a589a1e37c2d597677555d3eb78c2856e920ed4ec97f7bded787a4
+  qwen3-embedding-0.6b:
+    capability: embed
+    repo: Qwen/Qwen3-Embedding-0.6B-GGUF
+    revision: 370f27d7550e0def9b39c1f16d3fbaa13aa67728
+    base: Qwen/Qwen3-Embedding-0.6B
+    license: apache-2.0
+    format: gguf
+    runtime: llama-server
+    preset: { embedding: true, pooling: last, ctx-size: 8192, load-on-startup: true }
+    vram_gb: 1
+    fit: card
+    sets: [core]
+    status: candidate
+    consumers: [bamr87, ragio-ai, law-ai, zer0-cms, README, fredgar-ai]
+    why: 'Multilingual, 32k-token inputs, code included: the candidate to replace nomic-embed-text in the code index once index-supplement passes on it.'
+    files:
+      - path: 'Qwen3-Embedding-0.6B-Q8_0.gguf'
+        bytes: 639150592
+        sha256: 06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439
+  qwen3-reranker-0.6b:
+    capability: rerank
+    repo: ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF
+    revision: a02f48bb4f057028298c21fa033da2b30d7742d5
+    base: Qwen/Qwen3-Reranker-0.6B
+    license: apache-2.0
+    format: gguf
+    runtime: llama-server
+    preset: { rerank: true, ctx-size: 8192, load-on-startup: true }
+    vram_gb: 1
+    fit: card
+    sets: [core]
+    status: candidate
+    consumers: [bamr87, ragio-ai, law-ai, zer0-cms, README]
+    why: 'A second stage over any vector search: the cheapest lever on retrieval quality (LOCAL-MODEL.md § 5), and the one the fleet has none of today.'
+    files:
+      - path: 'qwen3-reranker-0.6b-q8_0.gguf'
+        bytes: 639153184
+        sha256: 22c9979ce4fbcdc5acdc310c6641c32797eff1aa980b8f7a2db8a8ea23429a48
+  faster-whisper-large-v3:
+    capability: asr
+    repo: Systran/faster-whisper-large-v3
+    revision: edaa852ec7e145841d8ffdb056a99866b5f0a478
+    base: openai/whisper-large-v3
+    license: mit
+    format: ctranslate2
+    runtime: speaches
+    vram_gb: 0
+    fit: cpu
+    sets: [core, speech]
+    status: candidate
+    consumers: [ragio-ai, bashos]
+    why: 'The model ragio-ai already names (RAGIO_WHISPER_MODEL=large-v3), served once on the node instead of loaded per process.'
+    files:
+      - path: 'config.json'
+        bytes: 2394
+        git: 75336feae814999bae6ccccdecf177639ffc6f9d
+      - path: 'model.bin'
+        bytes: 3087284237
+        sha256: 69f74147e3334731bc3a76048724833325d2ec74642fb52620eda87352e3d4f1
+      - path: 'preprocessor_config.json'
+        bytes: 340
+        git: 931c77a740890c46365c7ae0c9d350ba3cca908f
+      - path: 'tokenizer.json'
+        bytes: 2480617
+        git: 3a5e2ba63acdcac9a19ba56cf9bd27f185bfff61
+      - path: 'vocabulary.json'
+        bytes: 1068114
+        git: 0adcd01e7c237205d593b707e66dd5d7bc785d2d
+  kokoro-82m:
+    capability: tts
+    repo: speaches-ai/Kokoro-82M-v1.0-ONNX
+    revision: dc196c76d64fed9203906231372bcb98135815df
+    base: hexgrad/Kokoro-82M
+    license: none-stated
+    license_exception: "speaches' ONNX packaging of hexgrad/Kokoro-82M (Apache-2.0) states no licence of its own"
+    format: onnx
+    runtime: speaches
+    vram_gb: 0
+    fit: cpu
+    sets: [speech]
+    status: candidate
+    consumers: [bashos, it-journey, ragio-ai]
+    why: 'Speech out at 82M parameters on the CPU: narration and a voice for bashOS.'
+    files:
+      - path: 'model.onnx'
+        bytes: 325532387
+        sha256: 7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5
+      - path: 'voices.bin'
+        bytes: 28214398
+        sha256: bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d
+  qwen3-asr-1.7b:
+    capability: asr
+    repo: Qwen/Qwen3-ASR-1.7B
+    revision: 7278e1e70fe206f11671096ffdd38061171dd6e5
+    license: apache-2.0
+    format: safetensors
+    runtime: hf-lab
+    vram_gb: 5
+    fit: card
+    sets: [speech]
+    status: candidate
+    consumers: [ragio-ai]
+    why: "A newer recogniser to measure against Whisper on ragio-ai's own recordings before either is preferred."
+    files:
+      - path: 'chat_template.json'
+        bytes: 1161
+        git: c44736493efd71ec96218cc626904698cdb13235
+      - path: 'config.json'
+        bytes: 6194
+        git: 2bc16c9d4ca08963715cfb94d879799b9adbd0e9
+      - path: 'generation_config.json'
+        bytes: 142
+        git: 7382a4d347c0a865b76bb1b8277f66a5ac312854
+      - path: 'merges.txt'
+        bytes: 1671853
+        git: 31349551d90c7606f325fe0f11bbb8bd5fa0d7c7
+      - path: 'model-00001-of-00002.safetensors'
+        bytes: 4220320824
+        sha256: a4cd1f1a04d90b757dc7f7dd26254e69a013b19e80efe590a83c6a3bde8608d6
+      - path: 'model-00002-of-00002.safetensors'
+        bytes: 478200688
+        sha256: 6e0b9d9e09e2e0238e7ef3cc8a484ab387e91b90f1900bedf88bc92d7929ccfc
+      - path: 'model.safetensors.index.json'
+        bytes: 64821
+        git: 1048a4eb4f21fef9aea06d8568a784b2b5595689
+      - path: 'preprocessor_config.json'
+        bytes: 330
+        git: 8f7f07346466d5d494ec0d4969d1c3d0190eed72
+      - path: 'tokenizer_config.json'
+        bytes: 12487
+        git: b93109843922a40c6654c5449d3bf95372267c66
+      - path: 'vocab.json'
+        bytes: 2776833
+        git: 4783fe10ac3adce15ac8f358ef5462739852c569
+  qwen2-audio-7b:
+    capability: audio
+    also: [asr]
+    repo: Qwen/Qwen2-Audio-7B-Instruct
+    revision: 0a095220c30b7b31434169c3086508ef3ea5bf0a
+    license: apache-2.0
+    format: safetensors
+    runtime: hf-lab
+    vram_gb: 9
+    fit: offload
+    sets: [speech]
+    status: candidate
+    consumers: [ragio-ai]
+    why: 'The audio model ragio-ai names (RAGIO_AUDIO_BACKEND=transformers): 17 GB at bf16, so 4-bit on load to fit the card.'
+    files:
+      - path: 'config.json'
+        bytes: 853
+        git: fb0e65eb25c07db35f951aaf3f0fc73b024545a2
+      - path: 'generation_config.json'
+        bytes: 230
+        git: 2d21cdd6d40003de26591ff0a438801e25a42107
+      - path: 'merges.txt'
+        bytes: 1671839
+        git: 20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0
+      - path: 'model-00001-of-00005.safetensors'
+        bytes: 3911340848
+        sha256: 383de5b5b06f7e7f276850a065d9164641c93009f79a377352a7c949d17c1d7a
+      - path: 'model-00002-of-00005.safetensors'
+        bytes: 3980786080
+        sha256: 610e59a23cdf1f78d7e3b42e69f2e1a08578f29726391a1772aecac95db3c59c
+      - path: 'model-00003-of-00005.safetensors'
+        bytes: 3980819456
+        sha256: b9ea76e97226524a12b6acc5e896bebf01a01018fbcad20a72eb13c7950f6916
+      - path: 'model-00004-of-00005.safetensors'
+        bytes: 3643135696
+        sha256: d68dee591619e26e3d0af23a07e181c70134fbc3aa33e24d872224607aae2c62
+      - path: 'model-00005-of-00005.safetensors'
+        bytes: 1278214288
+        sha256: a447dab3e72f9debd37a0c4ae0b9179a1bad2b06357092a77c066a0405bbc7d2
+      - path: 'model.safetensors.index.json'
+        bytes: 78989
+        git: a87cfff186b87b06228b3bef411296e9e305f8b1
+      - path: 'preprocessor_config.json'
+        bytes: 342
+        git: 3cd6c4610c3e6e98af27fcdf9ffdcb83c498549a
+      - path: 'tokenizer.json'
+        bytes: 7028015
+        git: 33ea6c72ebb92a237fa2bdf26c5ff16592efcdae
+      - path: 'tokenizer_config.json'
+        bytes: 638335
+        git: 8071e4b39d30f19114e082f888d5cf83f2ac7c3d
+      - path: 'vocab.json'
+        bytes: 2776833
+        git: 4783fe10ac3adce15ac8f358ef5462739852c569
+  granite-docling-v2-2b:
+    capability: docs
+    also: [vision]
+    repo: ibm-granite/granite-docling-v2-2b
+    revision: 1188de9c73d1944d15bbd03ea8691fffe9d1ac09
+    license: apache-2.0
+    format: safetensors
+    runtime: in-process
+    vram_gb: 5
+    fit: card
+    sets: [core, docs]
+    status: candidate
+    consumers: [ocrmd, law-ai, fredgar-ai, djangoerp, README]
+    why: "Docling's end-to-end converter: a page image to DocTags, then Markdown with tables and reading order. Runs on the CPU, faster on the card in hf-lab."
+    files:
+      - path: 'chat_template.jinja'
+        bytes: 588
+        git: 3b66e93d4b31ff6ba4fbea744407c43bad179212
+      - path: 'config.json'
+        bytes: 1798
+        git: 366827df21cd0803160004c68b1c664fc27bef16
+      - path: 'generation_config.json'
+        bytes: 236
+        git: d2eef8582b092e32232b48246e60736f23a1c6da
+      - path: 'model.safetensors'
+        bytes: 5367138000
+        sha256: c2b92b0eb8d8d94b839f186d4fc6a622dca4e512ca893b5b191439db56cb86a3
+      - path: 'processor_config.json'
+        bytes: 789
+        git: a6d6b0d34fa0b7378c249ecf070194cdb561339b
+      - path: 'tokenizer.json'
+        bytes: 13385514
+        sha256: 15021f1dcf6a15acdd41da0894165be39af26e75ca96b0bcd9db9a444fa62461
+      - path: 'tokenizer_config.json'
+        bytes: 118519
+        git: db13eec63efd504c17940cb42e768e1cecd2b241
+  docling-layout-heron:
+    capability: docs
+    repo: docling-project/docling-layout-heron
+    revision: 8f39ad3c0b4c58e9c2d2c84a38465abf757272d8
+    license: apache-2.0
+    format: safetensors
+    runtime: in-process
+    vram_gb: 0
+    fit: cpu
+    sets: [core, docs]
+    status: candidate
+    consumers: [ocrmd, law-ai, fredgar-ai]
+    why: "Docling's standard pipeline's layout model: the cheap path for born-digital PDFs."
+    files:
+      - path: 'config.json'
+        bytes: 3268
+        git: 98434d37ace2399b824d685b0795ab7a68e53dd2
+      - path: 'model.safetensors'
+        bytes: 171658996
+        sha256: 00333a43451945aaf89db8ca9c0a17e75d1537c17db60fdb91aa95f4c7929e0c
+      - path: 'preprocessor_config.json'
+        bytes: 444
+        git: fcdff16b42e5ebc51d28f59184490c6eff91a88b
+  gliner2-base:
+    capability: ner
+    repo: fastino/gliner2-base-v1
+    revision: f9634218e53580c56edf0de97ca1a7d3f1c2354e
+    license: apache-2.0
+    format: safetensors
+    runtime: in-process
+    vram_gb: 0
+    fit: cpu
+    sets: [core]
+    status: candidate
+    consumers: [law-ai, fredgar-ai, zer0-cms, recon-engine, email, bamr87]
+    why: 'Entities, labels and fields chosen at call time, on the CPU in milliseconds: the step before an LLM call, or in place of one.'
+    files:
+      - path: 'added_tokens.json'
+        bytes: 230
+        git: 81161d86037b6e8550da31ac6b725c04864cd2ad
+      - path: 'config.json'
+        bytes: 236
+        git: 01f0a2ca100d65c3303b1724f4447ba73cfa225f
+      - path: 'encoder_config/config.json'
+        bytes: 823
+        git: 1842021ed80c7a06b5682b7efd1a85d5ef827403
+      - path: 'model.safetensors'
+        bytes: 833938108
+        sha256: 845fc4bd93c525b86124c58ab4f56c9eacf8587953086b14c501fab25957c007
+      - path: 'special_tokens_map.json'
+        bytes: 2414
+        git: 4f5d30b2c191a6fe27a92901a543cfad1f9832ab
+      - path: 'spm.model'
+        bytes: 2464616
+        sha256: c679fbf93643d19aab7ee10c0b99e460bdbc02fedf34b92b05af343b4af586fd
+      - path: 'tokenizer.json'
+        bytes: 8650701
+        git: a0235ed3d37fd39d6f2acd76f48632a7bb7238de
+      - path: 'tokenizer_config.json'
+        bytes: 3240
+        git: 530c095cfdb57447e6dbc254f5eba270a1c45b79
+  gliner2-pii:
+    capability: pii
+    also: [ner]
+    repo: fastino/gliner2-privacy-filter-PII-multi
+    revision: bb79244e189b0b5ae62b0abe00922b5931800864
+    license: apache-2.0
+    format: safetensors
+    runtime: in-process
+    vram_gb: 0
+    fit: cpu
+    sets: [core]
+    status: candidate
+    consumers: [bamr87, email, law-ai, ragio-ai]
+    why: "Finds personal data to redact before text leaves a machine or lands in a log; a candidate beside the log plane's pattern redaction."
+    files:
+      - path: 'config.json'
+        bytes: 252
+        git: 85414c08d8dd56250787e1c7ab100d43a95c9e0a
+      - path: 'encoder_config/config.json'
+        bytes: 895
+        git: fdb9e3a0f32e0eb6cd6e83ae5f57522823ef10ee
+      - path: 'model.safetensors'
+        bytes: 1228421964
+        sha256: 0280f6f39f6012da50b6640bad438d9b7e763a1b0102094115d1b710c4dd79b6
+      - path: 'tokenizer.json'
+        bytes: 16020604
+        sha256: f6df10ec83bea993035b2dd7c39345a3d4fcf23421c2adb6cb4ffc1e6d1bc4b5
+      - path: 'tokenizer_config.json'
+        bytes: 711
+        git: e7ab0c0a1d86ac6cc7ee0b069674e73da24044f5
+  chronos-2:
+    capability: forecast
+    repo: amazon/chronos-2
+    revision: 915ec4364a8c2ad819c5cbfaf17fb092943969b0
+    license: apache-2.0
+    format: safetensors
+    runtime: in-process
+    vram_gb: 0
+    fit: cpu
+    sets: [core]
+    status: candidate
+    consumers: [recon-engine, fredgar-ai, ryuoctl, bamr87]
+    why: "Zero-shot forecasts with covariates: sensor series, financial series, and the fleet's own spend and energy meters."
+    files:
+      - path: 'config.json'
+        bytes: 1067
+        git: f3207394965100a2aa18820b87da3d2bbad3b1f0
+      - path: 'model.safetensors'
+        bytes: 477930472
+        sha256: ddcda3c7508bf2528087723e98a20707cc04b7f370ae275a9fd88078ddba4f42
+  flux2-klein-4b:
+    capability: image
+    repo: black-forest-labs/FLUX.2-klein-4B
+    revision: e7b7dc27f91deacad38e78976d1f2b499d76a294
+    license: apache-2.0
+    format: safetensors
+    runtime: hf-lab
+    vram_gb: 14
+    fit: offload
+    sets: [create]
+    status: candidate
+    consumers: [bash-365.com, it-journey, year-of-ai.github.io, lifehacker.dev]
+    why: 'Text to image under Apache-2.0, ungated: illustrations the sites now buy from a hosted API. 16 GB of weights, so the text encoder waits in system memory.'
+    files:
+      - path: 'model_index.json'
+        bytes: 446
+        git: 554a39bf1019138dd0b28809b745df8ef33657c8
+      - path: 'scheduler/scheduler_config.json'
+        bytes: 486
+        git: 7e53605e2643440b310fa554f087641893883c5f
+      - path: 'text_encoder/config.json'
+        bytes: 1536
+        git: 86f951d170cfd1fdc1c8a57a041e05c27b7b789b
+      - path: 'text_encoder/generation_config.json'
+        bytes: 214
+        git: f5af93d0c7764fa38e3b1cd3aaba1b6307246d3b
+      - path: 'text_encoder/model-00001-of-00002.safetensors'
+        bytes: 4967215360
+        sha256: 8c0506e7f4936fa7e26183a4fd8da4e2bdbc5990ba64ae441f965d51228f36ea
+      - path: 'text_encoder/model-00002-of-00002.safetensors'
+        bytes: 3077766632
+        sha256: 82f2bd839378541b0557bfabaf37c7d3d637071fdcb73302dedd7cf61162ce07
+      - path: 'text_encoder/model.safetensors.index.json'
+        bytes: 32855
+        git: b65d8063815c8679d85bb919337b36fae8de75cf
+      - path: 'tokenizer/added_tokens.json'
+        bytes: 707
+        git: b54f9135e44c1e81047e8d05cb027af8bc039eed
+      - path: 'tokenizer/chat_template.jinja'
+        bytes: 4168
+        git: 01be9b307daa2d425f7c168c9fb145a286e0afb4
+      - path: 'tokenizer/merges.txt'
+        bytes: 1671853
+        git: 31349551d90c7606f325fe0f11bbb8bd5fa0d7c7
+      - path: 'tokenizer/special_tokens_map.json'
+        bytes: 613
+        git: ac23c0aaa2434523c494330aeb79c58395378103
+      - path: 'tokenizer/tokenizer.json'
+        bytes: 11422654
+        sha256: aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4
+      - path: 'tokenizer/tokenizer_config.json'
+        bytes: 5404
+        git: ddaf69808214a44fdd26d3785b66c1367c78277a
+      - path: 'tokenizer/vocab.json'
+        bytes: 2776833
+        git: 4783fe10ac3adce15ac8f358ef5462739852c569
+      - path: 'transformer/config.json'
+        bytes: 541
+        git: f21592ae2bc9f43052e78785bde7414f219ae369
+      - path: 'transformer/diffusion_pytorch_model.safetensors'
+        bytes: 7751109744
+        sha256: 9f29f9edcfdae452a653ffb51a534ca4decd389952c225724ff3b94042612a6e
+      - path: 'vae/config.json'
+        bytes: 821
+        git: c3f38eb4c188a96a462519159356bd0fcc28cd14
+      - path: 'vae/diffusion_pytorch_model.safetensors'
+        bytes: 168120878
+        sha256: ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04
+
+# The Ollama library's own models the node serves today, by digest — not from
+# the Hub, so not in `models:`. `pin` names the ai_models.local key when one
+# exists; `dash hf` reports any served model in neither list as unknown.
+ollama_library:
+  'qwen3-8b-cc:latest':
+    digest: sha256:832ec0a2bf635292efd0e049165dfbaaddd50e0e5b209c4e1c150239c8d0eeac
+    pin: qwen3-8b-cc
+    hf_twin: Qwen/Qwen3-8B
+    consumers: [bamr87]
+    note: "JEV's local tier and the console assistant, built from qwen3:8b with a 32k window (infra/ollama/qwen3-8b-cc.Modelfile)"
+  'qwen3:8b':
+    digest: sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41
+    hf_twin: Qwen/Qwen3-8B
+    consumers: [bamr87]
+    note: 'the base of qwen3-8b-cc'
+  'nomic-embed-text:latest':
+    digest: sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f
+    pin: nomic-embed-text
+    hf_twin: nomic-ai/nomic-embed-text-v1.5
+    consumers: [bamr87, ragio-ai, law-ai]
+    note: "the code index's embedder (Kilo Code, Qdrant)"
+  'qwen3-vl:8b-instruct':
+    digest: sha256:70e58e37beb15464e19aa903dedb2cba828b89c0fb186f75ff2738c7347b96eb
+    hf_twin: Qwen/Qwen3-VL-8B-Instruct
+    consumers: []
+    note: "pulled by hand; no consumer declared — the Hub's pin is qwen3-vl-8b"
+  'qwen2.5:14b':
+    digest: sha256:7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6
+    hf_twin: Qwen/Qwen2.5-14B-Instruct
+    consumers: [ragio-ai]
+    note: "ragio-ai's RAGIO_LLM_MODEL"
+
+# ---------------------------------------------------------------------------
+# The fleet repos and the plane. `today` is what each one's own files said on
+# 2026-12-20 (its .env.example and dependency files); `takes` is what it would
+# use from the plane; `env` is what it sets to use it — its own variable names,
+# with {ollama}, {llama}, {speaches} and {hf_home} filled by `dash hf env`
+# for a process on the node (--from host) or a container on `fleet` (--from
+# fleet). `state`: aligned (uses the plane), env (setting the variables is
+# enough), change (its code needs a provider or a stage it lacks), conflict
+# (it collides with the plane on the node), optional (would gain; nothing
+# asks for it yet). Each change is that repo's own pull request (one
+# submodule per PR), tracked by FF-NEW:hf-fleet-alignment.
+# ---------------------------------------------------------------------------
+repos:
+  bamr87:
+    state: aligned
+    today: qwen3-8b-cc for JEV's local tier and the console assistant, nomic-embed-text for the code index, both from Ollama
+    takes:
+      - qwen3-embedding-0.6b
+      - qwen3-reranker-0.6b
+      - qwen3.5-9b
+      - gliner2-pii
+      - chronos-2
+      - granite-guardian-4.1-8b
+    env:
+      FLEET_OLLAMA_URL: '{ollama}'
+      FLEET_LLAMA_URL: '{llama}'
+      FLEET_SPEACHES_URL: '{speaches}'
+      HF_HOME: '{hf_home}'
+      HF_HUB_OFFLINE: '1'
+    next: Each harness use enters ai_models.local only with its eval set green (§ 30.3) — the embedder and reranker first, through index-supplement; the ladder set is ADR 0022 P2.
+  law-ai:
+    state: conflict
+    today: its own Ollama container on 11434 (mistral 7B, nomic-embed-text) last in LLM_PROVIDER_CHAIN; Chroma; spaCy; vLLM in its dependencies
+    takes:
+      - granite-4.2-8b
+      - qwen3-embedding-0.6b
+      - qwen3-reranker-0.6b
+      - gliner2-base
+      - gliner2-pii
+      - granite-docling-v2-2b
+    env:
+      OLLAMA_BASE_URL: '{ollama}'
+      OLLAMA_DEFAULT_MODEL: 'qwen3-8b-cc'
+      FALLBACK_MODEL: 'qwen3-8b-cc'
+      OLLAMA_EMBED_MODEL: 'nomic-embed-text'
+    next: Its own Ollama and the node's both bind 127.0.0.1:11434, so its stack cannot start beside the plane. Run its Ollama only on a machine without one, point OLLAMA_BASE_URL at the node's, then move the extraction steps to granite-4.2-8b and add a rerank stage.
+  ragio-ai:
+    state: env
+    today: faster-whisper large-v3 in process, qwen2.5:14b and nomic-embed-text from Ollama, Qwen2-Audio through RAGIO_AUDIO_BACKEND, its own Qdrant
+    takes:
+      - faster-whisper-large-v3
+      - qwen2-audio-7b
+      - qwen3-asr-1.7b
+      - qwen3-embedding-0.6b
+      - qwen3-reranker-0.6b
+      - qwen3.5-9b
+      - kokoro-82m
+    env:
+      OLLAMA_URL: '{ollama}'
+      RAGIO_WHISPER_MODEL: 'large-v3'
+      HF_HOME: '{hf_home}'
+      HF_HUB_OFFLINE: '1'
+      RAGIO_LLM_MODEL: 'qwen2.5:14b'
+      RAGIO_EMBED_MODEL: 'nomic-embed-text'
+    next: The variables alone put its Whisper on the shared store. Replacing qwen2.5:14b with qwen3.5-9b, or nomic with qwen3-embedding, waits on its own retrieval evals; transcription through speaches is a backend it does not have yet.
+  ocrmd:
+    state: change
+    today: Apple Vision and RapidOCR, then Claude reads every page a second time; DocETL through litellm
+    takes: [qwen3-vl-8b, granite-docling-v2-2b, docling-layout-heron]
+    env: { HF_HOME: '{hf_home}', HF_HUB_OFFLINE: '1' }
+    next: A local vision provider (an OpenAI-compatible base URL) as the second reading, and Docling as an engine — each scored with `ocrmd ocr-bench --compare` before any default moves.
+  fredgar-ai:
+    state: change
+    today: Claude for enrichment of filings and series
+    takes:
+      - granite-4.2-8b
+      - gliner2-base
+      - granite-docling-v2-2b
+      - docling-layout-heron
+      - chronos-2
+      - qwen3-embedding-0.6b
+    env: { HF_HOME: '{hf_home}', HF_HUB_OFFLINE: '1' }
+    next: Field extraction from filings to granite-4.2-8b and GLiNER2, held to its golden fields (EnrichmentGoldenField) before any claim is written; forecasts of SeriesObservation by chronos-2.
+  bashos:
+    state: env
+    today: LangGraph with an Ollama provider beside the hosted ones
+    takes: [qwen3.5-9b, gpt-oss-20b, faster-whisper-large-v3, kokoro-82m]
+    env: { OLLAMA_URL: '{ollama}', OPENAI_BASE_URL: '{llama}/v1' }
+    next: Point its Ollama provider at the node; voice in and out through speaches.
+  gitorio:
+    state: change
+    today: Anthropic, OpenAI and Ollama clients (AI_MODEL, OPENAI_MODEL)
+    takes: [qwen3.5-9b, gpt-oss-20b]
+    env: { OPENAI_BASE_URL: '{llama}/v1', OPENAI_MODEL: 'qwen3.5-9b' }
+    next: Confirm its OpenAI client honours a base URL; then its judge and drafting steps can be measured on the local models.
+  githubai:
+    state: change
+    today: LangChain with LLM_PROVIDER=openai and LLM_MODEL=gpt-4o; MODEL_PATH=/app/models
+    takes: [gpt-oss-20b, qwen3.5-9b]
+    env: { LLM_PROVIDER: 'openai', LLM_MODEL: 'gpt-oss-20b', OPENAI_BASE_URL: '{llama}/v1' }
+    next: Confirm ai-seed passes a base URL to ChatOpenAI; gpt-oss-20b answers on the same OpenAI API.
+  zer0-cms:
+    state: change
+    today: litellm, Qdrant and spaCy beside the Claude Agent SDK
+    takes: [qwen3.5-9b, qwen3-embedding-0.6b, qwen3-reranker-0.6b, gliner2-base]
+    env: { OPENAI_API_BASE: '{llama}/v1', HF_HOME: '{hf_home}', HF_HUB_OFFLINE: '1' }
+    next: litellm reaches the plane as an openai/ model with an api_base; its embedding and entity steps move one at a time.
+  bash-365.com:
+    state: change
+    today: images from hosted APIs (gpt-image-2, grok-imagine)
+    takes: [flux2-klein-4b]
+    env: { HF_HOME: '{hf_home}', HF_HUB_OFFLINE: '1' }
+    next: A batch job in hf-lab that renders the site's illustrations to files; the hosted APIs stay for anything it cannot do.
+  it-journey:
+    state: optional
+    today: OpenAI in its content scripts
+    takes: [flux2-klein-4b, kokoro-82m, qwen3-vl-8b]
+    env: { HF_HOME: '{hf_home}' }
+    next: Illustrations, narrated quests and alt text, each an opt-in script.
+  year-of-ai.github.io:
+    state: optional
+    today: Jekyll site about AI, no model in its build
+    takes: [flux2-klein-4b]
+    env: { HF_HOME: '{hf_home}' }
+    next: Illustrations rendered once in hf-lab and committed as images.
+  lifehacker.dev:
+    state: optional
+    today: Claude and OpenAI in its content scripts
+    takes: [flux2-klein-4b, qwen3.5-9b]
+    env: { OPENAI_BASE_URL: '{llama}/v1' }
+    next: Drafts and images locally, reviewed as today.
+  djangoerp:
+    state: optional
+    today: Anthropic client
+    takes: [granite-docling-v2-2b, granite-4.2-8b, qwen3-vl-8b]
+    env: { HF_HOME: '{hf_home}', HF_HUB_OFFLINE: '1' }
+    next: Invoices and receipts to structured lines, behind its own review.
+  recon-engine:
+    state: optional
+    today: statistics in Python, no model
+    takes: [chronos-2, granite-4.2-8b, gliner2-base]
+    env: { HF_HOME: '{hf_home}', HF_HUB_OFFLINE: '1' }
+    next: Forecast baselines for its reconciliations.
+  ryuoctl:
+    state: optional
+    today: sensor metrics into Prometheus, no model
+    takes: [chronos-2]
+    env: { HF_HOME: '{hf_home}', HF_HUB_OFFLINE: '1' }
+    next: Forecasts and anomaly bands over its sensor series.
+  email:
+    state: optional
+    today: a mail server with an MCP interface, no model
+    takes: [gliner2-pii, granite-4.2-8b]
+    env: { HF_HOME: '{hf_home}', OPENAI_BASE_URL: '{llama}/v1' }
+    next: Redaction and triage of incoming mail on the node, never through a hosted API.
+  1984-bookstore:
+    state: optional
+    today: barcodes and Open Library lookups, no model
+    takes: [qwen3-vl-8b]
+    env: { OPENAI_BASE_URL: '{llama}/v1' }
+    next: A cover or a title page read when a barcode is missing.
+  README:
+    state: optional
+    today: the fleet's documentation site, no model
+    takes: [qwen3-embedding-0.6b, qwen3-reranker-0.6b, qwen3-vl-8b, granite-docling-v2-2b]
+    env: { OPENAI_BASE_URL: '{llama}/v1' }
+    next: Semantic search over the aggregated docs, and alt text for diagrams.
+  outbox:
+    state: optional
+    today: agents on hosted models
+    takes: [qwen3.5-9b]
+    env: { OPENAI_BASE_URL: '{llama}/v1' }
+    next: Its low-stakes steps on the local model, measured first.
+
+# ---------------------------------------------------------------------------
+# The Hugging Face libraries the plane uses, and the ones it does not, with why.
+# ---------------------------------------------------------------------------
+frameworks:
+  huggingface_hub:
+    status: adopted
+    where: node
+    role: "the store's one downloader (`hf download --revision`) and the cache layout every runtime reads"
+  transformers:
+    status: adopted
+    where: [hf-lab, in-process]
+    role: 'the safetensors models: Docling, the ASR and audio models'
+  sentence-transformers:
+    status: adopted
+    where: hf-lab
+    role: "fine-tuning an embedder on the fleet's own retrieval pairs (LOCAL-MODEL.md P4)"
+  diffusers:
+    status: adopted
+    where: hf-lab
+    role: image generation (flux2-klein-4b)
+  peft:
+    status: adopted
+    where: hf-lab
+    role: 'adapters for ADR 0022 P7, held to the plain LoRA llama.cpp converts'
+  trl:
+    status: adopted
+    where: hf-lab
+    role: supervised and preference training of those adapters
+  accelerate:
+    status: adopted
+    where: hf-lab
+    role: device placement and CPU offload for models larger than the card
+  bitsandbytes:
+    status: adopted
+    where: hf-lab
+    role: 4-bit loading on ROCm (qwen2-audio-7b; adapter training)
+  datasets:
+    status: adopted
+    where: hf-lab
+    role: 'training and eval sets, read from the archive disk'
+  evaluate:
+    status: adopted
+    where: hf-lab
+    role: "metrics of the ladder's single-call sets"
+  optimum:
+    status: adopted
+    where: in-process
+    role: 'ONNX export for repos already on onnxruntime (ocrmd, law-ai)'
+  safetensors:
+    status: adopted
+    where: [hf-lab, in-process]
+    role: the only PyTorch weight format the trust policy admits
+  docling:
+    status: adopted
+    where: in-process
+    role: 'document conversion (granite-docling-v2-2b, docling-layout-heron)'
+  gliner2:
+    status: adopted
+    where: in-process
+    role: 'entities, labels and PII'
+  chronos-forecasting:
+    status: adopted
+    where: in-process
+    role: chronos-2
+  transformers.js:
+    status: candidate
+    where: browser
+    role: "small models in a static site's own page (no node at all); none pinned yet"
+  text-generation-inference:
+    status: not-adopted
+    why: "llama.cpp's server already serves every GGUF on this card, with adapters and reranking (ADR 0022); re-checked when a model needs it"
+  text-embeddings-inference:
+    status: not-adopted
+    why: the same server embeds and reranks; one fewer service on a 16 GB card
+  vllm:
+    status: not-adopted
+    why: 'law-ai lists it, but on one 16 GB RDNA 4 card llama.cpp is the measured path; re-checked when a model needs batching'
+  smolagents:
+    status: not-adopted
+    why: "the harness's agent kit is LangChain (ADR 0024); the plane serves models, not agents"
