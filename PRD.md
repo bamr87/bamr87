@@ -225,6 +225,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-173](docs/features/features.yml) | The console's sidebar shows or hides every section at once, and collapses to a rail of sections | shipped | [`tools/console/web/src/components/navRail.ts`](tools/console/web/src/components/navRail.ts) · [`tools/console/README.md`](tools/console/README.md) | FR89 |
 | [HUB-174](docs/features/features.yml) | The Graph module: the fleet graph drawn, its tools and its settings, on every door | shipped | [`tools/console/web/src/pages/Graph.tsx`](tools/console/web/src/pages/Graph.tsx) · [`docs/FLEET-GRAPH.md`](docs/FLEET-GRAPH.md) | FR96, NFR20, FR174 |
 | [HUB-175](docs/features/features.yml) | The module build-out: the routine, its scorecard and its issue form | shipped | [`tools/fleetcore/modules.py`](tools/fleetcore/modules.py) · [`docs/MODULE-BUILDOUT.md`](docs/MODULE-BUILDOUT.md) | FR96, FR175 |
+| [HUB-176](docs/features/features.yml) | The Hugging Face model plane on the x870e node: pinned open-weight models, one store, a runtime per kind of work, and a measured model profile for every repo | partial | [`tools/fleetcore/hfprofiles.py`](tools/fleetcore/hfprofiles.py) · [`docs/HUGGINGFACE.md`](docs/HUGGINGFACE.md) | FR176, FR177 |
 
 **Requirement → feature trace**
 
@@ -439,6 +440,8 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR173 | HUB-171 |
 | FR174 | HUB-174 |
 | FR175 | HUB-175 |
+| FR176 | HUB-176 |
+| FR177 | HUB-176 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -608,6 +611,8 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 - FR173: The public site must present a featured article and a sample from every writing publication in the fleet, inside the bamr87 account and in other GitHub accounts, from an index that references each article at its canonical address rather than copying it, lists an article published at two addresses once, and is regenerated from the publications' published branches.
 - FR174: Every question the fleet graph answers (summary, find, show, impact, lineage, path, check, report, diff, export) must return the same document from one function on the console page, the CLI, the API, MCP and the terminal dash, and the defaults those doors use must be settings in _data/fleet.yml rather than constants in code.
 - FR175: Every Harness Console module must be scored on visuals, tools, configuration, doors and evidence by one command that reads the checkout at no cost and returns the same document on the CLI, the API, MCP and the console page, the lowest first and each score with its reason, so the order of the module build-out epics is read rather than kept by hand.
+- FR176: Every open-weight model the fleet runs on its own hardware must come from one catalog that pins it by repository, commit and per-file digest under a trust policy (no executable weight formats, trusted publishers, permissive licences), names the runtime that serves it and the fleet repos that use it, and is checked by one read-only command against the node's store and servers; a download happens only on an explicit apply and records each verified file.
+- FR177: Every fleet repo that uses a local model must have a profile that names, for each role it fills, the model it loads, the runtime it reaches it through and the candidates to try; a choice between two models must be measured on a named benchmark, run on the node by one command and recorded with the model's pinned revision and the eval stack's version, so that a repo's switch of model carries its numbers; the profile reader names no model, benchmark or domain of its own.
 
 **Non-functional**
 
