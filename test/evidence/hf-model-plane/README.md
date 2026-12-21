@@ -29,7 +29,7 @@ What was done on the node, in order: the `hf` CLI in `/mnt/fast/llm/venvs/hf`; `
 
 | File | What it shows |
 | --- | --- |
-| `h1-status.txt` | `tools/dash hf` after the deploy: 11 of 23 models in the store (24.7 GB), all three servers answering. A model counts as served only when its server lists it *and*, for a server that reads the store, its files are there; `loaded` marks what is on the card now. |
+| `h1-status.txt` | `tools/dash hf` after the deploy: 11 of 23 models in the store (24.7 GB), all three servers answering. A model counts as served only when its server lists it _and_, for a server that reads the store, its files are there; `loaded` marks what is on the card now. |
 | `h1-verify-deep.txt` | `tools/dash hf verify --deep`: every file of every model in the store hashed again against the catalog. |
 | `h1-smoke.txt` | A request answered by each server: llama.cpp's `/v1/rerank`, `/v1/embeddings` and a chat completion with their timings, speaches transcribing a spoken sentence, and both servers reached by their `fleet-net` names from a container on that network only. |
 

@@ -45,6 +45,7 @@ The Hub has what these need in forms the card can serve, as of the same day: cha
    - **profiles:** one per repo: its specializations, and per role the model it loads now, the runtime it reaches it through, the candidates to measure next, the variables that wire it, the benchmark a switch is held to (`gate`) and what blocks a switch.
 
    `tools/dash hf profile`, `load` and `eval` read it: `load` imports a Hub GGUF into Ollama as `fleet/<id>` from the checked file and warms each model; `eval --run --record` runs the benchmark commands and appends each score, with the model's revision and the stack's version, to `_data/hf_eval_runs.yml`. The reader names no model, benchmark or domain of its own, so a new specialization or benchmark is data. A score is evidence for a repo's own pull request, never a switch: each change is that repo's pull request, one submodule per pull request, tracked by `FF-NEW:hf-fleet-alignment`. law-ai's port conflict is the first.
+
 7. **The Hugging Face libraries are adopted by role, and the rest are declined with a reason.**
    - **Adopted:** huggingface_hub, transformers, sentence-transformers, diffusers, PEFT, TRL, accelerate, bitsandbytes, datasets, evaluate, optimum, safetensors, docling, gliner2 and chronos-forecasting.
    - **A candidate:** transformers.js, for small models in a static site's own page.

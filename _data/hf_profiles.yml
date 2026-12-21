@@ -123,7 +123,14 @@ benchmarks:
   legal-retrieval:
     stack: mteb
     what: "MTEB's English law retrieval: contracts, lobbying, summaries, US bar-exam questions, statutes"
-    tasks: [LegalBenchConsumerContractsQA, LegalBenchCorporateLobbying, LegalSummarization, BarExamQA, AILAStatutes]
+    tasks:
+      [
+        LegalBenchConsumerContractsQA,
+        LegalBenchCorporateLobbying,
+        LegalSummarization,
+        BarExamQA,
+        AILAStatutes,
+      ]
     metric: ndcg_at_10
   finance-retrieval:
     stack: mteb
@@ -215,7 +222,8 @@ specializations:
         benchmarks: [law-reasoning, instructions]
       embed:
         capability: embed
-        candidates: [qwen3-embedding-0.6b, qwen3-embedding-4b, granite-embedding-english-r2, nomic-embed-text]
+        candidates:
+          [qwen3-embedding-0.6b, qwen3-embedding-4b, granite-embedding-english-r2, nomic-embed-text]
         benchmarks: [legal-retrieval, general-retrieval]
       rerank:
         capability: rerank
@@ -303,7 +311,8 @@ specializations:
     roles:
       embed:
         capability: embed
-        candidates: [qwen3-embedding-0.6b, qwen3-embedding-4b, granite-embedding-english-r2, nomic-embed-text]
+        candidates:
+          [qwen3-embedding-0.6b, qwen3-embedding-4b, granite-embedding-english-r2, nomic-embed-text]
         benchmarks: [general-retrieval]
       rerank:
         capability: rerank
@@ -407,7 +416,7 @@ profiles:
       code:
         candidates: [qwen3.8-27b, qwen4-35b-a3b, gpt-oss-20b]
         gate: hub-harness
-        blocked: "ADR 0022 P2: the ladder is measured against the hosted incumbents before any binding moves"
+        blocked: 'ADR 0022 P2: the ladder is measured against the hosted incumbents before any binding moves'
       embed:
         model: nomic-embed-text
         candidates: [qwen3-embedding-0.6b, qwen3-embedding-4b]
