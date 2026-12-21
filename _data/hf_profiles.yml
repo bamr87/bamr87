@@ -1,0 +1,730 @@
+# _data/hf_profiles.yml — who uses which model for what, and how each choice is
+# measured (ADR 0033, docs/HUGGINGFACE.md#profiles). The supply side (what is
+# trusted, pinned and served) is _data/hf_models.yml; this file is the demand side.
+#
+#   stacks            the eval harnesses on the node, and how each reaches a model
+#   benchmarks        what a role is measured on: a stack, its tasks, the metric
+#   specializations   a domain's roles, the candidates for each, the benchmarks that
+#                     measure them, and the domain models considered and not taken
+#   profiles          each fleet repo: its specializations, and per role the model it
+#                     loads now (`model`), the runtime it reaches it through (`via`,
+#                     default the model's own), the candidates to measure next, its
+#                     variables, the benchmark a switch is held to (`gate`) and what
+#                     blocks a switch (`blocked`)
+#
+# A model is named by its id in hf_models.yml `models:` or its tag in
+# `ollama_library:` (`:latest` may be left off). A Hub GGUF a profile reaches
+# through Ollama is imported from the store as fleet/<id> (`dash hf load`).
+#
+#   tools/dash hf profile [<repo>]                 a repo's roles: models, on disk, served, scored
+#   tools/dash hf specialization <name>            a domain: roles, candidates, benchmarks, considered
+#   tools/dash hf load <repo> [--candidates]       import and load its models (--apply: a deploy step)
+#   tools/dash hf eval <repo|spec> --role <r>      the commands; --run runs them, --record keeps them
+#   tools/dash hf env <repo>                       its variables, filled
+#
+# Nothing here allows a model for harness work: that is ai_models.local with its
+# eval set green (§ 30.3). A repo's switch is its own pull request, held to its gate.
+schema: fleet-hf-profiles/v1
+
+# ---------------------------------------------------------------------------
+# The eval stacks. `command` is a template per way of reaching a model: openai
+# (llama-server or Ollama, on their OpenAI-compatible API), in-process (the
+# weights in the store, loaded by the stack's own library) or pinned (a model
+# pinned in ai_models.local). `reads` names how a run's scores are read.
+# ---------------------------------------------------------------------------
+stacks:
+  lm-eval:
+    status: active
+    title: "EleutherAI's lm-evaluation-harness, on the server's chat API"
+    measures: [chat, code]
+    venv: /mnt/fast/llm/venvs/evals
+    package: lm_eval
+    reads: results-json
+    env:
+      HF_HOME: '{runs_dir}/hf-cache'
+    command:
+      openai: '{venv}/bin/lm-eval run --model local-chat-completions --model_args model={served},base_url={base}/v1/chat/completions,num_concurrent=1,max_retries=3,tokenized_requests=False,max_gen_toks=2048 --tasks {tasks} --apply_chat_template --output_path {out}{limit}'
+  mteb:
+    status: active
+    title: 'The Massive Text Embedding Benchmark, through tools/eval_mteb.py'
+    measures: [embed]
+    venv: /mnt/fast/llm/venvs/evals
+    package: mteb
+    reads: summary-json
+    env:
+      HF_HOME: '{runs_dir}/hf-cache'
+    command:
+      openai: '{venv}/bin/python {hub}/tools/eval_mteb.py --base {base} --served {served} --tasks {tasks} --out {out}{prompts}{limit}'
+      in-process: '{venv}/bin/python {hub}/tools/eval_mteb.py --path {snapshot} --tasks {tasks} --out {out}{prompts}{limit}'
+  fleet-evals:
+    status: active
+    title: "The hub's own eval sets (tools/evals.py), on a model pinned in ai_models.local"
+    measures: [chat, code, embed]
+    reads: evals-json
+    command:
+      pinned: 'python3 {hub}/tools/evals.py run {tasks} --model {pin} --json'
+  repo:
+    status: active
+    title: "A repo's own harness, run in its checkout, its report read row by row"
+    measures: any
+    reads: report-rows
+  speech:
+    status: planned
+    title: 'Word error rate on held-out speech, through speaches'
+    measures: [asr, audio]
+  forecast:
+    status: planned
+    title: 'Forecast skill (MASE, CRPS) on held-out series, in-process'
+    measures: [forecast]
+  golden:
+    status: planned
+    title: "Precision and recall against a repo's own labelled examples, in-process"
+    measures: [ner, pii, docs, rerank, guard, vision, tts, image]
+
+# ---------------------------------------------------------------------------
+# The benchmarks. `limit` samples that many items a task by default (`--full`
+# runs every item); a recorded run says which it was, and only runs of the same
+# limit compare. A template fills {served} (the name the runtime knows the model
+# by), {slug} (the same, safe as a file name), {base} (the runtime's address),
+# {repo}, {revision}, {snapshot}, {tasks}, {out}, {limit}, {prompts}, {pin},
+# {venv}, {hub}, {repo_dir} and {runs_dir}.
+# ---------------------------------------------------------------------------
+benchmarks:
+  law-reasoning:
+    stack: lm-eval
+    what: 'Legal reasoning: LegalBench tasks as lm-eval ships them (5-shot, generative), and MMLU-Pro law'
+    tasks:
+      - legalbench_abercrombie
+      - legalbench_corporate_lobbying
+      - legalbench_function_of_decision_section
+      - legalbench_international_citizenship_questions
+      - legalbench_proa
+      - mmlu_pro_law
+    metric: exact_match
+    limit: 50
+  business-reasoning:
+    stack: lm-eval
+    what: 'Business and economics questions answered with their reasoning (MMLU-Pro)'
+    tasks: [mmlu_pro_business, mmlu_pro_economics]
+    metric: exact_match
+    limit: 60
+  instructions:
+    stack: lm-eval
+    what: 'Instructions followed to the letter (IFEval): the format a structured extraction depends on'
+    tasks: [ifeval]
+    metric: prompt_level_strict_acc
+    limit: 120
+  math-reasoning:
+    stack: lm-eval
+    what: 'Grade-school arithmetic in words (GSM8K): sums from figures in a filing or a ledger'
+    tasks: [gsm8k]
+    metric: exact_match
+    limit: 100
+  legal-retrieval:
+    stack: mteb
+    what: "MTEB's English law retrieval: contracts, lobbying, summaries, US bar-exam questions, statutes"
+    tasks: [LegalBenchConsumerContractsQA, LegalBenchCorporateLobbying, LegalSummarization, BarExamQA, AILAStatutes]
+    metric: ndcg_at_10
+  finance-retrieval:
+    stack: mteb
+    what: "MTEB's finance retrieval: questions over reports, filings and financial opinion"
+    tasks: [FiQA2018, FinanceBenchRetrieval, FinQARetrieval, HC3FinanceRetrieval]
+    metric: ndcg_at_10
+  code-retrieval:
+    stack: mteb
+    what: "MTEB's code retrieval: a question or a docstring to the code that answers it"
+    tasks: [CodeSearchNetRetrieval, CosQA, StackOverflowQA, AppsRetrieval]
+    metric: ndcg_at_10
+  general-retrieval:
+    stack: mteb
+    what: 'Small general retrieval sets (science claims, nutrition, arguments): the floor every embedder is held to'
+    tasks: [SciFact, NFCorpus, ArguAna]
+    metric: ndcg_at_10
+  law-ai-legalbench:
+    stack: repo
+    repo: law-ai
+    what: "law-ai's own LegalBench harness: core_reasoning and precedent_retrieval at pinned dataset revisions, on an Ollama tag, gated at 1 pp under its baseline"
+    command: 'docker compose run --rm backend python -m law_ai.eval.legalbench --subset core_reasoning,precedent_retrieval --model {served} --report var/legalbench/fleet-{slug}.json'
+    report: '{repo_dir}/backend/var/legalbench/fleet-{slug}.json'
+    rows: subsets
+    key: subset
+    value: accuracy
+    metric: accuracy
+  hub-harness:
+    stack: fleet-evals
+    what: "The hub's model-backed eval sets for its local tier: intake, failure analysis and the merge judge"
+    tasks: [t1-intake, pr-ai-analysis, jev-merge-judge]
+    metric: passed
+  code-index:
+    stack: fleet-evals
+    what: "The code index's own set: questions local sessions had, each passing when its file ranks in the first 10"
+    tasks: [index-supplement]
+    metric: passed
+  ocrmd-ocr-bench:
+    stack: repo
+    repo: ocrmd
+    status: planned
+    what: "ocrmd's ocr-bench --compare: each engine's pages scored against the corrected text"
+  transcription:
+    stack: speech
+    status: planned
+    what: 'Word error rate on LibriSpeech test-clean and on recorded fleet audio'
+  forecasting:
+    stack: forecast
+    status: planned
+    what: "Zero-shot forecast skill on the fleet's own meters and a public panel (fev-bench)"
+  entities:
+    stack: golden
+    status: planned
+    what: "Entities and fields against each repo's labelled examples (law-ai's citations, fredgar-ai's golden fields)"
+  redaction:
+    stack: golden
+    status: planned
+    what: 'Personal data found against a labelled mail and filing sample; recall first'
+  page-conversion:
+    stack: golden
+    status: planned
+    what: 'Pages to Markdown against corrected text: reading order, tables, formulas'
+  reranking:
+    stack: golden
+    status: planned
+    what: "A first stage's top 50 reordered: nDCG@10 gained over the embedder alone on the same queries"
+  risk:
+    stack: golden
+    status: planned
+    what: 'Prompts and replies scored against labelled harmful and harmless ones'
+  pictures:
+    stack: golden
+    status: planned
+    what: 'Images and alt text judged against a reviewed sample'
+
+# ---------------------------------------------------------------------------
+# The specializations: a domain's roles, the candidates for each, and the
+# benchmarks that measure them. `considered` keeps the domain models looked at
+# on the Hub and not taken, with why: the strongest open choice for a domain is
+# most often a general model measured on that domain's benchmarks.
+# ---------------------------------------------------------------------------
+specializations:
+  legal:
+    title: Law — statutes, cases, contracts and filings
+    why: 'Reasoning that cites its sources, retrieval over cases and statutes, and the entities and personal data in legal text.'
+    roles:
+      reason:
+        capability: chat
+        candidates: [granite-4.2-8b, qwen3.5-9b, gpt-oss-20b, qwen3-8b-cc]
+        benchmarks: [law-reasoning, instructions]
+      embed:
+        capability: embed
+        candidates: [qwen3-embedding-0.6b, qwen3-embedding-4b, granite-embedding-english-r2, nomic-embed-text]
+        benchmarks: [legal-retrieval, general-retrieval]
+      rerank:
+        capability: rerank
+        candidates: [qwen3-reranker-0.6b, granite-embedding-reranker-english-r2]
+        benchmarks: [reranking]
+      ner:
+        capability: ner
+        candidates: [gliner2-base]
+        benchmarks: [entities]
+      pii:
+        capability: pii
+        candidates: [gliner2-pii]
+        benchmarks: [redaction]
+      docs:
+        capability: docs
+        candidates: [granite-docling-v2-2b]
+        benchmarks: [page-conversion]
+    considered:
+      nlpaueb/legal-bert-base-uncased: 'A 2020 fill-mask encoder, not a retriever, under cc-by-sa-4.0, which trust.licenses does not admit'
+      law-ai/InLegalBERT: 'Indian law, a fill-mask encoder; the publisher is outside trust.publishers'
+      CSHaitao/LegalOne-8B: 'Chinese law; the publisher is outside trust.publishers'
+      Equall/Saul-7B-Instruct-v1: 'A 2024 Mistral-7B fine-tune; current general models score higher, and the publisher is outside trust.publishers'
+  finance:
+    title: Finance — filings, ledgers and economic series
+    why: 'Fields out of filings and invoices, sums that hold, retrieval over reports, and forecasts of series.'
+    roles:
+      extract:
+        capability: chat
+        candidates: [granite-4.2-8b, qwen3.5-9b, gpt-oss-20b]
+        benchmarks: [instructions, math-reasoning, business-reasoning]
+      embed:
+        capability: embed
+        candidates: [qwen3-embedding-0.6b, qwen3-embedding-4b, granite-embedding-english-r2]
+        benchmarks: [finance-retrieval, general-retrieval]
+      ner:
+        capability: ner
+        candidates: [gliner2-base]
+        benchmarks: [entities]
+      docs:
+        capability: docs
+        candidates: [granite-docling-v2-2b, docling-layout-heron]
+        benchmarks: [page-conversion]
+      forecast:
+        capability: forecast
+        candidates: [chronos-2, granite-ttm-r3]
+        benchmarks: [forecasting]
+    considered:
+      ProsusAI/finbert: 'Sentiment only, under cc-by-nc-sa-4.0: non-commercial'
+      yiyanghkust/finbert-tone: 'Sentiment only, no licence stated'
+  documents:
+    title: Documents — scans and PDFs to structured text
+    why: 'Pages read in order, tables kept, and a second reading that checks the first.'
+    roles:
+      docs:
+        capability: docs
+        candidates: [granite-docling-v2-2b, docling-layout-heron]
+        benchmarks: [page-conversion]
+      vision:
+        capability: vision
+        candidates: [qwen3-vl-8b, qwen3.5-9b]
+        benchmarks: [page-conversion]
+      extract:
+        capability: chat
+        candidates: [granite-4.2-8b, qwen3.5-9b]
+        benchmarks: [instructions]
+  speech:
+    title: Speech — audio in and out
+    why: 'Transcripts of meetings and recordings, questions about audio, and narration.'
+    roles:
+      asr:
+        capability: asr
+        candidates: [faster-whisper-large-v3, qwen3-asr-1.7b]
+        benchmarks: [transcription]
+      audio:
+        capability: audio
+        candidates: [qwen2-audio-7b]
+        benchmarks: [transcription]
+      tts:
+        capability: tts
+        candidates: [kokoro-82m]
+        benchmarks: [pictures]
+  retrieval:
+    title: Knowledge — search and answers over a repo's own corpus
+    why: 'Embed, rerank and answer: the retrieval-augmented loop every documentation and content repo shares.'
+    roles:
+      embed:
+        capability: embed
+        candidates: [qwen3-embedding-0.6b, qwen3-embedding-4b, granite-embedding-english-r2, nomic-embed-text]
+        benchmarks: [general-retrieval]
+      rerank:
+        capability: rerank
+        candidates: [qwen3-reranker-0.6b, granite-embedding-reranker-english-r2]
+        benchmarks: [reranking]
+      answer:
+        capability: chat
+        candidates: [qwen3.5-9b, granite-4.2-8b, gpt-oss-20b]
+        benchmarks: [instructions]
+  code:
+    title: Code — the harness's own work and code search
+    why: "The hub's local tier, ADR 0022's ladder of open coding models, and the code index."
+    roles:
+      local:
+        capability: chat
+        candidates: [qwen3-8b-cc, qwen3.5-9b, granite-4.2-8b]
+        benchmarks: [hub-harness, instructions]
+      code:
+        capability: code
+        candidates: [qwen3.8-27b, qwen4-35b-a3b, gpt-oss-20b]
+        benchmarks: [hub-harness]
+      embed:
+        capability: embed
+        candidates: [nomic-embed-text, qwen3-embedding-0.6b, qwen3-embedding-4b]
+        benchmarks: [code-index, code-retrieval]
+      rerank:
+        capability: rerank
+        candidates: [qwen3-reranker-0.6b]
+        benchmarks: [reranking]
+  privacy:
+    title: Privacy and safety — personal data and risky text
+    why: 'Redaction before anything leaves the node, and a risk score on prompts and replies.'
+    roles:
+      pii:
+        capability: pii
+        candidates: [gliner2-pii]
+        benchmarks: [redaction]
+      guard:
+        capability: guard
+        candidates: [granite-guardian-4.1-8b]
+        benchmarks: [risk]
+  forecasting:
+    title: Forecasting — sensor, ledger and spend series
+    why: 'Baselines, anomaly bands and what-next for the series the fleet already keeps.'
+    roles:
+      forecast:
+        capability: forecast
+        candidates: [chronos-2, granite-ttm-r3]
+        benchmarks: [forecasting]
+    considered:
+      google/timesfm-2.5-200m-pytorch: 'Apache-2.0 and strong; the publisher is not yet in trust.publishers'
+  media:
+    title: Media — pictures, narration and alt text for the content sites
+    why: 'Illustrations rendered once and committed, quests narrated, images described.'
+    roles:
+      image:
+        capability: image
+        candidates: [flux2-klein-4b]
+        benchmarks: [pictures]
+      tts:
+        capability: tts
+        candidates: [kokoro-82m]
+        benchmarks: [pictures]
+      vision:
+        capability: vision
+        candidates: [qwen3-vl-8b, qwen3.5-9b]
+        benchmarks: [pictures]
+  assistant:
+    title: Assistants — drafting, triage and tool calls
+    why: 'The everyday agent steps a hosted model does today that a local one may do as well.'
+    roles:
+      answer:
+        capability: chat
+        candidates: [qwen3.5-9b, gpt-oss-20b, granite-4.2-8b]
+        benchmarks: [instructions, math-reasoning]
+
+# ---------------------------------------------------------------------------
+# The profiles: what each fleet repo loads per role, as its own files said on
+# 2026-12-20. `state`: aligned (uses the plane), env (setting the variables is
+# enough), change (its code needs a provider or a stage it lacks), conflict (it
+# collides with the plane on the node), optional (would gain; nothing asks yet).
+# Each change is that repo's own pull request, tracked by FF-NEW:hf-fleet-alignment.
+# ---------------------------------------------------------------------------
+profiles:
+  bamr87:
+    state: aligned
+    specializations: [code, privacy, forecasting]
+    today: 'qwen3-8b-cc for JEV local tier and the console assistant, nomic-embed-text for the code index, both from Ollama'
+    harness: 'Claude Code, the fleet-langchain kit and JEV; the local tier is one Ollama pin'
+    env:
+      FLEET_OLLAMA_URL: '{ollama}'
+      FLEET_LLAMA_URL: '{llama}'
+      FLEET_SPEACHES_URL: '{speaches}'
+      HF_HOME: '{hf_home}'
+      HF_HUB_OFFLINE: '1'
+    roles:
+      local:
+        model: qwen3-8b-cc
+        candidates: [qwen3.5-9b, granite-4.2-8b]
+        gate: hub-harness
+      code:
+        candidates: [qwen3.8-27b, qwen4-35b-a3b, gpt-oss-20b]
+        gate: hub-harness
+        blocked: "ADR 0022 P2: the ladder is measured against the hosted incumbents before any binding moves"
+      embed:
+        model: nomic-embed-text
+        candidates: [qwen3-embedding-0.6b, qwen3-embedding-4b]
+        gate: code-index
+        blocked: 'Another embedder rebuilds the Qdrant collections, and Kilo Code reads them too'
+      rerank:
+        candidates: [qwen3-reranker-0.6b]
+        blocked: 'The code index has no rerank stage yet'
+      pii:
+        candidates: [gliner2-pii]
+      guard:
+        candidates: [granite-guardian-4.1-8b]
+      forecast:
+        candidates: [chronos-2]
+    next: 'Each harness use enters ai_models.local only with its eval set green (§ 30.3): the embedder and reranker first, through index-supplement; the ladder is ADR 0022 P2.'
+  law-ai:
+    state: conflict
+    specializations: [legal, privacy, documents]
+    today: 'its own Ollama on 11434 (mistral 7B, nomic-embed-text) last in LLM_PROVIDER_CHAIN; Neo4j vectors 768 wide; spaCy and eyecite for entities; vLLM in its GPU overlay'
+    harness: 'CrewAI crews and LangGraph graphs on LLM_PROVIDER_CHAIN (claude_code, anthropic_api, xai, ollama); LegalBench gates every reasoning change'
+    env:
+      OLLAMA_BASE_URL: '{ollama}'
+    roles:
+      reason:
+        model: qwen3-8b-cc
+        via: ollama
+        candidates: [granite-4.2-8b, qwen3.5-9b]
+        env:
+          OLLAMA_DEFAULT_MODEL: '{served}'
+          FALLBACK_MODEL: '{served}'
+        gate: law-ai-legalbench
+      embed:
+        model: nomic-embed-text
+        candidates: [granite-embedding-english-r2, qwen3-embedding-0.6b, qwen3-embedding-4b]
+        env:
+          OLLAMA_EMBED_MODEL: '{served}'
+        gate: legal-retrieval
+        blocked: 'Its Neo4j vector indexes are 768 wide (008_vector_indexes.cypher): a wider embedder is a migration and a re-backfill; granite-embedding-english-r2 is 768 wide but in-process, a provider law-ai lacks'
+      rerank:
+        candidates: [qwen3-reranker-0.6b, granite-embedding-reranker-english-r2]
+        blocked: 'GraphRAG has no rerank stage yet'
+      ner:
+        candidates: [gliner2-base]
+        blocked: 'Entities come from spaCy en_core_web_sm and eyecite; GLiNER2 is a new extractor beside them'
+      pii:
+        candidates: [gliner2-pii]
+      docs:
+        candidates: [granite-docling-v2-2b]
+    next: "Its own Ollama and the node's both bind 127.0.0.1:11434, so its stack cannot start beside the plane: run its Ollama only where there is none (LAW_AI_OLLAMA_PORT or a profile) and point OLLAMA_BASE_URL at the node's; then `dash hf load law-ai --candidates` and score each candidate through its own LegalBench."
+  ragio-ai:
+    state: env
+    specializations: [speech, retrieval]
+    today: 'faster-whisper large-v3 in process, qwen2.5:14b and nomic-embed-text from Ollama, Qwen2-Audio through RAGIO_AUDIO_BACKEND, its own Qdrant'
+    harness: 'Its own pipeline; Qdrant for vectors'
+    env:
+      OLLAMA_URL: '{ollama}'
+      HF_HOME: '{hf_home}'
+      HF_HUB_OFFLINE: '1'
+    roles:
+      asr:
+        model: faster-whisper-large-v3
+        via: in-process
+        candidates: [qwen3-asr-1.7b]
+        env:
+          RAGIO_WHISPER_MODEL: 'large-v3'
+      audio:
+        candidates: [qwen2-audio-7b]
+      answer:
+        model: qwen2.5:14b
+        candidates: [qwen3.5-9b]
+        env:
+          RAGIO_LLM_MODEL: '{served}'
+      embed:
+        model: nomic-embed-text
+        candidates: [qwen3-embedding-0.6b]
+        env:
+          RAGIO_EMBED_MODEL: '{served}'
+        gate: general-retrieval
+      rerank:
+        candidates: [qwen3-reranker-0.6b]
+      tts:
+        candidates: [kokoro-82m]
+    next: 'The variables alone put its Whisper on the shared store. Replacing qwen2.5:14b or nomic waits on its own retrieval evals; transcription through speaches is a backend it does not have yet.'
+  ocrmd:
+    state: change
+    specializations: [documents]
+    today: 'Apple Vision and RapidOCR, then Claude reads every page a second time; DocETL through litellm'
+    harness: 'Its OCR pipeline and DocETL'
+    env:
+      HF_HOME: '{hf_home}'
+      HF_HUB_OFFLINE: '1'
+    roles:
+      vision:
+        candidates: [qwen3-vl-8b]
+        blocked: 'A local vision provider (an OpenAI-compatible base URL) for the second reading'
+      docs:
+        candidates: [granite-docling-v2-2b, docling-layout-heron]
+        blocked: 'Docling as an engine beside RapidOCR'
+    next: 'Each engine scored with `ocrmd ocr-bench --compare` before any default moves.'
+  fredgar-ai:
+    state: change
+    specializations: [finance]
+    today: 'Claude for enrichment of filings and series'
+    harness: 'Django with its enrichment pipeline; EnrichmentGoldenField holds extraction to known answers'
+    env:
+      HF_HOME: '{hf_home}'
+      HF_HUB_OFFLINE: '1'
+    roles:
+      extract:
+        candidates: [granite-4.2-8b, qwen3.5-9b]
+        blocked: 'An OpenAI-compatible provider beside Claude'
+      ner:
+        candidates: [gliner2-base]
+      docs:
+        candidates: [granite-docling-v2-2b, docling-layout-heron]
+      embed:
+        candidates: [qwen3-embedding-0.6b, qwen3-embedding-4b]
+      forecast:
+        candidates: [chronos-2]
+    next: 'Field extraction from filings held to its golden fields before any claim is written; forecasts of SeriesObservation by chronos-2.'
+  bashos:
+    state: env
+    specializations: [assistant, speech]
+    today: 'LangGraph with an Ollama provider beside the hosted ones'
+    harness: LangGraph
+    env:
+      OLLAMA_URL: '{ollama}'
+      OPENAI_BASE_URL: '{llama}/v1'
+    roles:
+      answer:
+        candidates: [qwen3.5-9b, gpt-oss-20b]
+      asr:
+        candidates: [faster-whisper-large-v3]
+      tts:
+        candidates: [kokoro-82m]
+    next: 'Point its Ollama provider at the node; voice in and out through speaches.'
+  gitorio:
+    state: change
+    specializations: [assistant]
+    today: 'Anthropic, OpenAI and Ollama clients (AI_MODEL, OPENAI_MODEL)'
+    harness: 'Its own judge and drafting steps'
+    env:
+      OPENAI_BASE_URL: '{llama}/v1'
+    roles:
+      answer:
+        model: qwen3.5-9b
+        candidates: [gpt-oss-20b]
+        env:
+          OPENAI_MODEL: '{served}'
+        blocked: 'Confirm its OpenAI client honours a base URL'
+    next: 'Then its judge and drafting steps can be measured on the local models.'
+  githubai:
+    state: change
+    specializations: [assistant, code]
+    today: 'LangChain with LLM_PROVIDER=openai and LLM_MODEL=gpt-4o; MODEL_PATH=/app/models'
+    harness: LangChain
+    env:
+      LLM_PROVIDER: 'openai'
+      OPENAI_BASE_URL: '{llama}/v1'
+    roles:
+      answer:
+        model: gpt-oss-20b
+        candidates: [qwen3.5-9b]
+        env:
+          LLM_MODEL: '{served}'
+        blocked: 'Confirm ai-seed passes a base URL to ChatOpenAI'
+    next: 'gpt-oss-20b answers on the same OpenAI API.'
+  zer0-cms:
+    state: change
+    specializations: [retrieval]
+    today: 'litellm, Qdrant and spaCy beside the Claude Agent SDK'
+    harness: 'The Claude Agent SDK, with litellm for other providers'
+    env:
+      OPENAI_API_BASE: '{llama}/v1'
+      HF_HOME: '{hf_home}'
+      HF_HUB_OFFLINE: '1'
+    roles:
+      answer:
+        candidates: [qwen3.5-9b]
+      embed:
+        candidates: [qwen3-embedding-0.6b]
+      rerank:
+        candidates: [qwen3-reranker-0.6b]
+    next: 'litellm reaches the plane as an openai/ model with an api_base; its embedding and entity steps move one at a time.'
+  bash-365.com:
+    state: change
+    specializations: [media]
+    today: 'images from hosted APIs (gpt-image-2, grok-imagine)'
+    env:
+      HF_HOME: '{hf_home}'
+      HF_HUB_OFFLINE: '1'
+    roles:
+      image:
+        candidates: [flux2-klein-4b]
+        blocked: 'A batch job in hf-lab that renders to files'
+    next: 'The hosted APIs stay for anything it cannot do.'
+  it-journey:
+    state: optional
+    specializations: [media]
+    today: 'OpenAI in its content scripts'
+    env:
+      HF_HOME: '{hf_home}'
+    roles:
+      image:
+        candidates: [flux2-klein-4b]
+      tts:
+        candidates: [kokoro-82m]
+      vision:
+        candidates: [qwen3-vl-8b]
+    next: 'Illustrations, narrated quests and alt text, each an opt-in script.'
+  year-of-ai.github.io:
+    state: optional
+    specializations: [media]
+    today: 'Jekyll site about AI, no model in its build'
+    env:
+      HF_HOME: '{hf_home}'
+    roles:
+      image:
+        candidates: [flux2-klein-4b]
+    next: 'Illustrations rendered once in hf-lab and committed as images.'
+  lifehacker.dev:
+    state: optional
+    specializations: [media, assistant]
+    today: 'Claude and OpenAI in its content scripts'
+    env:
+      OPENAI_BASE_URL: '{llama}/v1'
+    roles:
+      image:
+        candidates: [flux2-klein-4b]
+      answer:
+        candidates: [qwen3.5-9b]
+    next: 'Drafts and images locally, reviewed as today.'
+  djangoerp:
+    state: optional
+    specializations: [documents, finance]
+    today: 'Anthropic client'
+    env:
+      HF_HOME: '{hf_home}'
+      HF_HUB_OFFLINE: '1'
+    roles:
+      docs:
+        candidates: [granite-docling-v2-2b]
+      extract:
+        candidates: [granite-4.2-8b]
+      vision:
+        candidates: [qwen3-vl-8b]
+    next: 'Invoices and receipts to structured lines, behind its own review.'
+  recon-engine:
+    state: optional
+    specializations: [finance, forecasting]
+    today: 'statistics in Python, no model'
+    env:
+      HF_HOME: '{hf_home}'
+      HF_HUB_OFFLINE: '1'
+    roles:
+      forecast:
+        candidates: [chronos-2, granite-ttm-r3]
+      extract:
+        candidates: [granite-4.2-8b]
+      ner:
+        candidates: [gliner2-base]
+    next: 'Forecast baselines for its reconciliations.'
+  ryuoctl:
+    state: optional
+    specializations: [forecasting]
+    today: 'sensor metrics into Prometheus, no model'
+    env:
+      HF_HOME: '{hf_home}'
+      HF_HUB_OFFLINE: '1'
+    roles:
+      forecast:
+        candidates: [granite-ttm-r3, chronos-2]
+    next: 'Forecasts and anomaly bands over its sensor series.'
+  email:
+    state: optional
+    specializations: [privacy, assistant]
+    today: 'a mail server with an MCP interface, no model'
+    env:
+      HF_HOME: '{hf_home}'
+      OPENAI_BASE_URL: '{llama}/v1'
+    roles:
+      pii:
+        candidates: [gliner2-pii]
+      answer:
+        candidates: [granite-4.2-8b]
+    next: 'Redaction and triage of incoming mail on the node, never through a hosted API.'
+  1984-bookstore:
+    state: optional
+    specializations: [documents]
+    today: 'barcodes and Open Library lookups, no model'
+    env:
+      OPENAI_BASE_URL: '{llama}/v1'
+    roles:
+      vision:
+        candidates: [qwen3-vl-8b]
+    next: 'A cover or a title page read when a barcode is missing.'
+  README:
+    state: optional
+    specializations: [retrieval, media]
+    today: "the fleet's documentation site, no model"
+    env:
+      OPENAI_BASE_URL: '{llama}/v1'
+    roles:
+      embed:
+        candidates: [qwen3-embedding-0.6b]
+      rerank:
+        candidates: [qwen3-reranker-0.6b]
+      vision:
+        candidates: [qwen3-vl-8b]
+    next: 'Semantic search over the aggregated docs, and alt text for diagrams.'
+  outbox:
+    state: optional
+    specializations: [assistant]
+    today: 'agents on hosted models'
+    env:
+      OPENAI_BASE_URL: '{llama}/v1'
+    roles:
+      answer:
+        candidates: [qwen3.5-9b]
+    next: 'Its low-stakes steps on the local model, measured first.'

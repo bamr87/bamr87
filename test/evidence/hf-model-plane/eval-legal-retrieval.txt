@@ -1,0 +1,41 @@
+$ tools/dash hf eval law-ai --role embed --model granite-embedding-english-r2 --benchmark legal-retrieval --run --record
+profile law-ai, role embed: 1 run(s)
+
+granite-embedding-english-r2 via in-process on legal-retrieval (mteb · whole tasks)
+  score 0.5982 in 305 s: LegalBenchConsumerContractsQA 0.746, LegalBenchCorporateLobbying 0.936, LegalSummarization 0.623, BarExamQA 0.408, AILAStatutes 0.279
+
+recorded 1 run(s) in _data/hf_eval_runs.yml
+
+
+$ cat /var/mnt/llm/evals/legal-retrieval/granite-embedding-english-r2/*/summary.json
+{
+  "metric": "main_score",
+  "scores": {
+    "LegalBenchConsumerContractsQA": 0.74557,
+    "LegalBenchCorporateLobbying": 0.93583,
+    "LegalSummarization": 0.62287,
+    "BarExamQA": 0.40814,
+    "AILAStatutes": 0.27883
+  }
+}
+
+$ cat _data/hf_eval_runs.yml
+# The recorded benchmark runs of _data/hf_profiles.yml; written only by
+# `tools/dash hf eval … --run --record` (docs/HUGGINGFACE.md#benchmarks).
+schema: fleet-hf-eval-runs/v1
+runs:
+  - date: '2026-12-20'
+    benchmark: 'legal-retrieval'
+    model: 'granite-embedding-english-r2'
+    via: 'in-process'
+    revision: '47ea694b257b703fee9'
+    stack: 'mteb 2.28.12'
+    limit: 0
+    score: 0.5982
+    secs: 305
+    scores:
+      'LegalBenchConsumerContractsQA': 0.7456
+      'LegalBenchCorporateLobbying': 0.9358
+      'LegalSummarization': 0.6229
+      'BarExamQA': 0.4081
+      'AILAStatutes': 0.2788

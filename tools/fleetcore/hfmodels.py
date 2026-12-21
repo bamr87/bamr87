@@ -3,9 +3,10 @@
 
 `_data/hf_models.yml` names every open-weight model the fleet pulls from the
 Hugging Face Hub: the repository, the commit, and each file's digest; the
-runtime on the node that serves it; the sets it is pulled in; the fleet repos
-that use it, and how each repo is wired to the plane. This module reads that
-catalog and holds the node to it:
+runtime on the node that serves it; the sets it is pulled in. It is the supply
+side; which repo uses which model for what, and how each choice is measured, is
+`_data/hf_profiles.yml` (fleetcore.hfprofiles). This module reads the catalog
+and holds the node to it:
 
   load()          the catalog, parsed
   validate()      the catalog against its own rules and the trust policy:
@@ -20,8 +21,6 @@ catalog and holds the node to it:
                   revision, each file's digest checked, a MANIFEST row per file
   verify()        the store held to the catalog (sizes; digests with --deep)
   resolve()       the catalog held to the Hub (its API at each revision)
-  env()           the variables a repo sets to use the plane, filled for a
-                  process on the node or a container on the `fleet` network
   preset_text()   llama.cpp's router preset for every model it serves
 
 The catalog is not the allowlist: a model runs harness work only when it is
@@ -33,7 +32,8 @@ What reaches outside the process: `status` asks the node's loopback servers what
 they serve (`--offline` skips it); `resolve` reads the Hub's public API; `pull
 --apply` runs the `hf` CLI. Everything else reads files.
 
-    python3 -m fleetcore.hfmodels [status|json|plan|pull|verify|resolve|env|preset]
+    python3 -m fleetcore.hfmodels [status|json|check|plan|pull|verify|resolve|preset]
+    python3 -m fleetcore.hfmodels [profile|specialization|load|eval|env]   (fleetcore.hfprofiles)
 """
 from __future__ import annotations
 
@@ -162,6 +162,8 @@ def validate(cat: dict, ctx: dict | None = None) -> list[str]:
             out.append(f"runtimes.{name}: kind must be one of {', '.join(RUNTIME_KINDS)}")
         if rt.get("kind") == "server" and not (rt.get("endpoint") and rt.get("fleet_url")):
             out.append(f"runtimes.{name}: a server names its endpoint and its fleet_url")
+        if rt.get("lists_by", "id") not in ("id", "repo"):
+            out.append(f"runtimes.{name}: lists_by is id (the catalog's) or repo (the Hub's)")
     caps = set((cat.get("capabilities") or {}).keys())
     sets = set((cat.get("sets") or {}).keys())
     repos_ok = set(ctx.get("repos") or ())
@@ -229,6 +231,10 @@ def validate(cat: dict, ctx: dict | None = None) -> list[str]:
                 out.append(f"{where}: {path} sha256 must be 64 hex")
             elif has_git and not HEX40.match(str(f["git"])):
                 out.append(f"{where}: {path} git must be the 40-hex blob id")
+        # speaches lists and loads a model from its card's metadata; without the
+        # card it refuses the model ("does not contain a valid model card").
+        if rt and rt.get("needs_card") and "README.md" not in names:
+            out.append(f"{where}: {rt_name} reads the model card; pin README.md with the weights")
         preset = m.get("preset") or {}
         if preset and rt_name != "llama-server":
             out.append(f"{where}: preset is llama-server's; this model runs on {rt_name}")
@@ -241,21 +247,6 @@ def validate(cat: dict, ctx: dict | None = None) -> list[str]:
             out.append(f"ollama_library.{tag}: digest must be sha256:<64 hex>")
         if row.get("pin") and row["pin"] not in ctx.get("pins", set()):
             out.append(f"ollama_library.{tag}: pin {row['pin']!r} is not in ai_models.local")
-    known = set(models(cat))
-    for name, row in (cat.get("repos") or {}).items():
-        row = row or {}
-        where = f"repos.{name}"
-        if repos_ok and name not in repos_ok:
-            out.append(f"{where}: not a registry repo or the hub")
-        if row.get("state") not in REPO_STATES:
-            out.append(f"{where}: state must be one of {', '.join(REPO_STATES)}")
-        for t in row.get("takes") or []:
-            if t not in known:
-                out.append(f"{where}: takes {t!r}, which is not in models")
-        for var, value in (row.get("env") or {}).items():
-            for ph in re.findall(r"\{([a-z_]+)\}", str(value)):
-                if ph not in PLACEHOLDERS:
-                    out.append(f"{where}: env {var} uses {{{ph}}}; known: {', '.join(PLACEHOLDERS)}")
     for name, row in (cat.get("frameworks") or {}).items():
         row = row or {}
         if row.get("status") not in FRAMEWORK_STATES:
@@ -267,7 +258,7 @@ def validate(cat: dict, ctx: dict | None = None) -> list[str]:
             out.append(f"frameworks.{name}: {row.get('status')} needs a {need}")
     # A key with no value is what an unquoted comma inside `{ … }` leaves behind:
     # the text after it becomes a key of its own, and the value before it is cut.
-    for section in ("models", "repos", "frameworks", "runtimes"):
+    for section in ("models", "frameworks", "runtimes"):
         for name, row in (cat.get(section) or {}).items():
             for key, value in (row or {}).items():
                 if value is None:
@@ -334,8 +325,10 @@ def served(cat: dict, fetch: Fetch | None = None) -> dict:
                 for m in (get(base + "/api/tags") or {}).get("models") or []:
                     row["models"][m.get("name")] = "sha256:" + str(m.get("digest") or "")
             else:
+                # llama.cpp's router lists every preset entry with its state
+                # (loaded, unloaded, loading); speaches lists what it can load.
                 for m in (get(base + "/v1/models") or {}).get("data") or []:
-                    row["models"][m.get("id")] = None
+                    row["models"][m.get("id")] = (m.get("status") or {}).get("value") if isinstance(m.get("status"), dict) else None
             row["answering"] = True
         except (OSError, ValueError, urllib.error.URLError) as exc:
             row["error"] = str(exc)[:160]
@@ -377,10 +370,17 @@ def status_doc(root: Path, *, probe: bool = True, fetch: Fetch | None = None) ->
         for s in m.get("sets") or []:
             by_set[s] = by_set.get(s, 0) + size
         srv = servers.get(m.get("runtime"))
-        is_served = None if not srv or not srv["answering"] else (mid in srv["models"])
+        rt = (cat.get("runtimes") or {}).get(m.get("runtime")) or {}
+        listed_as = m.get("repo") if rt.get("lists_by") == "repo" else mid
+        # A server that reads the store lists a model it could not load when the
+        # files are missing (the router lists every preset entry): served means
+        # listed and, for such a server, on disk.
+        is_served = None if not srv or not srv["answering"] else \
+            (listed_as in srv["models"] and (not rt.get("mount") or disk["state"] == "present"))
+        is_loaded = bool(is_served and srv["models"].get(listed_as) == "loaded")
         rows.append({"id": mid, "capability": m.get("capability"), "repo": m.get("repo"), "revision": m.get("revision"),
                      "runtime": m.get("runtime"), "sets": m.get("sets") or [], "status": m.get("status"),
-                     "bytes": size, "disk": disk["state"], "served": is_served, "fit": m.get("fit"),
+                     "bytes": size, "disk": disk["state"], "served": is_served, "loaded": is_loaded, "fit": m.get("fit"),
                      "vram_gb": m.get("vram_gb"), "consumers": m.get("consumers") or [],
                      "harness": (m.get("harness") or {}).get("pin")})
         if disk["state"] == "partial":
@@ -390,18 +390,22 @@ def status_doc(root: Path, *, probe: bool = True, fetch: Fetch | None = None) ->
         if m.get("runtime") == "llama-server" and not (m.get("preset") or {}).get("load-on-startup") and budget and vram + resident > budget:
             findings.append({"level": "note", "rule": "card-alone", "message": f"{mid} ({vram:g} GB) needs the card without the {resident:g} GB "
                                                                                f"the resident models hold: unload them first"})
+    prefix = str(((cat.get("runtimes") or {}).get("ollama") or {}).get("import_prefix") or "fleet/")
     lib = cat.get("ollama_library") or {}
     ollama = servers.get("ollama") or {}
     for tag, digest in (ollama.get("models") or {}).items():
         row = lib.get(tag)
+        if row is None and tag.startswith(prefix) and tag[len(prefix):].split(":")[0] in ms:
+            continue  # a Hub GGUF a profile imported into Ollama (`dash hf load`)
         if row is None:
             findings.append({"level": "warn", "rule": "unknown-served", "message": f"Ollama serves {tag}, which is neither in "
                                                                                   f"ollama_library nor pulled from the Hub"})
         elif row.get("digest") != digest:
             findings.append({"level": "warn", "rule": "digest-drift", "message": f"Ollama serves {tag} as {digest[:19]}…, not the "
                                                                                 f"catalog's {str(row.get('digest'))[:19]}…"})
-    repos = [{"repo": k, "state": (v or {}).get("state"), "takes": (v or {}).get("takes") or [], "next": (v or {}).get("next")}
-             for k, v in (cat.get("repos") or {}).items()]
+    from . import hfprofiles  # the demand side reads this module; imported here, not at the top
+
+    repos = hfprofiles.summary(root)
     free = free_bytes(home)
     return {
         "schema": SCHEMA, "node": cat.get("node"),
@@ -501,14 +505,37 @@ def pull(root: Path, the_plan: dict, *, run: Callable = subprocess.run, today: s
     if rows and manifest:
         with open(Path(manifest).expanduser(), "a", encoding="utf-8") as fh:
             fh.write("\n".join(rows) + "\n")
-    return {"ok": not failed, "done": done, "failed": failed, "manifest_rows": len(rows)}
+    refs = [mid for mid in the_plan["models"] if disk_state(cat, mid)["state"] == "present" and point_ref(home, ms[mid])]
+    return {"ok": not failed, "done": done, "failed": failed, "manifest_rows": len(rows), "refs": refs}
+
+
+def ref_path(home: Path | str, repo: str) -> Path:
+    return Path(home) / "hub" / ("models--" + repo.replace("/", "--")) / "refs" / "main"
+
+
+def point_ref(home: Path | str, m: dict) -> bool:
+    """Point the cache's `refs/main` at the pinned revision, so a consumer that
+    asks for the repo by name alone (speaches, a library's from_pretrained)
+    resolves offline to the pin and to nothing else. True when it was changed."""
+    p = ref_path(home, m["repo"])
+    if p.exists() and p.read_text(encoding="utf-8").strip() == m["revision"]:
+        return False
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(m["revision"], encoding="utf-8")
+    return True
 
 
 def verify(root: Path, *, ids=(), deep: bool = False) -> dict:
     cat = load(root)
     chosen = list(ids) or [mid for mid in models(cat)]
     rows = {mid: disk_state(cat, mid, deep=deep) for mid in select(cat, (), chosen)}
-    bad = {mid: r for mid, r in rows.items() if r["state"] == "partial" or any(s in ("size", "digest") for s in r["files"].values())}
+    home, ms = hf_home(cat), models(cat)
+    for mid, r in rows.items():
+        if r["state"] == "present":
+            ref = ref_path(home, ms[mid]["repo"])
+            r["ref"] = "ok" if ref.exists() and ref.read_text(encoding="utf-8").strip() == ms[mid]["revision"] else "unpinned"
+    bad = {mid: r for mid, r in rows.items() if r["state"] == "partial" or r.get("ref") == "unpinned"
+           or any(s in ("size", "digest") for s in r["files"].values())}
     return {"models": rows, "bad": sorted(bad), "deep": deep}
 
 
@@ -547,21 +574,6 @@ def resolve(root: Path, *, ids=(), fetch: Fetch | None = None) -> dict:
 # --------------------------------------------------------------------------- #
 # Wiring
 # --------------------------------------------------------------------------- #
-def env(root: Path, repo: str, *, where: str = "host") -> dict[str, str]:
-    """A repo's variables with the plane's addresses filled in: `host` is a process
-    on the node (loopback), `fleet` a container on the `fleet` network."""
-    cat = load(root)
-    row = (cat.get("repos") or {}).get(repo)
-    if row is None:
-        raise CatalogError(f"{repo} is not in repos (known: {', '.join(sorted(cat.get('repos') or {}))})")
-    rts = cat.get("runtimes") or {}
-    key = "endpoint" if where == "host" else "fleet_url"
-    values = {"ollama": (rts.get("ollama") or {}).get(key, ""), "llama": (rts.get("llama-server") or {}).get(key, ""),
-              "speaches": (rts.get("speaches") or {}).get(key, ""), "hf_home": str(hf_home(cat))}
-    return {str(k): re.sub(r"\{([a-z_]+)\}", lambda mt: values.get(mt.group(1), mt.group(0)), str(v))
-            for k, v in (row.get("env") or {}).items()}
-
-
 def preset_text(cat: dict) -> str:
     """llama.cpp's router preset (`--models-preset`): one section per model the
     catalog serves there, its files at the pinned snapshot as the container sees them."""
@@ -606,7 +618,8 @@ def _table(rows: list[list], head: list[str]) -> str:
 
 def status_text(doc: dict) -> str:
     mark = {True: "yes", False: "no", None: "-"}
-    rows = [[r["id"], r["capability"], r["runtime"], ",".join(r["sets"]), _gb(r["bytes"]), r["fit"], r["disk"], mark[r["served"]]]
+    rows = [[r["id"], r["capability"], r["runtime"], ",".join(r["sets"]), _gb(r["bytes"]), r["fit"], r["disk"],
+             "loaded" if r.get("loaded") else mark[r["served"]]]
             for r in doc["models"]]
     out = [_table(rows, ["MODEL", "CAPABILITY", "RUNTIME", "SETS", "SIZE", "FIT", "DISK", "SERVED"]), ""]
     rt = [[k, v["kind"], v["status"], mark.get(v["answering"], "-"), len(v["served"])] for k, v in doc["runtimes"].items()]
@@ -649,6 +662,8 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name, help=helptext)
         p.add_argument("--set", dest="sets", action="append", default=[], help="a set from the catalog (repeatable)")
         p.add_argument("--model", dest="ids", action="append", default=[], help="a model id (repeatable)")
+        p.add_argument("--profile", help="the Hub models a repo's profile loads (_data/hf_profiles.yml)")
+        p.add_argument("--candidates", action="store_true", help="with --profile: its candidates too")
         p.add_argument("--json", action="store_true")
         if name == "pull":
             p.add_argument("--apply", action="store_true", help="download for real; without it this is `plan`")
@@ -657,31 +672,63 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--deep", action="store_true", help="hash every file (minutes per 10 GB on the archive disk)")
     r = sub.add_parser("resolve", help="the catalog held to the Hub's API at each revision (network)")
     r.add_argument("--model", dest="ids", action="append", default=[])
-    e = sub.add_parser("env", help="the variables a repo sets to use the plane")
+    e = sub.add_parser("env", help="the variables a repo sets to use the plane, from its profile")
     e.add_argument("repo")
-    e.add_argument("--from", dest="where", choices=("host", "fleet"), default="host",
-                   help="host: a process on the node; fleet: a container on the `fleet` network")
+    e.add_argument("--from", dest="where", choices=("host", "fleet", "fleet-net"), default="host",
+                   help="host: a process on the node; fleet: a container on the core's `fleet` network; "
+                        "fleet-net: a project's container")
+    pf = sub.add_parser("profile", help="a repo's models per role, on disk, served and scored (no repo: every profile)")
+    pf.add_argument("repo", nargs="?")
+    pf.add_argument("--json", action="store_true")
+    pf.add_argument("--offline", action="store_true", help="do not ask the node's servers")
+    sp = sub.add_parser("specialization", help="a domain's roles, candidates, benchmarks and the models considered")
+    sp.add_argument("name")
+    sp.add_argument("--json", action="store_true")
+    sp.add_argument("--offline", action="store_true")
+    ld = sub.add_parser("load", help="put a repo's models where it reaches them: import into Ollama, load on the servers")
+    ld.add_argument("repo")
+    ld.add_argument("--role", dest="roles", action="append", default=[], help="one role (repeatable)")
+    ld.add_argument("--candidates", action="store_true", help="its candidates too")
+    ld.add_argument("--apply", action="store_true", help="import and load for real (a deploy step on the node)")
+    ld.add_argument("--json", action="store_true")
+    ev = sub.add_parser("eval", help="measure a role's models on its benchmarks: the commands, --run runs them")
+    ev.add_argument("target", help="a profile (a repo) or a specialization")
+    ev.add_argument("--role", required=True)
+    ev.add_argument("--model", dest="models", action="append", default=[], help="a model (repeatable); default: the role's")
+    ev.add_argument("--benchmark", dest="benchmarks", action="append", default=[], help="a benchmark (repeatable)")
+    ev.add_argument("--limit", type=int, help="items a task (a sample); default: the benchmark's own limit")
+    ev.add_argument("--full", action="store_true", help="every item of every task")
+    ev.add_argument("--run", action="store_true", help="run each command on the node and read the scores")
+    ev.add_argument("--record", action="store_true", help="with --run: append the scores to _data/hf_eval_runs.yml")
+    ev.add_argument("--json", action="store_true")
     pr = sub.add_parser("preset", help="llama.cpp's router preset for the models it serves")
     pr.add_argument("--write", action="store_true", help="write it to the runtime's preset file")
     pr.add_argument("--check", action="store_true", help="exit 1 when the committed preset differs")
     a = ap.parse_args(argv)
     root = Path(a.root).expanduser()
+    from . import hfprofiles  # the demand side: profiles, specializations, benchmarks
+
     try:
         if a.cmd in (None, "status", "json"):
             doc = status_doc(root, probe=not getattr(a, "offline", False))
             print(json.dumps(doc, indent=2) if a.cmd == "json" else status_text(doc))
             return 0
         if a.cmd == "check":
-            problems = validate(load(root), context(root))
-            print("\n".join(problems) if problems else f"{CATALOG}: sound")
+            cat, ctx = load(root), context(root)
+            prof = hfprofiles.load(root)
+            problems = validate(cat, ctx) + hfprofiles.validate(prof, cat, ctx) + \
+                hfprofiles.validate_runs(hfprofiles.load_runs(root), prof, cat)
+            print("\n".join(problems) if problems else f"{CATALOG}, {hfprofiles.PROFILES} and {hfprofiles.RUNS}: sound")
             return 1 if problems else 0
         if a.cmd in ("plan", "pull"):
-            p = plan(root, sets=a.sets, ids=a.ids)
+            ids = list(a.ids) + (hfprofiles.hub_ids(root, a.profile, candidates=a.candidates) if a.profile else [])
+            p = plan(root, sets=a.sets, ids=ids)
             if a.cmd == "pull" and a.apply:
                 result = pull(root, p)
                 print(json.dumps(result, indent=2) if a.json else
                       f"{'ok' if result['ok'] else 'FAILED'}: {len(result['done'])} file(s) checked, "
-                      f"{result['manifest_rows']} MANIFEST row(s); failed: {result['failed'] or 'none'}")
+                      f"{result['manifest_rows']} MANIFEST row(s), {len(result['refs'])} ref(s) pointed at the pin; "
+                      f"failed: {result['failed'] or 'none'}")
                 return 0 if result["ok"] else 1
             print(json.dumps(p, indent=2) if a.json else plan_text(p))
             return 1 if p["refused"] else 0
@@ -689,7 +736,8 @@ def main(argv: list[str] | None = None) -> int:
             res = verify(root, ids=a.ids, deep=a.deep)
             for mid, row in res["models"].items():
                 bad = {k: s for k, s in row["files"].items() if s != "ok"}
-                print(f"{row['state']:<8} {mid}" + (f"  ({len(bad)} file(s): {', '.join(sorted(set(bad.values())))})" if bad else ""))
+                print(f"{row['state']:<8} {mid}" + (f"  ({len(bad)} file(s): {', '.join(sorted(set(bad.values())))})" if bad else "")
+                      + ("  (refs/main does not name the pin: `dash hf pull` points it)" if row.get("ref") == "unpinned" else ""))
             return 1 if res["bad"] else 0
         if a.cmd == "resolve":
             res = resolve(root, ids=a.ids)
@@ -702,9 +750,35 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"         {d}")
             return 1 if any(r.get("drift") or "error" in r for r in res.values()) else 0
         if a.cmd == "env":
-            for k, val in env(root, a.repo, where=a.where).items():
+            for k, val in hfprofiles.env(root, a.repo, where=a.where).items():
                 print(f"{k}={val}")
             return 0
+        if a.cmd == "profile":
+            if not a.repo:
+                print(json.dumps(hfprofiles.summary(root), indent=2) if a.json else hfprofiles.list_text(root))
+                return 0
+            doc = hfprofiles.profile_doc(root, a.repo, probe=not a.offline)
+            print(json.dumps(doc, indent=2) if a.json else hfprofiles.profile_text(doc))
+            return 0
+        if a.cmd == "specialization":
+            doc = hfprofiles.specialization_doc(root, a.name, probe=not a.offline)
+            print(json.dumps(doc, indent=2) if a.json else hfprofiles.specialization_text(doc))
+            return 0
+        if a.cmd == "load":
+            lp = hfprofiles.load_plan(root, a.repo, roles=a.roles, candidates=a.candidates)
+            done = hfprofiles.load_apply(root, lp) if a.apply else None
+            print(json.dumps({"plan": lp, "done": done}, indent=2) if a.json else hfprofiles.load_text(lp, done))
+            return 1 if done is not None and not all(d["ok"] for d in done) else 0
+        if a.cmd == "eval":
+            if a.record and not a.run:
+                raise CatalogError("--record keeps the scores of a run: add --run")
+            ep = hfprofiles.eval_plan(root, a.target, a.role, models=a.models, benchmarks=a.benchmarks,
+                                      limit=a.limit, full=a.full)
+            results = hfprofiles.eval_run(root, ep) if a.run else None
+            kept = hfprofiles.record(root, hfprofiles.run_rows(results, load(root))) if a.record and results else 0
+            print(json.dumps({"plan": ep, "results": results, "recorded": kept}, indent=2) if a.json else
+                  hfprofiles.eval_text(ep, results) + (f"\n\nrecorded {kept} run(s) in {hfprofiles.RUNS}" if a.record else ""))
+            return 1 if results is not None and any(r.get("ok") is False for r in results) else 0
         if a.cmd == "preset":
             cat = load(root)
             text = preset_text(cat)
@@ -720,7 +794,9 @@ def main(argv: list[str] | None = None) -> int:
                 return 0 if same else 1
             print(text, end="")
             return 0
-    except CatalogError as exc:
+    # Run as `python -m fleetcore.hfmodels`, this module is __main__ and hfprofiles
+    # imports a second copy, so its errors derive from that copy's CatalogError.
+    except (CatalogError, hfprofiles.hfmodels.CatalogError) as exc:
         print(f"dash hf: {exc}", file=sys.stderr)
         return 2
     return 0

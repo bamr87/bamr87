@@ -195,6 +195,22 @@
       "presentation": { "group": "0-fleet", "order": 8 }
     },
     {
+      "name": "🤗 Fleet: a repo's model profile (its roles, candidates, scores and what loading them takes)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash hf profile ${input:hfProfile} && tools/dash hf load ${input:hfProfile} --candidates",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
+      "name": "🤗 Fleet: a role's benchmark commands (dry run: type a repo or specialization and a role)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash hf eval ${input:hfProfile} --role ${input:hfRole}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
       "name": "📜 Fleet: dev logs (pick a project)",
       "type": "node-terminal",
       "request": "launch",
@@ -2163,6 +2179,18 @@
       "description": "The class of AI work to switch: a name from _data/fleet.yml ai_models.classes (tools/dash ai models lists them)",
       "type": "promptString",
       "default": "standard"
+    },
+    {
+      "id": "hfProfile",
+      "description": "A repo with a model profile, or a specialization: a name from _data/hf_profiles.yml (tools/dash hf profile lists them)",
+      "type": "promptString",
+      "default": "law-ai"
+    },
+    {
+      "id": "hfRole",
+      "description": "A role of that profile or specialization, such as reason, embed or rerank (tools/dash hf profile <repo> shows them)",
+      "type": "promptString",
+      "default": "reason"
     },
     {
       "id": "aiTargetModel",

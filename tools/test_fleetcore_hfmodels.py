@@ -2,7 +2,8 @@
 """Tests for tools/fleetcore/hfmodels.py — the Hugging Face model plane on a fleet
 node (ADR 0033, docs/HUGGINGFACE.md): the catalog's rules and trust policy, the
 store's cache layout, what a pull would fetch and what it writes, the status
-document, a repo's wiring, llama.cpp's router preset, and the committed catalog.
+document, llama.cpp's router preset, and the committed catalog. The profiles
+(who uses what, and how it is measured) are tools/test_fleetcore_hfprofiles.py.
 Offline, no download, no model, no pytest:  python3 tools/test_fleetcore_hfmodels.py"""
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fleetcore import hfmodels as hf  # noqa: E402
+from fleetcore import hfprofiles as hfp  # noqa: E402
 
 HUB = Path(__file__).resolve().parent.parent
 
@@ -72,14 +74,22 @@ CATALOG = {
                   "runtime": "lib", "vram_gb": 0, "fit": "cpu", "sets": ["extra"], "status": "candidate", "consumers": ["beta"],
                   "files": [{"path": "model.safetensors", "bytes": 4, "sha256": "e" * 64}]},
     },
-    "ollama_library": {"tiny:latest": {"digest": "sha256:" + "f" * 64, "pin": "tiny", "consumers": ["hub"]}},
-    "repos": {
-        "alpha": {"state": "env", "takes": ["chat-1", "emb-1"], "env": {"BASE": "{llama}/v1", "HOME_DIR": "{hf_home}", "FIXED": "x"}},
-        "beta": {"state": "optional", "takes": ["ner-1"], "env": {}},
-    },
+    "ollama_library": {"tiny:latest": {"digest": "sha256:" + "f" * 64, "capability": "chat", "pin": "tiny", "consumers": ["hub"]}},
     "frameworks": {"lib-a": {"status": "adopted", "role": "r"}, "lib-b": {"status": "not-adopted", "why": "w"}},
 }
 CTX = {"repos": {"alpha", "beta", "hub"}, "hub": "hub", "pins": {"tiny"}}
+# The smallest profiles the catalog's CLI and document read (the profiles' own
+# rules are tools/test_fleetcore_hfprofiles.py).
+PROFILES = {
+    "schema": hfp.SCHEMA, "stacks": {}, "benchmarks": {},
+    "specializations": {"general": {"title": "everything", "roles": {
+        "chat": {"capability": "chat", "candidates": ["chat-1"]}, "ner": {"capability": "ner", "candidates": ["ner-1"]}}}},
+    "profiles": {
+        "alpha": {"state": "env", "specializations": ["general"],
+                  "env": {"BASE": "{llama}/v1", "HOME_DIR": "{hf_home}", "FIXED": "x"}, "roles": {"chat": {"model": "chat-1"}}},
+        "beta": {"state": "optional", "specializations": ["general"], "roles": {"ner": {"candidates": ["ner-1"]}}},
+    },
+}
 
 
 def cat(**changes) -> dict:
@@ -100,6 +110,7 @@ class Instance:
         c["store"]["hf_home"] = str(self.store)
         c["store"]["manifest"] = str(self.root / "MANIFEST.md")
         self.write("_data/hf_models.yml", yaml.safe_dump(c, sort_keys=False))
+        self.write("_data/hf_profiles.yml", yaml.safe_dump(PROFILES, sort_keys=False))
         self.write("_data/projects.yml", yaml.safe_dump([{"name": "alpha", "slug": "alpha"}, {"name": "Beta", "slug": "beta"}]))
         self.write("_data/fleet.yml", yaml.safe_dump({"hub": {"repo": "me/hub"}, "ai_models": {"local": {"tiny": {}}}}))
         self.catalog = c
@@ -184,15 +195,11 @@ class ValidateTests(unittest.TestCase):
         c["models"]["chat-1"]["sets"] = ["nope"]
         c["models"]["chat-1"]["consumers"] = ["stranger"]
         c["models"]["chat-1"]["runtime"] = "missing"
-        c["repos"]["alpha"]["takes"] = ["ghost"]
-        c["repos"]["gamma"] = {"state": "env"}
-        c["repos"]["beta"]["state"] = "maybe"
-        c["repos"]["alpha"]["env"]["X"] = "{nowhere}"
         c["frameworks"]["lib-a"]["status"] = "loved"
         c["ollama_library"]["tiny:latest"]["pin"] = "unpinned"
         text = "\n".join(self.problems(c))
-        for needle in ("capability 'dance'", "set 'nope'", "consumer 'stranger'", "runtime 'missing'", "takes 'ghost'",
-                       "repos.gamma: not a registry repo", "repos.beta: state", "{nowhere}", "frameworks.lib-a", "pin 'unpinned'"):
+        for needle in ("capability 'dance'", "set 'nope'", "consumer 'stranger'", "runtime 'missing'", "frameworks.lib-a",
+                       "pin 'unpinned'"):
             self.assertIn(needle, text)
 
     def test_a_cut_flow_mapping_is_found(self):
@@ -200,11 +207,11 @@ class ValidateTests(unittest.TestCase):
         # with no value; the same row in block style, or quoted, is sound.
         c = cat()
         c["frameworks"]["lib-a"] = yaml.safe_load("{ status: adopted, role: entities, labels and PII }")
-        c["repos"]["alpha"]["stray"] = None
+        c["models"]["ner-1"]["stray"] = None
         text = "\n".join(self.problems(c))
         self.assertIn("frameworks.lib-a: unknown key 'labels and PII'", text)
         self.assertIn("frameworks.lib-a: 'labels and PII' has no value", text)
-        self.assertIn("repos.alpha: 'stray' has no value", text)
+        self.assertIn("models.ner-1: 'stray' has no value", text)
         c["frameworks"]["lib-a"] = yaml.safe_load("{ status: adopted, role: 'entities, labels and PII' }")
         c["frameworks"]["lib-b"] = {"status": "not-adopted"}
         text = "\n".join(self.problems(c))
@@ -218,6 +225,13 @@ class ValidateTests(unittest.TestCase):
         c = cat()
         c["models"]["ner-1"]["preset"] = {"ctx-size": 1}
         self.assertTrue(any("preset is llama-server's" in p for p in self.problems(c)))
+
+    def test_a_runtime_that_reads_the_model_card_gets_it_pinned(self):
+        c = cat()
+        c["runtimes"]["lib"]["needs_card"] = True
+        self.assertTrue(any("pin README.md" in p for p in self.problems(c)))
+        c["models"]["ner-1"]["files"].append({"path": "README.md", "bytes": 1, "git": "a" * 40})
+        self.assertEqual(self.problems(c), [])
 
     def test_runtimes_and_the_schema(self):
         c = cat(schema="v0")
@@ -322,6 +336,13 @@ class PlanAndPullTests(unittest.TestCase):
 
         res = hf.pull(self.i.root, p, run=fake_run, today="2026-12-20")
         self.assertTrue(res["ok"], res)
+        ref = hf.ref_path(self.i.store, "quant/Chat-1-GGUF")
+        self.assertEqual(ref.read_text(), REV, "a lookup by name alone lands on the pin")
+        self.assertEqual(res["refs"], ["chat-1"])
+        self.assertEqual(hf.pull(self.i.root, hf.plan(self.i.root, ids=["chat-1"], free=10**12), run=fake_run)["refs"], [])
+        self.assertEqual(hf.verify(self.i.root, ids=["chat-1"])["models"]["chat-1"]["ref"], "ok")
+        ref.write_text("b" * 40)
+        self.assertEqual(hf.verify(self.i.root, ids=["chat-1"])["bad"], ["chat-1"])
         self.assertEqual(len(ran), 1, "the preset step is printed, never run by pull")
         rows = (self.i.root / "MANIFEST.md").read_text().splitlines()
         self.assertEqual(len(rows), 2)
@@ -376,6 +397,27 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual(rules, {"unknown-served", "digest-drift", "card-alone"}, doc["findings"])
         self.assertTrue(any("big-1" in f["message"] for f in doc["findings"] if f["rule"] == "card-alone"))
 
+    def test_listed_is_not_served_when_the_store_lacks_it_and_loaded_is_its_own_state(self):
+        self.i.put("emb-1", "emb.gguf", b"abc")
+
+        def router(url):
+            if url.startswith("http://127.0.0.1:2/v1/models"):
+                return {"data": [{"id": "emb-1", "status": {"value": "loaded"}}, {"id": "chat-1", "status": {"value": "unloaded"}}]}
+            raise OSError("connection refused")
+
+        rows = {r["id"]: r for r in hf.status_doc(self.i.root, fetch=router)["models"]}
+        self.assertEqual((rows["emb-1"]["served"], rows["emb-1"]["loaded"]), (True, True))
+        self.assertEqual((rows["chat-1"]["served"], rows["chat-1"]["loaded"]), (False, False),
+                         "the router lists every preset entry, files or not")
+        c = copy.deepcopy(self.i.catalog)
+        c["runtimes"]["llama-server"]["lists_by"] = "repo"
+        self.i.write("_data/hf_models.yml", yaml.safe_dump(c, sort_keys=False))
+        repo = c["models"]["emb-1"]["repo"]
+        rows = {r["id"]: r for r in hf.status_doc(self.i.root, fetch=lambda url: {"data": [{"id": repo}]})["models"]}
+        self.assertTrue(rows["emb-1"]["served"], "a server that lists by repository is matched by it")
+        c["runtimes"]["llama-server"]["lists_by"] = "name"
+        self.assertTrue(any("lists_by" in p for p in hf.validate(c, CTX)))
+
     def test_offline_asks_no_server(self):
         doc = hf.status_doc(self.i.root, probe=False, fetch=lambda url: self.fail(f"asked {url}"))
         self.assertTrue(all(r["served"] is None for r in doc["models"]))
@@ -397,12 +439,6 @@ class WiringTests(unittest.TestCase):
 
     def tearDown(self):
         self.i.close()
-
-    def test_env_for_a_process_on_the_node_and_for_a_container(self):
-        self.assertEqual(hf.env(self.i.root, "alpha"), {"BASE": "http://127.0.0.1:2/v1", "HOME_DIR": str(self.i.store), "FIXED": "x"})
-        self.assertEqual(hf.env(self.i.root, "alpha", where="fleet")["BASE"], "http://llama:8080/v1")
-        with self.assertRaises(hf.CatalogError):
-            hf.env(self.i.root, "nobody")
 
     def test_the_router_preset(self):
         text = hf.preset_text(self.i.catalog)
@@ -437,7 +473,6 @@ class CommittedTests(unittest.TestCase):
         c = hf.load(HUB)
         for mid, m in hf.models(c).items():
             self.assertTrue(m["files"], mid)
-        self.assertIn("bamr87", c["repos"])
         self.assertTrue({"chat", "embed", "rerank", "asr", "docs"} <= {m["capability"] for m in hf.models(c).values()})
 
     def test_the_committed_preset_is_current(self):

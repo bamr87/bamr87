@@ -1,0 +1,56 @@
+$ tools/dash hf load law-ai --candidates
+ROLE    MODEL                                  VIA           SERVED AS                                          ACTION  DETAIL
+reason  qwen3-8b-cc:latest                     ollama        qwen3-8b-cc:latest                                 warm    load qwen3-8b-cc:latest on ollama
+reason  granite-4.2-8b                         ollama        fleet/granite-4.2-8b                               import  import the pinned GGUF into Ollama as fleet/granite-4.2-8b, then warm it
+reason  qwen3.5-9b                             ollama        fleet/qwen3.5-9b                                   import  import the pinned GGUF into Ollama as fleet/qwen3.5-9b, then warm it
+embed   nomic-embed-text:latest                ollama        nomic-embed-text:latest                            warm    load nomic-embed-text:latest on ollama
+embed   granite-embedding-english-r2           in-process    ibm-granite/granite-embedding-english-r2           ready   in-process: the repo loads it from the store itself
+embed   qwen3-embedding-0.6b                   llama-server  qwen3-embedding-0.6b                               warm    load qwen3-embedding-0.6b on llama-server
+embed   qwen3-embedding-4b                     llama-server  qwen3-embedding-4b                                 pull    not in the store: tools/dash hf pull --profile law-ai --candidates --apply
+rerank  qwen3-reranker-0.6b                    llama-server  qwen3-reranker-0.6b                                warm    load qwen3-reranker-0.6b on llama-server
+rerank  granite-embedding-reranker-english-r2  in-process    ibm-granite/granite-embedding-reranker-english-r2  pull    not in the store: tools/dash hf pull --profile law-ai --candidates --apply
+ner     gliner2-base                           in-process    fastino/gliner2-base-v1                            ready   in-process: the repo loads it from the store itself
+pii     gliner2-pii                            in-process    fastino/gliner2-privacy-filter-PII-multi           ready   in-process: the repo loads it from the store itself
+docs    granite-docling-v2-2b                  in-process    ibm-granite/granite-docling-v2-2b                  ready   in-process: the repo loads it from the store itself
+note: the models to warm hold 18 GB together, over the card's 14.5 GB: each runtime unloads its least recently used model as the next one loads
+dry run. `--apply` imports and loads (a deploy step on the node, § 10.5).
+(exit 0)
+
+$ tools/dash hf eval law-ai --role reason
+profile law-ai, role reason: 9 run(s)
+
+qwen3-8b-cc:latest via ollama on law-ai-legalbench (repo · whole tasks)
+  cd /home/deck/bamr87/.fleet/wt/hf-model-plane/projects/law-ai && docker compose run --rm backend python -m law_ai.eval.legalbench --subset core_reasoning,precedent_retrieval --model qwen3-8b-cc:latest --report var/legalbench/fleet-qwen3-8b-cc_latest.json
+
+qwen3-8b-cc:latest via ollama on law-reasoning (lm-eval · 50 a task)
+  HF_HOME=/var/mnt/llm/evals/hf-cache
+  /mnt/fast/llm/venvs/evals/bin/lm-eval run --model local-chat-completions --model_args model=qwen3-8b-cc:latest,base_url=http://127.0.0.1:11434/v1/chat/completions,num_concurrent=1,max_retries=3,tokenized_requests=False,max_gen_toks=2048 --tasks legalbench_abercrombie,legalbench_corporate_lobbying,legalbench_function_of_decision_section,legalbench_international_citizenship_questions,legalbench_proa,mmlu_pro_law --apply_chat_template --output_path /var/mnt/llm/evals/law-reasoning/qwen3-8b-cc_latest/20261221T041150Z --limit 50
+
+qwen3-8b-cc:latest via ollama on instructions (lm-eval · 120 a task)
+  HF_HOME=/var/mnt/llm/evals/hf-cache
+  /mnt/fast/llm/venvs/evals/bin/lm-eval run --model local-chat-completions --model_args model=qwen3-8b-cc:latest,base_url=http://127.0.0.1:11434/v1/chat/completions,num_concurrent=1,max_retries=3,tokenized_requests=False,max_gen_toks=2048 --tasks ifeval --apply_chat_template --output_path /var/mnt/llm/evals/instructions/qwen3-8b-cc_latest/20261221T041150Z --limit 120
+
+granite-4.2-8b via ollama on law-ai-legalbench (repo · whole tasks)
+  cd /home/deck/bamr87/.fleet/wt/hf-model-plane/projects/law-ai && docker compose run --rm backend python -m law_ai.eval.legalbench --subset core_reasoning,precedent_retrieval --model fleet/granite-4.2-8b --report var/legalbench/fleet-fleet_granite-4.2-8b.json
+
+granite-4.2-8b via ollama on law-reasoning (lm-eval · 50 a task)
+  HF_HOME=/var/mnt/llm/evals/hf-cache
+  /mnt/fast/llm/venvs/evals/bin/lm-eval run --model local-chat-completions --model_args model=fleet/granite-4.2-8b,base_url=http://127.0.0.1:11434/v1/chat/completions,num_concurrent=1,max_retries=3,tokenized_requests=False,max_gen_toks=2048 --tasks legalbench_abercrombie,legalbench_corporate_lobbying,legalbench_function_of_decision_section,legalbench_international_citizenship_questions,legalbench_proa,mmlu_pro_law --apply_chat_template --output_path /var/mnt/llm/evals/law-reasoning/granite-4.2-8b/20261221T041150Z --limit 50
+
+granite-4.2-8b via ollama on instructions (lm-eval · 120 a task)
+  HF_HOME=/var/mnt/llm/evals/hf-cache
+  /mnt/fast/llm/venvs/evals/bin/lm-eval run --model local-chat-completions --model_args model=fleet/granite-4.2-8b,base_url=http://127.0.0.1:11434/v1/chat/completions,num_concurrent=1,max_retries=3,tokenized_requests=False,max_gen_toks=2048 --tasks ifeval --apply_chat_template --output_path /var/mnt/llm/evals/instructions/granite-4.2-8b/20261221T041150Z --limit 120
+
+qwen3.5-9b via ollama on law-ai-legalbench (repo · whole tasks)
+  cd /home/deck/bamr87/.fleet/wt/hf-model-plane/projects/law-ai && docker compose run --rm backend python -m law_ai.eval.legalbench --subset core_reasoning,precedent_retrieval --model fleet/qwen3.5-9b --report var/legalbench/fleet-fleet_qwen3.5-9b.json
+
+qwen3.5-9b via ollama on law-reasoning (lm-eval · 50 a task)
+  HF_HOME=/var/mnt/llm/evals/hf-cache
+  /mnt/fast/llm/venvs/evals/bin/lm-eval run --model local-chat-completions --model_args model=fleet/qwen3.5-9b,base_url=http://127.0.0.1:11434/v1/chat/completions,num_concurrent=1,max_retries=3,tokenized_requests=False,max_gen_toks=2048 --tasks legalbench_abercrombie,legalbench_corporate_lobbying,legalbench_function_of_decision_section,legalbench_international_citizenship_questions,legalbench_proa,mmlu_pro_law --apply_chat_template --output_path /var/mnt/llm/evals/law-reasoning/qwen3.5-9b/20261221T041150Z --limit 50
+
+qwen3.5-9b via ollama on instructions (lm-eval · 120 a task)
+  HF_HOME=/var/mnt/llm/evals/hf-cache
+  /mnt/fast/llm/venvs/evals/bin/lm-eval run --model local-chat-completions --model_args model=fleet/qwen3.5-9b,base_url=http://127.0.0.1:11434/v1/chat/completions,num_concurrent=1,max_retries=3,tokenized_requests=False,max_gen_toks=2048 --tasks ifeval --apply_chat_template --output_path /var/mnt/llm/evals/instructions/qwen3.5-9b/20261221T041150Z --limit 120
+
+dry run. `--run` runs each command on the node; `--record` keeps the scores.
+(exit 0)

@@ -2,8 +2,8 @@
 
 - **Status**: proposed
 - **Date**: 2026-12-20
-- **Deciders**: Amr (maintainer), who asked on 2026-12-20 to integrate the whole monorepo, fleet and harness with Hugging Face and the local models on the xe machine, so that a complete set of Hugging Face models and frameworks supports the repos and their AI integration
-- **Related**: [docs/HUGGINGFACE.md](../HUGGINGFACE.md); [`_data/hf_models.yml`](../../_data/hf_models.yml); [infra/hf/](../../infra/hf/README.md); roadmap `FF-NEW:hf-fleet-alignment`; constitution § 13.3, § 13.4, § 30; ADR 0019, ADR 0022, ADR 0024, ADR 0027; bamr87/bamr87#1197 (the node's model storage), #1205 (the node's listeners)
+- **Deciders**: Amr (maintainer), who asked on 2026-12-20 to integrate the whole monorepo, fleet and harness with Hugging Face and the local models on the xe machine, so that a complete set of Hugging Face models and frameworks supports the repos and their AI integration; and, the same day, for a way to select, load and define a set of models for one repo such as law-ai, from a collection organised by specialization, with the evaluations and harness stacks that go with it
+- **Related**: [docs/HUGGINGFACE.md](../HUGGINGFACE.md); [`_data/hf_models.yml`](../../_data/hf_models.yml); [`_data/hf_profiles.yml`](../../_data/hf_profiles.yml); [infra/hf/](../../infra/hf/README.md); roadmap `FF-NEW:hf-fleet-alignment`; constitution § 13.3, § 13.4, § 30; ADR 0019, ADR 0022, ADR 0024, ADR 0027; bamr87/bamr87#1197 (the node's model storage), #1205 (the node's listeners)
 
 <!-- Accepted in and Completed are added by the post-merge ratify job when the maintainer merges this ADR's PR and when the maintainer closes the Tracking issue as completed (docs/adr/README.md#lifecycle). Never write them by hand. A PR that adds or changes an ADR is gated (constitution § 12.3). -->
 
@@ -25,7 +25,7 @@ The Hub has what these need in forms the card can serve, as of the same day: cha
 
 ## Decision
 
-1. **The Hub is the fleet's source of open weights, through one catalog.** `_data/hf_models.yml` (`fleet-hf-models/v1`) names each model by its Hub repository, the commit it is pinned to, and every file with its size and digest (`sha256` for a Git LFS file, the Git blob id for a small one). It also gives the model's capability, the runtime that serves it, the sets it is pulled in, and the fleet repos that use it. A model is added, re-pinned or removed there, and nowhere else.
+1. **The Hub is the fleet's source of open weights, through one catalog.** `_data/hf_models.yml` (`fleet-hf-models/v1`) names each model by its Hub repository, the commit it is pinned to, and every file with its size and digest (`sha256` for a Git LFS file, the Git blob id for a small one). It also gives the model's capability, the runtime that serves it, the sets it is pulled in, and the fleet repos that use it. The catalog is the supply side: what may be served. A model is added, re-pinned or removed there, and nowhere else.
 2. **The catalog is not the allowlist.** A model runs a harness step, a JEV tier, a typed decision or an embedding job only when it is pinned in `ai_models.local` and its eval set passes there (§ 30.3, § 13.4); the catalog is where such a pin comes from. A fleet repo's own product may load a catalog model under that repo's own tests.
 3. **A trust policy decides what may be pulled.** Weights must be GGUF, safetensors, ONNX or CTranslate2, never a pickle format. The publisher must be a first-party lab, one of two quantizers (unsloth, ggml-org) or a packager whose model names its upstream. A fine-tune whose name says it strips refusals is refused. The licence must be permissive, or carry a recorded exception. The revision must be a commit, never a branch.
 4. **One store, written once.** The store is the Hub's own cache layout under `/var/mnt/llm/models/hf` on the archive disk. Its one writer is `tools/dash hf pull --apply`: it runs `hf download` at the pinned commit, checks every file's digest, and appends a row to the node's `MANIFEST.md` for each file that checks. Every runtime mounts the store read-only and runs with `HF_HUB_OFFLINE=1`.
@@ -38,7 +38,13 @@ The Hub has what these need in forms the card can serve, as of the same day: cha
 
    Every server binds the node's loopback only, and containers on the `fleet` network reach each server by its own alias.
 
-6. **Every AI-using fleet repo has a row.** The catalog's `repos:` says what the repo uses today, what it takes from the plane, the variables that wire it (`tools/dash hf env <repo>`), and a state: aligned, env, change, conflict or optional. Each change is that repo's own pull request, one submodule per pull request, tracked by `FF-NEW:hf-fleet-alignment`. law-ai's port conflict is the first.
+6. **Every AI-using fleet repo has a profile, and a choice of model is measured.** `_data/hf_profiles.yml` (`fleet-hf-profiles/v1`) is the demand side, kept apart from the catalog so that what may be served and what each repo uses change independently. It holds four things:
+   - **stacks:** the eval harnesses on the node: EleutherAI's lm-evaluation-harness, MTEB, the hub's `tools/evals.py` and a repo's own harness. Each has one command template for each way of reaching a model: a server's OpenAI API, the weights in the store, or a pin in `ai_models.local`.
+   - **benchmarks:** a stack, its tasks, the metric and a default sample size; a repo's own harness, such as law-ai's LegalBench, is a benchmark too.
+   - **specializations:** a domain's roles, the catalog's candidates for each, the benchmarks that measure them, and the domain models considered and not taken, each with its reason.
+   - **profiles:** one per repo: its specializations, and per role the model it loads now, the runtime it reaches it through, the candidates to measure next, the variables that wire it, the benchmark a switch is held to (`gate`) and what blocks a switch.
+
+   `tools/dash hf profile`, `load` and `eval` read it: `load` imports a Hub GGUF into Ollama as `fleet/<id>` from the checked file and warms each model; `eval --run --record` runs the benchmark commands and appends each score, with the model's revision and the stack's version, to `_data/hf_eval_runs.yml`. The reader names no model, benchmark or domain of its own, so a new specialization or benchmark is data. A score is evidence for a repo's own pull request, never a switch: each change is that repo's pull request, one submodule per pull request, tracked by `FF-NEW:hf-fleet-alignment`. law-ai's port conflict is the first.
 7. **The Hugging Face libraries are adopted by role, and the rest are declined with a reason.**
    - **Adopted:** huggingface_hub, transformers, sentence-transformers, diffusers, PEFT, TRL, accelerate, bitsandbytes, datasets, evaluate, optimum, safetensors, docling, gliner2 and chronos-forecasting.
    - **A candidate:** transformers.js, for small models in a static site's own page.
@@ -46,7 +52,8 @@ The Hub has what these need in forms the card can serve, as of the same day: cha
 8. **The card is shared deliberately.** The catalog gives each model's VRAM and fit (card, split, offload, cpu), and `tools/dash hf` notes each model that needs the card to itself. The lease that enforces this is ADR 0027's queue lease (decision 8), extended to cover hf-lab, not a second mechanism.
 9. **Phases.**
    - **H0:** this pull request.
-   - **H1:** the first deploy of the `core` set and the two servers, each measured.
+   - **H1:** the first deploy of the `core` set and the two servers, each measured. Run on 2026-12-20 with Amr's approval; the measurements wait for a free card.
+   - **H1.5:** the profiles, the eval stacks on the node and the first recorded runs.
    - **H2:** harness pins through `ai_models.local`, starting with the code index's embedder and a rerank stage.
    - **H3:** the repos.
    - **H4:** the lease.
@@ -64,13 +71,15 @@ The Hub has what these need in forms the card can serve, as of the same day: cha
 - ADR 0022's ladder and adapter training get their store, their base models and their image in one place, and ADR 0027's runner gets the servers it would call.
 - A repo moves to the plane by setting the variables `tools/dash hf env` prints, or by one bounded change, each measured by its own tests.
 - The law-ai port conflict is named, not discovered at the next `dash dev up`.
+- A repo's switch of model comes with numbers: the candidate's score beside the bound model's on the repo's own gate and on the hub's shared benchmarks, each with the revision and stack version that produced it.
 
 **Negative**
 
 - One more file of pins to keep current. A newer upstream does not arrive by itself, and `resolve` only reports it.
 - Two more services on the node (llama.cpp's server and speaches), each with an image to bump on purpose.
 - The 16 GB card cannot hold every model at once, so a large model waits for the card, and until H4 a person frees it.
-- Nothing here measures quality: every model is a candidate until a ladder rung or a repo's evals say otherwise.
+- The shared benchmarks are public sets, sampled to run in minutes. They rank candidates; they do not prove a model on a repo's own work, which only the repo's gate does. Five specializations have no running benchmark yet (speech, privacy, forecasting, media, and documents beyond instructions).
+- The eval stacks are a virtualenv on the node (`/mnt/fast/llm/venvs/evals`), installed at the latest versions; a recorded run names the version, so two runs months apart may differ in the stack as well as the model.
 - The images are pinned by digest but have not yet run on this card; H1 may replace the ROCm build of llama.cpp's server with the Vulkan one.
 
 ## Alternatives considered
@@ -80,6 +89,9 @@ The Hub has what these need in forms the card can serve, as of the same day: cha
 - **vLLM.** Built for batching many streams on large cards; a harness is one stream on one 16 GB card. Re-checked if a model needs it.
 - **Let each repo download its own models (the status quo).** Copies of the same weights per repo, nothing pinned, nothing checked, and port collisions like law-ai's.
 - **Put the models in `ai_models` in `_data/fleet.yml`.** That block is the allowlist and the switch plan (ADR 0019). Adding product models and runtime wiring would blur what is allowed to run harness work. The catalog is the source a pin comes from, and the allowlist stays small.
+- **The repos' rows inside the catalog (H0's first draft).** One file, but the supply and the demand changed for different reasons, and a repo row could not say which role a model fills or how a switch is judged.
+- **One eval harness for everything (lm-eval alone, or the hub's `tools/evals.py` alone).** lm-eval has no retrieval or speech tasks, MTEB has no reasoning, and the hub's sets run only on a pinned model. A stack per kind of measurement, behind one command shape, keeps each harness doing what it does well.
+- **Domain fine-tunes as the specializations' defaults (Saul, legal-bert, FinBERT).** Each was looked at and recorded under `considered` with its reason: older bases, encoders built for fill-mask rather than retrieval, licences the trust policy does not admit, or publishers outside it. Current general models, measured on the domain's benchmarks, are the candidates instead.
 - **A gateway (LiteLLM proxy) in front of every runtime.** One address for every repo, at the cost of one more service and one more place a model is named. Deferred: the runtimes' OpenAI-shaped APIs and `dash hf env` cover the repos' needs today, and H3 shows whether a gateway would earn its place.
 
 ## Supersedes / Superseded by

@@ -1,0 +1,84 @@
+$ tools/dash hf profile law-ai
+law-ai · conflict · legal, privacy, documents
+today: its own Ollama on 11434 (mistral 7B, nomic-embed-text) last in LLM_PROVIDER_CHAIN; Neo4j vectors 768 wide; spaCy and eyecite for entities; vLLM in its GPU overlay
+harness: CrewAI crews and LangGraph graphs on LLM_PROVIDER_CHAIN (claude_code, anthropic_api, xai, ollama); LegalBench gates every reasoning change
+
+reason (chat) · gate law-ai-legalbench
+  MODEL                 VIA     DISK     SERVED  law-ai-legalbench  law-reasoning  instructions
+  * qwen3-8b-cc:latest  ollama  -        yes     -                  -              -
+    granite-4.2-8b      ollama  present  no      -                  -              -
+    qwen3.5-9b          ollama  present  no      -                  -              -
+
+embed (embed) · gate legal-retrieval
+  blocked: Its Neo4j vector indexes are 768 wide (008_vector_indexes.cypher): a wider embedder is a migration and a re-backfill; granite-embedding-english-r2 is 768 wide but in-process, a provider law-ai lacks
+  MODEL                           VIA           DISK     SERVED  legal-retrieval  general-retrieval
+  * nomic-embed-text:latest       ollama        -        yes     -                -
+    granite-embedding-english-r2  in-process    present  -       0.598            -
+    qwen3-embedding-0.6b          llama-server  present  yes     -                -
+    qwen3-embedding-4b            llama-server  absent   no      -                -
+
+rerank (rerank)
+  blocked: GraphRAG has no rerank stage yet
+  MODEL                                    VIA           DISK     SERVED  reranking (planned)
+    qwen3-reranker-0.6b                    llama-server  present  yes     -
+    granite-embedding-reranker-english-r2  in-process    absent   -       -
+
+ner (ner)
+  blocked: Entities come from spaCy en_core_web_sm and eyecite; GLiNER2 is a new extractor beside them
+  MODEL           VIA         DISK     SERVED  entities (planned)
+    gliner2-base  in-process  present  -       -
+
+pii (pii)
+  MODEL          VIA         DISK     SERVED  redaction (planned)
+    gliner2-pii  in-process  present  -       -
+
+docs (docs)
+  MODEL                    VIA         DISK     SERVED  page-conversion (planned)
+    granite-docling-v2-2b  in-process  present  -       -
+
+* the model the profile loads now; the rest are candidates. Scores are each benchmark's latest recorded run (_data/hf_eval_runs.yml).
+next: Its own Ollama and the node's both bind 127.0.0.1:11434, so its stack cannot start beside the plane: run its Ollama only where there is none (LAW_AI_OLLAMA_PORT or a profile) and point OLLAMA_BASE_URL at the node's; then `dash hf load law-ai --candidates` and score each candidate through its own LegalBench.
+(exit 0)
+
+$ tools/dash hf specialization legal
+legal — Law — statutes, cases, contracts and filings
+Reasoning that cites its sources, retrieval over cases and statutes, and the entities and personal data in legal text.
+profiles: law-ai
+
+reason (chat)
+  MODEL                 VIA           DISK     SERVED  law-reasoning  instructions
+    granite-4.2-8b      llama-server  present  yes     -              -
+    qwen3.5-9b          llama-server  present  yes     -              -
+    gpt-oss-20b         llama-server  absent   no      -              -
+    qwen3-8b-cc:latest  ollama        -        yes     -              -
+
+embed (embed)
+  MODEL                           VIA           DISK     SERVED  legal-retrieval  general-retrieval
+    qwen3-embedding-0.6b          llama-server  present  yes     -                -
+    qwen3-embedding-4b            llama-server  absent   no      -                -
+    granite-embedding-english-r2  in-process    present  -       0.598            -
+    nomic-embed-text:latest       ollama        -        yes     -                -
+
+rerank (rerank)
+  MODEL                                    VIA           DISK     SERVED  reranking (planned)
+    qwen3-reranker-0.6b                    llama-server  present  yes     -
+    granite-embedding-reranker-english-r2  in-process    absent   -       -
+
+ner (ner)
+  MODEL           VIA         DISK     SERVED  entities (planned)
+    gliner2-base  in-process  present  -       -
+
+pii (pii)
+  MODEL          VIA         DISK     SERVED  redaction (planned)
+    gliner2-pii  in-process  present  -       -
+
+docs (docs)
+  MODEL                    VIA         DISK     SERVED  page-conversion (planned)
+    granite-docling-v2-2b  in-process  present  -       -
+
+considered and not taken:
+  nlpaueb/legal-bert-base-uncased: A 2020 fill-mask encoder, not a retriever, under cc-by-sa-4.0, which trust.licenses does not admit
+  law-ai/InLegalBERT: Indian law, a fill-mask encoder; the publisher is outside trust.publishers
+  CSHaitao/LegalOne-8B: Chinese law; the publisher is outside trust.publishers
+  Equall/Saul-7B-Instruct-v1: A 2024 Mistral-7B fine-tune; current general models score higher, and the publisher is outside trust.publishers
+(exit 0)
