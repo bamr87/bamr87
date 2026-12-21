@@ -28,12 +28,14 @@ Dependencies: PyYAML, `git`, the `gh` CLI, and the `claude` CLI for tiers 1–2.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import urllib.parse
 import urllib.request
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -109,6 +111,8 @@ class PullRequest:
     mergeable: str = "UNKNOWN"
     labels: list[str] = field(default_factory=list)
     url: str = ""
+    #: the head commit (`headRefOid`): half of the CI deferral memo's key (bamr87/bamr87#1131)
+    head_sha: str = ""
 
     @property
     def ref(self) -> str:
@@ -151,7 +155,7 @@ def fleet_repos(cfg: JevConfig, fleet: dict | None = None) -> list[str]:
 
 def open_prs(repo: str, limit: int = 50) -> list[PullRequest]:
     fields = ("number,title,author,baseRefName,headRefName,headRepositoryOwner,"
-              "headRepository,mergeable,labels,url")
+              "headRepository,headRefOid,mergeable,labels,url")
     try:
         rows = gh_json(["pr", "list", "--repo", repo, "--state", "open",
                         "--limit", str(limit), "--json", fields])
@@ -169,7 +173,8 @@ def open_prs(repo: str, limit: int = 50) -> list[PullRequest]:
             head_repo=f"{owner}/{name}" if owner and name else "",
             mergeable=str(row.get("mergeable") or "UNKNOWN"),
             labels=[str(l.get("name")) for l in (row.get("labels") or [])],
-            url=str(row.get("url") or "")))
+            url=str(row.get("url") or ""),
+            head_sha=str(row.get("headRefOid") or "")))
     return out
 
 
@@ -1124,12 +1129,79 @@ def escalate(cfg: JevConfig, pr: PullRequest, triage: cls.Triage, extra: str = "
 # --------------------------------------------------------------------------- #
 # the ladder
 # --------------------------------------------------------------------------- #
-def deferred(pr: PullRequest, triage: cls.Triage, tiers: list[str]) -> Resolution:
+def deferred(pr: PullRequest, triage: cls.Triage, tiers: list[str], notes: list[str] | None = None) -> Resolution:
     """A conflict this host won't spend a model on, left for a local session. It
-    is not a human's yet, so it gets no label, no comment and no ledger row."""
+    is not a human's yet, so it gets no label and no comment; the only ledger row
+    it may get is the CI memo `resolve` writes when tier 0 failed validation. The
+    notes of the tiers tried here ride on the reason, so the ledger says why."""
+    reason = f"needs {tiers[0]}, which runs in a local session (tools/dash conflicts sweep)"
+    if notes:
+        reason += " — " + "; ".join(notes)
     return Resolution(repo=pr.repo, pr=pr.number, tier=tiers[0], outcome="deferred", cost_source="no-spend",
-                      files=triage.file_count, lines=triage.line_count,
-                      reason=f"needs {tiers[0]}, which runs in a local session (tools/dash conflicts sweep)")
+                      files=triage.file_count, lines=triage.line_count, reason=reason[:400])
+
+
+# --------------------------------------------------------------------------- #
+# the CI deferral memo (bamr87/bamr87#1131)
+# --------------------------------------------------------------------------- #
+#: a path absent on the base side (deleted there, or a lookup that failed) keys as this
+MISSING_BLOB = "-"
+
+
+def memo_key(blobs: dict[str, str]) -> str:
+    """The digest of the base-side blob ids of the conflicted paths. It survives the
+    daily data and submodule commits on the base (they do not touch these paths) and
+    changes as soon as the base changes a file that is actually in conflict; the
+    head commit is the other half of the memo, kept beside it as `head_sha`."""
+    text = "".join(f"{path}\t{blobs.get(path) or MISSING_BLOB}\n" for path in sorted(blobs))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def local_base_blobs(ws: Workspace, pr: PullRequest) -> dict[str, str]:
+    """The base-side blob id of each conflicted path, read from the trial merge's clone."""
+    out: dict[str, str] = {}
+    for f in ws.conflicted:
+        res = git(["rev-parse", "--verify", "--quiet", f"origin/{pr.base}:{f.path}"], cwd=ws.path)
+        out[f.path] = res.out.strip() if res.ok and res.out.strip() else MISSING_BLOB
+    return out
+
+
+def remote_base_blobs(pr: PullRequest, paths: Iterable[str]) -> dict[str, str] | None:
+    """The same ids read through the contents API, before anything is cloned: one
+    call per path. None when a lookup fails for any reason other than the path being
+    absent, so an unreadable answer never counts as a match."""
+    out: dict[str, str] = {}
+    for path in paths:
+        res = gh(["api", f"repos/{pr.repo}/contents/{urllib.parse.quote(path)}?ref={urllib.parse.quote(pr.base)}",
+                  "--jq", "if type == \"object\" then .sha else \"\" end"])
+        if res.ok and res.out.strip():
+            out[path] = res.out.strip()
+        elif "Not Found" in (res.err or "") or "HTTP 404" in (res.err or ""):
+            out[path] = MISSING_BLOB
+        else:
+            return None
+    return out
+
+
+def memoised_deferral(pr: PullRequest, led: Ledger) -> Resolution | None:
+    """On a runner, the deferral a previous run recorded for this exact head and key,
+    returned before `trial_merge` clones anything. A changed head or a changed key
+    finds nothing, and tier 0 runs again. Local sessions never consult it."""
+    if not on_runner() or not pr.head_sha:
+        return None
+    row = led.memo(pr.repo, pr.number, pr.head_sha)
+    if row is None:
+        return None
+    paths = [str(p) for p in (row.get("memo_paths") or [])]
+    blobs = remote_base_blobs(pr, paths) if paths else None
+    if blobs is None or memo_key(blobs) != row.get("memo_key"):
+        return None
+    reason = (f"memoised: tier 0 already failed validation at {pr.head_sha[:12]} with the same base-side "
+              f"conflicted files — {row.get('reason') or ''}")
+    return Resolution(repo=pr.repo, pr=pr.number, tier=str(row.get("tier") or cls.TIER1), outcome="deferred",
+                      cost_source="no-spend", files=int(row.get("files") or 0), lines=int(row.get("lines") or 0),
+                      reason=reason[:400], head_sha=pr.head_sha, memo_key=str(row.get("memo_key")),
+                      memo_paths=paths)
 
 
 def gate_for_review(pr: PullRequest, tier: str, own_gate: bool = False) -> None:
@@ -1203,6 +1275,9 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
         return Resolution(repo=pr.repo, pr=pr.number, tier="none", outcome="skipped",
                           cost_source="no-spend", reason=off.reason)
 
+    if (memo := memoised_deferral(pr, led)) is not None:
+        return memo
+
     ws = trial_merge(cfg, pr, workdir)
     try:
         if not ws.merge_failed:
@@ -1240,6 +1315,7 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
                               cost_source="no-spend", files=triage.file_count,
                               lines=triage.line_count, reason=triage.reason)
         spent, model, notes = 0.0, "", []
+        tier0_rejected = False
         # Off a runner, a check the base branch already fails here is not held against the resolution
         # (`Baseline`). A runner's tree is clean, and a second run there would only spend minutes.
         baseline = None if on_runner() else Baseline(ws.path, f"origin/{pr.base}", repo=pr.repo)
@@ -1285,6 +1361,7 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
                 notes.append(f"{tier}: not counted — " + "; ".join(waived)[:300])
             if not good:
                 notes.append(f"{tier}: validation failed — {'; '.join(problems)[:300]}")
+                tier0_rejected = tier0_rejected or tier == cls.TIER0
                 git(["merge", "--abort"], cwd=ws.path)
                 git(["checkout", "-B", pr.head, f"origin/{pr.head}"], cwd=ws.path)
                 git(["merge", "--no-ff", f"origin/{pr.base}",
@@ -1317,7 +1394,16 @@ def resolve(cfg: JevConfig, pr: PullRequest, *, dry_run: bool = False, scheduled
             return res
 
         if local_only:
-            return deferred(pr, triage, local_only)
+            res = deferred(pr, triage, local_only, notes)
+            # The memo: tier 0's validation (~14 min on the hub) failed at this head and key, so record it once
+            # and let the next scheduled run defer before cloning. Runner only: a local session always retries.
+            if tier0_rejected and on_runner() and pr.head_sha and not dry_run:
+                res.head_sha, res.memo_paths = pr.head_sha, [f.path for f in ws.conflicted]
+                res.memo_key = memo_key(local_base_blobs(ws, pr))
+                known = led.memo(pr.repo, pr.number, pr.head_sha)
+                if known is None or known.get("memo_key") != res.memo_key:
+                    led.append(res)
+            return res
         triage.reason = f"every automated tier failed or was unaffordable: {'; '.join(notes)[:300]}"
         escalate(cfg, pr, triage, dry_run=dry_run)
         res = Resolution(repo=pr.repo, pr=pr.number, tier=cls.TIER3, outcome="escalated",

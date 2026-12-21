@@ -460,24 +460,34 @@ def test_the_git_guard_holds_init_and_the_environment_and_pins_the_pack_programs
 class Stage:
     """Stands in for the parts of resolve() that need GitHub or a model."""
 
-    def __init__(self, tier: str, ci: bool, tier0_works: bool = False):
-        self.tier, self.ci, self.tier0_works = tier, ci, tier0_works
+    def __init__(self, tier: str, ci: bool, tier0_works: bool = False, valid: bool = True,
+                 blobs: dict[str, str] | None = None):
+        self.tier, self.ci, self.tier0_works, self.valid = tier, ci, tier0_works, valid
+        #: the base side of the conflicted paths, as both the clone and the contents API would read it
+        self.blobs = blobs if blobs is not None else {"a.txt": "b1"}
         self.calls: list[str] = []
+        #: what resolve() read on the way (the clone, the contents API), apart from what it did
+        self.reads: list[str] = []
 
     def __enter__(self):
         stage = self
         ws = SimpleNamespace(merge_failed=False, conflicted=[], path=Path("."), cleanup=lambda: None, session="")
         ws.merge_failed = True
+        ws.conflicted = [cls.ConflictFile(path=p, hunks=1, lines=3, kind=cls.SOURCE) for p in self.blobs]
         triage = SimpleNamespace(tier=self.tier, reason="fixture", file_count=1, line_count=3, report=lambda: "report")
-        self.saved = {n: getattr(cf, n) for n in ("trial_merge", "resolve_tier0", "resolve_with_model", "validate",
-                                                  "commit_and_push", "escalate", "gate_for_review", "git")}
+        self.saved = {n: getattr(cf, n, None) for n in ("trial_merge", "resolve_tier0", "resolve_with_model", "validate",
+                                                  "commit_and_push", "escalate", "gate_for_review", "git",
+                                                  "local_base_blobs", "remote_base_blobs")}
         self.classify = cf.cls.classify
         self.env = os.environ.get("GITHUB_ACTIONS")
-        cf.trial_merge = lambda *a, **k: ws
+        cf.trial_merge = lambda *a, **k: (stage.reads.append("trial_merge") or ws)
+        cf.local_base_blobs = lambda w, p: dict(stage.blobs)
+        cf.remote_base_blobs = lambda p, paths: (stage.reads.append("contents-api")
+                                                 or {x: stage.blobs.get(x, cf.MISSING_BLOB) for x in paths})
         cf.cls.classify = lambda *a, **k: triage
         cf.resolve_tier0 = lambda *a, **k: (stage.tier0_works, "tier0 detail")
         cf.resolve_with_model = lambda c, w, t, tier: (stage.calls.append(f"model:{tier}") or (True, 0.1, "m", "done"))
-        cf.validate = lambda p, *a, **k: (True, [])
+        cf.validate = lambda p, *a, **k: (stage.valid, [] if stage.valid else ["tools/run-all-tests.sh failed: boom"])
         cf.commit_and_push = lambda w, m: (stage.calls.append("push") or (True, "pushed"))
         cf.escalate = lambda *a, **k: stage.calls.append("escalate")
         cf.gate_for_review = lambda p, t, own=False: stage.calls.append(f"gate:{t}")
@@ -489,7 +499,10 @@ class Stage:
 
     def __exit__(self, *exc):
         for n, v in self.saved.items():
-            setattr(cf, n, v)
+            if v is None:
+                delattr(cf, n)
+            else:
+                setattr(cf, n, v)
         cf.cls.classify = self.classify
         os.environ.pop("GITHUB_ACTIONS", None)
         if self.env is not None:
@@ -501,9 +514,10 @@ STAGED = JevConfig(enabled=True, allowed_authors=["bamr87"], auto_tiers=["tier0"
                    monthly_usd=10.0)
 
 
-def staged(stage: Stage, **kw):
+def staged(stage: Stage, ledger: Ledger | None = None, head_sha: str = "", **kw):
     with stage:
-        return cf.resolve(STAGED, pr(author="bamr87", head_repo="bamr87/demo", repo="bamr87/demo"), ledger=Ledger(path=Path("/nonexistent")), **kw)
+        return cf.resolve(STAGED, pr(author="bamr87", head_repo="bamr87/demo", repo="bamr87/demo", head_sha=head_sha),
+                          ledger=ledger if ledger is not None else Ledger(path=Path("/nonexistent")), **kw)
 
 
 def test_ci_never_spends_on_a_model_and_leaves_the_conflict_unlabelled():
@@ -536,6 +550,96 @@ def test_ci_defers_when_the_script_tier_could_not_finish():
     stage = Stage(cls.TIER0, ci=True, tier0_works=False)
     res = staged(stage)
     assert res.outcome == "deferred" and "escalate" not in stage.calls, stage.calls
+
+
+# --- the CI deferral memo (bamr87/bamr87#1131) ------------------------------ #
+SHA_A, SHA_B = "a" * 40, "b" * 40
+
+
+def _memo_ledger() -> Ledger:
+    return Ledger(path=Path("/nonexistent"))
+
+
+def test_ci_memoises_a_tier0_validation_failure_once_and_says_why():
+    led = _memo_ledger()
+    res = staged(Stage(cls.TIER0, ci=True, tier0_works=True, valid=False), ledger=led, head_sha=SHA_A)
+    assert res.outcome == "deferred" and "tier0: validation failed — tools/run-all-tests.sh failed: boom" in res.reason, res
+    assert len(res.reason) <= 400
+    rows = [r for r in led.resolutions if r.get("outcome") == "deferred"]
+    assert len(rows) == 1 and rows[0]["head_sha"] == SHA_A and rows[0]["memo_paths"] == ["a.txt"], led.resolutions
+    assert rows[0]["memo_key"] == cf.memo_key({"a.txt": "b1"}) and "run-all-tests.sh" in rows[0]["reason"]
+    # the same deferral again, reached without the memo (e.g. the contents API failed): nothing new is appended
+    with Stage(cls.TIER0, ci=True, tier0_works=True, valid=False):
+        cf.remote_base_blobs = lambda p, paths: None
+        cf.resolve(STAGED, pr(author="bamr87", head_repo="bamr87/demo", repo="bamr87/demo", head_sha=SHA_A), ledger=led)
+    assert len([r for r in led.resolutions if r.get("outcome") == "deferred"]) == 1, led.resolutions
+
+
+def test_an_unchanged_head_and_key_defers_before_trial_merge():
+    led = _memo_ledger()
+    staged(Stage(cls.TIER0, ci=True, tier0_works=True, valid=False), ledger=led, head_sha=SHA_A)
+    again = Stage(cls.TIER0, ci=True, tier0_works=True, valid=False)
+    res = staged(again, ledger=led, head_sha=SHA_A)
+    assert res.outcome == "deferred" and res.reason.startswith("memoised:"), res
+    assert "trial_merge" not in again.reads and "contents-api" in again.reads, again.reads
+    assert "run-all-tests.sh" in res.reason, "the memoised line still says why tier 0 was rejected"
+    assert len(led.resolutions) == 1, "a memo hit appends nothing"
+
+
+def test_a_changed_head_or_key_runs_tier0_again():
+    led = _memo_ledger()
+    staged(Stage(cls.TIER0, ci=True, tier0_works=True, valid=False), ledger=led, head_sha=SHA_A)
+    moved = Stage(cls.TIER0, ci=True, tier0_works=True, valid=False)
+    staged(moved, ledger=led, head_sha=SHA_B)
+    assert "trial_merge" in moved.reads, "a new head commit is a new attempt"
+    base_moved = Stage(cls.TIER0, ci=True, tier0_works=True, valid=False, blobs={"a.txt": "b2"})
+    staged(base_moved, ledger=led, head_sha=SHA_A)
+    assert "trial_merge" in base_moved.reads, "main changed a conflicted file: tier 0 runs again"
+    keys = [(r["head_sha"], r["memo_key"]) for r in led.resolutions]
+    assert len(keys) == 3 and len(set(keys)) == 3, keys
+
+
+def test_memoised_deferrals_never_count_as_attempts():
+    led = _memo_ledger()
+    for _ in range(5):
+        staged(Stage(cls.TIER0, ci=True, tier0_works=True, valid=False, blobs={"a.txt": f"b{_}"}), ledger=led,
+               head_sha=SHA_A)
+    assert len(led.resolutions) == 5 and led.attempts("bamr87/demo", 1) == 0, led.resolutions
+
+
+def test_a_local_session_neither_reads_nor_writes_the_memo():
+    led = _memo_ledger()
+    staged(Stage(cls.TIER0, ci=True, tier0_works=True, valid=False), ledger=led, head_sha=SHA_A)
+    local = Stage(cls.TIER0, ci=False, tier0_works=True, valid=False)
+    staged(local, ledger=led, head_sha=SHA_A)
+    assert "trial_merge" in local.reads and "contents-api" not in local.reads, local.reads
+    assert len([r for r in led.resolutions if r.get("outcome") == "deferred"]) == 1, led.resolutions
+
+
+def test_a_row_without_memo_fields_is_written_as_before():
+    led = _memo_ledger()
+    led.append(Resolution(repo="o/r", pr=1, tier="tier0", outcome="resolved"))
+    assert not {"head_sha", "memo_key", "memo_paths"} & set(led.resolutions[0]), led.resolutions[0]
+
+
+def test_the_memo_key_moves_only_with_the_conflicted_files():
+    assert cf.memo_key({"a": "1", "b": "2"}) == cf.memo_key({"b": "2", "a": "1"})
+    assert cf.memo_key({"a": "1"}) != cf.memo_key({"a": "2"}) != cf.memo_key({"a": cf.MISSING_BLOB})
+
+
+def test_open_prs_reads_the_head_commit():
+    saved = cf.gh_json
+    cf.gh_json = lambda args: [{"number": 7, "headRefOid": SHA_A, "headRefName": "x"}]
+    try:
+        got = cf.open_prs("o/r")
+    finally:
+        cf.gh_json = saved
+    assert got[0].head_sha == SHA_A, got
+
+
+def test_the_contents_lookup_is_a_read_the_gh_guard_allows():
+    from tools.jev.common import assert_no_admin
+    assert_no_admin(["api", "repos/o/r/contents/a%20b.txt?ref=main", "--jq", "if type == \"object\" then .sha else \"\" end"])
 
 
 def test_a_conflict_past_every_tier_still_goes_to_a_person_on_any_host():
