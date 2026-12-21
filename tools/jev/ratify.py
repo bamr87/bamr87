@@ -935,8 +935,25 @@ def select(p: Plan, *, manual: bool = False) -> dict:
     return {"action": "create", "number": None, "reason": "no open record PR; opening one"}
 
 
+def _superseded(runs: list[dict]) -> list[dict]:
+    """Drop a CANCELLED check run when a later run of the same name exists on
+    the same SHA. `filter=latest` is per check suite, so a workflow whose
+    concurrency group cancels its own earlier run leaves that cancelled run
+    beside the one that replaced it; the later run is the verdict (#1388 was
+    refused over a cancelled `Signal pr-review` whose rerun passed). Only
+    `cancelled` is dropped: a failure is never hidden by a namesake."""
+    def order(r: dict) -> tuple[str, int]:
+        return (str(r.get("started_at") or ""), int(r.get("id") or 0))
+    latest: dict[str, tuple[str, int]] = {}
+    for r in runs:
+        name = str(r.get("name"))
+        latest[name] = max(latest.get(name, ("", -1)), order(r))
+    return [r for r in runs
+            if not (r.get("conclusion") == "cancelled" and order(r) < latest[str(r.get("name"))])]
+
+
 def _check_verdict(github: GitHub, sha: str) -> tuple[int, str]:
-    runs, statuses = github.check_runs(sha), github.statuses(sha)
+    runs, statuses = _superseded(github.check_runs(sha)), github.statuses(sha)
     bad = [f"{r.get('name')} ({r.get('conclusion')})" for r in runs
            if r.get("status") == "completed" and r.get("conclusion") not in CHECK_OK]
     bad += [f"{s.get('context')} ({s.get('state')})" for s in statuses if s.get("state") in ("failure", "error")]
