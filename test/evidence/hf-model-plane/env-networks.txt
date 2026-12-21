@@ -1,0 +1,16 @@
+$ tools/dash hf env law-ai
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_DEFAULT_MODEL=qwen3-8b-cc:latest
+FALLBACK_MODEL=qwen3-8b-cc:latest
+OLLAMA_EMBED_MODEL=nomic-embed-text:latest
+(exit 0)
+
+$ tools/dash hf env zer0-cms --from fleet-net
+OPENAI_API_BASE=http://fleet-llama-server:8080/v1
+HF_HOME=/var/mnt/llm/models/hf
+HF_HUB_OFFLINE=1
+(exit 0)
+
+$ tools/dash hf env law-ai --from fleet-net
+dash hf: law-ai: OLLAMA_BASE_URL needs ollama, which has no address from fleet-net (runtimes.ollama.fleet_net_url)
+(exit 2)

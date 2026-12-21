@@ -1,0 +1,25 @@
+$ tools/dash hf verify --deep
+present  qwen3.5-9b
+present  granite-4.2-8b
+absent   gpt-oss-20b  (1 file(s): missing)
+absent   qwen3.8-27b  (1 file(s): missing)
+absent   qwen4-35b-a3b  (3 file(s): missing)
+absent   qwen3-vl-8b  (2 file(s): missing)
+absent   granite-guardian-4.1-8b  (1 file(s): missing)
+present  qwen3-embedding-0.6b
+absent   qwen3-embedding-4b  (1 file(s): missing)
+present  qwen3-reranker-0.6b
+present  granite-embedding-english-r2
+absent   granite-embedding-reranker-english-r2  (5 file(s): missing)
+present  faster-whisper-large-v3
+absent   kokoro-82m  (3 file(s): missing)
+absent   qwen3-asr-1.7b  (10 file(s): missing)
+absent   qwen2-audio-7b  (13 file(s): missing)
+present  granite-docling-v2-2b
+present  docling-layout-heron
+present  gliner2-base
+present  gliner2-pii
+present  chronos-2
+absent   granite-ttm-r3  (2 file(s): missing)
+absent   flux2-klein-4b  (18 file(s): missing)
+(exit 0, 111 s)

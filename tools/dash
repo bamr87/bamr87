@@ -130,6 +130,7 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash ai check${c_off}          reconcile that ledger against ccusage (pricing/alias/dedupe audit)
   ${c_bold}dash ai run -- <args>${c_off}  run \`claude -p\` under the fleet.yml dollar cap, recording what it cost
   ${c_bold}dash ai models|bindings|switch${c_off}  which model each kind of AI work runs on and what a switch would take (_data/fleet.yml \`ai_models.classes\`; docs/AI-MODELS.md): \`models\` the classes with every place that also names their model (a switch should be ONE line), \`bindings [--model M] [--class C]\` those places with file and line, \`switch <class> --to <model>\` the plan: the edits it still owes and whether each agent it moves is proven on the target by a recorded eval run (\`tools/evals.py run <role> --model M --record\`); read-only, no model call
+  ${c_bold}dash hf [status|plan|pull|verify|resolve|env|preset|check|json]${c_off} the Hugging Face model plane on the node (_data/hf_models.yml; docs/HUGGINGFACE.md): \`status\` each pinned model in the store and served, each runtime answering, each repo's state; \`plan --set core\` what a pull fetches and the commands; \`pull … --apply\` downloads at the pinned revisions with every digest checked (a deploy step); \`verify [--deep]\` the store against the catalog; \`resolve\` the catalog against the Hub; \`env <repo> [--from fleet]\` the variables a repo sets; \`preset --write\` llama.cpp's router preset
   ${c_bold}dash observe [up|down|ship|status|verify|evaluate|open|reset|claude]${c_off} the local LOG plane — \`up\` starts the elk + metrics profiles (Elasticsearch/Logstash/Kibana/Filebeat + Grafana + Qdrant + the OTel collector and Prometheus) and installs ILM + dashboards; \`claude enable --apply\` points this machine's Claude Code native OpenTelemetry at the collector; \`ship\` replays the lake's Actions logs in as ECS documents; \`status\` reports the three planes and the Kilo code index; \`verify\` re-renders ILM/templates from _data/fleet.yml; \`evaluate\` runs the evaluators in Phoenix (span, session and JEV-outcome annotations, \$0); \`open\` is the Console's Observe tab (docs/OBSERVABILITY.md)
   ${c_bold}dash index [status|coverage|search|harmonize|supplement]${c_off} analyse the code index — \`coverage\` is chunks per submodule; \`search\` is semantic search above the contract floor; \`harmonize\` lists which projects share a pattern and which do not; \`supplement\` indexes the dot-directories the scanner skips (.github), a dry run until \`--apply\` (docs/OBSERVABILITY.md)
   ${c_bold}dash up [names…|--group G|--all] [--wait S|--no-wait]${c_off} start the shared container plane (workspace, console, one Postgres, one Redis on the \`fleet\` network), then each named submodule as its OWN compose project on its _data/ports.yml allocation, and wait until each answers — the same launcher as \`dash dev up\`, which this is with the core added (docs/CONTAINERS.md)
@@ -323,6 +324,12 @@ REMOTE
 # `nodes:` against docker-compose.yml (tools/fleetcore/nodes.py, the core the
 # console and MCP share). status/plan/key only read; gen writes .fleet/nodes/.
 cmd_node() { (cd "$TOOLS" && "$PY" -m fleetcore.nodes "$@"); }
+
+# The Hugging Face model plane on the node (ADR 0033, docs/HUGGINGFACE.md):
+# _data/hf_models.yml against the store and the node's servers. status, plan,
+# verify, env and preset read; resolve reads the Hub's API; only `pull --apply`
+# downloads (a deploy step, constitution § 10.5).
+cmd_hf() { (cd "$TOOLS" && "$PY" -m fleetcore.hfmodels "$@"); }
 
 # The IaC layer (infra/, OpenTofu): `plan` reads the node and saves a plan;
 # `apply` changes the node, so it refuses without --yes and a saved plan of the
@@ -1196,6 +1203,7 @@ main() {
     conflicts) cmd_conflicts "$@" ;;
     refine)  cmd_refine "$@" ;;
     ai)      cmd_ai "$@" ;;
+    hf)      cmd_hf "$@" ;;
     doctor)  cmd_doctor "$@" ;;
     test)    cmd_test "$@" ;;
     gen)     cmd_gen "$@" ;;

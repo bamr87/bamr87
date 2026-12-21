@@ -200,6 +200,7 @@ def test_the_node_block_registers_every_listener_with_an_owner_and_a_lawful_bind
     assert any("bind must be one of" in p for p in problems({"port": 9105, "bind": "0.0.0.0", "owner": "x"}))
     assert any("port must be an integer" in p for p in problems({"port": "9105", "bind": "loopback", "owner": "x"}))
     assert any("status must be one of" in p for p in problems({**ok, "status": "mystery"}))
+    assert problems({**ok, "status": "planned"}) == []  # a deployed-later unit reserves its port
     assert any("§ 30.1" in p for p in problems({"port": 8123, "bind": "lan", "owner": "ha"}))
     assert problems({"port": 8123, "bind": "lan", "owner": "ha", "status": "personal"}) == []
     assert problems({"port": 8123, "bind": "lan", "owner": "ha", "token": True}) == []

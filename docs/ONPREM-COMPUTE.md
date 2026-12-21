@@ -57,6 +57,8 @@ The new machine is **the workload node, with a GPU**, and a **session host**. It
 
 ## 3. Local LLMs
 
+The open-weight models beyond Ollama's library, pulled from the Hugging Face Hub at pinned commits and served by llama.cpp's server, speaches and the hf-lab image, are the model plane: [HUGGINGFACE.md](HUGGINGFACE.md) and [ADR 0033](adr/0033-hugging-face-model-plane.md).
+
 ### The runtime
 
 | Path | How | Fit |

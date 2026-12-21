@@ -1,0 +1,37 @@
+# H1 smoke on the x870e node, 2026-12-21T04:10:12Z. Ollama held: qwen3-8b-cc:latest
+
+$ curl -s http://127.0.0.1:11435/health; curl -s http://127.0.0.1:11436/health
+{"status":"ok"}
+OK
+
+$ curl -s http://127.0.0.1:11435/v1/rerank -d {"model":"qwen3-reranker-0.6b","query":"capital of France","documents":["a bear","Paris is the capital of France"]}
+[(1, 0.999), (0, 0.0)]
+
+$ curl -s http://127.0.0.1:11435/v1/embeddings -d {"model":"qwen3-embedding-0.6b","input":[64 clauses]}
+64 vectors, 1024 wide, 0.96 s
+
+$ python3 measure2.py   (each chat model loaded, asked twice, then unloaded; ROCm build of llama.cpp's server)
+granite-4.2-8b: 4.1 s incl. load from the archive disk; holds about 6263 MiB; prompt 659 tok/s, generation 88.2 tok/s over 300 tokens; loaded: {'granite-4.2-8b': 'loaded', 'qwen3-embedding-0.6b': 'loaded'}
+granite-4.2-8b warm: 3.4 s; generation 88.4 tok/s; reasoning 821 chars
+  says: No    In common law jurisdictions (such as the United States and the United Kingdom), a promise that lacks consideration—that is, no bargained-for exchange of value or a legally sufficient benefit/det
+qwen3.5-9b: 2.4 s incl. load from the archive disk; holds about 7569 MiB; prompt 389 tok/s, generation 96.7 tok/s over 160 tokens; loaded: {'qwen3-embedding-0.6b': 'loaded', 'qwen3.5-9b': 'loaded'}
+qwen3.5-9b warm: 1.7 s; generation 97.1 tok/s; reasoning 0 chars
+  says: No  In general contract law, a promise is not enforceable if it lacks consideration, which is the exchange of value or a bargained-for detriment between the parties. Without this mutual exchange, the
+
+# "holds about" is the card's use after the load minus before it, so it is net of the small model the router
+# evicted to stay within --models-max 2, and of anything Ollama did meanwhile: read it as rough. qwen3.5-9b's
+# figure repeated within 1 MiB across two runs. granite-4.2-8b's did not (9978 MiB in a first run, while the two
+# small models were still loading); its catalog figure is computed instead: the server's own report of a 5120 MiB
+# f16 cache at 32k tokens, halved by q8_0, plus 5.3 GB of weights: about 8.5 GB.
+
+$ curl -s http://127.0.0.1:11436/v1/audio/transcriptions -F file=@speech.wav -F model=Systran/faster-whisper-large-v3   (espeak-ng, 3.9 s of speech)
+{"text":"The court held that the contract was void for lack of consideration."}
+(21 s, int8 on the CPU)
+
+$ podman run --rm --network fleet-net … python3 -c "urlopen(http://fleet-llama-server:8080/health), urlopen(http://fleet-speaches:8000/health)"
+fleet-llama-server:8080 200
+fleet-speaches:8000 200
+
+$ podman inspect llama-server speaches --format "{{.Name}} <network>=<aliases>"
+llama-server fleet=[llama-server 8e9b5a787787] fleet-net=[fleet-llama-server 8e9b5a787787]
+speaches fleet=[speaches 867c86b8500a] fleet-net=[fleet-speaches 867c86b8500a]

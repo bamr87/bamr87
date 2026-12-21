@@ -1,0 +1,37 @@
+$ tools/dash hf profile
+PROFILE               STATE     SPECIALIZATIONS           ROLES  LOADED
+bamr87                aligned   code,privacy,forecasting  7      2
+law-ai                conflict  legal,privacy,documents   6      2
+ragio-ai              env       speech,retrieval          6      3
+ocrmd                 change    documents                 2      0
+fredgar-ai            change    finance                   5      0
+bashos                env       assistant,speech          3      0
+gitorio               change    assistant                 1      1
+githubai              change    assistant,code            1      1
+zer0-cms              change    retrieval                 3      0
+bash-365.com          change    media                     1      0
+it-journey            optional  media                     3      0
+year-of-ai.github.io  optional  media                     1      0
+lifehacker.dev        optional  media,assistant           2      0
+djangoerp             optional  documents,finance         3      0
+recon-engine          optional  finance,forecasting       3      0
+ryuoctl               optional  forecasting               1      0
+email                 optional  privacy,assistant         2      0
+1984-bookstore        optional  documents                 1      0
+README                optional  retrieval,media           3      0
+outbox                optional  assistant                 1      0
+
+SPECIALIZATION  TITLE                                                           ROLES  PROFILES
+legal           Law — statutes, cases, contracts and filings                    6      law-ai
+finance         Finance — filings, ledgers and economic series                  5      djangoerp,fredgar-ai,recon-engine
+documents       Documents — scans and PDFs to structured text                   3      1984-bookstore,djangoerp,law-ai,ocrmd
+speech          Speech — audio in and out                                       3      bashos,ragio-ai
+retrieval       Knowledge — search and answers over a repo's own corpus         3      README,ragio-ai,zer0-cms
+code            Code — the harness's own work and code search                   4      bamr87,githubai
+privacy         Privacy and safety — personal data and risky text               2      bamr87,email,law-ai
+forecasting     Forecasting — sensor, ledger and spend series                   1      bamr87,recon-engine,ryuoctl
+media           Media — pictures, narration and alt text for the content sites  3      README,bash-365.com,it-journey,lifehacker.dev,year-of-ai.github.io
+assistant       Assistants — drafting, triage and tool calls                    1      bashos,email,githubai,gitorio,lifehacker.dev,outbox
+
+tools/dash hf profile <repo> · tools/dash hf specialization <name>
+(exit 0)

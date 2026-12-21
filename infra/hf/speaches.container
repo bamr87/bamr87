@@ -1,0 +1,45 @@
+# speaches — speech to text (faster-whisper) and text to speech (Kokoro) on the
+# node's CPU, behind OpenAI's audio API (ADR 0033, docs/HUGGINGFACE.md).
+# Rootless Podman Quadlet: copy to ~/.config/containers/systemd/speaches.container, then
+#   systemctl --user daemon-reload && systemctl --user start speaches
+# Every step is a deploy the maintainer approves (constitution § 10.5, § 30.1).
+[Unit]
+Description=speaches speech server (CPU)
+RequiresMountsFor=/var/mnt/llm
+
+[Quadlet]
+# As infra/ollama: nothing on SteamOS starts network-online.target, so Podman's
+# wait for it always ran its full 90 s. The server needs no LAN to start.
+DefaultDependencies=false
+
+[Container]
+ContainerName=speaches
+# The latest-cpu tag's digest on 2026-12-20; not yet run on the node. The CPU
+# image on purpose: the card belongs to the language models, and 16 cores
+# transcribe large-v3 in int8 without it. Bump on purpose, not by drift.
+Image=ghcr.io/speaches-ai/speaches@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8
+# Loopback only (§ 30.1). Containers reach it as http://speaches:8000 on `fleet`
+# and as http://fleet-speaches:8000 on `fleet-net`, each alias scoped to its network.
+PublishPort=127.0.0.1:11436:8000
+Network=fleet:alias=speaches
+Network=fleet-net:alias=fleet-speaches
+Label=com.bamr87.fleet.repo=bamr87/bamr87
+Label=com.bamr87.fleet.project=bamr87
+Label=com.bamr87.fleet.stack=speaches
+LogDriver=k8s-file
+# speaches reads the Hub's cache from its user's HF_HOME; the store is mounted
+# there so the models `tools/dash hf pull` fetched at their pinned revisions are
+# the ones it serves. Offline: it never downloads one itself.
+Volume=/var/mnt/llm/models/hf:/home/ubuntu/.cache/huggingface:ro
+Environment=HF_HUB_OFFLINE=1
+# CTranslate2's `default` keeps the weights' float16, which a CPU runs as float32;
+# int8 is what the card-free plan assumed. A model idle 5 minutes unloads (ttl).
+Environment=WHISPER__COMPUTE_TYPE=int8
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+# No [Install] section, as infra/ollama: the node is also a gaming machine, and
+# the model plane starts by hand (systemctl --user start speaches). To start it
+# at boot, add [Install] WantedBy=default.target.
