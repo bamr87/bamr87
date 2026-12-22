@@ -227,6 +227,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-175](docs/features/features.yml) | The module build-out: the routine, its scorecard and its issue form | shipped | [`tools/fleetcore/modules.py`](tools/fleetcore/modules.py) · [`docs/MODULE-BUILDOUT.md`](docs/MODULE-BUILDOUT.md) | FR96, FR175 |
 | [HUB-176](docs/features/features.yml) | The Hugging Face model plane on the x870e node: pinned open-weight models, one store, a runtime per kind of work, and a measured model profile for every repo | partial | [`tools/fleetcore/hfprofiles.py`](tools/fleetcore/hfprofiles.py) · [`docs/HUGGINGFACE.md`](docs/HUGGINGFACE.md) | FR176, FR177 |
 | [HUB-177](docs/features/features.yml) | Grok bots read agents-observe through the harness console MCP layer | shipped | [`tools/console/agents_observe.py`](tools/console/agents_observe.py) · [`tools/console/docs/mcp-layer.md`](tools/console/docs/mcp-layer.md) | FR5, FR26, NFR9 |
+| [HUB-178](docs/features/features.yml) | Everything a node's local models do on one board: who asked, which model, how fast, how long it waited | shipped | [`tools/twindash/twindash/collectors/llm.py`](tools/twindash/twindash/collectors/llm.py) · [`tools/twindash/README.md`](tools/twindash/README.md) | FR168 |
 
 **Requirement → feature trace**
 
@@ -433,7 +434,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR165 | HUB-158 |
 | FR166 | HUB-161 |
 | FR167 | HUB-162 |
-| FR168 | HUB-164 |
+| FR168 | HUB-164, HUB-178 |
 | FR169 | HUB-165 |
 | FR170 | HUB-167 |
 | FR171 | HUB-169 |

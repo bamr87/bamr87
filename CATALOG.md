@@ -338,6 +338,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_stargazer.py`](tools/test_stargazer.py) | Offline tests for the open-source radar: the model (tools/fleetcore/stars.py), the collector and CLI (tools/stargazer.py) and the SessionStart hook (.claude/hooks/stars_… |
 | [`test_template_pins.py`](tools/test_template_pins.py) | **Pins resolve** (#457): every `bamr87/bamr87` or `bamr87/.github` workflow or action that a caller pins at a tag or a full SHA exists at that ref. |
 | [`test_tui_fleet.py`](tools/test_tui_fleet.py) | Fixture tests for tools/fleetcore/fleet.py + host.py — the data layer the terminal dash and the console share. |
+| [`test_twindash_llm.py`](tools/test_twindash_llm.py) | Offline tests for twindash's local LLM board (`twindash/twindash/collectors/llm.py`): the lines Ollama wrote on 2026-12-21, a request's model when it was unloaded since… |
 | [`test_unwrap_prose.py`](tools/test_unwrap_prose.py) | Fixture tests for `unwrap-prose.py` — structure untouched, list items joined without leaving their list, idempotence (run by `run-all-tests.sh`) |
 | [`test_uplift.py`](tools/test_uplift.py) | Offline tests for `uplift.py` against real git repositories built in a temp dir and a stubbed `gh`: each class of change, the chain of edits, what proves nothing (empty… |
 | [`test_voices.py`](tools/test_voices.py) | Tests for tools/voices.py — the fleet voice model and the console's Voices editor (constitution § 23 rule 7; the filer is the OPS remote-write path, § 11.8). |
