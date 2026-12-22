@@ -226,13 +226,14 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-174](docs/features/features.yml) | The Graph module: the fleet graph drawn, its tools and its settings, on every door | shipped | [`tools/console/web/src/pages/Graph.tsx`](tools/console/web/src/pages/Graph.tsx) · [`docs/FLEET-GRAPH.md`](docs/FLEET-GRAPH.md) | FR96, NFR20, FR174 |
 | [HUB-175](docs/features/features.yml) | The module build-out: the routine, its scorecard and its issue form | shipped | [`tools/fleetcore/modules.py`](tools/fleetcore/modules.py) · [`docs/MODULE-BUILDOUT.md`](docs/MODULE-BUILDOUT.md) | FR96, FR175 |
 | [HUB-176](docs/features/features.yml) | The Hugging Face model plane on the x870e node: pinned open-weight models, one store, a runtime per kind of work, and a measured model profile for every repo | partial | [`tools/fleetcore/hfprofiles.py`](tools/fleetcore/hfprofiles.py) · [`docs/HUGGINGFACE.md`](docs/HUGGINGFACE.md) | FR176, FR177 |
+| [HUB-177](docs/features/features.yml) | Grok bots read agents-observe through the harness console MCP layer | shipped | [`tools/console/agents_observe.py`](tools/console/agents_observe.py) · [`tools/console/docs/mcp-layer.md`](tools/console/docs/mcp-layer.md) | FR5, FR26, NFR9 |
 
 **Requirement → feature trace**
 
 | Requirement | Features |
 | --- | --- |
 | FR2 | HUB-001, HUB-008 |
-| FR5 | HUB-001, HUB-002, HUB-003, HUB-004, HUB-005, HUB-006, HUB-007, HUB-013, HUB-022, HUB-015, HUB-016, HUB-017, HUB-028, HUB-030, HUB-034, HUB-072, HUB-082, HUB-105, HUB-119 |
+| FR5 | HUB-001, HUB-002, HUB-003, HUB-004, HUB-005, HUB-006, HUB-007, HUB-013, HUB-022, HUB-015, HUB-016, HUB-017, HUB-028, HUB-030, HUB-034, HUB-072, HUB-082, HUB-105, HUB-119, HUB-177 |
 | FR4 | HUB-007, HUB-023 |
 | FR1 | HUB-008, HUB-018 |
 | FR6 | HUB-009, HUB-010, HUB-019, HUB-023, HUB-027, HUB-028, HUB-033 |
@@ -262,8 +263,8 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR24 | HUB-029 |
 | FR25 | HUB-029 |
 | NFR8 | HUB-029, HUB-066 |
-| FR26 | HUB-031, HUB-072, HUB-073, HUB-082, HUB-088, HUB-090, HUB-106, HUB-120, HUB-123 |
-| NFR9 | HUB-031, HUB-072, HUB-073, HUB-082, HUB-088, HUB-090 |
+| FR26 | HUB-031, HUB-072, HUB-073, HUB-082, HUB-088, HUB-090, HUB-106, HUB-120, HUB-123, HUB-177 |
+| NFR9 | HUB-031, HUB-072, HUB-073, HUB-082, HUB-088, HUB-090, HUB-177 |
 | FR27 | HUB-032 |
 | NFR10 | HUB-032 |
 | FR3 | HUB-033 |
