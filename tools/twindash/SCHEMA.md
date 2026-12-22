@@ -5,7 +5,7 @@ coverage: listed
 
 # SCHEMA — tools/twindash
 
-> One machine definition, two dashboards with the same boards — a tmux terminal UI and Grafana — plus journal triage (rules and local-LLM verdicts) and an agents board, deployed to a fleet node and run there as the login user (`twindash deploy <machine>`); see its README.
+> One machine definition, two dashboards with the same boards — a tmux terminal UI and Grafana — plus journal triage (rules and local-LLM verdicts), an agents board and a board for everything Ollama runs, deployed to a fleet node and run there as the login user (`twindash deploy <machine>`); see its README.
 
 ## Conventions
 
@@ -16,7 +16,7 @@ coverage: listed
 
 | entry | kind | purpose | rules |
 | --- | --- | --- | --- |
-| `README.md` | file | What it is, the commands, a new machine's settings, triage and the agents board | required |
+| `README.md` | file | What it is, the commands, a new machine's settings, triage and the local LLM board | required |
 | `SCHEMA.md` | file | This contract | required |
 | `.gitignore` | file | `__pycache__/`, `build/` | |
 | `bin/` | dir | `bin/twindash`, the workstation entrypoint (symlinked onto `PATH`); runs the package from this tree | terminal |

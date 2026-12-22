@@ -20,6 +20,7 @@ from urllib.parse import urlparse
 from ..config import APP_KINDS
 from ..util import CRIT, OK, WARN, Counter, http, human, jget, mem, prom_sum, rate, run
 from .containers import Ctr, Inventory
+from .llm import LLM, OllamaLog
 
 
 class App:
@@ -29,44 +30,6 @@ class App:
     def __init__(self, short: str, long: str = "", level: int = OK, metrics: dict | None = None, up: bool = True) -> None:
         self.short, self.long, self.level, self.up = short, long or short, level, up
         self.metrics = {k: float(v) for k, v in (metrics or {}).items() if v is not None}
-
-
-class Ollama:
-    """Request-log parser (fed by the log tailers): request rate, failures, latency, last request, tokens/s."""
-    GIN = re.compile(rb'\[GIN\] \S+ - \S+ \| (\d{3}) \| +([\d.]+)(\xc2\xb5s|ms|s|m) \| +\S+ \| (\w+) +"([^"?]+)')
-    TIMING = re.compile(rb'(prompt eval|eval) time\s*=\s*([\d.]+) ms /\s*(\d+) (?:tokens|runs).*?([\d.]+) tokens per second')
-    NOISE = {"/api/ps", "/api/tags", "/api/version", "/"}
-    UNIT = {b"\xc2\xb5s": 1e-6, b"ms": 1e-3, b"s": 1.0, b"m": 60.0}
-
-    def __init__(self) -> None:
-        self.lock = threading.Lock()
-        self.req = self.err = 0
-        self.secs = 0.0
-        self.last = ""
-        self.gen_tps: float | None = None
-        self.prompt_tps: float | None = None
-        self.gen_at = 0.0
-
-    def line(self, msg: bytes) -> None:
-        m = self.GIN.search(msg)
-        if m:
-            path = m.group(5).decode(errors="replace")
-            if path in self.NOISE:
-                return
-            dur = float(m.group(2)) * self.UNIT[m.group(3)]
-            with self.lock:
-                self.req += 1
-                self.err += int(m.group(1)) >= 400
-                self.secs += dur
-                self.last = f"{m.group(4).decode()} {path} {m.group(1).decode()} {dur:.1f}s"
-            return
-        m = self.TIMING.search(msg)
-        if m:
-            with self.lock:
-                if m.group(1) == b"eval":
-                    self.gen_tps, self.gen_at = float(m.group(4)), time.monotonic()
-                else:
-                    self.prompt_tps = float(m.group(4))
 
 
 def metric_name(s: str) -> str:
@@ -80,7 +43,8 @@ class Probes:
         self.runtime = inv.runtime
         self.ctr = Counter()
         self.hooks: dict[str, object] = {}         # container id → log-line hook (the tailers call it)
-        self.ollamas: dict[str, Ollama] = {}
+        self.ollamas: dict[str, OllamaLog] = {}
+        self.llm = LLM()                            # every request the ollama containers served
         self.matched: dict[str, dict] = {}          # container id → its [[apps]] entry
         self.apps: dict[str, App] = {}
         self.pool = ThreadPoolExecutor(max_workers=8)
@@ -102,7 +66,7 @@ class Probes:
             if e:
                 matched[c.id] = e
                 if e["kind"] == "ollama" and c.id not in self.ollamas:
-                    self.ollamas[c.id] = Ollama()
+                    self.ollamas[c.id] = self.llm.server(c.name).log   # by name: the totals outlive a restart
                     self.hooks[c.id] = self.ollamas[c.id].line
         self.matched = matched
         for cid in [k for k in self.hooks if k not in matched]:
@@ -125,6 +89,16 @@ class Probes:
                 res = App("probe timed out", level=WARN)
             if res is not None:
                 self.apps[cid] = res
+
+    def tick_llm(self) -> None:
+        """Every fast tick: the requests the ollama containers finished since the last one."""
+        ctrs = list(self.inv.ctrs.values())
+        for c in ctrs:
+            e = self.matched.get(c.id)
+            if e and e["kind"] == "ollama":
+                base, port = self.target(c, e)
+                self.llm.server(c.name).tick(base, port, {x.id[:12]: x.name for x in ctrs}, c.pid,
+                                             {x.name: x.pid for x in ctrs if x.pid and x is not c})
 
     @staticmethod
     def safe(fn, c: Ctr, e: dict) -> App | None:
@@ -410,7 +384,7 @@ class Probes:
         models = ps.get("models", [])
         loaded = ", ".join(f"{m['name']} ({mem(m.get('size_vram') or 0)} vram)" for m in models)
         tags = jget(f"{base}/api/tags") or {}
-        o = self.ollamas.get(c.id) or Ollama()
+        o = self.ollamas.get(c.id) or OllamaLog()
         with o.lock:
             req = self.ctr.rate(self.k(c, "req"), o.req)
             total, err, secs = o.req, o.err, o.secs

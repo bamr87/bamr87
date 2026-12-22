@@ -231,14 +231,14 @@ class Ctr:
             for ln in lines:
                 if self.log_type == "json-file":   # docker: {"log": "...", "stream": ..., "time": ...}
                     try:
-                        msg = json.loads(ln).get("log", "")
+                        entry = json.loads(ln)
                     except ValueError:
                         continue
-                    hook(msg.encode(errors="replace"))
+                    hook(entry.get("log", "").encode(errors="replace"), entry.get("time", "").encode())
                     continue
                 parts = ln.split(b" ", 3)   # k8s-file: "<ts> <stdout|stderr> <P|F> <message>"
                 if len(parts) == 4:
-                    hook(parts[3])
+                    hook(parts[3], parts[0])
         with LOG_LOCK:
             self.log_lines += n_lines
             self.log_errs += n_errs

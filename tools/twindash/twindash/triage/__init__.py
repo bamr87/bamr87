@@ -12,7 +12,7 @@ Two judges:
   They fire at once and set the floor of an alert's severity.
 * a local LLM (llm.py, Ollama): every pattern that is new at warning or worse, that a rule hit, or that floods gets a
   verdict (noise · benign · degraded · suspicious · critical) with the likely cause and one next step. Verdicts are
-  cached per pattern. Ollama is started on demand and left alone while a Steam game runs; the rules don't need it.
+  cached per pattern. Ollama is started on demand (or only used while it is up: `[triage.llm].ollama`) and left alone while a Steam game runs; the rules don't need it.
 
 Alerts at [triage].notify and worse go out at once (SQLite, events.jsonl, the desktop; the workstation pulls them
 with `twindash triage alerts --after ID --json`); warnings are collected into a digest every few hours.

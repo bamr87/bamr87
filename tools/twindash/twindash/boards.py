@@ -7,7 +7,7 @@ import re
 
 from .spec import LEVELS, PCT, RI, TEMP, YELLOW, Board, Col
 
-ORDER = ["overview", "machine", "storage", "gpu", "containers", "network", "agents"]
+ORDER = ["overview", "machine", "storage", "gpu", "containers", "network", "agents", "llm"]
 DOT = {"0": ("●", "green"), "1": ("●", YELLOW), "2": ("●", "red"), "-1": ("○", "text")}
 FULL = [(85.0, YELLOW), (95.0, "red")]
 DAY = 86400
@@ -724,8 +724,74 @@ def agents(c: Ctx) -> Board | None:
     return b
 
 
+# ---- llm: what the local models are doing, for whom, and how fast ------------------------------------------------
+REQUEST = {"running": ("running", "blue"), "ok": ("ok", "green"), "failed": ("failed", "red")}
+
+
+def llm(c: Ctx) -> Board | None:
+    if "ollama" not in c.kinds:
+        return None
+    b = c.board("llm", "local LLM", refresh="5s", time_from="now-3h")
+    m = c.m
+    tokens, reqs, gen = m("llm_tokens_total"), m("llm_requests_total"), m("llm_generate_seconds_total")
+    b.row("now")
+    b.stat("Ollama", f"max({m('llm_up')}) or vector(0)", graph=False, decimals=0,
+           mappings={"1": ("up", "green"), "0": ("off", YELLOW)}, desc="off = every program that needs a local model fails or waits")
+    b.stat("working on", f"sum({m('llm_requests_running')})", decimals=0, mappings={"0": ("idle", "text")},
+           desc="requests a model is running now; one still waiting for its model to load is not in it")
+    b.stat("models loaded", f"sum({m('llm_models_loaded')})", decimals=0, graph=False)
+    b.stat("VRAM held", f"sum({m('llm_model_vram_bytes')}) or vector(0)", "bytes", mappings={"0": ("none", "text")},
+           desc="by the loaded models; Ollama lets go after its keep-alive")
+    b.stat("requests, 1h", f"sum(increase({reqs}[1h])) or vector(0)", decimals=0)
+    b.stat("output tok/s", f"sum(increase({tokens}{{kind=\"output\"}}[10m])) / sum(increase({gen}[10m]) > 0) or vector(0)", decimals=0,
+           mappings={"0": ("idle", "text")},
+           desc="how fast the models wrote in the last 10 minutes, counting only the time they were writing")
+    b.stat("tokens, 24h", f"sum(increase({tokens}{{kind!=\"cached\"}}[24h])) or vector(0)", decimals=1,
+           desc="prompt tokens read and output tokens written, all models")
+    b.stat("failed, 24h", f"sum(increase({m('llm_requests_failed_total')}[24h])) or vector(0)", decimals=0,
+           steps=[(1, YELLOW), (20, "red")])
+
+    b.row("requests")
+    b.live("every request, newest first", "llm_requests",
+           [Col(key="state", map=REQUEST, width=80), Col(key="time", width=80), Col(key="client", header="asked by", width=170),
+            Col(key="model", width=190), Col(key="endpoint", width=150, wide=130), Col(key="took", unit="s", width=80),
+            Col(key="waited", unit="s", width=80), Col(key="prompt", header="prompt tok", width=90),
+            Col(key="cached", header="reused", width=80, wide=110), Col(key="output", header="output tok", width=90),
+            Col(key="tps", header="tok/s", unit="short", width=70), Col(key="status", header="http", width=60, wide=120)],
+           w=24, h=12, desc="from Ollama's log; no prompt or answer is read. waited = loading the model, or another request first. "
+                            "unknown = asked by a program that came and went within half a second; none = refused before it reached a model")
+
+    b.row("models")
+    b.live("loaded now", "llm_models",
+           [Col(key="model", width=190), Col(key="params", width=70, wide=90), Col(key="quant", width=90, wide=100),
+            Col(key="context", width=80), Col(key="vram", unit="bytes", width=80),
+            Col(key="gpu_pct", header="on the GPU", unit="percent", width=90),
+            Col(key="unloads", header="unloads in", unit="s", width=90), Col(key="requests", width=80), Col(key="output", header="output tok", width=90)],
+           w=12, h=7, desc="requests and tokens since the exporter started. Below 100% on the GPU the rest runs on the CPU, much slower")
+    b.ts("VRAM by model", [(m("llm_model_vram_bytes"), "{{model}}")], "bytes", w=12, h=7, stack=True, legend="right")
+
+    b.row("who and how much")
+    b.ts("requests / min by client", [(f"60 * sum by (client) (rate({reqs}{RI})) > 0", "{{client}}")], w=8, stack=True)
+    b.ts("requests / min by model", [(f"60 * sum by (model) (rate({reqs}{RI})) > 0", "{{model}}")], w=8, stack=True)
+    b.ts("tokens / min", [(f"60 * sum by (kind) (rate({tokens}{RI})) > 0", "{{kind}}")], w=8, stack=True,
+         desc="prompt = read, cached = reused from the prompt before, output = written")
+    b.ts("tokens per hour by client", [(f'sum by (client) (increase({tokens}{{kind!="cached"}}[$__interval])) > 0', "{{client}}")],
+         w=24, stack=True, bars=True, interval="1h", time_from="24h", legend="right")
+
+    b.row("how fast")
+    b.ts("output tokens / s by model", [(f'sum by (model) (rate({tokens}{{kind="output"}}{RI})) / (sum by (model) (rate({gen}{RI})) > 0)',
+                                         "{{model}}")], w=8, fill=4, desc="while writing: a drop means the GPU is shared, or part of a model is on the CPU")
+    b.ts("seconds per request", [(f"sum(rate({m('llm_request_seconds_total')}{RI})) / (sum(rate({reqs}{RI})) > 0)", "to the answer"),
+                                 (f"sum(rate({m('llm_wait_seconds_total')}{RI})) / (sum(rate({reqs}{RI})) > 0)", "of that, waiting")],
+         "s", w=8, fill=4)
+    if c.gpu:
+        b.ts("GPU busy · power", [(m("gpu_busy_percent") + '{gpu!="iGPU"}', "busy %"), (m("gpu_power_watts") + '{gpu!="iGPU"}', "watts")],
+             "percent", w=8, fill=4, **right("watts", "watt"))
+    return b
+
+
 BUILDERS = {"overview": overview, "machine": machine, "storage": storage, "gpu": gpu, "containers": containers,
-            "network": network, "agents": agents}
+            "network": network, "agents": agents, "llm": llm}
 
 
 def build(cfg: dict) -> list[Board]:

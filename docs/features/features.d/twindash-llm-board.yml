@@ -1,0 +1,16 @@
+# docs/features/features.d/twindash-llm-board.yml
+id: HUB-NEW
+slug: twindash-llm-board
+title: "Everything a node's local models do on one board: who asked, which model, how fast, how long it waited"
+description: "twindash's local LLM board (Grafana /d/xe-llm and the terminal UI's llm window) lists every request Ollama served on the node with the program that asked, the model, tokens, speed and wait, the models loaded, and requests and tokens over time by client and by model. It is read from Ollama's request log, /api/ps and the host's sockets, so no client changes and no prompt or answer is read. With it, triage's Ollama mode 'running' leaves an Ollama that other programs share alone: on x870e, on-demand had stopped it under ragio-ai's questions."
+implemented: true
+status: shipped
+surface: infra
+link: tools/twindash/twindash/collectors/llm.py
+docs: tools/twindash/README.md
+tags: [observability, node, ollama, local-model, grafana, x870e]
+date: 2026-12-21
+tests:
+  - tools/test_twindash_llm.py
+prd:
+  - FR168
