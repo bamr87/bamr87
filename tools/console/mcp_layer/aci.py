@@ -124,6 +124,9 @@ PARAMS: dict[str, dict[str, str]] = {
         "q": "Text filter: a substring of a project's name, description or stack, e.g. `jekyll`. Empty keeps every project.",
         "sort": "The order of the rows.",
         "limit": "Rows returned, 1–200 (a value outside is clamped). `total` counts every match."},
+    "model_plane": {
+        "repo": "A registry name with a model profile, e.g. `law-ai`, for that repo's roles, candidates and scores. "
+                "Empty returns the whole plane."},
     "project_detail": {
         "name": f"The project's registry name as fleet_status lists it in `name`, e.g. `zer0-mistakes`. {_OWNER}"},
     "harness_scorecard": {
@@ -552,8 +555,8 @@ NARROW: dict[str, str] = {
 }
 # Tools that answer from the checkout or from GitHub when no console is running.
 OFFLINE = ("fleet_overview", "fleet_apps", "fleet_inbox", "fleet_work", "fleet_workflows", "workflow_lint",
-           "fleet_graph", "fleet_learning", "fleet_stars", "fleet_nodes", "decision_queue", "gh_projects",
-           "gh_project_items")
+           "fleet_graph", "fleet_learning", "fleet_stars", "fleet_nodes", "model_plane", "decision_queue",
+           "gh_projects", "gh_project_items")
 OFFLINE_HINT = (" No console answered, so every tool that asks it fails the same way. These still work: "
                 + ", ".join(OFFLINE) + ". To start the console: `tools/dash up`.")
 

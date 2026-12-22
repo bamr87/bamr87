@@ -65,6 +65,8 @@ export const to = {
   releases: (show?: string) => `/releases${show ? `?show=${enc(show)}` : ''}`,
   containers: () => '/containers',
   nodes: () => '/nodes',
+  /** The model plane; `tab` is models, repos, runtimes or account. */
+  models: (tab?: string) => `/models${tab ? `?tab=${enc(tab)}` : ''}`,
   ghProjects: (f: { project?: string; view?: 'table' | 'board' } = {}) => {
     const qs = new URLSearchParams();
     if (f.project) qs.set('project', f.project);
