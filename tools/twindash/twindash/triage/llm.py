@@ -82,7 +82,10 @@ class LLM:
         self.c = t["llm"]
         self.machine = machine
         self.store = store
-        # a daemon restart must not forget that triage started the unit, or it would never stop it again
+        # a daemon restart must not forget that triage started the unit, or it would never stop it again; but only an
+        # on-demand unit is triage's to stop: after a switch to "running", others (ragio, Claude Code) count on it
+        if self.c["ollama"] != "on-demand" and store and store.get("ollama_started"):
+            store.put("ollama_started", "")
         self.started_unit = bool(store and store.get("ollama_started") == "1" and subprocess.run(
             ["systemctl", "--user", "is-active", "--quiet", self.c["unit"]]).returncode == 0)
         self.last_work = time.time()

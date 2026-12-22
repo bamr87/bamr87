@@ -19,6 +19,8 @@ Metrics (<p> = machine.prefix), all stdlib, no root:
   <p>_check_level   the health verdicts (0 ok, 1 warn, 2 crit), the same lines the checks feed carries
   <p>_agents_*      AI agents ([agents]): agent processes, sessions by state, hook events and tool calls (Agents Observe),
                     the local LLM's loaded models
+  <p>_llm_*         every request the ollama containers served, by client, model and endpoint: requests, tokens, time to
+                    answer, time waited, slots running, models in VRAM (collectors/llm.py says how a client is told)
   <p>_journal_lines_total, <p>_steam_*, <p>_exporter_*
 node_exporter covers the rest of the host (per-core CPU, PSI, disk I/O, filesystems, interfaces, tcp/udp, conntrack).
 """
@@ -48,7 +50,17 @@ from .util import CRIT, OK, WARN, gib, level, log_error, mem, rate, read, temps,
 
 FEEDS = ("checks", "containers", "gpus", "gpu_procs", "interfaces", "latency", "listeners", "connections",
          "loopback", "tcp", "journal", "filesystems", "disks", "space", "games", "crashes",
-         "agent_sessions", "agent_events", "agent_procs", "agent_judgments")
+         "agent_sessions", "agent_events", "agent_procs", "agent_judgments", "llm_requests", "llm_models")
+
+
+LLM_HELP = {
+    "requests_total": "requests that ran a model, by who asked, model and endpoint",
+    "requests_running": "requests a model is working on now",
+    "request_seconds_total": "time from request to answer",
+    "wait_seconds_total": "of that, before the model began: loading it, or another request first",
+    "generate_seconds_total": "time spent writing output; output tokens / this = tokens per second",
+    "tokens_total": "prompt (read), cached (reused from the last prompt) and output tokens",
+}
 
 
 class Registry:
@@ -120,6 +132,8 @@ class Exporter:
             self.errors.update(containers=0, apps=0)
             self.guard("containers", self.inv.refresh)
             self.guard("apps", self.probes.attach)
+            if any(e["kind"] == "ollama" for e in self.probes.entries):
+                self.probes.llm.start()
             if cfg["containers"].get("logs", True):
                 JournalTail(self.inv, self.probes.hooks).start()
         if cfg["net"].get("enabled"):
@@ -165,6 +179,8 @@ class Exporter:
             self.guard("gpu", self.gpus.sample)
         if self.net:
             self.guard("net", self.net.tick)
+        if self.probes:
+            self.guard("llm", self.probes.tick_llm)
 
     def tick_containers(self) -> None:
         ctrs = self.inv.sorted()
@@ -490,6 +506,14 @@ class Exporter:
         if self.agents:
             body["rows"] = list(self.agents.judgments)
 
+    def feed_llm_requests(self, body: dict) -> None:
+        if self.probes:
+            body["rows"] = self.probes.llm.request_rows()
+
+    def feed_llm_models(self, body: dict) -> None:
+        if self.probes:
+            body["rows"] = self.probes.llm.model_rows()
+
     def feed_games(self, body: dict) -> None:
         if self.storage:
             with self.storage.lock:
@@ -559,6 +583,8 @@ class Exporter:
             ollama = [cid for cid, e in self.probes.matched.items() if e["kind"] == "ollama"]
             if any(e["kind"] == "ollama" for e in self.probes.entries):
                 r.add("ollama_up", 1 if any((a := self.probes.apps.get(cid)) and a.up for cid in ollama) else 0)
+            for name, value, labels in self.probes.llm.metrics():
+                r.add(f"llm_{name}", value, labels, LLM_HELP.get(name, ""))
         for c in list(self.inv.ctrs.values()) if self.inv else []:
             lb = {"container": c.name, "project": c.project or "standalone", "service": c.service}
             r.add("container_info", 1, {**lb, "state": c.state, "id": c.id[:12]})
