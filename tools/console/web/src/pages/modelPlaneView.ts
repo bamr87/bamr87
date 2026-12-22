@@ -78,7 +78,14 @@ export interface PlaneStatus {
   models?: PlaneModel[];
   repos?: PlaneRepo[];
   findings?: PlaneFinding[];
-  summary?: { models?: number; bytes?: number; bytes_on_disk?: number; present?: number; errors?: number; repos?: Record<string, number> };
+  summary?: {
+    models?: number;
+    bytes?: number;
+    bytes_on_disk?: number;
+    present?: number;
+    errors?: number;
+    repos?: Record<string, number>;
+  };
 }
 
 export interface PlaneDoc {
@@ -94,7 +101,8 @@ export interface PlaneDoc {
 
 export const TABS = ['overview', 'models', 'repos', 'runtimes', 'account'] as const;
 export type Tab = (typeof TABS)[number];
-export const isTab = (v: string | null | undefined): v is Tab => !!v && (TABS as readonly string[]).includes(v);
+export const isTab = (v: string | null | undefined): v is Tab =>
+  !!v && (TABS as readonly string[]).includes(v);
 
 /** The profile states in the order the plane moves a repo through them (docs/HUGGINGFACE.md). */
 export const STATES = ['aligned', 'env', 'change', 'conflict', 'optional'] as const;
@@ -128,11 +136,19 @@ export function space(bytes: number | null | undefined): string {
 }
 
 export const stateTone = (state: string | undefined): Tone =>
-  state === 'aligned' ? 'good' : state === 'conflict' ? 'crit' : state === 'env' || state === 'change' ? 'warn' : 'info';
+  state === 'aligned'
+    ? 'good'
+    : state === 'conflict'
+      ? 'crit'
+      : state === 'env' || state === 'change'
+        ? 'warn'
+        : 'info';
 
-export const diskTone = (disk: string | undefined): Tone => (disk === 'present' ? 'good' : disk === 'partial' ? 'warn' : 'info');
+export const diskTone = (disk: string | undefined): Tone =>
+  disk === 'present' ? 'good' : disk === 'partial' ? 'warn' : 'info';
 
-export const findingTone = (level: string | undefined): Tone => (level === 'error' ? 'crit' : level === 'warn' || level === 'warning' ? 'warn' : 'info');
+export const findingTone = (level: string | undefined): Tone =>
+  level === 'error' ? 'crit' : level === 'warn' || level === 'warning' ? 'warn' : 'info';
 
 /** A runtime's tone: a server that is installed and silent is the one problem; a library or a plan is neutral. */
 export function runtimeTone(rt: PlaneRuntime | undefined): Tone {
@@ -154,7 +170,14 @@ export function hubUrl(m: Pick<PlaneModel, 'repo' | 'revision'>): string | null 
   return m.revision && /^[0-9a-f]{40}$/.test(m.revision) ? `${base}/tree/${m.revision}` : base;
 }
 
-export interface SetRow { set: string; gb: number; disk_gb: number; models: number; bytes: number; [key: string]: unknown }
+export interface SetRow {
+  set: string;
+  gb: number;
+  disk_gb: number;
+  models: number;
+  bytes: number;
+  [key: string]: unknown;
+}
 
 /** Each set's size in the catalog and on disk, largest first: what a pull of that set would fetch. */
 export function setRows(models: PlaneModel[] | undefined): SetRow[] {
@@ -169,35 +192,60 @@ export function setRows(models: PlaneModel[] | undefined): SetRow[] {
     }
   }
   return [...by.entries()]
-    .map(([set, r]) => ({ set, gb: gbValue(r.bytes), disk_gb: gbValue(r.disk), models: r.models, bytes: r.bytes }))
+    .map(([set, r]) => ({
+      set,
+      gb: gbValue(r.bytes),
+      disk_gb: gbValue(r.disk),
+      models: r.models,
+      bytes: r.bytes,
+    }))
     .sort((a, b) => b.gb - a.gb || a.set.localeCompare(b.set));
 }
 
-export interface StateRow { state: string; count: number; [key: string]: unknown }
+export interface StateRow {
+  state: string;
+  count: number;
+  [key: string]: unknown;
+}
 
 /** Repos per profile state, in the plane's own order, every state shown (a zero is an answer). */
 export function stateRows(repos: PlaneRepo[] | undefined): StateRow[] {
   const counts = new Map<string, number>();
-  for (const r of repos ?? []) counts.set(r.state ?? 'unknown', (counts.get(r.state ?? 'unknown') ?? 0) + 1);
+  for (const r of repos ?? [])
+    counts.set(r.state ?? 'unknown', (counts.get(r.state ?? 'unknown') ?? 0) + 1);
   const known: StateRow[] = STATES.map((state) => ({ state, count: counts.get(state) ?? 0 }));
-  const other = [...counts.entries()].filter(([s]) => !(STATES as readonly string[]).includes(s)).map(([state, count]) => ({ state, count }));
+  const other = [...counts.entries()]
+    .filter(([s]) => !(STATES as readonly string[]).includes(s))
+    .map(([state, count]) => ({ state, count }));
   return [...known, ...other];
 }
 
-export interface ModelFilter { capability?: string; runtime?: string; set?: string; disk?: string; q?: string }
+export interface ModelFilter {
+  capability?: string;
+  runtime?: string;
+  set?: string;
+  disk?: string;
+  q?: string;
+}
 
 export function filterModels(models: PlaneModel[] | undefined, f: ModelFilter): PlaneModel[] {
   const needle = (f.q ?? '').trim().toLowerCase();
-  return (models ?? []).filter((m) =>
-    (!f.capability || m.capability === f.capability)
-    && (!f.runtime || m.runtime === f.runtime)
-    && (!f.set || (m.sets ?? []).includes(f.set))
-    && (!f.disk || m.disk === f.disk)
-    && (!needle || `${m.id} ${m.repo ?? ''} ${(m.consumers ?? []).join(' ')}`.toLowerCase().includes(needle)));
+  return (models ?? []).filter(
+    (m) =>
+      (!f.capability || m.capability === f.capability) &&
+      (!f.runtime || m.runtime === f.runtime) &&
+      (!f.set || (m.sets ?? []).includes(f.set)) &&
+      (!f.disk || m.disk === f.disk) &&
+      (!needle ||
+        `${m.id} ${m.repo ?? ''} ${(m.consumers ?? []).join(' ')}`.toLowerCase().includes(needle))
+  );
 }
 
 /** The distinct values of one field, sorted, for a filter's options. */
-export function options(models: PlaneModel[] | undefined, pick: (m: PlaneModel) => string[] | string | undefined): string[] {
+export function options(
+  models: PlaneModel[] | undefined,
+  pick: (m: PlaneModel) => string[] | string | undefined
+): string[] {
   const out = new Set<string>();
   for (const m of models ?? []) {
     const v = pick(m);
@@ -232,7 +280,9 @@ export function headline(doc: PlaneDoc): Headline {
     bytes: s.bytes ?? 0,
     answering: srv.filter(([, rt]) => rt.answering === true).length,
     servers: srv.length,
-    silent: srv.filter(([, rt]) => rt.answering === false && rt.status === 'active').map(([name]) => name),
+    silent: srv
+      .filter(([, rt]) => rt.answering === false && rt.status === 'active')
+      .map(([name]) => name),
     aligned: repos.filter((r) => r.state === 'aligned').length,
     repos: repos.length,
     attention: (p.findings ?? []).length + (doc.unloadable ?? []).length,
@@ -249,6 +299,7 @@ export function setExtra(r: Pick<SetRow, 'gb' | 'disk_gb' | 'bytes'>): string {
 
 export function score(v: unknown): string {
   if (typeof v === 'number') return v.toFixed(3);
-  if (v && typeof v === 'object' && 'value' in (v as Record<string, unknown>)) return score((v as Record<string, unknown>).value);
+  if (v && typeof v === 'object' && 'value' in (v as Record<string, unknown>))
+    return score((v as Record<string, unknown>).value);
   return v == null ? '—' : String(v);
 }

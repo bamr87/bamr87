@@ -1,9 +1,7 @@
 {
   "id": "model-plane-page",
   "title": "The Models page is the model plane on a console, and the published page says where it runs",
-  "features": [
-    "HUB-NEW:model-plane-page"
-  ],
+  "features": ["HUB-NEW:model-plane-page"],
   "path": "test/verify/scenarios/model-plane-page.yml",
   "started": "2026-12-22T23:32:26.257Z",
   "viewports": [
@@ -80,9 +78,7 @@
         }
       ],
       "console_errors": [],
-      "screenshots": [
-        "test/evidence/model-plane-page/desktop-models-published.png"
-      ],
+      "screenshots": ["test/evidence/model-plane-page/desktop-models-published.png"],
       "evals": {},
       "final_url": "http://127.0.0.1:4605/models/"
     },
@@ -159,9 +155,7 @@
         }
       ],
       "console_errors": [],
-      "screenshots": [
-        "test/evidence/model-plane-page/mobile-models-published.png"
-      ],
+      "screenshots": ["test/evidence/model-plane-page/mobile-models-published.png"],
       "evals": {},
       "final_url": "http://127.0.0.1:4605/models/"
     }
