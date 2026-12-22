@@ -3913,7 +3913,7 @@
     local document or extraction model could do, gitorio, githubai, zer0-cms and bashos call hosted or
     OpenAI-shaped APIs, and bash-365.com buys images. No repo pins a model by commit, and nothing checks
     what was downloaded.'
-  proposal: 'Phase H3 of ADR 0033 (docs/HUGGINGFACE.md). For each repo whose profile in `_data/hf_profiles.yml`
+  proposal: 'Phase H3 of ADR 0033 (docs/HUGGINGFACE.md). For each repo whose profile in bamr87/model-plane''s `catalog/profiles.yml`
     is not `aligned` or `optional`, one pull request in that repo''s own repository (one submodule per
     hub pointer bump) that binds the roles its profile names: law-ai first (stop starting a second Ollama
     on the node, or skip it there), then the `env` repos (ragio-ai, bashos: the variables `tools/dash
@@ -3937,7 +3937,7 @@
   scope:
     in:
     - the eight repos in `env`, `change` or `conflict` state on 2026-12-20
-    - their profiles in `_data/hf_profiles.yml`, and the recorded runs that choose each model
+    - their profiles in bamr87/model-plane's `catalog/profiles.yml`, and the recorded runs that choose each model
     - one hub pointer bump per merged spoke pull request
     out:
     - the harness's own pins (H2, through `ai_models.local` and eval sets)

@@ -4763,21 +4763,23 @@ features:
   - id: HUB-176
     title: 'The Hugging Face model plane on the x870e node: pinned open-weight models, one store, a runtime
       per kind of work, and a measured model profile for every repo'
-    description: '_data/hf_models.yml (fleet-hf-models/v1) is the catalog of every open-weight model the
+    description: 'The plane is its own repository since 2026-12-21, bamr87/model-plane (the projects/model-plane
+      submodule), which `tools/dash hf` runs with the hub as FLEET_HOME. Its catalog/models.yml (fleet-hf-models/v1)
+      is the catalog of every open-weight model the
       fleet pulls from the Hugging Face Hub onto the x870e node: each pinned by repository, 40-hex commit
       and every file''s digest (an LFS sha256 or a Git blob id), with its capability, the runtime that serves
       it (llama.cpp''s server in router mode for every GGUF, speaches for speech on the CPU, the hf-lab
       ROCm image for batch jobs and training, or the consumer''s own process), its fit on the 16 GB card,
       its sets and the fleet repos that use it; a trust policy refuses pickle weights, unknown publishers,
-      refusal-stripping fine-tunes and restrictive licences. `tools/dash hf` (tools/fleetcore/hfmodels.py)
+      refusal-stripping fine-tunes and restrictive licences. `tools/dash hf`
       shows each model on disk and served, each runtime answering, each repo''s state (aligned, env, change,
       conflict, optional) and findings (a model Ollama serves outside both lists, a moved digest, a model
       that needs the card alone); `plan` prints what a pull fetches and its exact commands, `pull --apply`
       downloads at the pinned commits, checks every digest and appends the node''s MANIFEST, `verify --deep`
       holds the store to the catalog, `resolve` checks each revision on the Hub, `env <repo>` prints the
       variables that wire a repo to the plane, and `preset --write` generates llama.cpp''s router preset.
-      _data/hf_profiles.yml (fleet-hf-profiles/v1) is the demand side: the eval stacks on the node (lm-evaluation-harness,
-      MTEB through tools/eval_mteb.py, the hub''s evals, a repo''s own harness), the benchmarks each role
+      Its catalog/profiles.yml (fleet-hf-profiles/v1) is the demand side: the eval stacks on the node (lm-evaluation-harness,
+      MTEB through the plane''s tools/eval_mteb.py, the hub''s evals, a repo''s own harness), the benchmarks each role
       is measured on, ten specializations (legal, finance, documents, speech, retrieval, code, privacy,
       forecasting, media, assistant) with each role''s candidates and the domain models considered and not
       taken, and one profile per fleet repo naming, per role, the model it loads, the runtime, the candidates,
@@ -4785,15 +4787,17 @@ features:
       models on disk, served and scored; `specialization <name>` a domain; `load <repo> --apply` imports
       a Hub GGUF into Ollama from the checked file and warms each model; `eval <repo|spec> --role <r> --run
       --record` runs the benchmark commands and appends each score, with the model''s revision and the stack''s
-      version, to _data/hf_eval_runs.yml; `env <repo> --from host|fleet|fleet-net` fills a repo''s variables
+      version, to the plane''s catalog/eval_runs.yml; `env <repo> --from host|fleet|fleet-net` fills a repo''s variables
       for where it runs. The catalog is not the allowlist: harness work still moves only through ai_models.local
       and an eval set (§ 30.3). ADR 0033: H0 is the files; H1 ran on the node on 2026-12-20 with Amr''s
       approval (the core set pulled and checked, llama.cpp''s server and speaches started); every other
-      step on the node is his (docs/HUGGINGFACE.md).'
+      step on the node is his (docs/HUGGINGFACE.md). `account login --record` keeps the Hugging Face account''s
+      token on the node outside every repository, and `account collections --apply` keeps one private collection
+      per specialization on the account (ten, created 2026-12-21 with his approval).'
     implemented: true
     status: partial
     surface: cli
-    link: tools/fleetcore/hfprofiles.py
+    link: https://github.com/bamr87/model-plane
     docs: docs/HUGGINGFACE.md
     tags:
     - ai
@@ -4808,8 +4812,7 @@ features:
     - profiles
     date: 2026-12-20
     tests:
-    - tools/test_fleetcore_hfmodels.py
-    - tools/test_fleetcore_hfprofiles.py
+    - tools/test_dash_hf.py
     - .github/scripts/dash-gen/test_fleet_compose.py
     evidence:
     - test/evidence/hf-model-plane

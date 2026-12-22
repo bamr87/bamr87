@@ -225,7 +225,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-173](docs/features/features.yml) | The console's sidebar shows or hides every section at once, and collapses to a rail of sections | shipped | [`tools/console/web/src/components/navRail.ts`](tools/console/web/src/components/navRail.ts) · [`tools/console/README.md`](tools/console/README.md) | FR89 |
 | [HUB-174](docs/features/features.yml) | The Graph module: the fleet graph drawn, its tools and its settings, on every door | shipped | [`tools/console/web/src/pages/Graph.tsx`](tools/console/web/src/pages/Graph.tsx) · [`docs/FLEET-GRAPH.md`](docs/FLEET-GRAPH.md) | FR96, NFR20, FR174 |
 | [HUB-175](docs/features/features.yml) | The module build-out: the routine, its scorecard and its issue form | shipped | [`tools/fleetcore/modules.py`](tools/fleetcore/modules.py) · [`docs/MODULE-BUILDOUT.md`](docs/MODULE-BUILDOUT.md) | FR96, FR175 |
-| [HUB-176](docs/features/features.yml) | The Hugging Face model plane on the x870e node: pinned open-weight models, one store, a runtime per kind of work, and a measured model profile for every repo | partial | [`tools/fleetcore/hfprofiles.py`](tools/fleetcore/hfprofiles.py) · [`docs/HUGGINGFACE.md`](docs/HUGGINGFACE.md) | FR176, FR177 |
+| [HUB-176](docs/features/features.yml) | The Hugging Face model plane on the x870e node: pinned open-weight models, one store, a runtime per kind of work, and a measured model profile for every repo | partial | [link](https://github.com/bamr87/model-plane) · [`docs/HUGGINGFACE.md`](docs/HUGGINGFACE.md) | FR176, FR177 |
 
 **Requirement → feature trace**
 

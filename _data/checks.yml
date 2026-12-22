@@ -54,25 +54,14 @@ checks:
       - tools/fleetcore/settings/**
       - tools/fleetcore/instance.py
       - .github/workflows/**
-  - id: hf-models
-    title: The Hugging Face catalog is sound, its preset current, its Ollama pins equal ai_models.local
-    run: python3 tools/test_fleetcore_hfmodels.py
+  - id: hf-dash
+    title: tools/dash hf runs the model plane's own repository (projects/model-plane) with the hub as FLEET_HOME
+    run: python3 tools/test_dash_hf.py
     paths:
-      - _data/hf_models.yml
-      - _data/fleet.yml
-      - infra/hf/**
-      - tools/fleetcore/hfmodels.py
-  - id: hf-profiles
-    title: The model profiles are sound against the catalog, every consumer has one, the recorded runs name what exists
-    run: python3 tools/test_fleetcore_hfprofiles.py
-    paths:
-      - _data/hf_profiles.yml
-      - _data/hf_eval_runs.yml
-      - _data/hf_models.yml
+      - tools/dash
+      - tools/test_dash_hf.py
+      - .gitmodules
       - _data/projects.yml
-      - tools/fleetcore/hfprofiles.py
-      - tools/fleetcore/hfmodels.py
-      - tools/eval_mteb.py
   - id: architecture
     title: Structure contract (layers, sizes, sys.path, data files, settings readers)
     run: python3 tools/architecture.py check

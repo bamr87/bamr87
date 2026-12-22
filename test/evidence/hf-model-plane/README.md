@@ -51,6 +51,16 @@ Found and fixed on the way, each now held by the catalog, the pull or a test:
 | `eval-legal-retrieval.txt` | `tools/dash hf eval law-ai --role embed --model granite-embedding-english-r2 --benchmark legal-retrieval --run --record`: MTEB on the CPU from the pinned snapshot, five tasks in 305 s, nDCG@10 0.598 (ConsumerContractsQA 0.746, CorporateLobbying 0.936, LegalSummarization 0.623, BarExamQA 0.408, AILAStatutes 0.279), and the row it appended to `_data/hf_eval_runs.yml`. |
 | `env-networks.txt` | `tools/dash hf env law-ai` (its four variables, filled), `env zer0-cms --from fleet-net` (the `fleet-` names a project's container uses), and `env law-ai --from fleet-net` refused with the reason (Ollama is not on `fleet-net` yet), exit 2, instead of an empty URL. |
 
+## The cutover (2026-12-21)
+
+The plane moved to its own repository, bamr87/model-plane, checked out as `projects/model-plane`; `tools/dash hf` now runs its `bin/model-plane` with the hub as `FLEET_HOME`. Before this round the node logged in as the Hugging Face account `bamr87` (Amr ran the login, which reads the token from the node's `.env`), and `account collections --apply` created ten private collections on the account; each one is refused to an anonymous reader, and a second run kept all ten unchanged.
+
+| File | What it shows |
+| --- | --- |
+| `cutover.txt` | Through the hub's `tools/dash hf`, from the submodule: `check` and `account check` sound (exit 0); the ten collections the account holds, each private, with its count of models; `profile law-ai --offline`; the status (the same 23 models, runtimes and repo states as before the move); and, beside an empty `projects/model-plane`, `tools/dash hf status` refused with the command that checks the submodule out (exit 1). |
+
+The files above the cutover name the hub paths of their day (`_data/hf_models.yml`, `infra/hf/`); the plane keeps them as `catalog/models.yml` and `infra/`.
+
 ## Not verified here
 
 - `load --apply` and the reasoning runs (`eval --role reason --run`): each imports into Ollama or holds the card for a long run while another session uses it, so they wait for Amr's yes and a quiet card.
