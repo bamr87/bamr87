@@ -4819,3 +4819,57 @@ features:
     prd:
     - FR176
     - FR177
+  - id: HUB-177
+    title: Grok bots read agents-observe through the harness console MCP layer
+    description: 'Read-only console routes under /api/agents/observe/* GET an allowlist of agents-observe
+      routes on loopback :4981, fold sessions with twindash''s waiting and state rules, and redact prompt,
+      command, result and notification text with the lake Scrubber. Six MCP tools (agent_observe_status,
+      agent_observe_sessions, agent_observe_session, agent_observe_events, agent_observe_waiting, agent_observe_summary)
+      are the remote door: agents-observe itself is never published beyond loopback, and write, delete and
+      patch routes are never proxied. Related to HUB-030, HUB-031, HUB-039, HUB-120 and HUB-123.'
+    implemented: true
+    status: shipped
+    prd:
+    - FR5
+    - FR26
+    - NFR9
+    surface: infra
+    link: tools/console/agents_observe.py
+    docs: tools/console/docs/mcp-layer.md
+    tags:
+    - console
+    - mcp
+    - agents
+    - observability
+    - agents-observe
+    date: 2026-12-21
+    tests:
+    - tools/console/test_agents_observe.py
+    - tools/console/test_mcp_layer.py
+    - tools/console/test_mcp_aci.py
+  - id: HUB-178
+    title: 'Everything a node''s local models do on one board: who asked, which model, how fast, how long
+      it waited'
+    description: 'twindash''s local LLM board (Grafana /d/xe-llm and the terminal UI''s llm window) lists
+      every request Ollama served on the node with the program that asked, the model, tokens, speed and
+      wait, the models loaded, and requests and tokens over time by client and by model. It is read from
+      Ollama''s request log, /api/ps and the host''s sockets, so no client changes and no prompt or answer
+      is read. With it, triage''s Ollama mode ''running'' leaves an Ollama that other programs share alone:
+      on x870e, on-demand had stopped it under ragio-ai''s questions.'
+    implemented: true
+    status: shipped
+    surface: infra
+    link: tools/twindash/twindash/collectors/llm.py
+    docs: tools/twindash/README.md
+    tags:
+    - observability
+    - node
+    - ollama
+    - local-model
+    - grafana
+    - x870e
+    date: 2026-12-21
+    tests:
+    - tools/test_twindash_llm.py
+    prd:
+    - FR168

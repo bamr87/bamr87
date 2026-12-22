@@ -1737,5 +1737,51 @@ class PageTools(unittest.TestCase):
         self.assertFalse(p["mcp_writes_enabled"])
 
 
+class ObserveTools(unittest.TestCase):
+    """The six agent_observe_* tools: one GET each, read-only, truncation names how to narrow."""
+
+    ROUTES = {
+        "/api/agents/observe/status": {"available": True, "version": "0.9.12", "as_of": "t", "stale": False},
+        "/api/agents/observe/sessions": {"available": True, "count": 1, "sessions": [{"id": "abc", "state": "needs_you"}]},
+        "/api/agents/observe/session": {"available": True, "session": {"id": "abc"}},
+        "/api/agents/observe/events": {"available": True, "count": 1, "events": [{"hook": "Notification"}]},
+        "/api/agents/observe/waiting": {"available": True, "waiting": [], "stale_pending": []},
+        "/api/agents/observe/summary": {"available": True, "sessions": 1, "prompts": 2},
+    }
+
+    def test_the_six_tools_are_read_only_and_get_their_console_routes(self):
+        fc = FakeConsole(self.ROUTES)
+        server = srv.build_server(fc, allow_writes=False, scopes="")
+        names = tool_names(server)
+        wanted = {"agent_observe_status", "agent_observe_sessions", "agent_observe_session",
+                  "agent_observe_events", "agent_observe_waiting", "agent_observe_summary"}
+        self.assertTrue(wanted <= names)
+        tools = {t.name: t for t in anyio.run(server.list_tools)}
+        for name in wanted:
+            self.assertTrue(tools[name].annotations.read_only_hint, name)
+        payload(*call(server, "agent_observe_status"))
+        payload(*call(server, "agent_observe_sessions", {"window": "24h", "limit": 10}))
+        payload(*call(server, "agent_observe_session", {"session": "abc", "include": "summary"}))
+        payload(*call(server, "agent_observe_events", {"session": "abc", "limit": 20}))
+        payload(*call(server, "agent_observe_waiting", {"window": "24h"}))
+        payload(*call(server, "agent_observe_summary", {"window": "24h", "group_by": "project"}))
+        paths = [c[1] for c in fc.calls if c[1].startswith("/api/agents/observe/")]
+        self.assertEqual(paths, [
+            "/api/agents/observe/status", "/api/agents/observe/sessions", "/api/agents/observe/session",
+            "/api/agents/observe/events", "/api/agents/observe/waiting", "/api/agents/observe/summary",
+        ])
+        self.assertTrue(all(c[0] == "GET" for c in fc.calls if str(c[1]).startswith("/api/agents/observe/")))
+
+    def test_a_cut_events_answer_says_how_to_narrow(self):
+        huge = {"available": True, "events": [{"what": "x" * 200} for _ in range(400)]}
+        fc = FakeConsole({**self.ROUTES, "/api/agents/observe/events": huge})
+        with mock.patch.dict(os.environ, {"HARNESS_MCP_MAX_CHARS": "2000"}):
+            res, text = call(srv.build_server(fc), "agent_observe_events", {"session": "abc"})
+        got = payload(res, text)
+        self.assertTrue(got.get("truncated"))
+        self.assertIn("how_to_narrow", got)
+        self.assertIn("limit", got["how_to_narrow"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

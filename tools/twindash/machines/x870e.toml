@@ -235,7 +235,8 @@ lines; core dumps of /tmp/.mount_twindash-coretest/python3 (deliberate tests of 
 
 [triage.llm]
 model = "qwen2.5:14b"
-ollama = "on-demand"                # ollama.service doesn't start at boot (VRAM for games): triage starts it for work
+ollama = "running"                  # use it when it is up, never start or stop it: ragio and Claude Code share it, and
+                                    # on-demand stopped it under them. Not started at boot (VRAM for games): then no verdicts
 games = "pause"
 
 [triage.elk]

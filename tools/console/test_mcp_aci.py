@@ -181,6 +181,13 @@ class ClosedSets(unittest.TestCase):
         import page_bridge
         self.assertEqual(aci.PAGE_KEYS, tuple(page_bridge.KEYS))
 
+    def test_the_agents_observe_sets(self):
+        import agents_observe as ao
+        self.assertEqual(aci.OBSERVE_WINDOWS, tuple(ao.WINDOWS))
+        self.assertEqual(aci.OBSERVE_HOSTS, tuple(ao.HOSTS))
+        self.assertEqual(aci.OBSERVE_STATES, tuple(ao.STATES))
+        self.assertEqual(aci.OBSERVE_GROUP, tuple(ao.GROUP_BY))
+
     def test_the_stdlib_fallback_server_declares_the_same_sets(self):
         """tools/fleetcore/mcp_server.py serves these tools when the SDK is missing: one tool, one set."""
         from fleetcore import mcp_server as legacy
