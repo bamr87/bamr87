@@ -1,0 +1,95 @@
+# The cutover: tools/dash hf runs the plane from projects/model-plane (2026-12-21)
+# Hub branch feat/model-plane-submodule, worktree on the x870e node; submodule at 46f91a5
+
+$ tools/dash hf check
+catalog/models.yml, catalog/profiles.yml and catalog/eval_runs.yml: sound
+exit=0
+
+$ tools/dash hf account check
+account/huggingface.yml: sound
+exit=0
+
+$ tools/dash hf account collections   # dry run, after --apply: what the account holds
+Fleet · Law  [legal, private, 13 model(s)]
+Fleet · Finance  [finance, private, 11 model(s)]
+Fleet · Documents  [documents, private, 5 model(s)]
+Fleet · Speech  [speech, private, 4 model(s)]
+Fleet · Knowledge  [retrieval, private, 9 model(s)]
+Fleet · Code  [code, private, 10 model(s)]
+Fleet · Privacy and safety  [privacy, private, 2 model(s)]
+Fleet · Forecasting  [forecasting, private, 2 model(s)]
+Fleet · Media  [media, private, 4 model(s)]
+Fleet · Assistants  [assistant, private, 3 model(s)]
+exit=0
+
+$ tools/dash hf profile law-ai --offline
+law-ai · conflict · legal, privacy, documents
+today: its own Ollama on 11434 (mistral 7B, nomic-embed-text) last in LLM_PROVIDER_CHAIN; Neo4j vectors 768 wide; spaCy and eyecite for entities; vLLM in its GPU overlay
+harness: CrewAI crews and LangGraph graphs on LLM_PROVIDER_CHAIN (claude_code, anthropic_api, xai, ollama); LegalBench gates every reasoning change
+
+reason (chat) · gate law-ai-legalbench
+  MODEL                 VIA     DISK     SERVED  law-ai-legalbench  law-reasoning  instructions
+  * qwen3-8b-cc:latest  ollama  -        -       -                  -              -
+    granite-4.2-8b      ollama  present  -       -                  -              -
+    qwen3.5-9b          ollama  present  -       -                  -              -
+
+embed (embed) · gate legal-retrieval
+  blocked: Its Neo4j vector indexes are 768 wide (008_vector_indexes.cypher): a wider embedder is a migration and a re-backfill; granite-embedding-english-r2 is 768 wide but in-process, a provider law-ai lacks
+  MODEL                           VIA           DISK     SERVED  legal-retrieval  general-retrieval
+  * nomic-embed-text:latest       ollama        -        -       -                -
+    granite-embedding-english-r2  in-process    present  -       0.598            -
+    qwen3-embedding-0.6b          llama-server  present  -       -                -
+    qwen3-embedding-4b            llama-server  absent   -       -                -
+
+rerank (rerank)
+  blocked: GraphRAG has no rerank stage yet
+  MODEL                                    VIA           DISK     SERVED  reranking (planned)
+    qwen3-reranker-0.6b                    llama-server  present  -       -
+    granite-embedding-reranker-english-r2  in-process    absent   -       -
+
+ner (ner)
+
+$ tools/dash hf   # status
+MODEL                                  CAPABILITY  RUNTIME       SETS         SIZE     FIT      DISK     SERVED
+qwen3.5-9b                             chat        llama-server  core,ladder  6.6 GB   card     present  yes
+granite-4.2-8b                         chat        llama-server  core         5.3 GB   card     present  yes
+gpt-oss-20b                            chat        llama-server  ladder       12.1 GB  card     absent   no
+qwen3.8-27b                            code        llama-server  ladder       14.4 GB  offload  absent   no
+qwen4-35b-a3b                          chat        llama-server  ladder       32.9 GB  split    absent   no
+qwen3-vl-8b                            vision      llama-server  vision,docs  6.2 GB   card     absent   no
+granite-guardian-4.1-8b                guard       llama-server  guard        5.1 GB   card     absent   no
+qwen3-embedding-0.6b                   embed       llama-server  core         0.6 GB   card     present  yes
+qwen3-embedding-4b                     embed       llama-server  retrieval    2.5 GB   card     absent   no
+qwen3-reranker-0.6b                    rerank      llama-server  core         0.6 GB   card     present  yes
+granite-embedding-english-r2           embed       in-process    retrieval    0.3 GB   cpu      present  -
+granite-embedding-reranker-english-r2  rerank      in-process    retrieval    0.6 GB   cpu      absent   -
+faster-whisper-large-v3                asr         speaches      core,speech  3.1 GB   cpu      present  yes
+kokoro-82m                             tts         speaches      speech       0.4 GB   cpu      absent   no
+qwen3-asr-1.7b                         asr         hf-lab        speech       4.7 GB   card     absent   -
+qwen2-audio-7b                         audio       hf-lab        speech       16.8 GB  offload  absent   -
+granite-docling-v2-2b                  docs        in-process    core,docs    5.4 GB   card     present  -
+docling-layout-heron                   docs        in-process    core,docs    0.2 GB   cpu      present  -
+gliner2-base                           ner         in-process    core         0.8 GB   cpu      present  -
+gliner2-pii                            pii         in-process    core         1.2 GB   cpu      present  -
+chronos-2                              forecast    in-process    core         0.5 GB   cpu      present  -
+granite-ttm-r3                         forecast    in-process    forecast     0.0 GB   cpu      absent   -
+flux2-klein-4b                         image       hf-lab        create       16.0 GB  offload  absent   -
+
+RUNTIME       KIND     STATUS   ANSWERING  MODELS
+ollama        server   active   no         0
+llama-server  server   active   yes        10
+speaches      server   active   yes        1
+in-process    library  active   -          0
+hf-lab        batch    planned  -          0
+
+11 of 23 model(s) in the store (24.7 GB of 136.4 GB) · /var/mnt/llm/models/hf exists, 7,927.2 GB free
+sets: core 24.4 GB · create 16.0 GB · docs 11.7 GB · forecast 0.0 GB · guard 5.1 GB · ladder 66.0 GB · retrieval 3.4 GB · speech 25.0 GB · vision 6.2 GB
+repos: 1 aligned · 2 env · 6 change · 1 conflict · 10 optional
+note   card-alone       gpt-oss-20b (13.5 GB) needs the card without the 2 GB the resident models hold: unload them first
+note   card-alone       qwen3.8-27b (14.5 GB) needs the card without the 2 GB the resident models hold: unload them first
+note   card-alone       qwen4-35b-a3b (15 GB) needs the card without the 2 GB the resident models hold: unload them first
+
+# Without the submodule checked out (a scratch copy of tools/dash beside an empty projects/model-plane):
+$ tools/dash hf status
+dash hf: projects/model-plane is not checked out: git submodule update --init projects/model-plane
+exit=1

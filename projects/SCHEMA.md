@@ -43,6 +43,7 @@ coverage: listed
 | `label-studio/` | dir | Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2… | terminal |
 | `law-ai/` | dir | Open legal-intelligence platform for prospective law students (LSAT lab), law students and practici… | terminal |
 | `lifehacker.dev/` | dir | Tech knowledge, tools and comedy at lifehacker.dev: a Jekyll site on the zer0-mistakes theme, run b… | terminal |
+| `model-plane/` | dir | The fleet's Hugging Face model plane: the open-weight model catalog, each repo's model profile and… | terminal |
 | `netprobe/` | dir | A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP prob… | terminal |
 | `ocrmd/` | dir | Scan books and pages into cross-checked Markdown: local OCR diffed against a Claude vision read, wi… | terminal |
 | `outbox/` | dir | Async competitive outbox harness for three agents: mailbox protocol, injected lag, confidence race… | terminal |

@@ -1275,6 +1275,32 @@
     entry_url: null
     shell: own
 
+- name: model-plane
+  slug: model-plane
+  submodule_path: projects/model-plane
+  branch: main
+  repo_url: https://github.com/bamr87/model-plane
+  description: "The fleet's Hugging Face model plane: the open-weight model catalog, each repo's model profile and eval stack, the x870e node's runtimes, and the Hugging Face account with one collection per specialization (ADR 0033)."
+  stack: [python, huggingface, llama-cpp, ollama, podman, lm-eval, mteb]
+  category: dev-tools
+  status: experiment
+  featured: false
+  maintained: true
+  auto_evolve: false
+  live_url: null
+  docs_url: https://github.com/bamr87/model-plane/blob/main/docs/PLANE.md
+  schema:
+    status: adopted
+  license: MIT
+  frontend:
+    type: none
+    tier: none
+    framework: none
+    surfaces: []
+    token_version: none
+    entry_url: null
+    shell: none
+
 # Registry-only (no submodule): shown on the dash, not drift-checked. amrchy is a
 # 248 MB personal fork; the two demo sites already live in zer0-CMS sites/.
 # zer0-kernel was absorbed into amrchy's zer0-kernel/ on 2026-12-03 (docs/CONSOLIDATION.md).
