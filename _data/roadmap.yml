@@ -3907,38 +3907,19 @@
   priority: P2
   effort: L
   category: feature
-  problem: 'The fleet''s AI-using repos each reach for models on their own: ragio-ai loads Whisper and
-    Qwen2-Audio in process, law-ai ships a second Ollama that binds the node''s 127.0.0.1:11434 so its
-    stack cannot start there, ocrmd and fredgar-ai send pages and filings to a hosted model for work a
-    local document or extraction model could do, gitorio, githubai, zer0-cms and bashos call hosted or
-    OpenAI-shaped APIs, and bash-365.com buys images. No repo pins a model by commit, and nothing checks
-    what was downloaded.'
-  proposal: 'Phase H3 of ADR 0033 (docs/HUGGINGFACE.md). For each repo whose profile in bamr87/model-plane''s `catalog/profiles.yml`
-    is not `aligned` or `optional`, one pull request in that repo''s own repository (one submodule per
-    hub pointer bump) that binds the roles its profile names: law-ai first (stop starting a second Ollama
-    on the node, or skip it there), then the `env` repos (ragio-ai, bashos: the variables `tools/dash
-    hf env <repo>` prints), then the `change` repos (ocrmd''s local vision provider scored by its OCR
-    bench, fredgar-ai''s field extraction against its golden fields, gitorio and githubai''s base URLs,
-    zer0-cms''s litellm `api_base`, bash-365.com''s image job in hf-lab). Each switch of model is chosen
-    by `tools/dash hf eval <repo> --role <role> --run --record`, the candidate''s score beside the bound
-    model''s on the repo''s gate and the shared benchmarks; each pull request moves the repo''s profile
-    to `aligned` when it merges, and each is held to that repo''s own tests, never to the catalog.'
+  problem: "The fleet's AI-using repos each reach for models on their own: ragio-ai loads Whisper and Qwen2-Audio in process, law-ai ships a second Ollama that binds the node's 127.0.0.1:11434 so its stack cannot start there, ocrmd and fredgar-ai send pages and filings to a hosted model for work a local document or extraction model could do, gitorio, githubai, zer0-cms and bashos call hosted or OpenAI-shaped APIs, and bash-365.com buys images. No repo pins a model by commit, and nothing checks what was downloaded."
+  proposal: "Phase H3 of ADR 0033 (docs/HUGGINGFACE.md). For each repo whose profile in bamr87/model-plane's `catalog/profiles.yml` is not `aligned` or `optional`, one pull request in that repo's own repository (one submodule per hub pointer bump) that binds the roles its profile names: law-ai first (stop starting a second Ollama on the node, or skip it there), then the `env` repos (ragio-ai, bashos: the variables `tools/dash hf env <repo>` prints), then the `change` repos (ocrmd's local vision provider scored by its OCR bench, fredgar-ai's field extraction against its golden fields, gitorio and githubai's base URLs, zer0-cms's litellm `api_base`, bash-365.com's image job in hf-lab). Each switch of model is chosen by `tools/dash hf eval <repo> --role <role> --run --record`, the candidate's score beside the bound model's on the repo's gate and the shared benchmarks; each pull request moves the repo's profile to `aligned` when it merges, and each is held to that repo's own tests, never to the catalog."
   acceptance:
-  - '`tools/dash hf` shows no repo in state `conflict`, and law-ai''s dev stack starts on the node beside
-    the node''s Ollama.'
-  - Each `env` and `change` repo has a merged pull request in its own repository, linked from its profile's
-    `next:`, and its profile reads `aligned`.
-  - Every model a repo loads on the node is in the catalog, pinned by commit, and present in the store
-    (`tools/dash hf verify --deep` exits 0).
-  - 'No repo downloads a model at run time on the node: each runs with HF_HUB_OFFLINE=1 or talks to a
-    plane server.'
-  - A repo whose quality changed (OCR, extraction, transcription) shows its own before-and-after measurement
-    in its pull request, and its gate benchmark has a recorded run for the model it binds.
+    - "`tools/dash hf` shows no repo in state `conflict`, and law-ai's dev stack starts on the node beside the node's Ollama."
+    - Each `env` and `change` repo has a merged pull request in its own repository, linked from its profile's `next:`, and its profile reads `aligned`.
+    - Every model a repo loads on the node is in the catalog, pinned by commit, and present in the store (`tools/dash hf verify --deep` exits 0).
+    - 'No repo downloads a model at run time on the node: each runs with HF_HUB_OFFLINE=1 or talks to a plane server.'
+    - A repo whose quality changed (OCR, extraction, transcription) shows its own before-and-after measurement in its pull request, and its gate benchmark has a recorded run for the model it binds.
   scope:
     in:
-    - the eight repos in `env`, `change` or `conflict` state on 2026-12-20
-    - their profiles in bamr87/model-plane's `catalog/profiles.yml`, and the recorded runs that choose each model
-    - one hub pointer bump per merged spoke pull request
+      - the eight repos in `env`, `change` or `conflict` state on 2026-12-20
+      - their profiles in bamr87/model-plane's `catalog/profiles.yml`, and the recorded runs that choose each model
+      - one hub pointer bump per merged spoke pull request
     out:
     - the harness's own pins (H2, through `ai_models.local` and eval sets)
     - the card lease (H4)

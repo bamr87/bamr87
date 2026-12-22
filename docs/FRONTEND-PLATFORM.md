@@ -207,8 +207,8 @@ Every submodule carries a `frontend:` block; `TBD` marks what inspection could n
 | ragio-ai | app | shell | static-html+fastapi | browser | own |
 | email | app | shell | static-html+fastapi | browser | own |
 | posthog-xe | none | none | none | — | none |
-| 1984-bookstore | app | shell | static-html+fastapi | browser | own |
-| model-plane | none | none | none | — | none |
+| 1984-bookstore          | app  | shell  | static-html+fastapi         | browser          | own   |
+| model-plane             | none | none   | none                        | —                | none  |
 
 ## Fan-out plan
 
