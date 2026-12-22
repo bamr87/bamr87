@@ -2,11 +2,11 @@
 
 # 0047 — Flow first: WIP limits, merge on green, a freeze, right-sized spokes and one home per concern
 
-- **Status:** proposed
+- **Status:** ratified
 - **Number:** 0047
 - **Date:** 2026-12-18
 - **Proposed by:** Claude Code, at Amr's request on 2026-12-18 ("yes to all … make any decisions on my behalf … clean up the model, process, and establish a consistent and smoother flow of development and progress; reduce and remove anything necessary, and implement best/modern practices where possible"), after the monorepo and factory design review of the same day
-- **Ratified by:**
+- **Ratified by:** https://github.com/bamr87/bamr87/pull/1389 (merged 2026-12-19 by @bamr87)
 - **Affects:** constitution § 11.2 (one sentence), § 12 and § 13 (order only: § 12 now precedes § 13), § 23 (items 1–5 retired), § 27 (retired), new § 36; every section's provenance note shortened to a link to its numbered record (no rule text changes); `_data/fleet.yml` `flow:` (new), `pr_queue.merge`, `pr_queue.standing`, `harness.efficacy.run_record.stores.lake`; `_data/projects.yml` (fleet-observe archived); `tools/flow.py` (new), drift check (w) (new), `tools/fanout.sh` (experiment-tier refusal), `tools/fleetcore/prqueue.py` and `tools/console/pr_queue.py` (merge on green), `.github/scripts/dash-gen/fleet_lake.py` (run-record fields); `AGENTS.md` (trimmed under the UPS-DOC-08 budget, detail moved to `docs/STANDING-RULES.md`); PRD and feature ids: none
 - **Supersedes:** [0040](../0040-pr-queue-actions-stay-disabled.md) `pr-queue-actions-stay-disabled` (merge only; close stays off), and with it the open questions of [0035](../0035-pr-queue-maintainer-actions.md); retires [0025](../0025-expedite-sprints.md) `expedite-sprints` and items 1–5 of [0021](../0021-writing-chronicle.md) `writing-chronicle`
 - **Related:** the design review (https://claude.ai/artifact/JEp9nyE1inDZuTsrYk8dX8); bamr87/fleet-mobile and bamr87/fleet-observe companion pull requests; [docs/FLOW.md](../../FLOW.md)

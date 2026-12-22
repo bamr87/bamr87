@@ -1,6 +1,7 @@
 # ADR 0033 — The Hugging Face model plane on the x870e node: one catalog of pinned open-weight models, one store, a runtime per kind of work, and every fleet repo wired to it
 
-- **Status**: proposed
+- **Status**: accepted
+- **Accepted in**: https://github.com/bamr87/bamr87/pull/1405 (merged 2026-12-21 by @bamr87)
 - **Date**: 2026-12-20
 - **Deciders**: Amr (maintainer), who asked on 2026-12-20 to integrate the whole monorepo, fleet and harness with Hugging Face and the local models on the xe machine, so that a complete set of Hugging Face models and frameworks supports the repos and their AI integration; and, the same day, for a way to select, load and define a set of models for one repo such as law-ai, from a collection organised by specialization, with the evaluations and harness stacks that go with it
 - **Related**: [docs/HUGGINGFACE.md](../HUGGINGFACE.md); [`_data/hf_models.yml`](../../_data/hf_models.yml); [`_data/hf_profiles.yml`](../../_data/hf_profiles.yml); [infra/hf/](../../infra/hf/README.md); roadmap `FF-NEW:hf-fleet-alignment`; constitution § 13.3, § 13.4, § 30; ADR 0019, ADR 0022, ADR 0024, ADR 0027; bamr87/bamr87#1197 (the node's model storage), #1205 (the node's listeners)
