@@ -1,6 +1,7 @@
 # ADR 0031 — The console's app shell: five regions, one page registry, and a sidebar that folds to a rail of sections
 
-- **Status**: proposed
+- **Status**: accepted
+- **Accepted in**: https://github.com/bamr87/bamr87/pull/1365 (merged 2026-12-18 by @bamr87)
 - **Date**: 2026-12-16
 - **Deciders**: proposed by an agent at the maintainer's request (2026-12-16, from a paired console page: "add a left sidebar collapse feature to the UI so only icons are visible"; on the first rail, "i don't like the design/layout, especially the list collapse within the sidebar when it's small. improve the ui/ux", "there should also be a collapse/expand all option", then "research other appshell UI/UX's with regards to navigation, sidebars, headers, footers, etc. we need a comprehensive, scalable, extensible, and organized structure"; and "go ahead, write the ADR when the research is in")
 - **Related**: roadmap FF-0032 (the app shell: collapsible, manageable, customizable, shared across the fleet); [docs/DESIGN-HARMONIZATION.md](../DESIGN-HARMONIZATION.md) phase 2; [docs/FRONTEND-PLATFORM.md](../FRONTEND-PLATFORM.md) layer 3 (`@bamr87/fleet-shell`, `fleet-mfe.json`); [ADR 0005](0005-console-as-fleet-portal.md) (the console as the fleet's portal); [docs/specs/FRONTEND.md](../specs/FRONTEND.md) UPS-FE-10, 11, 21, 22, 31 and the proposed UX-NAV rows in `docs/specs/FRONTEND.contract.yml`; feature HUB-089 (the console's frame); PR #1365 (the first rail, phase S1 below)
