@@ -158,6 +158,16 @@ async def main():
 anyio.run(main)
 ```
 
+## agents-observe (read-only)
+
+Grok bots see the live hook stream by calling the six `agent_observe_*` tools. The MCP layer GETs the console; the console GETs an allowlist of agents-observe routes. agents-observe stays on loopback `:4981` and is never a remote door. Write, delete and patch routes on that API are refused before any HTTP call.
+
+A native console uses `AGENTS_OBSERVE_URL` default `http://127.0.0.1:4981/api`. The compose console cannot use that URL: `127.0.0.1` inside the container is the container. The compose default is `http://host.docker.internal:4981/api`, the same pattern as Ollama. Rootless Podman does not route `host.docker.internal` to a host loopback port, so on XE attach the agents-observe container to the `fleet` network as `agents-observe` and set `AGENTS_OBSERVE_URL=http://agents-observe:4981/api`, without publishing the service beyond `127.0.0.1:4981`. That attach is a Phase 2 deploy step for Amr; this change does not run it.
+
+`GET /sessions/:id/events` on agents-observe v0.9.12 lazily corrects stored session status from the returned event slice. There is no query flag to skip it. Reads that need events accept that correction. Derived state uses twindash's last-event rule (`Notification`, `PermissionRequest`, `Elicitation`), not the stored pending-notification count.
+
+Prompt, command, result and notification text is passed through the lake Scrubber and clipped to 300 characters. `AGENTS_OBSERVE_TEXT=0` returns metadata only. Windows are at most 30 days, events at most 200, sessions at most 100, and each upstream GET times out at 10 s. A result past `HARNESS_MCP_MAX_CHARS` comes back as `{truncated, how_to_narrow}`. Every answer carries `as_of` (MT) and the newest event time. The public site snapshot does not publish these routes.
+
 ## The tool interface (`mcp_layer/aci.py`)
 
 A tool whose use is not obvious from its description and its parameters is not obvious to a model either, so what a model is told about each tool is kept in one module and checked ([bamr87/bamr87#1048](https://github.com/bamr87/bamr87/issues/1048)):
@@ -192,6 +202,12 @@ Read tools are annotated `readOnlyHint: true`. Lists come back as `{count, items
 | `live_snapshot` | `/api/live` | Sessions, Claude live usage, jobs, spend, health, deep dive (needs bamr87/bamr87#432) |
 | `sessions` | `/api/live` `sessions` | Active and idle local agent sessions (needs #432) |
 | `agent_activity` | `/api/lake/review` | Local sessions + CI agent runs, analysed (`days`, `repo`, `limit`) |
+| `agent_observe_status` | `/api/agents/observe/status` | agents-observe health and version, newest event time and age, project and session counts, which sources answered, and `stale` when the newest event is old. `available: false` with the URL tried and the reason when the store is down |
+| `agent_observe_sessions` | `/api/agents/observe/sessions` | Sessions in the window (`window`, `project`, `host`, `agent_class`, `state`, `limit`): id, project, host, agent class, cwd, branch, permission mode, derived state with needs_you first, prompts, tool calls, failures, doing now |
+| `agent_observe_session` | `/api/agents/observe/session` | One session by id or prefix (`include`: summary, prompts, tools, failures, subagents, usage). Prompt and tool text is redacted and clipped. A missing transcript answers `usage_available: false` |
+| `agent_observe_events` | `/api/agents/observe/events` | Folded timeline for one session (`since`, `hook`, `search`, `limit` at most 200, `offset`), with `how_to_narrow`. Reading events may correct stored session status on agents-observe v0.9.12 |
+| `agent_observe_waiting` | `/api/agents/observe/waiting` | Sessions whose latest meaningful event is Notification, PermissionRequest or Elicitation and that are not ended; old pending flags are `stale_pending`, not waiting now |
+| `agent_observe_summary` | `/api/agents/observe/summary` | Window totals (`group_by`: project, host, agent_class, tool): hooks, sessions, prompts, tools, failures, denials, tokens where transcripts exist, with a coverage note. Cost figures are API-equivalent (estimate) |
 | `lake_recall` | `/api/lake/recall` | Past local Claude Code sessions by keyword (`query` cut to 300 characters, `days` up to 3650, `repo`, `limit` up to 50): every word must match the redacted text of the session's first prompt or one assistant turn, one result per session, best match first, each with a redacted excerpt of at most 300 characters; the lake is opened read-only ([docs/HARNESS-OPS.md](../../../docs/HARNESS-OPS.md#the-local-stack)) |
 | `ops_list` | `/api/ops` | The allowlisted operations and their params |
 | `jobs_list` | `/api/jobs` | Recent jobs, each with its derived `state`, `age_s`, `idle_s`, `stall_s` and `diagnostics` (`status` filters the raw status, `state` the derived one: queued, running, stalled, done, failed; `limit`) |

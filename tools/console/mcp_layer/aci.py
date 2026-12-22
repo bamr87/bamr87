@@ -53,6 +53,10 @@ PR_KINDS = ("security", "dependabot", "release", "batch", "harness", "ratificati
 AGENT_TASKS = ("fix-ci", "address-review")                                          # pr_queue.AGENT_TASKS
 PAGE_KEYS = ("Enter", "Escape", "Tab", "Space", "Backspace", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
              "Home", "End", "PageUp", "PageDown")                                    # page_bridge.KEYS
+OBSERVE_WINDOWS = ("1h", "24h", "7d", "30d")                                         # agents_observe.WINDOWS
+OBSERVE_HOSTS = ("xe", "mac")                                                        # agents_observe.HOSTS
+OBSERVE_STATES = ("needs_you", "working", "waiting", "idle", "ended")                 # agents_observe.STATES
+OBSERVE_GROUP = ("project", "host", "agent_class", "tool")                           # agents_observe.GROUP_BY
 
 
 def _or_all(values: tuple[str, ...]) -> tuple[str, ...]:
@@ -76,6 +80,12 @@ ENUMS: dict[tuple[str, str], tuple[str, ...]] = {
     ("pr_queue", "kind"): _or_all(PR_KINDS),
     ("pr_queue_plan", "task"): _or_all(AGENT_TASKS),
     ("page_press", "key"): PAGE_KEYS,
+    ("agent_observe_sessions", "window"): OBSERVE_WINDOWS,
+    ("agent_observe_sessions", "host"): _or_all(OBSERVE_HOSTS),
+    ("agent_observe_sessions", "state"): _or_all(OBSERVE_STATES),
+    ("agent_observe_waiting", "window"): OBSERVE_WINDOWS,
+    ("agent_observe_summary", "window"): OBSERVE_WINDOWS,
+    ("agent_observe_summary", "group_by"): OBSERVE_GROUP,
 }
 
 # A string parameter that names a set and is not an enum, and why.
@@ -86,6 +96,10 @@ OPEN: dict[tuple[str, str], str] = {
     ("refine_status", "section"): "the sections are the keys of the document the console returns; the tool lists them on a miss",
     ("work_board", "stage"): "a stage's values depend on the item's kind (an issue's pipeline stage, a PR's draft/open, a roadmap status)",
     ("pr_queue", "group"): "the groups are the ids the answer's own `groups` lists",
+    ("agent_observe_session", "include"): "a comma list of summary, prompts, tools, failures, subagents and usage; the console refuses an unknown part",
+    ("agent_observe_sessions", "project"): "a project slug or name from agent_observe_status / the sessions themselves",
+    ("agent_observe_sessions", "agent_class"): "an agent class the store recorded, e.g. claude; empty keeps every class",
+    ("agent_observe_events", "hook"): "a hook name the store recorded, e.g. PreToolUse; empty keeps every hook",
 }
 
 # ------------------------------------------------------------ parameter docs
@@ -119,6 +133,28 @@ PARAMS: dict[str, dict[str, str]] = {
         "session": "A Claude Code session id or its first characters, e.g. `3f2a9c1e`, to keep that session's events. "
                    "Omit for every session.",
         "limit": "Latest api_request and tool_result rows returned, 1–100 (clamped). Default 20."},
+    "agent_observe_sessions": {
+        "window": "How far back to list sessions. Default 24h. At most 30 days.",
+        "project": "Keep sessions of this project slug or name. Empty keeps every project.",
+        "host": "Keep sessions whose transcript or cwd is on this host.",
+        "agent_class": "Keep sessions that recorded this agent class, e.g. `claude`. Empty keeps every class.",
+        "state": "Keep sessions in this derived state. Empty keeps every state.",
+        "limit": "Rows returned, 1–100 (clamped). Default 25. needs_you rows come first."},
+    "agent_observe_session": {
+        "session": "A session id or its first characters, e.g. `656b9c79`. A prefix that matches more than one session is refused.",
+        "include": "Comma list of parts to return. Default `summary`. Example: `summary,prompts,usage`."},
+    "agent_observe_events": {
+        "session": "A session id or its first characters, e.g. `656b9c79`.",
+        "since": "Start after this event id, unix time, ISO time, or a duration like `1h`. Empty starts at the page offset.",
+        "hook": "Keep events of this hook name, e.g. `Notification`. Empty keeps every hook.",
+        "search": "Keep events whose payload text matches this substring. Empty keeps every event.",
+        "limit": "Events returned, 1–200 (clamped). Default 50.",
+        "offset": "Index of the first event of the page. 0 starts at the oldest matching event; pass next_offset to continue."},
+    "agent_observe_waiting": {
+        "window": "How far back to look for waiting sessions. Default 24h. At most 30 days."},
+    "agent_observe_summary": {
+        "window": "How far back to count. Default 24h. At most 30 days.",
+        "group_by": "How to split the totals."},
     "prom_query": {
         "query": "A PromQL expression over claude_code_* metrics only, e.g. "
                  "`sum by (model) (increase(claude_code_token_usage_tokens_total[24h]))`.",
@@ -409,9 +445,22 @@ NOTES: dict[str, str] = {
                    "included, with no console; decision_queue is what waits on the maintainer, read live.",
     "sessions": "Versus agent_activity: this is what is running now; agent_activity analyses a window of past "
                 "local sessions and CI runs.",
-    "agent_activity": "Versus sessions, lake_recall and claude_telemetry: sessions is what runs now; lake_recall "
-                      "finds past sessions by keyword; claude_telemetry is the raw OpenTelemetry. This one analyses "
-                      "a window of both planes.",
+    "agent_activity": "Versus sessions, lake_recall, claude_telemetry and agent_observe_summary: sessions is what "
+                      "runs now; lake_recall finds past sessions by keyword; claude_telemetry is the raw "
+                      "OpenTelemetry; agent_observe_summary reads the live hook store. This one analyses a window "
+                      "of both lake planes.",
+    "agent_observe_status": "Versus agent_activity and sessions: this is agents-observe health and freshness; "
+                            "agent_activity analyses the lake; sessions is host processes.",
+    "agent_observe_sessions": "Versus agent_observe_session and sessions: this lists hook-store sessions; "
+                              "agent_observe_session drills into one; sessions is host processes.",
+    "agent_observe_session": "Versus agent_observe_sessions and agent_observe_events: this is one session in full; "
+                             "the list is agent_observe_sessions; the event page is agent_observe_events.",
+    "agent_observe_events": "Versus agent_observe_session: this is the folded event page; agent_observe_session "
+                            "is the header and optional prompt, tool and usage blocks.",
+    "agent_observe_waiting": "Versus agent_observe_sessions: this splits waiting-now from stale pending flags; "
+                             "agent_observe_sessions with state needs_you is the same waiting rule on the list.",
+    "agent_observe_summary": "Versus agent_activity: this counts the live hook store; agent_activity analyses "
+                             "the lake.",
     "lake_recall": "Versus agent_activity: this finds past sessions by keyword; agent_activity summarises a window.",
     "lake_runs": "Versus traces_query and workflow_lines: this lists recent agent and workflow runs from the lake; "
                  "traces_query reads Claude Code's live spans; workflow_lines is one row per workflow.",
@@ -456,7 +505,14 @@ TWINS: dict[str, tuple[str, ...]] = {
     "fleet_status": ("fleet_apps",), "fleet_apps": ("fleet_status",),
     "work_board": ("fleet_work", "work_item"), "fleet_work": ("work_board",),
     "decision_queue": ("pr_queue", "fleet_inbox"), "fleet_inbox": ("decision_queue",),
-    "sessions": ("agent_activity",), "agent_activity": ("sessions", "lake_recall"), "lake_recall": ("agent_activity",),
+    "sessions": ("agent_activity",), "agent_activity": ("sessions", "lake_recall", "agent_observe_summary"),
+    "lake_recall": ("agent_activity",),
+    "agent_observe_status": ("agent_activity", "sessions"),
+    "agent_observe_sessions": ("agent_observe_session", "sessions"),
+    "agent_observe_session": ("agent_observe_sessions", "agent_observe_events"),
+    "agent_observe_events": ("agent_observe_session",),
+    "agent_observe_waiting": ("agent_observe_sessions",),
+    "agent_observe_summary": ("agent_activity",),
     "lake_runs": ("traces_query", "workflow_lines"),
     "workflow_lines": ("fleet_workflows",), "fleet_workflows": ("workflow_lines",),
     "harness_health": ("harness_scorecard",), "harness_scorecard": ("harness_health",),
@@ -491,6 +547,8 @@ NARROW: dict[str, str] = {
     "harness_health": "read harness_scorecard with a repo",
     "fleet_docker": "read fleet_status with a query for the one project's containers",
     "fleet_nodes": "read fleet_docker for the containers alone",
+    "agent_observe_status": "read agent_observe_summary with a short window, or agent_observe_sessions with a small limit",
+    "agent_observe_session": "drop include parts, or read agent_observe_events with a small limit",
 }
 # Tools that answer from the checkout or from GitHub when no console is running.
 OFFLINE = ("fleet_overview", "fleet_apps", "fleet_inbox", "fleet_work", "fleet_workflows", "workflow_lint",

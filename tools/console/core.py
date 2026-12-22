@@ -84,8 +84,8 @@ TOOLS = REPO_ROOT / "tools"
 DASH = str(TOOLS / "dash")
 DASH_GEN = str(TOOLS / "dash-gen")
 DASH_GEN_DIR = REPO_ROOT / ".github" / "scripts" / "dash-gen"
-if str(TOOLS) not in sys.path:  # tools/fleetcore, the core every surface shares
-    sys.path.insert(0, str(TOOLS))
+for _p in (str(TOOLS / "twindash"), str(TOOLS)):  # twindash fold, then fleetcore
+    _p not in sys.path and sys.path.insert(0, _p)
 from fleetcore import assistlog  # noqa: E402  (the assistant's records, read back: page audit + ledger)
 from fleetcore import instance as finstance  # noqa: E402  (ADR 0011: whose fleet this console shows)
 from fleetcore import yamlio  # noqa: E402
