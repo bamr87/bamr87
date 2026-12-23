@@ -11,12 +11,18 @@ export function month(ym: string): string {
   return `${MONTHS[Number(m) - 1] ?? ''} ${y}`.trim();
 }
 
-export const span = (r: CareerRole): string => `${month(r.start)} – ${r.end ? month(r.end) : 'present'}`;
+export const span = (r: CareerRole): string =>
+  `${month(r.start)} – ${r.end ? month(r.end) : 'present'}`;
 
-export const engagements = (r: CareerRole): number => Object.values(r.projects ?? {}).reduce((n, v) => n + v, 0);
+export const engagements = (r: CareerRole): number =>
+  Object.values(r.projects ?? {}).reduce((n, v) => n + v, 0);
 
 /** Roles that did `theme` work and used `system`; with a theme, each keeps only its highlights on it. */
-export function filterRoles(roles: CareerRole[], theme: string | null, system: string | null): CareerRole[] {
+export function filterRoles(
+  roles: CareerRole[],
+  theme: string | null,
+  system: string | null
+): CareerRole[] {
   return roles
     .filter((r) => !system || r.systems.includes(system))
     .map((r) => (theme ? { ...r, highlights: r.highlights.filter((h) => h.theme === theme) } : r))
@@ -26,7 +32,11 @@ export function filterRoles(roles: CareerRole[], theme: string | null, system: s
 /** Engagements by theme across every role, most first. */
 export function byTheme(career: Career): { id: string; label: string; count: number }[] {
   return Object.entries(career.themes)
-    .map(([id, label]) => ({ id, label, count: career.roles.reduce((n, r) => n + (r.projects?.[id] ?? 0), 0) }))
+    .map(([id, label]) => ({
+      id,
+      label,
+      count: career.roles.reduce((n, r) => n + (r.projects?.[id] ?? 0), 0),
+    }))
     .filter((t) => t.count > 0)
     .sort((a, b) => b.count - a.count);
 }
@@ -41,7 +51,8 @@ export function systemsOf(roles: CareerRole[]): { system: string; companies: str
       seen.set(s, at);
     }
   }
-  return [...seen].map(([system, companies]) => ({ system, companies }))
+  return [...seen]
+    .map(([system, companies]) => ({ system, companies }))
     .sort((a, b) => b.companies.length - a.companies.length || a.system.localeCompare(b.system));
 }
 
@@ -55,12 +66,19 @@ export function searchSkills(groups: Career['skills'], q: string): Career['skill
   const needle = q.trim().toLowerCase();
   if (!needle) return groups;
   return groups
-    .map((g) => (g.category.toLowerCase().includes(needle) ? g : { ...g, items: g.items.filter((i) => i.toLowerCase().includes(needle)) }))
+    .map((g) =>
+      g.category.toLowerCase().includes(needle)
+        ? g
+        : { ...g, items: g.items.filter((i) => i.toLowerCase().includes(needle)) }
+    )
     .filter((g) => g.items.length > 0);
 }
 
 /** The services that answer the picked problems, best first: a problem's first service counts double. */
-export function matchServices(career: Career, picked: string[]): { service: CareerService; because: string[] }[] {
+export function matchServices(
+  career: Career,
+  picked: string[]
+): { service: CareerService; because: string[] }[] {
   const score = new Map<string, { points: number; because: string[] }>();
   for (const p of career.problems) {
     if (!picked.includes(p.id)) continue;
@@ -78,7 +96,13 @@ export function matchServices(career: Career, picked: string[]): { service: Care
     .map(({ service, because }) => ({ service, because }));
 }
 
-export interface Draft { name: string; services: string[]; systems: string; problem: string; timeline: string | null }
+export interface Draft {
+  name: string;
+  services: string[];
+  systems: string;
+  problem: string;
+  timeline: string | null;
+}
 
 /** The email a draft becomes. Only what was filled in is written. */
 export function composeMessage(greeting: string, d: Draft): { subject: string; body: string } {
@@ -97,7 +121,10 @@ export function composeMessage(greeting: string, d: Draft): { subject: string; b
 export const mailto = (address: string, m: { subject: string; body: string }): string =>
   `mailto:${address}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body.replace(/\n/g, '\r\n'))}`;
 
-export interface Slide { title: string; markdown: string }
+export interface Slide {
+  title: string;
+  markdown: string;
+}
 
 /** A long-form page as slides: one per `##`, with what comes before the first as the opening one, and a `##`
  *  section that has `###` parts as one slide per part. A `#` inside a code fence is code, never a heading. */
@@ -107,7 +134,10 @@ export function slidesOf(title: string, markdown: string): Slide[] {
   let cur: { title: string; lines: string[] } = { title, lines: [] };
   let fenced = false;
   const push = () => {
-    const text = cur.lines.join('\n').replace(/\n---\s*$/, '').trim();
+    const text = cur.lines
+      .join('\n')
+      .replace(/\n---\s*$/, '')
+      .trim();
     if (text) out.push({ title: cur.title, markdown: text });
   };
   for (const line of markdown.split('\n')) {

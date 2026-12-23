@@ -1,14 +1,14 @@
 # About, Experience, Services and Contact, each as Explore, Read and Slides (tools/console/web/src/pages/ProfilePage.tsx).
 id: profile-pages
 feature: HUB-NEW:profile-pages
-title: "The profile pages can be explored, read and presented, and lead to a ready-made message"
-description: "Explore reads /api/data/career (snapshot/data/career.json). About shows where a picked skill was used. Experience narrows its roles by kind of work and shows the systems behind them. Services ranks itself by the problems picked and hands the result to Contact, whose composer writes the email and sends nothing. ?view=read is the long form and ?view=slides cuts it at its headings. Nothing scrolls sideways at phone width."
+title: 'The profile pages can be explored, read and presented, and lead to a ready-made message'
+description: 'Explore reads /api/data/career (snapshot/data/career.json). About shows where a picked skill was used. Experience narrows its roles by kind of work and shows the systems behind them. Services ranks itself by the problems picked and hands the result to Contact, whose composer writes the email and sends nothing. ?view=read is the long form and ?view=slides cuts it at its headings. Nothing scrolls sideways at phone width.'
 viewports: [desktop, mobile]
-ignore_console: ["Failed to load resource", "net::ERR_"]
+ignore_console: ['Failed to load resource', 'net::ERR_']
 steps:
   - goto: /about
   - expect: { status: 200 }
-  - wait: { selector: "text=Pick a skill to see where I used it" }
+  - wait: { selector: 'text=Pick a skill to see where I used it' }
   - expect: { no_horizontal_scroll: true }
   - click: "main button:has-text('Python')"
   - expect: { visible: "[data-skill='Python']" }
@@ -19,18 +19,18 @@ steps:
   - screenshot: experience
   - goto: /experience?theme=ai
   - wait: { selector: "[data-role='bash']" }
-  - expect: { count: { selector: "[data-role]", max: 1 } }
+  - expect: { count: { selector: '[data-role]', max: 1 } }
   - screenshot: experience-filtered
   - goto: /experience?as=systems
-  - wait: { selector: "main table" }
+  - wait: { selector: 'main table' }
   - expect: { no_horizontal_scroll: true }
   - goto: /services
-  - wait: { selector: "text=Month-end takes too long" }
-  - click: "text=Month-end takes too long"
-  - expect: { visible: "text=Start here" }
+  - wait: { selector: 'text=Month-end takes too long' }
+  - click: 'text=Month-end takes too long'
+  - expect: { visible: 'text=Start here' }
   - expect: { no_horizontal_scroll: true }
   - screenshot: services
-  - click: "text=Write to me about this"
+  - click: 'text=Write to me about this'
   - wait: { selector: "[data-message]:has-text('Finance technology')" }
   - expect: { visible: "a[href^='mailto:info@bash-365.com?subject=']" }
   - expect: { no_horizontal_scroll: true }
@@ -42,6 +42,6 @@ steps:
   - expect: { no_horizontal_scroll: true }
   - screenshot: slides
   - goto: /experience?view=read
-  - wait: { selector: "text=min read" }
+  - wait: { selector: 'text=min read' }
   - expect: { no_horizontal_scroll: true }
   - screenshot: read

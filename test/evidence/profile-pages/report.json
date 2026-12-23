@@ -1,9 +1,7 @@
 {
   "id": "profile-pages",
   "title": "The profile pages can be explored, read and presented, and lead to a ready-made message",
-  "features": [
-    "HUB-NEW:profile-pages"
-  ],
+  "features": ["HUB-NEW:profile-pages"],
   "path": "test/verify/scenarios/profile-pages.yml",
   "started": "2026-12-23T18:46:58.835Z",
   "viewports": [

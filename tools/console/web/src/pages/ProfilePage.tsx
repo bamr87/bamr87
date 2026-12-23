@@ -19,7 +19,10 @@ import { ServicesExplore } from './ProfileServices';
 import { ProfileSlides } from './ProfileSlides';
 
 const EXPLORE: Record<string, ComponentType<{ career: Career }>> = {
-  about: AboutExplore, experience: ExperienceExplore, services: ServicesExplore, contact: ContactExplore,
+  about: AboutExplore,
+  experience: ExperienceExplore,
+  services: ServicesExplore,
+  contact: ContactExplore,
 };
 
 export function ProfilePage({ slug }: { slug: string }) {
@@ -35,21 +38,47 @@ export function ProfilePage({ slug }: { slug: string }) {
     <Load q={page} rows={8}>
       {(p) => (
         <>
-          <PageHeader title={p.title} description={p.description}
+          <PageHeader
+            title={p.title}
+            description={p.description}
             actions={
               <>
-                <SegmentedControl size="xs" value={view} onChange={show} aria-label={`How to show ${p.title}`}
-                  data={[...(canExplore ? [{ label: 'Explore', value: 'explore' }] : []), { label: 'Read', value: 'read' }, { label: 'Slides', value: 'slides' }]} />
-                <External href={gh.hubFile(`pages/profile/${p.slug}.md`)} size="xs">edit</External>
+                <SegmentedControl
+                  size="xs"
+                  value={view}
+                  onChange={show}
+                  aria-label={`How to show ${p.title}`}
+                  data={[
+                    ...(canExplore ? [{ label: 'Explore', value: 'explore' }] : []),
+                    { label: 'Read', value: 'read' },
+                    { label: 'Slides', value: 'slides' },
+                  ]}
+                />
+                <External href={gh.hubFile(`pages/profile/${p.slug}.md`)} size="xs">
+                  edit
+                </External>
               </>
-            } />
-          {view === 'explore' ? <Load q={career} rows={8}>{(c) => <Explore career={c} />}</Load> : null}
+            }
+          />
+          {view === 'explore' ? (
+            <Load q={career} rows={8}>
+              {(c) => <Explore career={c} />}
+            </Load>
+          ) : null}
           {view === 'slides' ? <ProfileSlides title={p.title} markdown={p.markdown} /> : null}
           {view === 'read' ? (
             <div className={u.prose}>
               <Text size="sm" c="dimmed" component="div" mb="sm" data-noprint>
                 {Math.max(1, Math.round(p.markdown.split(/\s+/).length / 200))} min read{' '}
-                <Button size="compact-xs" variant="default" ml="xs" leftSection={<IconPrinter size={13} />} onClick={() => window.print()}>Print</Button>
+                <Button
+                  size="compact-xs"
+                  variant="default"
+                  ml="xs"
+                  leftSection={<IconPrinter size={13} />}
+                  onClick={() => window.print()}
+                >
+                  Print
+                </Button>
               </Text>
               <Markdown source={p.markdown} />
             </div>

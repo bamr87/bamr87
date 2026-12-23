@@ -1,6 +1,6 @@
 ---
 title: "Let's Collaborate"
-description: "Get in touch about consulting, open source, or an idea worth building."
+description: 'Get in touch about consulting, open source, or an idea worth building.'
 order: 4
 icon: mail
 ---
