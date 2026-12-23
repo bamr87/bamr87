@@ -1,6 +1,6 @@
 id: FF-NEW
 slug: fleet-shared-backing-services
-title: Run each node's backing services once — projects use the core's Postgres, Redis, Qdrant, Phoenix and model runtimes, one metrics stack per node, every image family in the registry
+title: Run each node's backing services once — projects use the core's Postgres (with pgvector), Redis, Phoenix and model runtimes, one metrics stack per node, every image family in the registry
 project: bamr87
 repo_url: https://github.com/bamr87/bamr87
 status: proposed
@@ -10,12 +10,12 @@ category: infra
 problem: >-
   ADR 0026 made the core's Postgres and Redis shared by opt-in, and no project has opted in. On x870e on 2026-12-23, 19 repositories run Postgres in 7 of them at five major versions, Redis in 6, Qdrant in 3 and Phoenix in 3; five metrics stacks exist and two run at once. Eleven image families have no registry entry, and ten repos build one Dockerfile once per service.
 proposal: >-
-  ADR 0034, in phases: P0 the hub contract (registry entries, containers.shared and containers.own, redis_db allocations, harmonizer rule B1, scoped Ollama aliases); P1 the core's upgrades on the node (Postgres 19 on pgvector:pg19 as the fleet's one version, Qdrant to 1.20, Ollama on fleet-net); P2 projects opt in one pull request per repo, own copies behind profiles [standalone]; P3 one metrics stack per node; P4 harmonize versions, labels and builds; P5 a housekeeping check in the node's existing health loop.
+  ADR 0034, in phases: P0 the hub contract (registry entries, containers.shared and containers.own, redis_db allocations, harmonizer rule B1, scoped Ollama aliases); P1 the core's upgrades on the node (Postgres 19 on pgvector:pg19 as the fleet's one version, Ollama on fleet-net); P2 projects opt in one pull request per repo (the hub's code index and ragio-ai move from Qdrant to pgvector), own copies behind profiles [standalone]; P3 one metrics stack per node; P4 harmonize versions, labels and builds; P5 a housekeeping check in the node's existing health loop.
 acceptance:
   - 'Every project service that a shared service supersedes sits behind `profiles: [standalone]`, or is listed in `containers.own` with a reason.'
   - '`tools/docker_harmonize.py fleet` reports no pending changes, and no service image is `:latest`.'
   - "A node runs one Prometheus and one Grafana, and the other stack's volumes are kept."
-  - "A node runs one Postgres server, at the registry's version (19), and one Redis, Qdrant and Phoenix, apart from PostHog's stack (ADR 0032)."
+  - "A node runs one Postgres server, at the registry's version (19), and one Redis and one Phoenix, apart from PostHog's stack (ADR 0032); no Qdrant runs."
   - "Every P2 migration's pull request carries the dump taken before the move and the command that restores it."
   - 'law-ai runs no neo4j: its graph, full-text and vector retrieval run on Postgres with pgvector, and its LegalBench score did not regress.'
 scope:
@@ -24,6 +24,7 @@ scope:
     - the core's services on x870e (P1, P3, each a node deploy)
     - one pull request per repo for djangoerp, README, bashos, ragio-ai, law-ai, zer0-CMS, fredgar-ai and githubai (P2)
     - law-ai's neo4j replaced by Postgres with pgvector in law-ai's database (D7), after a law-ai amendment
+    - the hub's code index and ragio-ai's vectors moved from Qdrant to pgvector (D8)
   out:
     - PostHog's own stack (ADR 0032)
     - the model plane's repo wiring, which is FF-0081's
@@ -31,7 +32,7 @@ risks:
   - Restarting the core's Postgres or Redis stops every project that opted in.
   - Replacing neo4j rewrites law-ai's retrieval (18 modules) and changes full-text ranking from Lucene's to Postgres's; it needs a law-ai amendment, which the freeze holds until 2027-01-31.
   - Postgres 19.0 and pgvector 1.0.0 are both from December 2026; db-upgrade's raw volume copy is the way back.
-  - Qdrant cannot skip a minor version, and a snapshot restores only into the same or the next minor version.
+  - Kilo Code supports only Qdrant or its built-in LanceDB, so the hub's code index moves to its own pgvector copy and Kilo keeps a second one in the editor; the index eval set must hold.
   - Spoke pull requests count against each repo's flow cap (5 open) and the fleet's (60); they go one at a time.
 source: manual
 created: 2026-12-23

@@ -2,7 +2,7 @@
 
 - **Status**: proposed
 - **Date**: 2026-12-23
-- **Deciders**: proposed by an agent at the maintainer's request (2026-12-23, after the x870e container review: "build a plan to consolidate/harmonize the containers accross the repos/fleet"); the maintainer decided D1–D6 the same day ("yes, for the decisions, i want to use the same version across the fleet. reduce the number of databases"), then confirmed D1 and added D7 ("yes, use the hub metrics stack. replace neo4j with pgvector or qdarnt"), all recorded under Decisions below, and accepts this record by merging it
+- **Deciders**: proposed by an agent at the maintainer's request (2026-12-23, after the x870e container review: "build a plan to consolidate/harmonize the containers accross the repos/fleet"); the maintainer decided D1–D6 the same day ("yes, for the decisions, i want to use the same version across the fleet. reduce the number of databases"), then confirmed D1 and added D7 ("yes, use the hub metrics stack. replace neo4j with pgvector or qdarnt") and D8 ("yes, move to one postgres"), all recorded under Decisions below, and accepts this record by merging it
 - **Related**: [ADR 0026](0026-one-fleet-launcher.md) (one launcher, `fleet-net`, the core's Postgres and Redis shared by opt-in), [ADR 0032](0032-posthog-self-hosted-on-xe.md) (one PostHog for the fleet), [ADR 0033](0033-hugging-face-model-plane.md) (the model plane), [docs/CONTAINERS.md](../CONTAINERS.md), [docs/OBSERVABILITY.md](../OBSERVABILITY.md#a-nodes-metrics--one-prometheus-one-grafana), [docs/XE-RUNBOOK.md](../XE-RUNBOOK.md) steps 3 and 8, UPS-OPS-17, UPS-OPS-30, UPS-REPO-34 to UPS-REPO-39, roadmap `FF-NEW:fleet-shared-backing-services`
 
 <!-- Accepted in and Completed are added by the post-merge ratify job when the maintainer merges this ADR's PR and when the maintainer closes the Tracking issue as completed (docs/adr/README.md#lifecycle). Never write them by hand. A PR that adds or changes an ADR is gated (constitution § 12.3). -->
@@ -59,23 +59,22 @@ Each project's own copy costs a container, its RAM (ragio-ai's Qdrant alone hold
 ## Decision
 
 1. **A shared backing service is the default, and the core owns it.**
-   - `_data/fleet.yml` `containers.shared` grows from Postgres, Redis and Phoenix to also hold Qdrant (`fleet-qdrant`) and the node's model runtimes.
+   - `_data/fleet.yml` `containers.shared` grows from Postgres, Redis and Phoenix to also hold the node's model runtimes. Vectors live in Postgres, with pgvector (D8).
    - llama-server and speaches are already on `fleet-net` as `fleet-llama-server` and `fleet-speaches`. Ollama joins the same way, as `fleet-ollama`. Its Quadlet (`infra/ollama/ollama.container`) moves from a bare `NetworkAlias=ollama` to aliases scoped to each network (`Network=fleet:alias=ollama`, `Network=fleet-net:alias=fleet-ollama`). A bare alias on `fleet-net` would answer to `ollama` there, the name law-ai's own service uses.
-   - `tools/fleet-dev.sh` `SHARED_ATTACH` attaches Qdrant the way it attaches Postgres and Redis.
-   - A project reaches each shared service through a URL variable (`DATABASE_URL`, `REDIS_URL`, `QDRANT_URL`, `OLLAMA_BASE_URL`, `PHOENIX_COLLECTOR_ENDPOINT`), as UPS-OPS-30 already requires.
+   - A project reaches each shared service through a URL variable (`DATABASE_URL`, `REDIS_URL`, `OLLAMA_BASE_URL`, `PHOENIX_COLLECTOR_ENDPOINT`), as UPS-OPS-30 already requires.
    - A project's own copy moves behind `profiles: [standalone]` (UPS-REPO-36). A clone outside the hub still runs alone with `docker compose --profile standalone up`.
-   - In the fleet, Postgres goes from 10 servers in 7 repos to the core's one, Redis from 8 to one, and Qdrant and Phoenix from 3 each to one. Only PostHog's stack (ADR 0032) runs beside them (decision 4), and law-ai's neo4j goes too (D7).
+   - In the fleet, Postgres goes from 10 servers in 7 repos to the core's one, Redis from 8 to one, Phoenix from 3 to one, and Qdrant from 3 to none (D8). Only PostHog's stack (ADR 0032) runs beside them (decision 4), and law-ai's neo4j goes too (D7).
 2. **Isolation stays logical: one tenant per project.** Each project gets:
    - one Postgres database and role (the existing `database: true` provisioning, never the core's superuser). A project with several apps, such as zer0-CMS's content and parodynews, gives each app a schema in that database instead of a second database;
    - its own Redis logical database (a `redis_db:` number in `_data/projects.yml`, allocated like ports);
-   - its own Qdrant collection prefix (`<project>_`);
+   - its vectors in pgvector tables in its own database;
    - its own Phoenix project.
 3. **The fleet runs one Postgres version, 19, and the core's image becomes `pgvector/pgvector:pg19`.** `images.postgres` moves from `"18"` to `"19"`, the newest major (19.0, December 2026), which fredgar-ai already runs. The harmonizer never lowers a version, so one version means the newest. The image is Postgres 19 plus the vector extension (pgvector 1.0.0) that fredgar-ai and zer0-CMS need. A database that never runs `CREATE EXTENSION vector` is unaffected. The harmonizer treats `pgvector/pgvector:pgNN` as the postgres family. `tools/pg-major-upgrade.sh` refuses extension images today, and learns that family.
 4. **Every exception is declared, and a version is never one.** A project keeps its own copy of a shared service only with a reason in a new `containers.own:` list, reviewed like `image_overrides:`. A project on an older version moves to the fleet's. The only version ceiling left is a library's: law-ai's Python 3.13 in `image_overrides:`, until crewai publishes for 3.14. The known exceptions:
    - PostHog's whole stack, which upstream manages (ADR 0032). Whether its Postgres and Redis can use the core's is a question for that epic (#1368);
    - anything that needs a superuser, or an extension the core lacks.
 5. **One metrics stack per node, and projects ship none.** A node runs one Prometheus and one Grafana: the hub's (D1). Projects' own stacks move behind `profiles: [standalone]`, or become scrape files and dashboards for the node's stack. This covers law-ai's `observability` profile and ryuoctl's `monitoring`. fleet-observe's `compose.yml` needs no change: constitution § 36.6 already retires that repository and makes the hub's plane observability's one home. The repository itself was still unarchived on 2026-12-23, and archiving it is the maintainer's call.
-6. **Every image family the fleet runs is in the registry, at one version.** `images:` gains qdrant, ollama, grafana, prometheus, otel-collector, phoenix, elasticsearch, cloudflared, pgadmin and wikijs, and UPS-REPO-37 covers them. neo4j gets no entry, because D7 retires it. `tools/dash docker check` (drift check (n)) refuses `:latest` on a service image. A Quadlet or compose service may pin by digest, as the model plane does.
+6. **Every image family the fleet runs is in the registry, at one version.** `images:` gains ollama, grafana, prometheus, otel-collector, phoenix, elasticsearch, cloudflared, pgadmin and wikijs, and UPS-REPO-37 covers them. neo4j and qdrant get no entry, because D7 and D8 retire them. `tools/dash docker check` (drift check (n)) refuses `:latest` on a service image. A Quadlet or compose service may pin by digest, as the model plane does.
 7. **A Dockerfile is built once.** When several services share a build, one declares `build:` and `image: <repo>-<name>:local`, and the others name only that `image:`. This becomes harmonizer rule B1 and a `docker check` finding.
 8. **Labels and log rotation arrive by the kit.** `tools/fanout.sh --kit elk` seeds `compose.labels.yml` (UPS-OPS-17), with the usual fan-out rules: pull requests only, additive, a dry run first. Each repo then adds the one `include:` line the fan-out names to its own compose file.
 
@@ -88,13 +87,12 @@ Each phase is its own set of pull requests, one submodule per pull request. A ph
 **P0 — The contract, hub only (S–M).** Make the hub changes that decisions 1–7 name:
 
 - the new `images:` entries, and `images.postgres` moving to `"19"`;
-- `containers.shared` gaining qdrant and ollama;
+- `containers.shared` gaining ollama;
 - `containers.own` with the known exceptions;
 - the `redis_db:` allocations;
 - the Ollama Quadlet's scoped aliases;
 - harmonizer rule B1, the postgres family accepting pgvector, and the refusal of `:latest`;
 - `tools/pg-major-upgrade.sh` accepting the pgvector family: its throwaway old server runs the old pgvector image, so the dump carries the extension;
-- the Qdrant entry in `SHARED_ATTACH`;
 - a CONTAINERS.md section, and the UPS-REPO-36 and UPS-REPO-37 rows (UPS-REPO-36 cites law-ai as its example, but no law-ai compose file has a `standalone` profile today).
 
 Gate: `tools/check-drift.sh` is green, and `tools/fleet-dev.sh smoke check` is unchanged.
@@ -102,7 +100,7 @@ Gate: `tools/check-drift.sh` is green, and `tools/fleet-dev.sh smoke check` is u
 **P1 — The core's upgrades on the node (M, a deploy).**
 
 - **Postgres from `postgres:18-alpine` to `pgvector/pgvector:pg19`.** This is a major upgrade, done by `tools/fleet-dev.sh db-upgrade hub` once P0 has taught it pgvector. It keeps a raw copy of the volume as the undo, dumps, recreates the volume on the new image and restores. The restore is logical, so moving from Alpine's musl to Debian's glibc carries no collation risk (every database in the core uses `C` anyway, checked 2026-12-23). Then check that every database opens.
-- **Qdrant from 1.18.1 to at least 1.20.3, one minor version at a time.** Qdrant supports upgrades only from one minor version to the next, so the path is the latest 1.19.x, then 1.20.x. A snapshot restores only into the same minor version or the next one. So pin ragio-ai at 1.20.3 before this step, and bring the core to 1.20.x or 1.21.x before ragio-ai's data moves in. Snapshot first. The code index (`fleet-dotdirs`, `ws-*`) must answer afterwards.
+- **Qdrant stays at 1.18.1.** It is not upgraded. Kilo's client accepts no server more than one minor version from it, and D8 retires Qdrant once the code index has moved (P2). It stops then, with its volume kept.
 - **Ollama on `fleet-net`.** Deploy the Quadlet with the new aliases. It takes effect at Ollama's next start.
 
 Gate: the smoke check is unchanged, and the console's code search answers.
@@ -111,7 +109,7 @@ Gate: the smoke check is unchanged, and the console's code search answers.
 
 1. Point the URL variables at the shared service.
 2. Move the project's own copy behind `standalone`.
-3. Move its data into its tenant on the core: `pg_dump` from the project's own server, run with the core's newer client, then restore into the project's database on the core (a dump from an older major restores into 19); or a Qdrant snapshot and restore. Take the dump before the move, and keep the command that restores it in the pull request.
+3. Move its data into its tenant on the core: `pg_dump` from the project's own server, run with the core's newer client, then restore into the project's database on the core (a dump from an older major restores into 19). A project on Qdrant re-indexes into pgvector instead (D8). Take the dump before the move, and keep the command that restores it in the pull request.
 4. Run `smoke record`.
 
 | Repo | Runs its own today | Moves to the core | Keeps (declared) | Size |
@@ -119,11 +117,12 @@ Gate: the smoke check is unchanged, and the console's code search answers.
 | djangoerp | Postgres 18, Redis 8 | both; its database already exists in the core | — | S |
 | README | Postgres 18, Wiki.js, pgadmin | Postgres; Wiki.js and pgadmin are already in the hub's `docs` and `admin` profiles | — | S |
 | bashos | Phoenix (`:latest`) | Phoenix | — | S |
-| ragio-ai | Qdrant (`:latest`, every interface) | Qdrant, after P1 | — | S |
+| ragio-ai | Qdrant (`:latest`, every interface), dense and BM25 vectors through LlamaIndex | its vectors into pgvector in its database, through LlamaIndex's Postgres store with hybrid search; its evals must hold (D8) | — | M |
 | law-ai | Postgres 16, Redis 8, Ollama 0.12.6, vLLM, Phoenix 12.9.0, neo4j, the `observability` stack | Postgres (16→19 by dump and restore; the pin's comment goes), Redis and Phoenix; the model runtimes through FF-0081 (D5); metrics go to the node's stack. Then, in its own pull request, neo4j's graph into Postgres with pgvector (D7) | — | M, then L |
-| zer0-CMS | pgvector pg16 and Redis 7 (content); Qdrant and Redis 8 (aieo); Postgres 15 (parodynews); a PostHog copy (Postgres 12, Redis 6.2.7) | content's Postgres (16→19) and Redis; parodynews' Postgres, as its own schema in zer0-CMS's database; aieo's Qdrant and Redis. The PostHog copy is retired in favour of ADR 0032's | — | L |
+| zer0-CMS | pgvector pg16 and Redis 7 (content); Qdrant and Redis 8 (aieo); Postgres 15 (parodynews); a PostHog copy (Postgres 12, Redis 6.2.7) | content's Postgres (16→19) and Redis; parodynews' Postgres, as its own schema in zer0-CMS's database; aieo's Redis; aieo's Qdrant, which it never queries, is removed (D8). The PostHog copy is retired in favour of ADR 0032's | — | L |
 | fredgar-ai | Postgres 19 (pgvector), Redis 8 | both, once the core runs 19 (P1) | — | S |
 | githubai (ai-seed) | Postgres 18, Redis 8, nginx | Postgres and Redis, in the fleet; its copies stay behind `standalone` for the repositories made from it (D6) | — | S |
+| hub (code index) | Qdrant: Kilo Code's `ws-*` collections (about 475,000 chunks) and `fleet-dotdirs` (2,914) | the index into pgvector in the hub's database, written by the hub's own indexer; Kilo back on its built-in LanceDB; then the core's Qdrant stops, its volume kept (D8) | — | L |
 
 **P3 — One metrics stack per node (M, a deploy).** Apply `compose/x870e.yml` (D1, XE-RUNBOOK step 3), then retire `xe-metrics`: stop `xe-prometheus`, `xe-grafana` and `xe-node-exporter` but do not remove them, so their volumes stay. `xe-metrics_prometheus` holds 1.8 GB of XE-only history that the hub's Prometheus does not import. Move law-ai's and ryuoctl's stacks behind `standalone`, or replace them with scrape files and dashboards. Gate: XE-RUNBOOK step 8's condition, that the surviving stack's node dashboard shows the GPU and host panels filled for a day.
 
@@ -148,7 +147,7 @@ With each report go the commands that remove them. The check removes nothing its
 
 ## Decisions (the maintainer, 2026-12-23)
 
-The maintainer answered with two rules: **one version of each image family across the fleet**, and **as few database servers as possible**. The decisions follow from them. The maintainer then confirmed D1 and decided D7.
+The maintainer answered with two rules: **one version of each image family across the fleet**, and **as few database servers as possible**. The decisions follow from them. The maintainer then confirmed D1 and decided D7 and D8.
 
 - **D1 — The node keeps the hub stack, with `compose/x870e.yml`, as OBSERVABILITY.md designs** ("yes, use the hub metrics stack"). Its ports are contract-tested (`test_observe_contract.py`), its `fleet-node` dashboard is generated, its versions come from the registry, and every node is set up alike. twindash keeps its exporter and terminal UI. The `xe-grafana` dashboards that `fleet-node` does not cover move into the hub's Grafana. The Grafana MCP and twindash's queries move from :9091 to :9090. Not chosen: `xe-metrics` as the node stack. It would have needed the hub's `claude-code` scrape moved into `xe-prometheus`, along with the protobuf scrape protocol and the `created-timestamp-zero-ingestion` and `promql-extended-range-selectors` features the cost panels depend on.
 - **D2 — The core's Postgres image becomes pgvector, at the fleet's version: `pgvector/pgvector:pg19`.**
@@ -174,11 +173,19 @@ The maintainer answered with two rules: **one version of each image family acros
 
   The provenance rule carries over to rows unchanged (`source`, `source_url`, `ingest_timestamp`, `agent_version`, `confidence`). Full-text ranking changes from Lucene's to Postgres's, so the switch must pass law-ai's LegalBench gate without a regression. The data moves by an export from neo4j into the new tables, and neo4j's volume is kept until that gate passes.
 
+- **D8 — pgvector replaces Qdrant across the fleet** ("yes, move to one postgres"). The fleet's three Qdrant users move as follows:
+
+  - **zer0-CMS's aieo** creates a Qdrant client but never queries it, so its Qdrant service and dependency are removed.
+  - **ragio-ai** (22,693 segments, 768-dimension vectors plus BM25 sparse vectors, through LlamaIndex) moves to LlamaIndex's Postgres store with hybrid search, which uses Postgres full text in place of BM25. Its ranking changes, so its evals must hold.
+  - **The hub's code index** is the hard one. Kilo Code writes most of it: two `ws-*` collections of about 475,000 chunks. Kilo supports only Qdrant or its built-in LanceDB, which needs no server and is its default (Kilo-Org/kilocode#11082). The hub's tools read Kilo's collection directly (`tools/dash index`, the console's Index pane, MCP `code_search`), beside the hub's own `fleet-dotdirs` (2,914 chunks). So the hub indexes the workspace itself into pgvector, by widening `tools/dash index supplement` from `.github` to the workspace. It points its tools at pgvector, and sets `kilo.jsonc` back to LanceDB for search inside the editor. That re-embeds about 475,000 chunks once with `nomic-embed-text`, and the eval set `test/evals/index-supplement` must hold its pass mark (13).
+
+  This also removes the Qdrant upgrade an earlier draft put in P1. Kilo's client refuses a server more than one minor version from it (docs/OBSERVABILITY.md), which is why the core sits at 1.18.1, so that upgrade could have stopped Kilo's indexing. Not chosen: one shared Qdrant for all three, which keeps a second database server.
+
 ## Consequences
 
 **Positive**
 
-- In the fleet, Postgres goes from 10 servers to one, Redis from 8 to one, Qdrant and Phoenix from 3 each to one, neo4j from one to none, and five metrics stacks to one per node. The eight P2 repos run about twenty fewer containers between them, plus zer0-CMS's PostHog copy. The RAM those held goes to the projects the cap allows.
+- In the fleet, Postgres goes from 10 servers to one, Redis from 8 to one, Phoenix from 3 to one, Qdrant from 3 to none, neo4j from one to none, and five metrics stacks to one per node. The eight P2 repos run about twenty fewer containers between them, plus zer0-CMS's PostHog copy. The RAM those held goes to the projects the cap allows.
 - The fleet's data has one place to back up, the core's volumes, which the PostHog backup work (#1374) can share. Each image family runs one version, and each Dockerfile builds once.
 - The standard's existing rules (UPS-OPS-17, UPS-OPS-30, UPS-REPO-34 to UPS-REPO-37) hold for the whole fleet, not only the hub.
 
@@ -190,6 +197,7 @@ The maintainer answered with two rules: **one version of each image family acros
 - Compose files carry two shapes of a service, shared and `standalone`, which the harmonizer and `docker check` must keep consistent.
 - Replacing neo4j is the largest single change in this plan. It rewrites law-ai's retrieval in 18 modules, and changes full-text ranking, which law-ai's LegalBench gate must hold. It also waits for a law-ai amendment, so it lands after 2027-01-31.
 - Postgres 19.0 and pgvector 1.0.0 are both from December 2026. If 19.0 misbehaves, the raw copy of the volume that `db-upgrade` keeps is the way back.
+- The code index adds about 1.4 GB of vectors to the shared Postgres (about 0.7 GB at half precision, `halfvec`). Rebuilding its HNSW index loads the server every project uses, so rebuilds run at quiet times. Kilo's index inside the editor becomes a second copy of the same code, in LanceDB.
 
 ## Alternatives considered
 
@@ -197,6 +205,7 @@ The maintainer answered with two rules: **one version of each image family acros
 - **A separate data stack beside the core.** It would add another compose project, network and launcher path for services the core already runs.
 - **Keep each project's Postgres version (16, 18, 19) as a declared exception.** Rejected by the maintainer: one version across the fleet.
 - **Keep neo4j as law-ai's own server.** Rejected by the maintainer (D7). It was the fleet's only graph database, and Postgres covers its three uses.
+- **Keep one shared Qdrant for vectors.** Rejected by the maintainer (D8): it is a second database server, and pgvector covers the fleet's uses at their size.
 - **Harmonize versions only, and keep every copy.** That fixes the spread of versions, but not the extra containers, RAM or backups.
 - **One shared server per kind of project (one Postgres for the Django apps, one for the rest).** That keeps most of the duplication and adds a placement rule. For a fleet with one owner, logical tenants in one server isolate just as well.
 
