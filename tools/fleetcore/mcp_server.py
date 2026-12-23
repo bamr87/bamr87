@@ -16,7 +16,7 @@ other MCP host gets the views a person sees and can run what a person can run �
 no more.
 
   read     fleet_overview · fleet_apps · fleet_inbox · fleet_docker ·
-           fleet_nodes · fleet_work · fleet_workflows (the fleet model with fleet=true) ·
+           fleet_nodes · model_plane · fleet_work · fleet_workflows (the fleet model with fleet=true) ·
            workflow_lint · fleet_graph · fleet_learning · fleet_stars — straight from
            fleetcore (and dash-gen's work_board and workflow_atlas) over the
            committed signals, the checkout and the local lake; work with no
@@ -115,6 +115,19 @@ def t_nodes(_: dict) -> dict:
     is not enabled is never probed; one that does not answer is `unknown`."""
     from fleetcore import nodes  # PyYAML: only when asked
     return nodes.status_doc()
+
+
+def t_model_plane(a: dict) -> dict:
+    """The Hugging Face model plane (tools/fleetcore/modelplane.py), run from the projects/model-plane
+    submodule: the plane without its collections' items, or one repo's profile with `repo`."""
+    from fleetcore import modelplane
+    repo = str(a.get("repo") or "").strip()
+    if not repo:
+        return modelplane.compact(modelplane.document(ROOT))
+    try:
+        return modelplane.profile(ROOT, repo)
+    except (modelplane.PlaneUnavailable, modelplane.PlaneError) as exc:
+        raise ValueError(str(exc)) from exc
 
 
 WORK_FIELDS = ("key", "kind", "repo", "ref", "title", "lane", "priority", "priority_source", "rank", "loop",
@@ -294,6 +307,14 @@ TOOLS: dict[str, dict] = {
         "the drift between placement and what runs on the nodes named in drift_read (drift is null, not read, when "
         "no node's containers could be read — never read that as no drift). A node that is not enabled is never "
         "probed. Read-only.")),
+    "model_plane": dict(fn=t_model_plane, annotations={"readOnlyHint": True, "openWorldHint": True}, description=(
+        "The Hugging Face model plane on the x870e node (ADR 0033, docs/HUGGINGFACE.md), read by running "
+        "projects/model-plane: every pinned open-weight model with its runtime, size, fit and whether the store "
+        "holds it and a server serves it; each runtime; each repo's profile state and next step; the plane's "
+        "findings; the models a runtime advertises but cannot load (`unloadable`); and the account's collections "
+        "(counts only). With `repo`, that repo's profile: each role's model, candidates, state and latest scores. "
+        "`available: false` carries the reason (the submodule not checked out). Read-only."),
+        schema=_schema({"repo": {"type": "string", "description": "a registry name with a model profile, e.g. law-ai"}})),
     "fleet_work": dict(fn=t_work, annotations=READ, description=(
         "Every open issue, PR, roadmap spec, spec package and BACKLOG.md item, in the order the loops take "
         "it (the Work board): the human's pins and priority overrides first, the next run's picks marked, "

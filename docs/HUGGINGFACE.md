@@ -60,6 +60,10 @@ The catalog says which models the plane can serve. The profiles say which of the
 
 The plane acts as one Hub account, `bamr87`. Its tokens are never in a repository: the node keeps them in the hub's `.env`, and `tools/dash hf account login --record`, run with `HF_TOKEN` in its environment, checks the token against the Hub and keeps it at `~/.config/model-plane/hf/token` (mode 600). Every pull then runs as the account, under its rate limit, and reaches a gated model once its terms are accepted on the Hub. The account holds ten private collections, one per specialization, each model at its pinned repository with its roles and why it is there; [`account/collections.yml`](https://github.com/bamr87/model-plane/blob/main/account/collections.yml) records their slugs.
 
+## The console page
+
+The Harness Console's **Models** page (`/models`, in the Fleet section) shows the plane as the node sees it, read-only. The console runs the plane's own commands in the `projects/model-plane` submodule (`json`, `account collections` and `profile`) through `tools/fleetcore/modelplane.py`, so the page and `tools/dash hf` never disagree; `GET /api/model-plane` returns the document (`fleet-model-plane-view/v1`) in about 0.3 seconds, and `?probe=0` skips asking the node's servers. The page opens on four numbers (the models the store holds, the servers that answer, the repos aligned with the plane, and what needs attention), and its Overview names first any model a runtime advertises but the store does not hold: a client that picks one from that runtime's list fails to load it. Its tabs are the models (filtered by capability, runtime, set and disk, each linked to the Hub at its pinned commit), the repos (pick one for its roles, candidates, state and latest scores, the same as `tools/dash hf profile <repo>`), the runtimes with the card's budget, and the account's collections. The MCP tool `model_plane` returns the same document without the collections' items, or one repo's profile with `repo=`, and answers without a console from the same reader. The page reads the store only where the console runs on the node: a console in a container, or the published site, says so instead.
+
 ## Where the checks run
 
 The plane's checks moved with it. The `hf-models` and `hf-profiles` checks of `_data/checks.yml` are now the plane's CI on every push and pull request (its three test suites, `check`, `account check` and `preset --check`), which reads this hub's `_data/projects.yml` and `_data/fleet.yml` from `main`. A hub pull request that changes `ai_models.local` or registers a repo that uses AI is not held to the plane by its own CI: run `tools/dash hf check` with the submodule checked out before opening it. The plane's suites run from its checkout (`python3 tests/test_catalog.py`, and the same for `test_profiles.py` and `test_account.py`); `tools/run-all-tests.sh` runs them only where the submodule has its own `.venv` with pytest.
@@ -75,7 +79,7 @@ The plane's checks moved with it. The `hf-models` and `hf-profiles` checks of `_
 | **H2** | Harness pins: index-supplement on `qwen3-embedding-0.6b` and a rerank stage for the code index; the ladder set pulled for ADR 0022 P2; each new pin in `ai_models.local` with its recorded run | gated changes (§ 13.3) |
 | **H3** | The repos: law-ai's conflict first, then the `env` repos, then the `change` repos, one pull request each in its own repository | FF-0081 |
 | **H4** | The card's lease, built into ADR 0027's queue, and hf-lab jobs run through it | with LOCAL-MODEL.md P1 |
-| **H5** | A model-plane page on the console and an MCP tool, from the plane's `json` document | console work |
+| **H5** | A model-plane page on the console and an MCP tool, from the plane's `json` document | the **Models** page and MCP `model_plane` ([the console page](#the-console-page)) |
 
 ## Decisions that are Amr's
 

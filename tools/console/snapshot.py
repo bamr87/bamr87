@@ -118,6 +118,7 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "gh-projects": ("GitHub Projects", "GitHub Projects (v2) across every fleet owner, as a table or a board by Status — read on a console with the operator's token, never published."),
     "containers": ("Containers", "The fleet dev stack: ports, images and services."),
     "nodes": ("Nodes", "Where hub workloads run: each node's role, on/off state, capacity and placed services."),
+    "models": ("Models", "The Hugging Face model plane: every pinned open-weight model, what the node holds and serves, each repo's model profile and the account's collections. Read on a console."),
     "harnesses": ("Harness inventory", "Every AI workflow in the fleet, graded against the harness standard."),
     "harnesses/health": ("Harness health", "Trip wires and the six-layer harness scorecard."),
     "schedules": ("Schedules", "Crons, caps and collisions across the fleet."),

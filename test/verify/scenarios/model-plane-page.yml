@@ -1,0 +1,16 @@
+# The Models page: the Hugging Face model plane on a console; on the published site, a banner that says where it runs.
+id: model-plane-page
+feature: HUB-NEW:model-plane-page
+title: 'The Models page is the model plane on a console, and the published page says where it runs'
+description: "/models (Fleet → Models) reads the Hugging Face model plane through /api/model-plane on a console: four headline numbers, what a runtime advertises but cannot load, size by set, repos by state, and tabs for the models, the repos with one repo's profile, the runtimes and the account's collections (evidence: the console screenshots in test/evidence/model-plane-page). The published site reads no machine, so the page names itself and says it runs on a console, and asks the plane for nothing. Nothing scrolls sideways."
+viewports: [desktop, mobile]
+ignore_console: ['Failed to load resource', 'net::ERR_']
+steps:
+  - goto: /models
+  - expect: { status: 200 }
+  - wait: { selector: 'main h1' }
+  - expect: { text: 'Models' }
+  - expect: { text: 'Runs on a console' }
+  - expect: { text: "The model plane runs projects/model-plane on the operator's machine" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: models-published

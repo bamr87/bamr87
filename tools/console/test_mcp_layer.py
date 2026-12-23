@@ -376,6 +376,51 @@ class ReadTools(unittest.TestCase):
         self.assertIn("401", text)
         self.assertNotIn("s3cret-token", text)
 
+    # ---------------------------------------------------------------- model plane
+    PLANE = {"schema": "fleet-model-plane-view/v1", "available": True, "plane": {"node": "n"},
+             "account": {"user": "u", "collections": [{"specialization": "legal", "count": 1, "items": [{"repo": "o/a"}]}]},
+             "unloadable": []}
+
+    def test_model_plane_reads_the_console_and_drops_the_collections_items(self):
+        fc = FakeConsole({"/api/model-plane": self.PLANE})
+        p = payload(*call(srv.build_server(fc), "model_plane"))
+        self.assertEqual(p["account"]["collections"], [{"specialization": "legal", "count": 1}])
+        self.assertEqual(p["plane"], {"node": "n"})
+        self.assertEqual(fc.calls, [("GET", "/api/model-plane", {}, None)])
+
+    def test_model_plane_profile_goes_to_the_profile_route(self):
+        fc = FakeConsole({"/api/model-plane/profile/law-ai": {"repo": "law-ai", "state": "conflict"}})
+        p = payload(*call(srv.build_server(fc), "model_plane", {"repo": "law-ai"}))
+        self.assertEqual(p["state"], "conflict")
+        self.assertEqual(fc.calls, [("GET", "/api/model-plane/profile/law-ai", {}, None)])
+
+    def test_model_plane_without_a_console_is_the_reader_in_process(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from fleetcore import mcp_server as legacy
+        seen = []
+        for err in (ConsoleError("console unreachable at http://fake: refused"),
+                    ConsoleError("console GET /api/model-plane -> 404: Not Found", 404)):
+            with mock.patch.object(legacy, "t_model_plane", lambda a: seen.append(a) or {"available": False, "reason": "r"}):
+                res, text = call(srv.build_server(FakeConsole({"/api/model-plane": err})), "model_plane")
+            self.assertFalse(res.is_error, text)
+            self.assertEqual(payload(res, text), {"available": False, "reason": "r"})
+        self.assertEqual(seen, [{"repo": ""}, {"repo": ""}])
+
+    def test_model_plane_refusals_are_tool_errors_not_a_fallback(self):
+        cases = ((None, ConsoleError("console GET /api/model-plane -> 401: bad token", 401), "401"),
+                 ("ghost", ConsoleError("console GET /api/model-plane/profile/ghost -> 404: ghost has no model profile", 404), "no model profile"),
+                 ("../x", None, "not a repo name"))
+        for repo, err, want in cases:
+            with self.subTest(repo=repo):
+                path = f"/api/model-plane/profile/{repo}" if repo else "/api/model-plane"
+                fc = FakeConsole({path: err} if err else {})
+                res, text = call(srv.build_server(fc), "model_plane", {"repo": repo} if repo else {})
+                self.assertTrue(res.is_error, text)
+                self.assertIn(want, text)
+                self.assertNotIn("s3cret-token", text)
+                if err is None:
+                    self.assertEqual([c for c in fc.calls if "model-plane" in c[1]], [], "a bad name never reaches the console")
+
     def test_clip_marks_truncation(self):
         out = srv.clip({"a": "y" * 5000}, limit=100)
         self.assertTrue(out["truncated"])
@@ -950,7 +995,7 @@ class TelemetryQueryTools(unittest.TestCase):
 
 class MergedFleet(unittest.TestCase):
     """tools/fleetcore/mcp_server.py folded in: same names, the legacy writes only on --fleet-compat or writes on."""
-    LEGACY_READ = {"fleet_overview", "fleet_apps", "fleet_inbox", "fleet_docker", "fleet_nodes", "fleet_work",
+    LEGACY_READ = {"fleet_overview", "fleet_apps", "fleet_inbox", "fleet_docker", "fleet_nodes", "model_plane", "fleet_work",
                    "fleet_workflows", "workflow_lint", "fleet_graph", "fleet_learning", "fleet_stars",
                    "console_ops", "console_jobs", "console_job_log"}
 
