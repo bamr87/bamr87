@@ -229,13 +229,14 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-177](docs/features/features.yml) | Grok bots read agents-observe through the harness console MCP layer | shipped | [`tools/console/agents_observe.py`](tools/console/agents_observe.py) · [`tools/console/docs/mcp-layer.md`](tools/console/docs/mcp-layer.md) | FR5, FR26, NFR9 |
 | [HUB-178](docs/features/features.yml) | Everything a node's local models do on one board: who asked, which model, how fast, how long it waited | shipped | [`tools/twindash/twindash/collectors/llm.py`](tools/twindash/twindash/collectors/llm.py) · [`tools/twindash/README.md`](tools/twindash/README.md) | FR168 |
 | [HUB-179](docs/features/features.yml) | The Models page: the Hugging Face model plane on the console, and MCP model_plane | shipped | [`tools/console/web/src/pages/ModelPlane.tsx`](tools/console/web/src/pages/ModelPlane.tsx) · [`docs/HUGGINGFACE.md`](docs/HUGGINGFACE.md) | FR176, FR177 |
+| [HUB-180](docs/features/features.yml) | Profile pages three ways: explore, read and slides | shipped | [`tools/console/web/src/pages/ProfilePage.tsx`](tools/console/web/src/pages/ProfilePage.tsx) · [`docs/CONSOLE-PAGES.md`](docs/CONSOLE-PAGES.md) | FR5 |
 
 **Requirement → feature trace**
 
 | Requirement | Features |
 | --- | --- |
 | FR2 | HUB-001, HUB-008 |
-| FR5 | HUB-001, HUB-002, HUB-003, HUB-004, HUB-005, HUB-006, HUB-007, HUB-013, HUB-022, HUB-015, HUB-016, HUB-017, HUB-028, HUB-030, HUB-034, HUB-072, HUB-082, HUB-105, HUB-119, HUB-177 |
+| FR5 | HUB-001, HUB-002, HUB-003, HUB-004, HUB-005, HUB-006, HUB-007, HUB-013, HUB-022, HUB-015, HUB-016, HUB-017, HUB-028, HUB-030, HUB-034, HUB-072, HUB-082, HUB-105, HUB-119, HUB-177, HUB-180 |
 | FR4 | HUB-007, HUB-023 |
 | FR1 | HUB-008, HUB-018 |
 | FR6 | HUB-009, HUB-010, HUB-019, HUB-023, HUB-027, HUB-028, HUB-033 |

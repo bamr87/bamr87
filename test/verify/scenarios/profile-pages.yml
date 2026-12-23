@@ -1,6 +1,6 @@
 # About, Experience, Services and Contact, each as Explore, Read and Slides (tools/console/web/src/pages/ProfilePage.tsx).
 id: profile-pages
-feature: HUB-NEW:profile-pages
+feature: HUB-180
 title: 'The profile pages can be explored, read and presented, and lead to a ready-made message'
 description: 'Explore reads /api/data/career (snapshot/data/career.json). About shows where a picked skill was used. Experience narrows its roles by kind of work and shows the systems behind them. Services ranks itself by the problems picked and hands the result to Contact, whose composer writes the email and sends nothing. ?view=read is the long form and ?view=slides cuts it at its headings. Nothing scrolls sideways at phone width.'
 viewports: [desktop, mobile]
