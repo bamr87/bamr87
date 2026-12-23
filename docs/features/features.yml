@@ -4873,3 +4873,41 @@ features:
     - tools/test_twindash_llm.py
     prd:
     - FR168
+  - id: HUB-179
+    title: 'The Models page: the Hugging Face model plane on the console, and MCP model_plane'
+    description: 'ADR 0033 H5. The Harness Console''s Models page (/models, Fleet section) reads the Hugging
+      Face model plane read-only: tools/fleetcore/modelplane.py runs the projects/model-plane submodule''s
+      own json, account collections and profile commands with the hub as FLEET_HOME and composes fleet-model-plane-view/v1,
+      served at GET /api/model-plane (about 0.3 s; probe=0 skips the servers) and GET /api/model-plane/profile/{repo}.
+      The page opens on the models in the store, the servers that answer, the repos aligned and what needs
+      attention, names first any model a runtime advertises but the store does not hold, and has tabs for
+      the models (filters, each linked to the Hub at its pinned commit), the repos (one repo''s roles, candidates,
+      state and latest scores), the runtimes with the card''s budget, and the account''s collections. The
+      MCP tool model_plane returns the same document without the collections'' items, or one repo''s profile,
+      and answers without a console from the same reader. A plane not checked out is a banner with the command
+      that fixes it; the published site says the page runs on a console.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/console/web/src/pages/ModelPlane.tsx
+    docs: docs/HUGGINGFACE.md
+    tags:
+    - ai
+    - models
+    - huggingface
+    - console
+    - mcp
+    - node
+    date: 2026-12-22
+    tests:
+    - tools/test_fleetcore_modelplane.py
+    - tools/console/test_model_plane_api.py
+    - tools/console/test_mcp_layer.py
+    - tools/console/web/src/pages/modelPlaneView.test.ts
+    scenarios:
+    - test/verify/scenarios/model-plane-page.yml
+    evidence:
+    - test/evidence/model-plane-page
+    prd:
+    - FR176
+    - FR177

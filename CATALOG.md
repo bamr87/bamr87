@@ -273,6 +273,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_fleetcore_instance.py`](tools/test_fleetcore_instance.py) | Tests for tools/fleetcore/instance.py — the two roots of ADR 0011 decision 1: the framework this checkout is, and the instance whose data a surface shows. |
 | [`test_fleetcore_learn.py`](tools/test_fleetcore_learn.py) | Tests for tools/fleetcore/learn.py — outcome learning in shadow: how an output is sorted into an outcome, the estimate and its decay, the Thompson plan, the replay skill… |
 | [`test_fleetcore_mcp.py`](tools/test_fleetcore_mcp.py) | Fixture tests for tools/fleetcore/mcp_server.py — the fleet console as an MCP server, the agent's write path into the console's job API. |
+| [`test_fleetcore_modelplane.py`](tools/test_fleetcore_modelplane.py) | Tests for tools/fleetcore/modelplane.py — the hub's reader of the Hugging Face model plane, which runs the projects/model-plane submodule's own command and composes flee… |
 | [`test_fleetcore_nodes.py`](tools/test_fleetcore_nodes.py) | Fixture tests for tools/fleetcore/nodes.py — where each hub workload runs (ADR 0003, docs/PLATFORM.md). |
 | [`test_fleetcore_orchestration.py`](tools/test_fleetcore_orchestration.py) | Tests for tools/fleetcore/orchestration.py — the loop index as one read model (`orchestration/v1`, docs/ORCHESTRATION.md): the hub's own index is complete (every hub swi… |
 | [`test_fleetcore_prdecide.py`](tools/test_fleetcore_prdecide.py) | Tests for tools/fleetcore/prdecide.py and what tools/fleetcore/prqueue.py builds on it: a question for the maintainer as one marked comment (written, read back, answered… |
@@ -657,6 +658,7 @@ The pages of the public site — the Harness Console built static ([`docs/CONSOL
 | Fleet | GitHub Projects | `/gh-projects` | Projects (v2) across every owner: a table, or a board by Status — read-only |
 | Fleet | Containers | `/containers` | containers on every Docker host |
 | Fleet | Nodes | `/nodes` | where hub workloads run: each node’s role, on/off state, reachability, capacity and placed services |
+| Fleet | Models | `/models` | the Hugging Face model plane: every pinned open-weight model, what the node holds and serves, each repo’s profile, the account’s collections |
 | Harnesses | Agents | `/agents` | every loop: schedule, switches, agents, caps and every setting, in one record |
 | Harnesses | Inventory | `/harnesses` | every AI workflow, graded against the harness standard |
 | Harnesses | Health | `/harnesses/health` | trip wires and the six-layer scorecard |

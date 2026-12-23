@@ -228,6 +228,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-176](docs/features/features.yml) | The Hugging Face model plane on the x870e node: pinned open-weight models, one store, a runtime per kind of work, and a measured model profile for every repo | partial | [link](https://github.com/bamr87/model-plane) · [`docs/HUGGINGFACE.md`](docs/HUGGINGFACE.md) | FR176, FR177 |
 | [HUB-177](docs/features/features.yml) | Grok bots read agents-observe through the harness console MCP layer | shipped | [`tools/console/agents_observe.py`](tools/console/agents_observe.py) · [`tools/console/docs/mcp-layer.md`](tools/console/docs/mcp-layer.md) | FR5, FR26, NFR9 |
 | [HUB-178](docs/features/features.yml) | Everything a node's local models do on one board: who asked, which model, how fast, how long it waited | shipped | [`tools/twindash/twindash/collectors/llm.py`](tools/twindash/twindash/collectors/llm.py) · [`tools/twindash/README.md`](tools/twindash/README.md) | FR168 |
+| [HUB-179](docs/features/features.yml) | The Models page: the Hugging Face model plane on the console, and MCP model_plane | shipped | [`tools/console/web/src/pages/ModelPlane.tsx`](tools/console/web/src/pages/ModelPlane.tsx) · [`docs/HUGGINGFACE.md`](docs/HUGGINGFACE.md) | FR176, FR177 |
 
 **Requirement → feature trace**
 
@@ -442,8 +443,8 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR173 | HUB-171 |
 | FR174 | HUB-174 |
 | FR175 | HUB-175 |
-| FR176 | HUB-176 |
-| FR177 | HUB-176 |
+| FR176 | HUB-176, HUB-179 |
+| FR177 | HUB-176, HUB-179 |
 <!-- features:end -->
 
 ## 5. Requirements
