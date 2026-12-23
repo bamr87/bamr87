@@ -1,0 +1,34 @@
+id: FF-NEW
+slug: fleet-shared-backing-services
+title: Run each node's backing services once — projects use the core's Postgres, Redis, Qdrant, Phoenix and model runtimes, one metrics stack per node, every image family in the registry
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P2
+effort: L
+category: infra
+problem: >-
+  ADR 0026 made the core's Postgres and Redis shared by opt-in, and no project has opted in. On x870e on 2026-12-23, 19 repositories run Postgres in 7 of them at five major versions, Redis in 6, Qdrant in 3 and Phoenix in 3; five metrics stacks exist and two run at once. Eleven image families have no registry entry, and ten repos build one Dockerfile once per service.
+proposal: >-
+  ADR 0034, in phases: P0 the hub contract (registry entries, containers.shared and containers.own, redis_db allocations, harmonizer rule B1, scoped Ollama aliases); P1 the core's upgrades on the node (pgvector:pg18, Qdrant to 1.20, Ollama on fleet-net); P2 projects opt in one pull request per repo, own copies behind profiles [standalone]; P3 one metrics stack per node; P4 harmonize versions, labels and builds; P5 a housekeeping check in the node's existing health loop.
+acceptance:
+  - 'Every project service that a shared service supersedes sits behind `profiles: [standalone]`, or is listed in `containers.own` with a reason.'
+  - '`tools/docker_harmonize.py fleet` reports no pending changes, and no service image is `:latest`.'
+  - "A node runs one Prometheus and one Grafana, and the other stack's volumes are kept."
+  - "Every P2 migration's pull request carries the dump taken before the move and the command that restores it."
+scope:
+  in:
+    - the hub's registry, launcher and harmonizer (P0)
+    - the core's services on x870e (P1, P3, each a node deploy)
+    - one pull request per repo for djangoerp, README, bashos, ragio-ai, law-ai, zer0-CMS, fredgar-ai and githubai (P2)
+  out:
+    - PostHog's own stack (ADR 0032)
+    - neo4j, which cannot be shared on the Community edition
+    - the model plane's repo wiring, which is FF-0081's
+risks:
+  - Restarting the core's Postgres or Redis stops every project that opted in.
+  - Qdrant cannot skip a minor version, and a snapshot restores only into the same or the next minor version.
+  - Spoke pull requests count against each repo's flow cap (5 open) and the fleet's (60); they go one at a time.
+source: manual
+created: 2026-12-23
+issue_url: null
