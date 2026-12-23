@@ -1,0 +1,784 @@
+# =============================================================================
+# _data/career.yml — the facts behind the interactive About, Experience,
+# Services and Contact pages (career/v1). Hand-edited.
+#
+# The long form of the same pages is pages/profile/*.md. Every role here must be
+# named there too (tools/console/test_career.py). Sources: the CV
+# (bamr87/cv-pro cv/data/cv.json) for roles, projects and skills;
+# www.bash-365.com for services, problems, FAQ and case studies. This file is
+# published as is: no phone number, no client names beyond the employers.
+# =============================================================================
+schema: career/v1
+
+# What a role, a highlight and an engagement are filed under.
+themes:
+  erp: 'ERP'
+  finance: 'Financial systems'
+  integration: 'Integration'
+  data: 'Data & BI'
+  governance: 'Governance & leadership'
+  software: 'Software & cloud'
+  ai: 'AI & agents'
+
+# Newest first. `end` is left out for a current role. `projects` counts the
+# engagements the CV lists for the role, by theme.
+roles:
+  - id: aesse
+    company: 'AESSE Investments'
+    title: 'ERP Architect'
+    start: '2025-04'
+    industry: 'Polymers & automotive'
+    scope: 'North America'
+    location: 'Denver, CO'
+    summary: 'Leading ERP architecture for polymers and automotive manufacturing, from the roadmap to the governance that keeps it on course.'
+    projects: { erp: 1, governance: 1 }
+    systems: ['QAD AUX', 'SQL', 'RESTful APIs', 'ETL']
+    highlights:
+      - {
+          theme: erp,
+          text: 'Architecture and technical direction for the QAD AUX 2024 upgrade, covering design, configuration, data migration, system testing and user acceptance.',
+        }
+      - {
+          theme: governance,
+          text: 'A software development lifecycle governance and change management program: the policies, procedures and standards ERP changes are held to.',
+        }
+      - {
+          theme: integration,
+          text: 'Enterprise integrations (APIs, middleware, ETL) and cloud-based architectures that connect the ERP to existing and third-party systems.',
+        }
+      - {
+          theme: governance,
+          text: 'Mentoring cross-functional teams on ERP architecture, and training and supporting key users and leadership.',
+        }
+      - {
+          theme: erp,
+          text: "Gathering requirements with stakeholders and turning them into ERP roadmaps that follow the organization's goals.",
+        }
+  - id: bash
+    company: 'BASH Consulting LLC'
+    title: 'Solutions Architect, IT/Finance'
+    start: '2020-01'
+    industry: 'Consulting & fintech'
+    scope: 'North America'
+    location: 'Denver, CO'
+    summary: "My independent practice: IT and finance consulting that leaves the client's team able to run what we build."
+    link: 'https://www.bash-365.com/'
+    projects: { erp: 4, finance: 2, governance: 1, software: 3 }
+    systems:
+      [
+        'QAD EE',
+        'Infor ERP LN',
+        'OneStream',
+        'Hyperion HFM',
+        'QuickBooks',
+        'Power BI',
+        'Django',
+        'Ruby on Rails',
+        'Angular',
+        'FastAPI',
+        'React',
+        'AWS',
+        'Azure',
+        'Google Cloud',
+        'Docker',
+        'OpenTofu',
+        'GitHub Actions',
+        'Claude Code',
+        'MCP',
+        'OpenTelemetry',
+      ]
+    highlights:
+      - {
+          theme: erp,
+          text: 'Four enterprise systems engagements, including QAD EE upgrades, banking and supplier portal integrations, and OneStream and HFM for financial consolidation.',
+        }
+      - {
+          theme: finance,
+          text: 'Re-engineered accounting systems through QAD entity segmentation and QuickBooks configuration.',
+        }
+      - {
+          theme: software,
+          text: 'Built three custom applications, including inventory tracking and a home inspection platform, with Ruby on Rails and JavaScript.',
+        }
+      - {
+          theme: governance,
+          text: 'Designed data governance and system architecture for RPM Telco and other financial systems across AWS, GCP and Azure.',
+        }
+      - { theme: data, text: 'Power BI dashboards, financial models and operational reports.' }
+      - {
+          theme: ai,
+          text: 'Built and operate about forty open-source repositories from one control plane: Claude Code agents with spend caps, kill switches and evaluations, MCP servers and fleet-wide GitHub Actions.',
+        }
+      - {
+          theme: software,
+          text: 'The platform under it: Docker Compose, infrastructure as code with OpenTofu and Azure Bicep, and OpenTelemetry, Prometheus and Grafana.',
+        }
+  - id: valmont
+    company: 'Valmont Industries'
+    title: 'Sr. Manager, Accounting Systems & IT Business Partner'
+    start: '2022-01'
+    end: '2023-11'
+    industry: 'Agriculture & infrastructure'
+    scope: 'Worldwide'
+    location: 'Denver, CO'
+    summary: 'Led global accounting systems strategy for a multi-billion dollar agriculture and infrastructure manufacturer.'
+    projects: { finance: 3, integration: 4, data: 6, governance: 5 }
+    systems: ['OneStream', 'BlackLine', 'SAP Concur', 'QAD EE', 'IFS', 'Sage', 'Power BI', 'SQL']
+    highlights:
+      - {
+          theme: governance,
+          text: 'Managed a team of Financial System Managers responsible for OneStream and the ERPs, and owned OneStream administration.',
+        }
+      - {
+          theme: finance,
+          text: 'Drove three centralization projects: BlackLine cash application, BlackLine GL and account reconciliations, and SAP Concur travel and expense.',
+        }
+      - {
+          theme: integration,
+          text: 'Architected four ERP interfaces: a supplier portal, invoice automation, account reconciliation and a OneStream direct connect.',
+        }
+      - {
+          theme: data,
+          text: 'Built revenue recognition, general ledger and receivables infomarts, and centralized chart of accounts reporting.',
+        }
+      - {
+          theme: data,
+          text: 'Dashboards and data models covering more than $4 billion in activity across multiple ERP instances.',
+        }
+      - {
+          theme: integration,
+          text: 'Designed IFS integrations with IT to keep the Mexico operations localization-compliant.',
+        }
+  - id: asteelflash
+    company: 'AsteelFlash'
+    title: 'Global Business Analyst & Business Process Owner, Finance'
+    start: '2018-03'
+    end: '2020-01'
+    industry: 'Electronics manufacturing'
+    scope: 'Worldwide'
+    location: 'Denver, CO'
+    summary: 'Owned the finance side of a global ERP program, from the chart of accounts to the core model each site adapted.'
+    projects: { erp: 5, finance: 2 }
+    systems: ['QAD EE', 'SAP', 'Canias', 'Hyperion HFM']
+    highlights:
+      - {
+          theme: erp,
+          text: 'Led the global QAD ERP implementation for finance, with ERP projects in North America, Germany and France.',
+        }
+      - {
+          theme: finance,
+          text: 'Owned the chart of accounts and reporting foundations at local and consolidated (HFM) level.',
+        }
+      - {
+          theme: governance,
+          text: 'Defined the finance core model, and the adaptations local requirements needed.',
+        }
+      - {
+          theme: governance,
+          text: 'Set the data control methodology for finance, and reported progress to executive management.',
+        }
+      - {
+          theme: software,
+          text: 'Wrote functional specifications for customizations and coordinated the internal and external developers who built them.',
+        }
+  - id: wolters-kluwer
+    company: 'Wolters Kluwer (CCH Tagetik)'
+    title: 'Senior Business Consultant'
+    start: '2017-11'
+    end: '2018-03'
+    industry: 'Performance management software'
+    scope: 'North America'
+    location: 'New York, NY'
+    summary: 'Implemented corporate performance management for clients, from inside the software vendor.'
+    projects: { finance: 2 }
+    systems: ['Tagetik']
+    highlights:
+      - {
+          theme: finance,
+          text: 'Designed, configured and implemented Tagetik corporate performance management solutions.',
+        }
+      - { theme: finance, text: 'Implemented lease contract management for IFRS 16 compliance.' }
+      - {
+          theme: software,
+          text: 'Worked with the development team on new features, fixes and general improvements.',
+        }
+  - id: qad
+    company: 'QAD Inc.'
+    title: 'Finance IT Business Consultant'
+    start: '2014-10'
+    end: '2017-11'
+    industry: 'ERP software'
+    scope: 'Worldwide'
+    location: 'Denver, CO'
+    summary: 'Twenty-two projects in three years, upgrading and implementing QAD at client sites in the US and abroad.'
+    projects: { erp: 15, integration: 5, finance: 2 }
+    systems: ['QAD EE', 'QAD SE', 'Mfg/Pro', 'QXtend', 'QAD EAM', 'Progress 4GL']
+    highlights:
+      - {
+          theme: erp,
+          text: 'Took clients from Mfg/Pro to QAD Enterprise Edition, with data migration and system configuration.',
+        }
+      - {
+          theme: erp,
+          text: 'Ran conference room pilots to test and validate configurations and migrated data before go-live.',
+        }
+      - { theme: integration, text: 'Configured, tested and implemented bank driver interfaces.' }
+      - {
+          theme: finance,
+          text: "Implemented asset management and fixed assets, and designed financial report models in QAD's finance report writer.",
+        }
+      - {
+          theme: governance,
+          text: 'Trained users on advanced finance functionality, and wrote the functional and technical designs behind custom work.',
+        }
+  - id: infor
+    company: 'Infor Global Solutions'
+    title: 'Applications Consultant'
+    start: '2012-11'
+    end: '2014-10'
+    industry: 'ERP software'
+    scope: 'North America'
+    location: 'Denver, CO'
+    summary: 'Implementation lead for SyteLine ERP, from business process workshops to the shop floor.'
+    projects: { erp: 6, software: 3 }
+    systems: ['SyteLine', 'Shop-Trak', 'Doc-Trak', 'Bartender', 'Avalara']
+    highlights:
+      - {
+          theme: erp,
+          text: 'Led SyteLine implementations: solution design, testing, training and process analysis.',
+        }
+      - {
+          theme: erp,
+          text: 'Ran workshops that set current requirements and constraints against industry best practice.',
+        }
+      - {
+          theme: software,
+          text: 'Implemented shop-floor tracking for production orders and payroll hours.',
+        }
+      - {
+          theme: integration,
+          text: 'Integrated a document repository with SyteLine, so documents live with the job.',
+        }
+  - id: navistar
+    company: 'Navistar International'
+    title: 'ERP/Baan Specialist'
+    start: '2012-01'
+    end: '2012-11'
+    industry: 'Truck manufacturing'
+    scope: 'Worldwide'
+    location: 'Chicago, IL'
+    summary: 'Led the finance side of an ERP implementation for a truck modification center.'
+    projects: { erp: 1, finance: 1, data: 3 }
+    systems: ['Infor ERP LN', 'Hyperion HFM', 'PeopleSoft', 'OBIEE', 'Teradata']
+    highlights:
+      - {
+          theme: erp,
+          text: 'Led the finance implementation of Infor ERP LN for the SST Truck Modification Center: design, testing and configuration of every financial component.',
+        }
+      - {
+          theme: data,
+          text: 'Published standard reports from OBIEE dashboards, and financial reports in HFM Reporting Studio for truck operations.',
+        }
+      - {
+          theme: finance,
+          text: 'Assisted the move to Hyperion Financial Management and PeopleSoft.',
+        }
+  - id: navistar-faldp
+    company: 'Navistar International'
+    title: 'Financial Analyst, Leadership Development Program'
+    start: '2010-01'
+    end: '2011-12'
+    industry: 'Truck manufacturing'
+    scope: 'North America'
+    location: 'Illinois and Texas'
+    summary: 'Three rotations through the business: the finance company, a truck assembly plant, and engine purchasing. An internship in the Parts Group came first, in summer 2009.'
+    systems: ['Teradata', 'Excel']
+    highlights:
+      - {
+          theme: finance,
+          text: 'Ran the monthly close and financial reporting for the SST truck assembly plant in Garland, Texas.',
+        }
+      - {
+          theme: finance,
+          text: 'Built total cost of ownership analyses of diesel engine components to support sourcing and price negotiations.',
+        }
+      - {
+          theme: data,
+          text: 'Streamlined operational and performance reporting on a Teradata warehouse.',
+        }
+      - {
+          theme: finance,
+          text: 'Maintained retail and wholesale pricing models at Navistar Financial, and validated data conversions for its finance transformation.',
+        }
+
+# The path on /about, one step per chapter.
+path:
+  - {
+      years: '2009–2011',
+      title: 'Finance',
+      text: 'I learned the business from the ledger up: monthly close at a truck assembly plant, cost analysis in engine purchasing, pricing models at the finance company. It is where I learned what a number has to survive before anyone trusts it.',
+      roles: [navistar-faldp],
+    }
+  - {
+      years: '2012–2017',
+      title: 'ERP consulting',
+      text: 'An ERP LN implementation at Navistar turned into five years at the vendors, Infor and QAD. More than thirty projects taught me how manufacturers really work, and how implementations go right and wrong.',
+      roles: [navistar, infor, qad],
+    }
+  - {
+      years: '2017–2023',
+      title: 'Global finance systems',
+      text: "After a stint in performance management at Tagetik, I moved from the vendor's side to the owner's: a global finance core model at AsteelFlash, then a team and a portfolio of accounting systems at Valmont.",
+      roles: [wolters-kluwer, asteelflash, valmont],
+    }
+  - {
+      years: '2020–today',
+      title: 'Architecture, independence and AI',
+      text: 'I run my own practice, lead ERP architecture for a manufacturer, and build in the open: about forty repositories and the AI agents that help maintain them, each with a budget and an off switch.',
+      roles: [bash, aesse],
+    }
+
+principles:
+  - {
+      title: 'Sustainable technology',
+      text: 'Systems that adapt and scale with the business.',
+      practice: 'Modular, API-first designs, and infrastructure written down as code, so the next change is an edit and not a rebuild.',
+    }
+  - {
+      title: 'Employee empowerment',
+      text: 'Knowledge transferred until the team is self-sufficient.',
+      practice: 'Users train on their own data before go-live, and the documentation is part of the delivery.',
+    }
+  - {
+      title: 'Knowledge sharing',
+      text: 'Shared capability through open-source education.',
+      practice: "Public repositories, IT-Journey's hands-on quests, and the articles on the Writing page.",
+    }
+  - {
+      title: 'Balanced innovation',
+      text: 'Environmental and social impact as measurable business drivers.',
+      practice: 'AI goes on top of automation you can audit, and a person approves what matters.',
+    }
+
+# `items` are what the skills explorer lists; one named in a role's `systems` or
+# a project's `tech` (same spelling) shows where it was used.
+skills:
+  - {
+      category: 'ERP',
+      items:
+        [
+          'QAD AUX',
+          'QAD EE',
+          'QAD SE',
+          'Mfg/Pro',
+          'QAD EAM',
+          'Infor ERP LN',
+          'SyteLine',
+          'Baan IV',
+          'SAP',
+          'IFS',
+          'Canias',
+        ],
+    }
+  - {
+      category: 'Finance systems',
+      items:
+        [
+          'OneStream',
+          'Hyperion HFM',
+          'Tagetik',
+          'BlackLine',
+          'SAP Concur',
+          'PeopleSoft',
+          'QuickBooks',
+          'Sage',
+          'Oracle Agile PLM',
+        ],
+    }
+  - {
+      category: 'Languages',
+      items:
+        [
+          'Python',
+          'TypeScript',
+          'JavaScript',
+          'SQL',
+          'Bash',
+          'Ruby',
+          'PowerShell',
+          'C#',
+          'Visual Basic',
+          'PHP',
+          'Progress 4GL',
+          'DAX',
+          'MDX',
+          'LaTeX',
+        ],
+    }
+  - {
+      category: 'Frameworks',
+      items:
+        [
+          'Django',
+          'Wagtail',
+          'FastAPI',
+          'React',
+          'Angular',
+          'Ruby on Rails',
+          'Jekyll',
+          'Bootstrap',
+          'Vite',
+          'Node.js',
+          'VS Code extensions',
+        ],
+    }
+  - {
+      category: 'Data & BI',
+      items:
+        [
+          'Power BI',
+          'Alteryx',
+          'OBIEE',
+          'Databricks',
+          'BigQuery',
+          'SQL Server',
+          'PostgreSQL',
+          'MySQL',
+          'Oracle SQL',
+          'SQLite',
+          'DynamoDB',
+          'Teradata',
+          'Redis',
+          'Neo4j',
+          'Qdrant',
+        ],
+    }
+  - {
+      category: 'Cloud & DevOps',
+      items:
+        [
+          'AWS',
+          'Azure',
+          'Google Cloud',
+          'Docker',
+          'GitHub Actions',
+          'OpenTofu',
+          'Azure Bicep',
+          'OpenTelemetry',
+          'Prometheus',
+          'Grafana',
+          'release-please',
+        ],
+    }
+  - {
+      category: 'Integration',
+      items: ['RESTful APIs', 'SOAP', 'QXtend', 'ETL', 'Power Automate', 'Zapier'],
+    }
+  - {
+      category: 'AI engineering',
+      items: ['Claude Code', 'MCP', 'LangGraph', 'CrewAI', 'LlamaIndex', 'Ollama', 'Whisper'],
+    }
+
+projects:
+  - {
+      name: 'bamr87 hub',
+      url: 'https://github.com/bamr87/bamr87',
+      text: 'The control plane for about forty repositories, and the Harness Console you are reading.',
+      tech:
+        [
+          'Python',
+          'Bash',
+          'FastAPI',
+          'Django',
+          'React',
+          'TypeScript',
+          'GitHub Actions',
+          'Claude Code',
+          'MCP',
+          'Docker',
+          'PostgreSQL',
+          'Redis',
+          'OpenTelemetry',
+          'OpenTofu',
+        ],
+    }
+  - {
+      name: 'djangoerp',
+      url: 'https://github.com/bash-365/djangoerp',
+      text: 'A modular ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and MRP planning.',
+      tech: ['Django', 'Python'],
+    }
+  - {
+      name: 'fredgar-ai',
+      url: 'https://bamr87.github.io/fredgar-ai/',
+      text: 'SEC company filings and FRED economic data in one app, with AI-assisted summaries.',
+      tech: ['Django', 'Python', 'React', 'TypeScript'],
+    }
+  - {
+      name: 'zer0-mistakes',
+      url: 'https://zer0-mistakes.com',
+      text: 'A Docker-first Jekyll theme for GitHub Pages, published as a Ruby gem.',
+      tech: ['Jekyll', 'Ruby', 'Bootstrap', 'Ruby on Rails', 'Docker'],
+    }
+  - {
+      name: 'zer0-CMS',
+      url: 'https://github.com/bamr87/zer0-CMS',
+      text: 'An agent-native headless CMS with a VS Code extension.',
+      tech: ['Django', 'Wagtail', 'Ruby on Rails', 'TypeScript', 'VS Code extensions', 'Jekyll'],
+    }
+  - {
+      name: 'IT-Journey',
+      url: 'https://it-journey.dev',
+      text: 'Learning IT and software development through hands-on quests.',
+      tech: ['Jekyll', 'Ruby'],
+    }
+  - {
+      name: 'ragio-ai',
+      url: 'https://github.com/bamr87/ragio-ai',
+      text: 'Fully local question answering over radio episodes, with timestamped citations.',
+      tech: ['Python', 'Whisper', 'Qdrant', 'LlamaIndex', 'Ollama', 'FastAPI'],
+    }
+  - {
+      name: 'CSV Grid Editor',
+      url: 'https://apps.bash-365.com/csv-vscode/',
+      text: 'A VS Code extension that edits CSV files in a spreadsheet grid, with filters and SQL.',
+      tech: ['TypeScript', 'VS Code extensions'],
+    }
+
+education:
+  - {
+      degree: 'MS, Information Systems',
+      school: 'University of Colorado Denver',
+      year: 2017,
+      note: 'Emphasis in mobile computing',
+    }
+  - {
+      degree: 'BS, Finance',
+      school: 'Northern Illinois University',
+      year: 2009,
+      note: 'Cum laude, corporate finance and accounting',
+    }
+  - {
+      degree: 'Study abroad, Arabic and Cultural Studies',
+      school: 'American University in Cairo',
+      year: 2008,
+    }
+
+services:
+  - id: erp
+    title: 'ERP consulting'
+    text: 'One system of record in place of the spreadsheets around it.'
+    does:
+      [
+        'Selection, implementation and configuration',
+        'Upgrades and data migration, including Mfg/Pro to QAD Enterprise Edition',
+        'Process redesign, shop-floor integration and lean manufacturing',
+        'Integration, training and support after go-live',
+      ]
+    fit: 'You have outgrown QuickBooks, your ERP version is falling out of support, or consolidation is a manual fire drill.'
+    platforms: ['QAD EE', 'Mfg/Pro', 'Infor ERP LN', 'SyteLine', 'PeopleSoft', 'SAP']
+    time: 'Roughly 5–7 months for a full implementation'
+  - id: fintech
+    title: 'Finance technology'
+    text: 'Financial systems designed by someone who has closed the books.'
+    does:
+      [
+        'Chart of accounts design, conversion and migration',
+        'AP and AR automation, bank interfaces and reconciliations',
+        'Consolidation, planning, budgeting and forecasting',
+        'Controls, audit preparation and GAAP/IFRS reporting',
+      ]
+    fit: 'The close drags on, an auditor flagged your controls, or you consolidate entities by hand.'
+    platforms: ['OneStream', 'Hyperion HFM', 'BlackLine', 'SAP Concur', 'QuickBooks', 'Sage']
+    time: 'A few weeks for one automation, longer for a platform'
+  - id: data
+    title: 'Data and BI'
+    text: 'One agreed set of numbers, and dashboards people open.'
+    does:
+      [
+        'Data warehouse and data mart design',
+        'Pipelines out of ERP, accounting and operational systems',
+        'Power BI dashboards and data models',
+        'KPI, financial and manufacturing reporting',
+      ]
+    fit: 'Every report is a copy-paste exercise, or two systems disagree and nobody can say which is right.'
+    platforms: ['Power BI', 'SQL Server', 'BigQuery', 'Oracle SQL']
+    time: 'A few weeks for a reporting project'
+  - id: ai
+    title: 'AI and automation'
+    text: 'AI on top of automation you can already trust.'
+    does:
+      [
+        'Readiness, guardrails and an audit trail',
+        'Document processing for invoices, contracts and email',
+        'Agent platforms with budgets, evaluations and kill switches',
+        'Retrieval-augmented generation and local models',
+      ]
+    fit: "Your team is buried in repetitive document work, and you can't hand sensitive data to a black box."
+    platforms: ['Claude Code', 'MCP', 'LangGraph', 'Ollama', 'Azure']
+    time: 'A few weeks for a back-office automation'
+  - id: cloud
+    title: 'Cloud architecture'
+    text: 'Pay for what you use, and know how it is built.'
+    does:
+      [
+        'Assessment, target architecture and phased migration',
+        'Infrastructure as code and CI/CD pipelines',
+        'Monitoring, cost control and right-sizing',
+        'Identity, encryption and backups',
+      ]
+    fit: "The server is out of warranty, or the systems you run can't keep up with a busy season."
+    platforms: ['AWS', 'Azure', 'Google Cloud', 'OpenTofu', 'Docker']
+    time: 'Usually 1–3 months for a migration'
+  - id: dev
+    title: 'Software development'
+    text: 'Software for the process no product fits.'
+    does:
+      [
+        'Web applications and VS Code extensions',
+        'APIs that connect the systems you already run',
+        'Legacy modernization without a big-bang rewrite',
+        'Automated testing and release pipelines',
+      ]
+    fit: "You are taping tools together with exports, or a critical process lives in one person's spreadsheet."
+    platforms: ['Django', 'FastAPI', 'Ruby on Rails', 'React', 'Angular', 'TypeScript']
+    time: 'Scoped in phases, so you see value early'
+  - id: strat
+    title: 'IT strategy'
+    text: "A second opinion that isn't tied to a product."
+    does:
+      [
+        'Technology roadmaps and investment planning',
+        'Risk, vendor independence and emerging tech evaluation',
+        'Skills programs, training and centers of excellence',
+        'Project oversight and change management',
+      ]
+    fit: 'You are about to make a significant technology investment, or need to make the case for one.'
+    platforms: ['AWS', 'Azure', 'Google Cloud']
+    time: 'Roadmaps typically look 12–18 months ahead'
+  - id: managed-it
+    title: 'Managed IT'
+    text: 'Backup for a small IT team, or for having none.'
+    does:
+      [
+        'Support and troubleshooting',
+        'Monitoring and proactive maintenance',
+        'Security assessments, patching and backup checks',
+      ]
+    fit: 'You have no in-house IT, or one person who needs backup.'
+    platforms: ['Azure', 'Google Cloud']
+    time: 'Ongoing'
+
+# The "what's slowing you down" picker on /services: the problem in the
+# visitor's words, and the services that answer it, best first.
+problems:
+  - { id: close, text: 'Month-end takes too long', services: [fintech, data] }
+  - { id: quickbooks, text: "We've outgrown QuickBooks", services: [erp, fintech] }
+  - { id: old-erp, text: 'Our ERP version is out of date', services: [erp, strat] }
+  - { id: disagree, text: 'Our systems disagree with each other', services: [data, erp] }
+  - { id: typing, text: 'We type the same data twice', services: [fintech, dev, ai] }
+  - { id: reports, text: 'Reports take days to build', services: [data, ai] }
+  - { id: one-person, text: "One person's spreadsheet runs it all", services: [dev, strat] }
+  - { id: ai-start, text: 'We want AI, but safely', services: [ai, strat] }
+  - { id: servers, text: 'Our servers are aging', services: [cloud, managed-it] }
+
+process:
+  - {
+      title: 'Discover',
+      text: 'We talk through your systems, your data and the one or two problems that matter most. The first call is free, and you leave with a clearer picture whether or not you hire me.',
+    }
+  - {
+      title: 'Plan',
+      text: 'You get a scoped proposal: a timeline, a cost range and the outcomes to expect.',
+    }
+  - {
+      title: 'Deliver',
+      text: 'Work lands in phases, so you see value early and the business keeps running. Migrated data is reconciled to the old system before anyone commits to a cutover.',
+    }
+  - {
+      title: 'Hand over',
+      text: 'Training and documentation, so your team runs what we built. Support stays available if you want it.',
+    }
+
+cases:
+  - {
+      slug: qad-mfgpro-upgrade,
+      title: 'From Mfg/Pro to QAD Enterprise Edition',
+      services: [erp],
+      text: 'Migrated data was validated against the old system, and finance users were trained before go-live.',
+    }
+  - {
+      slug: multi-erp-financial-consolidation,
+      title: 'One consolidation across many ERPs',
+      services: [fintech, data],
+      text: 'Corporate accounting moved from stitched-together exports to one governed platform.',
+    }
+  - {
+      slug: gl-data-warehouse-reporting,
+      title: 'One reporting layer over every ledger',
+      services: [data],
+      text: 'Leadership read results from dashboards on one governed dataset, not from spreadsheet packs.',
+    }
+  - {
+      slug: ap-automation-bank-interfaces,
+      title: 'Payables and bank files without typing',
+      services: [fintech, erp],
+      text: 'Invoices and bank transactions flowed into the ERP electronically, and people reviewed the exceptions.',
+    }
+  - {
+      slug: shop-floor-data-syteline,
+      title: 'Shop-floor data without paper',
+      services: [erp, data],
+      text: 'Production and labor posted to the ERP as the work happened.',
+    }
+  - {
+      slug: quickbooks-distributor-cleanup,
+      title: 'A QuickBooks cleanup, not an ERP',
+      services: [fintech, dev],
+      text: 'A distributor closed the books from one system, with inventory counts the team trusted.',
+    }
+
+faq:
+  - {
+      q: 'How do you price the work?',
+      a: 'By scope, not by package. We start with a conversation, then I quote a range for the project or a monthly retainer for ongoing support. The right number depends on your systems, your data and your timeline.',
+    }
+  - {
+      q: 'How long does a project take?',
+      a: 'A back-office automation or reporting project can land in a few weeks. A cloud migration usually runs 1–3 months, and a full ERP implementation roughly 5–7 months. Work is phased, so you see value before the end.',
+    }
+  - {
+      q: 'Do you only work with manufacturers?',
+      a: 'No. Manufacturing and distribution are my deepest specialty, but the practice also serves professional services, construction, clinics, retail and nonprofits.',
+    }
+  - {
+      q: 'Can we use AI without replacing our systems?',
+      a: 'Yes, and that is how I prefer to do it. AI goes on top of automation you can inspect, over the ERP, accounting and data systems you already run, with a person approving what matters.',
+    }
+  - {
+      q: 'Do you resell software?',
+      a: 'No. The advice is vendor-neutral, so the recommendation is the one that fits your work.',
+    }
+  - {
+      q: 'Do you work remotely?',
+      a: "Yes. I'm in Denver, and I work remotely with teams across the Front Range and beyond.",
+    }
+  - {
+      q: 'What happens after the project?',
+      a: 'Your team runs it, with the training and documentation to do so. Ongoing support is available if you want it.',
+    }
+
+# The sentences the pages open and close with.
+copy:
+  about: "I'm a Solutions Architect and ERP Specialist in Denver, with 15+ years at the point where IT meets finance. I bridge the gap between complex business processes and effective technology, and I put people and sustainable growth ahead of vendor dependency."
+  outside: "I'm usually biking, hiking, camping, climbing or running somewhere in Colorado. I'm also an advocate for workers' rights and consumer protections, and a strong supporter of small businesses."
+  services: 'I consult through BASH Consulting, my independent practice in Denver. I bring the systems I ran inside large manufacturers to teams that want to own theirs, and I leave the knowledge behind.'
+  contact: "Email is the quickest way to reach me. I'm in Denver, and I work remotely with teams anywhere. The first consulting call is free."
+
+contact:
+  greeting: 'Hi Amr,'
+  site: 'https://www.bash-365.com'
+  issues: 'https://github.com/bamr87/bamr87/issues'
+  work: 'info@bash-365.com'
+  page: 'https://www.bash-365.com/contact/'
+  timelines: ['As soon as possible', 'In the next three months', 'This year', 'Just exploring']

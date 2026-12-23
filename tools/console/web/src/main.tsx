@@ -24,7 +24,8 @@ import { TokenGate } from './components/TokenGate';
 import { JobRunner } from './jobs/JobRunner';
 
 import { Home } from './pages/Home';
-import { Blog, Post, ProfilePage } from './pages/Profile';
+import { Blog, Post } from './pages/Profile';
+import { ProfilePage } from './pages/ProfilePage';
 import { Portfolio } from './pages/Portfolio';
 import { Engagements, Features, Roadmap, Toolbox } from './pages/Registries';
 import { DocPage, DocsIndexPage } from './pages/Docs';

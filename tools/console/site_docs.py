@@ -78,6 +78,8 @@ PUBLIC_DATA = {
     "conformance": "conformance.yml",
     # The writing index beside the posts on /blog (dash-gen writing_index.py).
     "writing": "writing.yml",
+    # Roles, skills, services and FAQ behind the interactive profile pages.
+    "career": "career.yml",
 }
 
 

@@ -11,6 +11,8 @@
 
 The two builds show the same pages: the profile (Home, About, Experience, Portfolio, Writing, Services, Contact) and every console section (Overview, Fleet, Harnesses, Spend, Observe, Content, Operate, Settings).
 
+About, Experience, Services and Contact each have three views, picked in the page header and kept in the address. **Explore** (the default) is interactive and reads `_data/career.yml`: a skills explorer, roles as a timeline, a table or the systems used, a problem picker that ranks the services, and a message composer that opens the visitor's own email program and sends nothing itself. **Read** (`?view=read`) is the long form, `pages/profile/<slug>.md`, and prints. **Slides** (`?view=slides`) is the long form cut at its headings. A role or a service is described in both files, so change both; `tools/console/test_career.py` holds the employers together. Without a `career.yml` the pages offer Read and Slides only.
+
 ## The three modes of the public page
 
 `web/src/api/backend.ts` decides which backend answers. Pages call `api('/api/…')` and do not need to know which one did.

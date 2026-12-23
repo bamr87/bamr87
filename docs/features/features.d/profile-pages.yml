@@ -1,0 +1,19 @@
+id: HUB-NEW
+slug: profile-pages
+title: 'Profile pages three ways: explore, read and slides'
+description: "About, Experience, Services and Contact each have an interactive Explore view, the long form to read and print, and the long form as slides, picked in the header and kept in the address. Explore reads _data/career.yml: career chapters and a skills explorer that shows where each skill was used; roles as a timeline, a table or the systems used, filtered by kind of work and system; a problem picker that ranks the services and carries the answer to Contact; and a message composer that opens the visitor's own email program. The page sends and stores nothing."
+implemented: true
+status: shipped
+surface: ui
+link: tools/console/web/src/pages/ProfilePage.tsx
+docs: docs/CONSOLE-PAGES.md
+tags: [console, site, profile, content]
+date: 2026-12-23
+prd: [FR5]
+tests:
+  - tools/console/test_career.py
+  - tools/console/web/src/pages/careerView.test.ts
+scenarios:
+  - test/verify/scenarios/profile-pages.yml
+evidence:
+  - test/evidence/profile-pages
