@@ -47,3 +47,9 @@ main:focus { outline: none; }
 @keyframes assist-ring {
   50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 10%, transparent); }
 }
+
+/* Printing a page prints the page: no sidebar, header or on-page controls (Read's Print button, pages/ProfilePage.tsx). */
+@media print {
+  .mantine-AppShell-navbar, .mantine-AppShell-header, [data-page-header] button, [data-page-header] [role='radiogroup'], [data-noprint] { display: none !important; }
+  .mantine-AppShell-main { padding: 0 !important; }
+}

@@ -11,7 +11,7 @@ coverage: listed
 
 | entry | kind | purpose | rules |
 |---|---|---|---|
-| `profile/` | dir | Long-form pages, each at `/<slug>` (About, Experience, Services, Contact) | terminal |
+| `profile/` | dir | Long-form pages, each at `/<slug>` (About, Experience, Services, Contact); the same pages' interactive view reads `_data/career.yml`, so change a role or a service in both | terminal |
 | `posts/` | dir | Dated writing, `YYYY-MM-DD-<slug>.md`, at `/blog/<slug>`, or at `/blog/YYYY-MM-DD-<slug>` for a series entry or a slug two files share; drafts show only on a console | terminal |
 
 ## Placement

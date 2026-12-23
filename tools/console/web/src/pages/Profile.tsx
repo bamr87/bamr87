@@ -1,6 +1,5 @@
-// The site's long-form pages and its writing: pages/profile/<slug>.md and
-// pages/posts/YYYY-MM-DD-<slug>.md, served by site_docs.py (live) or the
-// snapshot (public). The Markdown is the repo's own, sanitized on render.
+// The site's writing: pages/posts/YYYY-MM-DD-<slug>.md, served by site_docs.py
+// (live) or the snapshot (public). The long-form pages are ProfilePage.tsx. The Markdown is the repo's own, sanitized on render.
 // Writing (/blog) lays those posts beside the writing index, _data/writing.yml:
 // a featured article and a sample from every publication in the fleet, each
 // linked where it lives (writingView.ts; docs/CONTENT-ATLAS.md).
@@ -9,7 +8,7 @@ import { useState } from 'react';
 import { Anchor, Badge, Button, Card, Group, Select, Skeleton, Stack, Text, TextInput } from '@mantine/core';
 import { IconBrandGithub, IconExternalLink, IconSearch } from '@tabler/icons-react';
 import { asset, hasConsole } from '../api/backend';
-import { useData, useSite, useSitePage, useSitePost } from '../api/hooks';
+import { useData, useSite, useSitePost } from '../api/hooks';
 import type { WritingIndex } from '../api/types';
 import { DataTable } from '../components/DataTable';
 import { SimpleGrid } from '../components/Layout';
@@ -21,21 +20,6 @@ import { gh, to } from '../lib/links';
 import u from '../styles/utils.module.css';
 import css from './Writing.module.css';
 import { filterPieces, HUB, whereOf, writingModel, type Piece, type Shelf } from './writingView';
-
-export function ProfilePage({ slug }: { slug: string }) {
-  const page = useSitePage(slug);
-  return (
-    <Load q={page} rows={8}>
-      {(p) => (
-        <div className={u.prose}>
-          <PageHeader title={p.title} description={p.description}
-            actions={<External href={gh.hubFile(`pages/profile/${p.slug}.md`)} size="xs">edit</External>} />
-          <Markdown source={p.markdown} />
-        </div>
-      )}
-    </Load>
-  );
-}
 
 export function Blog() {
   const site = useSite();
