@@ -57,4 +57,4 @@ Add an ADR in the same PR as the change it justifies.
 | 0031 | [The console's app shell: five regions, one page registry, and a sidebar that folds to a rail of sections](0031-console-app-shell.md) | accepted |
 | 0032 | [Self-host PostHog on the local XE server as shared fleet infrastructure for the fleet's public web surfaces](0032-posthog-self-hosted-on-xe.md) | proposed |
 | 0033 | [The Hugging Face model plane on the x870e node: one catalog of pinned open-weight models, one store, a runtime per kind of work, and every fleet repo wired to it](0033-hugging-face-model-plane.md) | accepted |
-| 0034 | [One backing plane per node: shared data and model services by default, one metrics stack, every image family in the registry, and each Dockerfile built once](0034-shared-backing-plane.md) | proposed |
+| 0034 | [One backing plane per node: shared data and model services by default, one version of each image family, one metrics stack, and each Dockerfile built once](0034-shared-backing-plane.md) | proposed |
