@@ -52,6 +52,7 @@ Marks: `🧪 experimental` prototype or research · `🛠️ maintenance mode` f
 The control plane, shared CI and the standards every repo follows.
 
 - **[.github](https://github.com/bamr87/.github)**: Shared reusable GitHub Actions workflows, release-please setup and community health files for every bamr87 repo.
+- **[arch](https://github.com/bamr87/arch)**: Architecture studio for the fleet: one typed model of a system, read from its code, drawn, checked, compared with the code again, and generated back out as code, infrastructure and documents. · `🧪 experimental`
 - **[bamr87](https://github.com/bamr87/bamr87)**: Amr's profile README and fleet control-plane monorepo: ~40 project submodules, shared standards, CI and dashboards. · [live site](https://bamr87.github.io/bamr87/)
 - **[fleet-infra](https://github.com/bamr87/fleet-infra)**: GitOps infrastructure for the bamr87 fleet: Terraform/HCL provisioning, a k3s cluster, and Helm charts reconciled from git. · `🧪 experimental`
 - **[fleet-mobile](https://github.com/bamr87/fleet-mobile)**: Kotlin Multiplatform app to monitor the bamr87 fleet's bots, CI and PRs from a phone. · `🧪 experimental`

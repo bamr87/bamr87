@@ -1996,7 +1996,7 @@
       "id": "fleetProject",
       "description": "Fleet project (tools/dash dev list)",
       "type": "pickString",
-      "options": ["it-journey", "zer0-cms", "gitorio", "law-ai", "djangoerp", "fredgar-ai", "bashos", "1984-bookstore"],
+      "options": ["it-journey", "zer0-cms", "gitorio", "law-ai", "djangoerp", "fredgar-ai", "bashos", "1984-bookstore", "arch"],
       "default": "it-journey"
     },
     {
@@ -2266,7 +2266,7 @@
       "description": "Submodule directory under projects/",
       "type": "pickString",
       "options": [
-        "1984-bookstore", "README", "SCHEMA", "ai-world-view.github.io", "bamr87.github.io", "bash-365-apex", "bash-365.com",
+        "1984-bookstore", "README", "SCHEMA", "ai-world-view.github.io", "arch", "bamr87.github.io", "bash-365-apex", "bash-365.com",
         "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "email", "fleet-infra", "fleet-mobile",
         "fleet-observe", "fredgar-ai", "githubai", "gitorio", "godotgo", "it-journey", "kvlite", "label-studio",
         "law-ai", "lifehacker.dev", "model-plane", "netprobe", "ocrmd", "outbox", "posthog-xe", "ragio-ai", "recon-engine", "rewind-arcade",

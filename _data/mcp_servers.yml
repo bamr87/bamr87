@@ -1,7 +1,7 @@
 # mcp-servers/v1 — hub registry of fleet MCP servers (constitution § 25)
 # Secret fields are NAMES only. Never commit token values.
 schema: mcp-servers/v1
-updated: '2026-12-10'
+updated: '2026-12-23'
 docs: docs/MCP-SERVERS.md
 inventory: docs/mcp-servers-inventory.md
 servers:
@@ -133,6 +133,16 @@ servers:
     entrypoint: 'docker compose up -d in projects/email; MCP at http://127.0.0.1:8025/mcp'
     secret_env: []
     notes: 'Local mail for agents (send, wait, read, reply). Never relays; no auth, loopback only. Not in the hub .mcp.json: its container is started on demand, not kept running'
+
+  - id: arch
+    role: spoke-server
+    status: spoke
+    owner: bamr87/arch
+    path: backend/src/archstudio/mcp_server.py
+    transports: [stdio]
+    entrypoint: 'archstudio mcp in projects/arch (its own .mcp.json; tools/check.sh setup installs it)'
+    secret_env: []
+    notes: 'Architecture models for agents: read, check, generate, extract, drift, library. Every tool is read-only'
 
   - id: aieo-mcp-server
     role: spoke-server

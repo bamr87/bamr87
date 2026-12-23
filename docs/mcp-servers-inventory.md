@@ -37,4 +37,5 @@
 - [ ] `bashos` `verify/mcp.json` — Playwright verify kit copy
 - [ ] `ocrmd` `verify/mcp.json` — Playwright verify kit copy
 - [x] `email` `src/fleetmail/mcp_server.py` — local mail for agents, served over HTTP at `/mcp` by the repo's container (registered as a spoke; its own `.mcp.json` points at `127.0.0.1:8025`)
+- [x] `arch` `backend/src/archstudio/mcp_server.py` — architecture models for agents: read, check, generate, extract, compare; read-only, over stdio (registered as a spoke; its own `.mcp.json` starts it)
 - [ ] Fleet docker census `fleet-aieo-mcp-server` / `fleet-aieo-mcp-audit` — AIEO compose services (no host ports); confirm owner path

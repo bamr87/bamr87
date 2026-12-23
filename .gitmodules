@@ -171,3 +171,7 @@
 	path = projects/model-plane
 	url = https://github.com/bamr87/model-plane.git
 	branch = main
+[submodule "projects/arch"]
+	path = projects/arch
+	url = https://github.com/bamr87/arch.git
+	branch = main
