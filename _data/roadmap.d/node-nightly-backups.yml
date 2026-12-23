@@ -1,0 +1,58 @@
+id: FF-NEW
+slug: node-nightly-backups
+title: Back up the workload node's stores every night and prove a restore (ADR 0023, phase P4)
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P1
+effort: M
+category: infra
+problem: >-
+  ADR 0023 moved the fleet's stores to the workload node and promised a nightly backup with a restore
+  drill (decision 8). The repository has no command or job that does it, so one disk failure would lose
+  the log, metric and trace history. The ADR's list also leaves out other data the node holds: the
+  Phoenix trace database, the data lake, the session transcripts and the agent memory notes.
+proposal: >-
+  Add `tools/dash node backup run|status|drill`, run on the node from its own checkout. `run` takes each
+  store's own consistent snapshot, writes it to the node's second disk with a manifest (store, size,
+  counts, checksum, duration) and keeps 14 days. `status` reports the age and result of the newest good
+  backup per store. `drill` restores each store into throwaway containers on scratch ports and compares
+  the counts with the manifest. A new key under `nodes.hosts.<node>` in `_data/fleet.yml` lists the
+  stores, the target and the retention. It is separate from the existing `backup:` key, which means an
+  off-box target and is what lets a durable volume be placed on the node. The nightly run is a step of the
+  registered harness-review job, whose installer has a `--systemd` form; a timer of its own would be a net
+  new registered agent (§ 30.2), which § 36.4 freezes until 2027-01-31. That job is not installed on the
+  node today, so until the maintainer installs it there, `run` is started by hand.
+acceptance:
+  - "`tools/dash node backup run` backs up Postgres, Redis, Elasticsearch, Prometheus, Qdrant, Phoenix, the data lake, the session transcripts and the memory notes; a store left out is listed in the config with a reason."
+  - "Each store is copied by a method that is safe while it is running (a dump, a snapshot API or SQLite's online backup), never by copying live files."
+  - "One failing store does not stop the others; the run exits non-zero and the manifest names the store."
+  - "The run refuses to start when the backup disk is not mounted or is short of space, so it never fills the system disk."
+  - "Retention removes only backups older than 14 days, and never the newest good copy of a store."
+  - "`tools/dash node status` shows the age of the newest good backup: a warning past 26 hours, critical past 7 days."
+  - "One recorded drill restores every store and matches its counts; the result and the steps are in docs/PLATFORM.md."
+  - "Backups are readable only by their owner, and no log, manifest or published page contains their contents."
+  - "`nodes.hosts.<node>.backup` stays null, and a test holds that a same-box backup does not satisfy the durable-volume rule."
+  - "The harness-review job runs the backup only in its `--systemd` form, the agent total in _data/agents.yml does not rise, and `python3 tools/flow.py freeze` reports nothing added."
+  - "Offline tests cover the store list, retention, the unmounted disk and a failing store; the command has its .vscode/launch.json entry."
+scope:
+  in:
+    - the backup command, its config key and settings model, and its step in the harness-review job
+    - the Elasticsearch snapshot repository and the Prometheus snapshot method in the node's compose configuration
+    - backup age in `tools/dash node status`, and the restore drill
+  out:
+    - an off-box copy (the maintainer chose none for now on 2026-12-01)
+    - deleting the Mac's stopped volumes, which ADR 0023 keeps until an off-box copy exists
+    - adopting the node's volumes into OpenTofu
+    - the PostHog stack's own backups (bamr87/bamr87#1374)
+    - enabling the node in the node model (bamr87/bamr87#1205)
+risks:
+  - "The backup disk is in the same machine, so this covers a failed disk or a bad delete, not the loss of the machine."
+  - "Elasticsearch needs a snapshot path and one restart; Prometheus needs its admin API enabled or a copy of its completed blocks. Both, and installing the job on the node, are deploy steps the maintainer runs (§ 10.5, § 30.1)."
+  - "Transcripts and telemetry are private; whether to encrypt the copies is open."
+  - "The node is not always on; the timer catches up after a restart, so a day can be late."
+  - "The size of 14 days of copies is not measured yet."
+  - "Open: whether to adopt an existing tool such as restic, so that an off-box target can be added later without a redesign."
+source: scout
+created: 2026-12-23
+issue_url: null
