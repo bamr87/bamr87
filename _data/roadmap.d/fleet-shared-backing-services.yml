@@ -17,17 +17,19 @@ acceptance:
   - "A node runs one Prometheus and one Grafana, and the other stack's volumes are kept."
   - "A node runs one Postgres server, at the registry's version (19), and one Redis, Qdrant and Phoenix, apart from PostHog's stack (ADR 0032)."
   - "Every P2 migration's pull request carries the dump taken before the move and the command that restores it."
+  - 'law-ai runs no neo4j: its graph, full-text and vector retrieval run on Postgres with pgvector, and its LegalBench score did not regress.'
 scope:
   in:
     - the hub's registry, launcher and harmonizer (P0)
     - the core's services on x870e (P1, P3, each a node deploy)
     - one pull request per repo for djangoerp, README, bashos, ragio-ai, law-ai, zer0-CMS, fredgar-ai and githubai (P2)
+    - law-ai's neo4j replaced by Postgres with pgvector in law-ai's database (D7), after a law-ai amendment
   out:
     - PostHog's own stack (ADR 0032)
-    - law-ai's neo4j, the fleet's only one, which the Community edition cannot share
     - the model plane's repo wiring, which is FF-0081's
 risks:
   - Restarting the core's Postgres or Redis stops every project that opted in.
+  - Replacing neo4j rewrites law-ai's retrieval (18 modules) and changes full-text ranking from Lucene's to Postgres's; it needs a law-ai amendment, which the freeze holds until 2027-01-31.
   - Postgres 19.0 and pgvector 1.0.0 are both from December 2026; db-upgrade's raw volume copy is the way back.
   - Qdrant cannot skip a minor version, and a snapshot restores only into the same or the next minor version.
   - Spoke pull requests count against each repo's flow cap (5 open) and the fleet's (60); they go one at a time.
