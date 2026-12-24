@@ -89,7 +89,7 @@ All six were settled on 2026-10-03. None is a switch.
 
 ## Rollout
 
-Some rows are new for most of the fleet. While they roll out, the contract marks them `rollout: warn`: the checker reports what would be a failure as a warning, which never gates. Fleet Ops makes a row gate by deleting its marker. The marked rows are UPS-WORK-01, UPS-WORK-07, UPS-WORK-12, UPS-AGENT-07, UPS-AGENT-08, UPS-AGENT-09 and UPS-REPO-21.
+Some rows are new for most of the fleet. While they roll out, the contract marks them `rollout: warn`: the checker reports what would be a failure as a warning, which never gates. Fleet Ops makes a row gate by deleting its marker. The marked rows are UPS-WORK-01, UPS-WORK-07, UPS-WORK-12, UPS-AGENT-07, UPS-AGENT-08, UPS-AGENT-09, UPS-AGENT-16 and UPS-REPO-21.
 
 Separately from the rollout, two accepted-but-deprecated shapes always warn: an `ADR-NNNN-slug.md` name (WORK-04) and the previous Definition of Done marker version (WORK-03).
 

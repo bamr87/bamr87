@@ -110,6 +110,15 @@
 #                tools/unwrap-prose.py, seeds the markdown-oneline CI gate,
 #                and does a one-time unwrap of wrapped prose
 #                (SCHEMA.md/CHANGELOG.md skipped)
+#   lint         branch chore/lint-kit; every repo, whatever its tier (§ 36.5).
+#                Writes the hub's .pre-commit-config.yaml and .prettierrc,
+#                replacing any other (the one kit that is not additive: the point
+#                is one list everywhere; a repo's own paths go in
+#                .github/lint-exclude), adds ruff.toml where there are no ruff
+#                settings and makes AGENTS.md agree. --format adds a second commit
+#                that formats the whole repo once, listed in
+#                .git-blame-ignore-revs; use it while the repo has no open pull
+#                requests, because it conflicts with every one of them
 #   feedback     branch feat/page-feedback; vendors the universal feedback
 #                widget (templates/feedback: fleet-feedback.js + capture.js),
 #                seeds the stack's adapter and the no-JS issue form, and — under
@@ -213,7 +222,7 @@ HUB="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BOT_NAME="bamr87-bot"
 BOT_EMAIL="10567847+bamr87@users.noreply.github.com"
 
-KIT="" TARGET="" ARTIFACTS="editorconfig,ci" APPLY=0 UPGRADE=0
+KIT="" TARGET="" ARTIFACTS="editorconfig,ci" APPLY=0 UPGRADE=0 FORMAT=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --kit)       KIT="${2:?--kit needs a value}"; shift ;;
@@ -221,6 +230,7 @@ while [[ $# -gt 0 ]]; do
     --artifacts) ARTIFACTS="${2:?--artifacts needs a value}"; shift ;;
     --apply)     APPLY=1 ;;
     --upgrade)   UPGRADE=1 ;;
+    --format)    FORMAT=1 ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
   shift
@@ -247,6 +257,7 @@ COMM_VERSION="$(kit_version community)"
 SDLC_VERSION="$(kit_version sdlc)"
 SD_VERSION="$(kit_version spec-driven)"
 GOV_VERSION="$(kit_version governance)"
+LINT_VERSION="$(kit_version lint)"
 # Major tag the sdlc release caller pins. The hub's reusable
 # release-please.yml first shipped in v2 (it is absent at v1), so @v1 would
 # point a caller at a workflow that does not exist. Bump with the hub major.
@@ -346,8 +357,8 @@ seed_workflow_artifact() {  # $1 label, $2 dest, $3 template, $4 name, $5 branch
 }
 
 case "$KIT" in
-  standardize|schema|prose|deps-latest|docker|feedback|assist|elk|verify|pr-review|site-quality|community|sdlc|spec-driven|agent-context|governance|backlog) ;;
-  *) echo "usage: tools/fanout.sh --kit <standardize|schema|prose|deps-latest|docker|feedback|assist|elk|verify|pr-review|site-quality|community|sdlc|spec-driven|agent-context|governance|backlog> --target <name|all> [--artifacts csv] [--apply]" >&2
+  standardize|schema|prose|deps-latest|docker|feedback|assist|elk|verify|pr-review|site-quality|community|sdlc|spec-driven|agent-context|governance|lint|backlog) ;;
+  *) echo "usage: tools/fanout.sh --kit <standardize|schema|prose|deps-latest|docker|feedback|assist|elk|verify|pr-review|site-quality|community|sdlc|spec-driven|agent-context|governance|lint|backlog> --target <name|all> [--artifacts csv] [--apply]" >&2
      exit 2 ;;
 esac
 [[ -n "$TARGET" ]] || { echo "--target is required (submodule name, or 'all')" >&2; exit 2; }
@@ -370,6 +381,12 @@ case "$KIT" in
     COMMIT_MSG="style(markdown): one paragraph per line + CI enforcement"
     PR_TITLE="style(markdown): enforce one paragraph per line"
     PR_BODY="Automated by bamr87 prose-fanout (tools/fanout.sh): unwraps soft-wrapped markdown prose so each paragraph is a single line — Liquid/HTML/tables/code/front-matter left byte-for-byte, and SCHEMA.md/CHANGELOG.md skipped. Also vendors tools/unwrap-prose.py and seeds a markdown-oneline CI check. Additive-only. See bamr87/bamr87."
+    ;;
+  lint)
+    BRANCH="chore/lint-kit"
+    COMMIT_MSG="chore(lint): adopt the fleet's pre-commit checks (kit v${LINT_VERSION})"
+    PR_TITLE="chore(lint): adopt the fleet's pre-commit checks"
+    PR_BODY="$(printf 'Automated by bamr87 tools/fanout.sh --kit lint: this repo now runs the same lint and format checks as every other fleet repo. `.pre-commit-config.yaml` is the one list; it runs on every local commit and in CI, on changed files only, so old code does not block new work.\n\n- `.pre-commit-config.yaml` and `.prettierrc` are the hub copies and replace any the repo had. `ruff.toml` is added only where there were no ruff settings.\n- Generated or upstream files, and files a test compares byte for byte, are listed in `.github/lint-exclude` where the repo has any.\n- `AGENTS.md` names the checks and says that pull requests land with a merge commit.\n- With this file in the repo, the shared CI gate fails when a check fails or when it ran no test at all.\n\nSet up once per clone: `pipx install pre-commit && pre-commit install`.\n\nGoverned by: bamr87/bamr87 docs/specs/QUALITY.md UPS-QA-01, UPS-QA-02, UPS-QA-06')"
     ;;
   feedback)
     BRANCH="feat/page-feedback"
@@ -554,6 +571,10 @@ seed_issue_autopilot() {  # cwd = target clone; $1 repo name, $2 default branch
     echo "issue-autopilot:        limits, resolve_allow_globs). See templates/issue-autopilot/README.md."
   fi
 }
+
+# seed_lint and format_once (the lint kit) live beside the kit.
+# shellcheck source=/dev/null
+if [[ "$KIT" == lint ]]; then source "$HUB/templates/lint/seed.sh"; fi
 
 seed_prose() {
   # cwd = target clone; $1 = repo name (unused), $2 = default branch.
@@ -1440,6 +1461,7 @@ run_one() {
       spec-driven) seed_spec_driven "$(basename "${url%.git}")" "$def" ;;
       agent-context) seed_standardize "$(basename "${url%.git}")" "$def" ;;
       governance)  seed_governance "$(basename "${url%.git}")" "$def" ;;
+      lint)        seed_lint "$(basename "${url%.git}")" "$def" ;;
       backlog)     mkdir -p "$(dirname "$FANOUT_BACKLOG_PATH")"
                    cp "$FANOUT_BACKLOG_FILE" "$FANOUT_BACKLOG_PATH"
                    echo "backlog: ${FANOUT_BACKLOG_PATH} written" ;;
@@ -1450,6 +1472,7 @@ run_one() {
     git add -A
     git -c user.name="$BOT_NAME" -c user.email="$BOT_EMAIL" \
       commit -m "$COMMIT_MSG" >/dev/null
+    if [[ "$KIT" == lint && "$FORMAT" -eq 1 ]]; then format_once; fi
     if [[ "$APPLY" -eq 0 ]]; then
       echo "${slug}: DRY RUN — would open PR:"; git show --stat HEAD | head -25; exit 0
     fi

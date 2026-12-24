@@ -176,3 +176,10 @@ related:
       no .github/dependabot.yml; in the hub, a sanctioned_lockfiles entry that does not
       qualify (outside .github/, under templates/, Dependabot entry missing, or this file
       malformed), named in the detail
+  # While the lint kit is fanned out. Delete the marker to make a missing file gate.
+  UPS-QA-06:
+    level: MUST
+    applies: [all]
+    rollout: warn
+    pass: ".pre-commit-config.yaml is the hub's templates/lint/ copy (an older kit version passes, named in the detail)"
+    fail: no file, the repo's own file, or a copy edited by hand
