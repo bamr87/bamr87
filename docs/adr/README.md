@@ -58,3 +58,4 @@ Add an ADR in the same PR as the change it justifies.
 | 0032 | [Self-host PostHog on the local XE server as shared fleet infrastructure for the fleet's public web surfaces](0032-posthog-self-hosted-on-xe.md) | proposed |
 | 0033 | [The Hugging Face model plane on the x870e node: one catalog of pinned open-weight models, one store, a runtime per kind of work, and every fleet repo wired to it](0033-hugging-face-model-plane.md) | accepted |
 | 0034 | [One backing plane per node: shared data and model services by default, one version of each image family, one metrics stack, and each Dockerfile built once](0034-shared-backing-plane.md) | proposed |
+| 0036 | [jevv values each loop and directs every transaction by rule, and JEV asks typed questions of any provider through one API on the x870e node](0036-jevv-value-model.md) | proposed |
