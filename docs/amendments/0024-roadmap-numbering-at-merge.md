@@ -6,7 +6,7 @@
 - **Proposed by:** Grok Bot (agent), on Amr's instruction as owner
 - **Ratified by:** https://github.com/bamr87/bamr87/pull/696 (merged 2026-11-06 by @bamr87)
 - **Affects:** constitution § 2 (numbering invariant, extends amendment 0002) and § 5 artifact table; PRD FR28; feature `HUB-084`
-- **Supersedes:** none (extends [0002](../0002-conflict-free-numbering.md))
+- **Supersedes:** none (extends [0002](0002-conflict-free-numbering.md))
 - **Related:** `_data/roadmap.yml`, `tools/jev/number.py`, `.github/workflows/jev-number.yml`
 
 ## Context

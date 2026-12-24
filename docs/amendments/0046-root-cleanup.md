@@ -8,7 +8,7 @@
 - **Ratified by:** https://github.com/bamr87/bamr87/pull/1132 (merged 2026-12-08 by @bamr87)
 - **Affects:** constitution § 3, § 5, § 6, § 20.2, § 25.3, § 26.2 (paths only); AGENTS.md; PRD and feature ids: none
 - **Supersedes:** none (the paths in 0002 and later records read as the new ones below)
-- **Related:** [docs/VERIFICATION.md](../../VERIFICATION.md), [docs/JEV.md](../../JEV.md), [SCHEMA.md](../../../SCHEMA.md)
+- **Related:** [docs/VERIFICATION.md](../VERIFICATION.md), [docs/JEV.md](../JEV.md), [SCHEMA.md](../../SCHEMA.md)
 
 ## Context
 

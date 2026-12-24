@@ -37,7 +37,7 @@ New constitution section (and § 4 update below):
 
 > ## 26. Claude Code executes; Grok bots set direction
 >
-> _(amendment `claude-code-executes`, numbered at merge — see the [amendment log](amendments/README.md); follows § 24 on main and proposed § 25 `mcp-lifecycle` (PR #685) — this is § 26 if that lands first, else renumber to § 25; amends § 4; extends § 8 and § 12)_
+> _(amendment `claude-code-executes`, numbered at merge — see the [amendment log](README.md); follows § 24 on main and proposed § 25 `mcp-lifecycle` (PR #685) — this is § 26 if that lands first, else renumber to § 25; amends § 4; extends § 8 and § 12)_
 >
 > 1. **Executor** — every change that modifies software, or that is sent to the Harness Console to be applied as an execution (ops, jobs, loop-run apply, write-back that carries out work rather than only recording direction), is executed by **Claude Code** (local CLI or console-/workflow-dispatched session).
 > 2. **Director** — **Grok bots** may open PRs only when the PR is **direction-setting**: constitution text, amendment records under `docs/amendments/` (proposed → numbered at merge), and the matching `changelog.d/` entry. They may include `features/features.d/`, `prd_new`, and `_data/roadmap.yml` fragments **only inside that same amendment PR** when those fragments define the capability the amendment introduces.

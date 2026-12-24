@@ -31,7 +31,7 @@ New constitution section:
 
 > ## 25. MCP server lifecycle
 >
-> _(amendment `mcp-lifecycle`, numbered at merge — see the [amendment log](amendments/README.md); follows § 24 `visual-evidence` on main; renumber only if another amendment claims 25 first; extends § 16)_
+> _(amendment `mcp-lifecycle`, numbered at merge — see the [amendment log](README.md); follows § 24 `visual-evidence` on main; renumber only if another amendment claims 25 first; extends § 16)_
 >
 > 1. **Hub owns the lifecycle** — every MCP server the fleet builds, runs or registers for agents is declared in a hub registry (`_data/mcp_servers.yml`), documented under `docs/MCP-SERVERS.md`, and configured without credentials in git.
 > 2. **Single registry** — the registry lists each server's id, owner repo/path, role (client-config | hub-server | spoke-server | kit), transport(s), entrypoint, health probe, required secret *names* (never values), and status (`canonical` | `legacy` | `spoke` | `proposed`).

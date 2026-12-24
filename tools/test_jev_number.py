@@ -263,6 +263,92 @@ def test_a_reference_to_a_key_an_earlier_run_compiled_says_to_use_its_id():
     assert not n.plan(d).errors
 
 
+def _numbered(body: str, extra: dict | None = None) -> str:
+    """The text of docs/amendments/0002-x.md after proposed/x.md with `body` is compiled."""
+    head = "# NEW — X\n\n- **Status:** proposed\n- **Number:** NEW\n- **Affects:** none\n\n"
+    d = mk({"docs/amendments/proposed/README.md": "# proposed\n", "docs/amendments/proposed/x.md": head + body,
+            "docs/JEV.md": "# JEV\n", "docs/constitution.md": "# Constitution\n",
+            "docs/adr/0001-a.md": "# ADR\n", "tools/x.py": "", **(extra or {})})
+    plan = n.apply(d)
+    assert not plan.errors, plan.errors
+    return (d / "docs/amendments/0002-x.md").read_text().split("- **Affects:** none\n\n")[1]
+
+
+def test_numbering_rebases_the_links_a_proposal_wrote_from_its_own_folder():
+    # 78ebb147: 71 links in the numbered records broke because the file moved up
+    # one directory and its `../../` links did not
+    body = ("See [docs](../../JEV.md#half-one), ![x](<../../adr/0001-a.md>), [t](../../../tools/x.py \"title\"),\n"
+            "[one](../0001-ratify-constitution.md), [dir](../../adr/) and [`code`](../../JEV.md).\n\n"
+            "[ref]: ../../JEV.md\n")
+    assert _numbered(body) == (
+        "See [docs](../JEV.md#half-one), ![x](<../adr/0001-a.md>), [t](../../tools/x.py \"title\"),\n"
+        "[one](0001-ratify-constitution.md), [dir](../adr/) and [`code`](../JEV.md).\n\n"
+        "[ref]: ../JEV.md\n")
+
+
+def test_numbering_leaves_a_link_already_written_for_the_numbered_folder():
+    # 0039 linked ../../specs/… for the folder it was going to, not the one it was in
+    body = "[one](0001-ratify-constitution.md), [jev](../JEV.md) and [tool](../../tools/x.py)\n"
+    assert _numbered(body) == body
+
+
+def test_numbering_rebases_quoted_constitution_text_from_docs():
+    # an amendment quotes the section it adds, whose links are relative to docs/constitution.md
+    body = ("> _(numbered at merge — see the [amendment log](amendments/README.md))_\n"
+            "> [PRD](../PRD.md), [JEV](JEV.md), [readme](../README.md), [own folder](../../JEV.md)\n")
+    assert _numbered(body, {"README.md": "# root\n"}) == (
+        "> _(numbered at merge — see the [amendment log](README.md))_\n"
+        "> [PRD](../../PRD.md), [JEV](../JEV.md), [readme](../../README.md), [own folder](../JEV.md)\n")
+
+
+def test_numbering_leaves_urls_anchors_and_code_alone():
+    body = ("[u](https://example.com/../../JEV.md), [m](mailto:a@b.c), [a](#context), [abs](/docs/JEV.md)\n"
+            "`[x](../../JEV.md)` and ``[y](../../JEV.md) ` ``\n\n"
+            "```markdown\n[z](../../JEV.md)\n```\n\n"
+            "> ~~~\n> [q](JEV.md)\n> ~~~\n\n"
+            "[^1]: ../../JEV.md is a footnote, not a link definition\n")
+    assert _numbered(body) == body
+
+
+def test_numbering_keeps_a_forward_reference_pointing_at_the_same_path():
+    # the target may land in a later pull request; it resolves then only if it was rebased now
+    assert _numbered("[later](../../LATER.md)\n") == "[later](../LATER.md)\n"
+
+
+def test_links_between_proposals_take_the_numbered_file_names():
+    def prop(link: str) -> str:
+        return f"# NEW — X\n\n- **Status:** proposed\n- **Number:** NEW\n- **Affects:** none\n\n[other]({link})\n"
+    d = mk({"docs/amendments/proposed/alpha.md": prop("beta.md#rule"),
+            "docs/amendments/proposed/beta.md": prop("alpha.md"),
+            # numbered by an earlier run, after this proposal's branch was cut
+            "docs/amendments/proposed/gamma.md": prop("ratify-constitution.md")})
+    plan = n.apply(d)
+    assert not plan.errors, plan.errors
+    amendments = d / "docs/amendments"
+    assert "[other](0003-beta.md#rule)" in (amendments / "0002-alpha.md").read_text()
+    assert "[other](0002-alpha.md)" in (amendments / "0003-beta.md").read_text()
+    assert "[other](0001-ratify-constitution.md)" in (amendments / "0004-gamma.md").read_text()
+
+
+def test_a_features_docs_pointer_follows_the_amendment_it_names():
+    # HUB-152..154 and HUB-161 kept `docs: docs/amendments/proposed/<slug>.md` after the record moved
+    def feat(docs: str) -> str:
+        return yaml.safe_dump({"id": "HUB-NEW", "title": "F", "description": "f", "docs": docs})
+    amend = "# NEW — X\n\n- **Status:** proposed\n- **Number:** NEW\n- **Affects:** none\n"
+    waiting = FEATURES + "    docs: docs/amendments/proposed/x.md\n"      # compiled before its amendment landed
+    d = mk({"docs/features/features.yml": waiting, "docs/amendments/proposed/x.md": amend,
+            "docs/features/features.d/a.yml": feat("docs/amendments/proposed/x.md"),
+            "docs/features/features.d/b.yml": feat("docs/amendments/proposed/ratify-constitution.md"),
+            "docs/features/features.d/c.yml": feat("docs/amendments/proposed/nobody.md"),
+            "docs/features/features.d/d.yml": feat("docs/JEV.md")})
+    plan = n.apply(d)
+    assert not plan.errors, plan.errors
+    assert [f["docs"] for f in features_of(d)] == [
+        "docs/amendments/0002-x.md", "docs/amendments/0002-x.md", "docs/amendments/0001-ratify-constitution.md",
+        "docs/amendments/proposed/nobody.md", "docs/JEV.md"]
+    assert (d / "docs/features/features.yml").read_text().startswith("# the catalog")
+
+
 # --------------------------------------------------------------------------- #
 # changelog
 # --------------------------------------------------------------------------- #

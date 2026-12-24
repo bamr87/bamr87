@@ -35,7 +35,7 @@ When the pull request lands, [`jev-number.yml`](../.github/workflows/jev-number.
 1. reads the highest id ever used in each series — the catalog, the PRD, the changelog and every amendment record (and, for `FF`, `_data/roadmap.yml` and the feature catalog), so an id that was published and later removed is still spent;
 2. assigns the next free one to each fragment, in sorted filename order, so the same tree always produces the same numbers;
 3. compiles the fragments into `docs/features/features.yml`, the PRD's requirement list, `CHANGELOG.md`'s `[Unreleased]` section and `docs/amendments/NNNN-<slug>.md` and `_data/roadmap.yml` (appended as text, header kept), and appends the amendment's index row;
-4. rewrites every slug reference to its number, and **reports** (never silently drops) one it cannot resolve;
+4. rewrites every slug reference to its number, and **reports** (never silently drops) one it cannot resolve; rewrites an amendment's relative links for the folder the record moves to (a link in quoted constitution text is read from `docs/`), and points a feature's `docs:` at the numbered record when it names a proposal. URLs, anchors and code are left alone;
 5. deletes the fragment — the entry now lives in the compiled file and nowhere else;
 6. regenerates the PRD feature block, the docs index and `CATALOG.md` (and the other generated spans — see [Main-only generated files](#main-only-generated-files); it runs after every push to `main`, not only fragment pushes);
 7. publishes through [`publish-data`](../.github/actions/utilities/publish-data/action.yml), which pushes if branch protection allows it and opens a pull request if it does not. No `--admin`, no bare push to a protected branch.

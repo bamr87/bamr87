@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 import shutil
 import subprocess
@@ -35,10 +36,12 @@ import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import unquote
 
 import yaml
 
 from .common import git
+from .ratify import _live
 
 FEATURES = "docs/features/features.yml"
 FEATURES_D = "docs/features/features.d"
@@ -46,6 +49,7 @@ CHANGELOG = "CHANGELOG.md"
 CHANGELOG_D = "docs/changelog.d"
 AMENDMENTS = "docs/amendments"
 AMENDMENTS_PROPOSED = "docs/amendments/proposed"
+CONSTITUTION_DIR = "docs"
 AMEND_INDEX = "docs/amendments/README.md"
 ROADMAP = "_data/roadmap.yml"
 ROADMAP_D = "_data/roadmap.d"
@@ -62,6 +66,19 @@ REQ_ID = re.compile(r"(?<![\w-])(N?FR)(\d+)(?![\w-])")
 AMEND_FILE = re.compile(r"^(\d{4})-([a-z0-9][a-z0-9-]*)\.md$")
 UNRELEASED = re.compile(r"^## \[Unreleased\]\s*$", re.M)
 CHANGELOG_SECTION = re.compile(r"^### (.+?)\s*$", re.M)
+
+#: A Markdown link target: `](target`, `](<target>` or a `[label]: target`
+#: definition (a `[^1]:` footnote is not one). The code-span branch comes first
+#: so a link quoted in backticks is consumed and left alone.
+LINK_TARGET = re.compile(
+    r"(?P<code>(?<!`)(?P<tick>`+)(?!`).+?(?<!`)(?P=tick)(?!`))"
+    r"|(?:\]\(\s*|^[\s>]*\[(?!\^)[^\]]+\]:\s*)<?"
+    r"(?P<target>(?<=<)[^<>]+|(?:[^\s()<>]|\([^\s()<>]*\))+)")
+#: A URL with a scheme, a site-absolute path, an anchor or a bare query: not a
+#: path that depends on the folder the file sits in.
+NOT_RELATIVE = re.compile(r"[a-z][a-z0-9+.-]*:|[/#?]", re.I)
+QUOTE_MARK = re.compile(r"^(?:\s{0,3}>\s?)+")
+DOCS_POINTER = re.compile(rf"^(\s*docs:\s*['\"]?)({re.escape(AMENDMENTS_PROPOSED)}/[^\s'\"#]+)", re.M)
 
 #: Every `###` group Keep a Changelog defines, in the order it defines them, so
 #: a compiled changelog reads the same whatever order the fragments arrived in.
@@ -242,6 +259,58 @@ def unresolved_error(rel: str, left: list[str]) -> str:
     return (f"{rel}: unresolved reference(s) {', '.join(left)} — no pending fragment defines that key; it may "
             f"already have been compiled in an earlier run, so reference its assigned id instead (look it up in "
             f"{FEATURES}, {PRD} or {ROADMAP})")
+
+
+def amendment_moves(repo: Path, p: Plan) -> dict[str, str]:
+    """{path a record was proposed at: its numbered path}, for the records
+    already numbered and the ones this run numbers."""
+    moves = {}
+    for rec in sorted((repo / AMENDMENTS).glob("*.md")):
+        m = AMEND_FILE.match(rec.name)
+        if m:
+            moves[f"{AMENDMENTS_PROPOSED}/{m.group(2)}.md"] = f"{AMENDMENTS}/{rec.name}"
+    for rel in p.amendments:
+        slug = Path(rel).stem
+        moves[rel] = f"{AMENDMENTS}/{p.assignments[f'AMEND-{NEW}:{slug}']}-{slug}.md"
+    return moves
+
+
+def rebase_links(text: str, repo: Path, moves: dict[str, str]) -> str:
+    """Rewrite a proposal's relative links for the folder its record moves to.
+
+    Dropping one `../` everywhere would be wrong, because a proposal holds
+    links written from three folders: its own (`proposed/`), the one it is
+    going to, and `docs/`, in the constitution text it quotes. So each target
+    is looked up from each folder, the likeliest first, and the first that
+    names something wins. A target found from none of them may arrive in a
+    later pull request; it keeps naming the path it named from the first.
+    """
+    def fix(m: re.Match, bases: tuple[str, ...]) -> str:
+        target = m.group("target")
+        if not target or NOT_RELATIVE.match(target):
+            return m.group(0)
+        path = re.split(r"[?#]", target, maxsplit=1)[0]
+        named = [posixpath.normpath(posixpath.join(base, path)) for base in bases]
+        named = [rel for rel in named if not rel.startswith("..")]
+        found = next((rel for rel in named if rel in moves or (repo / unquote(rel)).exists()),
+                     named[0] if named else None)
+        if found is None:
+            return m.group(0)
+        found = moves.get(found, found)
+        if found == posixpath.normpath(posixpath.join(AMENDMENTS, path)):
+            return m.group(0)
+        new = posixpath.relpath(found, AMENDMENTS) + ("/" if path.endswith("/") else "")
+        at = m.start("target") - m.start()
+        return m.group(0)[:at] + new + target[len(path):] + m.group(0)[at + len(target):]
+
+    lines = text.split("\n")
+    live = _live([QUOTE_MARK.sub("", line) for line in lines])
+    for i, line in enumerate(lines):
+        if live[i]:
+            bases = ((CONSTITUTION_DIR, AMENDMENTS_PROPOSED, AMENDMENTS) if QUOTE_MARK.match(line)
+                     else (AMENDMENTS_PROPOSED, AMENDMENTS, CONSTITUTION_DIR))
+            lines[i] = LINK_TARGET.sub(lambda m, bases=bases: fix(m, bases), line)
+    return "\n".join(lines)
 
 
 def plan(repo: Path) -> Plan:
@@ -497,6 +566,7 @@ def apply(repo: Path, *, write: bool = True) -> Plan:
     for req_id, kind, text in p.requirements:
         _insert_requirement(repo, req_id, kind, rewrite_refs(text, p.assignments))
 
+    moves = amendment_moves(repo, p)
     for rel in p.amendments:
         frag = repo / rel
         number = p.assignments[f"AMEND-{NEW}:{frag.stem}"]
@@ -508,13 +578,23 @@ def apply(repo: Path, *, write: bool = True) -> Plan:
         if left:
             p.errors.append(unresolved_error(rel, left))
             continue
-        (repo / AMENDMENTS / f"{number}-{frag.stem}.md").write_text(body, encoding="utf-8")
+        body = rebase_links(body, repo, moves)
+        (repo / moves[rel]).write_text(body, encoding="utf-8")
         title = (re.search(r"^#\s+\S+\s+—\s+(.+)$", body, re.M) or re.search(r"^#\s+(.+)$", body, re.M))
         _amend_index_row(repo, number, frag.stem,
                          (title.group(1).strip() if title else frag.stem),
                          _amend_field(body, "Status") or "proposed",
                          _amend_field(body, "Affects") or "none")
         frag.unlink()
+
+    # A feature may name the proposal it came with, or one numbered since, in
+    # `docs:`. Edited as text, like every other write to the catalog.
+    catalog = repo / FEATURES
+    if (p.features or p.amendments) and catalog.is_file():
+        text = catalog.read_text(encoding="utf-8")
+        body = DOCS_POINTER.sub(lambda m: m.group(1) + moves.get(m.group(2), m.group(2)), text)
+        if body != text:
+            catalog.write_text(body, encoding="utf-8")
 
     if p.changelog:
         _merge_changelog(repo, [repo / rel for rel in p.changelog])
