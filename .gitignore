@@ -105,6 +105,8 @@ scout-workorders/
 # pull request; can hold a private repo's titles), its plans and their results
 # (docs/PR-QUEUE.md). Local, owner-only, never published.
 .fleet/prqueue/
+# The release notes read for the console (tools/console/release_notes.py; can hold a private repo's text).
+.fleet/releases/
 # dash switches: flip previews (plans/), their results, the write audit (github-writes.jsonl)
 # and the fleet activity log's local spool (activity.jsonl); tools/console/switches.py.
 .fleet/switches/
