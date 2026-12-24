@@ -1230,19 +1230,21 @@ LOG_FILTER_RE = re.compile(r"error|Error|failed|##\[error\]")
 SLUG_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
 
-def _hub_work_base() -> str:
-    """The hub branch a fix targets: `devl` while the stages are in force, else `main`."""
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.append(str(REPO_ROOT))
-    return importlib.import_module("tools.jev.common").work_base(REPO_ROOT)
-
-
-def step_spec():
-    """tools.jev.spec, imported lazily with the hub root APPENDED to sys.path
+def _hub_module(name: str):
+    """A tools.jev module, imported lazily with the hub root APPENDED to sys.path
     (tools/ is a namespace package), so this directory's modules keep precedence."""
     if str(REPO_ROOT) not in sys.path:
         sys.path.append(str(REPO_ROOT))
-    return importlib.import_module("tools.jev.spec")
+    return importlib.import_module(f"tools.jev.{name}")
+
+
+def step_spec():
+    return _hub_module("spec")
+
+
+def hub_work_base() -> str:
+    """The hub branch a fix targets: `devl` while the stages are in force, else `main`."""
+    return _hub_module("common").work_base(REPO_ROOT)
 
 
 def candidate_slug(cand: dict) -> str:
@@ -1426,7 +1428,7 @@ def build_plan(args: argparse.Namespace, cfg: dict, usage: dict, triage: dict, *
             text = text.rstrip("\n") + "\n\n" + "\n".join(lines).rstrip("\n") + "\n"
         briefs[fname] = text
         include.append({
-            "key": c["key"], "name": name, "nwo": args.hub, "branch": args.hub_branch or _hub_work_base(), "repo": c["nwo"],
+            "key": c["key"], "name": name, "nwo": args.hub, "branch": args.hub_branch or hub_work_base(), "repo": c["nwo"],
             "workflow": c["workflow"], "path": c.get("path") or "", "where": c["_where"],
             "signals": sorted(c["signals"]), "marker": doctor_marker(c["key"]), "brief": fname,
             "dedupe": dedupe, "evidence": evidence,

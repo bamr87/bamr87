@@ -261,7 +261,7 @@ def work_base(policy: Policy) -> str:
 def work_base_of(root: Path) -> str:
     """`work_base` for the checkout at `root`; "main" where it declares no branch policy."""
     try:
-        return work_base(load_policy(root / "_data" / "fleet.yml"))
+        return work_base(load_policy(root / FLEET.relative_to(ROOT)))
     except (OSError, PolicyError, KeyError, TypeError, AttributeError, yaml.YAMLError):
         return "main"
 

@@ -855,13 +855,13 @@ def work_base(root: Path) -> str:
     """The branch a work pull request of the hub targets: the integration branch
     while the stages are in force, else the default (tools/branch_policy.py)."""
     try:
-        fleet = yaml.safe_load((Path(root) / "_data" / "fleet.yml").read_text(encoding="utf-8")) or {}
+        fleet = load_fleet(Path(root) / FLEET_YML.relative_to(HUB))
         branches = fleet.get("branches") or {}
         stages = branches.get("stages") or {}
         if stages.get("enabled") is True and stages.get("chain"):
             return str(stages["chain"][0]["branch"])
         return str(branches.get("default") or "main")
-    except (OSError, yaml.YAMLError, AttributeError, KeyError, IndexError, TypeError):
+    except (JevError, OSError, yaml.YAMLError, AttributeError, KeyError, IndexError, TypeError):
         return "main"
 
 
