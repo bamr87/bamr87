@@ -1926,8 +1926,11 @@ def test_config_editor_reaches_every_section_and_splices_each():
         assert "\n".join(before).count("#") == "\n".join(after).count("#"), "a comment was lost"
         # a quoted scalar stays quoted the way the file wrote it — otherwise
         # every version bump lands as two diff lines instead of one
-        assert 'NODE_VERSION: "22"' in "\n".join(after)
-        assert 'fleet_pulse: "30 6 * * *"' in "\n".join(after)
+        for key, value in (("NODE_VERSION", "22"), ("fleet_pulse", "30 6 * * *")):
+            i = next(n for n in differing if before[n].lstrip().startswith(f"{key}:"))
+            quote = before[i].split(":", 1)[1].strip()[0]
+            assert quote in "\"'", f"{key} is not quoted in fleet.yml: {before[i]}"
+            assert f"{key}: {quote}{value}{quote}" in after[i], f"{key} lost its quoting: {after[i]}"
         import yaml
         doc = yaml.safe_load("\n".join(after))
         assert doc["remediation"]["max_candidates"] == 5 and doc["evolution"]["max_targets"] == 7
