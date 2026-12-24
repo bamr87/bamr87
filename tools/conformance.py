@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import importlib.util
 import json
 import os
 import re
@@ -526,7 +527,18 @@ def _ruff(r, k):
     if "[tool.ruff" not in r.read("pyproject.toml") and not r.has("ruff.toml"):
         return _no("ruff not configured")
     legacy = [f for f in (".flake8", ".pylintrc") if r.has(f)] + (["setup.cfg[flake8]"] if "[flake8]" in r.read("setup.cfg") else [])
-    return _ok() if not legacy else _no("legacy linter config present: " + ", ".join(legacy))
+    if legacy:
+        return _no("legacy linter config present: " + ", ".join(legacy))
+    # The fleet's values (templates/lint/ruff.toml). A difference is a warning, not a failure:
+    # changing them reformats the repo, so it goes with that repo's formatting pass.
+    text = r.read("ruff.toml") or r.read("pyproject.toml").split("[tool.ruff", 1)[-1]
+    length = re.search(r"(?m)^line-length\s*=\s*(\d+)", text)
+    chosen = re.search(r"(?ms)^select\s*=\s*\[(.*?)\]", text)
+    rules = set(re.findall(r"[\"']([A-Z]+\d*)[\"']", chosen.group(1))) if chosen else set()
+    differs = [] if length and length.group(1) == "120" else [f"line-length {length.group(1) if length else 'unset'} (120)"]
+    if {"E", "F", "I", "B", "UP"} - rules and "ALL" not in rules:
+        differs.append("select lacks " + ", ".join(sorted({"E", "F", "I", "B", "UP"} - rules)))
+    return (WARN, "ruff settings differ from the fleet's: " + "; ".join(differs)) if differs else _ok()
 
 
 @check("UPS-QA-03")
@@ -545,7 +557,16 @@ def _oneline(r, k):
 
 @check("UPS-QA-06")
 def _precommit(r, k):
-    return _ok() if r.has(".pre-commit-config.yaml") else _no("no .pre-commit-config.yaml")
+    if r.path.resolve() == r.hub.resolve():  # the hub owns the kit; test_lint_kit.py holds its own hooks to it
+        return _ok() if r.has(".pre-commit-config.yaml") else _no("no .pre-commit-config.yaml")
+    source = r.hub / "templates/lint/lint_kit.py"
+    if not source.is_file():
+        return None, "hub checkout has no lint kit; row not evaluated"
+    spec = importlib.util.spec_from_file_location("lint_kit", source)
+    kit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kit)
+    ok, detail = kit.check(r.path)
+    return _ok(detail) if ok else _no(detail)
 
 
 TEST_DIR_SUFFIXES = (".py", ".ts", ".tsx", ".js", ".rb", ".sh", ".bats", ".go", ".rs", ".java", ".kt")

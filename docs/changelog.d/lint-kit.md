@@ -1,6 +1,6 @@
 ### Added
 
-- `standard-ci.yml`: a `lint` job runs the repo's own `.pre-commit-config.yaml` on the files a change touches, docs-only changes included. It warns until the repo's `vars.REQUIRE_LINT` (or the `require-lint` input) is `true`, then it fails. A repo without the file is unaffected.
-- `standard-ci.yml`: the `ci` job says when it ran no test at all, and fails when `vars.REQUIRE_TESTS` (or the `require-tests` input) is `true`. Before this, a repo whose code is not at the repo root passed with nothing tested.
-- `templates/lint/` and `tools/fanout.sh --kit lint [--format]`: the fleet's one list of lint and format checks (UPS-QA-06, now a MUST), the same on a commit and in CI.
-- `tools/conformance.py`: UPS-AGENT-16, `AGENTS.md` agrees with the merge-commit rule and names the checks (a warning during the rollout).
+- `standard-lint.yml`: a reusable workflow that runs the repo's `.pre-commit-config.yaml` on the files a change touches. `standard-ci.yml` calls it as its `lint` job, docs-only changes included; a repo with a CI of its own calls it directly. A failing hook fails a repo that carries the lint kit and warns any other.
+- `standard-ci.yml`: the `ci` job says when it ran no test at all, and fails in a repo that carries the lint kit. Before this, a repo whose code is not at the repo root passed with nothing tested by this gate.
+- `templates/lint/` and `tools/fanout.sh --kit lint [--format]`: the fleet's one list of lint and format checks (UPS-QA-06, now a MUST), the same in every repo and tier, on a commit and in CI.
+- `tools/conformance.py`: UPS-QA-06 compares the file with the hub's copy, UPS-QA-02 warns about ruff settings that differ from the fleet's, and UPS-AGENT-16 checks that `AGENTS.md` agrees with the merge-commit rule and names the checks.

@@ -2,7 +2,7 @@ kit: lint
 version: 0.1.0
 source: bamr87/bamr87 templates/lint/
 seeded-by: tools/fanout.sh --kit lint [--format]
-files: pre-commit-config.yaml -> .pre-commit-config.yaml; ruff.toml -> ruff.toml (only where Python has no ruff settings); the hub's own .prettierrc -> .prettierrc (only where there is no Prettier config); two lines in AGENTS.md
+files: pre-commit-config.yaml -> .pre-commit-config.yaml; the hub's own .prettierrc -> .prettierrc; ruff.toml -> ruff.toml (only where Python has no ruff settings); one or two lines in AGENTS.md
 spec: docs/specs/QUALITY.md UPS-QA-01/02/04/05/06, docs/specs/AGENT-CONTEXT.md UPS-AGENT-16
 tests: templates/lint/test_lint_kit.py
 updated: 2026-12-24
@@ -11,5 +11,7 @@ changelog: |
   the shared gate's `lint` job, on changed files only. Closes the `templates/lint/`
   gap in UPS-QA-01.
 notes: |
-  Snapshot pre-commit-config.yaml into archive/ BEFORE changing it, so --upgrade
-  still recognises machine-seeded copies (the same rule as every kit).
+  .pre-commit-config.yaml is replaced, never merged, so it needs no archive/: lint_kit.py
+  check tells the hub's copy (any version) from an edited one.
+  Next: a lint.yml caller of standard-lint.yml for the repos whose CI is not the shared
+  gate, once v2 carries that workflow (a template never pins ahead of the tag).

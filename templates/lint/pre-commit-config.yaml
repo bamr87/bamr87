@@ -1,19 +1,20 @@
-# kit: lint v__KIT_VERSION__ — seeded from bamr87/bamr87 templates/lint/ (UPS-QA-06).
+# kit: lint v__KIT_VERSION__ — bamr87/bamr87 templates/lint/ (UPS-QA-06). The same file in every repo.
 #
-# The one list of checks for this repo. The same file runs in two places, so a
-# commit that passes here passes there:
+# The one list of lint and format checks. It runs in two places, so a commit that
+# passes here passes there:
 #   locally  on every commit, on the files you staged
-#   in CI    the `lint` job of the shared gate (standard-ci.yml), on the files
-#            the pull request changed
+#   in CI    the shared gate's `lint` job, on the files the pull request changed
 # Files you did not touch are never checked, so old code does not block new work.
 #
 # Set up once per clone: `pipx install pre-commit && pre-commit install`
 # (or once per machine, for every repo: the hub's tools/install-prose-hook.sh).
 #
-# Don't edit this copy: a fix belongs in the hub's kit, which updates every repo.
-# Checks only this repo needs go in its own CI (`test-command`, `npm run lint`).
+# Never edit this file: the hub replaces it, and a repo cannot turn a rule off. A check
+# only this repo needs goes in its own CI (`test-command` in ci.yml). A generated or
+# upstream file, or one a test compares byte for byte, is listed in .github/lint-exclude.
 
 # Files other tools own: vendored byte-identical from the hub, generated, or minified.
+# The lines after the marker, if any, come from this repo's .github/lint-exclude.
 exclude: |
   (?x)^(
     (.*/)?tools/(unwrap-prose|schema_lint|docs_index|features_index|backlog_lint|spec_validator|next_backlog_id|pick_backlog_item)\.py|
@@ -29,6 +30,7 @@ exclude: |
     .*\.(svg|snap|map|patch|diff)|
     (.*/)?(package-lock|composer)\.(json|lock)|
     (.*/)?CHANGELOG\.md
+    # repo:
   )$
 
 repos:
@@ -91,7 +93,6 @@ repos:
 
   # Prettier (UPS-QA-01) for code and data. Markdown is left out: Prettier joins Liquid tags
   # onto one line, which breaks Jekyll pages. .github/ is left out: the hub owns those files.
-  # A data file with Liquid in it goes in this repo's own .prettierignore.
   - repo: local
     hooks:
       - id: prettier

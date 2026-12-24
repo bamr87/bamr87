@@ -3,6 +3,7 @@
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -11,7 +12,8 @@ import yaml
 KIT = Path(__file__).resolve().parent
 HUB = KIT.parents[1]
 sys.path.insert(0, str(KIT))
-from align_agents import align  # noqa: E402
+import lint_kit  # noqa: E402
+from lint_kit import align  # noqa: E402
 
 CONFIG = yaml.safe_load((KIT / "pre-commit-config.yaml").read_text(encoding="utf-8"))
 HUB_CONFIG = yaml.safe_load((HUB / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
@@ -49,11 +51,16 @@ class Align(unittest.TestCase):
     def test_adds_only_the_line_when_there_is_no_commits_bullet(self):
         out = align("# x\n\n## Conventions\n\n- one\n\n## Next\n\ny\n")
         self.assertIn("- one\n- **Checks:**", out)
-        self.assertIn("\n\n## Next", out)
+        self.assertIn("rule.\n\n## Next\n\ny\n", out)
+
+    def test_adds_the_section_when_there_is_none(self):
+        out = align("# x\n\nprose\n")
+        self.assertTrue(out.startswith("# x\n\nprose\n\n## Conventions\n\n- **Checks:**"))
+        self.assertEqual(align(out), out)
 
     def test_leaves_everything_else(self):
-        for text in ("# x\n\nno conventions\n", "## Conventions\n\nUse pre-commit. Subtrees are squashed.\n"):
-            self.assertEqual(align(text), text)
+        text = "## Conventions\n\nUse pre-commit. Subtrees are squashed.\n"
+        self.assertEqual(align(text), text)
         added = [ln for ln in align(AGENTS).splitlines() if ln not in AGENTS.splitlines()]
         self.assertEqual(len(added), 2)
 
@@ -90,22 +97,86 @@ class Gate(unittest.TestCase):
     """The two gates of standard-ci.yml, run as the shell GitHub runs."""
     WF = yaml.safe_load((HUB / ".github/workflows/standard-ci.yml").read_text(encoding="utf-8"))
 
-    def run_gate(self, **env):
+    LINT = yaml.safe_load((HUB / ".github/workflows/standard-lint.yml").read_text(encoding="utf-8"))
+
+    def run_gate(self, config, **env):
         step = next(s for s in self.WF["jobs"]["ci"]["steps"] if s.get("name") == "Require at least one test")
-        return subprocess.run(["bash", "-eo", "pipefail", "-c", step["run"]], env={"PATH": "/usr/bin:/bin", **env},
-                              capture_output=True, text=True, timeout=30)
+        with tempfile.TemporaryDirectory() as tmp:
+            if config:
+                (Path(tmp) / ".pre-commit-config.yaml").write_text(config, encoding="utf-8")
+            return subprocess.run(["bash", "-eo", "pipefail", "-c", step["run"]], env={"PATH": "/usr/bin:/bin", **env},
+                                  cwd=tmp, capture_output=True, text=True, timeout=30)
 
-    def test_no_test_fails_only_when_required(self):
-        self.assertEqual(self.run_gate(REQUIRED="true", TESTS_RAN="true").returncode, 0)
-        self.assertEqual(self.run_gate(REQUIRED="true").returncode, 1)
-        advisory = self.run_gate(REQUIRED="false")
-        self.assertEqual(advisory.returncode, 0)
-        self.assertIn("::warning::", advisory.stdout)
+    def test_no_test_fails_a_repo_that_carries_the_kit_and_warns_any_other(self):
+        self.assertEqual(self.run_gate(lint_kit.render([]), TESTS_RAN="true").returncode, 0)
+        self.assertEqual(self.run_gate(lint_kit.render([])).returncode, 1)
+        for config in ("", "repos: []\n"):
+            told = self.run_gate(config)
+            self.assertEqual(told.returncode, 0)
+            self.assertIn("::warning::", told.stdout)
 
-    def test_both_gates_default_to_the_repo_variable_then_off(self):
-        text = (HUB / ".github/workflows/standard-ci.yml").read_text(encoding="utf-8")
-        for name, var in (("require-lint", "REQUIRE_LINT"), ("require-tests", "REQUIRE_TESTS")):
-            self.assertIn(f"${{{{ inputs.{name} || vars.{var} || 'false' }}}}", text)
+    def test_nothing_switches_the_checks_off(self):
+        """No input, variable or job condition: the kit's stamp in the repo is the only thing that decides."""
+        self.assertEqual(self.WF["jobs"]["lint"], {"uses": "./.github/workflows/standard-lint.yml"})
+        self.assertIsNone(self.LINT[True]["workflow_call"])
+        self.assertNotIn("if", self.LINT["jobs"]["hooks"])
+        script = self.LINT["jobs"]["hooks"]["steps"][-1]["run"]
+        self.assertIn("grep -q '^# kit: lint v' .pre-commit-config.yaml", script)
+
+
+class Apply(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name)
+        subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
+
+    def put(self, name, text):
+        path = self.repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        subprocess.run(["git", "-C", str(self.repo), "add", name], check=True)
+
+    def test_replaces_a_repos_own_files_and_then_changes_nothing(self):
+        self.put(".pre-commit-config.yaml", "repos: []\n")
+        self.put(".prettierrc.json", "{}\n")
+        self.put(".markdownlint.json", "{}\n")
+        self.put("app.py", "x = 1\n")
+        self.put("AGENTS.md", AGENTS)
+        self.assertFalse(lint_kit.check(self.repo)[0])
+        self.assertEqual(set(lint_kit.apply(self.repo)),
+                         {".pre-commit-config.yaml", ".prettierrc.json removed", ".markdownlint.json removed", ".prettierrc", "ruff.toml", "AGENTS.md"})
+        self.assertEqual(lint_kit.check(self.repo), (True, ""))
+        self.assertEqual(lint_kit.apply(self.repo), [])
+
+    def test_ruff_settings_only_where_there_is_python_without_them(self):
+        self.put("tools/docs_index.py", "x = 1\n")  # the hub's, not the repo's
+        self.assertNotIn("ruff.toml", lint_kit.apply(self.repo))
+        self.put("app.py", "x = 1\n")
+        self.put("pyproject.toml", "[tool.ruff]\nline-length = 88\n")
+        self.assertNotIn("ruff.toml", lint_kit.apply(self.repo))
+
+    def test_a_repo_lists_paths_and_cannot_change_a_rule(self):
+        self.put(".github/lint-exclude", "# recordings a test compares byte for byte\ntests/recordings/.*\n")
+        lint_kit.apply(self.repo)
+        config = yaml.safe_load((self.repo / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
+        rx = re.compile(config["exclude"])
+        self.assertTrue(rx.search("tests/recordings/a.json"))
+        self.assertTrue(rx.search("CHANGELOG.md"))
+        self.assertFalse(rx.search("tests/test_a.py"))
+        self.assertEqual(config["repos"], CONFIG["repos"])
+        self.assertEqual(lint_kit.check(self.repo), (True, ""))
+        path = self.repo / ".pre-commit-config.yaml"
+        path.write_text(path.read_text(encoding="utf-8").replace("--severity=warning", "--severity=error"), encoding="utf-8")
+        ok, detail = lint_kit.check(self.repo)
+        self.assertFalse(ok)
+        self.assertIn("edited by hand", detail)
+
+    def test_an_exclude_that_covers_everything_is_refused(self):
+        for pattern in (".*", "^.*$", ".+", "a b"):
+            self.put(".github/lint-exclude", pattern + "\n")
+            with self.assertRaises(ValueError):
+                lint_kit.apply(self.repo)
 
 
 if __name__ == "__main__":

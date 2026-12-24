@@ -1,0 +1,58 @@
+name: standard-lint
+
+# Reusable: runs the repo's .pre-commit-config.yaml (templates/lint/, UPS-QA-06), the
+# same file its commits run, on the files a change touched. standard-ci.yml calls it
+# for every repo with the shared gate; a repo with a CI of its own calls it directly:
+#   jobs:
+#     lint:
+#       uses: bamr87/bamr87/.github/workflows/standard-lint.yml@v2
+#
+# There is no input that turns it off. The kit's stamp in the file is what makes a
+# failure fail: a repo with hooks of its own, not yet on the kit, is only warned, and
+# a repo with no file passes (the conformance check reports that one).
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  hooks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHON_V: ${{ vars.PYTHON_VERSION || '3.12' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Python
+        if: ${{ hashFiles('.pre-commit-config.yaml') != '' }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_V }}
+      - name: Cache hook environments
+        if: ${{ hashFiles('.pre-commit-config.yaml') != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ env.PYTHON_V }}-${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: Run the pre-commit hooks on the changed files
+        if: ${{ hashFiles('.pre-commit-config.yaml') != '' }}
+        env:
+          BASE: ${{ github.event.before }}
+        run: |
+          python -m pip install --quiet pre-commit
+          # A pull request is checked out as its merge into the base: the first parent is that base.
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then BASE="$(git rev-parse HEAD^1)"; fi
+          # A new branch, a force push or a manual run has no usable base: use the last commit.
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE="$(git rev-parse --verify --quiet HEAD~1 || true)"; fi
+          if [ -z "$BASE" ]; then echo "::notice::no earlier commit to compare with; nothing to lint"; exit 0; fi
+          rc=0
+          pre-commit run --from-ref "$BASE" --to-ref HEAD --show-diff-on-failure --color never || rc=$?
+          [ "$rc" -eq 0 ] && exit 0
+          fix="Fix it locally: pre-commit run --from-ref ${GITHUB_BASE_REF:+origin/}${GITHUB_BASE_REF:-HEAD~1} --to-ref HEAD, then commit what it changed."
+          if grep -q '^# kit: lint v' .pre-commit-config.yaml; then echo "::error::A pre-commit hook failed on a file this change touches. $fix"; exit "$rc"; fi
+          echo "::warning::A pre-commit hook failed on a file this change touches (a warning until this repo has the lint kit). $fix"

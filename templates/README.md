@@ -186,17 +186,19 @@ The fleet's pure engines as a package, `@bamr87/fleet-engines`, published by `pu
 
 ## `lint/`
 
-The one list of lint and format checks, seeded by `tools/fanout.sh --kit lint` (branch `chore/lint-kit`):
+The one list of lint and format checks, the same in every repo and tier (constitution § 36.5), seeded by `tools/fanout.sh --kit lint` (branch `chore/lint-kit`):
 
 | File | Purpose |
 | --- | --- |
-| `pre-commit-config.yaml` | Seeded as `.pre-commit-config.yaml`. The same file runs on every commit and in the shared gate's `lint` job, on changed files only. Hooks skip themselves when a repo has no matching files, so every repo gets the same bytes |
-| `ruff.toml` | The fleet's Python rules, seeded only where a repo has no ruff settings |
-| `align_agents.py` | Corrects the "squash subject" sentence in `AGENTS.md` and adds the line that names the checks |
+| `pre-commit-config.yaml` | Written as `.pre-commit-config.yaml`, replacing any other. The same file runs on every commit and in CI, on changed files only. Hooks skip themselves when a repo has no matching files. Its stamp is what makes the CI checks mandatory |
+| `lint_kit.py` | `apply` puts the kit in a repo, with the hub's `.prettierrc` and the `AGENTS.md` line; `check` tells the hub's copy from an edited one (UPS-QA-06) |
+| `ruff.toml` | The fleet's Python rules, added only where a repo has no ruff settings |
 | `seed.sh` | The seeding and the one-time format, sourced by `tools/fanout.sh` |
-| `test_lint_kit.py` | Contract test: the aligner, the exclude list, and the hub's own hooks at the kit's versions (`python3 templates/lint/test_lint_kit.py`) |
+| `test_lint_kit.py` | Contract test, including the hub's own hooks at the kit's versions (`python3 templates/lint/test_lint_kit.py`) |
 
-The hub's `.prettierrc` is seeded beside them where a repo has no Prettier settings. `--format` adds a second commit that formats the whole repo once and lists it in `.git-blame-ignore-revs`. Without it, the first edit to an old file reformats all of it. With it, every open pull request in that repo conflicts, so run it while there are none.
+`.github/lint-exclude` belongs to the repo: one regular expression per line, matching the whole path, for files it does not write by hand (generated, upstream, or compared byte for byte by a test). It cannot turn a rule off.
+
+`--format` adds a second commit that formats the whole repo once and lists it in `.git-blame-ignore-revs`. Without it, the first edit to an old file reformats all of it. With it, every open pull request in that repo conflicts, so run it while there are none.
 
 ## `prose/`
 

@@ -1,24 +1,17 @@
 #!/usr/bin/env bash
 #
 # seed.sh — the lint kit's half of tools/fanout.sh, which sources this file (never run by itself).
-# It uses fanout.sh's HUB, LINT_VERSION, BOT_NAME, BOT_EMAIL, render_kit_template and
-# seed_workflow_artifact, and runs in the target's clone.
+# It uses fanout.sh's HUB, LINT_VERSION, BOT_NAME and BOT_EMAIL, and runs in the target's clone.
 #
 set -euo pipefail
 
 seed_lint() {  # cwd = target clone; $1 repo name, $2 default branch
-  local name="$1" def="$2" kit="$HUB/templates/lint"
-  seed_workflow_artifact ".pre-commit-config.yaml" .pre-commit-config.yaml \
-    "$kit/pre-commit-config.yaml" "$name" "$def" "$LINT_VERSION"
-  if ! compgen -G ".prettierrc*" >/dev/null && ! compgen -G "prettier.config.*" >/dev/null \
-     && ! grep -qs '"prettier": *{' package.json; then
-    cp "$HUB/.prettierrc" .prettierrc; echo ".prettierrc: seeded"
+  "${PYTHON:-python3}" "$HUB/templates/lint/lint_kit.py" apply .
+  # The shared gate runs the lint job itself. A repo with a CI of its own needs a caller of
+  # standard-lint.yml, which joins the kit once v2 carries that file (docs/WORKFLOW-VERSIONING.md).
+  if ! grep -rqsE '^[[:space:]]*(-[[:space:]]+)?uses:.*/standard-(ci|lint)\.yml@' .github/workflows; then
+    echo "$1: its CI is not the shared gate, so nothing runs these checks there yet: add a caller of standard-lint.yml"
   fi
-  if [[ -n "$(git ls-files '*.py' ':!tools/unwrap-prose.py' ':!tools/docs_index.py' ':!tools/schema_lint.py' | head -1)" \
-        && ! -f ruff.toml && ! -f .ruff.toml ]] && ! grep -qs '^\[tool\.ruff' pyproject.toml; then
-    render_kit_template "$kit/ruff.toml" "$name" "$def" "$LINT_VERSION" > ruff.toml; echo "ruff.toml: seeded"
-  fi
-  if [[ -f AGENTS.md ]]; then "${PYTHON:-python3}" "$kit/align_agents.py" AGENTS.md; fi
 }
 
 # The one-time format (--format): the kit's fixers over every tracked file, as a

@@ -181,5 +181,5 @@ related:
     level: MUST
     applies: [all]
     rollout: warn
-    pass: '.pre-commit-config.yaml exists at the repo root'
-    fail: 'no .pre-commit-config.yaml (seed: tools/fanout.sh --kit lint)'
+    pass: ".pre-commit-config.yaml is the hub's templates/lint/ copy (an older kit version passes, named in the detail)"
+    fail: no file, the repo's own file, or a copy edited by hand

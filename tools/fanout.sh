@@ -110,10 +110,13 @@
 #                tools/unwrap-prose.py, seeds the markdown-oneline CI gate,
 #                and does a one-time unwrap of wrapped prose
 #                (SCHEMA.md/CHANGELOG.md skipped)
-#   lint         branch chore/lint-kit; seeds .pre-commit-config.yaml, .prettierrc
-#                and ruff.toml (each only where the repo has none) and makes
-#                AGENTS.md name the hooks and the merge method. --format adds a
-#                second commit that formats the whole repo once, listed in
+#   lint         branch chore/lint-kit; every repo, whatever its tier (§ 36.5).
+#                Writes the hub's .pre-commit-config.yaml and .prettierrc,
+#                replacing any other (the one kit that is not additive: the point
+#                is one list everywhere; a repo's own paths go in
+#                .github/lint-exclude), adds ruff.toml where there are no ruff
+#                settings and makes AGENTS.md agree. --format adds a second commit
+#                that formats the whole repo once, listed in
 #                .git-blame-ignore-revs; use it while the repo has no open pull
 #                requests, because it conflicts with every one of them
 #   feedback     branch feat/page-feedback; vendors the universal feedback
@@ -383,7 +386,7 @@ case "$KIT" in
     BRANCH="chore/lint-kit"
     COMMIT_MSG="chore(lint): adopt the fleet's pre-commit checks (kit v${LINT_VERSION})"
     PR_TITLE="chore(lint): adopt the fleet's pre-commit checks"
-    PR_BODY="$(printf 'Automated by bamr87 tools/fanout.sh --kit lint: adds the one list of checks this repo runs, in `.pre-commit-config.yaml`. The same file runs on every local commit and in the shared CI gate, on changed files only, so old code does not block new work.\n\nNothing the repo already has is overwritten: `.prettierrc` and `ruff.toml` are added only where there was no formatter setting, and `AGENTS.md` gains one line naming the checks (and loses the outdated statement that the PR title is the squash subject; the fleet merges with merge commits).\n\nIf there is a second commit, it is formatter output only: the whole repo formatted once, so that later changes stay small. It is listed in `.git-blame-ignore-revs`.\n\nSet up once per clone: `pipx install pre-commit && pre-commit install`.\n\nGoverned by: bamr87/bamr87 docs/specs/QUALITY.md UPS-QA-01, UPS-QA-02, UPS-QA-06')"
+    PR_BODY="$(printf 'Automated by bamr87 tools/fanout.sh --kit lint: this repo now runs the same lint and format checks as every other fleet repo. `.pre-commit-config.yaml` is the one list; it runs on every local commit and in CI, on changed files only, so old code does not block new work.\n\n- `.pre-commit-config.yaml` and `.prettierrc` are the hub copies and replace any the repo had. `ruff.toml` is added only where there were no ruff settings.\n- Generated or upstream files, and files a test compares byte for byte, are listed in `.github/lint-exclude` where the repo has any.\n- `AGENTS.md` names the checks and says that pull requests land with a merge commit.\n- With this file in the repo, the shared CI gate fails when a check fails or when it ran no test at all.\n\nSet up once per clone: `pipx install pre-commit && pre-commit install`.\n\nGoverned by: bamr87/bamr87 docs/specs/QUALITY.md UPS-QA-01, UPS-QA-02, UPS-QA-06')"
     ;;
   feedback)
     BRANCH="feat/page-feedback"
@@ -1408,7 +1411,7 @@ run_one() {
   # Right-sized spokes (constitution § 36.5): an experiment-tier repo carries the
   # lite kit only. FANOUT_ALLOW_EXPERIMENT=1 overrides, for a repo graduating.
   case "$KIT" in
-    governance|sdlc|pr-review|community|spec-driven|verify|site-quality|elk|feedback|assist|lint)
+    governance|sdlc|pr-review|community|spec-driven|verify|site-quality|elk|feedback|assist)
       if [[ "${FANOUT_ALLOW_EXPERIMENT:-0}" != "1" && "$(repo_tier "$name")" == "experiment" ]]; then
         echo "skip ${name}: experiment tier carries the lite kit only (§ 36.5; FANOUT_ALLOW_EXPERIMENT=1 overrides)"; return 0
       fi ;;
