@@ -19,6 +19,7 @@ coverage: listed
 |---|---|---|---|
 | `SCHEMA.md` | file | This contract | required |
 | `bootstrap.sh` | file | Idempotently installs the rendered objects into a running stack (PUT ILM + templates, import Kibana saved objects, report Grafana); run by `dash observe up` | required |
+| `smoke.sh` | file | `dash observe smoke`: posts one OTLP gauge to the collector and waits until Prometheus returns it, in a throwaway compose project on its own network (`--no-up`: against the running plane) | required |
 | `logstash/` | dir | The one normalization and redaction path — `pipelines.yml` plus `pipeline/*.conf`: four inputs (beats, http, otlp — Claude Code's OTel events from the collector, journal — a fleet node's systemd journal and its triage verdicts from twindash triage) feeding one shared `enrich` output. Logstash's own config format, not a pyramid level | required terminal |
 | `filebeat/` | dir | `filebeat.yml`, the container-log shipper — label-gated docker autodiscover; vendored to the fleet as `templates/elk/filebeat.fleet.yml` and held equal by drift check (i) | required terminal |
 | `elasticsearch/` | dir | `ilm-policies.json` + `index-templates.json`, rendered from the contract's `retention_days` / `rollover` / `datasets` | generated |
