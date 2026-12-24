@@ -57,7 +57,7 @@ git config merge.jev-regen.name   "keep ours, regenerate"
 git config merge.jev-regen.driver "tools/jev/merge-regen.sh %O %A %B %P"
 ```
 
-Two files are marked `merge=union` instead, because they are genuinely append-only and order-free: `docs/amendments/README.md` (the index table) and `_data/jev_resolutions.yml` (the ledger's record list). Union takes **both** sides and does not deduplicate, so it is correct only where a repeated or reordered line is harmless. It is not safe on a file with front matter, a header block, or a list that is read positionally — do not extend that list without checking.
+Three files are marked `merge=union` instead, because they are append-only and order-free: `docs/amendments/README.md` and `docs/adr/README.md` (the index tables) and `_data/jev_resolutions.yml` (the ledger's record list). Union takes **both** sides and does not deduplicate, so it is correct only where a repeated or reordered line is harmless. It is not safe on a file with front matter, a header block, or a list that is read positionally — do not extend that list without checking.
 
 ### Main-only generated files
 
