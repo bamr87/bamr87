@@ -865,6 +865,7 @@ jobs:
             - Conventional Commits: `fix(scope): …`, `feat(scope): …`,
               `docs(scope): …`.
             - `gh pr create --draft --base <default-branch> --label automation --title "<title>" --body-file <file>`
+              (in bamr87/bamr87 the base is what `python3 tools/branch_policy.py base` prints)
 
             The PR body, in this order:
             1. The **MARKER** line verbatim as the FIRST line.

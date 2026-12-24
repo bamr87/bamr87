@@ -45,6 +45,8 @@ from pathlib import Path
 
 import yaml
 
+import branch_policy
+
 SCHEMA = "checks/v1"
 REGISTRY = "_data/checks.yml"
 CODE_ROOTS = ("tools/", ".github/scripts/")
@@ -129,7 +131,8 @@ def _git(root: Path, *args: str) -> str:
 
 
 def resolve_base(root: Path, base: str | None) -> str:
-    for ref in ([base] if base else ["origin/main", "main"]):
+    work = branch_policy.work_base_of(root)
+    for ref in ([base] if base else [f"origin/{work}", work, "origin/main", "main"]):
         if subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
                           capture_output=True).returncode == 0:
             return ref
@@ -251,7 +254,7 @@ def run(root: Path, steps: list[dict], keep_going: bool) -> list[dict]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="focus.py", description="The checks a change owes, in one pass (ADR 0016).")
     ap.add_argument("--root", default=str(Path(__file__).resolve().parents[1]), help="hub checkout (default: this one)")
-    ap.add_argument("--base", help="ref the change is compared against (default: origin/main, then main)")
+    ap.add_argument("--base", help="ref the change is compared against (default: origin/<the branch work targets>, then main)")
     ap.add_argument("--all", action="store_true", help="every check in the registry, whatever changed")
     ap.add_argument("--run", action="store_true", help="run the checks; without it they are only listed")
     ap.add_argument("--only", nargs="+", metavar="ID", help="keep only these check ids")

@@ -851,6 +851,20 @@ def registry_repos(path: Path | None = None) -> list[str]:
     return sorted(dict.fromkeys(out))
 
 
+def work_base(root: Path) -> str:
+    """The branch a work pull request of the hub targets: the integration branch
+    while the stages are in force, else the default (tools/branch_policy.py)."""
+    try:
+        fleet = load_fleet(Path(root) / FLEET_YML.relative_to(HUB))
+        branches = fleet.get("branches") or {}
+        stages = branches.get("stages") or {}
+        if stages.get("enabled") is True and stages.get("chain"):
+            return str(stages["chain"][0]["branch"])
+        return str(branches.get("default") or "main")
+    except (JevError, OSError, yaml.YAMLError, AttributeError, KeyError, IndexError, TypeError):
+        return "main"
+
+
 def hub_repo(fleet: dict | None = None) -> str:
     data = fleet if fleet is not None else load_fleet()
     return str((data.get("hub") or {}).get("repo") or "bamr87/bamr87")

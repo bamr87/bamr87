@@ -18,6 +18,9 @@
 #   --enforce-admins   no admin bypass   --strict   head must be up to date
 #   --drop-classic     with --apply, delete the classic protection it replaces
 #   --owner X          owner for a bare name the registry does not know
+#   --stage BRANCH     the ruleset of a declared stage branch instead of the
+#                      default branch's (`_data/fleet.yml` `branches.stages`,
+#                      constitution § 12.9); refused while the branch is missing
 #   --apply            write the plan (needs admin: the maintainer's, § 4).
 #                      From a terminal it asks for the repo's owner/name; under
 #                      CI, GITHUB_ACTIONS, CLAUDECODE or a non-terminal stdin it
@@ -42,7 +45,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PY="${PYTHON:-python3}"
 
-[[ $# -ge 1 ]] || { sed -n '7,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[[ $# -ge 1 ]] || { sed -n '7,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
 for arg in "$@"; do
   if [[ "$arg" == "--check" ]]; then
