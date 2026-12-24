@@ -12,7 +12,9 @@ coverage: listed
 | entry | kind | purpose | rules |
 | --- | --- | --- | --- |
 | `[A-Z]*.md` | pattern | One sub-PRD per feature area (`TOPIC.md`), with a Status line (Draft / proposed / accepted) | |
+| `[A-Z]*-PLAN.md` | pattern | The phased delivery plan of the sub-PRD with the same `TOPIC`, when it is long enough to stand apart | |
 
 ## Placement
 
 - New sub-PRD → `docs/prd/TOPIC.md`; add its requirement ids to the root `PRD.md` and the feature to `features/features.yml` in the same PR.
+- New plan → `docs/prd/TOPIC-PLAN.md`, linked from `TOPIC.md`.
