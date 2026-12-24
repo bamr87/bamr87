@@ -44,7 +44,7 @@ A repo at the `experiment` tier (`_data/standards.yml`) carries the lite kit: RE
 
 ## One home per concern (§ 36.6)
 
-Observability's home is the hub's plane ([OBSERVABILITY.md](OBSERVABILITY.md)); bamr87/fleet-observe is retired. A second home found later is merged into the first or retired.
+Observability's home is the hub's plane ([OBSERVABILITY.md](OBSERVABILITY.md)); bamr87/fleet-observe is retired and absorbed into it ([CONSOLIDATION.md](CONSOLIDATION.md)). A second home found later is merged into the first or retired.
 
 ## Agents earn their place (§ 36.7)
 

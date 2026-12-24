@@ -33,7 +33,6 @@ coverage: listed
 | `email/` | dir | Basic local email server for people and AI agents: SMTP in, an HTTP API, MCP tools and a web inbox… | terminal |
 | `fleet-infra/` | dir | GitOps infrastructure for the bamr87 fleet: Terraform/HCL provisioning, a k3s cluster, and Helm cha… | terminal |
 | `fleet-mobile/` | dir | Kotlin Multiplatform app to monitor the bamr87 fleet's bots, CI and PRs from a phone. | terminal |
-| `fleet-observe/` | dir | Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired fo… | terminal |
 | `fredgar-ai/` | dir | Django + React app for exploring SEC EDGAR company data and FRED macro series, with AI-assisted sum… | terminal |
 | `githubai/` | dir | Claude Code SDLC framework: reusable GitHub Actions that triage issues, implement work, review PRs… | terminal |
 | `gitorio/` | dir | Factorio-style factory builder for GitHub automation: blueprints compile to Actions workflows runni… | terminal |

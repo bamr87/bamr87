@@ -4,7 +4,7 @@
 
 > **`docs/HARNESS-OPS.md` is how the fleet's harnesses are operated; this is how you see what they did.** Phoenix already held traces. This document is the plane that was missing — logs — and the portal that puts all three in one place.
 
-> **This is the fleet's one observability home** (constitution § 36.6). bamr87/fleet-observe, a phase-1 OTel/Prometheus/Grafana skeleton of part of this plane, was retired on 2026-12-18; its loopback-port guard and OTLP smoke test are worth porting here.
+> **This is the fleet's one observability home** (constitution § 36.6). bamr87/fleet-observe, a phase-1 OTel/Prometheus/Grafana skeleton of part of this plane, was retired on 2026-12-18 and absorbed here on 2026-12-23: its smoke test is `tools/dash observe smoke`, its port guard is `tools/check_compose_ports.py` ([CONSOLIDATION.md](CONSOLIDATION.md)).
 
 ## The model in one paragraph
 
@@ -45,6 +45,7 @@ trace.id is the SAME sha256 in Elasticsearch and in Phoenix — one id, three pl
 ```bash
 tools/dash observe up                     # start the elk profile + install ILM and dashboards
 tools/dash observe status                 # every plane's health, dataset sizes vs the disk budget
+tools/dash observe smoke                  # prove a metric gets through, in a throwaway stack (--no-up: the running one)
 tools/dash lake sync --days 7             # extract the CI plane (needs gh auth, or GH_TOKEN)
 tools/dash observe ship --days 7          # replay those runs into Logstash as ECS documents
 tools/dash observe ship --dry-run         # build everything, write observe-preview.json, send nothing

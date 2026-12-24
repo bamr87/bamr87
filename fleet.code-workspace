@@ -48,7 +48,6 @@
 		{ "path": "projects/zer0-mistakes" },
 
 		// Fleet operations: where the fleet runs and how it is watched.
-		{ "path": "projects/fleet-observe" },
 		{ "path": "projects/fleet-infra" },
 		{ "path": "projects/fleet-mobile" }
 	],
@@ -79,7 +78,6 @@
 			"projects/scripts": true,
 			"projects/zer0-cms": true,
 			"projects/zer0-mistakes": true,
-			"projects/fleet-observe": true,
 			"projects/fleet-infra": true,
 			"projects/fleet-mobile": true
 		},

@@ -197,7 +197,6 @@ Every submodule carries a `frontend:` block; `TBD` marks what inspection could n
 | fleet-infra | none | none | none | — | none |
 | kvlite | none | none | none | — | none |
 | netprobe | none | none | go-tui | terminal | none |
-| fleet-observe | none | none | none | — | none |
 | zer0-id | none | none | TBD | — | none |
 | sec-lab | none | none | none | — | none |
 | recon-engine | none | none | none | — | none |

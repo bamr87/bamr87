@@ -90,7 +90,6 @@ members:
   "fleet-infra": platform
   "kvlite": devtools
   "netprobe": devtools
-  "fleet-observe": platform
   "zer0-id": zer0
   "sec-lab": devtools
   "ryuoctl": devtools
