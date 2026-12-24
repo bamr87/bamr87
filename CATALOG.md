@@ -95,7 +95,7 @@ Where each spec row was lifted from — go here for a proven implementation, not
 
 ## 4. Registries and data
 
-[`_data/projects.yml`](_data/projects.yml) is THE project registry (46 projects: 24 active, 1 archived, 15 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
+[`_data/projects.yml`](_data/projects.yml) is THE project registry (46 projects: 24 active, 16 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
 
 | File | Purpose | Rules |
 | --- | --- | --- |
@@ -166,6 +166,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`backlog_fanout.py`](tools/backlog_fanout.py) | Purpose: the BACKLOG FAN-OUT routine (HUB-027, PRD FR22/FR23). |
 | [`branch_policy.py`](tools/branch_policy.py) | The branch model as code ([docs/BRANCHING.md](../docs/BRANCHING.md), `_data/fleet.yml` `branches:`): `classify` a branch name; `protect` plans one ruleset, `fleet-defaul… |
 | [`check-drift.sh`](tools/check-drift.sh) | **Hard drift gate** — registry/`.gitmodules` parity, README freshness, schema pyramid, and advisory checks: GitHub reality, and (q) that every hub pin in `templates/` re… |
+| [`check_compose_ports.py`](tools/check_compose_ports.py) | The **port guard**: every port in `docker-compose.yml` and `compose/**` binds `127.0.0.1`, whatever form it is written in; `compose/forge.yml` is the one overlay declare… |
 | [`check_rollup.py`](tools/check_rollup.py) | One rule for reading a commit's checks, shared by `weekly/closeout.py` (`checks_green`), `console/decision_index.py` and `pm_review.py`: a CANCELLED check run is set asi… |
 | [`claude_code_executes_lint.py`](tools/claude_code_executes_lint.py) | Warn-then-fail lint for constitution § 26 (Claude Code executes; |
 | [`conformance.py`](tools/conformance.py) | **Executable Universal Project Standard checker** (`dash spec`): `check [path]` runs the machine-checkable rows of `_data/specs.yml` against one repo (kinds detected fro… |
@@ -239,6 +240,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_architecture.py`](tools/test_architecture.py) | Tests for tools/architecture.py — the hub's structure contract (ADR 0016): each rule on a fixture tree built in a temp directory, the ledger writer, and the live tree it… |
 | [`test_backlog_fanout.py`](tools/test_backlog_fanout.py) | Fixture tests for tools/backlog_fanout.py + tools/fleet_activity.py. |
 | [`test_branch_policy.py`](tools/test_branch_policy.py) | Fixture tests for tools/branch_policy.py and the `branches:` block of _data/fleet.yml (docs/BRANCHING.md, ADR 0015, UPS-QA-35/36): the policy honours constitution § 12.2… |
+| [`test_check_compose_ports.py`](tools/test_check_compose_ports.py) | ============================================================================ |
 | [`test_check_rollup.py`](tools/test_check_rollup.py) | Offline tests for `check_rollup.py`: both rollup shapes (`gh pr view` and GraphQL), same-second ordering, a run not yet started, unreadable times, only a cancellation se… |
 | [`test_claude_code_executes_lint.py`](tools/test_claude_code_executes_lint.py) | Fixture tests for tools/claude_code_executes_lint.py (constitution § 26).""" from __future__ import annotations |
 | [`test_claude_run.py`](tools/test_claude_run.py) | **claude-run logs what it installed** (#499): the `claude-run` action prints `claude-run: Claude Code <version> on Node <version>` after the install, and warns, naming `… |
