@@ -1,0 +1,25 @@
+id: FF-NEW
+slug: jevv-coverage-gaps
+title: Give direction to the loops' own runs and to sessions in other fleet repositories
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P2
+effort: M
+category: enhancement
+problem: >-
+  The direction hook covers Claude Code sessions opened in the hub. A loop's isolated `claude -p` run loads no project hooks (constitution § 13.8), and a session in a submodule or another repository loads that repository's, so neither is seen.
+proposal: >-
+  Read the loops' own run logs after they finish instead of hooking them, with the code `decide replay` uses for past sessions, so isolation stays whole. For other repositories, offer the hook as an optional part of the agent-context kit that calls the hub's rules when the hub is checked out beside it, and does nothing otherwise.
+acceptance:
+  - A finished local loop run appears in `decide report` with its loop's name, and the run's isolation flags are unchanged.
+  - A session in one pilot repository is recorded, and the same repository without the hub beside it behaves as before.
+  - The record still holds no text, and the hook stays under the hub's 50 ms budget.
+scope:
+  in: [finished loop runs read from their logs, one pilot repository through the agent-context kit]
+  out: [any hook inside an isolated run, commands typed in a plain terminal]
+risks:
+  - A kit change reaches every repository that takes the kit, so the pilot comes first and the fan-out is a separate decision.
+source: manual
+created: 2026-12-24
+issue_url: null

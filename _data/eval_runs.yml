@@ -89,3 +89,23 @@ runs:
   secs: 1125.6
   energy_wh: 98.29
   energy_source: GPU board power over the run (amdgpu hwmon, sampled at 1 Hz, idle draw included); excludes CPU, memory, disks and supply loss
+- role: jev-owner-question
+  model: kev-4b
+  provider: local
+  date: '2026-12-24'
+  scope: all
+  passed: 32
+  failed: 6
+  set: sha256:ff129ab19056343861e30851a74ea5e87e987a9c6232a9b76e30c501ab3a021a
+  cost_usd: 0.0
+  cost_label: API-equivalent (estimate)
+  cost_source: local
+  runner: ollama-systemone 0.40.19
+  digest: sha256:46203beabf65d133ff2291c5482f37c9ce210175d162b2d49fc3c5f2ae3a83f8
+  turns: 38
+  tokens:
+    input: 36748
+    output: 0
+  secs: 9.0
+  energy_wh: 0.71
+  energy_source: GPU board power over the run (amdgpu hwmon, sampled at 1 Hz, idle draw included); excludes CPU, memory, disks and supply loss

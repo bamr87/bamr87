@@ -318,9 +318,9 @@ A loop often needs a small answer: yes or no, one of these, how bad on this scal
 | **Request** | System One, `POST /v1/systemone`: Ollama, llama.cpp's server and TypeSafe answer the same one |
 | **Setting** | `_data/fleet.yml` `jev.typed`: `mode` (`off` or `shadow`), `model`, `timeout_s` |
 | **API** | `GET /api/jev` says whether a question would be answered now. `POST /api/jev/v1/systemone` asks. Header `X-Jev-Caller` names the caller in the record |
-| **CLI** | `python3 -m tools.jev typed status` · `python3 -m tools.jev typed ask request.json` |
-| **Record** | `.fleet/typed/decisions.jsonl`, one line per question asked: digests, answers and latency, no text |
-| **Tests** | `python3 tools/test_jev_typed.py` · `python3 tools/console/test_jev_api.py` |
+| **CLI** | `python3 -m tools.jev typed status` · `python3 -m tools.jev typed ask request.json` · `python3 -m tools.jev typed triage` |
+| **Record** | `.fleet/typed/decisions.jsonl` in the main checkout, one line per request: digests, answers, latency and what it was about, no text |
+| **Tests** | `python3 tools/test_jev_typed.py` · `python3 tools/test_jev_triage.py` · `python3 tools/console/test_jev_api.py` · `python3 tools/evals.py run jev-owner-question` |
 
 ```bash
 curl -s http://127.0.0.1:4001/api/jev/v1/systemone -H 'Content-Type: application/json' -H 'X-Jev-Caller: scout' -d '{
@@ -333,13 +333,37 @@ curl -s http://127.0.0.1:4001/api/jev/v1/systemone -H 'Content-Type: application
 
 A console with a token set also needs `-H "Authorization: Bearer …"`. A `400` means the request is wrong, `502` that the model answered something nobody offered, and `503` that nothing answers now. In each case the caller keeps its own rule. **An answer is advice:** nothing in the hub acts on one.
 
-**Switching it on, on the x870e node.** It is off, and no decision model is pinned. Starting a server and pulling a model are steps the maintainer approves (constitution § 10.5, § 30.1):
+**On the x870e node it is on, in shadow,** since 2026-12-24. The pin is `kev-4b` (Kev 4B, Apache 2.0, 4.5 GB on disk, 7.2 GB of the card's 16 while loaded, unloaded when idle), so it fits beside `qwen3-8b-cc`. A hosted runner cannot reach the node and gets no answer. `mode: 'off'` turns it off.
 
-1. Start Ollama on the node and pull a decision model.
-2. Pin it: its name in `ai_models.allowed.local`, and an `ai_models.local` entry with its tag, `digest`, `weights`, `endpoint`, limits and `api: systemone`.
-3. Set `jev.typed.model` to that name and `mode: shadow`. `typed status` then says `ready: true`.
+**Changing the provider** takes three steps, and nothing else names a model:
 
-**Changing the provider** is step 2 and the one line in step 3. Nothing else names a model. The merge-intent judge follows its own setting (`observability.traces.evaluators.judge.model`): pointed at a pin with `api: systemone`, it asks its two questions this way, after its eval set passes on that model.
+1. Pull the model on the node, a step the maintainer approves (constitution § 10.5, § 30.1).
+2. Pin it: its name in `ai_models.allowed.local`, and an `ai_models.local` entry with its tag, `digest`, `weights`, `endpoint`, limits, `api: systemone` and its eval set.
+3. Set `jev.typed.model` to that name. `typed status` then says `ready: true`. Run the eval set with `--record`.
+
+The merge-intent judge follows its own setting (`observability.traces.evaluators.judge.model`): pointed at a pin with `api: systemone`, it asks its two questions this way, after its eval set passes on that model.
+
+### The owner question, in shadow
+
+`jevv`'s rules sort open issues for free, and their most common miss is an issue they give to an agent when the owner has to act first. So those are the only issues the model is asked about, with one yes/no question ([`tools/jev/triage.py`](../tools/jev/triage.py)): must the repository owner act on this before a coding agent can finish it?
+
+```bash
+python3 -m tools.jev typed triage            # asks about new and edited issues, lists the ones it would send to the owner
+python3 -m tools.jev typed triage --json     # every answer, with its probability
+```
+
+It reads titles and bodies from the local lake (`tools/dash lake sync`), so no issue text leaves the node, and it records an issue's reference with the answer, never its words. The queue, the labels and the pipeline do not read the answer.
+
+**Does it help? Perhaps.** The question, the length read and the bar of 0.30 were chosen on 163 older issues. They were then scored once on 93 newer ones, all labelled by a reader who had not seen an answer:
+
+| On the 93 issues | Right | Owner issues found, of 55 | Sent to the owner without need |
+| --- | --: | --: | --: |
+| Rules alone | 73 | 45 | 10 |
+| Rules, then the model where they say agent | 77 | 52 | 13 |
+
+The model was right 7 times where the rules were wrong and wrong 3 times where they were right. A gap that size comes up by chance about one time in three, so it stays in shadow until new issues settle it. On the first live run it read 152 open issues and would send 36 to the owner first, at 0.20 seconds each (0.28 at the 95th percentile).
+
+**What was tried and left out.** TEV1 4B scored within two of Kev on the older issues. Laya was worse than the rules. `pplx-decider-flash` does not run on this node. Asking Kev or TEV1 which skill an issue needs found 3 of 15 where the rules find 12, so skills stay with the rules. A model shown an issue's labels scores higher only because some labels state the answer, so it never sees them.
 
 ## What each loop is worth
 

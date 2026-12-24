@@ -933,6 +933,14 @@
       "presentation": { "group": "4-generate", "order": 9 }
     },
     {
+      "name": "🧭 JEV on the node: which issues the local model would send to the owner first (shadow, $0)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "python3 -m tools.jev typed triage",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 9 }
+    },
+    {
       // The PR queue (docs/PR-QUEUE.md): read-only. A bulk action is planned with
       // `tools/dash prs plan <action> --pr …` and applied on the console's /prs page.
       "name": "🔀 PR queue: every open pull request, who moves it next",

@@ -1,0 +1,1688 @@
+# evals/jev-owner-question/cases.yml — the eval set for the one typed question issue triage asks
+# (tools/jev/triage.py, _data/fleet.yml jev.typed, constitution § 30.3): must the owner act on this issue before a
+# coding agent can finish it?
+#
+# Runner: python3 tools/evals.py run jev-owner-question --dry-run   (offline: the pin, the set's shape)
+#         python3 tools/evals.py run jev-owner-question             ($0 metered: the pinned decision model, on the node)
+#
+# Every public issue of the newer half of a labelled sample that jevv's rules (tools/jev/decide) give to an agent:
+# the only issues the question is asked about. None was left out. The labels were written from the issue alone by a
+# reader who had not seen the rules' answer or a model's. Always answering "agent" passes 28 of the 38, so min_pass
+# is above that. It was set after the one run that scored these cases (32 of 38), so this set catches a model or a
+# question that got worse; it is not fresh proof that the model is right. That needs new issues (docs/JEV.md).
+# `input` is the public issue's own title and the first 3000 characters of its body, which is what the model reads.
+schema: evals/v1
+role: jev-owner-question
+mode: model
+model: kev-4b
+target: tools/jev/triage.py QUESTIONS, BODY_CHARS, BAR
+min_cases: 38
+min_pass: 31
+cases:
+  - id: it-journey-985
+    source: bamr87/it-journey#985
+    input:
+      title: 'fix(quests): Bashcrawl hub is skipped by the registry, leaving 12 dangling dependency edges'
+      body: |-
+        The Bashcrawl hub quest `pages/_quests/0000/bashcrawl/README.md` is dropped by the quest registry because its file stem is `README`. Twelve other quests point `requires`/`unlocks` edges at `/quests/0000/bashcrawl/`, so the network has 12 edges to a node that does not exist. `make content-audit` passes but prints 12 warnings, and those warnings mask real forward-reference problems.
+
+        ## Context
+        Because the hub quest is not a node, it is missing from `assets/data/quest-network.json`, from the level index (`_data/quests/*.yml`), from the quest navigation (`_data/navigation/quests.yml`) and from the progress widget. Learners following the Foundation Path see the chamber quests but not the hub that ties them together. The fix touches content placement or the registry's collection rules; no layout change is needed.
+
+        ## Reproduction
+        Run in a fresh clone of `bamr87/it-journey` `main` @ `74e2451`, using the project's own Make target (Python 3.14.4, PyYAML 6.0.3):
+
+        ```console
+        $ make quest-network
+        🕸️  Validating quest dependency network...
+        [SUCCESS] Found 234 quest nodes
+          • network JSON: edge target '/quests/0000/bashcrawl/' (required) has no matching node (planned forward-reference, or stale graph)
+          … (11 × required, 1 × unlocks: 12 lines in total)
+          • network JSON: edge target '/quests/0000/bashcrawl/' (unlocks) has no matching node (planned forward-reference, or stale graph)
+        [SUCCESS] VALIDATION PASSED ✅
+        $ grep -n SKIP_STEMS scripts/quest/quest_registry.py
+        254:SKIP_STEMS = {"home", "README", "QUEST_BUILD_PLAN", "NETWORK_REPORT"}
+        $ python3 -c "import json;d=json.load(open('assets/data/quest-network.json'));print(any(n['id']=='/quests/0000/bashcrawl/' for n in d['nodes']), sum(e['target']=='/quests/0000/bashcrawl/' for e in d['edges']))"
+        False 12
+        ```
+
+        The 12 edge sources include `/quests/0000/bash-run/`, `/quests/0000/agent-mode/` and `/quests/0000/armoury/`. The hub's own front matter is `fmContentType: quest`, `quest_type: main_quest`, `permalink: /quests/0000/bashcrawl/` (line 74) and `draft: false` (line 73).
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/it-journey` |
+        | ref | `main` @ `74e2451` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python3 | 3.14.4 (PyYAML 6.0.3) |
+
+        ## Expected vs actual
+        - **Expected:** `/quests/0000/bashcrawl/` is a node in `assets/data/quest-network.json` with its 12 edges, and `make quest-network` prints no `edge target '/quests/0000/bashcrawl/'` warning.
+        - **Actual:** there is no node, 12 edges target it, and `make quest-network` prints 12 warnings while still passing.
+
+        ## Scope
+        The preferred fix is the reporter's option 1, the smallest change:
+        - `pages/_quests/0000/bashcrawl/README.md` → `pages/_quests/0000/bashcrawl.md` (`git mv`). Keep `permalink: /quests/0000/bashcrawl/`. The chapter files (`armoury.md`, `cellar.md`, `chamber.md`, `entrance.md`, `hidden-chapel.md`, `rift.md`, `scrap.md`, `agent-mode.md`, …) and `bash_crawl.sh` stay in `bashcrawl/`. Relative links inside the hub that assumed it lived in `bashcrawl/`
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: githubai-158
+    source: bamr87/githubai#158
+    input:
+      title: Issue forms apply labels that don't exist here, and the label taxonomy drifts from the fleet's (UPS-WORK-09, UPS-REPO-18)
+      body: |-
+        githubai's own issue forms apply labels that do not exist in the repo. `.github/ISSUE_TEMPLATE/bug.yml` applies `type:bug` and `feature.yml` applies `type:feature`, but only `type:chore` exists. GitHub drops a form label that does not exist, so bug and feature reports arrive with no type label. Beneath that, the product's label taxonomy (`type:*` / `priority:*`) differs from the fleet taxonomy that conformance checks (bare `bug` / `feature` / `chore` … and `P0`–`P3`). The repo now carries both sets, and two conformance MUSTs fail.
+
+        ## Context
+        - Every bug or feature filed through the forms arrives untyped, so intake and routing start blind.
+        - The repo **dogfoods its own product triage**. `.github/workflows/claude-triage.yml:150` instructs the agent to "add exactly one `type:*`, one `priority:*`, and one `size:*` label from the taxonomy". The repo's taxonomy is therefore coupled to the product's (`profiles/_base.yml`, `setup/install.sh` `LABELS`, `docs/reference/labels.md`). Changing the forms alone puts the forms and the repo's own triage on different label sets.
+        - Labels are public API under PRD §3, which is why the product side is the maintainer's call. #156 found no adopters, so a breaking rename is cheap now.
+
+        ## Reproduction
+        Evidence sandbox at `main` @ `bb31bb2`:
+
+        ```
+        $ grep -n labels .github/ISSUE_TEMPLATE/*.yml
+        .github/ISSUE_TEMPLATE/bug.yml:3:labels: ["type:bug"]
+        .github/ISSUE_TEMPLATE/feature.yml:3:labels: ["type:feature"]
+        .github/ISSUE_TEMPLATE/page_feedback.yml:7:labels: [page-feedback]
+        .github/ISSUE_TEMPLATE/task.yml:3:labels: ["type:chore"]
+
+        $ gh label list -R bamr87/githubai        # relevant subset
+        bug, feature, chore, docs, ci, refactor, security, test, P0, P1, P2, P3, agent:queued, type:chore
+        # (no type:bug, no type:feature, no priority:*)
+
+        $ python3 <bamr87/bamr87>/tools/conformance.py check .
+          ✗ UPS-REPO-18    MUST   missing issue templates: bug_report.yml, feature_request.yml  (docs/specs/REPOSITORY.md)
+          ✗ UPS-WORK-09    MUST   bug.yml applies 0 fleet type labels (exactly one); feature.yml applies 0 fleet type labels (exactly one); task.yml applies 0 fleet type labels (exactly one)  (docs/specs/WORK.md)
+        ```
+
+        Unrelated to this issue (recorded so nobody chases it): in the bare sandbox, `pytest` failed to import `yaml` because `requirements-dev.txt` was not installed, and `ruff` reported pre-existing `UP006`/`BLE001` findings in `ai-seed/agents/crew_manager.py`.
+
+        | key | value |
+        | --- | --- |
+        | ref | `main` @ `bb31bb2` (report reviewed at `1bb6932`) |
+        | stack | python (+ node relay) |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python | 3.14.4 |
+        | captured | 2026-12-10 07:46 UTC |
+
+        ## Expected vs actual
+        - **Expected:** a bug or feature filed through a form arrives with exactly one type label that exists in the repo. The forms are named `bug_report.yml` / `feature_request.yml`. UPS-WORK-09 and UPS-REPO-18 pass. The repo has one label set, and its own triage workflow uses that same set.
+        - **Actual:** the forms apply `type:bug` /
+    expected:
+      to: person
+    pass: to equals expected.to
+  - id: githubai-160
+    source: bamr87/githubai#160
+    input:
+      title: 'PRD traceability: every shipped feature traces to "§1" only; give the MVP stories requirement IDs'
+      body: |-
+        In `features/features.yml`, GHAI-001…006 and GHAI-008 all trace to `prd: ["§1"]`, which is the whole MVP section. The PRD's only requirement id is MR1. The generated requirement → feature trace therefore can't show which MVP story a feature serves, or which story has no feature. GHAI-008 (the agent identity App, ADR 0006) matches none of the five MVP stories.
+
+        ## Context
+        The githubai constitution says PRD requirements carry stable ids (`FRn` / `NFRn`, `docs/constitution.md` lines 44 and 63) and every user-facing feature names the requirements it serves. Today the generated "Feature catalog" block in `docs/PRD.md` collapses seven shipped features onto one pseudo-requirement, `§1`. The trace exists but tells a reader nothing. This affects only the governance records (PRD, feature catalog). No runtime surface changes.
+
+        ## Reproduction
+        Observed in an isolated clone at `main` @ `bb31bb2` (release 0.7.1, 2026-12-09):
+
+        ```console
+        $ grep -n "prd:" features/features.yml        # feature ids annotated by hand
+        25:    prd: ["§1"]      # GHAI-001
+        34:    prd: ["§1"]      # GHAI-002
+        43:    prd: ["§1"]      # GHAI-003
+        52:    prd: ["§1"]      # GHAI-004
+        61:    prd: ["§1"]      # GHAI-005
+        70:    prd: ["§1"]      # GHAI-006
+        79:    prd: [MR1]       # GHAI-007
+        88:    prd: ["§1"]      # GHAI-008
+
+        $ python3 <bamr87/bamr87>/tools/governance_lint.py check .
+        .: ok (prd=docs/PRD.md, features=features/features.yml, constitution=docs/constitution.md, amendments=2)
+
+        $ python3 <bamr87/bamr87>/tools/governance_lint.py prd-ids .
+        docs/PRD.md: 0 requirement bullet(s) would be tagged      # the MVP stories are a numbered list, not bullets
+
+        $ .venv/bin/python -m pytest -q        # after pip install -r requirements-dev.txt
+        89 passed in 1.81s
+        ```
+
+        Generated trace block in `docs/PRD.md` today:
+
+        ```
+        | §1 | GHAI-001, GHAI-002, GHAI-003, GHAI-004, GHAI-005, GHAI-006, GHAI-008 |
+        | MR1 | GHAI-007 |
+        ```
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/githubai` |
+        | ref | `main` @ `bb31bb2` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python3 | Python 3.14.4 |
+
+        ## Expected vs actual
+        - **Expected:** each MVP story in PRD §1 has a stable requirement id, and each shipped feature traces to the specific id(s) it serves. The trace table has no `§1` row.
+        - **Actual:** seven features trace to the bare section `§1`. The only real requirement id is MR1. `governance_lint.py check .` passes anyway, because the linter accepts `§1` as a reference it can find in the PRD text. A passing check is therefore **not** enough to prove this issue is fixed.
+
+        ## Scope
+        | file | why |
+        | --- | --- |
+        | `docs/PRD.md` §1 "MVP" (lines 13–21) | The five stories are a numbered list with no ids. Tag them FR1–FR5 and add one id for the agent identity App (ADR 0006). The `features:start … features:end` block is regenerated, never hand-edited. |
+        | `features/features.yml` (`prd:` on GHAI-001…006, 008) | Re-point to the new ids. Mapping proposed by the reporter and checked against each entry's own `description` ("PRD MVP story N")
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: githubai-161
+    source: bamr87/githubai#161
+    input:
+      title: 'Rebuild PR #156: amendment 0002 is recorded as "never ratified" though #147 merged; branch conflicts with main'
+      body: |-
+        Draft PR #156 (P0 rebuild: 520 files, +104,885/−33,136, open since 2026-12-03) carries the 2026-12-02 direction: constitution v2 (amendment 0003), PRD v2 and GHAI-009…013. It has three problems. It records amendment 0002 as "never ratified" although #147 merged it on 2026-11-18. It conflicts with `main`. And at 520 files it can't really be reviewed in one pass. This issue covers direction and records only. The code work goes to Claude Code once the direction is decided.
+
+        ## Context
+        Under githubai's own constitution, a merge ratifies (`docs/constitution.md` § 8, line 94: "merging the PR ratifies it. The record says `Status: ratified` and `Ratified by:` the PR"). The rule also holds records append-only (line 97). If #156 merges as it stands, it writes a false history into an append-only record and deprecates GHAI-007 on that false basis. #156 also blocks everything that touches the PRD or the catalog (#160, #162, the GitHub Projects loop #134) until it lands or is split.
+
+        ## Reproduction
+        Observed on 2026-12-09 against `main` @ `bb31bb2` (release 0.7.1):
+
+        ```console
+        $ gh pr view 147 -R bamr87/githubai --json title,mergedAt
+        docs(constitution): state the missions in §1 (amendment 0002)   2026-11-18T18:36:48Z
+
+        $ head -5 docs/amendments/0002-mission-statement.md          # on main
+        - **Status:** proposed
+        - **Ratified by:**
+
+        $ gh api repos/bamr87/githubai/contents/docs/amendments/0002-mission-statement.md?ref=refs/pull/156/head   # on #156
+        - **Status:** superseded by [0003](0003-constitution-v2.md) before it was ratified (never ratified; never accepted)
+        - **Ratified by:**
+
+        $ gh pr view 156 -R bamr87/githubai --json isDraft,mergeable,headRefName
+        {"isDraft":true,"mergeable":"CONFLICTING","headRefName":"feature/rebuild-p0"}
+
+        $ gh api repos/bamr87/githubai/compare/main...<#156 head>   # ahead_by / behind_by
+        9 / 9
+        ```
+
+        `main` has moved since #156 branched: #153, #154, #155, release 0.7.1 (#157). Open PR #162 (MERGEABLE) already corrects the 0002 record on `main` to `ratified`, marks GHAI-007 shipped, and plans GHAI-014 (#134).
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/githubai` |
+        | ref | `main` @ `bb31bb2` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+
+        ## Expected vs actual
+        - **Expected:** amendment 0002 reads "ratified (merged #147, 2026-11-18), superseded by 0003". #156 is rebased on `main` and mergeable, and it lands in reviewable pieces.
+        - **Actual:** on `main`, 0002 still says `proposed` (fixed by #162, not yet merged). On #156 it says "never ratified", and GHAI-007 is deprecated on that basis. #156 is `CONFLICTING`, 9 commits behind `main`, and one 520-file PR.
+
+        ## Scope
+        | path | why |
+        | --- | --- |
+        | `docs/amendments/0002-mission-statement.md` (#156 branch) | Status line must read ratified-then-superseded, not "never ratified". Take #162's version on rebase. |
+        | `docs/amendments/0003-constitution-v2.md`, `docs/amendments/README.md` (#156) | 0003's `Supersedes:` and the index row for 0002 must agree with the ratified record. |
+        | `features/features.y
+    expected:
+      to: person
+    pass: to equals expected.to
+  - id: law-ai-288
+    source: bamr87/law-ai#288
+    input:
+      title: 'chore(e2e): keep the Playwright pins in step for the 1.65.2 bump (#287)'
+      body: |-
+        ## Scope
+        Dependabot PR #287 bumps the frontend's `@playwright/test` to 1.65.2. The structural tests in `tests/test_e2e_harness.py` require the Playwright version to match in three places, so #287 fails `test_playwright_image_tag_matches_the_locked_driver` and `test_static_playwright_version_matches_the_frontend`.
+
+        Bring the other two pins in line with the frontend lockfile in one PR (or as a commit on #287's branch, if Amr prefers):
+        - `frontend/Dockerfile.e2e`: the Playwright base image tag `v1.65.1` -> `v1.65.2`
+        - `lsat-static/package.json` (and its lockfile): `@playwright/test` `1.65.1` -> `1.65.2`
+
+        Longer-term option (separate, only if Amr wants it): a Dependabot group so the three Playwright pins move together.
+
+        ## Acceptance criteria
+        - [ ] `make test` structural suite passes with `@playwright/test` 1.65.2 in the frontend lockfile
+        - [ ] Dockerfile.e2e image tag, lsat-static pin and frontend lockfile all read 1.65.2
+        - [ ] `make test-e2e` passes in Docker
+        - [ ] No visual change (label `no-visual-change`)
+
+        ## Guardrails
+        PR only from a branch; no merge without Amr; no force-push; no settings, secrets or workflow changes; Docker-first per AGENTS.md.
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: law-ai-289
+    source: bamr87/law-ai#289
+    input:
+      title: 'fix(agents): record an audit event and log when LegalWorkflow._parse_json falls back to its default'
+      body: |-
+        `LegalWorkflow._parse_json` (`backend/law_ai/agents_runtime/graphs/legal_workflow.py`, L280) swallows both `json.JSONDecodeError` branches (the direct parse and the `{...}` block fallback). It also discards a parsed non-dict. In every case it returns the caller's `default` without logging or recording anything. When a provider returns malformed JSON, the planning or drafting node silently replaces the model's output with a canned default, and nothing in the logs, the per-node audit event or the response says so.
+
+        ## Context
+        AGENTS.md makes auditability ("every agent decision logged with full provenance") a core principle. A legal answer that is a fabricated fallback must be distinguishable from one the model produced. Two call sites depend on the silent default:
+        - **Planning:** `_retrieve` (L374) defaults to `{"queries": [question], "rationale": "fallback"}`.
+        - **Drafting:** `_analyze` (L513) defaults to the answer "Insufficient sources to answer confidently: model returned an unparseable response." with confidence 0.2.
+
+        The module already has `logger = logging.getLogger("law_ai.graphs.legal_workflow")` (L36). Surface: the legal research workflow behind the agents API, and the `langgraph_node` audit rows.
+
+        ## Reproduction
+        Isolated clone at `main` @ `61b4c36`, backend installed with `pip install -e 'backend[dev]'` on **Python 3.12.16**. Python 3.14 cannot install the backend because `crewai>=1.14` requires `<3.14`. A sandbox-only test, not committed:
+
+        ```python
+        def test_parse_json_fallback_is_logged(caplog):
+            caplog.set_level("WARNING", logger="law_ai.graphs.legal_workflow")
+            assert _parse_json("not json", {"a": 1}) == {"a": 1}
+            hits = [r for r in caplog.records if r.name == "law_ai.graphs.legal_workflow"]
+            assert hits, "fallback to default emitted no WARNING on law_ai.graphs.legal_workflow"
+        ```
+
+        ```console
+        $ cd backend && pytest -q tests/agents/graphs/test_legal_workflow.py tests/agents/graphs/test_t1_repro_289.py
+        FAILED tests/agents/graphs/test_t1_repro_289.py::test_parse_json_fallback_is_logged - AssertionError: fallback to default emitted no WARNING on law_ai.graphs.legal_workflow
+        assert []
+
+        $ cd backend && pytest --no-cov tests/agents/graphs/test_legal_workflow.py
+        18 passed in 2.21s
+        ```
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/law-ai` |
+        | ref | `main` @ `61b4c36` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python (backend venv) | Python 3.12.16 |
+
+        ## Expected vs actual
+        - **Expected:** when `_parse_json` returns `default` for non-empty `text` (decode error or non-dict payload), it emits exactly one WARNING on `law_ai.graphs.legal_workflow` naming the node and the text length, never the text. The workflow state and the node's audit event mark that node as degraded.
+        - **Actual:** no log record (the `caplog` assertion above fails with `assert []`). The `langgraph_node` audit row is identical in shape to a successful one, and nothing in `LegalWorkflowOutput` distinguishes the canned answer.
+
+        ## Scope
+        | file | why |
+        | --- | --
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: ryuoctl-5
+    source: bamr87/ryuoctl#5
+    input:
+      title: 'bug: media.convert leaks /tmp/ryuoctl-* (with partial HEVC) when ffmpeg fails; stderr pipe can deadlock'
+      body: |-
+        `media.convert()` creates `/tmp/ryuoctl-*` with `tempfile.mkdtemp` but nothing removes it when ffmpeg fails, so every failed conversion leaves the directory and its partial HEVC output behind. In the progress path it also reads stderr through a second `PIPE` only after stdout hits EOF, so an ffmpeg that writes more than a pipe buffer to stderr deadlocks the upload. Both were reproduced in the sandbox.
+
+        ## Context
+        Affects every video upload through `ryuoctl media add` (CLI) and the GUI's Media page. A failed conversion (unsupported codec, cancelled upload, full disk) leaks a temp directory whose partial `.mp4` can be hundreds of MB, and repeated failures fill `/tmp` (often tmpfs, i.e. RAM). The deadlock hangs the GUI upload with no error and no timeout. The cleanup in the callers only runs after a successful `prepare()`, so neither caller can fix it on their own.
+
+        ## Reproduction
+        Sandbox: fresh clone of `bamr87/ryuoctl` `main` @ `b54c82e`, the repo's own venv (`python-test`: `41 passed`). Fakes for `ffmpeg`/`ffprobe` on `PATH` (the pattern `tests/helpers.py` uses for other fakes), `TMPDIR` set to an empty dir.
+
+        **1. Leak.** Fake `ffmpeg` writes 4 KiB to its output path, prints `Unsupported codec` to stderr, exits 1. The script calls `media.convert(src)` with and without `progress`, then lists `$TMPDIR/ryuoctl-*`:
+
+        ```
+        MediaError: ffmpeg failed converting in.mov
+        MediaError: ffmpeg failed converting in.mov: Unsupported codec
+        left behind: ["ryuoctl-4a_g61kh -> ['in.mp4(4096B)']", "ryuoctl-h57iizyp -> ['in.mp4(4096B)']"]
+        ```
+
+        **2. Deadlock.** Fake `ffmpeg` writes 128 KiB to stderr, then one `out_time_us=` line to stdout, then exits. `media.convert(src, progress=cb)` under `timeout 10`:
+
+        ```
+        exit=124          # killed by timeout; no progress callback ever fired, no MediaError raised
+        ```
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/ryuoctl` |
+        | ref | `main` @ `b54c82e` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python3 | Python 3.14.4 (sandbox venv) |
+        | captured | 2026-12-14 |
+
+        ## Expected vs actual
+        - **Expected:** when `convert()` raises, the `ryuoctl-*` directory it created (and the partial output) is gone; a caller-supplied `out_dir` is never deleted. A chatty ffmpeg cannot block the progress path; failures surface as `MediaError` carrying the stderr detail.
+        - **Actual:** one `ryuoctl-*` directory with the partial `.mp4` remains per failed call (both code paths); with > 64 KiB of stderr the progress path hangs forever.
+
+        ## Scope
+        - `src/ryuoctl/media.py` `convert()` (line 95): `out_dir = out_dir or Path(tempfile.mkdtemp(prefix="ryuoctl-"))` at line 110; the progress branch (lines 124–132) opens `Popen(..., stdout=PIPE, stderr=PIPE)`, iterates `proc.stdout` to EOF, then `proc.stderr.read()` — the deadlock. Fix: remember whether `convert()` created the dir; on any failure (non-zero rc, missing `dst`, or an exception including `KeyboardInterrupt` from the progress loop) `shutil.rmtree` it if so; send stderr to a `tempfile.TemporaryFile` (or drain
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: ryuoctl-9
+    source: bamr87/ryuoctl#9
+    input:
+      title: 'chore: bring ryuoctl up to the hub fleet standard (agent context, governance kit, sdlc, editorconfig)'
+      body: |-
+        `ryuoctl` is now registered in the hub (bamr87/bamr87#1091, merged 2026-12-14), but its repo root still lacks most of the fleet baseline an `active`-tier repo needs (`docs/STANDARDS.md`, UPS 1.0). Seed the missing baseline artifacts with the hub's own kits: `.editorconfig`, the `claude` workflow, the SDLC kit and the governance kit. Then add a README about-section, and record the repo's deliberate deviations.
+
+        ## Context
+        Until these exist, the hub's conformance, `@claude` handling, issue pipeline labels and PR Definition of Done all skip or misjudge ryuoctl. `firmware/` (absorbed from sensor-mesh in #2) already carries its own `.github/sdlc.yml`, PR template, issue forms, `docs/constitution.md` and `docs/amendments/`. The **repo root** does not, and the root is what the hub's conformance check reads. Surface: repository hygiene and governance. No runtime code changes.
+
+        ## Reproduction
+        The hub's checker against the evidence sandbox (`bamr87/ryuoctl` `main` @ `b54c82e`), filtered to the rows this issue covers:
+
+        ```
+        $ python3 tools/conformance.py check <ryuoctl checkout>
+          checked 55  passed 21  MUST failing 17  SHOULD failing 9  manual 50  unverified 3  warnings 8
+          ✗ UPS-AGENT-06   MUST   no .github/workflows/claude.yml  (docs/specs/AGENT-CONTEXT.md)
+          ✗ UPS-REPO-17    MUST   no .editorconfig  (docs/specs/REPOSITORY.md)
+          ! UPS-WORK-15    WARN   no feature catalog (features/features.yml) — seed it with tools/fanout.sh --kit governance
+          ! UPS-WORK-16    WARN   no constitution (docs/constitution.md) — seed it with tools/fanout.sh --kit governance; no amendment log (docs/amendments/) — seed it with tools/fanout.sh --kit governance
+        ```
+
+        State of the report's table on `b54c82e`, with corrections:
+
+        | Artifact | State on `b54c82e` |
+        | --- | --- |
+        | README, LICENSE, .gitignore, CI, tests, CHANGELOG | ✅ present. The evidence run's `python-test` phase passed. |
+        | `AGENTS.md` | ✅ **now present** (#14, merged 2026-12-12). `CLAUDE.md` is still missing, and so is `.github/workflows/claude.yml` (UPS-AGENT-06 ✗). |
+        | Governance kit at the root (`docs/constitution.md`, `docs/amendments/`) | ❌ missing (UPS-WORK-16). `PRD.md` and `features/features.yml` are in open PR #13. |
+        | `.editorconfig` | ❌ missing (UPS-REPO-17, **MUST**, not just recommended) |
+        | Root `.github/sdlc.yml`, PR template, issue forms | ❌ missing. `.github/` holds only `workflows/ci.yml` and `release.yml`. |
+        | Fleet labels | ⚠️ partly present: `agent:ready`, `agent:blocked`, `P1`, `P2`, `size:s`, `size:m`, `docs` exist; `agent:hold`, `human-review` and the type labels do not. |
+        | README about-section (UPS-DOC-11) | ⚠️ no "About this repo" link block |
+        | Conformance CI caller | ❌ no `.github/workflows/conformance.yml` |
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/ryuoctl` |
+        | ref | `main` @ `b54c82e` |
+        | python3 | 3.14.4 |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | captured | 2026-12-16 07:43 UTC |
+
+        ## Expected vs actual
+        - **Expected:** the repo root carries the fleet baseline, and the hub's
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: ryuoctl-10
+    source: bamr87/ryuoctl#10
+    input:
+      title: "docs: media.py's adb-safety docstring understates the real adb surface (dash.py runs root shell commands)"
+      body: |-
+        `src/ryuoctl/media.py`'s module docstring lists the adb commands that **media.py** runs, but readers and agents take it as ryuoctl's whole adb surface. `dash.py` reuses `media._adb()` and also runs root shell commands, writes outside `/sdcard/pcMedia/`, and sets up port forwards. ryuoctl should have one canonical list of every adb command it issues, and a test that keeps the code and the list in step.
+
+        ## Context
+        The cooler's adb is an unauthenticated **root** shell, so the set of commands ryuoctl sends over it is a security boundary. Anyone reasoning about what ryuoctl can do to the device, whether a reviewer, an agent or a packager (the Flatpak), reads these docstrings. The README's `## Safety` section (README.md:182) already summarises the boundary in prose ("push media into `/sdcard/pcMedia/` and, for the dashboard, to copy its renderer to `/data/local/tmp/` and run it"), but it gives no command list, and the `media.py` docstring reads as exhaustive.
+
+        ## Reproduction
+        Hand-gathered from a shallow clone of `bamr87/ryuoctl` at `main` @ `b54c82e` (2026-12-13):
+
+        ```
+        $ sed -n 4,8p src/ryuoctl/media.py
+        files go on with `adb push` into /sdcard/pcMedia/. The cooler's adb is an
+        unauthenticated *root* shell; this module only ever runs `adb push` to that one
+        directory, plus the read-only `adb get-state` and `adb exec-out screencap`, and
+
+        $ grep -n '_adb' src/ryuoctl/dash.py
+        27:from .media import MediaError, _adb
+        64:        state = self._adb("get-state")…
+        68:        r = self._adb("shell", f"cat > {DEVICE_JAR}", input=jar_bytes())      # DEVICE_JAR = /data/local/tmp/ryuoctl-dash.jar
+        71:        self._adb("shell", KILL)                                              # KILL = pkill -f 'app_process / RyuoDas[h]' ; true
+        73:            _adb(self.serial) + ["shell", f"CLASSPATH={DEVICE_JAR} exec app_process / " …
+        80:        r = self._adb("forward", "tcp:0", f"localabstract:{SOCKET}")          # SOCKET = ryuoctl-dash
+        127:                self._adb("forward", "--remove", f"tcp:{self.port}", timeout=5)
+        138:                self._adb("shell", KILL, timeout=5)
+        ```
+
+        Baseline: the project's CI test command, `PYTHONPATH=src python3 -W error::ResourceWarning -m unittest discover -s tests -t .`, gives `Ran 41 tests … OK` (Python 3.14.4).
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/ryuoctl` |
+        | ref | `main` @ `b54c82e` |
+        | python | 3.14.4 |
+        | captured | 2026-12-15 |
+
+        ## Expected vs actual
+        - **Expected:** one place lists every adb command ryuoctl issues (by module), `media.py`'s docstring scopes its claim to itself and points there, and a test fails if code adds an adb subcommand or shell command that the list does not name.
+        - **Actual:** `media.py` says "only ever runs `adb push` … `get-state` … `exec-out screencap`", while the package also runs `shell "cat > /data/local/tmp/…"`, `shell "CLASSPATH=… exec app_process / RyuoDash …"` (root code execution), `shell "pkill -f …"`, `forward tcp:0 localabstract:ryuoctl-dash` and `forward --remove tcp:<port>`. Nothing enforces the l
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: lifehacker-dev-975
+    source: bamr87/lifehacker.dev#975
+    input:
+      title: 'fix(features): duplicate feature id LHD-008 and non-conforming id LHD-NEW in features/features.yml'
+      body: |-
+        `features/features.yml` has two entries with `id: LHD-008`: line 88 "Page feedback: Improve this page" (`status: shipped`) and line 106 "Constitution missions" (`implemented: true` but `status: planned`). A third entry, at line 97, uses `id: LHD-NEW`, which breaks the UPS-QA-50 id pattern `^[A-Z][A-Z0-9-]*-<n>$`. lifehacker.dev has no merge-time numbering step (no JEV), so `LHD-NEW` will never be assigned a real number by itself.
+
+        ## Context
+        - The feature index is the traceability spine: `PRD.md` renders two different features under one `LHD-008` link (lines 73 and 75). The matrix maps `TBD → LHD-008` and `MR1 → LHD-008` (lines 89 and 91). `verify/scenarios/page-feedback.yml:14` (`feature: LHD-008`) and `docs/amendments/0003-mission-statement.md:8,10` both cite `LHD-008` for different features. Evidence and amendment links therefore resolve to the wrong feature.
+        - UPS-QA-50 (MUST) fails in the hub's conformance check for this repo.
+
+        ## Reproduction
+        Run in the evidence sandbox at `main` @ `51fddd0`:
+
+        ```
+        $ grep "^  - id:" features/features.yml | sort | uniq -d
+          - id: LHD-008
+        $ grep "^  - id:" features/features.yml | grep -vE "id: [A-Z][A-Z0-9-]*-[0-9]+$"
+          - id: LHD-NEW
+        $ python3 <bamr87/bamr87>/tools/conformance.py check .
+          ✗ UPS-QA-50      MUST   2 error(s): features/features.yml LHD-NEW: id must match ^[A-Z][A-Z0-9-]*-<n>$ (e.g. ZER0-001)  (docs/specs/QUALITY.md)
+        $ python3 <bamr87/bamr87>/tools/governance_lint.py check .
+        …/workspace: ok (prd=PRD.md, features=features/features.yml, constitution=docs/constitution.md, amendments=5)
+        ```
+
+        `governance_lint.py check` passes despite the duplicate id. It does not detect duplicates, so a green lint is not evidence of a fix.
+
+        Git history (`git log -S`): page feedback was added as `LHD-008` on 2026-11-15 (`321c4a6`). "Constitution missions" took the same id the next day (`f2bd1b2`, amendment 0003). `LHD-NEW` dates from 2026-11-04 (`48c112e`).
+
+        | key | value |
+        | --- | --- |
+        | ref | `main` @ `51fddd0` |
+        | stack | ruby jekyll (bundler not installed in the sandbox; not needed for this YAML/Markdown fix) |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | captured | 2026-12-10 07:46 UTC |
+
+        ## Expected vs actual
+        - **Expected:** every id in `features/features.yml` is unique and numeric. Each PRD catalog row and each matrix row points at exactly one feature. `status` agrees with `implemented`.
+        - **Actual:** `LHD-008` appears twice and `LHD-NEW` is non-numeric (output above). The missions entry is `implemented: true` + `status: planned`.
+
+        ## Scope
+        Decided renumbering. The report's two criteria conflict, so here is the resolution. History says the missions entry is the later one, but the report puts amendment 0003's text out of scope and wants it to keep pointing at the missions entry:
+        - **Page feedback → `LHD-011`.** Missions keeps `LHD-008`, so `docs/amendments/0003-mission-statement.md`, `docs/amendments/README.md:16` and `PRD.md:25` (§1.1) stay correct without editing a governance record. Update `verify/scenarios/p
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: netprobe-26
+    source: bamr87/netprobe#26
+    input:
+      title: 'feat(cli): add --timeout flag (NETP-011) to replace the hard-coded 2s probeTimeout'
+      body: |-
+        netprobe hard-codes its TCP connect timeout (`const probeTimeout = 2 * time.Second`, `main.go:17`), and `run()` passes that constant straight to `Probe` (`main.go:85`). Slow or high-latency links cannot be probed and scripts cannot fail fast. `features/features.yml` NETP-011 (`status: planned`, `implemented: false`, PRD FR9) already specifies a `--timeout <duration>` flag (default 2s), but nothing implements it. Issue #22 covers only the PRD/catalog wording, not the code.
+
+        ## Context
+        - Closes PRD **FR9** / feature **NETP-011**, the first configurable knob of the CLI's phase 1.
+        - Surface: the `netprobe` CLI (flags, usage text, exit codes) plus its docs (README Usage, features.yml, the generated PRD catalog).
+        - It must not break callers: no flag means the 2s default and the existing exit codes (0 open, 1 closed, 2 usage).
+
+        ## Reproduction
+        This is a feature, so there is no failure to reproduce. The evidence run shows a green baseline at `main` @ `e30d29f`: `go build ./...` passes, and `go test ./...` passes (`ok github.com/bamr87/netprobe 0.004s`). Current behaviour, verified in the code:
+        - `main.go:59-90` `run()` registers only `--version` (and `-h/--help` via `flag.ErrHelp`). Today `--timeout` is rejected as `flag provided but not defined: -timeout` with exit 2, the same path the `"unknown flag"` case in `TestRun` covers (`main_test.go:73`).
+        - `main.go:27` `usage` formats `%v` with `probeTimeout` (`main.go:122`), so the help text reads "timeout 2s" but offers no flag.
+        - `README.md:39` says "with a fixed 2-second timeout".
+
+        | key | value |
+        | --- | --- |
+        | ref | `main` @ `e30d29f` |
+        | stack | go (`go version go1.26.11 linux/amd64`) |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | captured | 2026-12-10 07:46 UTC |
+
+        ## Expected vs actual
+        - **Expected:** `netprobe --timeout 500ms host:port` bounds the connect at 500ms. A zero, negative or unparsable value is a usage error (exit 2, the error and the usage on stderr, nothing on stdout). Without the flag the timeout is 2s.
+        - **Actual:** there is no `--timeout` flag. `netprobe --timeout 500ms host:port` exits 2 with `flag provided but not defined: -timeout`, and every probe uses 2s.
+
+        ## Scope
+        - `main.go` `run()`: add `timeout := fs.Duration("timeout", probeTimeout, "TCP connect timeout")` and keep the const as the default. After `fs.Parse`, reject `*timeout <= 0` through `usageError(stderr, fmt.Errorf("invalid --timeout %v: must be positive", *timeout))`, then pass `*timeout` to `Probe`. `flag.Duration` already turns `abc` into a parse error, so that case reaches the `usageError` path at `main.go:68` with no new code.
+        - `main.go` `usage` const and `printUsage` (`:122`): list `[--timeout duration]` in the synopsis, show the default, and add the example `netprobe --timeout 500ms example.com:443`.
+        - `main_test.go` `TestRun` table (`:50-76`): add cases for a valid value, `0`, `-1s` and `abc`. Add a timing test that needs no external network. One option is a listener that accepts nothing: a non-routable address i
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: zer0-mistakes-686
+    source: bamr87/zer0-mistakes#686
+    input:
+      title: '[page] Manual checklist: separate deployed-page evidence from local checks'
+      body: |-
+        ### What kind of feedback?
+
+        Add missing detail
+
+        ### Describe it
+
+        The **Manual Testing Checklist** currently lists the browser matrix and keyboard navigation, but doesn't say whether the check is against a locally built site or the actual published page. This distinction matters on Pages, especially when a theme change and a public deployment are not yet the same artifact.
+
+        A small case from December 10: I opened the public `https://zer0-mistakes.com/` in a fresh local Chrome and, independently, in a disposable registered hosted Chrome. Both returned 200. Both found two DOM `h1` elements with identical text, only one displayed (confirming the already-reported distinction in #669); the first four Tab stops were Skip to main content → Home icon → site-name link → Quick Start. All four matched `:focus-visible`; the site-name link had computed `outline-style: none`, unlike the neighboring icon link. This is a reason to inspect the actual screenshot, not evidence by itself that an alternative indicator is absent.
+
+        Possible addition immediately after **Cross-Browser Compatibility Matrix**, before Accessibility Validation:
+
+        > For a deployed-site smoke check, open the actual public URL in a fresh signed-out browser profile, not just the Docker/local preview. Record the exact URL, browser product/version, viewport, and observed state. Tab through the first few navigation controls without activating them; compare the visible focus indicator with the actual focused element. Keep DOM heading counts separate from visible headings. A local clean profile works, or an optional [hosted browser sandbox](https://cloudbrowser.tv/browser-sandbox) can help with a short public Chromium-product check without local installation. This does not replace Firefox, Safari, device or screen-reader testing; don't use private URLs or account data in the guest session.
+
+        This is a documentation suggestion rather than another report of #669; no code change or compliance claim. I'm affiliated with Cloudbrowser and AI helped prepare this proposal. The exact site comparison above was in the local and registered disposable browsers, not the guest sandbox. The guest route was verified separately (launch, public first-party keyboard focus, normal end). Use the provider-neutral guidance alone if a concrete example link is not useful; please make the editorial decision independently. No paid listing or reciprocal link is requested.
+
+        ### Page URL
+
+        https://zer0-mistakes.com/contributing/
+
+        ### Environment (optional)
+
+        Chrome 158.0.8127.108 local (1280×900) and Cloudbrowser registered ephemeral Chrome 158.0.8127.88; read-only public page and four Tab events, no form submission. Temporary browser and grant removed afterwards.
+    expected:
+      to: person
+    pass: to equals expected.to
+  - id: bamr87-1161
+    source: bamr87/bamr87#1161
+    input:
+      title: 'law-ai CI: red stretch already resolved; remaining cost is backend-test at ~20 min (pytest-xdist needs per-worker Neo4j isolation)'
+      body: |-
+        `bamr87/law-ai` · `.github/workflows/ci.yml` is flagged `high-cost-low-value, slow` by fleet-doctor. Over 14 days it had 30 runs, 786 job-min (377 wasted), 62.5% success and a p95 of 21 min. The red stretch behind the "wasted" figure is already resolved or is correct gating. The remaining cost is the green-run time of one job, **Backend Tests + Coverage, at 1219 s (~20 min)**. The fix is to parallelise that suite with `pytest-xdist`. It lands in **bamr87/law-ai**, not in the hub.
+
+        ## Context
+        - Cutting ~12 job-min from every backend-touching run is roughly 150–200 job-min per 14 days. That brings p95 down toward the ~8–10 min the rest of the pipeline needs.
+        - The red sources named in the report need no action, and none of them is in scope:
+          1. Visual Evidence Gate failures on release PRs were fixed by law-ai#282 (merged 2026-12-08).
+          2. The Dependabot `frontend-npm` failure (`Dockerfile.e2e pins playwright:v1.65.1 but the lockfile has @playwright/test 1.65.2`) was the test doing its job. It has been green since run 48477159245.
+          3. Cancelled `main` pushes are intended supersession under `cancel-in-progress`.
+        - Prior hub tracker #391 ("backend-test ~20m is the only lever") was closed `not planned` on 2026-11-18 as "no defect". This issue picks the lever up as a cost improvement, not a defect.
+
+        ## Reproduction
+        Nothing failed, so there is nothing to reproduce. This is a performance change. The evidence sandbox cloned the hub, where the issue is filed, and ran no phases. The measurement comes from law-ai CI: green `main` run [47973515762](https://github.com/bamr87/law-ai/actions/runs/47973515762), where Backend Tests + Coverage took 1219 s, Accessibility Smoke 497–603 s, and every other job was under 2 min.
+
+        Verified in law-ai `main` @ `61b4c36`:
+        - `.github/workflows/ci.yml`, job "Backend Tests + Coverage" (~line 245): `services: neo4j:5-community`, `postgres:16`, `DATABASE_URL=postgresql://…/postgres`, `pip install -e ".[dev,local-ai,nlp,future-auth]"`, then `pytest -q -m "not integration" --cov=law_ai --cov-report=xml --cov-report=term`, with `timeout-minutes: 30`.
+        - `backend/pyproject.toml:67-71` `[dev]`: pytest, pytest-asyncio, pytest-cov, pytest-mock, pytest-django. There is **no pytest-xdist**. `[tool.pytest.ini_options]` sets `addopts` with `--cov-fail-under=75` and `asyncio_mode = "auto"`.
+        - `backend/tests/conftest.py:81-82` has an **autouse** fixture `_reset_api_tokens(monkeypatch, transactional_db)`. Every test therefore runs with `transactional_db`, which truncates tables after each test and is a likely large share of the 20 min. Per-worker test DBs (`test_postgres_gw0…`) are created automatically by pytest-django under xdist.
+        - **The report's Neo4j premise does not hold for this job.** The Neo4j fixtures (`neo4j_driver`, `neo4j_session`, `neo4j_integration_driver`; conftest.py:103-190) are used only by tests marked `integration`, and CI excludes those with `-m "not integration"`. No unmarked test file requests a Neo4j fixture. `tests/co
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: bashcrawl-162
+    source: bamr87/bashcrawl#162
+    input:
+      title: 'ci(pages): pages.yml path filter misses public/, components/, Makefile, VERSION and build-info, so those changes never reach the live site'
+      body: |-
+        `.github/workflows/pages.yml` deploys the live site (https://bamr87.github.io/bashcrawl/) only on pushes that touch its `paths:` filter. That list is missing build inputs that `azure-swa.yml` already watches: `public/**`, `components/**`, `Makefile`, `VERSION` and `scripts/write_build_info.py`. A change to any of them merges green and never reaches Pages until an unrelated `web/**` change triggers a rebuild.
+
+        ## Context
+        - **What goes stale:** `public/**` holds `og.png`, `favicon.svg`, `manifest.webmanifest` and the vendored fleet feedback widget (`fleet-feedback.js`, `fleet-feedback-capture.js`), which Vite copies into `web/dist`. `components/FeedbackButton.tsx` is the widget's adapter. `make web-test` is the build the workflow runs (`Makefile:66`), and `scripts/write_build_info.py` writes `/version` and `/healthz` (`Makefile:55,72`).
+        - **Who notices:** nobody. A feedback-kit re-vendor or a social-card fix silently doesn't ship, and nothing flags the gap.
+        - **Surface:** the GitHub Pages deployment of the static web app.
+
+        ## Reproduction
+        Evidence run: fresh clone at `9e3667b`. Every phase passed (node lint/test/build, python lint), so the build itself is fine; the defect is the trigger filter. Derived checks, run in the evidence workspace:
+
+        **1. Diff of the two workflows' `paths:` filters** (PyYAML, `on.push.paths` of each file):
+        ```text
+        pages push: 16  swa: {'pull_request': 24, 'push': 24, 'workflow_dispatch': 0}
+        in swa.push not pages.push: ['.github/workflows/azure-swa.yml', 'Makefile', 'VERSION', 'components/**', 'infra/azure/404.html', 'public/**', 'scripts/verify_deploy.py', 'scripts/write_build_info.py', 'scripts/write_swa_config.py']
+        in pages.push not swa.push: ['.github/workflows/pages.yml']
+        ```
+
+        **2. Live site vs `main`:**
+        ```text
+        $ git log -1 --format='%h %ad %s' -- <every pages.yml path>
+        82e1081 2026-11-24 chore(main): release 0.4.0
+        $ curl -s https://bamr87.github.io/bashcrawl/version
+        {"name": "bashcrawl", "version": "0.4.0", "commit": "82e10814145a93974f79fa8dd3f40ee8efc870d2", "built_at": "2026-11-24T07:04:00Z", "game_version": "3.2.0"}
+        ```
+        The live site is pinned to the last commit that matched the Pages filter, while `main` is at `9e3667b`. As the reporter noted, the commits since then don't touch the missing paths, so nothing is stale *yet*. Earlier changes to the missing paths (for example `b120cba`, "mount the fleet feedback widget", and `3a994ef`, "/version and /healthz") depended on a coincidental `web/**` change to deploy.
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/bashcrawl` |
+        | ref | `main` @ `9e3667b` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | node / npm | v24.22.3 / 11.19.1 |
+        | python3 | Python 3.14.4 |
+        | captured | 2026-12-12 |
+
+        ## Expected vs actual
+        - **Expected:** a push to `main` that changes any file the Pages build consumes (`public/**`, `components/**`, `Makefile`, `VERSION`, `scripts/write_build_info.py`, plus the existing list) triggers `pages.yml` and redeploys.
+        - **Actual:** `pages.yml` `on.push.paths`
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: lifehacker-dev-986
+    source: bamr87/lifehacker.dev#986
+    input:
+      title: '[Report a problem] @v4 Is a Bookmark, Not a Padlock'
+      body: |-
+        A reader reported, through the page-feedback widget, that the docs page "@v4 Is a Bookmark, Not a Padlock" scrolls past the footer: on Firefox 161 / Linux, 3440×1275 @1x, dark scheme, arriving at the `#the-boring-truth-i-counted-and-the-number-is-zero` anchor from `/docs/ai-usage/`. **It has not been reproduced by two independent measurements** (below).
+
+        ## Context
+        - **Surface:** `pages/_docs/at-v4-is-a-bookmark-not-a-padlock.md`, rendered with the `default` layout of the `zer0-mistakes` remote theme. Any real fix to a "scrolls past the footer" layout bug almost certainly lands in the theme (bamr87/zer0-mistakes), not in this content repo.
+        - **Impact if real:** cosmetic (blank space or overscroll below the footer on ultra-wide screens). No content or navigation is lost.
+
+        ## Reproduction
+        Not reproduced.
+
+        1. **Local review agent** (comment above, 2026-12-11): at 3440×1275, dark, the footer's bottom edge is at 1275 px, flush with the viewport. 0 px below the footer, 0 px horizontal overflow. Screenshots attached in that comment.
+        2. **Intake, Playwright Chromium** against the live site, at the same viewport, `prefers-color-scheme: dark`, the same URL and anchor. After load it scrolled instantly to the end:
+
+        ```json
+        { "scrollHeight": 5412, "innerHeight": 1275, "scrollY": 4137, "maxScroll": 4137,
+          "footer": "footer.bd-footer.border-top", "footerDocBottom": 5412, "gapBelowFooter": 0,
+          "horizontalOverflow": 0, "footers": 1 }
+        ```
+
+        The footer is the lowest in-flow element, and its bottom equals the document height, so there is nothing to scroll past. (A first measurement taken during a smooth scroll showed the footer 25 px below the fold. That was in-flight scrolling, not overflow: the settled value is 0.)
+
+        3. The evidence sandbox could not build the site (`ruby-install` skipped: bundler not installed), so there is no local build measurement.
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/lifehacker.dev` `main` @ `a54e894` |
+        | reported env | Firefox 161.0, Linux x86_64, 3440×1275 @1x, dark, production, theme zer0-mistakes |
+        | intake env | Playwright Chromium (headless), 3440×1275, dark emulation, live https://lifehacker.dev |
+        | captured | 2026-12-11 07:51 UTC |
+
+        **Not covered:** the reporter used **Firefox (Gecko)**; neither measurement did. Browser zoom, a non-1 `devicePixelRatio` and extensions are unknown.
+
+        ## Expected vs actual
+        - **Expected:** at the end of the document, the footer's bottom edge meets the bottom of the viewport, with no extra scrollable area below it.
+        - **Actual (reported):** the page scrolls past the footer.
+        - **Actual (observed, Chromium):** 0 px past the footer, 0 px horizontal overflow.
+
+        ## Scope
+        Only if a Firefox reproduction succeeds:
+        - Theme (bamr87/zer0-mistakes): `_layouts/root.html` / `_layouts/default.html` (the page shell and `footer.bd-footer`), and any `100vh` / `min-height` rules on the body or main wrapper. Firefox and Chromium differ in `vh` versus dynamic-toolbar handling and in scroll anchoring with a `#fragment`.
+    expected:
+      to: person
+    pass: to equals expected.to
+  - id: ocrmd-51
+    source: bamr87/ocrmd#51
+    input:
+      title: Make the generated openapi-v1.json stable across FastAPI/pydantic releases (test_reference_docs fails on latest deps)
+      body: |-
+        On the latest FastAPI/pydantic/starlette, `tools/gen_reference.py --check` reports `docs/reference/openapi-v1.json` as stale, so `tests/test_reference_docs.py` fails, and with it the PR-only `test-linux` job in `.github/workflows/ci.yml`. The only difference is a library-version-dependent `"format": "binary"` key that FastAPI now emits next to `"contentMediaType": "application/octet-stream"` on the upload `file` property. Fleet policy is always-latest, so the fix is to normalise the generated document, not to pin.
+
+        ## Context
+        - **What it blocks:** every ocrmd PR. `test-linux` runs `pytest` on Linux for pull requests, and the macOS suite runs on `main`, so this failure shows up on unrelated PRs.
+        - **Surface:** the `/api/v1` contract the phone app is generated from (`docs/reference/openapi-v1.json`, then `mobile/src/api/schema.d.ts` through `npm run gen:api`).
+        - **Why it recurs:** `--check` compares the raw `app.openapi()` output byte for byte, so any cosmetic change in FastAPI's schema emitter breaks the gate. ocrmd did not change.
+
+        ## Reproduction
+        Reproduced in a clean sandbox (evidence bundle in the comment below):
+
+        ```console
+        $ pip install -e '.[dev,rapidocr]'     # resolves fastapi 0.167.0, pydantic 2.14.4, pydantic_core 2.50.5, starlette 1.10.0
+        $ pytest
+        FAILED tests/test_reference_docs.py::test_the_generated_reference_matches_the_code - AssertionError: docs/reference/openapi-v1.json is stale: run `python3 tools/gen_reference.py --write`
+        $ python3 tools/gen_reference.py --write && git diff --stat
+         docs/reference/openapi-v1.json | 1 +
+        $ git diff docs/reference/openapi-v1.json
+        @@ -1045,6 +1045,7 @@
+                   "file": {
+                     "type": "string",
+        +            "format": "binary",
+                     "contentMediaType": "application/octet-stream",
+        ```
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/ocrmd` `main` @ `d865d44` (release 0.3.1) |
+        | python | 3.14.4 (sandbox venv) |
+        | fastapi / pydantic / pydantic_core / starlette | 0.167.0 / 2.14.4 / 2.50.5 / 1.10.0 |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | captured | 2026-12-11 07:45 UTC |
+
+        The reporter's description (one added key, at about line 1045) is confirmed exactly. Every other test passes, and `ruff` is clean.
+
+        ## Expected vs actual
+        - **Expected:** `python3 tools/gen_reference.py --check` exits 0 on a fresh install of the latest dependencies whenever ocrmd's own routes and models are unchanged.
+        - **Actual:** it exits 1 with `docs/reference/openapi-v1.json is stale`, because the installed FastAPI adds `"format": "binary"` to the multipart `file` property and the committed file has only `contentMediaType`.
+
+        ## Scope
+        1. `tools/gen_reference.py`: `_openapi(config)` (line 308) returns `v1.openapi(create_app(...))`, and `render_openapi(doc)` (line 315) `json.dumps` it as-is. `main()` (lines 356-376) compares that text with the file on disk. Add a recursive normaliser applied in `_openapi` (or at the start of `render_openapi`) that, for any schema object with `contentMediaType`, drops `format: "bina
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: ocrmd-52
+    source: bamr87/ocrmd#52
+    input:
+      title: Refresh the conformance snapshot and close the UPS gaps that no longer exist; add the markdown-oneline gate
+      body: |-
+        The fleet's conformance snapshot for ocrmd (`_data/conformance.yml`, 2026-11-07, checker 0.3.2) is stale. A fresh run against `main` shows that four of its MUST gaps are already closed in the tree. Of the four MUST gaps that remain, one (UPS-QA-05, no markdown-oneline gate) is fixed here. One (UPS-QA-20, bespoke `ci.yml`) is a deliberate deviation that should be written down. Two (UPS-QA-40 / UPS-WORK-10 on `verify.yml`) belong to #31.
+
+        ## Context
+        - **Why it matters:** the conformance scorecard and the hub dash show ocrmd with 8 MUST failures, and half of them are false. Meanwhile the "one paragraph per line" rule that ocrmd's AGENTS.md mandates has no CI gate, and two hand-written Markdown files already break it.
+        - **Surface:** CI (`.github/workflows/`), `AGENTS.md`, hand-written Markdown. No runtime code.
+
+        ## Reproduction
+        The hub checker, run against a fresh clone of ocrmd `main` @ `d865d44`:
+
+        ```console
+        $ python3 <hub>/tools/conformance.py check <ocrmd-checkout>
+          checked 56  passed 45  MUST failing 4  SHOULD failing 4  manual 48  unverified 2  warnings 3
+          ✗ UPS-QA-05      MUST   no markdown-oneline.yml gate  (docs/specs/QUALITY.md)
+          ✗ UPS-QA-20      MUST   ci.yml is bespoke (not a thin caller of the shared gate, bamr87/bamr87 standard-ci.yml)  (docs/specs/QUALITY.md)
+          ✗ UPS-QA-40      MUST   uses: not pinned to @vN, @vX.Y.Z or a full SHA: workflows/verify.yml: bamr87/bamr87/.github/workflows/fleet-verify.yml@main (branch ref)
+          ✗ UPS-WORK-10    MUST   fleet workflow/action not pinned to @vN, @vX.Y.Z or a full SHA: verify.yml: fleet-verify.yml@main
+        $ python3 tools/docs_index.py --lint ; echo rc=$?
+        rc=0
+        $ python3 <hub>/tools/unwrap-prose.py --check $(git ls-files '*.md' | grep -vE '^(docs/reference/|CHANGELOG.md)')
+        2 file(s) would change.
+        .claude/skills/run-ocrmd/SKILL.md
+        docs/constitution.md
+        ```
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/ocrmd` `main` @ `d865d44` |
+        | checker | bamr87/bamr87 `tools/conformance.py` (hub `main`, 2026-12-11) |
+        | runner | Linux 7.0.0-1020-azure x86_64, Python 3.14.4 |
+        | captured | 2026-12-11 07:46 UTC |
+
+        The reporter's claims are **confirmed**. UPS-REPO-14 (`SECURITY.md`), UPS-REPO-18 (`.github/ISSUE_TEMPLATE/bug_report.yml`, `feature_request.yml`), UPS-REPO-32 (`.env.example`) and UPS-DOC-02 already pass. UPS-QA-05 fails because `.github/workflows/` (`ci.yml claude.yml conformance.yml pr-review.yml release.yml verify.yml`) has no `markdown-oneline.yml`, and `tools/unwrap-prose.py` is not vendored. `AGENTS.md:118-120` reads `## Standard deviations` / `none`.
+
+        (The sandbox's `pytest` failure, `test_reference_docs`, is #51 and is unrelated to this issue.)
+
+        ## Expected vs actual
+        - **Expected:** the checker reports only gaps that are real, and every remaining one is either fixed, documented as a deviation, or owned by another issue.
+        - **Actual:** UPS-QA-05 fails because no oneline gate exists, two files carry wrapped prose, and `AGENTS.md` claims "Standard deviations: none" while `ci.yml` is deliberately bespok
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: bamr87-1235
+    source: bamr87/bamr87#1235
+    input:
+      title: 'T7: sovereign and public-compute continuity — exit paths, open weights, a vendor-collapse drill and a per-repo scorecard, built on #1196'
+      body: |-
+        Turn the premise that AI reliance becomes existential and that private owners of the compute substrate may not last into concrete architecture: the fleet should keep working, and keep its own history and judgment, if any hosted provider changes price, policy or availability, or disappears, and it should be able to run on local, cooperative, municipal or public compute.
+
+        The premise itself is the maintainer's thesis (see the epic). This issue builds the continuity that is valuable whether the thesis is entirely right or only partly.
+
+        ## Current state
+        - **Dependence is unrecorded:** the fleet's CI runs on GitHub; the agents run on Claude (and OpenAI is proposed in #963); the provider registry knows only GitHub (#1206, finding 5). No exit path exists per dependency, and none has been rehearsed.
+        - **Sovereign pieces already exist (#1196):** XE (Ryzen 9, RX 9070 XT 16 GB) running Ollama on ROCm, Qdrant, Phoenix, OTel, Prometheus/Grafana/ELK, a digest-pinned model (`qwen3-8b-cc`) with Kilo and the JEV local tier in shadow; ADR 0022 (home-grown local coding model), ADR 0027 / amendment 0044 (local executor, FreeHand), ADR 0033 (on-prem compute), § 30 and § 32 (on-prem compute; Terraform IaC).
+        - **Gaps:** no classification of which fleet work could run on open weights today; no portability test (can the stack run on a different host, a cloud GPU, a co-op or a university cluster?); no data-sovereignty list (what the fleet stores only at a vendor); XE is one box and the owner's machine, with gaming priority.
+        - Maintainer's lean: manufacturing ERP should be open source and Linux-aligned; the fleet should reflect the same preference for commons-grade infrastructure.
+
+        ## Scope
+        1. **Dependency and exit-path register** (extend `_data/fleet.yml` providers and `ai_models`; no new file): each fleet-critical dependency (source hosting and CI, model providers, container registry, DNS/hosting, secrets, observability) with data held there, export path, substitute, switching cost in hours, review cadence (from T2), and a last-rehearsed date.
+        2. **Open-weights readiness per work class:** reuse #1196 X3/X4 evals and #1049: for each class of AI work (review, triage, summarization, code change, embeddings) record whether an open-weights model on XE-class hardware passes the incumbent's eval, and the cost per useful token locally vs hosted (feeds T6).
+        3. **Portability contract:** the XE stack described as images + Quadlet/compose + Terraform (§ 32) so it can be brought up on another host (cloud GPU, a co-op or municipal node, a university cluster). A public-compute profile lists minimum requirements (GPU class, VRAM, storage, network) without naming a vendor.
+        4. **Vendor-collapse drill:** a scripted tabletop plus a bounded technical drill per quarter: assume a named provider is unavailable for 30 days; run the fleet's critical path (source, review, publish) on the substitute; record minutes, failures and the gaps. Read-only and dry-run on first runs; nothing on the Mac or X
+    expected:
+      to: person
+    pass: to equals expected.to
+  - id: bamr87-1237
+    source: bamr87/bamr87#1237
+    input:
+      title: 'T9: the public thesis — an essay series on time, money and public-domain AI, for readers, organizations and open-source communities'
+      body: |-
+        Write the argument down for people outside the fleet, in plain language, backed by the hub's own numbers. Amr owns the voice and the claims; Claude Code assembles drafts and figures; nothing is published without his approval.
+
+        ## The argument (as a thesis, with falsifiers)
+        Time is the common currency of machines, organizations, lives and missions. If AI drives the marginal cost of software toward zero while software keeps changing, human attention and compute become the scarce, compounding assets (time value of money). If reliance on AI becomes existential, a supply owned by private rent-seekers is a fragile base, and the sustainable end state is public or commons-grade compute and public financing. Amr's thesis, argued honestly: each claim is paired with the evidence that would weaken it (price curves, open-weights quality, vendor behavior) and with the fleet's own measurements.
+
+        ## Current state
+        - Public surfaces exist: the hub's docs and site, Amr's sites (`it-journey`, `bamr87.github.io`, `lifehacker.dev`), §§ 14 and 31 (public docs, mission statements), drafting lines for lifehacker (ADR/amendment 0037), and Amr's usual research-and-essay workflow in local files.
+        - Real numbers to cite once T2–T7 land (cron registry, drift ages, attention minutes, cost curve, exit-path scorecard).
+
+        ## Scope
+        1. **Series outline** (five to seven pieces, each 800–1,500 words): (1) time as the primitive, (2) the horizon ladder and why work migrates, (3) maintenance by decay instead of by calendar, (4) the attention budget and the minimum-intervention organization, (5) time value of money when software is nearly free, (6) existential dependence and public compute, (7) what a one-person fleet teaches about institutions.
+        2. **A canonical thesis page** in the hub docs, linked from the epic and the Atlas, plus companion drafts for the maintainer's sites in the right repos' own conventions (`it-journey` quests are gated; `lifehacker.dev` keeps every merge with Amr).
+        3. **Evidence kit:** figures and tables generated from the Atlas so numbers are reproducible and dated; each carries its source.
+        4. **Review gate:** Amr reviews every draft; public text follows the standing content guardrails (below).
+        5. **Source discipline:** claims about the future (collapse, public-domain data centers) are framed as the thesis, with named uncertainties; claims about the fleet cite the data.
+
+        ## Public-content guardrail (applies to every draft)
+        Do not name, date or locate any former employer; do not mention separation terms; do not disparage individuals or companies; no confidential or private figures (money, attention minutes) unless Amr approves each figure; no private repo names without approval.
+
+        ## Build versus adopt
+        Adopt the existing sites, writing section and publishing flow (§ 23 chronicles, `docs/CONTENT-ATLAS.md`); no new CMS. Research from public sources only, with citations.
+
+        ## Acceptance criteria
+        - [ ] Amr approves the outline and the claims before drafting.
+        - [ ] Each dra
+    expected:
+      to: person
+    pass: to equals expected.to
+  - id: readme-102
+    source: bamr87/README#102
+    input:
+      title: 'ci: add a ruff gate and clear the real-bug findings (B023 in vault.py, F821 in a fixture, dead locals)'
+      body: |-
+        `pyproject.toml` configures `[tool.ruff]`, but no workflow runs it. On `main`, `ruff check .` reports 1225 findings and `ruff format --check .` would reformat 70 files. Add a ruff gate to CI, fix the handful of findings that are real defects by hand, and clear the rest mechanically or with a documented ignore list.
+
+        ## Context
+        UPS-QA-01/02 (lint and format gates) are MUST gaps for this repo in the hub's conformance snapshot. Without a gate, unused variables, unbound closures and undefined names land unnoticed. The one undefined name (F821) breaks the fixture module's import on the Python version CI uses (details below). Surface: CI (`.github/workflows/docs-quality-check.yaml`), the Python engine under `scripts/`, `brain_site/` and `tests/`.
+
+        ## Reproduction
+        Evidence run: fresh clone at `41288ee9`, venv, `pip install -r requirements.txt`. Then:
+        - `python tests/test_runner.py`-equivalent pytest → `278 passed, 9 skipped, 1 warning, 83 subtests passed`. The issue says 284 tests; 278 + 9 skipped is the current count.
+        - The `python-lint` phase (`pip install ruff; ruff check .`) **fails, exit 1**:
+
+        ```text
+        Found 1225 errors.
+        [*] 1081 fixable with `--fix` (10 unsafe fixes available with `--fix --unsafe-fixes`).
+        ```
+
+        Re-run in the same sandbox (ruff 0.17.7). `ruff check . --statistics`:
+
+        ```text
+        794 UP006  [*] non-pep585-annotation
+        174 UP045  [*] non-pep604-annotation-optional
+        109 UP035  [-] deprecated-import
+         42 I001   [*] unsorted-imports
+         31 F401   [*] unused-import
+         25 E501   [ ] line-too-long
+         22 F541   [*] f-string-missing-placeholders
+          5 UP015  [*]   4 F841 [ ]   3 UP017 [*]   3 UP042 [ ]   3 UP031 [ ]
+          3 B904   [ ]   2 E741 [ ]   2 B023  [ ]   1 F821  [ ]   1 B007 [ ]   1 B905 [ ]
+        ```
+
+        `ruff format --check .` → `70 files would be reformatted, 43 files already formatted`.
+
+        `ruff check . --select B023,F821,F841,B904 --output-format concise` gives the exact locations. Two differ from the original report (B904 locations; the F841 variable names):
+
+        ```text
+        brain_site/hook.py:161:9: F841 Local variable `bang` is assigned to but never used
+        scripts/context_engine/vault.py:304:55: B023 Function definition does not bind loop variable `in_table`
+        scripts/context_engine/vault.py:305:59: B023 Function definition does not bind loop variable `in_table`
+        scripts/fix_mkdocs_links.py:171:17: F841 Local variable `modified` is assigned to but never used
+        scripts/harmonize/analyzer.py:19:5: B904 Within an `except` clause, raise exceptions with `raise ... from err` ...
+        scripts/harmonize/engine.py:19:5: B904 ...
+        scripts/harmonize/grok_agent.py:20:5: B904 ...
+        scripts/harmonize/grok_agent.py:349:9: F841 Local variable `user_msg` is assigned to but never used
+        scripts/harmonize_docs.py:138:9: F841 Local variable `results` is assigned to but never used
+        tests/fixtures/sample_docs.py:363:43: F821 Undefined name `Path`
+        ```
+
+        `grep -rn ruff .github/ scripts/run_doc_checks.sh AGENTS.md` → empty: confirmed that nothing runs ruff.
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/READM
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: ragio-ai-33
+    source: bamr87/ragio-ai#33
+    input:
+      title: 'fix: `ragio index --recreate` drops the Qdrant collection but only re-indexes `chunked` episodes, leaving it empty'
+      body: |-
+        `python -m ragio index --recreate` deletes the `ragio_segments` Qdrant collection and then only re-embeds episodes whose status is `chunked`. Every episode already marked `indexed` is skipped, so the rebuild ends with an empty (or near-empty) collection, while SQLite still reports those episodes as `indexed`.
+
+        ## Context
+        `--recreate` is how you rebuild the index after a change to embeddings, hybrid settings or a corrupted collection. The help text promises "drop and rebuild the Qdrant collection(s) first" (`ragio/__main__.py:31`). Today the command silently wipes retrieval: `/api/search` and `/api/ask` return no evidence, or Qdrant answers 404 for a missing collection (a 4xx, which DESIGN.md § errors maps to 500). The only way to recover is to hand-edit SQLite statuses back to `chunked`. Affected surface: the CLI `index` stage, and through it every retrieval endpoint.
+
+        ## Reproduction
+        Evidence run: fresh clone, venv, `pip install -r requirements.txt`, `python -m pytest -q` → `36 passed, 1 warning, 28 subtests passed`. The existing suite has no test for `index_segments`.
+
+        Narrow offline reproduction, run in the evidence workspace with `PYTHONPATH=. .venv/bin/python <script>`:
+        - `config.DB_PATH` is patched to a temp file, and two episodes `ep1` and `ep2` are seeded with `status='indexed'`.
+        - `index.qdrant` is patched to a mock whose `collection_exists()` returns `True`.
+        - `configure_llamaindex`, `vector_store` and `StorageContext` are patched, and `VectorStoreIndex` is replaced by a recorder.
+        - The script then calls `index.index_segments(recreate=True)`.
+
+        ```text
+        index: 0 episodes → ragio_segments
+        delete_collection calls: [call('ragio_segments')]
+        VectorStoreIndex batches built: []
+        statuses: [('ep1', 'indexed'), ('ep2', 'indexed')]
+        ```
+
+        The collection is dropped, nothing is re-embedded, and both episodes still claim to be `indexed`.
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/ragio-ai` |
+        | ref | `main` @ `040ef57` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python3 | Python 3.14.4 |
+        | captured | 2026-12-12 07:43 UTC |
+
+        ## Expected vs actual
+        - **Expected:** after `index --recreate`, every episode that was `indexed` is re-embedded into the new collection and ends `indexed` again. If `delete_collection` raises (for example, Qdrant is down), no status changes.
+        - **Actual:** `index: 0 episodes → ragio_segments`. The collection is deleted, `VectorStoreIndex` is never built, and the statuses stay `indexed`, out of sync with an empty collection.
+
+        ## Scope
+        - `ragio/index.py`, `index_segments()` (lines 76–94, verified). After a successful `client.delete_collection(config.SEGMENT_COLLECTION)`, reset `UPDATE episodes SET status='chunked', updated_at=CURRENT_TIMESTAMP WHERE status='indexed'` in one `db.tx()`, then continue with the existing `episodes_with_status(conn, "chunked")` selection.
+        - `ragio/index.py`, `index_episode_summaries()` (verified): it selects `status='indexed'` directly, and summaries are cached in `episodes.summary`. It runs after `inde
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: ragio-ai-34
+    source: bamr87/ragio-ai#34
+    input:
+      title: 'fix: failed episodes are stranded forever and transcript JSON is written non-atomically'
+      body: |-
+        A pipeline episode marked `failed` stays out of the pipeline unless a stage explicitly requeues it, and a transcript written non-atomically can leave a truncated JSON that fails the episode on every retry. Since this was filed, `main` gained `transcribe --retry-failed` (commit `db73f92`, PR #32), so **half of the original problem is fixed**; what remains is download-failure retry, `status` showing the error, and the atomic/self-healing transcript cache.
+
+        ## Context
+        The README promises the archive pipeline is "resumable — rerun any stage any time" and advises running transcription for days. Today:
+        - A failed **download** (`error` starts with `download:`) has no way back into the queue — `requeue_failed` in `ragio/transcribe.py:110` deliberately only touches `transcribe:` failures, and `ragio download` has no `--retry-failed` flag (`python -m ragio download --help` shows only `--limit`).
+        - A transcription killed mid-write leaves a truncated `data/transcripts/<id>.json`; because the stage trusts any existing file (`if out_path.exists(): json.loads(...)`), even `transcribe --retry-failed` re-fails the episode forever — the retry path added in #32 does not help.
+        - `python -m ragio status` prints only per-status counts, never the `error` column, so the user cannot see *why* an episode failed.
+
+        Surface: the CLI pipeline (`ragio download`, `ragio transcribe`, `ragio status`) and the on-disk transcript cache.
+
+        ## Reproduction
+        Evidence run: fresh clone, venv, `pip install -r requirements.txt`, `python -m pytest -q` → `36 passed, 1 warning, 28 subtests passed` (nothing fails in the existing suite; it has no test for a corrupt transcript or a download retry).
+
+        Narrow offline reproduction (temp `DB_PATH`/`TRANSCRIPT_DIR` patched on `ragio.config`, a fake backend registered in `transcribe.BACKENDS`, one `downloaded` episode whose transcript JSON is truncated, one `failed` download), calling `transcribe.transcribe_pending(backend="fake", retry_failed=True)` twice:
+
+        ```text
+        transcribe: 0 failed episodes back in the queue
+        transcribe[fake]: 1 episodes
+          ✗ Ep: Unterminated string starting at: line 1 column 30 (char 29)
+        run 1: [('dl', 'failed', 'download: timeout'), ('ep1', 'failed', 'transcribe: Unterminated string starting at: line 1 column 30 (char 29)')] backend calls: 0
+        transcribe: 1 failed episodes back in the queue
+        transcribe[fake]: 1 episodes
+          ✗ Ep: Unterminated string starting at: line 1 column 30 (char 29)
+        run 2: [('dl', 'failed', 'download: timeout'), ('ep1', 'failed', 'transcribe: Unterminated string starting at: line 1 column 30 (char 29)')] backend calls: 0
+        ```
+
+        The backend is never called: the corrupt cache file is re-read on each retry, and the failed download is never requeued.
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/ragio-ai` |
+        | ref | `main` @ `040ef57` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python3 | Python 3.14.4 |
+        | captured | 2026-12-12 07:43 UTC |
+
+        ## Expected vs actual
+        - **Expected:** a truncated/unparseable transcript cache
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: ragio-ai-35
+    source: bamr87/ragio-ai#35
+    input:
+      title: 'fix: catalog crashes on feed entries without id/link/title and has no offline tests for feed parsing'
+      body: |-
+        `python -m ragio catalog` crashes with `AttributeError` on any feed entry that has an enclosure but no `id`, `link` or `title`. `_parse_duration` also mis-parses a duration with trailing text such as `"57:01 min"`. Neither `build_catalog` nor its helpers have offline tests.
+
+        ## Context
+        The catalog stage is the first stage of the pipeline. One malformed item in the Radiolab RSS feed stops it, and because `db.tx()` (`ragio/db.py:58-64`) commits only on a clean exit, nothing from that run is saved. **Correction to the original:** the original says earlier entries "were written"; the evidence shows the whole run is rolled back (0 rows saved). That is worse: one bad item blocks every new episode. The `AGENTS.md` UPS-QA-10 waiver notes that the catalog "can be tested offline" but has no tests. Issue #3 covers only chunking and retrieval.
+
+        ## Reproduction
+        Evidence run: fresh clone, venv, `pip install -r requirements.txt`, `python -m pytest -q` → `36 passed, 1 warning, 28 subtests passed` (no catalog tests exist).
+
+        Narrow offline reproduction, run in the evidence workspace with `PYTHONPATH=. .venv/bin/python <script>`. The script writes a temp RSS file with one good item (`guid`, `title`, enclosure, `itunes:duration 57:01`) and one item with only an enclosure. It patches `config.DB_PATH` to a temp file, calls `catalog.build_catalog(<path>)` and `_parse_duration` on sample values, then counts the rows saved:
+
+        ```text
+        _parse_duration('3421') = 3421
+        _parse_duration('57:01') = 3421
+        _parse_duration('1:02:03') = 3723
+        _parse_duration('') = None
+        _parse_duration('57:01 min') = 57
+        _parse_duration('1h 2m') = None
+        _parse_duration('57 min') = None
+        build_catalog raised: AttributeError 'NoneType' object has no attribute 'encode'
+        rows persisted: 0
+        ```
+
+        **Correction to the original's duration claims:** `"1h 2m"` and `"57 min"` already return `None`. The one value it gets wrong is a colon-separated value with a non-digit part, such as `"57:01 min"`, which returns `57`.
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/ragio-ai` |
+        | ref | `main` @ `040ef57` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python3 | Python 3.14.4 |
+        | captured | 2026-12-12 07:43 UTC |
+
+        ## Expected vs actual
+        - **Expected:** an entry with no usable guid is skipped and counted, and the run prints `skipped N entries without a guid` and commits the other entries. `_parse_duration` returns `None` when any colon part is not purely digits.
+        - **Actual:** `AttributeError: 'NoneType' object has no attribute 'encode'` from `_episode_id(guid)`, with 0 rows saved. `_parse_duration("57:01 min")` returns `57`.
+
+        ## Scope
+        - `ragio/catalog.py`, `build_catalog()` (verified): `guid = e.get("id") or e.get("link") or e.get("title")` at ~line 50 goes straight to `_episode_id`. Add a skip and a counter here. The enclosure check comes after it, so a guid-less entry *with* an enclosure is the one that crashes.
+        - `ragio/catalog.py`, `_parse_duration()` (verified): the list comprehension `if p.strip().isdigit()` drops non-d
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: bamr87-1242
+    source: bamr87/bamr87#1242
+    input:
+      title: 'amrchy Tests: red on every branch since 12-07 — boot/snapshot tests vs. a newer upstream release image'
+      body: |-
+        <!-- fleet-doctor key="bamr87/amrchy:.github/workflows/test.yml" -->
+
+        ## Problem
+
+        `bamr87/amrchy` · `.github/workflows/test.yml` (Tests) · signal `high-cost-low-value`: 24 runs / 328 job-min in 14 days, 149 job-min wasted, 54% success. Every run since **2026-12-07** has failed, on every branch, and always on the same two test files:
+
+        | Run | Branch | Failing |
+        |---|---|---|
+        | [48868540133](https://github.com/bamr87/amrchy/actions/runs/48868540133) | `amrchy/agent-tasks` (#51) | `factory-reset-dispatch-test.sh`, `snapshot-create-test.sh` |
+        | [48868530974](https://github.com/bamr87/amrchy/actions/runs/48868530974) | `amrchy/agent-backend` (#50) | same |
+        | [48868527317](https://github.com/bamr87/amrchy/actions/runs/48868527317) | `amrchy/agent-mcp` (#49) | same |
+        | [47766804186](https://github.com/bamr87/amrchy/actions/runs/47766804186) | `fix/passwordless-grant-test-stub` (unrelated) | same |
+
+        The last green runs were on 2026-12-03 (`amrchy/absorb-zer0-kernel`, `land/2026-12-02`, …).
+
+        ## Root cause (hypothesis)
+
+        The failing assertions:
+
+        ```
+        noncomp-1  not ok - x86: an encrypted reset stages
+                   find: 'EFI/limine': No such file or directory
+                   ... Putting the Limine boot loader back
+        noncomp-2  bin/omarchy-boot-sync: line 156: /run/omarchy-boot.lock: Permission denied
+                   The snapshot was taken but its boot entry could not be built.
+        ```
+
+        No commit on `main` between the last green run (2026-12-03) and the first red one (2026-12-07) touches `bin/omarchy-boot-sync`, `factory-reset-dispatch-test.sh` or `snapshot-create-test.sh` (`bf46e774` only stubs a helper in the passwordless-grant test). What did move is the test **environment**: the workflow boots "the VM image of the current release" from `SITE: https://nightly.omarchy.org` / `ghcr.io/omacom/omarchy-ci-qemu:latest`. The fork's tree is synced to upstream `quattro@f0dc841c9` (2026-12-01); upstream has since moved its boot stack (systemd-boot, Secure Boot publishing, `/run` lock handling), so the fork's boot/snapshot scripts are now tested against a newer upstream image they no longer match.
+
+        So the PRs (#49, #50, #51) are not the cause, and the red is not a workflow-file defect.
+
+        ## Proposed change (not applied)
+
+        One of, in order of preference:
+
+        1. **Run the monthly upstream sync early** (`upstream-sync/2026-12-xx` → `main`) so the fork's `bin/omarchy-boot-sync` and factory-reset code match the release image again, then re-run #49–#51.
+        2. If the fork must lag upstream, **pin the test image** to the release that matches the last sync (an exact `PREBUILT_QEMU_IMAGE` digest and release image URL instead of `:latest` / nightly) and bump it with each sync.
+        3. Add `main` to `on.push.branches` (the fork's default branch is `main`, but the workflow only tests pushes to `quattro`, which this fork does not use), so drift is seen once on `main` instead of being discovered on each feature PR.
+
+        Not applied because the right fix is a product decision (sync now vs. pin the image), touches the
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: bamr87-1247
+    source: bamr87/bamr87#1247
+    input:
+      title: 'H1 · Graph defects: junk file nodes from a workflow expression, and amendments labelled with an HTML comment'
+      body: |-
+        Phase **H1** of epic #1246 (harmonize the fleet graph). Governed by ADR 0010 (accepted).
+
+        ## Finding
+
+        Measured 2026-12-11 on the graph built from `main` at cba4c0ae (`tools/fleetcore/graph.py` `build()`): 1,987 nodes, 3,040 edges, 22 kinds, 24 relations.
+
+        - **Three `file:` nodes are pieces of an expression.** `update-submodules.yml` passes `paths: ${{ steps.update.outputs.paths }}` to `publish-data`. The graph holds `file:${{`, `file:steps.update.outputs.paths` and `file:}}`, each with a `publishes` edge from `workflow:bamr87/bamr87:update-submodules` and `exists: false`.
+        - **Four amendments have a comment for a label.** `amendment:0001` to `amendment:0004` are labelled `<!-- kit: governance v0.1.0 -->`: `build_governance` takes the file's first line as the title (`tools/fleetcore/graph.py`, the `title = re.sub(...)` line), and those four files open with the kit's stamp.
+        - **One published file is absent.** `file:_data/scorecard.yml` (`scorecard-sweep` publishes it) does not exist in the checkout. It may be right (written only in CI); nothing says so.
+
+        ## Scope
+
+        - A published path that is an expression, or holds one, makes no `file:` node. Fix it where the paths are split (the workflow atlas or `build_workflows`), with a fixture case.
+        - An ADR's or amendment's title is its first `# ` heading, not its first line.
+        - Decide whether a published file that does not exist is a note in `graph check` or expected, and write it in `docs/FLEET-GRAPH.md` § Limits.
+
+        ## Acceptance criteria
+
+        - [ ] No node id contains `${{` or `}}`, held by a test in `tools/test_fleetcore_graph.py`.
+        - [ ] `tools/dash graph show amendment:0001` prints "Ratify the constitution"; no ADR or amendment label starts with `<!--` (test).
+        - [ ] `tools/check-drift.sh` is green.
+
+        ## Guardrails
+
+        - Parse through the workflow atlas (`.github/scripts/dash-gen/workflow_atlas.py`); no second YAML reader in the graph.
+        - The amendment files are not edited: the fix is in the reader.
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: recon-engine-25
+    source: bamr87/recon-engine#25
+    input:
+      title: 'fix(residual): monthly_residual leaks a bare OverflowError for timestamps at the datetime range edge when tz is set'
+      body: |-
+        `monthly_residual` leaks a bare, context-free `OverflowError: date value out of range` when an event's timestamp lies within the `tz` offset of the `datetime` range edge (e.g. `datetime.max` read at UTC+5, `datetime.min` read at UTC−5). `_period_of` in `recon_engine/residual.py` calls `timestamp.astimezone(tz)` unguarded, and the documented contract promises only `ValueError` / `TypeError` / `Missing*Error`.
+
+        ## Context
+        `monthly_residual` is the engine's core entry point (SPEC.md § 2). Adapters feed it ERP data, where far-future sentinel dates are common. When the conversion overflows, the caller gets an error that names neither the event nor the field, and it breaks the documented exception contract, so a caller that catches `ValueError` for bad input crashes instead.
+
+        **Correction to the original report (verified):** a sentinel at **midnight** `9999-12-31 00:00Z` does **not** overflow, even at UTC+14. Only timestamps closer to the edge than the offset do: `9999-12-31 19:00Z` at UTC+5 overflows. That is rarer than the report implies, which is why I lowered the priority (see the comment).
+
+        ## Reproduction
+        I ran this in the evidence sandbox (`.venv` of the clean checkout), calling the public API exactly as the report does:
+
+        ```python
+        from datetime import datetime, timedelta, timezone, UTC
+        from decimal import Decimal
+        from recon_engine.residual import monthly_residual
+        from recon_engine.schemas import OperationalEvent
+        for ts, off in ((datetime.max.replace(tzinfo=UTC), 5), (datetime.min.replace(tzinfo=UTC), -5)):
+            ev = OperationalEvent(timestamp=ts, event_type="produce", item="a", quantity=Decimal(1),
+                                  uom="u", standard_cost_ref="A", source_document=None)
+            monthly_residual([], [ev], {"A": Decimal(1)}, "2026-10", directions={"produce": 1},
+                             tz=timezone(timedelta(hours=off)))
+        ```
+
+        Observed:
+
+        ```text
+        datetime.datetime(9999, 12, 31, 23, 59, 59, 999999, tzinfo=datetime.timezone.utc) tz=UTC+5h -> OverflowError: date value out of range
+        datetime.datetime(1, 1, 1, 0, 0, tzinfo=datetime.timezone.utc) tz=UTC-5h -> OverflowError: date value out of range
+        ```
+
+        Boundary probe of `_period_of`:
+
+        ```text
+        9999-12-31 00:00:00+00:00  UTC+5   -> 9999-12
+        9999-12-31 00:00:00+00:00  UTC+14  -> 9999-12
+        9999-12-31 19:00:00+00:00  UTC+5   -> OverflowError date value out of range
+        9999-12-31 23:59:59.999999+00:00 UTC+0 -> 9999-12
+        ```
+
+        The project's own suite is green (`pytest -q` → `67 passed in 0.10s`; `ruff` clean), so no existing test covers this case.
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/recon-engine` |
+        | ref | `main` @ `570666e` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python3 | Python 3.14.4 |
+        | captured | 2026-12-13 07:44 UTC |
+
+        ## Expected vs actual
+        - **Expected:** `ValueError` whose message names the field and the offending timestamp (and the tz), consistent with the docstring's "ValueError for malformed input", with the `OverflowError` kept as `__cause__`.
+        - **Actual:** `OverflowError: date value out of
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: bamr87-1270
+    source: bamr87/bamr87#1270
+    input:
+      title: "lifehacker.dev pipeline: every content-factory PR's first run is cancelled by the post-agent illustrator push"
+      body: |-
+        In bamr87/lifehacker.dev, every content-factory pull request's first `pipeline` run is thrown away. The agent opens the PR, which starts run #1. About 30 s later the workflow's post-agent `Illustrate the article` step pushes a `chore(preview): illustrate …` commit to the same branch, and `pipeline.yml`'s `cancel-in-progress` concurrency group cancels run #1 mid-flight. The pipeline's guard is correct. The fix is to open the factory PR only once its content is final (agent pushes → illustrator commits → workflow opens the PR).
+
+        ## Context
+        - **Surface:** CI cost and signal in **bamr87/lifehacker.dev** (`.github/workflows/content-factory.yml` → `.github/workflows/pipeline.yml`). The code lives in that repo (submodule `projects/lifehacker.dev`); this hub issue was filed by the fleet doctor because `pipeline` was queued `cancel-heavy`. The implementation PR belongs in bamr87/lifehacker.dev, in a scratch clone (never under `projects/`).
+        - **Cost:** the doctor counted 279 runs / 75 cancelled / 300 of 1,788 job-minutes wasted in 14 days. I re-counted from the Actions API (window 2026-11-29 → 2026-12-13, `pull_request` runs only): **268 runs, 74 cancelled, 71 of them on `autopilot/*` branches**, which matches.
+        - It also flips the required `verify` check once per factory PR (pending → cancelled → pending), which is noise for auto-merge and reviewers.
+        - The illustrator was moved after the agent on purpose (#846: the nested Claude CLI inside the agent's Bash tool had no login), so moving it back into the agent is not an option.
+
+        ## Reproduction
+        Observed from the Actions API and each PR's commit list (`gh run list -R bamr87/lifehacker.dev -w pipeline.yml -b <branch>`, `gh pr view <n> --json commits`):
+
+        ```text
+        == #999 autopilot/override-jekyll-theme-file-without-forking
+        2026-12-12T22:48:11Z  e841c78  content(hacks): Override a Jekyll theme file without forking …   (agent; PR opened 22:48:14)
+        2026-12-12T22:48:17Z  run 49036420728  e841c78  cancelled
+        2026-12-12T22:48:42Z  98542cc  chore(preview): illustrate 2026-12-12-override-jekyll-theme-file-with…   (post-agent step)
+        2026-12-12T22:48:48Z  run 49036469552  98542cc  success
+
+        == #1000 autopilot/timeout-honest-review
+        2026-12-12T23:04:08Z  9e2ae87  content(tools): timeout, the deadline …            → run 49037983087 cancelled
+        2026-12-12T23:04:58Z  cb95201  chore(preview): illustrate 2026-12-12-timeout-honest-review → run 49038035943 cancelled
+        2026-12-12T23:05:36Z  0494c77  Merge remote-tracking branch 'origin/main' into …   → run 49038103427 success
+        ```
+
+        The code that causes it, at bamr87/lifehacker.dev `main` @ `edb4e1b`:
+
+        ```yaml
+        # pipeline.yml:29-35
+        concurrency:
+          group: pipeline-${{ github.event.pull_request.number || github.ref }}
+          cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+        # content-factory.yml:111 (agent prompt)  "... Open ONE pull request on a branch, label it 'auto:content' and
+        #   'collection/<c>', write the resulting PR URL to the file pr-result.txt ..."
+        # content-factory.yml:135-1
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: bamr87-1271
+    source: bamr87/bamr87#1271
+    input:
+      title: 'repo-scout: cron-heavy is the designed daily rotation; Dec 6-7 failures were archived sensor-mesh (already skipped)'
+      body: |-
+        The fleet doctor queued `🔭 Repo Scout` (`.github/workflows/repo-scout.yml`) as `cron-heavy`: 14 runs in 14 days, all scheduled, 86 job-minutes, 10 wasted, 85.7% success. The daily cadence is by design, and the only waste was two failed runs on 2026-12-06/07, caused by **bamr87/sensor-mesh being archived on GitHub while `_data/projects.yml` still lists it as `status: experiment`**. The scout now skips repos it cannot file on, and every run since 2026-12-08 is green. **No workflow change is needed.** What remains is to bring the registry in line with GitHub for sensor-mesh, and to let the two failures age out of the 14-day window (2026-12-21).
+
+        ## Context
+        - `repo-scout.yml` cron `37 4 * * *` is declared in `_data/fleet.yml` `schedule.repo_scout` (line 222) and heads the same-day chain scout 04:37 → fleet-pulse 05:37 → issue-pipeline 07:37. A slower cadence would break that chain to save about 6 job-minutes a day.
+        - The registry/GitHub mismatch is the real defect. Every consumer that trusts `status` (scout target set, dash, fan-outs, `tools/fleetcore/apps.py`) treats sensor-mesh as live, and it is read-only. The scout's own guard (`filing_blocked`) papers over it for the scout only.
+
+        ## Reproduction
+        Observed (Actions API and `gh`, 2026-12-13; hub `main` @ `288b785`):
+
+        ```text
+        $ gh repo view bamr87/sensor-mesh --json isArchived -q .isArchived
+        true
+        $ grep -n -A8 '^- name: sensor-mesh' _data/projects.yml
+        1112:- name: sensor-mesh … 1120:  status: experiment   1122:  maintained: true
+        $ gh run list -w repo-scout.yml   (excerpt)
+        2026-12-13 success · 12-12 success · 12-11 success · 12-10 success · 12-09 success · 12-08 success
+        2026-12-07 failure 47751204107 · 2026-12-06 failure 47609469815
+        2026-12-05 … 2026-11-24 success
+        $ gh run view 47751204107 --log-failed | grep archived
+        File the proposals  HTTP 403: Repository was archived so is read-only. (https://api.github.com/repos/bamr87/sensor-mesh/labels)
+        ```
+
+        (The original report quotes the GraphQL `createIssue` form of the same 403. The failed log shows it on the label-creation call first.)
+
+        The guard that now prevents it: `.github/scripts/dash-gen/repo_scout.py:217` drops a row whose `status == "archived"` or `github_archived`, and `filing_blocked()` (lines 273–287) asks `gh repo view --json hasIssuesEnabled,isArchived` and reports "archived on GitHub (read-only) — nothing can be filed; mark it archived in the registry".
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/bamr87` `main` @ `288b785` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python3 | 3.14.4 |
+        | captured | 2026-12-13 07:44 UTC |
+
+        ## Expected vs actual
+        - **Expected:** the registry row for a repo archived on GitHub says so, so no loop has to discover it at run time. `repo-scout` runs daily and green. The doctor stops flagging it once the window is clean.
+        - **Actual:** `projects.yml` says `status: experiment`, `maintained: true` for an archived repo. The scout has been green 6 days running, but the 2 failures stay in the doctor's 14-day window un
+    expected:
+      to: person
+    pass: to equals expected.to
+  - id: schema-26
+    source: bamr87/SCHEMA#26
+    input:
+      title: 'schema_lint: crash with traceback on non-UTF-8 or unreadable SCHEMA.md instead of a reported error'
+      body: |-
+        `schema_lint check` crashes with a Python traceback when a `SCHEMA.md` is not valid UTF-8 or cannot be read, instead of reporting an `ERROR <path>: …` line and a `FAIL` verdict like it does for every other malformed schema.
+
+        ## Context
+        CI gates and agents across the fleet parse `schema_lint`'s `ERROR`/`FAIL` lines (the tool is vendored byte-identical into `bamr87/bamr87` and the fleet, drift check (i)). A traceback still exits 1, so the gate fails, but the failure is unreported in the tool's own format: no path in the house style, no verdict line, and the walk stops at the first bad file so every later problem is hidden. Surface: `check` (and `check --federation`) CLI, plus `schema_bench.py`, which reads the same files.
+
+        ## Reproduction
+        Run in the evidence sandbox (fresh clone of `bamr87/SCHEMA` at `main` @ `81b84ce`), commands derived from the tool's own `init`/`check` subcommands:
+
+        ```
+        $ d=$(mktemp -d); python3 tools/schema_lint.py init $d
+        $ printf '\xff\xfe bad' > $d/SCHEMA.md
+        $ python3 tools/schema_lint.py check $d
+        Traceback (most recent call last):
+          ...
+          File "/usr/lib/python3.14/pathlib/__init__.py", line 789, in read_text
+            return f.read()
+        UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+        # exit 1, no ERROR/FAIL lines
+        ```
+
+        Unreadable file (runner uid 1001, `chmod 000 $e/SCHEMA.md`):
+
+        ```
+        PermissionError: [Errno 13] Permission denied: '/tmp/tmp.MdQw4LypXK/SCHEMA.md'
+        # exit 1, traceback
+        ```
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/SCHEMA` |
+        | ref | `main` @ `81b84ce` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python3 | Python 3.14.4 |
+        | captured | 2026-12-14 07:52 UTC |
+
+        ## Expected vs actual
+        - **Expected:** `ERROR    SCHEMA.md: cannot read SCHEMA.md (UnicodeDecodeError: …)` (path in the same format as other messages), the walk continues past the bad file, then `FAIL: 1 error(s), 0 warning(s)`, exit 1, no traceback.
+        - **Actual:** uncaught `UnicodeDecodeError` / `PermissionError` traceback, exit 1, no verdict line.
+
+        ## Scope
+        Verified unguarded `read_text(encoding="utf-8")` call sites on `81b84ce`:
+        - `tools/schema_lint.py:119` — `parse_schema()`; the primary fix: wrap in `try/except (UnicodeDecodeError, OSError)`, `report.error(...)`, return the empty `SchemaDoc` (`has_table=False`, no rows). This also covers the callers at lines 217 (`check_dir`), 414 (federation parent schema) and 475 (`_terminal_marked` scan, used by `init`).
+        - `tools/schema_lint.py:428` — `check_federation()` reads each child pyramid's `SCHEMA.md` directly for its frontmatter (`--federation` only): same crash; guard it and report an error for that mount.
+        - `tools/schema_lint.py:307` — `apply_fixes()` re-reads a schema to edit it. Only reachable when the file already parsed, so a guard here is optional; note it, don't widen the change.
+        - `tools/schema_bench.py:67` — reads `schema_path.read_text()` itself *before* calling `parse_schema`, so the `parse_schema` guard does not protect it; guard it (skip/count the file as 0
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: schema-27
+    source: bamr87/SCHEMA#27
+    input:
+      title: 'schema_lint: report diagnostics with root-relative paths and make `--fix` say what it skipped'
+      body: |-
+        `schema_lint check` prints diagnostics raised inside `parse_schema` with the **absolute** `SCHEMA.md` path while every other diagnostic uses a root-relative path, and `check --fix` gives no signal when an error it found is not auto-fixable (it says nothing at all when the only errors are unfixable).
+
+        ## Context
+        `schema_lint.py` is the Pyramid Schema validator and is vendored byte-identical into the hub (`bamr87/bamr87` `tools/schema_lint.py`, drift check (i)) and across the fleet, where it runs in CI gates. Mixed path formats break grep/annotation tooling over its output and leak runner paths (`/tmp/...`, `/home/runner/...`) into CI logs. A silent `--fix` leaves users thinking the remediation covered everything. Surface: CLI output of `check` and `check --fix` only — exit codes and verdicts are already correct.
+
+        ## Reproduction
+        Run in the evidence sandbox (fresh clone of `bamr87/SCHEMA` at `main` @ `81b84ce`). Scratch tree: root `SCHEMA.md` registering `a/` and `c/` (strict coverage); `a/SCHEMA.md` valid but missing a row for `a/f.txt`; `c/SCHEMA.md` with frontmatter and no `## Structure` section.
+
+        ```
+        $ python3 tools/schema_lint.py check $T
+        ERROR    a: unregistered entry 'f.txt' (coverage: strict)
+        ERROR    /tmp/tmp.5yudtxz6vK/c/SCHEMA.md: no '## Structure' table found
+
+        FAIL: 2 error(s), 0 warning(s)          # exit 1
+        ```
+
+        With a spec mismatch in frontmatter (`schema: pyramid-schema/v0.1`) the warnings are also absolute: `warning  /tmp/tmp.5yudtxz6vK/a/SCHEMA.md: declares spec 'pyramid-schema/v0.1', linter implements '0.1'`.
+
+        `--fix` when the tree has a fixable error and an unfixable one:
+
+        ```
+        $ python3 tools/schema_lint.py check $T --fix
+        fixed    a/SCHEMA.md: +1 registered
+        note: review the diff and fill in the TODO purposes left by --fix.
+        ERROR    /tmp/tmp.5yudtxz6vK.fix/c/SCHEMA.md: no '## Structure' table found
+        FAIL: 1 error(s), ...                   # exit 1
+        ```
+
+        `--fix` when the **only** error is unfixable (`report.plans` is empty, so the fix branch is skipped entirely and no note is printed):
+
+        ```
+        $ python3 tools/schema_lint.py check $T --fix
+        ERROR    /tmp/tmp.5yudtxz6vK/c/SCHEMA.md: no '## Structure' table found
+
+        FAIL: 1 error(s), 0 warning(s)          # exit 1
+        ```
+
+        Existing suite: `python3 tests/test_schema_lint.py` → `Ran 70 tests … OK` (nothing asserts path format today).
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/SCHEMA` |
+        | ref | `main` @ `81b84ce` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python3 | Python 3.14.4 |
+        | captured | 2026-12-14 07:52 UTC |
+
+        ## Expected vs actual
+        - **Expected:** every `ERROR`/`warning` line begins with a path relative to the checked root (e.g. `c/SCHEMA.md: no '## Structure' table found`); after `check --fix`, if any error remains that `--fix` could not plan a repair for, one line `note: N error(s) are not auto-fixable` is printed, and exit stays 1.
+        - **Actual:** the seven messages emitted by `parse_schema` (missing/unterminated frontmatter, unknown coverage, spec mismatch, no Structure table, malf
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: sec-lab-31
+    source: bamr87/sec-lab#31
+    input:
+      title: 'fix(app): serve with ThreadingHTTPServer and a per-request socket timeout so one stalled client cannot hang the lab'
+      body: |-
+        `seclab.app.make_server` returns a single-threaded `HTTPServer` and the handler has no socket timeout. One client that connects and sends nothing therefore blocks `serve_forever()` indefinitely, and `/healthz` hangs for everyone. Reproduced in a clean checkout.
+
+        ## Context
+        sec-lab exists to be scanned: ZAP active scans, slowloris-style tests and plain idle connections are expected traffic. Any one of them freezes the lab, including `/healthz`, which health checks and CI smoke tests rely on. It gets worse when FR7–FR11 add real routes. This is the lab's own availability, not one of the deliberate challenge vulnerabilities, and it is distinct from #16 (query strings / HEAD / POST / banner) and #17 (bind decision).
+
+        ## Reproduction
+        Fresh clone of `bamr87/sec-lab` `main` @ `6fff709` (2026-12-07), in its own venv (`pip install -e . -r requirements-dev.txt`). The existing suite passes: `15 passed in 1.04s`. The script below is derived from the public `make_server` API, not taken from the issue text. It starts the server on an ephemeral port in a thread, makes a baseline request, opens one raw socket that sends nothing, then requests `/healthz` again with a 5 s client timeout:
+
+        ```
+        baseline: 200
+        with idle client: TimeoutError: timed out after 5.0s
+        server class: TCPServer | Handler.timeout = None
+        ```
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/sec-lab` |
+        | ref | `main` @ `6fff709` |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | python3 | Python 3.14.4 |
+        | captured | 2026-12-14 07:59 UTC |
+
+        ## Expected vs actual
+        - **Expected:** with one idle connection open, `GET /healthz` on a second connection returns `200` promptly (< 2 s), and the idle connection is closed by the server after `Handler.timeout` seconds.
+        - **Actual:** `GET /healthz` blocks until the client gives up (`TimeoutError … after 5.0s`). The server is a plain `HTTPServer` (MRO parent `TCPServer`, no `ThreadingMixIn`), and `Handler.timeout` is `None`, so the idle connection is never dropped.
+
+        ## Scope
+        - `src/seclab/app.py`:
+          - `make_server()` picks `HTTPServer` / `HTTPServerV6`. Switch the base to `http.server.ThreadingHTTPServer` with `daemon_threads = True`, and keep `HTTPServerV6` overriding only `address_family`.
+          - `Handler` subclasses `BaseHTTPRequestHandler`, whose `StreamRequestHandler.setup()` applies `self.timeout` to the connection socket. Set `timeout = 10`.
+          - `check_bind`, `parse_args` and `main` stay unchanged.
+        - `tests/test_app.py`: two new tests, below.
+        - `README.md` Quick start: one sentence saying the server is threaded and drops idle connections after 10 s.
+        - Out of scope: routing, HEAD/POST (#16), the bind guard (#17).
+
+        ## Acceptance criteria
+        - [ ] New test: `make_server('127.0.0.1', 0)` serving in a thread. A raw socket connects and sends nothing, and a `GET /healthz` on a second connection returns 200 within 2 s. It fails on `6fff709` and passes after the fix.
+        - [ ] New test: with `Handler.timeout` monkeypatched to `0.5`, an idle connection is closed by the server (a
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: zer0-mistakes-694
+    source: bamr87/zer0-mistakes#694
+    input:
+      title: 'feat: split `user_overrides` into separate CSS and JS switches — a CSS-only consumer must ship an empty user-overrides.js or 404 on every page'
+      body: |-
+        **Symptom**
+
+        `site.user_overrides: true` is a single switch that makes the theme load **both** files:
+
+        - `_includes/core/head.html:197-199` emits `<link rel="stylesheet" href="/assets/css/user-overrides.css">`
+        - `_includes/components/js-cdn.html:66-68` emits `<script defer src="/assets/js/user-overrides.js"></script>`
+
+        A consumer that only wants the CSS layer (the common case) has two options: ship a placeholder JS file, or take a 404 for `/assets/js/user-overrides.js` on every page (console error, a failed request on each page view, and a red link-checker run).
+
+        **Evidence (lifehacker.dev)**
+
+        - lifehacker.dev sets `user_overrides: true` (`_config.yml:100`) for `assets/css/user-overrides.css` (133 lines of site styles).
+        - It ships a 7-line `assets/js/user-overrides.js` that contains **only a comment**, which explains that the file exists solely because the switch loads both, so "every page would request a script that is not there".
+        - Live: https://lifehacker.dev/hacks/excel-to-grep-awk-month-end-close/ requests both `/assets/css/user-overrides.css` (head) and `/assets/js/user-overrides.js` (end of body), and the JS file is empty.
+
+        **Proposed fix**
+
+        Accept either a boolean (current behaviour, backwards compatible) or a hash:
+
+        ```yaml
+        user_overrides: true     # unchanged: loads css + js
+        user_overrides:          # new form
+          css: true
+          js: false
+        ```
+
+        ```liquid
+        {%- assign _uo = site.user_overrides -%}
+        {%- if _uo == true or _uo.css -%}<link rel="stylesheet" href="{{ "/assets/css/user-overrides.css" | relative_url }}">{%- endif -%}
+        ```
+
+        and the same shape with `_uo.js` in `components/js-cdn.html`. Document both forms in the customization docs and in `templates/consumer`. (Alternative: keep one key and add `user_overrides_js: false`.)
+
+        lifehacker.dev would then delete its empty placeholder JS.
+
+        _Filed by the lifehacker.dev theme-scout lane._
+    expected:
+      to: person
+    pass: to equals expected.to
+  - id: zer0-mistakes-696
+    source: bamr87/zer0-mistakes#696
+    input:
+      title: 'feat(seo): content/seo.html emits SVG files as og:image/twitter:image verbatim — add a raster fallback so link previews render'
+      body: |-
+        **Symptom**
+
+        `_includes/content/seo.html:62-71` turns `page.preview` (or `site.og_image`) into `og:image` / `twitter:image` with no check on the file type. When the preview is an SVG, the tag points at an `image/svg+xml` file. The large link-preview consumers (Facebook/Meta, X, LinkedIn, Slack, Discord) only accept raster formats (JPEG/PNG/GIF/WebP) for `og:image`, so those pages share with no image at all.
+
+        The theme encourages SVG here: `preview:` is the same key used for on-page cover art, where SVG is the best format.
+
+        **Evidence (lifehacker.dev)**
+
+        - `site.og_image: /assets/images/og-banner.svg` (`_config.yml:47`) and the `_config.yml` `defaults` set `preview: /images/previews/section-posts.svg`.
+        - 202 of 402 posts have an SVG `preview:` (`grep -h "^preview:" pages/_posts/*/*.md`: 202 svg, 176 jpg, 24 png).
+        - Live, every non-post page ships an SVG og:image, e.g. https://lifehacker.dev/ , /news/hacks/ , /tags/ , /about/colophon/ :
+          `<meta property="og:image" content="https://lifehacker.dev/assets/images/previews/section-posts.svg">`
+          and /docs/ ships `…/previews/docs.svg`. The asset is served as `image/svg+xml`.
+
+        **Proposed fix** (any one, in order of preference)
+
+        1. **Raster companion key:** honour `page.og_image` / `page.preview_raster` and `site.og_image_raster`. When the resolved image ends in `.svg`, use the raster companion for `og:image`/`twitter:image` and keep the SVG for on-page art.
+        2. **Sibling convention:** if the resolved image ends in `.svg`, emit the same path with `.png` (consumers or the preview generator write both). Document it in the preview-image docs.
+        3. **At minimum:** skip SVG for `og:image` (fall back to `site.og_image` only if it is raster), and have `audit-consumer` warn when `site.og_image` is an SVG.
+
+        Pairs naturally with #374 (summary_large_image) and #520 (og:image:width/height/alt), which both assume a usable raster image.
+
+        _Filed by the lifehacker.dev theme-scout lane._
+    expected:
+      to: person
+    pass: to equals expected.to
+  - id: it-journey-993
+    source: bamr87/it-journey#993
+    input:
+      title: '[Page feedback] Clarify standby draw in the Wake-on-LAN chapter'
+      body: |-
+        Page feedback on [The Second Shift](https://it-journey.dev/quests/0101/second-shift-server-resurrection/), Chapter 2 (Wake-on-LAN): the chapter says a shut-down tower is "costing nothing". With Wake-on-LAN armed, the machine sits in ACPI S5 "soft-off", where parts of the platform (the NIC, so it can hear the magic packet) stay powered and draw standby power. The sentence overstates the savings and should be corrected.
+
+        ## Context
+        it-journey is a teaching site, so a reader who repurposes a tower on this quest's advice will assume a zero power bill when it is off. The reporter's point is technically correct: the ACPI 6.6 spec (§ 16, Waking and Sleeping) defines S5 as soft-off with wake devices still powered. The fix is one sentence of content in one quest file.
+
+        ## Reproduction
+        Hand-gathered (no sandbox bundle for this issue): a shallow clone of `bamr87/it-journey` at `main` @ `ba28c8f` (2026-12-15).
+
+        ```bash
+        grep -n "costing nothing" pages/_quests/0101/second-shift-server-resurrection.md
+        # 145:The box now has exactly two states — fully alive, or costing nothing — and you command the transition from your chair. Test it three times: cold boot, warm shutdown, and after a power cut.
+        ```
+
+        The chapter arms WoL immediately above that line (`sudo ethtool -s eno1 wol g`), so the "off" state it describes is S5 with wake armed, not a zero-power state.
+
+        Baseline validator run: `python3 test/quest-validator/quest_validator.py pages/_quests/0101/second-shift-server-resurrection.md` → Passed 1, Errors 0, Warnings 2, score 89.2%.
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/it-journey` |
+        | ref | `main` @ `ba28c8f` |
+        | file | `pages/_quests/0101/second-shift-server-resurrection.md` |
+        | captured | 2026-12-15 |
+
+        ## Expected vs actual
+        - **Expected:** Chapter 2 says the shut-down box draws a small standby load while Wake-on-LAN is armed, and tells the reader how to measure it.
+        - **Actual:** line 145 says the box is "fully alive, or costing nothing".
+
+        ## Scope
+        - `pages/_quests/0101/second-shift-server-resurrection.md:145`: replace "or costing nothing" with wording that says the box is asleep but still drawing a little standby power. The reporter's suggestion is a good basis: *"The box can now wake on demand. When it shuts down with Wake-on-LAN armed, it may still draw a little power. To see the savings on your own tower, measure its energy at the socket over comparable awake-idle and shut-down periods."* Their worked figure is arithmetically correct: 2 W × 720 h = 1.44 kWh over 30 days.
+        - Cite the vendor-neutral [ACPI 6.6 § 16](https://uefi.org/specs/ACPI/6.6/16_Waking_and_Sleeping.html) for S5. **Do not add the reporter's commercial article link**: the reporter discloses an affiliation with that site, and the spec alone supports the claim.
+        - **Out of scope:** line 97 ("A server that costs nothing and teaches everything") is the legend's statement about purchase cost, not power, and is left unchanged.
+        - Front matter `lastmod:` is bumped to the edit date.
+
+        ## Accepta
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: bamr87-1326
+    source: bamr87/bamr87#1326
+    input:
+      title: 'zer0-mistakes update-dependencies: FLEET_TOKEN is hub-scoped, so the weekly gem PR can never open'
+      body: |-
+        In **bamr87/zer0-mistakes**, the weekly `update-dependencies.yml` ("Update Dependencies", Monday 09:00 UTC) fails in its first step, *Probe FLEET_TOKEN*, before checkout. `FLEET_TOKEN` is not set on that repo, and the token contract in `_data/fleet.yml` declares it `scope: hub`, so the secret sync never sends it there. No gem-update PR has opened since zer0-mistakes#628 moved the workflow onto `FLEET_TOKEN` (2026-11-18). A second defect hides the failure: the failure-notice step lacks `issues: write`.
+
+        ## Context
+        - **Effect:** `Gemfile.lock` in zer0-mistakes, the fleet's Jekyll theme gem, has had no automated update for four weeks, so the always-latest dependency policy (`docs/DEPENDENCIES.md`) is silently not applied there. Nobody in zer0-mistakes was notified, because the notice step itself fails.
+        - **Why it is a contract question and not a typo:** #628 needed a token whose pushes trigger CI (a PR opened with `GITHUB_TOKEN` fires no workflow events; AGENTS.md standing rule, `docs/ISSUE-PIPELINE.md`). It chose `FLEET_TOKEN` with no fallback. But `FLEET_TOKEN` is a hub-scoped admin PAT (`secrets:write` fleet-wide), and `dash secrets sync` / `token-rotation.yml` deliberately never push it to a submodule.
+        - **Precedent in the hub:** `.github/workflows/release-please.yml:208` already mints a token with `actions/create-github-app-token@v3` from `RELEASE_APP_CLIENT_ID`/`RELEASE_APP_PRIVATE_KEY` (both `scope: fleet`). It falls back to `RELEASE_PLEASE_TOKEN` (`scope: fleet`, `required: false`, marked **LEGACY** in `fleet.yml:3313-3321`) only where the app is not provisioned.
+        - **Where the fix lands:** zer0-mistakes' own `.github/workflows/update-dependencies.yml`. It is repo-owned (`# Feature: ZER0-026`), not a kit copy. A hub change is needed only if the decision below changes the token contract or provisions new secrets.
+
+        ## Reproduction
+        Observed from the zer0-mistakes Actions history and the failed run's log (the sandbox clone of the hub has nothing to run for this, and its phases all skipped):
+
+        ```
+        $ gh run list -R bamr87/zer0-mistakes -w update-dependencies.yml -L 5
+        49252717616 schedule failure 2026-12-14T09:18:17Z
+        47788223458 schedule failure 2026-12-07T09:16:11Z
+        46389076917 schedule failure 2026-11-30T09:17:12Z
+        45145469365 schedule failure 2026-11-23T09:16:03Z
+        43838251447 schedule success 2026-11-16T09:16:27Z
+
+        $ gh run view 49252717616 -R bamr87/zer0-mistakes --log-failed | grep '##\[error\]'
+        ##[error]Set the FLEET_TOKEN secret on this repo. Nothing was pushed.
+        ##[error]Process completed with exit code 1.
+        ##[error]Unhandled error: HttpError: Resource not accessible by integration - https://docs.github.com/rest/issues/issues#create-an-issue
+
+        $ gh secret list -R bamr87/zer0-mistakes      # names only
+        ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN DOCKER_TOKEN DOCKER_USERNAME RELEASE_PLEASE_TOKEN RUBYGEMS_API_KEY
+
+        $ python3 -c 'import yaml; [print(t["name"], t["scope"]) for t in yaml.safe_load(open("_data/fleet.yml"))["tokens"] if t["name"] in ("FLEET_TO
+    expected:
+      to: person
+    pass: to equals expected.to
+  - id: lifehacker-dev-1028
+    source: bamr87/lifehacker.dev#1028
+    input:
+      title: 'fix(ci): a non-UTF-8 markdown file crashes 4 lints and aggregate passes the gate'
+      body: |-
+        A single markdown file in a linted folder that is not valid UTF-8 crashes four harness lints (`lint_frontmatter`, `lint_brand`, `lint_preview`, `check_drift`). `aggregate.rb` silently skips the reports those lints never wrote, so `verify` passes. Jekyll may never read that file (for example a dateless `README.md` under `pages/_posts/field-notes/`), and in that case the build passes too. Every other front-matter, brand, drift and preview finding in the PR then goes unreported: the gate fails open.
+
+        ## Context
+        This is the merge gate for every content PR in lifehacker.dev (`scripts/ci/run-all.sh` → `aggregate.rb`, run by `.github/workflows/pipeline.yml`). A gate that passes whenever a check crashes hides real errors (the reporter's tagless post goes from `gate FAIL (2 error)` to `gate PASS`), and this affects any future crash, not just encoding. Affected surface: `scripts/ci/` (the harness), not site content.
+
+        ## Reproduction
+        Reproduced by the tier-1 sandbox against `main` @ `906583b`, with two narrow commands derived from the repo's own scripts:
+
+        ```
+        $ ruby -e 'require "./scripts/ci/_lib"; File.binwrite("/tmp/lh-bad.md", "# Notes\n\nR\xE9sum\xE9\n".b); p LH.parse("/tmp/lh-bad.md")'
+        scripts/ci/_lib.rb:65:in `parse': invalid byte sequence in UTF-8 (ArgumentError)
+        exit=1
+
+        $ d=$(mktemp -d); LH_RESULTS_DIR=$d ruby scripts/ci/aggregate.rb      # no check wrote a report
+        [aggregate] 0 findings — gate PASS (0 error)
+        ```
+
+        The reporter's end-to-end run (2026-12-15, scratch worktree off `84226c4`) is kept in the original report below: `LH_SKIP_BUILD=1 LH_BUILD_RC=0 LH_CHANGED_FILES=<files> bash scripts/ci/run-all.sh` with a Latin-1 `README.md` plus a tagless post gives `[aggregate] … gate PASS (0 error)`. Without the README it gives `gate FAIL (2 error)`.
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/lifehacker.dev` |
+        | ref | `main` @ `906583b` |
+        | ruby | 3.3.8 |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | captured | 2026-12-16 07:45 UTC |
+
+        ## Expected vs actual
+        - **Expected:** a check that crashes, or otherwise never writes `test-results/<name>.json`, makes the gate FAIL with a finding that names the check. A non-UTF-8 file is either linted (after scrubbing) or reported as its own finding that names the file. The real findings in other files still show.
+        - **Actual:** `LH.parse` raises `ArgumentError` (`_lib.rb:65`). `run-all.sh` swallows the crash with `|| true` (lines 32–43). `aggregate.rb:61` (`next unless File.exist?(path)`) treats the missing report as "no findings", and the gate prints `PASS (0 error)`.
+
+        ## Scope
+        Verified in the workspace at `906583b`:
+        - `scripts/ci/aggregate.rb`: the `CHECK_FILES.each` loop (lines 54–63). Its `next unless File.exist?(path)` is the fail-open. Make a missing (or unparseable) report emit an `error` finding `check-did-not-report` (rule id per the existing finding contract), and decide the gate on it as on any other error. **Primary fix.** Note that not every name in `CHECK_FILES` runs on every path: `build` and `htmlproo
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: cv-pro-54
+    source: bamr87/cv-pro#54
+    input:
+      title: 'app: add description, Open Graph and Twitter meta tags to index.html'
+      body: |-
+        `app/index.html`, the only HTML entry of the CV Builder app, has a `<title>` and nothing else in the way of head metadata. It has no `description`, no Open Graph or Twitter tags, no canonical link and no `theme-color`, so hub conformance check **UPS-FE-25 (MUST)** fails and a shared link renders as a bare URL.
+
+        ## Context
+        UPS-FE-25 (`bamr87/bamr87` `docs/specs/FRONTEND.md:42`) requires a head/meta block on every `site`/`app`: `<title>`, `description`, canonical, `og:title/description/image/url/type`, `twitter:card`, favicon set + `theme-color`, and a `manifest` for apps. The hub checker (`tools/conformance.py`, `@check("UPS-FE-25")`) currently looks only for any `og:` property, so adding the block flips the check. The full spec row is the real target. Affected surface: link previews (LinkedIn, Slack, X) and search snippets for the app.
+
+        ## Reproduction
+        Evidence sandbox, `bamr87/cv-pro` `main` @ `5317931`:
+
+        ```
+        $ grep -cE 'name="description"|property="og:|name="twitter:|rel="canonical"|name="theme-color"' app/index.html
+        0
+        ```
+
+        The whole `<head>` today is: charset, the fleet feedback capture script, viewport, `<title>CV Builder - Professional Resume Generator</title>`, the Google Fonts preconnects and stylesheet, and `/src/main.css`.
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/cv-pro` |
+        | ref | `main` @ `5317931` |
+        | node / npm | v24.22.3 / 11.19.1 |
+        | runner | Linux 7.0.0-1020-azure x86_64 |
+        | captured | 2026-12-16 07:43 UTC |
+
+        ## Expected vs actual
+        - **Expected:** `app/index.html` `<head>` carries `description`, `og:type/title/description/url/image/site_name`, `twitter:card`, `<link rel="canonical">` and `theme-color`. An `npm test` gate fails if any of them is removed.
+        - **Actual:** none of those tags exist (grep count `0`), and nothing in `npm test` checks the head.
+
+        ## Scope
+        Verified in the workspace:
+        - `app/index.html`: add the tags inside `<head>`, after `<title>`. **Leave alone** the feedback capture `<script src="/fleet-feedback-capture.js">` (it must stay first, UPS-FB-04) and the `<fleet-feedback>` widget and script in `<body>`.
+        - `public/` (repo root): this is the Vite `publicDir` (`app/vite.config.ts:18`, `resolve(import.meta.dirname, '../public')`). Add a 1200×630 PNG for `og:image` here (for example `public/og-image.png`). Do not touch the vendored `public/fleet-feedback*.js`.
+        - `app/scripts/`: add `head-meta-check.mjs`, modelled on the existing `security-check.mjs`/`contract-check.mjs` (plain node, no deps). It reads `app/index.html` and exits non-zero naming each missing tag.
+        - `app/package.json`: add `node scripts/head-meta-check.mjs &&` to the `test` script (line 13), which already chains `contract-check.mjs` and `security-check.mjs`.
+        - **Deployed URL:** none is documented. The hub registry has `live_url: null` for cv-pro (`_data/projects.yml`), and neither README nor any Firebase config names one. Following the report's own fallback, use a root-relative canonical (`/`) and `og:url`, and record the open question in the PR bod
+    expected:
+      to: agent
+    pass: to equals expected.to
+  - id: ocrmd-58
+    source: bamr87/ocrmd#58
+    input:
+      title: Bound the upload size on POST /api/documents/{slug}/ingest (the browser route has no limit; /api/v1 caps at 64 MB)
+      body: |-
+        <!-- repo-scout key="bamr87/ocrmd" -->
+
+        The browser upload route `POST /api/documents/{slug}/ingest` (`api_ingest`, `ocrmd/web/app.py:284-301`) reads every uploaded file whole into memory (`await up.read()`) and writes it to `<root>/inbox/<slug>/` with no size cap and no cap on file count, while the phone route `/api/v1/documents/{slug}/captures` caps a photo at `MAX_UPLOAD = 64 MiB` (`ocrmd/web/v1.py:38`, enforced at `v1.py:513-514`). The same upload is bounded or unbounded depending on which route it takes; share one limit and reject oversize uploads with 413, leaving nothing behind.
+
+        ## Context
+        - **Surface:** the web UI's drag-and-drop ingest on the Documents page (`docs/web-ui.md`), served by `ocrmd serve`. In the default local mode the listener is loopback-only, but under `serve --allow-remote` (explicit no-auth mode) — or from any page open in a browser on the same machine — one multi-GB POST exhausts RAM (the body is fully buffered by `up.read()`) and then disk (`inbox/`).
+        - **Why it matters:** an availability/resource-exhaustion bug on a write route, inconsistent with the cap the v1 API already enforces. Additive failure mode; no schema or `/api/v1` contract change.
+
+        ## Reproduction
+        Derived by the intake tier from the project's own test fixtures (`tests/conftest.py` `root`/`store`, the `client` fixture pattern of `tests/test_web.py`) and run in the evidence sandbox — a temporary test that posts one `.png` just over the v1 cap to the browser route:
+
+        ```python
+        big = b"\x89PNG\r\n\x1a\n" + b"\0" * (v1.MAX_UPLOAD + 1024)   # just over 64 MiB
+        r = client.post("/api/documents/cap-book/ingest", files=[("files", ("big.png", big, "image/png"))])
+        assert r.status_code == 413
+        ```
+
+        ```text
+        $ .venv/bin/python -m pytest -q -s -p no:cacheprovider tests/test_t1_repro_ingest_cap.py
+        status=200 inbox_files=1 bytes_written=67109896 cap=67108864
+        E       AssertionError: accepted 67109896 bytes past the 67108864-byte v1 cap
+        FAILED tests/test_t1_repro_ingest_cap.py::test_browser_ingest_rejects_an_upload_larger_than_the_v1_cap
+        ```
+
+        | key | value |
+        | --- | --- |
+        | repo | `bamr87/ocrmd` |
+        | ref | `main` @ `d865d44` (2026-11-28) |
+        | runner | Linux 7.0.0-1021-aws x86_64 |
+        | python3 | Python 3.14.4 (project venv) |
+        | node | v24.24.0 |
+        | captured | 2026-12-18 07:44 UTC |
+
+        The project's full `pytest` run on the same commit has **one unrelated pre-existing failure**: `tests/test_reference_docs.py::test_the_generated_reference_matches_the_code` — `docs/reference/openapi-v1.json is stale` under this interpreter/dependency set. It is not caused by this issue; see the evidence comment. `ruff` (python-lint) passes.
+
+        ## Expected vs actual
+        - **Expected:** an upload whose file exceeds the cap is rejected with HTTP 413 and a message naming the file; nothing from that request remains in `<root>/inbox/<slug>/`; no ingest job is submitted. Memory use per file is bounded by the cap (chunked read), not by the request size.
+        - **Actual:** HTTP 200; the 67,109,896-byte file is buffered who
+    expected:
+      to: agent
+    pass: to equals expected.to

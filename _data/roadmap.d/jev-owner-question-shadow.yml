@@ -1,0 +1,21 @@
+id: FF-NEW
+slug: jev-owner-question-shadow
+title: Decide from new issues whether the local decision model should help jevv route issues to the owner
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P2
+effort: S
+category: enhancement
+problem: >-
+  On 93 issues neither had seen, the rules alone named the right party 73 times and the rules with Kev 4B behind them 77 times. The model was right in 7 places the rules were wrong and wrong in 3 they were right, which can be chance (p = 0.34). It runs in shadow, so its answers are recorded and used by nobody.
+proposal: >-
+  Run `python3 -m tools.jev typed triage` weekly. Once 100 issues opened after 2026-12-24 have been asked about and closed, label who each one needed from its history, by a reader who does not see the model's answer, and compare the rules alone with the rules plus the model. Keep the question and the 0.30 bar fixed until then.
+acceptance:
+  - At least 100 issues opened after the model was pinned are labelled without sight of its answer.
+  - The comparison states both error counts and the chance of seeing the difference by luck.
+  - If the model finds more owner issues at no more than one extra false alarm for each two it finds, a gated pull request lets the queue show its answer. Otherwise the question is removed.
+  - The eval set gains every case where the model was confidently wrong.
+source: manual
+created: 2026-12-24
+issue_url: null

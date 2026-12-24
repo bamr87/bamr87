@@ -89,7 +89,8 @@ if str(ROOT) not in sys.path:
 # The JEV pair of model roles (jev-tier1-local, jev-merge-judge) live beside this file; their names stay
 # reachable here, where the tests and the adapter table look for them.
 from evals_jev import (LOCAL_TIER, _judge_conflicts, _tier_for, content_problems,  # noqa: E402,F401
-                       run_jev_merge_judge, run_jev_tier1_local, validate_jev_merge_judge, validate_jev_tier1_local)
+                       run_jev_merge_judge, run_jev_owner_question, run_jev_tier1_local, validate_jev_merge_judge,
+                       validate_jev_owner_question, validate_jev_tier1_local)
 
 
 # --------------------------------------------------------------------------- #
@@ -1110,7 +1111,8 @@ def run_jevv_direction(data: dict, res: RoleResult, **_) -> None:
 
 ADAPTERS = {"console-assist": run_console_assist, "index-supplement": run_index_supplement,
             "jev-classify": run_jev_classify,
-            "jev-merge-judge": run_jev_merge_judge, "jev-tier1-local": run_jev_tier1_local,
+            "jev-merge-judge": run_jev_merge_judge, "jev-owner-question": run_jev_owner_question,
+            "jev-tier1-local": run_jev_tier1_local,
             "jevv-direction": run_jevv_direction,
             "pr-ai-analysis": run_pr_ai_analysis, "qa-lead": run_qa_lead, "t1-intake": run_t1_intake}
 
