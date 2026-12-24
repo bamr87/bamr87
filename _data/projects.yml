@@ -1225,7 +1225,7 @@
   submodule_path: projects/arch
   branch: main
   repo_url: https://github.com/bamr87/arch
-  description: "Architecture studio for the fleet: one typed model of a system, read from its code, drawn, checked, compared with the code again, and generated back out as code, infrastructure and documents."
+  description: 'Architecture studio for the fleet: one typed model of a system, read from its code, drawn, checked, compared with the code again, and generated back out as code, infrastructure and documents.'
   stack: [python, fastapi, react, typescript, mcp, docker]
   category: dev-tools
   status: experiment
