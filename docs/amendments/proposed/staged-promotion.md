@@ -1,4 +1,5 @@
 <!-- kit: governance v0.1.0 -->
+
 # NEW — Staged promotion: stage branches, the promotion, and a release only the maintainer merges
 
 - **Status:** proposed
