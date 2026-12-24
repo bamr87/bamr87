@@ -1,0 +1,40 @@
+id: FF-NEW
+slug: program-studio
+title: Program Studio in the GitFactory app, to view, edit and compare programs and answer agent requests
+project: gitorio
+repo_url: https://github.com/bamr87/gitorio
+status: proposed
+priority: P2
+effort: L
+category: feature
+problem: >-
+  A .program/ can only be changed by hand-editing YAML or applying a patch in a terminal. Most derived rules still need a scope from a person, two programs cannot be compared, and an agent that a person has asked to change a rule has no agreed way to request it.
+proposal: >-
+  A Program Studio in the app, built on the edit-and-open-a-pull-request flow Prompt Studio uses. It shows each rule with its origin, scope, check and status, lets a person edit what people own, and compares two programs. Agents file change requests in one checked format, and a person accepts, edits or rejects each one. Every change is a pull request under that person's own login.
+acceptance:
+  - 'Opening a repo shows its rules with origin (constitution, manual, or inherited once supported), scope, check, enforcement and status.'
+  - 'A person can edit scope, check, enforcement, weights and status and add a manual rule; the words of a derived rule are read-only and link to the constitution.'
+  - 'Editing a scope shows which files in the repo it matches.'
+  - "An edit that `gwtp validate` would reject cannot be saved, using the package's own rules and not a copy."
+  - "Saving shows the diff, asks for a confirm, and opens a pull request under the user's login; it never commits to the default branch."
+  - 'Two programs can be compared: same rule, different words, or only in one.'
+  - 'An agent request names the rule, the proposed change, the reason and the human direction it follows, and is refused if malformed.'
+  - "Accept, edit and reject each leave a record; an accepted change names the request in the rule's provenance."
+  - 'The Studio works in the tokenless demo and has a feature id, a scenario and an evidence bundle.'
+scope:
+  in:
+    - 'the Studio view, the comparison, the request format and its review list'
+    - "sharing gwtp's parsing and validation with the app"
+  out:
+    - 'an agent writing, approving or merging a change to .program/'
+    - 'editing the constitution, which stays an amendment'
+    - 'a server or a new token; the app stays static'
+    - 'designing inheritance, which FF-NEW:fleet-programs decides'
+risks:
+  - "The app imports nothing from the package today, and gwtp's constitution reader uses node:crypto, so sharing code needs a browser-safe build."
+  - 'A request is untrusted text; it must be shown as data and never applied without the person seeing the diff.'
+  - 'The INV-001 check fails a commit with an agent co-author trailer, so how an accepted request credits the agent must be decided openly.'
+  - 'gitorio is at its limit of five open pull requests.'
+source: scout
+created: 2026-12-24
+issue_url: null
