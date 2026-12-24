@@ -149,8 +149,10 @@ jobs:
         with:
           ruby-version: ${{ inputs.node-ruby-version }}
           bundler-cache: true
+      # Also when only a subdirectory has a package.json: a test-command that installs
+      # there gets the fleet's Node, not whichever one the runner image carries.
       - name: Setup Node
-        if: ${{ hashFiles('package.json') != '' }}
+        if: ${{ hashFiles('package.json') != '' || (inputs.test-command != '' && hashFiles('**/package.json') != '') }}
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_V }}
@@ -245,6 +247,14 @@ jobs:
           else echo "::notice::no ruby test/build target"; exit 0; fi
           # For a Jekyll site the build is the test.
           echo "TESTS_RAN=true" >> "$GITHUB_ENV"
+
+      # -------------------------------- Go ---------------------------------
+      # The version is go.mod's own; the tests are the caller's test-command.
+      - name: Setup Go
+        if: ${{ hashFiles('go.mod') != '' }}
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
 
       # ------------------------ Custom test command ------------------------
       - name: Test (test-command)

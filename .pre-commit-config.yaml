@@ -47,6 +47,7 @@ repos:
             --disable,
             MD013,
             MD024,
+            MD028,
             MD029,
             MD033,
             MD036,

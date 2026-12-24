@@ -67,9 +67,10 @@ repos:
         args: [--severity=warning]
 
   # Markdown (UPS-QA-05). One paragraph per line is markdown-oneline.yml's job. The rules
-  # turned off are style preferences that made up nearly every finding in a fleet sample; MD049/MD050 also rewrite **bold** as
-  # __bold__ in any file that names a __PLACEHOLDER__ first, and MD029 renumbers lists that
-  # other documents cite by number.
+  # turned off are style preferences that made up nearly every finding in a fleet sample.
+  # MD049/MD050 also rewrite **bold** as __bold__ in any file that names a __PLACEHOLDER__
+  # first, MD029 renumbers lists that other documents cite by number, and MD028 reads the
+  # two quotes that open every AGENTS.md as one broken quote.
   - repo: https://github.com/igorshubovych/markdownlint-cli
     rev: v0.50.1
     hooks:
@@ -80,6 +81,7 @@ repos:
             --disable,
             MD013,
             MD024,
+            MD028,
             MD029,
             MD033,
             MD036,
