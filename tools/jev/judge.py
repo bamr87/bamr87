@@ -11,13 +11,15 @@ module asks the node's pinned local model the one question validate() cannot:
     drops_a_side   a change from one side is missing or reverted
     unclear        it cannot tell from what it was shown
 
-It calls Ollama's chat API directly, with no tools and no Claude Code: the three
+It calls the pinned model directly, with no tools and no Claude Code: the three
 versions of the file, the result, and each one's diff against the base, at
 temperature 0 with a JSON-schema answer. Constitution § 30.3 holds the role: the
 model is an `ai_models.local` pin whose served digest is checked before every
 call (conflicts.local_pin_problem), it receives no credential (the request
 carries none), and it takes the role only after passing its eval set,
-test/evals/jev-merge-judge. Until then `observability.traces.evaluators.judge.status`
+test/evals/jev-merge-judge. A pin with `api: systemone` is asked the same two questions as typed yes/no
+questions (tools/jev/typed/), so changing the judge's provider is one line of settings; its eval set is run
+again on the new model. Until then `observability.traces.evaluators.judge.status`
 is `shadow` and its verdicts are recorded as `merge_intent.shadow`, never read
 as a grade (docs/OBSERVABILITY.md "Evaluators in Phoenix").
 """
@@ -32,6 +34,8 @@ import urllib.request
 from dataclasses import dataclass
 
 from .common import JevError, LocalPin, load_local_pins
+from .typed import InvalidAnswer, InvalidQuestion, Noul
+from .typed import service as typed
 
 LABELS = ("keeps_both", "drops_a_side", "unclear")
 #: a conflict-marker line as git writes one: such a file is not a resolution, and is never judged
@@ -64,6 +68,14 @@ _SCHEMA = {
                    "theirs_kept": {"type": "boolean"}},
     "required": ["explanation", "ours_kept", "theirs_kept"],
 }
+
+
+#: The same two questions for a pin that answers typed questions. It gives a probability and no reasoning.
+_QUESTIONS = {f"{side.lower()}_kept": Noul(
+    f"Does RESULT keep every change that {side} made to BASE? EVIDENCE is computed by a program: trust it.",
+    yes=f"Every line {side} added is in RESULT, or combined there with the other side's change to the same line, "
+        f"and every line {side} removed is gone.",
+    no=f"At least one change {side} made is missing from RESULT or was undone.") for side in ("OURS", "THEIRS")}
 
 
 @dataclass
@@ -208,6 +220,19 @@ def _post(url: str, body: dict, timeout: float) -> dict:
         return json.loads(resp.read().decode("utf-8") or "{}")
 
 
+def _judge_typed(judge: JudgeConfig, state: str, post) -> Verdict:
+    """The verdict from two typed answers. The caller has checked the pin."""
+    started = time.monotonic()
+    try:
+        reply = typed.ask(judge.pin, state, _QUESTIONS, timeout_s=judge.timeout_s, post=post, pin_problem=lambda pin: None)
+        ours, theirs = reply.noul("ours_kept"), reply.noul("theirs_kept")
+    except (typed.Unavailable, InvalidAnswer, InvalidQuestion) as exc:
+        return Verdict("unclear", "", judge.model, time.monotonic() - started, f"the judge call failed: {exc}")
+    return Verdict("keeps_both" if ours.value and theirs.value else "drops_a_side",
+                   f"probability kept: ours {ours.probabilities['true']:.2f}, theirs {theirs.probabilities['true']:.2f}",
+                   judge.model, time.monotonic() - started, tokens_in=reply.tokens_in, tokens_out=reply.tokens_out)
+
+
 def judge_merge(judge: JudgeConfig, path: str, base: str, ours: str, theirs: str, result: str, *,
                 post=None, pin_problem=None) -> Verdict:
     """One verdict. `post(url, body, timeout)` and `pin_problem(pin)` are seams tests replace; by default the
@@ -223,6 +248,8 @@ def judge_merge(judge: JudgeConfig, path: str, base: str, ours: str, theirs: str
     problem = pin_problem(judge.pin)
     if problem:
         return Verdict("unclear", "", judge.model, error=f"not judged: {problem}")
+    if judge.pin.api == "systemone":
+        return _judge_typed(judge, prompt(path, base, ours, theirs, result, judge.max_chars), post)
     body = {
         "model": judge.pin.tag, "stream": False, "think": False, "format": _SCHEMA,
         "options": {"temperature": 0, "seed": 0, "num_ctx": judge.pin.context},

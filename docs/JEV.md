@@ -309,6 +309,105 @@ tools/dash refine library list                        # what earlier refinements
 tools/dash refine reflect --rehearse                  # the incident reflector's evidence, $0 (drop --rehearse: one capped session)
 ```
 
+## Typed decisions
+
+A loop often needs a small answer: yes or no, one of these, how bad on this scale. [`tools/jev/typed/`](../tools/jev/typed/questions.py) asks a decision model and gets back a probability for every allowed answer, whoever makes the model ([ADR 0036](adr/0036-jevv-value-model.md)).
+
+|  |  |
+| --- | --- |
+| **Request** | System One, `POST /v1/systemone`: Ollama, llama.cpp's server and TypeSafe answer the same one |
+| **Setting** | `_data/fleet.yml` `jev.typed`: `mode` (`off` or `shadow`), `model`, `timeout_s` |
+| **API** | `GET /api/jev` says whether a question would be answered now. `POST /api/jev/v1/systemone` asks. Header `X-Jev-Caller` names the caller in the record |
+| **CLI** | `python3 -m tools.jev typed status` · `python3 -m tools.jev typed ask request.json` |
+| **Record** | `.fleet/typed/decisions.jsonl`, one line per question asked: digests, answers and latency, no text |
+| **Tests** | `python3 tools/test_jev_typed.py` · `python3 tools/console/test_jev_api.py` |
+
+```bash
+curl -s http://127.0.0.1:4001/api/jev/v1/systemone -H 'Content-Type: application/json' -H 'X-Jev-Caller: scout' -d '{
+  "state": "Two issues propose the same retry helper for the same repo.",
+  "questions": {
+    "duplicate": {"type": "noul", "instructions": "Is the second issue a duplicate of the first?"},
+    "action": {"type": "choice", "instructions": "What should happen to it?", "criteria": {"fold": "Merge it into the first", "keep": "Leave both open"}}
+  }}'
+```
+
+A console with a token set also needs `-H "Authorization: Bearer …"`. A `400` means the request is wrong, `502` that the model answered something nobody offered, and `503` that nothing answers now. In each case the caller keeps its own rule. **An answer is advice:** nothing in the hub acts on one.
+
+**Switching it on, on the x870e node.** It is off, and no decision model is pinned. Starting a server and pulling a model are steps the maintainer approves (constitution § 10.5, § 30.1):
+
+1. Start Ollama on the node and pull a decision model.
+2. Pin it: its name in `ai_models.allowed.local`, and an `ai_models.local` entry with its tag, `digest`, `weights`, `endpoint`, limits and `api: systemone`.
+3. Set `jev.typed.model` to that name and `mode: shadow`. `typed status` then says `ready: true`.
+
+**Changing the provider** is step 2 and the one line in step 3. Nothing else names a model. The merge-intent judge follows its own setting (`observability.traces.evaluators.judge.model`): pointed at a pin with `api: systemone`, it asks its two questions this way, after its eval set passes on that model.
+
+## What each loop is worth
+
+[`tools/jev/value/`](../tools/jev/value/evaluate.py) is the hub's side of `jevv` (constitution § 35, [JEVV.md](prd/JEVV.md)). It says what each agent loop achieved over a period and what one accepted result cost. It calls no model, reads no network and changes nothing.
+
+```bash
+python3 -m tools.jev value                      # the last two 14-day periods
+python3 -m tools.jev value --periods 1 --json   # also GET /api/jevv/loops?periods=1
+```
+
+- **Outcomes** come from the local lake through [outcome learning](LEARNING.md), and **spend** from the committed `_data/ai_usage.yml`; earlier periods are earlier versions of that file in git.
+- **Success is a range.** The low end reads every close in a clean-up as a rejection, the high end leaves them out.
+- **Measured** is the share of the cost that was read from runs. The rest is filled in from the median of other runs.
+- **Per accepted** is model cost only. It is also the least one result must be worth for the loop to pay. A person's time and the worth of a result are not recorded, so there is no net gain yet.
+- A workflow that costs over $5 a month and records no outcome is listed with that reason.
+- An old spend record is said to be old. The figures still hold for the period they name.
+
+## Direction for every transaction
+
+[`tools/jev/decide/`](../tools/jev/decide/engine.py) answers two questions about each thing that happens in the fleet: **who should act next**, and **which skill fits**. It uses rules only. It calls no model, and it is advice: nothing re-runs, assigns, labels or blocks because of it.
+
+| What happened | Where the answer appears |
+| --- | --- |
+| A CI run failed on a pull request | The **Next** line of the CI comment (`pr-review.yml`) |
+| A CI run failed anywhere in the lake | `tools/dash workflows health`, and `direction` in the console's workflow health document |
+| An issue is open | `direction` in `_data/issue_pipeline.yml`, the tier briefs, and `python3 -m tools.jev decide queue` |
+| A person sent a prompt | One line to the agent, only when a skill fits |
+| A command or any other tool ran, with its output | The record, summed up by `python3 -m tools.jev decide report` |
+
+The takers, cheapest first: `self` (the session carries on), `wait` (a limit or someone else must clear first), `rerun`, `script` (one known command), `agent` (`fast`, `standard` or `deep`), and `person`.
+
+```bash
+python3 -m tools.jev decide queue --to person       # the open issues only a person can move, and why
+python3 -m tools.jev decide skills "why did the drift gate fail"
+echo '{"kind": "ci", "cause": "auth"}' | python3 -m tools.jev decide ask -
+python3 -m tools.jev decide report                  # what the hooks recorded this month
+python3 -m tools.jev decide replay                  # your past sessions through today's rules; writes nothing
+curl -s http://127.0.0.1:4001/api/jevv/decide -H 'Content-Type: application/json' -d '{"kind": "ci", "cause": "auth"}'
+```
+
+`GET /api/jevv/queue` and `GET /api/jevv/direction` serve the queue and the month's record.
+
+**The hook.** [`.claude/hooks/jevv_direction.py`](../.claude/hooks/README.md) runs on every prompt and every tool call in a Claude Code session opened in the hub, subagents included. A tool call is recorded in the background, so no command waits for it. Only a prompt waits, for about 30 ms. The record is `.fleet/direction/<YYYY-MM>.jsonl`, git-ignored and readable by its owner only. It holds classes, sizes, the rule and a digest, never the text. `JEVV_DIRECTION=0` switches it off.
+
+**What it does not see:** a loop's isolated `claude -p` run (§ 13.8 loads no project hooks), a session opened in a submodule or another repository, and a command typed in a terminal outside Claude Code.
+
+### How it was tested
+
+Measured on 2026-12-24. The rules were written against the older half of each set, and the newer half was scored once. A reader who had not seen the rules labelled the CI failures and prompts; the issue labels are the ones the pipeline and the maintainer put on them.
+
+| Decision | On the unseen half | Compared with |
+| --- | --- | --- |
+| **CI failure:** who acts | 30 of 30 acceptable, 21 exactly the label (11 distinct failures) | Always sending an agent: 23 acceptable, 10 exact |
+| **Issue:** person or agent | 73 of 93 right. It finds 45 of the 55 that need a person, and 45 of the 55 it sends to a person belong there | The pipeline's own autonomy rule: 69 of 93, finds 34 of 55, and 34 of 37 belong there |
+| **Prompt:** which skill | It spoke 5 times and was right 4. It missed 19 of the 23 prompts a skill fits | Claude alone loaded a fitting skill for 6 of those 23 |
+
+- **Coverage:** all 27,090 past transactions on the x870e node got a decision, and no record would have carried text.
+- **It rarely speaks:** 25 times in those 27,090 (0.09%), each time to name a skill for a prompt.
+- **Speed:** 0.03 ms per decision. The whole hook takes about 30 ms, almost half of it Python starting, against a budget of 50 ms.
+- **CI:** the rules send 31 of the 60 failed runs to something other than an agent.
+- **Cost:** 2% of tool calls returned over 20,000 characters each, and they hold 21% of all tool output.
+
+**Weak spots.** Skill choice is the weakest part: people rarely use a skill's own words. Matching shared words was tried and dropped, because it was wrong more often than right. Cues from the newer prompts were added after scoring, and they are not measured on fresh ones. The CI set is small, and one repository holds a third of it. On issues it asks for a person more often than the old rule, and 10 of 55 times without need. A decision model could take the prompts and issues the rules miss once one is pinned ([typed decisions](#typed-decisions)).
+
+`python3 tools/evals.py run jevv-direction` holds the CI rules to their score on 40 real failures.
+
+**Names.** `jevv` is the value layer and its direction, and never calls a model. `jev-typed` is the typed library. TypeSafe Jev is an unrelated commercial model.
+
 ## Switching it on
 
 Capability one's two halves ship off.
@@ -329,4 +428,5 @@ Watch `_data/jev_resolutions.yml` and `python3 -m tools.jev conflicts budget` fo
 - [AI-INTEGRATION.md](AI-INTEGRATION.md) — the fleet's Claude auth order, spend guardrails and ledger
 - [DAILY-ANALYSIS.md](DAILY-ANALYSIS.md) — why no workflow ends in a bare push to a protected branch
 - [ISSUE-PIPELINE.md](ISSUE-PIPELINE.md) — the other loop that opens pull requests and never merges them
+- [ADR 0036](adr/0036-jevv-value-model.md) and [JEVV.md](prd/JEVV.md) — typed decisions, and what each loop is worth
 - [EVALS.md](EVALS.md) — the classifier's eval set (`test/evals/jev-classify/`), rerun by the evals check on every change under `tools/jev/`

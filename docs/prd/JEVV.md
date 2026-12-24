@@ -2,8 +2,8 @@
 
 > Proposal for JEVV: it evaluates what an agent loop achieves, values that against its cost and its cheaper alternatives, and advises a direction. A typed decision library supplies one kind of cheaper alternative. Design only.
 
-- **Status:** Draft / proposed. Nothing here is implemented, and no live loop changes. Merging this file approves no phase: the scope is settled in phase 0.
-- **Plan:** [JEVV-PLAN.md](JEVV-PLAN.md), phases 0 to 6. Requirements are called R1 to R9 here. They get ids, a feature entry and a roadmap entry only after the maintainer approves the scope.
+- **Status:** Scope settled on 2026-12-24 (§ 14). [ADR 0036](../adr/0036-jevv-value-model.md) records the design. Phase 1 (R8) and the first part of phase 4a (R1, R2's formulas, R7, R10) are built, and so is direction for every transaction (R11), added at the maintainer's request. No live loop acts on any of it. The rest is proposed.
+- **Plan:** [JEVV-PLAN.md](JEVV-PLAN.md), phases 0 to 6. Requirements are called R1 to R11 here. They get ids, a feature entry and a roadmap entry only after the maintainer approves the scope.
 - **Governing rules:** [constitution](../constitution.md) § 35 (value is advisory), § 22 (repository cap), § 36 (flow and freeze), § 13 (evals and risk tiers) and § 30.3 (local models); [ADR 0017](../adr/0017-withdraw-typed-decision-gates.md) decision 5 (the terms for a new typed-decision design).
 - **Existing requirements it would serve:** FR86, FR87 and NFR17 (typed decisions); FR161, FR162 and NFR35 (the value layer).
 
@@ -79,10 +79,11 @@ The account holds **37 of 42** repositories (measured 2026-12-24 from the mainta
 
 The repository already defines the name. In § 35, `jevv` is the **value layer** for JEV: a pure valuation library plus the hub code around it, giving ranked and explained advice. A financial evaluator for loops is that same idea, so this proposal and § 35 agree on the main concept. The name is not written as an acronym anywhere, so "Judge, Execute, Verify, Value" is new.
 
-Two readings still need the maintainer's confirmation:
+Three readings. The maintainer accepted the first two with § 14, and merging [ADR 0036](../adr/0036-jevv-value-model.md) accepts the third:
 
-- **§ 35.7 says the `jevv` path "makes no model call, runs no eval".** Evaluating and valuing a loop complies: it reads results that already exist and runs nothing. The typed library's model routes (R2, R3) do call a model, so they belong to JEV, under § 13 and § 30.3, and pass plain numbers to `jevv`. A test keeps the two apart (R4). If the maintainer reads § 35.7 as covering everything called JEVV, phase 4c needs an amendment first and the rest can proceed.
+- **§ 35.7 says the `jevv` path "makes no model call, runs no eval".** Evaluating and valuing a loop complies: it reads results that already exist and runs nothing. The typed library's model routes (R2, R3) do call a model, so they belong to JEV, under § 13 and § 30.3, and pass plain numbers to `jevv`. A test keeps the two apart (R4).
 - **§ 35.12 says the layer "reads Fleet work items, JEV triage and cost data".** A loop's valuation is built from its cost data and the outcomes of its work items. It ranks loops, not content, people or market positions, so it stays inside that line.
+- **Prompts and commands are not named in § 35.12.** Direction for them (R11) is therefore JEV's, held to `jevv`'s limits: advisory, no model, deterministic, and no text kept.
 
 ## 3. The model: purpose, evaluation, valuation, direction
 
@@ -116,7 +117,7 @@ No loop has this today. [`_data/agents.yml`](../../_data/agents.yml) records an 
 
 An evaluation covers one loop and one period. It counts outputs filed, accepted, rejected, stale and undecided, using ADR 0009's definition of an accepted outcome, and adds that ADR's five KPIs. For a single step inside a loop it reads the step's latest eval-set result (§ 13.1). Four rules keep it honest:
 
-1. **A bulk close is not a verdict.** When five or more of a loop's outputs are closed unaccepted within an hour, they count as undecided and are shown apart.
+1. **A bulk close is not a verdict.** When five or more of the loops' outputs are closed unaccepted within an hour, they count as undecided and are shown apart. The count runs across loops, because one clean-up does.
 2. **An estimated cost is not a measured one.** The share of spend that was really measured is part of the result.
 3. **One result is credited once.** 9 of the scout's 12 accepted issues are also counted as the issue pipeline's (measured, last 90 days). The worth is booked where the work is finished, and the earlier loop is judged by what the chain would lose without it.
 4. **Every figure says how it is known:** `measured`, `replayed` on past cases, or `assumed`.
@@ -241,7 +242,7 @@ JEVV has to pass its own test. The six loops used $370.78 in 28 days, API-equiva
 
 ## 5. Requirements
 
-R4, R8 and R9 are the core. R1, R2, R3 and R7 describe the typed library. R5 and R6 apply to both.
+R4, R8 and R9 are the core. R1, R2, R3 and R7 describe the typed library. R5, R6 and R10 apply to both. R11 stands beside them: it needs neither a valuation nor a model.
 
 ### R1 Typed
 
@@ -251,7 +252,7 @@ A question is `bool`, `choice` or `score`, declared once with an id and a versio
 - An answer outside the declared options, a distribution that does not sum to 1 within 0.001, or a missing option raises `InvalidAnswer`. It is never coerced to the nearest option. At the loop's edge the exception becomes "keep the existing rule", with the error logged.
 - An abstention is a different type from an answer, so code that forgets to handle it does not type-check.
 
-**Test:** the package passes `mypy --strict` with no ignores; a negative file (wrong state type, unhandled abstention) must fail to type-check; property tests feed malformed distributions and expect `InvalidAnswer` every time. The hub configures no Python type checker today (measured: the only mentions are in reference templates), so phase 1 adds one.
+**Test:** the package passes `mypy --strict` with no ignores; a negative file (wrong state type, unhandled abstention) must fail to type-check; property tests feed malformed distributions and expect `InvalidAnswer` every time. The hub configures no Python type checker today (measured: the only mentions are in reference templates), so phase 1 adds one (`tools/test_jev_typed.py`).
 
 ### R2 Calibrated
 
@@ -325,25 +326,26 @@ Every decision writes one record, and every result writes another that points to
 - **Human gates win.** A `needs-amr`, `agent:hold`, `blocked` or `jev:needs-human` label, a pin in `_data/work_queue.yml`, and the fleet pause are checked by the caller before it asks. A reply is not an approval.
 - **Budgets.** A paid route runs only if the full cap of the call fits the existing `budget.jev` or `budget.loops`. There is no new budget.
 - **Fallback.** Off, timeout, error, invalid answer or no confident route all mean the loop does what it does today.
-- **Off switch.** Each question has a mode in `_data/fleet.yml` `jev.typed`: `off`, `shadow` or `decide`. The default is `off`, which makes no call and reads no model. The fleet switches in § 17 win over it, and moving a question to `decide` is a gated change (phase 6).
+- **Off switch.** `_data/fleet.yml` `jev.typed.mode` is `off` or `shadow`. The default is `off`, which makes no call and reads no model. The fleet switches in § 17 win over it. A `decide` mode does not exist; phase 6 adds it, for one question at a time, in a gated change.
 - **Untrusted text.** Pull-request text can be written by anyone. A question's encoder passes features, not free text, unless its eval set includes hostile inputs.
 
 **Test:** for each failure above, the loop's result equals its result without JEVV; a high-risk action cannot be constructed; `off` performs no network call.
 
 ### R7 Pluggable
 
-A route is anything that implements one small `Backend` interface.
+The model behind a question can be replaced by changing settings, never code. Every model route speaks one request, System One (`POST /v1/systemone`), which returns a probability for each allowed answer. One setting, `jev.typed.model`, names the pin that answers.
 
-| Backend | Status in this plan | Source of probabilities |
+| Route | Status | Source of probabilities |
 | --- | --- | --- |
 | Rules | Phase 4a | Policy, or the class's recorded success rate |
-| Local pinned model (`qwen3-8b-cc`) | Phase 4c, node only | Token probabilities over the listed options if the node's server returns them, otherwise the share of repeated answers. To confirm in phase 4c |
-| Claude (exact ids in `ai_models.allowed`) | Interface only; off | The command line returns no token probabilities, so stated confidence or repeated answers, then calibration |
-| TypeSafe Jev | Interface only; not built | Native distribution (vendor claim) |
+| A decision model on the node, served by Ollama | Client built; off until a model is pinned | Native, one per allowed answer |
+| The same through llama.cpp's server | Refused until the server can prove which weights it serves (§ 30.3) | The same |
+| A hosted System One provider, such as TypeSafe | Refused in code | The same (vendor claim) |
+| Claude, or any chat model | Not a route: a chat reply carries no probability | None |
 
-Backends are interchangeable in code, not in trust: each needs its own calibration and shadow period (R2). No paid backend is required by any phase. Enabling TypeSafe's would need a maintainer decision, an entry in `ai_models.allowed` (§ 13.3), a credential that ADR 0017 decision 5 currently rules out, and a review of what fleet data leaves the machine (§ 13.8).
+Providers are interchangeable in code, not in trust: each needs its own calibration and shadow period (R2). No paid provider is required by any phase. Enabling a hosted one would need a maintainer decision, an entry in `ai_models.allowed` (§ 13.3), a credential that ADR 0017 decision 5 currently rules out, and a review of what fleet data leaves the machine (§ 13.8).
 
-**Test:** one contract suite runs against every backend, using a fake server; the suite passes with no paid backend installed.
+**Test:** one suite runs the client against a stand-in server that replies with two providers' published examples; it passes with no model installed. A pin that takes another request, an address off the node and an unpinned model are each refused.
 
 ### R8 Evaluated
 
@@ -351,9 +353,9 @@ Every loop that is valued has an evaluation first, following § 3.2.
 
 - The result carries the period, the counts, the success range, the share of spend measured, and how each figure is known.
 - Bulk closes are set aside, and an item two loops share is credited once.
-- An evaluation past its source's freshness limit (`harness.sources`) is refused, and the report says which source is stale.
+- An evaluation names its period. When a source is past its freshness limit (`harness.sources`), the report says which one and by how much. The figures still hold for that period, and no direction is drawn from them.
 
-**Test:** on a fixture with the 2026-12-19 closes, the scout's 59 count as undecided; an item with two loops' labels adds one accepted outcome to the chain; estimated spend never raises the measured share; a stale snapshot is refused.
+**Test:** on a fixture with the 2026-12-19 closes, the scout's 59 count as undecided; an item with two loops' labels adds one accepted outcome to the chain; estimated spend never raises the measured share; a stale snapshot is named.
 
 ### R9 Compared
 
@@ -366,9 +368,35 @@ No loop gets a direction on its own figures alone.
 
 **Test:** one fixture per row of the direction table gives that row's word; a cheaper alternative below the floor is not advised; removing the alternatives raises an error and gives no advice; running it changes no switch, label, budget or file outside its own report and ledger.
 
+### R10 Served
+
+Both halves are reached through one API, on the console that already runs on the x870e node.
+
+- `GET /api/jevv/loops` returns the evaluations. It never calls a model.
+- `GET /api/jev` says whether a typed question would be answered now, and why not.
+- `POST /api/jev/v1/systemone` takes and returns the System One request, so the caller needs no hub code and does not know which provider answered.
+- The command line runs the same code, so a machine that is not the node loses only the model.
+- No answer has a status of its own: `400` for a wrong request, `502` for an answer nobody offered, `503` when nothing answers. The caller then keeps its own rule.
+
+**Test:** each status from its cause; every route behind the console's token; the document is the same on the command line and over HTTP.
+
+### R11 Directed
+
+Every transaction gets one answer to two questions: who should act next, and which skill fits.
+
+- **Covered:** a prompt, a command or other tool call with its output, a failed CI run, and an open issue.
+- **Takers, cheapest first:** carry on, wait, re-run, one known command, an agent (fast, standard or deep), a person.
+- **Rules only.** No model is asked, and the existing CI and issue classifiers are reused.
+- **Skills** come from the registered skills' own files.
+- **Every decision is recorded and few are spoken.** The record holds no text of a prompt, a command or an output.
+- **It never slows or changes work.** The hook stays inside the hub's 50 ms budget, and any error in it is silent.
+- **Coverage is stated.** Isolated loop runs, sessions in other repositories and plain terminals are outside it.
+
+**Test:** past sessions replay with no transaction left undecided and no text in a record; the CI rules hold their floor on `test/evals/jevv-direction/`; the hook's own time is under 50 ms; a planted secret reaches no record. The results on unseen cases are in [JEV.md](../JEV.md#how-it-was-tested).
+
 ## 6. Public API
 
-A sketch to agree the shape, not library code. All three blocks were checked with `mypy --strict` for Python 3.12.
+A sketch to agree the shape, not library code. What is built is in [`tools/jev/value/`](../../tools/jev/value/evaluate.py) and [`tools/jev/typed/`](../../tools/jev/typed/questions.py), and it is described in [JEV.md](../JEV.md#typed-decisions). Its questions use the names of the System One request (`Noul`, `Choice`, `Score`), and it has no router yet. All three blocks were checked with `mypy --strict` for Python 3.12.
 
 ### 6.1 Evaluating and valuing a loop
 
@@ -719,7 +747,7 @@ Replaying tiers 1 and 2 on the hosted models would cost roughly $85 at recorded 
 
 ## 10. Repository or incubation
 
-JEVV is designed as a standalone package either way: it imports nothing from the hub, and the hub's own questions live outside it.
+The part that would move is kept standalone either way: the question types and checks import nothing from the hub (a test holds this), and the hub's own questions live outside them.
 
 |  | New repository now | Incubate in `tools/jev/`, split later |
 | --- | --- | --- |
@@ -758,13 +786,16 @@ One extra letter separates an engine, a library and a proposal, and a vendor's p
 | JEVV costs more than it saves | Its own card shows a net loss | Stop after phase 1 (§ 3.7) |
 | Too few results to calibrate | Under 600 held-out cases | Report intervals, stay on class success rates, do not promote |
 | The local model adds nothing | It does not beat the class success rate on unseen cases | Stop at phase 4c's exit; phase 5 runs on rules and rates |
-| The local route misses 500 ms | p95 from phase 4c's first step | One-token answers, a smaller pinned model, or drop the route |
+| The local route misses 500 ms | p95 from phase 4c's first step | A smaller decision model (0.6B to 4B exist), or drop the route |
+| The shared request changes or splits | A provider's answer stops parsing | One file knows its shape; an answer that does not parse is no answer |
 | Confident and wrong | Calibration error rises, or a wrong answer in the high band | That band returns to shadow |
 | Replay flatters the design | Replay and shadow disagree | Shadow decides; the replay only opens the door to it |
 | Value inputs are guesses | Rankings flip when an input moves | Report the flip point; unknown stays unknown |
 | `jevv` is never built in fredgar-ai | FREDGAR-027 to 029 still planned; the follow-up issues #1206, #1211 and #1215 were closed as not planned on 2026-12-18 | Phase 2 waits; phase 1 does not depend on it and is useful alone |
 | Names confuse readers and agents | Wrong module cited | § 11, and one line in [JEV.md](../JEV.md) at phase 1 |
 | Hostile text steers an answer | An injected case changes an answer | Features only; hostile cases in the eval set; the answer can only be a listed option |
+| Advice becomes noise | It speaks on more than 1% of transactions, or is wrong more often than right | Remove the rule or cue; the replay and the eval set show which one |
+| The record reveals a session | A value in it that is not a class, a size, a digest or a time | The replay checks every field; the file is owner-only and never committed |
 | It adds work in progress during the flow freeze | Open pull requests near the limit | One phase at a time, each through `tools/flow.py gate` |
 
 ## 13. Alternatives considered
@@ -772,9 +803,9 @@ One extra letter separates an engine, a library and a proposal, and a vendor's p
 | Alternative | For | Against | Verdict |
 | --- | --- | --- | --- |
 | **Extend `tools/jev/` in place**, adding fields to `classify.py` and `judge.py` | Least code; no new package | Each loop grows its own confidence, log and thresholds, which is today's problem; cannot be split out | Rejected as the design, kept as the location |
-| **TypeSafe's API** | Native distributions; low price ($0.042 per million input tokens from 2027-01-01, half that before; vendor claim) | A vendor credential ADR 0017 decision 5 rules out; fleet data leaves the machine; no published calibration error; early access | Interface only |
-| **Claude for every question** | Already authenticated | Fails the 40x target by definition; seconds per call through the command line; no native probabilities | One route, off by default |
-| **The LangChain kit** ([ADR 0024](../adr/0024-langchain-in-the-harness.md)) | Pinned local calls with run records already work | A model adapter, with no confidence, cascade or decision log | Reuse behind `Backend` if phase 4c finds it fast enough |
+| **TypeSafe's API** | Native distributions; low price ($0.042 per million input tokens from 2027-01-01, half that before; vendor claim) | A vendor credential ADR 0017 decision 5 rules out; fleet data leaves the machine; no published calibration error; early access | Not used. Its request format is (R7) |
+| **Claude for every question** | Already authenticated | Fails the 40x target by definition; seconds per call through the command line; no native probabilities | Not a route (R7) |
+| **The LangChain kit** ([ADR 0024](../adr/0024-langchain-in-the-harness.md)) | Pinned local calls with run records already work | A model adapter, with no confidence, cascade or decision log | Not used: it returns text, not probabilities (ADR 0036) |
 | **RouteLLM, FrugalGPT, MAPIE** | Published routing and threshold methods | Built to route between chat models, or needing a training stack the hub does not carry | Borrow the methods, as the brief recommends |
 | **Only correct `dash learn`** | The cheapest option: outcomes, ranges and a replay test exist, and it already has a place for cost per landed output | No worth, no alternatives, no payback, no ledger; works per loop and repository, not per decision | **Chosen as phase 1.** Going further needs a reason (§ 3.7) |
 | **Budgets and KPI thresholds only** (§ 29) | Already running | A budget says what a loop may spend and a KPI how often it succeeds. Neither says whether the result is worth it, or compares it with anything | Kept as inputs |
@@ -785,12 +816,14 @@ One extra letter separates an engine, a library and a proposal, and a vendor's p
 
 ## 14. Decisions for the maintainer
 
-1. **Repository or incubation.** Recommended: incubate, with the evaluator in `tools/jev/value/` and the typed library in `tools/jev/typed/`.
-2. **Whether value may ever drive a decision.** Recommended: not now. JEVV advises and the maintainer switches. After phase 5, decide on the conflict tier alone, from the written review.
-3. **The name.** Recommended: `jevv` for the evaluator, as in § 35, and `jev-typed` for the typed library. This includes confirming the two readings in § 2.5.
-4. **Any paid backend.** Recommended: none.
-5. **The first use.** Recommended: the restart review of the six loops that are off now, ahead of conflict-tier selection.
-6. **The numbers only the maintainer can set:** what one accepted outcome of each loop is worth, and how many minutes an output takes to read. Until they are set, JEVV reports unit cost and break-even, and gives no net gain.
+The maintainer accepted the recommendations on 2026-12-24 and added a condition: both halves are reached through an API that no provider owns, or that runs on the x870e node (R7, R10). The sixth item had no recommendation and is still open.
+
+1. **Repository or incubation.** Decided: incubate, with the evaluator in `tools/jev/value/` and the typed library in `tools/jev/typed/`.
+2. **Whether value may ever drive a decision.** Decided: not now. JEVV advises and the maintainer switches. After phase 5, decide on the conflict tier alone, from the written review.
+3. **The name.** Decided: `jevv` for the evaluator, as in § 35, and `jev-typed` for the typed library, with the two readings in § 2.5.
+4. **Any paid backend.** Decided: none.
+5. **The first use.** Decided: the restart review of the six loops that are off now, ahead of conflict-tier selection.
+6. **The numbers only the maintainer can set:** what one accepted outcome of each loop is worth, and how many minutes an output takes to read. **Open.** Until they are set, JEVV reports unit cost and break-even, and gives no net gain.
 
 ### Amendments it could need
 

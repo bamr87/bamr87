@@ -2,8 +2,8 @@
 
 > The phased delivery plan for JEVV, the financial evaluator for agent loops, and the typed decision library under it: seven phases, each with deliverables, tests, an exit condition, a rollback and dependencies.
 
-- **Status:** Draft / proposed. Nothing here is implemented, and no issue, epic, feature or roadmap entry has been filed for it.
-- **Design:** [JEVV.md](JEVV.md): the model (§ 3), requirements R1 to R9, success measures and the decisions for the maintainer.
+- **Status:** Phase 0 is settled. Phase 1, direction for every transaction (PRD R11) and the first part of phase 4a are built. The rest is proposed, and no issue, epic, feature or roadmap entry has been filed for it.
+- **Design:** [JEVV.md](JEVV.md): the model (§ 3), requirements R1 to R11, success measures and the maintainer's decisions. The record is [ADR 0036](../adr/0036-jevv-value-model.md).
 - **Governing rules:** [constitution](../constitution.md) § 10.8 (prior art first), § 13 (evals), § 29 (agent efficacy), § 35 (value is advisory) and § 36 (flow and freeze); [ADR 0017](../adr/0017-withdraw-typed-decision-gates.md) decision 5.
 
 Numbers are marked as in the PRD: _measured_, _vendor claim_, _target_ or _example_.
@@ -12,15 +12,15 @@ Numbers are marked as in the PRD: _measured_, _vendor claim_, _target_ or _examp
 
 | Phase | Delivers | Changes a live loop? | Needs from the maintainer |
 | --- | --- | --- | --- |
-| 0 Decide scope | Six answers and an ADR | No | The answers |
-| 1 Evaluate | Core types, and an honest report of what each loop achieved and what one result cost | No | Nothing |
+| 0 Decide scope | Six answers and an ADR | No | Done, except each loop's worth and minutes |
+| 1 Evaluate | Core types, and an honest report of what each loop achieved and what one result cost | No | To use it for the restart review |
 | 2 Value | Net gain and a direction for each loop, starting with the six that are off | No | Each loop's worth and minutes per output |
 | 3 Compare | Cheaper alternatives tested on past data | No | A yes for each trial |
 | 4 Typed decisions | Rules route, conflict baseline, then a local model route | Adds log rows only | The node's model server, GPU time, and the Mac's ledger |
 | 5 Shadow | Advice logged beside what really happens | Adds log rows only | A short note on each piece of advice |
 | 6 Adopt | One loop at a time | Yes, one change per pull request | A gated merge or a switch for each |
 
-**Each phase has to earn the next.** Phase 1 is the cheapest version of JEVV and is useful alone. Phase 4 costs the most to build, and it starts only if phase 3 names a loop where a typed answer would pay.
+**Each phase has to earn the next.** Phase 1 is the cheapest version of JEVV and is useful alone. Phase 4 costs the most to build, so a loop starts using it only if phase 3 names one where a typed answer would pay. Its API and client came early, at the maintainer's request, and stay off.
 
 ```mermaid
 flowchart LR
@@ -37,7 +37,7 @@ flowchart LR
 **Rules for every phase**
 
 - One pull request per phase at most in review at a time, opened only after `python3 tools/flow.py gate --repo bamr87/bamr87` says there is room.
-- No new scheduled workflow, registered agent or amendment before 2027-01-31 (§ 36.4). Everything runs inside existing local commands and existing CI jobs. The local route in phase 4c calls a model, but it is not one of the four kinds of agent § 29 names (a CI agent step, a local loop step, a scheduled local job, a JEV tier). Its closest precedent, the merge judge, has no entry in `_data/agents.yml` either. The phase 0 ADR confirms that reading; if the maintainer reads it as an agent, phase 4c waits for the freeze to end.
+- No new scheduled workflow, registered agent or amendment before 2027-01-31 (§ 36.4). Everything runs inside existing local commands and existing CI jobs. The local route in phase 4c calls a model, but it is not one of the four kinds of agent § 29 names (a CI agent step, a local loop step, a scheduled local job, a JEV tier). Its closest precedent, the merge judge, has no entry in `_data/agents.yml` either. ADR 0036 records that reading.
 - No metered spend. A phase that turns out to need any stops and asks.
 - Each phase is useful if the next never happens.
 
@@ -45,7 +45,7 @@ flowchart LR
 
 ### Phase 0 — Decide scope
 
-- **Deliverables:** the maintainer's answers to PRD § 14; the ADR `jevv-value-model`, which § 35.10 already asks for, recording the evaluation, valuation and direction rules; after approval, the feature, requirement and roadmap fragments, numbered at merge. The separate ADR that ADR 0017 decision 5 requires for typed decisions waits for phase 4. It will also settle the entries that still describe the withdrawn design: FR86 to FR88, NFR17, HUB-088, FF-0043 and [AGENTIC-SDLC.md](AGENTIC-SDLC.md).
+- **Deliverables:** the maintainer's answers to PRD § 14; the ADR `jevv-value-model`, which § 35.10 already asks for, recording the evaluation rules, the typed-question design ADR 0017 decision 5 asks for, and the API; after approval, the feature, requirement and roadmap fragments, numbered at merge. Those fragments also settle the entries that still describe the withdrawn design: FR86 to FR88, NFR17, HUB-088, FF-0043 and [AGENTIC-SDLC.md](AGENTIC-SDLC.md).
 - **Tests:** `tools/check-drift.sh`, `governance_lint.py check` and `number verify` pass on the pull request.
 - **Exit:** the ADR is accepted, and the six answers are recorded in it.
 - **Rollback:** close the pull request. Nothing else exists yet.
@@ -57,14 +57,22 @@ The cheapest useful version (PRD § 3.7). It adds no library, no policy file and
 
 - **Deliverables:**
   - The `Evaluation` type and its rules in the hub: bulk closes set aside, shared items credited once, spend split into measured and estimated.
-  - Corrections to `dash learn`: it shows bulk closes apart from rejections, and reads spend from the committed snapshots, because the local lake on this node holds only 10 priced agent runs (measured).
+  - A correction to `dash learn`: it shows bulk closes apart from rejections. Spend is read from the committed snapshots by the evaluator, because the local lake on this node holds only 10 priced agent runs (measured).
   - One report line per loop: runs, model cost, share measured, filed, accepted, both success rates, and model cost per accepted outcome.
-  - A strict type check for the new module in the existing Python test job, and a names table in [JEV.md](../JEV.md).
+  - The same report over HTTP on the node, at `GET /api/jevv/loops` (PRD R10).
+  - A strict type check for the new module in the existing Python test job, and the names explained in [JEV.md](../JEV.md#what-each-loop-is-worth).
 - **Tests:** R1 for the new types; R5 (privacy); R8, with the 2026-12-19 closes as a fixture; the table in PRD § 3.6 is reproduced from the same snapshots; the report writes nothing outside its own output.
 - **Exit:** every loop above $5 a month has a line, or a stated reason why not; the maintainer has used the report in one real decision, such as whether a loop comes back.
 - **Stop if:** the maintainer finds the report enough, or not useful. Either way the correction to `dash learn` stays.
 - **Rollback:** revert the pull request. `dash learn` steers nothing today.
 - **Depends on:** phase 0.
+
+**Added at the maintainer's request: direction for every transaction (PRD R11).** It needs none of the later phases.
+
+- **Deliverables:** the rules, the skill router, the hook and its record, the replay, the eval set `jevv-direction`, and the taker shown in the CI comment, the workflow health table and the issue snapshot.
+- **Exit:** after 30 days of records, the maintainer has seen `decide report` and decides whether it stays. Skill advice that was not followed most of the time is cut back.
+- **Rollback:** remove the three hook entries from `.claude/settings.json`. The CI and issue parts revert with the pull request.
+- **Next step if it earns one:** let a pinned decision model answer, in shadow, where the rules abstain (phase 4c).
 
 ### Phase 2 — Baseline and loop valuation
 
@@ -99,7 +107,8 @@ Starts only on a yes from phase 3, or because the maintainer wants the conflict 
 
 #### 4a. Rules route and decision log
 
-- **Deliverables:** the ADR that ADR 0017 decision 5 requires; `tools/jev/typed/` with its `SCHEMA.md`, holding the question types, both confidence formulas, the router, the rules and cache routes, the off switch and the log; the `jev.typed` block in `_data/fleet.yml` and its settings schema; `.fleet/typed/` in `.gitignore`. No loop imports it.
+- **Built with phase 1:** ADR 0036; `tools/jev/typed/` with the question types, both confidence formulas, the one client for every provider, the pin check, the off switch and the log; the `jev.typed` settings; the API on the node; the merge-intent judge's typed path, used only by a pin that takes typed questions.
+- **Deliverables still to come:** the router, the rules and cache routes, and the `other` option the library adds to a choice. No loop imports them.
 - **Tests:** R1, R2 (formulas), R3 (order and stopping), R5 (privacy, one record per reply) and R6 (fallback, off, high-risk refusal), each as listed in the PRD; an import test proving the package reaches nothing else in the hub.
 - **Exit:** every test passes; `mypy --strict` reports nothing; p95 is under 5 ms for the rules and cache routes including the log write, over 1,000 calls on the node (_target_).
 - **Rollback:** delete the directory and its settings block. Nothing calls it.
@@ -121,8 +130,8 @@ Starts only on a yes from phase 3, or because the maintainer wants the conflict 
 #### 4c. Local model route and calibration
 
 - **Deliverables, in this order:**
-  1. A latency check: one-token answers from the pinned model over 200 calls, and whether the server returns token probabilities. The node's model server was stopped on 2026-12-24, so neither is measured yet.
-  2. The local backend, with the existing pin check before every call, no credential in its environment, and one run record per model call (§ 29.2).
+  1. A decision model chosen, pulled and pinned on the node. Both installed servers contain the endpoint (measured), but neither was running on 2026-12-24, and starting one is the maintainer's step.
+  2. A latency check over 200 calls, and the merge-intent judge's eval set run on that model beside today's.
   3. An eval set for the question, with about 20 real cases (§ 13.1) and some hostile ones, and the set's name added to the model's pin (§ 30.3).
   4. Replay of the 289 tier-1-sized conflicts through the local tier to label "will the local tier finish this?": about 11 hours and 3.6 kWh of GPU time (derived from measured averages), in batches.
   5. A calibrator per question, fitted on one part of the cases and judged on another, split by repository and date.
@@ -175,15 +184,17 @@ The alternatives in the last column are suggestions to test. None has been evalu
 
 | Requirement | First tested | Measured by |
 | --- | --- | --- |
-| R1 Typed | Phase 1 for evaluations, 4a for questions | Strict type check, negative file, malformed answers |
+| R1 Typed | Phase 1 | Strict type check, negative file, malformed answers |
 | R2 Calibrated | 4a formulas, 4c calibration | Calibration error and Brier score on unseen cases |
 | R3 Cascading | 4a | Share of decisions per route, and calls avoided |
 | R4 Valued | Phase 2 | Net gain and cost per accepted outcome; for conflicts, spend and person time per finished conflict |
 | R5 Measured | Phase 1 for loops, 4a for decisions | Share of spend measured; share of decisions with a result |
 | R6 Safe | Phases 1, 4a and 5 | Zero changes in loop behaviour from advice; zero gates overridden |
-| R7 Pluggable | 4a with a fake backend, 4c with a real one | One contract suite, every backend |
+| R7 Pluggable | Phase 1 with a stand-in server, 4c with a real one | One suite, every provider's published replies |
 | R8 Evaluated | Phase 1 | Bulk closes and shared items handled as the fixtures say |
 | R9 Compared | Phase 2, with evidence from phase 3 | Every direction names an alternative and how it is known |
+| R10 Served | Phase 1 | The same document on the command line and over HTTP |
+| R11 Directed | Beside phase 1 | Share of transactions decided and spoken on; the eval set; advice followed in the first 30 days |
 
 | Success measure                   | First number                             | Judged in        |
 | --------------------------------- | ---------------------------------------- | ---------------- |
@@ -202,7 +213,7 @@ The alternatives in the last column are suggestions to test. None has been evalu
 
 | Failure | What happens |
 | --- | --- |
-| A spend or outcome source is stale or missing | The evaluation is refused and names the source; no direction is given |
+| A spend or outcome source is stale or missing | Stale: the report names it and its age, and no direction is given. Missing: there is no evaluation, and the reason is the answer |
 | A value card is missing or incomplete | Unit cost and break-even only, with direction `Define` |
 | Model server down, slow or serving another model | That route is skipped; the cascade abstains; the loop uses its rule |
 | Log cannot be written | The answer is still returned; the run reports the gap |

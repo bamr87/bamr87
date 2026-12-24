@@ -58,7 +58,7 @@ COMPONENT_LABELS = {
 }
 #: Claude Code's hook events (the vocabulary Codex adopted near-verbatim,
 #: Barbaste et al. § 12); a hooks block naming another event never fires.
-HOOK_EVENTS = frozenset({"PreToolUse", "PostToolUse", "PermissionRequest", "Notification", "UserPromptSubmit",
+HOOK_EVENTS = frozenset({"PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest", "Notification", "UserPromptSubmit",
                          "SessionStart", "SessionEnd", "Stop", "SubagentStart", "SubagentStop", "PreCompact",
                          "PostCompact"})
 HOOK_TYPES = frozenset({"command", "prompt", "agent", "http"})

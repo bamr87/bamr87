@@ -642,6 +642,12 @@ class LocalPin:
     endpoint: str
     context: int
     output: int
+    #: the request its server answers: `chat` (text out), or `systemone` (typed questions in, a probability per
+    #: allowed answer out — tools/jev/typed/). A property of the model, so switching models switches the request.
+    api: str = "chat"
+
+
+LOCAL_APIS = ("chat", "systemone")
 
 
 @dataclass
@@ -828,9 +834,12 @@ def load_local_pins(fleet: dict) -> dict[str, LocalPin]:
             context, output = int(spec["context"]), int(spec["output"])
         except (KeyError, TypeError, ValueError):
             raise JevError(f"{where} needs integer context and output limits") from None
+        api = str(spec.get("api") or "chat")
+        if api not in LOCAL_APIS:
+            raise JevError(f"{where}.api must be one of {LOCAL_APIS}, not {api!r}")
         pins[str(model)] = LocalPin(model=str(model), tag=str(spec.get("tag") or f"{model}:latest"),
                                     digest=str(spec["digest"]), weights=str(spec["weights"]),
-                                    endpoint=endpoint.rstrip("/"), context=context, output=output)
+                                    endpoint=endpoint.rstrip("/"), context=context, output=output, api=api)
     missing = sorted(allowed - set(pins))
     if missing:
         raise JevError(f"_data/fleet.yml ai_models.allowed.local lists {missing} with no pin in ai_models.local")

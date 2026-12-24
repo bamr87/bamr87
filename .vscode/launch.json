@@ -917,6 +917,22 @@
       "presentation": { "group": "4-generate", "order": 8 }
     },
     {
+      "name": "💶 jevv: what each loop achieved and what one result cost; typed-question status",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "python3 -m tools.jev value; python3 -m tools.jev typed status",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 8 }
+    },
+    {
+      "name": "🧭 jevv: who should take each open issue; what the hooks recorded this month",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "python3 -m tools.jev decide queue; python3 -m tools.jev decide report",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 9 }
+    },
+    {
       // The PR queue (docs/PR-QUEUE.md): read-only. A bulk action is planned with
       // `tools/dash prs plan <action> --pr …` and applied on the console's /prs page.
       "name": "🔀 PR queue: every open pull request, who moves it next",

@@ -9,6 +9,7 @@ The hub's agent eval sets (constitution § 13.1–13.2). Each directory is one a
 | [`jev-classify/`](jev-classify/cases.yml) | deterministic | 31 | `tools/jev/classify.py` `classify()` + `kind_of()`: JEV's conflict tier ladder |
 | [`jev-merge-judge/`](jev-merge-judge/cases.yml) | model | 18 | the merge-intent judge (§ 30.3): the pinned local model labelling resolutions of the jev-tier1-local conflicts `keeps_both` or `drops_a_side`, the check JEV's `validate()` cannot make |
 | [`jev-tier1-local/`](jev-tier1-local/cases.yml) | model | 8 | JEV's local tier (§ 30.3): the pinned local model resolving real three-way conflicts through `resolve_with_model("tier1_local")`, graded by JEV's `validate()` and the kept lines |
+| [`jevv-direction/`](jevv-direction/cases.yml) | deterministic | 40 | `tools/jev/decide/engine.py` `ci()`: who should act on a failed CI run, against 40 real failures; passes at `min_pass` |
 | [`pr-ai-analysis/`](pr-ai-analysis/cases.yml) | model | 20 | the CI failure analyst of `pr-review.yml` (§ 19.11): its shipped prompt and parser, against past failed PR runs |
 | [`qa-lead/`](qa-lead/cases.yml) | deterministic | 28 | QA Lead, the § 15 completeness reviewer (`.github/scripts/dash-gen/qa_lead.py` `decide()`): the gate, the four lines and the event, against real past pull requests |
 | [`t1-intake/`](t1-intake/cases.yml) | model | 14 | the issue pipeline's tier-1 intake prompt: the ready / blocked exit and the type label |

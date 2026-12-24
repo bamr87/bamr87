@@ -218,6 +218,7 @@ jobs:
           path: .fleet-hub
           sparse-checkout: |
             .github/scripts/dash-gen
+            tools
             _data
           persist-credentials: false
 

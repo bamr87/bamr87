@@ -1104,6 +1104,15 @@ jev:
   shadow_tiers:
     tier1_local: tier1           # shadows tier1
 
+  # Typed questions (tools/jev/typed/, ADR 0036): a yes/no, a choice or a score in, a probability per allowed
+  # answer out, over the System One request (`POST /v1/systemone`) that Ollama and llama.cpp's server answer.
+  # `model` is the one line that picks the provider: an `ai_models.local` pin with `api: systemone`. Empty, or
+  # mode off: no call is made and the caller keeps its own rule. shadow = answer and record; nothing acts on it.
+  typed:
+    mode: 'off' # off | shadow (quoted: a bare off is YAML for false)
+    model: ''
+    timeout_s: 10
+
   # Path classes the classifier uses when a repo carries no `.gitattributes`
   # (its attributes win when it does — tools/jev/conflicts.py reads them with
   # `git check-attr`). Globs, fnmatch syntax.
@@ -1863,6 +1872,7 @@ learning:
   min_resolved: 8                      # below this many resolved outputs a loop's plan says "not enough evidence"
   backlog_weeks: {slow: 4, hold: 12}   # open output ÷ what landed per week over the last four: the advice line
   working_labels: ["agent:ready", "agent:in-pr"]   # an open item a later stage took: neither stale nor landed
+  bulk_close: { count: 5, minutes: 60 } # this many outputs closed unaccepted this close together = a clean-up, not verdicts
   # How an issue or pull request is attributed to the loop that filed it, by the
   # labels that loop puts on its output. An item can belong to two loops (the
   # scout's proposal that the pipeline then implemented). `workflow` joins the
@@ -4605,7 +4615,8 @@ ai_models:
   # The pins behind `allowed.local`. `digest` is the served manifest (Ollama
   # /api/tags); `weights` is the GGUF blob, the part that decides behaviour and
   # survives a rebuild on another node; a caller checks both before it runs
-  # (tools/jev/conflicts.py local_pin_problem). `modelfile` rebuilds the tag.
+  # (tools/jev/conflicts.py local_pin_problem). `modelfile` rebuilds the tag. `api` is the request
+  # it answers: `chat` when left out, `systemone` for a model that takes typed questions (jev.typed).
   local:
     qwen3-8b-cc:
       tag: qwen3-8b-cc:latest

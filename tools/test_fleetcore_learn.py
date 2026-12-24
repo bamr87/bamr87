@@ -66,6 +66,9 @@ class ConfigTests(unittest.TestCase):
             self.cfg(backlog_weeks={"slow": 12, "hold": 4})
         with self.assertRaises(learn.ConfigError):
             self.cfg(loops={})
+        for bad in (None, {}, {"count": 1, "minutes": 60}, {"count": 5, "minutes": 0}, {"count": True, "minutes": 60}):
+            with self.assertRaises(learn.ConfigError, msg=str(bad)):
+                self.cfg(bulk_close=bad)
         with self.assertRaises(learn.ConfigError):
             self.cfg(loops={"x": {"kind": "issue"}})
         with self.assertRaises(learn.ConfigError):
@@ -122,6 +125,29 @@ class OutcomeTests(unittest.TestCase):
         self.assertNotIn("o/a#4", got)
 
 
+    def test_a_clean_up_is_not_a_verdict_and_counts_items_across_loops(self):
+        minute = 1 / 1440
+
+        def closed(n, at, label="ai-scout", **kw):
+            return item(n, labels=[label], state="closed", created=20, closed=at, **{"reason": "not_planned", **kw})
+        burst = [closed(1, 5), closed(2, 5 - 10 * minute), closed(3, 5 - 20 * minute),
+                 closed(4, 5 - 30 * minute, "agent:done"), item(5, labels=["ai-evolution"], pr=True, state="closed",
+                                                                created=20, closed=5 - 60 * minute)]
+        apart = [closed(6, 4), closed(7, 5 - 15 * minute, reason="completed")]
+        state = {r["key"]: r["state"] for r in learn.outcomes(burst + apart, CFG, NOW)}
+        self.assertEqual([state[f"o/a#{n}"] for n in range(1, 8)], ["bulk"] * 5 + ["rejected", "landed"])
+        # four is a busy hour, and five spread past the hour are five verdicts
+        self.assertEqual({r["state"] for r in learn.outcomes(burst[:4], CFG, NOW)}, {"rejected"})
+        late = burst[:4] + [closed(8, 5 - 61 * minute)]
+        self.assertEqual({r["state"] for r in learn.outcomes(late, CFG, NOW)}, {"rejected"})
+        # one issue two loops share is one close, not two
+        both = [item(9, labels=["ai-scout", "agent:done"], state="closed", reason="duplicate", created=20, closed=5)]
+        self.assertEqual({r["state"] for r in learn.outcomes(burst[:3] + both, CFG, NOW)}, {"rejected"})
+        scout = learn.loop_status("scout", [r for r in learn.outcomes(burst + apart, CFG, NOW) if r["loop"] == "scout"],
+                                  NOW, CFG)
+        self.assertEqual((scout["counts"]["bulk"], scout["resolved"], scout["landed_pct"]), (3, 2, 50.0))
+
+
 class EstimateTests(unittest.TestCase):
     def test_the_beta_functions_agree_with_what_is_known_in_closed_form(self):
         for x in (0.1, 0.37, 0.9):
@@ -148,10 +174,10 @@ class EstimateTests(unittest.TestCase):
         self.assertEqual(learn.weigh(rows, NOW - dt.timedelta(days=10), CFG)[1], 0.0)
 
     def test_an_arm_with_no_history_starts_at_the_loops_rate_and_evidence_moves_it(self):
-        good = [item(i, nwo="o/good", labels=["ai-scout"], state="closed", reason="completed", created=9, closed=1)
+        good = [item(i, nwo="o/good", labels=["ai-scout"], state="closed", reason="completed", created=9, closed=i / 5)
                 for i in range(1, 7)]
-        bad = [item(i, nwo="o/bad", labels=["ai-scout"], state="closed", reason="not_planned", created=9, closed=1)
-               for i in range(11, 17)]
+        bad = [item(i + 10, nwo="o/bad", labels=["ai-scout"], state="closed", reason="not_planned", created=9,
+                    closed=i / 5) for i in range(1, 7)]   # hours apart: six verdicts, not one clean-up
         rows = learn.outcomes(good + bad, CFG, NOW)
         loop = learn.estimate(rows, rows, NOW, CFG)
         unseen = learn.estimate([], rows, NOW, CFG)
@@ -316,7 +342,7 @@ class LakeAndDocumentTests(unittest.TestCase):
         doc = learn.build(self.root, items=self.items, now=NOW)
         self.assertEqual((doc["schema"], doc["mode"], doc["cost_label"]), ("learning/v1", "shadow", "API-equivalent (estimate)"))
         scout = self.loops(doc)["scout"]
-        self.assertEqual(scout["counts"], {"landed": 1, "rejected": 1, "stale": 1, "working": 0, "young": 1, "unread": 0})
+        self.assertEqual(scout["counts"], {"landed": 1, "rejected": 1, "bulk": 0, "stale": 1, "working": 0, "young": 1, "unread": 0})
         self.assertEqual((scout["outputs"], scout["resolved"], scout["enough"]), (4, 3, False))
         self.assertAlmostEqual(scout["landed_pct"], 33.3, places=1)
         self.assertEqual(scout["median_days_to_land"], 10.0)

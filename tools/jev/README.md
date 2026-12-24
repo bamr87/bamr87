@@ -147,6 +147,17 @@ Every tier resolves the same way: **merge the base into the head** with a merge 
 
 Validation proves a resolution is sound, not that it kept both sides: a resolution that silently drops one side's line passes it. [`judge.py`](judge.py) is the merge-intent judge that asks that question, on the node's pinned local model (§ 30.3, in shadow until `test/evals/jev-merge-judge` passes). Today it judges eval runs (`tools/evals.py run jev-tier1-local --judge`); its verdicts are recorded in Phoenix ([OBSERVABILITY.md](../../docs/OBSERVABILITY.md#evaluators-in-phoenix)). Every model attempt's ledger row also records its Claude `session`, which `tools/dash observe evaluate` joins to the attempt's trace in Phoenix.
 
+## Typed questions and what a loop is worth
+
+[`typed/`](typed/SCHEMA.md) asks a decision model a yes/no, a choice or a score, and gets a probability for each allowed answer. The provider is a setting. [`value/`](value/SCHEMA.md) is `jevv`: what each loop achieved and what one accepted result cost, with no model call. [`decide/`](decide/SCHEMA.md) is `jevv`'s direction: who should act next on a prompt, a command, a CI failure or an issue, and which skill fits, from rules. All three are advice, all three are also on the console's API, and all are described in [JEV.md](../../docs/JEV.md#typed-decisions).
+
+```bash
+python3 -m tools.jev value                              # each loop's outcomes, model cost and cost per accepted result
+python3 -m tools.jev decide queue --to person           # who should take each open issue; also ask, skills, report, replay
+python3 -m tools.jev typed status                       # would a typed question be answered now, and why not
+python3 -m tools.jev typed ask request.json             # {"state": …, "questions": {…}}
+```
+
 ## What JEV will not do
 
 - **Never merges a pull request.** `common.assert_no_admin`, which every `gh` call JEV makes itself goes through, is an allowlist of the `gh <noun> <verb>` commands JEV issues, named by the argv's first two words: `gh pr merge`, any `--admin`, an issue close, a secret or variable write or delete (the `remove` alias included), a `repo sync`, a flag before the verb (`gh pr -R o/r merge`) and any unlisted command are refused, and so is every `gh api` call but a GET or an inline GraphQL query (no mutation, no `--input` or `@file` body; a shorthand bundle such as `-iXPUT` is read as gh reads it). `common.assert_safe_git` is an allowlist of the subcommands, global options and `-c` keys JEV uses (no alias, autocorrect, `send-pack`, `--config-env`, `remote.*`/`push.*`/`alias.*` key or override of the hook, fsmonitor and pager settings the wrapper pins, and through `env` only the `GIT_*` names JEV hands git, with `HOME` and `XDG_CONFIG_HOME` moved only when the global config is `/dev/null`), holds `clone` (and `gh repo clone`'s passthrough), `init`, `fetch`, `remote` and `git config` writes to the options and keys JEV uses, so no call plants a delete refspec, mirror flag or include, and refuses a force-push, a mirror push and a remote ref delete in any flag spelling (bundled short flags, long-option prefixes); a push names an explicit `<src>:<dst>` refspec, and every push and fetch names git's own pack program, so config never steers it, in every `common.git` call. The loop runner's planner and filer are `tools/dash-gen` subprocesses outside these guards, bounded by the spec's pinned argv and the § 13.6 gate.
@@ -168,6 +179,9 @@ Swapping the model is a one-line change in `_data/fleet.yml` `jev.tiers.<tier>.m
 
 ```bash
 python3 tools/test_jev_number.py      # the compiler: assignment, slug refs, consumption, the lint
+python3 tools/test_jev_typed.py       # typed questions: malformed both ways, one confidence, the pin, the record, the wire, mypy
+python3 tools/test_jev_decide.py      # direction: each rule, the skill router, the record, the real hook and its time, the replay
+python3 tools/test_jev_value.py       # jevv: clean-ups, estimated spend, shared items, periods from git, no reach to a model
 python3 tools/test_jev_ratify.py      # ratify: triggers, skips, accept/complete, bytes, apply, check-diff, select, every guard branch, the PR body, the job
 python3 tools/test_jev_classify.py    # the tier ladder and the file-kind rules
 python3 tools/test_jev_adapter_fleet_pulse_doctor.py   # the doctor's adapter (P3): the planner's plan mode, the patch + filing document, the filer
