@@ -189,6 +189,13 @@ class Apply(unittest.TestCase):
         self.put("pyproject.toml", "[tool.ruff]\nline-length = 88\n")
         self.assertNotIn("ruff.toml", lint_kit.apply(self.repo))
 
+    def test_an_extension_does_not_ship_the_kit(self):
+        self.put(".vscodeignore", "src/**\n.pre-commit-config.yaml")
+        self.put("app.py", "x = 1\n")
+        self.assertIn(".vscodeignore", lint_kit.apply(self.repo))
+        self.assertEqual((self.repo / ".vscodeignore").read_text(encoding="utf-8"), "src/**\n.pre-commit-config.yaml\nruff.toml\n")
+        self.assertEqual(lint_kit.apply(self.repo), [])
+
     def test_a_repo_lists_paths_and_cannot_change_a_rule(self):
         self.put(".github/lint-exclude", "# recordings a test compares byte for byte\ntests/recordings/.*\n")
         lint_kit.apply(self.repo)

@@ -2,10 +2,12 @@
 """Put the fleet's lint kit in a repo, the same way in every repo.
 
 `apply` writes .pre-commit-config.yaml and .prettierrc (always the hub's, never merged
-with an old one) and removes other Prettier and markdownlint settings, adds ruff.toml where the repo has no ruff settings (a pyproject.toml
-also holds a project's own facts, such as its Python version, so it is never rewritten;
-UPS-QA-02 reports one that differs), and makes AGENTS.md agree with the standard. Safe to
-run again: a repo that is current is left as it is.
+with an old one), removes other Prettier and markdownlint settings, and makes AGENTS.md
+agree with the standard. It adds ruff.toml where the repo has no ruff settings: a
+pyproject.toml also holds a project's own facts, such as its Python version, so it is never
+rewritten, and UPS-QA-02 reports one that differs. A VS Code extension's .vscodeignore gets
+the kit's files, so they are not shipped in the package. Safe to run again: a repo that is
+current is left as it is.
 
 `check` says whether a repo's .pre-commit-config.yaml is the hub's copy.
 
@@ -111,6 +113,12 @@ def apply(repo: Path) -> list[str]:
         config = re.compile(textwrap.dedent(re.search(r"exclude: \|\n(.*?)\n\nrepos:", render(patterns), re.S).group(1)))
         if any(not config.search(f) for f in tracked(repo, "*.py")):
             write("ruff.toml", (KIT / "ruff.toml").read_text(encoding="utf-8").replace("__KIT_VERSION__", version()))
+    ignore = repo / ".vscodeignore"
+    if ignore.is_file():
+        listed = ignore.read_text(encoding="utf-8")
+        missing = [f for f in (CONFIG, "ruff.toml") if (repo / f).is_file() and f not in listed.splitlines()]
+        if missing:
+            write(ignore.name, listed.rstrip("\n") + "\n" + "\n".join(missing) + "\n")
     agents = repo / "AGENTS.md"
     if agents.is_file():
         write("AGENTS.md", align(agents.read_text(encoding="utf-8")))
