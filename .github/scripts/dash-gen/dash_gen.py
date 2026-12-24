@@ -277,6 +277,26 @@ def gh_api(path: str, *, paginate: bool = False) -> object | None:
 # --------------------------------------------------------------------------- #
 # health gathering
 # --------------------------------------------------------------------------- #
+# The conclusions that say something about CI. Everything else (skipped by an `if:`
+# or a kill switch, cancelled, neutral, awaiting approval) never ran to a verdict:
+# counting `skipped` as a failure ranked 18 healthy repos red on 2026-12-23.
+FAILING_CONCLUSIONS = {"failure", "timed_out", "startup_failure"}  # as fleet_triage.py
+
+
+def ci_stats(runs: list[dict]) -> dict:
+    """Newest-first workflow runs → the last verdict, the pass rate and the failing workflows."""
+    verdicts = [r for r in runs if r.get("status") == "completed"
+                and (r.get("conclusion") == "success" or r.get("conclusion") in FAILING_CONCLUSIONS)]
+    if not verdicts:
+        return {"last": None, "pass_rate": 0, "failing": []}
+    ok = sum(1 for r in verdicts if r["conclusion"] == "success")
+    return {
+        "last": verdicts[0]["conclusion"],
+        "pass_rate": round(100 * ok / len(verdicts)),
+        "failing": sorted({r.get("name") or "?" for r in verdicts if r["conclusion"] != "success"}),
+    }
+
+
 def gather_health(project: dict, th: dict) -> dict:
     name = project["name"]
     repo_url = project["repo_url"]
@@ -286,6 +306,7 @@ def gather_health(project: dict, th: dict) -> dict:
     health = {
         "name": name,
         "repo_url": repo_url,
+        "readable": True,
         "stars": 0,
         "ci": {"last": None, "pass_rate": 0, "failing": []},
         "issues": {"open": 0, "bugs": 0, "good_first": 0, "stale": 0, "items": []},
@@ -303,6 +324,12 @@ def gather_health(project: dict, th: dict) -> dict:
     if isinstance(repo, dict):
         health["stars"] = repo.get("stargazers_count", 0)
         health["activity"]["last_commit_days"] = days_since(repo.get("pushed_at"))
+    else:
+        # Deleted, renamed, private to this token, or the read failed: every number
+        # below would be a zero nobody measured, so none of them is asked for.
+        health["readable"] = False
+        compute_attention(project, health, th)
+        return health
 
     # issues (exclude PRs, which the issues endpoint includes)
     issues = gh_api(f"repos/{nwo}/issues?state=open&per_page=100", paginate=True)
@@ -345,19 +372,7 @@ def gather_health(project: dict, th: dict) -> dict:
         f"repos/{nwo}/actions/runs?branch={branch}&per_page={th['ci_window']}"
     )
     if isinstance(runs, dict):
-        wr = runs.get("workflow_runs", [])
-        completed = [r for r in wr if r.get("status") == "completed"]
-        if completed:
-            health["ci"]["last"] = completed[0].get("conclusion")
-            ok = sum(1 for r in completed if r.get("conclusion") == "success")
-            health["ci"]["pass_rate"] = round(100 * ok / len(completed))
-            health["ci"]["failing"] = sorted(
-                {
-                    r.get("name")
-                    for r in completed
-                    if r.get("conclusion") not in ("success", None)
-                }
-            )
+        health["ci"] = ci_stats(runs.get("workflow_runs", []))
 
     # activity (commit counts)
     since30 = (now_utc() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -407,6 +422,12 @@ def compute_attention(project: dict, health: dict, th: dict) -> None:
         health["attention"]["level"] = "green"
         health["attention"]["reasons"] = ["external mirror — informational only"]
         health["attention_rank"] = 2
+        return
+
+    if not health.get("readable", True):
+        health["attention"]["level"] = "amber"
+        health["attention"]["reasons"] = ["not readable on GitHub (deleted, renamed, private, or the read failed)"]
+        health["attention_rank"] = 1
         return
 
     if health["ci"]["last"] not in ("success", None):
