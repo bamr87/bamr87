@@ -673,7 +673,12 @@ def gen_override(reg, pname, pspec):
             if "networks" not in (defined.get(sname) or {}):
                 chunk.append("      - default")
             chunk.append("      - fleet-net")
-        body.append("\n".join(chunk))
+        # A service whose compose file already matches its allocation has
+        # nothing to say, and `name:` with no body is a null service.
+        if len(chunk) > 1:
+            body.append("\n".join(chunk))
+    if not body:
+        return None
 
     header = [
         GENERATED,

@@ -1194,6 +1194,32 @@
     entry_url: null
     shell: own
 
+- name: arch
+  slug: arch
+  submodule_path: projects/arch
+  branch: main
+  repo_url: https://github.com/bamr87/arch
+  description: 'Architecture studio for the fleet: one typed model of a system, read from its code, drawn, checked, compared with the code again, and generated back out as code, infrastructure and documents.'
+  stack: [python, fastapi, react, typescript, mcp, docker]
+  category: dev-tools
+  status: experiment
+  featured: false
+  maintained: true
+  auto_evolve: false
+  live_url: null
+  docs_url: null
+  schema:
+    status: none
+  license: MIT
+  frontend:
+    type: app
+    tier: shell
+    framework: react-vite+fastapi
+    surfaces: [browser]
+    token_version: none
+    entry_url: null
+    shell: own
+
 - name: posthog-xe
   slug: posthog-xe
   submodule_path: projects/posthog-xe

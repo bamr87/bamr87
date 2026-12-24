@@ -110,6 +110,7 @@ Until a repo's own component is in the shell it opens as the **generated repo ap
 | schema-lang | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | ragio-ai | own (static-html+fastapi) | generated app for now | an address: a public build or a dev-stack port (F2) |
 | email | own (static-html+fastapi) | generated app for now | an address: a public build or a dev-stack port (F2) |
+| arch | own (react-vite+fastapi) | in the shell, local only | a public build with an address (F2) |
 | posthog-xe | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | 1984-bookstore | own (static-html+fastapi) | in the shell, local only | a public build with an address (F2) |
 | model-plane | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
@@ -207,6 +208,7 @@ Every submodule carries a `frontend:` block; `TBD` marks what inspection could n
 | email | app | shell | static-html+fastapi | browser | own |
 | posthog-xe | none | none | none | — | none |
 | 1984-bookstore          | app  | shell  | static-html+fastapi         | browser          | own   |
+| arch                    | app  | shell  | react-vite+fastapi          | browser          | own   |
 | model-plane             | none | none   | none                        | —                | none  |
 
 ## Fan-out plan

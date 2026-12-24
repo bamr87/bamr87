@@ -97,6 +97,7 @@ members:
   "schema-lang": agents
   "ragio-ai": ai
   '1984-bookstore': business
+  'arch': platform
 
 extra:
   - name: amrchy
