@@ -3281,8 +3281,9 @@ switches:
         name: JEV_CONFLICTS_ENABLED
         semantics: opt_in
       default: 'off'
-      state: unverified
-      verified: false
+      state: 'on'
+      verified: true
+      note: off 2026-12-22, back on 2026-12-24 at the maintainer's word; CI resolves tier 0 only (no model), a tier that needs one waits for tools/dash conflicts sweep
       flip: 'gh variable set JEV_CONFLICTS_ENABLED -R bamr87/bamr87 --body true  # enable; record the flip here in the same PR'
       cron: 23 */6 * * *
       dispatch_bypasses: true
