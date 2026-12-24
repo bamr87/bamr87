@@ -1,0 +1,160 @@
+/* The Graph page's overview (GraphOverview.tsx) and its diagram (GraphFlow.tsx).
+   Widths turn on the page's own, as Layout.module.css: the container `page`. */
+
+/* What it holds, and a node to start from: side by side where the page is wide. */
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg) var(--mantine-spacing-md);
+  align-items: start;
+}
+
+@container page (min-width: 924px) {
+  .top {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+/* The families as one thin segmented bar: the columns under it carry the names and figures. */
+.seg {
+  display: flex;
+  gap: rem(2px);
+  height: rem(8px);
+  overflow: hidden;
+  border-radius: rem(8px);
+
+  & > span {
+    flex-basis: 0;
+    flex-shrink: 0;
+    min-width: rem(2px);
+  }
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: rem(10px);
+  height: rem(10px);
+  border-radius: rem(2px);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* One line of a ranked list: the name, the figure, and the bar under them. */
+.row {
+  display: block;
+  width: calc(100% + rem(12px));
+  margin-inline: rem(-6px);
+  padding: rem(4px) rem(6px);
+  border-radius: var(--mantine-radius-sm);
+
+  &:hover,
+  &[data-active] {
+    background: var(--panel);
+  }
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--accent);
+    outline-offset: rem(-2px);
+  }
+}
+
+.rowLine {
+  display: flex;
+  gap: rem(8px);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.rowLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowSub {
+  flex: none;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+.rowFigure {
+  flex: none;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  display: block;
+  height: rem(4px);
+  margin-top: rem(3px);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  border-radius: rem(2px);
+}
+
+.fill {
+  display: block;
+  min-width: rem(2px);
+  height: 100%;
+  border-radius: 0 rem(2px) rem(2px) 0;
+}
+
+.pin {
+  max-width: 100%;
+}
+
+/* The diagram scrolls sideways inside its card where the page is too narrow for its columns. */
+.flowScroll {
+  overflow-x: auto;
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--accent);
+    outline-offset: rem(2px);
+  }
+}
+
+.flow {
+  min-width: rem(560px);
+
+  & :global(.recharts-wrapper),
+  & :global(.recharts-surface) {
+    outline: none;
+  }
+}
+
+.kind {
+  cursor: pointer;
+  transition: opacity 120ms ease;
+}
+
+/* A kind's name sits on the bands that leave it: a ring in the card's colour keeps it readable. */
+.kindName {
+  font-family: var(--mantine-font-family);
+  font-size: rem(12px);
+  fill: var(--ink);
+  stroke: var(--mantine-color-body);
+  stroke-width: rem(3px);
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.band {
+  transition: opacity 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kind,
+  .band {
+    transition: none;
+  }
+}
+
+.tip {
+  max-width: rem(340px);
+}

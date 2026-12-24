@@ -13,7 +13,7 @@ remote agent ──streamable HTTP :4002/mcp + Bearer HARNESS_MCP_TOKEN──┘
 
 The layer is a thin client of the console: every tool is one or two GET calls to existing `/api/*` routes, so the console's Host allowlist, token guard, operation allowlist and confirm-before-GitHub-write gate stay the only enforcement. It runs on the host next to the console rather than inside it: the console container is untouched, the layer can be restarted on its own, and stdio clients need a local process anyway.
 
-It absorbed the older `fleet` server (`tools/fleetcore/mcp_server.py`, stdlib, stdio only). Its read tools (`fleet_overview`, `fleet_apps`, `fleet_inbox`, `fleet_work`, `fleet_workflows`, `workflow_lint`, `fleet_graph`, `fleet_learning`, and `fleet_nodes`, which asks the console first) are now tools of this layer and still read the committed signals and the checkout directly, so they work without a console. The old server's `TOOLS` table is the list: `test_mcp_layer.py` fails when a tool in it is not served here (the workflow atlas's two were missing from the merge until 2026-11-10). Its action tools survive as aliases (`console_ops`, `console_jobs`, `console_job_log`, and `console_run` / `console_cancel` with `--fleet-compat` or writes on). `.mcp.json` keeps the server name `fleet`, now launching `tools/console/mcp.sh --fleet-compat`, so existing `mcp__fleet__*` permissions keep working. `python3 tools/fleetcore/mcp_server.py` delegates to this layer; `FLEET_MCP_STDLIB=1` runs the old stdlib loop.
+It absorbed the older `fleet` server (`tools/fleetcore/mcp_server.py`, stdlib, stdio only). Its read tools (`fleet_overview`, `fleet_apps`, `fleet_inbox`, `fleet_work`, `fleet_workflows`, `workflow_lint`, `fleet_graph`, `fleet_learning`, and `fleet_nodes` and `model_plane`, which ask the console first) are now tools of this layer and still read the committed signals and the checkout directly, so they work without a console. The old server's `TOOLS` table is the list: `test_mcp_layer.py` fails when a tool in it is not served here (the workflow atlas's two were missing from the merge until 2026-11-10). Its action tools survive as aliases (`console_ops`, `console_jobs`, `console_job_log`, and `console_run` / `console_cancel` with `--fleet-compat` or writes on). `.mcp.json` keeps the server name `fleet`, now launching `tools/console/mcp.sh --fleet-compat`, so existing `mcp__fleet__*` permissions keep working. `python3 tools/fleetcore/mcp_server.py` delegates to this layer; `FLEET_MCP_STDLIB=1` runs the old stdlib loop.
 
 ## Run it
 
@@ -123,7 +123,11 @@ docker run --rm -v ~/.cloudflared:/home/nonroot/.cloudflared cloudflare/cloudfla
 docker run --rm -v ~/.cloudflared:/home/nonroot/.cloudflared cloudflare/cloudflared:latest tunnel route dns harness-mcp mcp.<your-domain>
 ```
 
-Then run `tunnel run harness-mcp` with an ingress to `http://mcp:4002` and set `HARNESS_MCP_ALLOW_HOSTS=mcp.<your-domain>` on the `mcp` service (comma-separated; added to `--allow-host`). Alternatives: Tailscale Funnel or an ngrok static domain.
+Then run `tunnel run harness-mcp` with an ingress to `http://mcp:4002` and set `HARNESS_MCP_ALLOW_HOSTS=mcp.<your-domain>` in `.env` (compose passes it to the `mcp` service; comma-separated; added to `--allow-host`). Alternatives: Tailscale Funnel or an ngrok static domain.
+
+### On a rootless Podman node (XE): the Quadlet twin
+
+A node that runs the stack under rootless Podman keeps its tunnel as a systemd user unit rather than a compose service, so it outlives a compose restart and comes back after a reboot if the node wants it to: [`infra/cloudflared/fleet-mcp-tunnel.container`](../../../infra/cloudflared/README.md) is the same command line as `mcp-tunnel`, on the `fleet` network, with the SteamOS ordering fix and the log-plane labels. The gate is unchanged: the `mcp` sidecar reads `HARNESS_MCP_TOKEN` from the node's `.env`, and a node whose `.env` lacks it serves nothing a remote client can use (the state XE was found in on 2026-12-10). The ordered deploy, its verification and its rollback are [docs/XE-RUNBOOK.md](../../../docs/XE-RUNBOOK.md).
 
 ## Remote access (temporary tunnel)
 
@@ -154,6 +158,16 @@ async def main():
 anyio.run(main)
 ```
 
+## agents-observe (read-only)
+
+Grok bots see the live hook stream by calling the six `agent_observe_*` tools. The MCP layer GETs the console; the console GETs an allowlist of agents-observe routes. agents-observe stays on loopback `:4981` and is never a remote door. Write, delete and patch routes on that API are refused before any HTTP call.
+
+A native console uses `AGENTS_OBSERVE_URL` default `http://127.0.0.1:4981/api`. The compose console cannot use that URL: `127.0.0.1` inside the container is the container. The compose default is `http://host.docker.internal:4981/api`, the same pattern as Ollama. Rootless Podman does not route `host.docker.internal` to a host loopback port, so on XE attach the agents-observe container to the `fleet` network as `agents-observe` and set `AGENTS_OBSERVE_URL=http://agents-observe:4981/api`, without publishing the service beyond `127.0.0.1:4981`. That attach is a Phase 2 deploy step for Amr; this change does not run it.
+
+`GET /sessions/:id/events` on agents-observe v0.9.12 lazily corrects stored session status from the returned event slice. There is no query flag to skip it. Reads that need events accept that correction. Derived state uses twindash's last-event rule (`Notification`, `PermissionRequest`, `Elicitation`), not the stored pending-notification count.
+
+Prompt, command, result and notification text is passed through the lake Scrubber and clipped to 300 characters. `AGENTS_OBSERVE_TEXT=0` returns metadata only. Windows are at most 30 days, events at most 200, sessions at most 100, and each upstream GET times out at 10 s. A result past `HARNESS_MCP_MAX_CHARS` comes back as `{truncated, how_to_narrow}`. Every answer carries `as_of` (MT) and the newest event time. The public site snapshot does not publish these routes.
+
 ## The tool interface (`mcp_layer/aci.py`)
 
 A tool whose use is not obvious from its description and its parameters is not obvious to a model either, so what a model is told about each tool is kept in one module and checked ([bamr87/bamr87#1048](https://github.com/bamr87/bamr87/issues/1048)):
@@ -182,12 +196,19 @@ Read tools are annotated `readOnlyHint: true`. Lists come back as `{count, items
 | `fleet_status` | `/api/fleet` | Every registry project: health, triage, CI, docker (`q`, `sort`, `limit`) |
 | `fleet_docker` | `/api/fleet/docker` | Containers on every Docker host, with a reason per unreachable host; errors when none answers (the console's container holds no Docker socket by design) |
 | `fleet_nodes` | `/api/nodes` | Where hub workloads run (`fleetcore.nodes.status_doc`, [docs/PLATFORM.md](../../../docs/PLATFORM.md#surfaces)): each node's role, on/off state, reachability (`up` · `unknown` · `off`), capacity and hub services, the placement rows and the drift (`null` when no node's containers could be read, which is not the same as no drift; `drift_read` names the nodes it covers). A node that is off is never probed. With no console, or one without the route, the same function answers in this process; a refusal (401) stays an error |
+| `model_plane` | `/api/model-plane`, `/api/model-plane/profile/{repo}` | The Hugging Face model plane (`fleetcore.modelplane`, [docs/HUGGINGFACE.md](../../../docs/HUGGINGFACE.md#the-console-page)): each pinned model with its runtime, size, fit, disk and served state; the runtimes; each repo's profile state and next step; the findings; `unloadable`, what a runtime advertises but the store does not hold; the collections without their items. `repo` reads one repo's profile; a name that is not a repo is refused before the console is asked. With no console, or one without the route, the same reader answers in process |
 | `project_detail` | `/api/project/{name}` | One project's drill-down |
 | `harness_health` | `/api/state` `health` | Six-layer scorecard and trip wires, tripped first |
 | `harness_scorecard` | `/api/state` `harnesses` | Per-repo AI harness inventory, trends, attention; `repo` for one entry |
 | `live_snapshot` | `/api/live` | Sessions, Claude live usage, jobs, spend, health, deep dive (needs bamr87/bamr87#432) |
 | `sessions` | `/api/live` `sessions` | Active and idle local agent sessions (needs #432) |
 | `agent_activity` | `/api/lake/review` | Local sessions + CI agent runs, analysed (`days`, `repo`, `limit`) |
+| `agent_observe_status` | `/api/agents/observe/status` | agents-observe health and version, newest event time and age, project and session counts, which sources answered, and `stale` when the newest event is old. `available: false` with the URL tried and the reason when the store is down |
+| `agent_observe_sessions` | `/api/agents/observe/sessions` | Sessions in the window (`window`, `project`, `host`, `agent_class`, `state`, `limit`): id, project, host, agent class, cwd, branch, permission mode, derived state with needs_you first, prompts, tool calls, failures, doing now |
+| `agent_observe_session` | `/api/agents/observe/session` | One session by id or prefix (`include`: summary, prompts, tools, failures, subagents, usage). Prompt and tool text is redacted and clipped. A missing transcript answers `usage_available: false` |
+| `agent_observe_events` | `/api/agents/observe/events` | Folded timeline for one session (`since`, `hook`, `search`, `limit` at most 200, `offset`), with `how_to_narrow`. Reading events may correct stored session status on agents-observe v0.9.12 |
+| `agent_observe_waiting` | `/api/agents/observe/waiting` | Sessions whose latest meaningful event is Notification, PermissionRequest or Elicitation and that are not ended; old pending flags are `stale_pending`, not waiting now |
+| `agent_observe_summary` | `/api/agents/observe/summary` | Window totals (`group_by`: project, host, agent_class, tool): hooks, sessions, prompts, tools, failures, denials, tokens where transcripts exist, with a coverage note. Cost figures are API-equivalent (estimate) |
 | `lake_recall` | `/api/lake/recall` | Past local Claude Code sessions by keyword (`query` cut to 300 characters, `days` up to 3650, `repo`, `limit` up to 50): every word must match the redacted text of the session's first prompt or one assistant turn, one result per session, best match first, each with a redacted excerpt of at most 300 characters; the lake is opened read-only ([docs/HARNESS-OPS.md](../../../docs/HARNESS-OPS.md#the-local-stack)) |
 | `ops_list` | `/api/ops` | The allowlisted operations and their params |
 | `jobs_list` | `/api/jobs` | Recent jobs, each with its derived `state`, `age_s`, `idle_s`, `stall_s` and `diagnostics` (`status` filters the raw status, `state` the derived one: queued, running, stalled, done, failed; `limit`) |

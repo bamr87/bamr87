@@ -51,3 +51,4 @@ A pin is the served manifest digest and the weights blob (`_data/fleet.yml` `ai_
 - [docs/KILO.md](../../docs/KILO.md): Kilo Code's routing — the Opus orchestrator, the local worker, the Sonnet validator.
 - [docs/JEV.md](../../docs/JEV.md): the local tier and its shadow.
 - [docs/ONPREM-COMPUTE.md](../../docs/ONPREM-COMPUTE.md): the node plan this serves.
+- [docs/HUGGINGFACE.md](../../docs/HUGGINGFACE.md) and [bamr87/model-plane](https://github.com/bamr87/model-plane) (`projects/model-plane`): the models from the Hugging Face Hub, served beside this one by llama.cpp's server and speaches; the plane's `catalog/models.yml` `ollama_library:` lists what this server holds, and `tools/dash hf` warns when it serves a model in neither list.

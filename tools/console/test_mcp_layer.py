@@ -376,6 +376,51 @@ class ReadTools(unittest.TestCase):
         self.assertIn("401", text)
         self.assertNotIn("s3cret-token", text)
 
+    # ---------------------------------------------------------------- model plane
+    PLANE = {"schema": "fleet-model-plane-view/v1", "available": True, "plane": {"node": "n"},
+             "account": {"user": "u", "collections": [{"specialization": "legal", "count": 1, "items": [{"repo": "o/a"}]}]},
+             "unloadable": []}
+
+    def test_model_plane_reads_the_console_and_drops_the_collections_items(self):
+        fc = FakeConsole({"/api/model-plane": self.PLANE})
+        p = payload(*call(srv.build_server(fc), "model_plane"))
+        self.assertEqual(p["account"]["collections"], [{"specialization": "legal", "count": 1}])
+        self.assertEqual(p["plane"], {"node": "n"})
+        self.assertEqual(fc.calls, [("GET", "/api/model-plane", {}, None)])
+
+    def test_model_plane_profile_goes_to_the_profile_route(self):
+        fc = FakeConsole({"/api/model-plane/profile/law-ai": {"repo": "law-ai", "state": "conflict"}})
+        p = payload(*call(srv.build_server(fc), "model_plane", {"repo": "law-ai"}))
+        self.assertEqual(p["state"], "conflict")
+        self.assertEqual(fc.calls, [("GET", "/api/model-plane/profile/law-ai", {}, None)])
+
+    def test_model_plane_without_a_console_is_the_reader_in_process(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from fleetcore import mcp_server as legacy
+        seen = []
+        for err in (ConsoleError("console unreachable at http://fake: refused"),
+                    ConsoleError("console GET /api/model-plane -> 404: Not Found", 404)):
+            with mock.patch.object(legacy, "t_model_plane", lambda a: seen.append(a) or {"available": False, "reason": "r"}):
+                res, text = call(srv.build_server(FakeConsole({"/api/model-plane": err})), "model_plane")
+            self.assertFalse(res.is_error, text)
+            self.assertEqual(payload(res, text), {"available": False, "reason": "r"})
+        self.assertEqual(seen, [{"repo": ""}, {"repo": ""}])
+
+    def test_model_plane_refusals_are_tool_errors_not_a_fallback(self):
+        cases = ((None, ConsoleError("console GET /api/model-plane -> 401: bad token", 401), "401"),
+                 ("ghost", ConsoleError("console GET /api/model-plane/profile/ghost -> 404: ghost has no model profile", 404), "no model profile"),
+                 ("../x", None, "not a repo name"))
+        for repo, err, want in cases:
+            with self.subTest(repo=repo):
+                path = f"/api/model-plane/profile/{repo}" if repo else "/api/model-plane"
+                fc = FakeConsole({path: err} if err else {})
+                res, text = call(srv.build_server(fc), "model_plane", {"repo": repo} if repo else {})
+                self.assertTrue(res.is_error, text)
+                self.assertIn(want, text)
+                self.assertNotIn("s3cret-token", text)
+                if err is None:
+                    self.assertEqual([c for c in fc.calls if "model-plane" in c[1]], [], "a bad name never reaches the console")
+
     def test_clip_marks_truncation(self):
         out = srv.clip({"a": "y" * 5000}, limit=100)
         self.assertTrue(out["truncated"])
@@ -668,6 +713,14 @@ class PrQueueTools(unittest.TestCase):
         self.assertEqual(fc.calls, [("GET", "/api/prs", {"who": "amr", "refresh": "auto", "group": "decide",
                                                          "limit": srv.PRQ_LIMIT_MAX, "view": "compact"}, None)])
 
+    def test_a_priority_tier_is_passed_through_and_any_other_value_refused(self):
+        fc = FakeConsole({"/api/prs": self.DOC})
+        res, text = call(srv.build_server(fc), "pr_queue", {"priority": "P1", "limit": 5})
+        self.assertFalse(res.is_error, text)
+        self.assertEqual(fc.calls[0][2].get("priority"), "P1")
+        res, text = call(srv.build_server(FakeConsole({"/api/prs": self.DOC})), "pr_queue", {"priority": "urgent"})
+        self.assertTrue(res.is_error, text)
+
     def test_rows_past_the_budget_are_cut_and_the_answer_says_where_to_continue(self):
         rows = [{"key": f"o/a#{i}", "title": "x" * 400} for i in range(200)]
         fc = FakeConsole({"/api/prs": {**self.DOC, "rows": rows, "matched": 250, "offset": 50}})
@@ -942,7 +995,7 @@ class TelemetryQueryTools(unittest.TestCase):
 
 class MergedFleet(unittest.TestCase):
     """tools/fleetcore/mcp_server.py folded in: same names, the legacy writes only on --fleet-compat or writes on."""
-    LEGACY_READ = {"fleet_overview", "fleet_apps", "fleet_inbox", "fleet_docker", "fleet_nodes", "fleet_work",
+    LEGACY_READ = {"fleet_overview", "fleet_apps", "fleet_inbox", "fleet_docker", "fleet_nodes", "model_plane", "fleet_work",
                    "fleet_workflows", "workflow_lint", "fleet_graph", "fleet_learning", "fleet_stars",
                    "console_ops", "console_jobs", "console_job_log"}
 
@@ -1727,6 +1780,52 @@ class PageTools(unittest.TestCase):
             p = payload(*call(srv.build_server(FakeConsole(), page=True, scopes="page"), "console_overview"))
         self.assertEqual(p["mcp_scopes"], ["page"])
         self.assertFalse(p["mcp_writes_enabled"])
+
+
+class ObserveTools(unittest.TestCase):
+    """The six agent_observe_* tools: one GET each, read-only, truncation names how to narrow."""
+
+    ROUTES = {
+        "/api/agents/observe/status": {"available": True, "version": "0.9.12", "as_of": "t", "stale": False},
+        "/api/agents/observe/sessions": {"available": True, "count": 1, "sessions": [{"id": "abc", "state": "needs_you"}]},
+        "/api/agents/observe/session": {"available": True, "session": {"id": "abc"}},
+        "/api/agents/observe/events": {"available": True, "count": 1, "events": [{"hook": "Notification"}]},
+        "/api/agents/observe/waiting": {"available": True, "waiting": [], "stale_pending": []},
+        "/api/agents/observe/summary": {"available": True, "sessions": 1, "prompts": 2},
+    }
+
+    def test_the_six_tools_are_read_only_and_get_their_console_routes(self):
+        fc = FakeConsole(self.ROUTES)
+        server = srv.build_server(fc, allow_writes=False, scopes="")
+        names = tool_names(server)
+        wanted = {"agent_observe_status", "agent_observe_sessions", "agent_observe_session",
+                  "agent_observe_events", "agent_observe_waiting", "agent_observe_summary"}
+        self.assertTrue(wanted <= names)
+        tools = {t.name: t for t in anyio.run(server.list_tools)}
+        for name in wanted:
+            self.assertTrue(tools[name].annotations.read_only_hint, name)
+        payload(*call(server, "agent_observe_status"))
+        payload(*call(server, "agent_observe_sessions", {"window": "24h", "limit": 10}))
+        payload(*call(server, "agent_observe_session", {"session": "abc", "include": "summary"}))
+        payload(*call(server, "agent_observe_events", {"session": "abc", "limit": 20}))
+        payload(*call(server, "agent_observe_waiting", {"window": "24h"}))
+        payload(*call(server, "agent_observe_summary", {"window": "24h", "group_by": "project"}))
+        paths = [c[1] for c in fc.calls if c[1].startswith("/api/agents/observe/")]
+        self.assertEqual(paths, [
+            "/api/agents/observe/status", "/api/agents/observe/sessions", "/api/agents/observe/session",
+            "/api/agents/observe/events", "/api/agents/observe/waiting", "/api/agents/observe/summary",
+        ])
+        self.assertTrue(all(c[0] == "GET" for c in fc.calls if str(c[1]).startswith("/api/agents/observe/")))
+
+    def test_a_cut_events_answer_says_how_to_narrow(self):
+        huge = {"available": True, "events": [{"what": "x" * 200} for _ in range(400)]}
+        fc = FakeConsole({**self.ROUTES, "/api/agents/observe/events": huge})
+        with mock.patch.dict(os.environ, {"HARNESS_MCP_MAX_CHARS": "2000"}):
+            res, text = call(srv.build_server(fc), "agent_observe_events", {"session": "abc"})
+        got = payload(res, text)
+        self.assertTrue(got.get("truncated"))
+        self.assertIn("how_to_narrow", got)
+        self.assertIn("limit", got["how_to_narrow"])
 
 
 if __name__ == "__main__":

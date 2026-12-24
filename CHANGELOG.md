@@ -43,6 +43,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - `fleet-verify.yml`: optional `dir` input, the folder that holds the verify kit's `runner.mjs` and `mcp.json` (default `verify`, so existing callers are unaffected).
 - The settings models (ADR 0021 S1): twelve sections of `_data/fleet.yml` declared once in `tools/fleetcore/settings/`, one loader that says which file each value came from, and `tools/dash config validate`, `explain <key>` and `schema`. `schemas/settings/fleet.schema.json` is generated from them, gives VS Code completion on `fleet.yml`, and is held fresh by drift check (u).
 - `tools/architecture.py` counts the modules that read `_data/fleet.yml` past that loader; a new one fails the check.
+- The Graph module (epic #1106). The console's **Graph** page draws the fleet graph: an **Overview** of what it holds by family and kind, how the kinds connect (a Sankey diagram) and the most connected nodes to start from, every node and edge at once in an **Explore** tab drawn by Sigma.js (a layout that settles in view, zoom, pan, drag, hover to light what a node touches, click to pick it, each change eased and none of it moving under reduced motion), a node's neighbourhood, impact and lineage, the path between two nodes and the check, with the state in the address, saved views and pins. Its workbench runs every action with its terminal and MCP twins. Three actions are new on every door (`tools/dash graph`, `/api/graph`, MCP `fleet_graph`): `report`, the change-impact report for a node or a hub file as Markdown for a pull request; `diff`, what this checkout adds to or drops from a branch, tag or commit read from git objects (nothing checked out or fetched) or from a saved export; and `export`. The summary also names the eight most connected nodes (`hubs`). The terminal dash gains a Graph tab (8). Docs: `docs/FLEET-GRAPH.md`.
+- The module build-out routine, piloted by the Graph module: `docs/MODULE-BUILDOUT.md` (six phases and their evidence), the **Module build-out** issue form, and the module scorecard, which rates every console module 0-2 on visuals, tools, configuration, doors and evidence, the lowest first (`tools/dash graph modules`, `fleet_graph` action `modules`, the Graph page's workbench).
 
 ### Changed
 
@@ -62,10 +64,18 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - `pr-review.yml` (reusable): the hub's copy no longer triggers on `pull_request_target`. The `readiness` job stays for a kit 0.4.0 stub in a repository whose policy still allows that event.
 - Kit `pr-review` 0.5.0: the stub drops its `pull_request_target` trigger, and a second file, `pr-events.yml`, takes the same eight pull-request events on `pull_request` with one job that does nothing and holds no token; `pr-review.yml` runs when it finishes. It seeds against the current `v2`.
 - Consolidation: bamr87/ryuoctl (Linux control for the ASUS ROG Ryuo IV cooler screen) becomes the submodule `projects/ryuoctl` and absorbs bamr87/sensor-mesh, whose ESP32 firmware moves to ryuoctl's `firmware/` with its full history (bamr87/ryuoctl#2). The `projects/sensor-mesh` submodule leaves `.gitmodules` and the registry; `docs/CONSOLIDATION.md` records the move and what is left to do (the original's open issues, then archiving).
+- The fleet graph's settings are `_data/fleet.yml` `graph:` (model `Graph`, `tools/fleetcore/settings/models.py`): the cache, the default depth and row limit and the diff base are edited on the Config page; each check rule's severity, the surface-parity exemptions (moved from code unchanged) and the builders that run change by pull request. A caller that gives no depth or limit gets the setting: `fleet_graph`'s `depth` and `limit` now default to `0`, meaning the setting.
+- `_data/fleet.yml` is 4,651 lines instead of 5,309: the prose banner above each section moved verbatim to `docs/FLEET-CONFIG.md`, and the file keeps a one-line pointer per section and its inline comments.
+- The profile README is back under its UPS-DOC-08 budget (933 prose words, was 2,037): the experience, services and skills blocks link the site's profile pages instead of repeating them.
+- fleet-infra, kvlite and netprobe leave the weekly repo-evolution loop (`auto_evolve: false`): at the experiment tier they carry the lite kit only (constitution § 36.5).
 
 ### Deprecated
 
 - `release-please.yml`: the `RELEASE_PLEASE_TOKEN` secret. It is still read where the release app is not provisioned, and goes when the fleet's callers no longer hold it.
+
+### Removed
+
+- The `verification:` block of `_data/fleet.yml`, which no code read; fleet-verify's knobs live in its workflow and `templates/verify/`.
 
 ### Fixed
 
@@ -87,6 +97,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - QA Lead takes AI notes only from a trusted author's own branch, survives a corrupt notes artifact, and breaks mentions, issue references and bare URLs in what it quotes. `qa_lead.py withdraw --apply` dismisses its standing requests for changes after `vars.QA_LEAD_ENABLED` is switched off, and a skipped workflow run no longer displaces a pending `pr-review.yml` run.
 - The hub's AI review and the pull-request half of merge readiness start again: since 2026-12-03 every `pull_request_target` run ended `startup_failure` with no job.
 - The CI-failure comment names GitHub's `pull_request_target` policy when a refused run is one of that event, where it used to suggest a missing `uses:` reference.
+- `tools/conformance.py` UPS-QA-10 (tests present) recognises Go `*_test.go`, Java/Kotlin `*Test` and `*Tests` files and Rust/Go/Java files in a tests directory, so a Go repo with root tests (netprobe) no longer fails it as having none (#1002).
+- `templates/agent-context/claude.yml` (kit 0.8.0): the `@claude` mention handler's `claude` job carries `contents: write`, `pull-requests: write` and `issues: write`, so a trusted work order ends in a pull request instead of a commit stranded on the runner (bash-365/bash-365.com#116: `git push` refused with 403 for `github-actions[bot]` under `contents: read`). The top-level `permissions:` stays `contents: read`, and the trusted-author gate, exact model, dollar ceiling, ordered credential and timeout are unchanged. The 0.7.0 shape is archived as `archive/claude-0.7.0.yml`, so `tools/fanout.sh --upgrade` reaches every untouched fleet copy; the hub's own `.github/workflows/claude.yml` is the kit rendered.
 
 ## [2.2.0] - 2026-11-16
 

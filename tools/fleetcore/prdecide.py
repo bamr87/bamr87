@@ -322,10 +322,22 @@ def hygiene(rows: Iterable[dict], standing: Iterable[str] = ()) -> list[dict]:
 # --------------------------------------------------------------------------- #
 # The compact row: an agent's view
 # --------------------------------------------------------------------------- #
+def _compact_deps(d: dict | None) -> dict | None:
+    """A row's ties in a few dozen characters: what it waits on by key, and how many build on it or share its files."""
+    if not d:
+        return None
+    out = {"after": [e["key"] for e in d.get("after") or []][:3],
+           "outside": [e["key"] for e in d.get("external") or [] if e.get("open")][:2],
+           "blocks": len(d.get("blocks") or []), "overlaps": len(d.get("overlaps") or []), "cluster": d.get("cluster")}
+    out = {k: v for k, v in out.items() if v}
+    return out or None
+
+
 def compact(r: dict) -> dict:
     """One row as an agent needs it: identity, the checks' state, the gate, who moves it next, what is
     left before it merges, and any question on it. Empty and false fields are left out, and the URL is
-    `https://github.com/<key with # as /pull/>`. Everything else is one `pr_detail` call away."""
+    `https://github.com/<key with # as /pull/>`. `prio` is the priority tier and `deps` what ties it to other
+    open pull requests (prdeps.py). Everything else is one `pr_detail` call away."""
     checks = r.get("checks") or {}
     gate = r.get("gate") or {}
     nxt = r.get("next") or {}
@@ -342,5 +354,7 @@ def compact(r: dict) -> dict:
         "group": group_of(r),
         "questions": [{"id": d.get("id"), "question": d.get("question"), "open": bool(d.get("open")),
                        **({"decided": d["decided"].get("choice")} if d.get("decided") else {})} for d in r.get("decisions") or []],
+        "prio": (r.get("priority") or {}).get("tier"),
+        "deps": _compact_deps(r.get("deps")),
     }
     return {k: v for k, v in out.items() if v not in (None, [], "", False, 0) or k == "age_days"}

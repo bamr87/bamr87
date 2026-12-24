@@ -54,6 +54,14 @@ checks:
       - tools/fleetcore/settings/**
       - tools/fleetcore/instance.py
       - .github/workflows/**
+  - id: hf-dash
+    title: tools/dash hf runs the model plane's own repository (projects/model-plane) with the hub as FLEET_HOME
+    run: python3 tools/test_dash_hf.py
+    paths:
+      - tools/dash
+      - tools/test_dash_hf.py
+      - .gitmodules
+      - _data/projects.yml
   - id: architecture
     title: Structure contract (layers, sizes, sys.path, data files, settings readers)
     run: python3 tools/architecture.py check

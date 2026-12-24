@@ -16,7 +16,7 @@ other MCP host gets the views a person sees and can run what a person can run �
 no more.
 
   read     fleet_overview · fleet_apps · fleet_inbox · fleet_docker ·
-           fleet_nodes · fleet_work · fleet_workflows (the fleet model with fleet=true) ·
+           fleet_nodes · model_plane · fleet_work · fleet_workflows (the fleet model with fleet=true) ·
            workflow_lint · fleet_graph · fleet_learning · fleet_stars — straight from
            fleetcore (and dash-gen's work_board and workflow_atlas) over the
            committed signals, the checkout and the local lake; work with no
@@ -117,6 +117,19 @@ def t_nodes(_: dict) -> dict:
     return nodes.status_doc()
 
 
+def t_model_plane(a: dict) -> dict:
+    """The Hugging Face model plane (tools/fleetcore/modelplane.py), run from the projects/model-plane
+    submodule: the plane without its collections' items, or one repo's profile with `repo`."""
+    from fleetcore import modelplane
+    repo = str(a.get("repo") or "").strip()
+    if not repo:
+        return modelplane.compact(modelplane.document(ROOT))
+    try:
+        return modelplane.profile(ROOT, repo)
+    except (modelplane.PlaneUnavailable, modelplane.PlaneError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
 WORK_FIELDS = ("key", "kind", "repo", "ref", "title", "lane", "priority", "priority_source", "rank", "loop",
                "next_run", "url", "note")
 
@@ -209,7 +222,8 @@ def t_graph(a: dict) -> dict:
     try:
         return fgraph.view(ROOT, action=str(a.get("action") or "summary"), node=str(a.get("node") or ""),
                            to=str(a.get("to") or ""), text=str(a.get("text") or ""), kind=str(a.get("kind") or ""),
-                           depth=int(a.get("depth") or 3), limit=int(a.get("limit") or 40))
+                           depth=int(a.get("depth") or 0), limit=int(a.get("limit") or 0),  # 0: the `graph:` setting
+                           base=str(a.get("base") or ""))
     except KeyError as exc:  # an unknown or ambiguous node: say which, as bad arguments
         raise ValueError(exc.args[0] if exc.args else str(exc)) from None
 
@@ -293,6 +307,14 @@ TOOLS: dict[str, dict] = {
         "the drift between placement and what runs on the nodes named in drift_read (drift is null, not read, when "
         "no node's containers could be read — never read that as no drift). A node that is not enabled is never "
         "probed. Read-only.")),
+    "model_plane": dict(fn=t_model_plane, annotations={"readOnlyHint": True, "openWorldHint": True}, description=(
+        "The Hugging Face model plane on the x870e node (ADR 0033, docs/HUGGINGFACE.md), read by running "
+        "projects/model-plane: every pinned open-weight model with its runtime, size, fit and whether the store "
+        "holds it and a server serves it; each runtime; each repo's profile state and next step; the plane's "
+        "findings; the models a runtime advertises but cannot load (`unloadable`); and the account's collections "
+        "(counts only). With `repo`, that repo's profile: each role's model, candidates, state and latest scores. "
+        "`available: false` carries the reason (the submodule not checked out). Read-only."),
+        schema=_schema({"repo": {"type": "string", "description": "a registry name with a model profile, e.g. law-ai"}})),
     "fleet_work": dict(fn=t_work, annotations=READ, description=(
         "Every open issue, PR, roadmap spec, spec package and BACKLOG.md item, in the order the loops take "
         "it (the Work board): the human's pins and priority overrides first, the next run's picks marked, "
@@ -329,14 +351,21 @@ TOOLS: dict[str, dict] = {
         "operations, API routes, MCP tools) as one model, read from the checkout. `action`: summary (counts) · find "
         "(`text`, `kind`) · show (`node`: its edges) · impact (`node`: what depends on it) · lineage (`node`: what it "
         "needs) · path (`node`, `to`) · check (findings: a source nobody writes, a scheduled workflow with no switch "
-        "entry, an API route no MCP tool reaches, a command no console operation runs). A node is `<kind>:<key>` "
-        "(workflow:bamr87/bamr87:fleet-pulse, file:_data/agents.yml) or any unique tail of one. Read `impact` "
-        "before changing a shared action, a data file or a source."), schema=_schema({
-            "action": {"type": "string", "enum": ["summary", "find", "show", "impact", "lineage", "path", "check"]},
+        "entry, an API route no MCP tool reaches, a command no console operation runs, each with the file to fix) · "
+        "report (`node` or a hub file path: its impact by kind, what to regenerate and the findings it touches, with "
+        "`markdown` for a PR body) · diff (what this checkout adds to or drops from `base`, a branch, tag or commit "
+        "read from git objects, default origin/main: nodes, edges, findings) · export (the whole graph, or one "
+        "`kind`; large) · modules (every console module scored 0-2 on visuals, tools, config, doors and evidence, the "
+        "lowest first: the order of the next build-out). A node is `<kind>:<key>` (workflow:bamr87/bamr87:fleet-pulse, file:_data/agents.yml) or "
+        "any unique tail of one. Read `impact` or `report` before changing a shared action, a data file or a "
+        "source, and `diff` to see what a branch changes in the control plane."), schema=_schema({
+            "action": {"type": "string", "enum": ["summary", "find", "show", "impact", "lineage", "path", "check",
+                                                  "report", "diff", "export", "modules"]},
             "node": {"type": "string", "description": "a node id or a unique tail of one"},
             "to": {"type": "string", "description": "the other node, for path"},
             "text": {"type": "string", "description": "substring of an id or label, for find"},
-            "kind": {"type": "string", "description": "a node kind, for find (repo, workflow, agent, source, …)"},
+            "kind": {"type": "string", "description": "a node kind, for find and export (repo, workflow, agent, source, …)"},
+            "base": {"type": "string", "description": "for diff: a branch, tag or commit (default origin/main)"},
             "depth": {"type": "integer", "minimum": 1, "maximum": 6},
             "limit": {"type": "integer", "minimum": 1, "maximum": 500}})),
     "fleet_learning": dict(fn=t_learning, annotations=READ, description=(

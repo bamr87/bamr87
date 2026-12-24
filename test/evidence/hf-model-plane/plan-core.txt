@@ -1,0 +1,18 @@
+$ tools/dash hf plan --set core
+10 model(s): qwen3.5-9b, granite-4.2-8b, qwen3-embedding-0.6b, qwen3-reranker-0.6b, faster-whisper-large-v3, granite-docling-v2-2b, docling-layout-heron, gliner2-base, gliner2-pii, chronos-2
+to fetch: 35 file(s), 24.4 GB · free 7,954.6 GB → 7,930.1 GB (floor 200.0 GB)
+
+HF_HOME=/var/mnt/llm/models/hf /mnt/fast/llm/venvs/hf/bin/hf download unsloth/Qwen3.5-9B-GGUF Qwen3.5-9B-Q4_K_M.gguf mmproj-F16.gguf --revision 3885219b6810b007914f3a7950a8d1b469d598a5
+HF_HOME=/var/mnt/llm/models/hf /mnt/fast/llm/venvs/hf/bin/hf download ibm-granite/granite-4.2-8b-GGUF granite-4.2-8b-Q4_K_M.gguf --revision 40810e10af3567962da08f06a982d795f4238bd5
+HF_HOME=/var/mnt/llm/models/hf /mnt/fast/llm/venvs/hf/bin/hf download Qwen/Qwen3-Embedding-0.6B-GGUF Qwen3-Embedding-0.6B-Q8_0.gguf --revision 370f27d7550e0def9b39c1f16d3fbaa13aa67728
+HF_HOME=/var/mnt/llm/models/hf /mnt/fast/llm/venvs/hf/bin/hf download ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF qwen3-reranker-0.6b-q8_0.gguf --revision a02f48bb4f057028298c21fa033da2b30d7742d5
+HF_HOME=/var/mnt/llm/models/hf /mnt/fast/llm/venvs/hf/bin/hf download Systran/faster-whisper-large-v3 config.json model.bin preprocessor_config.json tokenizer.json vocabulary.json --revision edaa852ec7e145841d8ffdb056a99866b5f0a478
+HF_HOME=/var/mnt/llm/models/hf /mnt/fast/llm/venvs/hf/bin/hf download ibm-granite/granite-docling-v2-2b chat_template.jinja config.json generation_config.json model.safetensors processor_config.json tokenizer.json tokenizer_config.json --revision 1188de9c73d1944d15bbd03ea8691fffe9d1ac09
+HF_HOME=/var/mnt/llm/models/hf /mnt/fast/llm/venvs/hf/bin/hf download docling-project/docling-layout-heron config.json model.safetensors preprocessor_config.json --revision 8f39ad3c0b4c58e9c2d2c84a38465abf757272d8
+HF_HOME=/var/mnt/llm/models/hf /mnt/fast/llm/venvs/hf/bin/hf download fastino/gliner2-base-v1 added_tokens.json config.json encoder_config/config.json model.safetensors special_tokens_map.json spm.model tokenizer.json tokenizer_config.json --revision f9634218e53580c56edf0de97ca1a7d3f1c2354e
+HF_HOME=/var/mnt/llm/models/hf /mnt/fast/llm/venvs/hf/bin/hf download fastino/gliner2-privacy-filter-PII-multi config.json encoder_config/config.json model.safetensors tokenizer.json tokenizer_config.json --revision bb79244e189b0b5ae62b0abe00922b5931800864
+HF_HOME=/var/mnt/llm/models/hf /mnt/fast/llm/venvs/hf/bin/hf download amazon/chronos-2 config.json model.safetensors --revision 915ec4364a8c2ad819c5cbfaf17fb092943969b0
+tools/dash hf preset --write && install -D -m 644 infra/hf/llama-models.ini ~/.config/fleet/llama-models.ini && systemctl --user restart llama-server
+
+REFUSED: the hf CLI is not at /mnt/fast/llm/venvs/hf/bin/hf (infra/hf/README.md#the-hf-cli installs it)
+[exit 1]

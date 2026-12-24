@@ -113,7 +113,7 @@ This repository uses **Git submodules** to manage multiple related projects. Und
 
 ```
 bamr87/
-├── projects/cv-builder-pro/          # Submodule: CV Builder application
+├── projects/cv-pro/      # Submodule: CV as code (cv/) and the CV Builder app (app/)
 ├── projects/README/      # Submodule: Documentation hub
 ├── projects/scripts/     # Submodule: Automation scripts
 ├── projects/skills/      # Submodule: Microsoft Agent Skills (microsoft/skills)
@@ -147,15 +147,15 @@ For changes to root-level files (README.md, .gitignore, workflows, shared config
 
 ### Contributing to Submodules
 
-For changes to projects/cv-builder-pro/, projects/README/, or projects/scripts/:
+For changes to projects/cv-pro/, projects/README/, or projects/scripts/:
 
 #### Option 1: Direct Submodule Contribution (Recommended)
 
-1. **Fork the submodule repository** (e.g., `https://github.com/bamr87/cv-builder-pro`)
+1. **Fork the submodule repository** (e.g., `https://github.com/bamr87/cv-pro`)
 2. **Clone and work directly** in the submodule repo:
    ```bash
-   git clone https://github.com/YOUR-USERNAME/cv-builder-pro.git
-   cd projects/cv-builder-pro
+   git clone https://github.com/YOUR-USERNAME/cv-pro.git
+   cd cv-pro
    git checkout -b feature/your-feature
    # Make changes
    git commit -m "feat: your feature"
@@ -173,7 +173,7 @@ For changes to projects/cv-builder-pro/, projects/README/, or projects/scripts/:
    ```
 2. **Navigate to submodule** and create branch:
    ```bash
-   cd projects/cv-builder-pro
+   cd projects/cv-pro
    git checkout -b feature/your-feature
    ```
 3. **Make changes and commit** in the submodule:
@@ -200,7 +200,7 @@ When you see "Update submodule" PRs:
    ```bash
    git checkout pr-branch
    git submodule update --init --recursive
-   cd projects/cv-builder-pro  # or relevant submodule
+   cd projects/cv-pro/app  # or relevant submodule
    npm install && npm run dev  # or appropriate commands
    ```
 3. **Approve and merge** if tests pass

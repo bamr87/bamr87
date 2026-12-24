@@ -30,7 +30,7 @@ import os
 import sys
 from pathlib import Path
 
-from .common import git, run
+from .common import git, run, work_base
 
 #: The `.gitattributes` attribute that marks a file main-only.
 ATTRIBUTE = "jev-main-only"
@@ -124,7 +124,8 @@ def regen(repo: Path) -> int:
 def add_arguments(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("action", choices=("list", "guard", "regen"))
     ap.add_argument("--repo", default=".")
-    ap.add_argument("--base", default="origin/main", help="guard: compare BASE...HEAD")
+    ap.add_argument("--base", default=None,
+                    help="guard: compare BASE...HEAD (default: origin/<the branch work targets>, tools/branch_policy.py base)")
     ap.add_argument("--range", nargs=2, metavar=("FROM", "TO"), default=None,
                     help="guard: compare two commits instead (CI: HEAD^1 HEAD on the PR merge ref)")
     ap.add_argument("--head-ref", default=os.environ.get("GITHUB_HEAD_REF", ""),
@@ -142,7 +143,8 @@ def main(args: argparse.Namespace) -> int:
         return 0
     if args.action == "regen":
         return regen(repo)
-    changed = changed_files(repo, base=args.base, rng=tuple(args.range) if args.range else None)
+    base = args.base or f"origin/{work_base(repo)}"
+    changed = changed_files(repo, base=base, rng=tuple(args.range) if args.range else None)
     ok, bad = guard(repo, changed, args.head_ref)
     if ok:
         why = f" (exempt head branch {args.head_ref})" if exempt(args.head_ref) else ""

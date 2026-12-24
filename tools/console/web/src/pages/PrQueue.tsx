@@ -6,8 +6,15 @@
 //           what an agent moves, failing checks by cause.
 //   All     every row in one table, filtered from the address bar, with rows
 //           selected for a bulk action.
+//   Ties    the pull requests tied together (stacked, declared, sharing files),
+//           each cluster in the order to merge it (PrDeps.tsx).
 //   Plans   what waits for a confirm, what was applied and by whom, and the
 //           audit record (PrPlans.tsx).
+// Every row carries a priority tier (P0–P3, with its reasons) and its ties; the
+// table sorts by priority, groups by tier, decision, repo, who or cluster, and a
+// tie badge shows a pull request with everything tied to it. A merge batch is a
+// plan in dependency order with the script the maintainer runs: the console
+// never merges (§ 11.2, amendment 0040).
 // A row opens in a drawer (PrDetail.tsx). Every action is a PLAN first, made
 // from live GitHub (POST /api/prs/plan) and shown per pull request; Apply runs
 // the prs-act / prs-agent operation with that plan's id behind the console's
@@ -19,7 +26,7 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
-import { IconGitPullRequest, IconListCheck, IconSearch } from '@tabler/icons-react';
+import { IconGitMerge, IconGitPullRequest, IconListCheck, IconSearch } from '@tabler/icons-react';
 import { hasConsole } from '../api/backend';
 import { api, post } from '../api/client';
 import { usePrPlans, usePrQueue } from '../api/hooks';
@@ -30,9 +37,13 @@ import { RunButton } from '../jobs/RunButton';
 import { repoName } from '../lib/format';
 import { PrDecide } from './PrDecide';
 import { PrDetailDrawer } from './PrDetail';
-import { ChecksBadge, LeftBadge, PlanModal, WhoBadge, type PrCtx } from './PrParts';
+import { ChecksBadge, LeftBadge, PlanModal, PriorityBadge, TieBadges, WhoBadge, type PrCtx } from './PrParts';
+import { PrDeps } from './PrDeps';
 import { PrPlans } from './PrPlans';
-import { PLAN_CAP, WHO_COLOR, WHO_LABEL, asView, byKey, filterRows, shortKey, standingText, type View } from './prQueueView';
+import {
+  GROUP_BY, PLAN_CAP, TIERS, TIER_LABEL, WHO_COLOR, WHO_LABEL, asGroupBy, asView, byKey, filterRows, groupRows, mergeable, shortKey,
+  standingText, type GroupBy, type View,
+} from './prQueueView';
 import classes from './PrQueue.module.css';
 
 const WHO: { value: PrWho | 'all'; label: string }[] = [
@@ -50,6 +61,9 @@ const FLAGS: Record<string, string> = {
 /** The flags worth a badge on a row; the rest are a filter away. */
 const ROW_FLAGS: Record<string, string> = { unlabelled: 'no needs-amr label', 'tasks-contradict': 'tasks contradict CI', 'stale-comment': 'comment out of date' };
 const VERDICTS: Record<string, string> = { ready: 'Ready to merge', waiting: 'Waiting', 'not-ready': 'Not ready' };
+const GROUP_LABEL: Record<GroupBy, string> = {
+  none: 'No sections', priority: 'By priority', decision: 'By decision', repo: 'By repo', who: 'By who moves it', cluster: 'By ties',
+};
 /** The server's order (tools/fleetcore/prqueue.py WHO): what waits on Amr first. */
 const WHO_ORDER: PrWho[] = ['amr', 'agent', 'loop', 'author'];
 
@@ -75,7 +89,7 @@ function BulkBar({ doc, selected, rows, onClear, onSelectAll, ctx }: {
   const [task, setTask] = useState('fix-ci');
   const picked = doc.rows.filter((r) => selected.has(r.key));
   // A question and an answer are made for one pull request, in its drawer or its card; they are not bulk actions.
-  const actions = doc.actions.filter((a) => a.id !== 'ask' && a.id !== 'decide');
+  const actions = doc.actions.filter((a) => a.id !== 'ask' && a.id !== 'decide' && a.id !== 'merge');
   const meta: PrAction | undefined = actions.find((a) => a.id === action);
   const applies = (id: string) => picked.filter((r) => r.applies.includes(id)).length;
   const makePlan = () => {
@@ -96,6 +110,12 @@ function BulkBar({ doc, selected, rows, onClear, onSelectAll, ctx }: {
         {action === 'agent' ? <SegmentedControl size="xs" value={task} onChange={setTask} data={[{ value: 'fix-ci', label: 'Fix CI' }, { value: 'address-review', label: 'Address review' }]} /> : null}
         <Button size="xs" leftSection={<IconListCheck size={14} />} loading={ctx.busy !== null} disabled={!action || !selected.size || (action === 'close' && !reason.trim())}
           onClick={makePlan}>Plan</Button>
+        <Tooltip multiline maw={380} label={`Plan the ${picked.length} selected as one merge batch: read live, put in dependency order, and given as a script you run yourself (the console never merges, § 11.2). ${mergeable(picked).length} of them are green and mergeable by the last read; the plan says why it leaves out the rest.`}>
+          <Button size="xs" variant="light" color="teal" leftSection={<IconGitMerge size={14} />} disabled={!selected.size || ctx.busy !== null}
+            loading={ctx.busy?.startsWith('merge:') ?? false} onClick={() => ctx.plan('merge', picked.slice(0, PLAN_CAP).map((r) => r.key))} data-merge-batch-button>
+            Merge batch…
+          </Button>
+        </Tooltip>
         {selected.size > PLAN_CAP ? <Text size="xs" c="dimmed">{`A plan holds ${PLAN_CAP}: the first ${PLAN_CAP} selected are planned.`}</Text> : null}
       </Group>
       {meta ? (
@@ -112,10 +132,13 @@ function Table({ doc, ctx, sp, set }: { doc: Doc; ctx: PrCtx; sp: URLSearchParam
   const f = {
     who: sp.get('who') ?? 'all', kind: sp.get('kind') ?? '', gate: sp.get('gate') ?? 'all', batch: sp.get('batch') ?? '',
     repo: sp.get('repo') ?? '', group: sp.get('group') ?? '', flag: sp.get('flag') ?? '', verdict: sp.get('verdict') ?? '', q: sp.get('q') ?? '',
+    prio: sp.get('prio') ?? '', rel: sp.get('rel') ?? '',
   };
+  const by = asGroupBy(sp.get('by'));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const one = (k: string, v: string | null) => set({ [k]: v && v !== 'all' ? v : null });
-  const rows = useMemo(() => filterRows(doc.rows, f), [doc.rows, f.who, f.kind, f.gate, f.batch, f.repo, f.group, f.flag, f.verdict, f.q]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = useMemo(() => filterRows(doc.rows, f), [doc.rows, f.who, f.kind, f.gate, f.batch, f.repo, f.group, f.flag, f.verdict, f.q, f.prio, f.rel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sections = useMemo(() => groupRows(rows, by, doc), [rows, by, doc]);
   const toggle = (key: string) => setSelected((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
   const allShown = rows.length > 0 && rows.every((r) => selected.has(r.key));
   const repos = [...new Set(doc.rows.map((r) => r.repo))].sort((a, b) => repoName(a).localeCompare(repoName(b)));
@@ -128,6 +151,10 @@ function Table({ doc, ctx, sp, set }: { doc: Doc; ctx: PrCtx; sp: URLSearchParam
       key: 'sel', header: <Checkbox size="xs" aria-label="Select every row shown" checked={allShown} indeterminate={!allShown && rows.some((r) => selected.has(r.key))}
         onChange={() => setSelected((s) => { const n = new Set(s); rows.forEach((r) => (allShown ? n.delete(r.key) : n.add(r.key))); return n; })} />,
       render: (r) => <Checkbox size="xs" aria-label={`Select ${r.key}`} checked={selected.has(r.key)} onChange={() => toggle(r.key)} />, width: 32,
+    },
+    {
+      key: 'prio', header: 'Priority', sort: (r) => r.priority?.score ?? 0, width: 74, title: 'P0 now · P1 soon · P2 normal · P3 later; the tooltip says why',
+      render: (r) => <PriorityBadge r={r} />,
     },
     {
       key: 'pr', header: 'Pull request', sort: (r) => `${repoName(r.repo)}#${String(r.number).padStart(6, '0')}`,
@@ -143,8 +170,9 @@ function Table({ doc, ctx, sp, set }: { doc: Doc; ctx: PrCtx; sp: URLSearchParam
               <Tooltip key={x} label={FLAGS[x]}><Badge size="xs" variant="outline" color="yellow">{ROW_FLAGS[x]}</Badge></Tooltip>
             ))}
             {r.review_threads ? <Badge size="xs" variant="outline" color="orange">{r.review_threads} thread{r.review_threads === 1 ? '' : 's'}</Badge> : null}
+            <TieBadges r={r} ctx={ctx} />
           </Group>
-          <Text size="sm" lineClamp={1} title={r.title}>{r.title}</Text>
+          <Text size="sm" lineClamp={2} title={r.title}>{r.title}</Text>
         </Stack>
       ),
     },
@@ -154,7 +182,7 @@ function Table({ doc, ctx, sp, set }: { doc: Doc; ctx: PrCtx; sp: URLSearchParam
       render: (r) => <Tooltip label={r.gate.reason} multiline maw={360}><span>{r.gate.gated ? <Status tone="warn">gated</Status> : <Status tone="good">open</Status>}</span></Tooltip>,
     },
     { key: 'left', header: 'Before merge', sort: (r) => r.readiness?.left ?? 0, width: 110, render: (r) => <LeftBadge r={r} />, title: 'What is left before it merges (ADR 0012)' },
-    { key: 'next', header: 'Who moves next', sort: (r) => `${WHO_ORDER.indexOf(r.next.who)}${r.gate.gated ? 0 : 1}`, render: (r) => <NextCell r={r} />, width: 300 },
+    { key: 'next', header: 'Who moves next', sort: (r) => `${WHO_ORDER.indexOf(r.next.who)}${r.gate.gated ? 0 : 1}`, render: (r) => <NextCell r={r} />, width: 260 },
     { key: 'age', header: 'Age', num: true, sort: (r) => r.age_days ?? 0, width: 60, title: 'Days since it was opened', render: (r) => <Text size="sm">{r.age_days ?? '—'}d</Text> },
     { key: 'idle', header: 'Idle', num: true, sort: (r) => r.idle_days ?? 0, width: 60, title: 'Days since it last changed', render: (r) => <Text size="sm">{r.idle_days ?? '—'}d</Text> },
   ];
@@ -177,6 +205,10 @@ function Table({ doc, ctx, sp, set }: { doc: Doc; ctx: PrCtx; sp: URLSearchParam
           data={Object.entries(FLAGS).map(([value, label]) => ({ value, label: `${label} (${flags[value] ?? 0})` }))} />
         <Select size="xs" w={170} placeholder="Any readiness" clearable value={f.verdict || null} onChange={(v) => one('verdict', v)} aria-label="Merge readiness"
           data={Object.entries(VERDICTS).map(([value, label]) => ({ value, label: `${label} (${doc.counts.readiness?.[value] ?? 0})` }))} />
+        <Select size="xs" w={150} placeholder="Any priority" clearable value={f.prio || null} onChange={(v) => one('prio', v)} aria-label="Priority"
+          data={TIERS.map((t) => ({ value: t, label: `${TIER_LABEL[t]} (${doc.counts.priority?.[t] ?? 0})` }))} />
+        <Select size="xs" w={160} value={by} onChange={(v) => one('by', v === 'none' ? null : v)} aria-label="Sections" allowDeselect={false}
+          data={GROUP_BY.map((g) => ({ value: g, label: GROUP_LABEL[g] }))} data-group-by />
         {f.batch ? <Badge variant="light" rightSection={<Anchor size="xs" component="button" onClick={() => one('batch', null)}>×</Anchor>}>batch {f.batch}</Badge> : null}
         <Text size="sm" c="dimmed" data-shown-count>{rows.length} of {doc.counts.total}</Text>
       </Group>
@@ -192,12 +224,33 @@ function Table({ doc, ctx, sp, set }: { doc: Doc; ctx: PrCtx; sp: URLSearchParam
           ))}
         </Group>
       ) : null}
+      {f.rel ? (
+        <Banner tone="info" title={`${shortKey(f.rel)} and what is tied to it`}>
+          <Group gap="sm" wrap="wrap">
+            <Text size="sm">{`${rows.length} pull request(s): the ones it builds on or depends on, the ones that build on it, and the ones that change the same files. Merge them in the order the Ties view gives.`}</Text>
+            <Button size="compact-xs" variant="default" onClick={() => one('rel', null)}>Show every row</Button>
+          </Group>
+        </Banner>
+      ) : null}
       <BulkBar doc={doc} selected={selected} rows={rows} ctx={ctx} onClear={() => setSelected(new Set())}
         onSelectAll={() => setSelected((s) => new Set([...s, ...rows.map((r) => r.key)]))} />
-      <DataTable rows={rows} columns={columns} rowKey={(r) => r.key} rowLabel={(r) => r.key} onActivate={(r) => ctx.open(r.key)}
-        tone={(r) => (r.checks.state === 'failing' ? 'crit' : r.gate.gated ? undefined : 'muted')} open={(r) => r.url}
-        initialSort={{ key: 'next', desc: false }} keys empty="Nothing matches these filters." minWidth={980} maxHeight={height} dense />
-      <Section title="The actions" description="What each action writes and what governs it. Merge and close stay off: the console never merges (§ 11.2), and you merge on GitHub.">
+      {sections.map((g) => (
+        <Stack key={g.id} gap={4} mb={by === 'none' ? 0 : 'md'} data-section={g.id}>
+          {by !== 'none' ? (
+            <Group gap="xs" wrap="wrap">
+              <Text fw={600} size="sm">{g.title}</Text>
+              <Badge size="xs" variant="light" color="gray">{g.rows.length}</Badge>
+              <Anchor component="button" type="button" size="xs" onClick={() => setSelected((s) => new Set([...s, ...g.rows.map((r) => r.key)]))}>select these</Anchor>
+            </Group>
+          ) : null}
+          <DataTable rows={g.rows} columns={columns} rowKey={(r) => r.key} rowLabel={(r) => r.key} onActivate={(r) => ctx.open(r.key)}
+            tone={(r) => (r.checks.state === 'failing' ? 'crit' : r.gate.gated ? undefined : 'muted')} open={(r) => r.url}
+            initialSort={by === 'cluster' ? undefined : { key: 'prio', desc: true }} keys={by === 'none'} empty="Nothing matches these filters."
+            minWidth={1050} maxHeight={by === 'none' ? height : undefined} dense />
+        </Stack>
+      ))}
+      {!sections.length ? <Text size="sm" c="dimmed">Nothing matches these filters.</Text> : null}
+      <Section title="The actions" description="What each action writes and what governs it. Merge and close stay off: the console never merges (§ 11.2). A merge batch is a plan in dependency order with a script you run yourself, or you merge on GitHub.">
         <Stack gap={4}>
           {doc.actions.map((a) => (
             <Group key={a.id} gap="xs" wrap="nowrap" align="flex-start">
@@ -252,14 +305,18 @@ function Page({ doc }: { doc: Doc }) {
       setBusy(null);
     }
   };
-  const ctx: PrCtx = { doc, rows, plan: (action, keys, params) => void makePlan(action, keys, params), busy, open: (key) => set({ pr: key }) };
+  const ctx: PrCtx = {
+    doc, rows, plan: (action, keys, params) => void makePlan(action, keys, params), busy, open: (key) => set({ pr: key }),
+    relate: (key) => set({ view: 'all', rel: key, pr: null }),
+  };
   const toGroup = (id: string) => {
     if (view === 'decide') document.querySelector(`[data-group="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     else set({ view: 'all', group: id });
   };
-  const waiting = plans.data?.counts.pending ?? 0;
+  const waiting = (plans.data?.plans ?? []).filter((p) => p.state === 'pending' && p.enabled !== false).length;
   const tabs: { value: View; label: string }[] = [
     { value: 'decide', label: 'Decide' }, { value: 'all', label: `All ${doc.counts.total}` },
+    { value: 'deps', label: doc.counts.deps?.clusters ? `Ties · ${doc.counts.deps.clusters}` : 'Ties' },
     { value: 'plans', label: waiting ? `Plans · ${waiting} waiting` : 'Plans' },
   ];
   return (
@@ -279,7 +336,8 @@ function Page({ doc }: { doc: Doc }) {
       <SegmentedControl mb="md" value={view} onChange={(v) => set({ view: v === 'decide' ? null : v })} data={tabs} data-view-tabs aria-label="View" />
       {view === 'decide' ? <PrDecide ctx={ctx} onTable={(g) => set({ view: 'all', group: g })} />
         : view === 'all' ? <Table doc={doc} ctx={ctx} sp={sp} set={set} />
-          : <PrPlans onPlan={setPlan} />}
+          : view === 'deps' ? <PrDeps ctx={ctx} />
+            : <PrPlans onPlan={setPlan} />}
       <PrDetailDrawer prKey={prKey} ctx={ctx} onClose={() => set({ pr: null })} />
       <PlanModal plan={plan} onClose={() => setPlan(null)} />
     </>

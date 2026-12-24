@@ -267,6 +267,14 @@ def test_graph_and_learning_routes_serve_the_shared_views():
     assert client.get("/api/graph", params={"action": "impact"}).status_code == 400          # no node
     assert client.get("/api/graph", params={"action": "nonsense"}).status_code == 400
     assert client.get("/api/graph", params={"action": "find", "kind": "widget"}).status_code == 400
+    rep = client.get("/api/graph", params={"action": "report", "node": ".github/workflows/fleet-pulse.yml", "depth": 1}).json()
+    assert rep["markdown"].startswith("### Change impact: `.github/workflows/fleet-pulse.yml`") and rep["count"] > 0, rep.get("count")
+    same = client.get("/api/graph", params={"action": "diff", "base": "HEAD"}).json()       # read from git objects
+    assert same["base"]["label"].startswith("HEAD (") and same["head"]["label"] == "this checkout", same["base"]
+    for bad in ("--output=x", "a..b", "no-such-ref-anywhere"):                               # an option, a range, unknown
+        assert client.get("/api/graph", params={"action": "diff", "base": bad}).status_code in (400, 422), bad
+    loops = client.get("/api/graph", params={"action": "export", "kind": "loop"}).json()
+    assert loops["nodes"] and {n["kind"] for n in loops["nodes"]} == {"loop"}
     with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"DASH_LAKE_DIR": tmp}):  # no lake here
         learning = client.get("/api/learn", params={"loop": "repo-scout"}).json()
         assert learning["schema"] == "learning/v1" and learning["mode"] == "shadow"
@@ -484,7 +492,7 @@ def test_pr_queue_routes_read_plan_and_never_apply():
             mock.patch.object(pr_queue, "run", side_effect=AssertionError("no gh call may run")):
         doc = client.get("/api/prs", params={"refresh": "never"}).json()
         assert (doc["schema"], doc["status"], doc["rows"]) == ("pr-queue/v1", "unavailable", []), doc
-        assert {a["id"]: a["enabled"] for a in doc["actions"]}["merge"] is False
+        assert {a["id"]: a["enabled"] for a in doc["actions"]}["merge"] is True    # merge on green (§ 36.2)
         assert client.get("/api/prs", params={"refresh": "never", "kind": "everything"}).status_code == 400
         assert client.get("/api/prs", params={"refresh": "never", "gate": "maybe"}).status_code == 422
         assert client.post("/api/prs/plan", json={"action": "ready", "prs": ["not a ref"]}).status_code == 400
@@ -493,12 +501,13 @@ def test_pr_queue_routes_read_plan_and_never_apply():
         assert client.get("/api/prs/plan/0123456789abcdef").status_code == 404
         assert client.get("/api/prs/plan/../../etc").status_code in (400, 404)
         assert client.get("/api/prs/result/zz").status_code == 400
-        # The agent's view, the groups and standing approval, which is off until an amendment says otherwise.
+        # The agent's view, the groups and standing approval, on since amendment flow-first (§ 36.2).
         compact = client.get("/api/prs", params={"refresh": "never", "view": "compact", "group": "decide", "offset": 5}).json()
         assert (compact["view"], compact["offset"], compact["groups"], compact["hygiene"]) == ("compact", 5, [], []), compact
-        assert compact["standing"]["enabled"] is False and compact["switches"]["standing"] is False
+        assert compact["standing"]["enabled"] is True and compact["switches"]["standing"] is True
         acts = {a["id"]: a for a in doc["actions"]}
-        assert acts["ask"]["reversible"] and not acts["decide"]["reversible"] and not any(a["standing"] for a in doc["actions"])
+        assert acts["ask"]["reversible"] and not acts["decide"]["reversible"]
+        assert not acts["decide"]["standing"] and not acts["close"]["standing"] and acts["merge"]["standing"]
         assert client.get("/api/prs", params={"refresh": "never", "group": "everything"}).status_code == 400
         assert client.get("/api/prs", params={"refresh": "never", "view": "huge"}).status_code == 422
         # One pull request in full: only a fleet repo, by a well-formed reference, and refused before any read.
@@ -508,7 +517,7 @@ def test_pr_queue_routes_read_plan_and_never_apply():
         # The plans: nothing waits, nothing was applied, and the state is one of three.
         plans = client.get("/api/prs/plans").json()
         assert (plans["schema"], plans["plans"], plans["counts"]) == ("pr-queue-plans/v1", [], {"pending": 0, "applied": 0, "stale": 0}), plans
-        assert plans["standing"]["enabled"] is False and plans["audit"] == []
+        assert plans["standing"]["enabled"] is True and plans["audit"] == []
         assert client.get("/api/prs/plans", params={"state": "everything"}).status_code == 422
         # A question needs its options, and who proposes a plan is a short label.
         assert client.post("/api/prs/plan", json={"action": "ask", "prs": ["o/a#1"], "params": {"question": "Flag?"}}).status_code == 400

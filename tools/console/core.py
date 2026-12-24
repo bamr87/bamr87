@@ -84,8 +84,8 @@ TOOLS = REPO_ROOT / "tools"
 DASH = str(TOOLS / "dash")
 DASH_GEN = str(TOOLS / "dash-gen")
 DASH_GEN_DIR = REPO_ROOT / ".github" / "scripts" / "dash-gen"
-if str(TOOLS) not in sys.path:  # tools/fleetcore, the core every surface shares
-    sys.path.insert(0, str(TOOLS))
+for _p in (str(TOOLS / "twindash"), str(TOOLS)):  # twindash fold, then fleetcore
+    _p not in sys.path and sys.path.insert(0, _p)
 from fleetcore import assistlog  # noqa: E402  (the assistant's records, read back: page audit + ledger)
 from fleetcore import instance as finstance  # noqa: E402  (ADR 0011: whose fleet this console shows)
 from fleetcore import yamlio  # noqa: E402
@@ -1566,6 +1566,10 @@ OPS: dict[str, dict] = {
                               "editorial:directive and deduped on a hidden marker — DRY RUN unless apply. "
                               "Records filed + the URL in _data/editorial.yml (commit it yourself).",
                          params=["target", "apply"]),
+    "content-writing": dict(title="Content: refresh the writing index", group="content", needs_token=False, params=["verify"],
+                            argv=lambda p: [DASH_GEN, "content", "writing"] + (["--verify"] if _flag(p, "verify") else []),
+                            desc="dash-gen content writing — a featured article and a sample from every `content.writing` source, linked "
+                                 "where it lives → _data/writing.yml for /blog (commit it yourself). Verify checks each against its sitemap."),
     "voices-pr": dict(title="Voices: file an edit of the voice model as a draft PR", group="content",
                       argv=_voices_pr, needs_token=True, remote=lambda p: _flag(p, "apply"),
                       desc="tools/voices.py pr — the edit staged from the Voices page, by its plan id. DRY RUN "

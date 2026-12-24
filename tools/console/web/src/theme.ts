@@ -90,15 +90,41 @@ const shared = {
 // Chart series — validated with the dataviz palette checker against each
 // surface (lightness band, chroma, CVD and normal-vision separation) — and
 // the ANSI colours job logs are decoded into.
+//
+// The fleet graph's families (pages/graphView.ts FAMILY_COLOR) are one more
+// categorical palette, checked the same way in the model's family order —
+// repos, code, control, agents, surfaces, governance, where code and control
+// are the two series roles — so that neighbours in a stack stay apart (the
+// worst adjacent pair is ΔE 16 under colour-vision deficiency in both schemes).
+// They are marks, never text: the ANSI roles are tuned for text and fail the
+// dark surface's lightness band as fills.
 const lightRoles = {
-  '--series-1': '#0096a6', '--series-2': '#e0622e',
-  '--ansi-red': '#c02b2b', '--ansi-green': '#006300', '--ansi-yellow': '#8a6100',
-  '--ansi-blue': '#1f63b8', '--ansi-magenta': '#9c3f9c', '--ansi-cyan': '#0f7180',
+  '--series-1': '#0096a6',
+  '--series-2': '#e0622e',
+  '--family-repos': '#006300',
+  '--family-agents': '#9c3f9c',
+  '--family-surfaces': '#8a6100',
+  '--family-governance': '#1f63b8',
+  '--ansi-red': '#c02b2b',
+  '--ansi-green': '#006300',
+  '--ansi-yellow': '#8a6100',
+  '--ansi-blue': '#1f63b8',
+  '--ansi-magenta': '#9c3f9c',
+  '--ansi-cyan': '#0f7180',
 };
 const darkRoles = {
-  '--series-1': '#00a9b5', '--series-2': '#d95926',
-  '--ansi-red': '#f08a8a', '--ansi-green': '#5fd35f', '--ansi-yellow': '#e5b53f',
-  '--ansi-blue': '#6aa9f0', '--ansi-magenta': '#d69bd6', '--ansi-cyan': '#62c6d4',
+  '--series-1': '#00a9b5',
+  '--series-2': '#d95926',
+  '--family-repos': '#43b945',
+  '--family-agents': '#a76fa7',
+  '--family-surfaces': '#b68b09',
+  '--family-governance': '#4583c7',
+  '--ansi-red': '#f08a8a',
+  '--ansi-green': '#5fd35f',
+  '--ansi-yellow': '#e5b53f',
+  '--ansi-blue': '#6aa9f0',
+  '--ansi-magenta': '#d69bd6',
+  '--ansi-cyan': '#62c6d4',
 };
 
 export const resolver: CSSVariablesResolver = () => ({

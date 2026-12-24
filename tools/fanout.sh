@@ -1169,6 +1169,30 @@ for p in reg:
 PY
 }
 
+# A registry entry's standardization tier, resolved as _data/standards.yml
+# says: an explicit `tier:`, then tier_overrides, then status_tier, else
+# experiment. Prints nothing when the registry cannot be read.
+repo_tier() {
+  "${PYTHON:-python3}" - "$HUB" "$1" <<'PY' 2>/dev/null
+import sys
+try:
+    import yaml
+except ImportError:
+    raise SystemExit(0)
+root, want = sys.argv[1], sys.argv[2]
+try:
+    reg = yaml.safe_load(open(f"{root}/_data/projects.yml")) or []
+    std = yaml.safe_load(open(f"{root}/_data/standards.yml")) or {}
+except OSError:
+    raise SystemExit(0)
+for p in reg:
+    if isinstance(p, dict) and (p.get("name") == want or p.get("slug") == want):
+        print(p.get("tier") or (std.get("tier_overrides") or {}).get(p.get("name"))
+              or (std.get("status_tier") or {}).get(p.get("status")) or "experiment")
+        break
+PY
+}
+
 # Every target for `--target all`: the submodules, plus registry entries that
 # have no submodule_path and are neither archived nor externally owned.
 all_targets() {
@@ -1363,6 +1387,14 @@ run_one() {
   if ! is_fleet_owner "$owner"; then
     echo "skip ${name}: external upstream (${url}; fleet owners: ${FLEET_OWNERS})"; return 0
   fi
+  # Right-sized spokes (constitution § 36.5): an experiment-tier repo carries the
+  # lite kit only. FANOUT_ALLOW_EXPERIMENT=1 overrides, for a repo graduating.
+  case "$KIT" in
+    governance|sdlc|pr-review|community|spec-driven|verify|site-quality|elk|feedback|assist)
+      if [[ "${FANOUT_ALLOW_EXPERIMENT:-0}" != "1" && "$(repo_tier "$name")" == "experiment" ]]; then
+        echo "skip ${name}: experiment tier carries the lite kit only (§ 36.5; FANOUT_ALLOW_EXPERIMENT=1 overrides)"; return 0
+      fi ;;
+  esac
   slug="${owner}/$(basename "${url%.git}")"
   work="$(mktemp -d)"
   echo "::group::${slug}"

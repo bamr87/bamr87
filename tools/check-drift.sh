@@ -82,6 +82,10 @@
 #   (u) the settings models (ADR 0021): schemas/settings/fleet.schema.json is what
 #       tools/fleetcore/settings/models.py generates, and _data/fleet.yml holds no
 #       value a model refuses. An unknown key only warns. Offline; needs pydantic.
+#   (v) the agent-skills mirror: .agents/skills, read by agent hosts that do not
+#       read .claude/ (Codex, OpenCode-based hosts), holds the same tracked files
+#       as .claude/skills, byte for byte. .claude/skills is the one skills root;
+#       the mirror is copied from it, never edited (#1071). Offline.
 # (e) is LOCAL-ONLY (skipped when submodules aren't checked out, e.g. CI).
 # (c) the internal-link check needs a built _site + lychee, so it is NOT part of
 #     the CI gate (which no longer builds the site) — run it locally with --links.
@@ -975,6 +979,13 @@ if [[ -f "$ROOT/tools/docker_harmonize.py" ]]; then
       while IFS= read -r line; do [[ -n "$line" ]] && bad "${line#  ✗ }"; done <<< "$n_out"
       warn "  fix with: tools/dash docker apply . --project bamr87"
     fi
+    # The harmonizer rewrites a literal host port and nothing else; this judges
+    # every form, so a 0.0.0.0 or an address-less ${PORT} cannot pass.
+    if n_ports="$("$PY" "$ROOT/tools/check_compose_ports.py" 2>&1 >/dev/null)"; then
+      ok "every published port is on loopback, or in a declared LAN overlay"
+    else
+      while IFS= read -r line; do [[ -n "$line" ]] && bad "${line#FAIL: }"; done <<< "$n_ports"
+    fi
     # Advisory: submodule drift (local-only — CI does not check submodules out).
     n_sum="$("$PY" "$ROOT/tools/docker_harmonize.py" fleet --summary 2>/dev/null || echo "0 0")"
     n_changes="${n_sum% *}"; n_repos="${n_sum#* }"
@@ -1156,6 +1167,62 @@ if "$PY" -c 'import pydantic, yaml' >/dev/null 2>&1; then
   done
 else
   warn "skipped (pydantic unavailable: pip install -r .github/scripts/dash-gen/requirements.txt)"
+fi
+
+# --- (v): the agent-skills mirror (.agents/skills == .claude/skills) --------
+# .claude/skills is the one skills root. .agents/skills is its mirror for agent
+# hosts that read that path instead. A host's own migration once rewrote the
+# copy ("Claude Code" to "Codex", `.claude/` to a path that does not exist) and
+# nothing noticed for weeks (#1071), so the copy is held equal here. Tracked
+# files only: a local __pycache__ or .DS_Store never fails it.
+echo "(v) agent skills mirror (.agents/skills ← .claude/skills)"
+if [[ -d "$ROOT/.agents/skills" ]]; then
+  v_checked=0 v_drift=0
+  while IFS= read -r v_rel; do
+    [[ -n "$v_rel" ]] || continue
+    v_checked=$((v_checked + 1))
+    if ! cmp -s "$ROOT/.claude/skills/$v_rel" "$ROOT/.agents/skills/$v_rel"; then
+      v_drift=$((v_drift + 1))
+      if [[ $v_drift -le 5 ]]; then warn ".agents/skills/$v_rel is missing or differs from .claude/skills/$v_rel"; fi
+    fi
+  done < <(git -C "$ROOT" ls-files -- .claude/skills | sed 's|^\.claude/skills/||')
+  while IFS= read -r v_rel; do
+    [[ -n "$v_rel" ]] || continue
+    if [[ ! -e "$ROOT/.claude/skills/$v_rel" ]]; then
+      v_drift=$((v_drift + 1))
+      if [[ $v_drift -le 5 ]]; then warn ".agents/skills/$v_rel has no source in .claude/skills"; fi
+    fi
+  done < <(git -C "$ROOT" ls-files -- .agents/skills | sed 's|^\.agents/skills/||')
+  if [[ $v_drift -eq 0 ]]; then
+    ok "all ${v_checked} skill files match their source"
+  else
+    bad "${v_drift} skill file(s) differ: edit .claude/skills, then: rsync -a --checksum --delete .claude/skills/ .agents/skills/"
+  fi
+else
+  ok "no .agents/skills mirror to hold equal"
+fi
+
+# --- (w): the sprint freeze (constitution § 36.4, amendment flow-first) -----
+# While _data/fleet.yml flow.freeze.until is in the future, a change adds no
+# amendment proposal, scheduled workflow or registered agent. Judged against
+# the pull request's base (origin/main locally); with no base to diff it skips.
+echo "(w) sprint freeze (_data/fleet.yml flow.freeze)"
+if [[ -f "$ROOT/tools/flow.py" ]] && "$PY" -c 'import yaml' >/dev/null 2>&1; then
+  w_base="origin/${GITHUB_BASE_REF:-main}"
+  if git -C "$ROOT" rev-parse --verify --quiet "$w_base" >/dev/null; then
+    w_rc=0
+    w_out="$("$PY" "$ROOT/tools/flow.py" freeze --base "$w_base" 2>&1)" || w_rc=$?
+    if [[ $w_rc -eq 0 ]]; then
+      ok "$(printf '%s' "$w_out" | tail -1)"
+    else
+      printf '%s\n' "$w_out" | sed '$d'
+      bad "$(printf '%s' "$w_out" | tail -1) (docs/FLOW.md)"
+    fi
+  else
+    warn "skipped (no $w_base to diff against)"
+  fi
+else
+  warn "skipped (tools/flow.py or PyYAML unavailable)"
 fi
 
 # --- (c): internal links ---------------------------------------------------

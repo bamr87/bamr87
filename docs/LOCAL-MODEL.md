@@ -10,6 +10,7 @@
 | **Governed by** | Constitution § 30.3 ([amendment 0033](amendments/0033-onprem-compute.md)): a local model takes a step only when pinned and green on that step's evals; § 13.4; FR133 |
 | **Builds on** | [ONPREM-COMPUTE.md](ONPREM-COMPUTE.md) (the node), [EVALS.md](EVALS.md) (eval sets and the runner), [JEV.md](JEV.md) (tiers, sandboxes, the ledger), [HARNESS-REFINEMENT.md](HARNESS-REFINEMENT.md) (the experience library, the incident reflector, tuning a harness from evidence), [LEARNING.md](LEARNING.md) (outcomes), [AGENT-EFFICACY.md](AGENT-EFFICACY.md) (the agent contract), [KILO.md](KILO.md) (a local worker under a hosted orchestrator), ADR 0019 (provider switch, pull request #1005) |
 | **Tracking** | An epic with one sub-issue per phase in [section 7](#7-the-phases), filed after Amr says so |
+| **Weights and runtimes** | The Hugging Face model plane ([HUGGINGFACE.md](HUGGINGFACE.md), ADR 0033): the ladder set, the store, llama.cpp's server and the hf-lab training image |
 
 ## 1. What is asked, and what is honest to promise
 

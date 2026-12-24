@@ -15,27 +15,27 @@ contract:
     R5: its run records reach the reflector
     R6: a local entry point
 totals:
-  agents: 147
+  agents: 137
   by_category:
-    ci-agent-step: 128
+    ci-agent-step: 117
     local-loop-step: 5
     jev-tier: 4
-    scheduled-local-job: 10
+    scheduled-local-job: 11
   by_kind:
-    ci-scheduled: 49
-    ci-event: 39
-    ci-mention: 40
+    ci-scheduled: 45
+    ci-event: 35
+    ci-mention: 37
     loop-step: 5
     jev-tier: 4
-    local-job: 10
-  with_gaps: 136
+    local-job: 11
+  with_gaps: 92
   gaps_by_rule:
-    R1: 57
-    R2: 136
+    R1: 56
+    R2: 17
     R3: 0
     R4: 0
     R5: 8
-    R6: 74
+    R6: 73
 kpis:
   accepted_per_usd:
     unit: accepted outcomes per USD, API-equivalent (estimate)
@@ -113,9 +113,7 @@ run_record:
   stores:
     lake:
       where: .dash-lake/fleet.sqlite agent_runs, from each CI agent step's log (`dash lake sync`)
-      missing:
-      - cost_source
-      - tool_errors
+      missing: []
     ai-ledger:
       where: ~/.claude/ai-activity-ledger.json runs, one row per `dash-gen ai-run` (the run-record schema)
       missing:
@@ -254,7 +252,6 @@ agents:
   gaps:
   - R1:model
   - R1:switch
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
   note: the reusable lane (claude-run); its caller sets the model, so none is named here
 - id: ci:bamr87:claude
@@ -284,8 +281,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:bamr87:fanout
   kind: ci-event
   category: ci-agent-step
@@ -318,7 +314,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:switch
-  - R2:missing:cost_source,tool_errors
 - id: ci:bamr87:fleet-pulse
   kind: ci-scheduled
   category: ci-agent-step
@@ -351,8 +346,7 @@ agents:
   counterparts:
   - loop:fleet-pulse/doctor
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:bamr87:fleet-verify
   kind: ci-event
   category: ci-agent-step
@@ -381,7 +375,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:switch
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:bamr87:issue-pipeline
   kind: ci-scheduled
@@ -417,7 +410,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-07'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:bamr87:pr-ai-review
   kind: ci-event
@@ -447,8 +439,7 @@ agents:
   feeds_reflector: true
   local_entry: tools/dash prs review --pr <owner/repo#n>
   first_seen: '2026-11-23'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
   note: reads a pull request's diff with read-only tools and no GitHub credential; pr-review.yml posts what it leaves
 - id: ci:bamr87:pr-review
   kind: ci-event
@@ -478,8 +469,7 @@ agents:
   feeds_reflector: true
   local_entry: python3 .github/scripts/dash-gen/pr_ai_analysis.py local --repo <owner/name> --pr <n>
   first_seen: '2026-11-23'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
   note: the AI analysis of every failed CI run on a pull request (§ 19.11), in the one PR comment
 - id: ci:bamr87:qa-lead
   kind: ci-event
@@ -509,8 +499,7 @@ agents:
   feeds_reflector: true
   local_entry: python3 .github/scripts/dash-gen/qa_lead.py local --repo <owner/repo> --pr <n>
   first_seen: '2026-12-08'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
   note: the § 15 completeness review; a deterministic gate and verdict, an advisory one-turn read with no tools; pr-review.yml
     recomputes and posts it
 - id: ci:bamr87:repo-evolution
@@ -547,8 +536,7 @@ agents:
   counterparts:
   - loop:repo-evolution/evolve
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:bamr87:repo-scout
   kind: ci-scheduled
   category: ci-agent-step
@@ -582,8 +570,7 @@ agents:
   counterparts:
   - loop:repo-scout/scout
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:bamr87:weekly-closeout
   kind: ci-scheduled
   category: ci-agent-step
@@ -611,7 +598,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-15'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:bamr87:weekly-finalize
   kind: ci-scheduled
@@ -640,7 +626,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-15'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:bamr87:weekly-gather
   kind: ci-scheduled
@@ -669,7 +654,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-15'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:README:aggregate-docs
   kind: ci-scheduled
@@ -698,7 +682,6 @@ agents:
   gaps:
   - R1:budget
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:README:claude
   kind: ci-mention
@@ -725,8 +708,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:SCHEMA:claude
   kind: ci-mention
   category: ci-agent-step
@@ -751,186 +733,6 @@ agents:
   feeds_reflector: true
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
-  first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
-- id: ci:ai-seed:ci-cd
-  kind: ci-event
-  category: ci-agent-step
-  repo: bamr87/ai-seed
-  where: .github/workflows/ci-cd.yml
-  status: archived
-  owner: bamr87
-  trigger: pull_request; push
-  switch: null
-  budget: null
-  model: null
-  kpis:
-    accepted_per_usd: 0.1
-    accepted_per_actions_min: 0.05
-    time_to_outcome_h: 24
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    fleet-config: maintainer (reviewed PR)
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry: null
-  first_seen: '2026-11-11'
-  gaps: []
-- id: ci:ai-seed:docs-build-deploy
-  kind: ci-event
-  category: ci-agent-step
-  repo: bamr87/ai-seed
-  where: .github/workflows/docs-build-deploy.yml
-  status: archived
-  owner: bamr87
-  trigger: push
-  switch: null
-  budget: null
-  model: null
-  kpis:
-    accepted_per_usd: 0.1
-    accepted_per_actions_min: 0.05
-    time_to_outcome_h: 24
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    fleet-config: maintainer (reviewed PR)
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry: null
-  first_seen: '2026-11-11'
-  gaps: []
-- id: ci:ai-seed:seed-evolve
-  kind: ci-event
-  category: ci-agent-step
-  repo: bamr87/ai-seed
-  where: .github/workflows/seed-evolve.yml
-  status: archived
-  owner: bamr87
-  trigger: issues
-  switch:
-    variable: SEED_EVOLVE_ENABLED
-  budget: null
-  model: null
-  kpis:
-    accepted_per_usd: 0.1
-    accepted_per_actions_min: 0.05
-    time_to_outcome_h: 24
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    fleet-config: maintainer (reviewed PR)
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry: null
-  first_seen: '2026-11-07'
-  gaps: []
-- id: ci:ai-seed:seed-germinate
-  kind: ci-event
-  category: ci-agent-step
-  repo: bamr87/ai-seed
-  where: .github/workflows/seed-germinate.yml
-  status: archived
-  owner: bamr87
-  trigger: workflow_dispatch
-  switch: null
-  budget: null
-  model: null
-  kpis:
-    accepted_per_usd: 0.1
-    accepted_per_actions_min: 0.05
-    time_to_outcome_h: 24
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    fleet-config: maintainer (reviewed PR)
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry: null
-  first_seen: '2026-11-07'
-  gaps: []
-- id: ci:ai-seed:seed-grow
-  kind: ci-scheduled
-  category: ci-agent-step
-  repo: bamr87/ai-seed
-  where: .github/workflows/seed-grow.yml
-  status: archived
-  owner: bamr87
-  trigger: schedule Mon 12:10 UTC weekly; workflow_dispatch
-  switch:
-    variable: SEED_GROW_ENABLED
-  budget: null
-  model: null
-  kpis:
-    accepted_per_usd: 0.05
-    accepted_per_actions_min: 0.02
-    time_to_outcome_h: 72
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    fleet-config: maintainer (reviewed PR)
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry: null
-  first_seen: '2026-11-07'
-  gaps: []
-- id: ci:ai-seed:seed-steward
-  kind: ci-mention
-  category: ci-agent-step
-  repo: bamr87/ai-seed
-  where: .github/workflows/seed-steward.yml
-  status: archived
-  owner: bamr87
-  trigger: issue_comment; issues; pull_request_review; pull_request_review_comment
-  switch:
-    exempt: runs only when a person mentions it (harness_registry's switch-missing excuse)
-  budget: null
-  model: null
-  kpis:
-    accepted_per_usd: null
-    accepted_per_actions_min: null
-    time_to_outcome_h: 4
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry:
-    exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
-  first_seen: '2026-11-07'
-  gaps: []
-- id: ci:ai-seed:seed-tend
-  kind: ci-scheduled
-  category: ci-agent-step
-  repo: bamr87/ai-seed
-  where: .github/workflows/seed-tend.yml
-  status: archived
-  owner: bamr87
-  trigger: schedule daily 11:10 UTC; workflow_call; workflow_dispatch
-  switch:
-    variable: SEED_TEND_ENABLED
-  budget: null
-  model: null
-  kpis:
-    accepted_per_usd: 0.05
-    accepted_per_actions_min: 0.02
-    time_to_outcome_h: 72
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    fleet-config: maintainer (reviewed PR)
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry: null
   first_seen: '2026-11-07'
   gaps: []
 - id: ci:ai-world-view.github.io:ai-content-review
@@ -959,7 +761,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:ai-world-view.github.io:claude
   kind: ci-mention
@@ -986,8 +787,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-11'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:ai-world-view.github.io:framework-pr-reviewer
   kind: ci-event
   category: ci-agent-step
@@ -1014,7 +814,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:ai-world-view.github.io:grow-lineage
   kind: ci-event
@@ -1043,7 +842,6 @@ agents:
   gaps:
   - R1:model
   - R1:switch
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:ai-world-view.github.io:plant-lineage
   kind: ci-event
@@ -1072,7 +870,6 @@ agents:
   gaps:
   - R1:model
   - R1:switch
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:ai-world-view.github.io:secret-expiry-watch
   kind: ci-scheduled
@@ -1100,7 +897,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:amrchy:claude
   kind: ci-mention
@@ -1127,8 +923,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-09'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:amrchy:upstream-sync
   kind: ci-scheduled
   category: ci-agent-step
@@ -1156,7 +951,6 @@ agents:
   first_seen: '2026-11-12'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:bamr87.github.io:claude
   kind: ci-mention
@@ -1183,8 +977,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:bash-365-apex:claude
   kind: ci-mention
   category: ci-agent-step
@@ -1210,8 +1003,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-11'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:bash-365.com:claude
   kind: ci-mention
   category: ci-agent-step
@@ -1237,15 +1029,14 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-11'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:bash-365.com:content-gardener
   kind: ci-scheduled
   category: ci-agent-step
   repo: bash-365/bash-365.com
   where: .github/workflows/content-gardener.yml
   owner: bamr87
-  trigger: schedule Mon 14:23 UTC weekly; workflow_dispatch
+  trigger: schedule Mon 14:24 UTC weekly; workflow_dispatch
   switch:
     variable: CONTENT_GARDENER_ENABLED
     loop: bash-365.com/content-gardener
@@ -1266,7 +1057,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:bash-365.com:content-loop
   kind: ci-scheduled
@@ -1274,7 +1064,7 @@ agents:
   repo: bash-365/bash-365.com
   where: .github/workflows/content-loop.yml
   owner: bamr87
-  trigger: schedule daily 14:11 UTC; workflow_dispatch
+  trigger: schedule daily 14:12 UTC; workflow_dispatch
   switch:
     variable: CONTENT_LOOP_ENABLED
     loop: bash-365.com/content-loop
@@ -1296,7 +1086,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:bash-365.com:content-review
   kind: ci-scheduled
@@ -1304,7 +1093,7 @@ agents:
   repo: bash-365/bash-365.com
   where: .github/workflows/content-review.yml
   owner: bamr87
-  trigger: schedule Thu 14:37 UTC weekly; workflow_dispatch
+  trigger: schedule Thu 14:38 UTC weekly; workflow_dispatch
   switch:
     variable: CONTENT_REVIEW_ENABLED
     loop: bash-365.com/content-review
@@ -1325,7 +1114,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:bash-365.com:linkedin-revisit
   kind: ci-scheduled
@@ -1354,7 +1142,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:bash-365.com:linkedin-weekly
   kind: ci-scheduled
@@ -1383,7 +1170,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:bash-365.com:preacher
   kind: ci-scheduled
@@ -1391,7 +1177,7 @@ agents:
   repo: bash-365/bash-365.com
   where: .github/workflows/preacher.yml
   owner: bamr87
-  trigger: schedule Sat 14:42 UTC weekly; workflow_dispatch
+  trigger: schedule Sat 14:43 UTC weekly; workflow_dispatch
   switch:
     variable: PREACHER_ENABLED
     loop: bash-365.com/preacher
@@ -1412,7 +1198,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:bashcrawl:claude
   kind: ci-mention
@@ -1439,8 +1224,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:bashos:claude
   kind: ci-mention
   category: ci-agent-step
@@ -1466,8 +1250,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:csv-vscoode:claude
   kind: ci-mention
   category: ci-agent-step
@@ -1495,7 +1278,6 @@ agents:
   gaps:
   - R1:budget
   - R1:model
-  - R2:missing:cost_source,tool_errors
 - id: ci:cv-pro:claude
   kind: ci-mention
   category: ci-agent-step
@@ -1521,12 +1303,11 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:djangoerp:claude
   kind: ci-mention
   category: ci-agent-step
-  repo: bamr87/djangoerp
+  repo: bash-365/djangoerp
   where: .github/workflows/claude.yml
   owner: bamr87
   trigger: issue_comment; issues; pull_request_review; pull_request_review_comment
@@ -1548,8 +1329,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:fleet-infra:claude
   kind: ci-mention
   category: ci-agent-step
@@ -1575,8 +1355,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:fleet-infra:evolve
   kind: ci-scheduled
   category: ci-agent-step
@@ -1604,7 +1383,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:fleet-mobile:claude
   kind: ci-mention
@@ -1631,8 +1409,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:fleet-mobile:evolve
   kind: ci-scheduled
   category: ci-agent-step
@@ -1660,7 +1437,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:fleet-observe:claude
   kind: ci-mention
@@ -1687,8 +1463,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:fleet-observe:evolve
   kind: ci-scheduled
   category: ci-agent-step
@@ -1716,7 +1491,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:fredgar-ai:claude
   kind: ci-mention
@@ -1743,8 +1517,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:githubai:claude
   kind: ci-mention
   category: ci-agent-step
@@ -1770,8 +1543,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:githubai:claude-auto-merge
   kind: ci-event
   category: ci-agent-step
@@ -1799,7 +1571,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:githubai:claude-implement
   kind: ci-event
@@ -1828,7 +1599,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:githubai:claude-maintenance
   kind: ci-scheduled
@@ -1857,7 +1627,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:githubai:claude-release
   kind: ci-event
@@ -1886,7 +1655,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:githubai:claude-review
   kind: ci-event
@@ -1915,7 +1683,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:githubai:claude-triage
   kind: ci-event
@@ -1944,7 +1711,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:gitorio:claude
   kind: ci-mention
@@ -1971,8 +1737,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:gitorio:factory--docs-gardener
   kind: ci-event
   category: ci-agent-step
@@ -1999,7 +1764,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:budget
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:gitorio:factory--gitorio-factory-1
   kind: ci-event
@@ -2027,7 +1791,6 @@ agents:
   gaps:
   - R1:budget
   - R1:switch
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:gitorio:factory--gitorio-factory-2
   kind: ci-event
@@ -2055,7 +1818,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:budget
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:gitorio:factory--gitorio-factory-3
   kind: ci-event
@@ -2083,7 +1845,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:budget
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:godotgo:claude
   kind: ci-mention
@@ -2110,8 +1871,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:godotgo:claude-code-review
   kind: ci-event
   category: ci-agent-step
@@ -2138,7 +1898,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-07'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:godotgo:claude-improve
   kind: ci-scheduled
@@ -2166,7 +1925,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-07'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:it-journey:agent-audit
   kind: ci-scheduled
@@ -2196,7 +1954,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:it-journey:claude
   kind: ci-mention
@@ -2223,8 +1980,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:it-journey:cms-daily-loop
   kind: ci-scheduled
   category: ci-agent-step
@@ -2252,7 +2008,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:it-journey:content-factory
   kind: ci-scheduled
@@ -2282,7 +2037,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:it-journey:content-review
   kind: ci-event
@@ -2312,7 +2066,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:it-journey:issue-autopilot
   kind: ci-scheduled
@@ -2342,7 +2095,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:it-journey:link-checker
   kind: ci-scheduled
@@ -2372,7 +2124,6 @@ agents:
   gaps:
   - R1:budget
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:it-journey:quest-fix
   kind: ci-event
@@ -2402,7 +2153,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:it-journey:quest-forge
   kind: ci-event
@@ -2432,7 +2182,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:it-journey:quest-idea-intake
   kind: ci-event
@@ -2462,7 +2211,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:it-journey:quest-perfection
   kind: ci-scheduled
@@ -2492,7 +2240,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:it-journey:quest-walkthrough
   kind: ci-event
@@ -2522,7 +2269,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:it-journey:theme-scout
   kind: ci-scheduled
@@ -2552,7 +2298,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:kvlite:claude
   kind: ci-mention
@@ -2579,8 +2324,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:kvlite:evolve
   kind: ci-scheduled
   category: ci-agent-step
@@ -2608,7 +2352,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:label-studio:claude
   kind: ci-mention
@@ -2635,8 +2378,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-12-04'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:law-ai:claude
   kind: ci-mention
   category: ci-agent-step
@@ -2662,8 +2404,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:lifehacker.dev:agent-review
   kind: ci-scheduled
   category: ci-agent-step
@@ -2692,7 +2433,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:lifehacker.dev:auto-fix
   kind: ci-event
@@ -2722,7 +2462,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:lifehacker.dev:content-factory
   kind: ci-scheduled
@@ -2752,7 +2491,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:lifehacker.dev:content-scout
   kind: ci-scheduled
@@ -2782,7 +2520,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:lifehacker.dev:factory--issue-factory-1
   kind: ci-scheduled
@@ -2811,7 +2548,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:budget
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:lifehacker.dev:factory--issue-factory-2
   kind: ci-scheduled
@@ -2840,7 +2576,6 @@ agents:
   first_seen: '2026-11-07'
   gaps:
   - R1:budget
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:lifehacker.dev:loop-tuner
   kind: ci-scheduled
@@ -2870,7 +2605,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:lifehacker.dev:pipeline
   kind: ci-event
@@ -2899,7 +2633,6 @@ agents:
   gaps:
   - R1:model
   - R1:switch
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:lifehacker.dev:quest-forge
   kind: ci-event
@@ -2929,7 +2662,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:lifehacker.dev:theme-scout
   kind: ci-scheduled
@@ -2959,7 +2691,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:lifehacker.dev:weekly-epic
   kind: ci-scheduled
@@ -2989,7 +2720,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:lifehacker.dev:wire-scout
   kind: ci-scheduled
@@ -3019,7 +2749,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:netprobe:claude
   kind: ci-mention
@@ -3046,8 +2775,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:netprobe:evolve
   kind: ci-scheduled
   category: ci-agent-step
@@ -3075,7 +2803,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:ocrmd:claude
   kind: ci-mention
@@ -3102,8 +2829,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:outbox:claude
   kind: ci-mention
   category: ci-agent-step
@@ -3129,8 +2855,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:ragio-ai:claude
   kind: ci-mention
   category: ci-agent-step
@@ -3156,8 +2881,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:ragio-ai:evolve
   kind: ci-scheduled
   category: ci-agent-step
@@ -3185,7 +2909,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:recon-engine:claude
   kind: ci-mention
@@ -3212,8 +2935,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-09'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:rewind-arcade:claude
   kind: ci-mention
   category: ci-agent-step
@@ -3239,64 +2961,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
-- id: ci:schema-lang:claude
-  kind: ci-mention
-  category: ci-agent-step
-  repo: bamr87/schema-lang
-  where: .github/workflows/claude.yml
-  owner: bamr87
-  trigger: issue_comment; issues; pull_request_review; pull_request_review_comment
-  switch:
-    exempt: runs only when a person mentions it (harness_registry's switch-missing excuse)
-  budget:
-    per_run_usd: 20.0
-  model: claude-sonnet-5-5
-  kpis:
-    accepted_per_usd: null
-    accepted_per_actions_min: null
-    time_to_outcome_h: 4
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry:
-    exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
-  first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
-- id: ci:schema-lang:evolve
-  kind: ci-scheduled
-  category: ci-agent-step
-  repo: bamr87/schema-lang
-  where: .github/workflows/evolve.yml
-  owner: bamr87
-  trigger: schedule Thu 17:17 UTC weekly; workflow_dispatch
-  switch:
-    variable: EVOLVE_ENABLED
-  budget:
-    per_run_usd: 20.0
-  model: null
-  kpis:
-    accepted_per_usd: 0.05
-    accepted_per_actions_min: 0.02
-    time_to_outcome_h: 72
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    fleet-config: maintainer (reviewed PR)
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry: null
-  first_seen: '2026-11-11'
-  gaps:
-  - R1:model
-  - R2:missing:cost_source,tool_errors
-  - R6:no-local-entry
+  gaps: []
 - id: ci:scripts:claude
   kind: ci-mention
   category: ci-agent-step
@@ -3322,8 +2987,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:sec-lab:claude
   kind: ci-mention
   category: ci-agent-step
@@ -3349,8 +3013,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:sec-lab:evolve
   kind: ci-scheduled
   category: ci-agent-step
@@ -3378,62 +3041,7 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
-- id: ci:sensor-mesh:claude
-  kind: ci-mention
-  category: ci-agent-step
-  repo: bamr87/sensor-mesh
-  where: .github/workflows/claude.yml
-  status: archived
-  owner: bamr87
-  trigger: issue_comment; issues; pull_request_review; pull_request_review_comment
-  switch:
-    exempt: runs only when a person mentions it (harness_registry's switch-missing excuse)
-  budget:
-    per_run_usd: 20.0
-  model: claude-sonnet-5-5
-  kpis:
-    accepted_per_usd: null
-    accepted_per_actions_min: null
-    time_to_outcome_h: 4
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry:
-    exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
-  first_seen: '2026-11-07'
-  gaps: []
-- id: ci:sensor-mesh:evolve
-  kind: ci-scheduled
-  category: ci-agent-step
-  repo: bamr87/sensor-mesh
-  where: .github/workflows/evolve.yml
-  status: archived
-  owner: bamr87
-  trigger: schedule Tue 19:17 UTC weekly; workflow_dispatch
-  switch:
-    variable: EVOLVE_ENABLED
-  budget:
-    per_run_usd: 20.0
-  model: null
-  kpis:
-    accepted_per_usd: 0.05
-    accepted_per_actions_min: 0.02
-    time_to_outcome_h: 72
-    false_signal_pct: 20
-    silent_failure_pct: 5
-  reads:
-    fleet-config: maintainer (reviewed PR)
-    github-live: GitHub
-  run_record: lake
-  feeds_reflector: true
-  local_entry: null
-  first_seen: '2026-11-11'
-  gaps: []
 - id: ci:vs-sonic-pi:claude
   kind: ci-mention
   category: ci-agent-step
@@ -3459,8 +3067,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:year-of-ai.github.io:ai-content-review
   kind: ci-event
   category: ci-agent-step
@@ -3487,7 +3094,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:year-of-ai.github.io:claude
   kind: ci-mention
@@ -3514,8 +3120,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-11'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:year-of-ai.github.io:framework-pr-reviewer
   kind: ci-event
   category: ci-agent-step
@@ -3542,7 +3147,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:year-of-ai.github.io:grow-lineage
   kind: ci-event
@@ -3571,7 +3175,6 @@ agents:
   gaps:
   - R1:model
   - R1:switch
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:year-of-ai.github.io:plant-lineage
   kind: ci-event
@@ -3600,7 +3203,6 @@ agents:
   gaps:
   - R1:model
   - R1:switch
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:year-of-ai.github.io:secret-expiry-watch
   kind: ci-scheduled
@@ -3628,7 +3230,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:zer0-CMS:claude
   kind: ci-mention
@@ -3655,8 +3256,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:zer0-id:claude
   kind: ci-mention
   category: ci-agent-step
@@ -3682,8 +3282,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:zer0-id:evolve
   kind: ci-scheduled
   category: ci-agent-step
@@ -3711,7 +3310,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:zer0-mistakes:ai-content-review
   kind: ci-event
@@ -3739,7 +3337,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:zer0-mistakes:ci-self-repair
   kind: ci-event
@@ -3767,7 +3364,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:zer0-mistakes:claude
   kind: ci-mention
@@ -3794,8 +3390,7 @@ agents:
   local_entry:
     exempt: reacts inside GitHub (amendment local-first-ai, Consequences)
   first_seen: '2026-11-07'
-  gaps:
-  - R2:missing:cost_source,tool_errors
+  gaps: []
 - id: ci:zer0-mistakes:issue-autopilot
   kind: ci-scheduled
   category: ci-agent-step
@@ -3823,7 +3418,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:zer0-mistakes:ui-audit
   kind: ci-scheduled
@@ -3851,7 +3445,6 @@ agents:
   local_entry: null
   first_seen: '2026-11-11'
   gaps:
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: ci:zer0-mistakes:visual-evidence-autogen
   kind: ci-event
@@ -3880,7 +3473,6 @@ agents:
   first_seen: '2026-11-11'
   gaps:
   - R1:model
-  - R2:missing:cost_source,tool_errors
   - R6:no-local-entry
 - id: loop:fanout/agent-fill-schema
   kind: loop-step
@@ -4308,6 +3900,7 @@ agents:
   - tools/dash-gen lake sessions --days 2
   - tools/dash-gen lake assist --days 7
   - tools/dash-gen lake sync --days 2 --jobs ai --logs ai
+  - tools/dash-gen observe ship --days 2
   - tools/dash-gen lake review --days 7 --json
   - tools/dash refine reflect --scheduled
   switch:
@@ -4378,6 +3971,33 @@ agents:
   gaps:
   - R2:no-record
   - R5:no-reflector
+- id: local:live-collector
+  kind: local-job
+  category: scheduled-local-job
+  repo: bamr87/bamr87
+  where: tools/install-live-collector.sh
+  owner: bamr87
+  trigger: 'launchd com.bamr87.live-collector: always (started at login, restarted by launchd)'
+  runs:
+  - tools/console/live_collector.py
+  switch:
+    uninstall: tools/install-live-collector.sh --uninstall
+  budget:
+    per_run_usd: 0.0
+  model: none
+  kpis:
+    accepted_per_usd: null
+    accepted_per_actions_min: null
+    time_to_outcome_h: null
+    false_signal_pct: 20
+    silent_failure_pct: 5
+  reads:
+    fleet-config: maintainer (reviewed PR)
+  run_record: null
+  feeds_reflector: false
+  local_entry: python3 tools/console/live_collector.py --once
+  first_seen: '2026-12-16'
+  gaps: []
 - id: local:pr-queue-agent
   kind: local-job
   category: scheduled-local-job

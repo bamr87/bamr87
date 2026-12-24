@@ -1208,8 +1208,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--target", default="all", metavar="KEY|all",
                         help="plan mode: one candidate (marker key, owner/repo/workflow or the file stem) "
                              "regardless of the cap, or the whole queue (default)")
-    parser.add_argument("--hub-branch", default="main", metavar="BRANCH",
-                        help="plan mode: the hub branch the local clone checks out (default main)")
+    parser.add_argument("--hub-branch", default=None, metavar="BRANCH",
+                        help="plan mode: the hub branch the local clone checks out and the fix targets "
+                             "(default: what tools/branch_policy.py base prints)")
     parser.add_argument("--offline", action="store_true",
                         help="plan mode: no GitHub reads — no dedupe, no existence or billing check, no evidence")
     parser.add_argument("--no-briefs", action="store_true", help="plan mode: print the JSON, write no files")
@@ -1227,6 +1228,13 @@ EVIDENCE_STEPS = 15
 #: the prompt's own filter for a `--log-failed` dump (Step 2), applied here verbatim
 LOG_FILTER_RE = re.compile(r"error|Error|failed|##\[error\]")
 SLUG_RE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def _hub_work_base() -> str:
+    """The hub branch a fix targets: `devl` while the stages are in force, else `main`."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.append(str(REPO_ROOT))
+    return importlib.import_module("tools.jev.common").work_base(REPO_ROOT)
 
 
 def step_spec():
@@ -1418,7 +1426,7 @@ def build_plan(args: argparse.Namespace, cfg: dict, usage: dict, triage: dict, *
             text = text.rstrip("\n") + "\n\n" + "\n".join(lines).rstrip("\n") + "\n"
         briefs[fname] = text
         include.append({
-            "key": c["key"], "name": name, "nwo": args.hub, "branch": args.hub_branch, "repo": c["nwo"],
+            "key": c["key"], "name": name, "nwo": args.hub, "branch": args.hub_branch or _hub_work_base(), "repo": c["nwo"],
             "workflow": c["workflow"], "path": c.get("path") or "", "where": c["_where"],
             "signals": sorted(c["signals"]), "marker": doctor_marker(c["key"]), "brief": fname,
             "dedupe": dedupe, "evidence": evidence,

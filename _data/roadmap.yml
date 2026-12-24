@@ -3777,3 +3777,295 @@
   source: manual
   created: 2026-12-01
   issue_url: null
+
+- id: FF-0079
+  title: Scope write-capable secrets to the release branch through an Actions environment
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: M
+  category: infra
+  problem: A workflow file on any branch of the hub can read every repository secret, including `FLEET_TOKEN`,
+    the write-capable fleet token that 18 hub workflow files read (`secrets.FLEET_TOKEN`, counted on `main`
+    on 2026-12-11). Agents push branches all day, and staged promotion (ADR 0029, proposed in bamr87/bamr87#1224)
+    would add two long-lived branches that are not the default; that ADR records that the stages add no
+    exposure and remove none. Only `build-dash.yml` declares an `environment:` today.
+  proposal: Move `FLEET_TOKEN`, then the other write-capable secrets in the token contract, from repository
+    secrets into a GitHub Actions environment whose deployment-branch rule allows only `main`. Every job
+    that needs the token declares that environment. The 18 readers run on a schedule, a manual dispatch,
+    a push to `main`, an issue event, a repository dispatch or a workflow call, and none runs on a pull
+    request event, so no pull-request check loses the token. `token-rotation.yml` and `dash secrets sync`
+    learn the environment scope so a rotation still writes hub-first, and a drift check fails a job that
+    reads a contract secret without the environment. The maintainer applies the setting (constitution
+    § 4). Hub first; the fleet follows through the kit only if it holds.
+  acceptance:
+  - '`FLEET_TOKEN` is an environment secret on bamr87/bamr87 whose deployment-branch rule allows only
+    `main`, and is no longer a repository secret.'
+  - One recorded test run shows a workflow on a non-default branch that references `secrets.FLEET_TOKEN`
+    getting no value or a refused job.
+  - Every scheduled and dispatched loop that needs the token runs green from `main` for a week after the
+    switch.
+  - A drift check lists every job that reads a write-capable contract secret and fails one that declares
+    no environment and is not a declared exception.
+  - '`token-rotation.yml` writes and audits the environment secret hub-first, and `_data/fleet.yml` `tokens:`
+    names the environment.'
+  - The pull request carries the inventory of the readers by trigger, each with its disposition.
+  scope:
+    in:
+    - the hub's `FLEET_TOKEN` and the other write-capable secrets in the token contract
+    - the `environment:` declarations in hub workflows and the drift check that holds them
+    - the write path of token rotation and `dash secrets sync`
+    out:
+    - fleet repos (a follow-up through the kit)
+    - branch rulesets (ADR 0015 P3, ADR 0029 P2)
+    - rotating or re-minting any credential (FF-0053)
+  risks:
+  - A job that declares an environment records a deployment on every run; with dozens of scheduled jobs
+    that can flood the deployments list. Confirm whether it can be suppressed before moving every reader.
+  - '`ai-lane.yml` is a reusable workflow; how an environment secret reaches a `workflow_call` job must
+    be proven on one caller first.'
+  - A manual dispatch from a branch other than `main` is refused the token. That is the intent, and it
+    also removes the way a workflow change that needs the token is tried before it merges.
+  - A missed job gets no token; a publish step must fail on the `gh api user` probe, not fall back to
+    `GITHUB_TOKEN` and open a pull request that gets no CI.
+  - 'Open: which secrets count as write-capable, whether deployment-branch rules are available to this
+    personal account, and whether moving a fleet-wide secret needs an amendment.'
+  source: scout
+  created: 2026-12-11
+  issue_url: null
+
+- id: FF-0080
+  title: Run actionlint and shellcheck wherever focus.py runs, and have a fleet.yml change owe the orchestration-index
+    tests
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: S
+  category: enhancement
+  problem: 'A green local pass of `tools/focus.py --run` does not yet mean CI will be green, for two reasons
+    found on bamr87/bamr87#1224 on 2026-12-11. First, `_data/checks.yml` gives the `actionlint` and `shellcheck`
+    checks a `needs:` executable on PATH. The on-prem Linux node has neither, so `focus.py` reports both
+    as not run, `tools/run-all-tests.sh` skips its shellcheck step, and two new workflows got their first
+    actionlint run in the pull request''s CI. Both tools are already fetched elsewhere: pre-commit pulls
+    `shellcheck-py`, and `drift-check.yml` downloads actionlint with its release script. Second, seven
+    checks own `_data/fleet.yml` and none of them runs the orchestration-index tests. A pull request that
+    added two loop switches and a `schedule:` key passed every local check that could run, then failed
+    `tests (rest)` in CI because the switches belonged to no loop in `orchestration.loops`.'
+  proposal: 'Two small changes to the local check pass. (1) One hub-owned, rootless way to get both linters,
+    used by every local runner: either the hub venv that `tools/dash` already falls back to (`.venv-dashgen`)
+    carries them (the `shellcheck-py` wheel, and actionlint from a wheel or from the release script CI
+    uses) and `focus.py` resolves a `needs:` executable from that venv after PATH, or an actionlint hook
+    joins `.pre-commit-config.yaml` and `focus.py` falls back to `pre-commit run <hook> --files` when
+    the executable is missing. The pull request picks one route. A tool found nowhere is still reported
+    as not run, never as passed, and `run-all-tests.sh` uses the same resolution. (2) A check in `_data/checks.yml`
+    so a change to `_data/fleet.yml` owes `tools/test_fleetcore_orchestration.py`.'
+  acceptance:
+  - On a host with neither tool on PATH, after the documented bootstrap, `python3 tools/focus.py --run`
+    on a change that touches `.github/workflows/*.yml` and `tools/*.sh` runs both checks and reports neither
+    as not run.
+  - '`tools/run-all-tests.sh` runs its tools shellcheck step on that host instead of printing `shellcheck
+    not installed`.'
+  - shellcheck runs at `--severity=warning`, the level `_data/checks.yml` and the pre-commit hook already
+    use, and each of the two checks prints the version of the tool it ran.
+  - A test holds the resolution order (PATH, then the hub-provided copy) and that a tool found nowhere
+    is reported as not run.
+  - '`python3 tools/focus.py` on a change to `_data/fleet.yml` lists the orchestration-index tests, and
+    a `switches.loops` record that no loop in `orchestration.loops` claims fails that local pass.'
+  - The bootstrap needs no root, works on macOS and on the Linux node, and is documented in `tools/README.md`
+    (AGENTS.md is at its character cap).
+  scope:
+    in:
+    - executable resolution in `tools/focus.py` and `tools/run-all-tests.sh`
+    - the venv bootstrap or the pre-commit hook that provides the two binaries
+    - one `_data/checks.yml` entry for the orchestration-index tests
+    out:
+    - how CI installs actionlint in `drift-check.yml`
+    - linting inside submodules (FF-0065 covers the fleet's own suites)
+    - new lint rules or a change of severity
+    - a general audit of which CI test files no local check owes
+  risks:
+  - A packaged actionlint can lag the release CI downloads, so a local pass can differ from CI; printing
+    the version makes the skew visible.
+  - Dependencies are always latest (docs/DEPENDENCIES.md), so the venv route adds no pin; a pre-commit
+    `rev:` is the sanctioned exception if the hook route is taken.
+  - The hook route needs pre-commit on PATH and the network on first use, and pre-commit's PATH has been
+    a trap in hub worktrees.
+  - 'The orchestration entry closes one gap in the check map, not the class: another CI test that no check
+    owes can still surprise a pull request.'
+  source: scout
+  created: 2026-12-11
+  issue_url: null
+
+- id: FF-0081
+  title: Wire each AI-using fleet repo to the Hugging Face model plane on the x870e node, one pull request
+    per repo
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: L
+  category: feature
+  problem: "The fleet's AI-using repos each reach for models on their own: ragio-ai loads Whisper and Qwen2-Audio in process, law-ai ships a second Ollama that binds the node's 127.0.0.1:11434 so its stack cannot start there, ocrmd and fredgar-ai send pages and filings to a hosted model for work a local document or extraction model could do, gitorio, githubai, zer0-cms and bashos call hosted or OpenAI-shaped APIs, and bash-365.com buys images. No repo pins a model by commit, and nothing checks what was downloaded."
+  proposal: "Phase H3 of ADR 0033 (docs/HUGGINGFACE.md). For each repo whose profile in bamr87/model-plane's `catalog/profiles.yml` is not `aligned` or `optional`, one pull request in that repo's own repository (one submodule per hub pointer bump) that binds the roles its profile names: law-ai first (stop starting a second Ollama on the node, or skip it there), then the `env` repos (ragio-ai, bashos: the variables `tools/dash hf env <repo>` prints), then the `change` repos (ocrmd's local vision provider scored by its OCR bench, fredgar-ai's field extraction against its golden fields, gitorio and githubai's base URLs, zer0-cms's litellm `api_base`, bash-365.com's image job in hf-lab). Each switch of model is chosen by `tools/dash hf eval <repo> --role <role> --run --record`, the candidate's score beside the bound model's on the repo's gate and the shared benchmarks; each pull request moves the repo's profile to `aligned` when it merges, and each is held to that repo's own tests, never to the catalog."
+  acceptance:
+    - "`tools/dash hf` shows no repo in state `conflict`, and law-ai's dev stack starts on the node beside the node's Ollama."
+    - Each `env` and `change` repo has a merged pull request in its own repository, linked from its profile's `next:`, and its profile reads `aligned`.
+    - Every model a repo loads on the node is in the catalog, pinned by commit, and present in the store (`tools/dash hf verify --deep` exits 0).
+    - 'No repo downloads a model at run time on the node: each runs with HF_HUB_OFFLINE=1 or talks to a plane server.'
+    - A repo whose quality changed (OCR, extraction, transcription) shows its own before-and-after measurement in its pull request, and its gate benchmark has a recorded run for the model it binds.
+  scope:
+    in:
+      - the eight repos in `env`, `change` or `conflict` state on 2026-12-20
+      - their profiles in bamr87/model-plane's `catalog/profiles.yml`, and the recorded runs that choose each model
+      - one hub pointer bump per merged spoke pull request
+    out:
+    - the harness's own pins (H2, through `ai_models.local` and eval sets)
+    - the card lease (H4)
+    - the `optional` repos, until one asks for a capability
+  risks:
+  - Spoke pull requests count against each repo's flow cap (5 open) and the fleet's (60); they go one
+    at a time.
+  - 'A repo that also runs off the node (the Mac, CI, a hosted deploy) needs its hosted path kept: the
+    plane is a route, not the only one.'
+  - The node's servers must be deployed (H1) before any repo depends on them.
+  source: manual
+  created: 2026-12-20
+  issue_url: null
+
+- id: FF-0082
+  title: Say when a scheduled job on the Mac or the workload node fails or stops running
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P1
+  effort: M
+  category: infra
+  problem: The hub's scheduled local jobs can fail for weeks without telling anyone. A review on 2026-12-23
+    found that the weekly routine had failed every run for a month because its LaunchAgent pointed at
+    a deleted folder, and that two steps of the daily harness review kept failing. The harness-review
+    script logs a failed step and carries on, the weekly preflight only checks that a job is loaded and
+    is itself one of the jobs, and harness_health is built from committed files, so it cannot see either
+    machine.
+  proposal: 'Give the jobs that `tools/install-*.sh` installs one run record and one reader. The installers
+    write a local record per run: the job, its checkout, start, end and each step''s exit code. `tools/dash
+    agents --local` compares the inventory''s schedules with launchd or systemd and with those records,
+    and gives each installed job one verdict: ok, failed step, missed run, missing checkout or stopped.
+    A missed run needs no record, because a job whose folder is gone cannot write one. The verdict reaches
+    the maintainer through what already runs: a notification from the console when a job turns bad or
+    recovers, a line on its Overview, one line at the start of a hub Claude Code session while a job is
+    bad, and the weekly preflight and Monday brief. The installers also refuse a checkout in a temporary
+    folder or a linked worktree. This is the local half of the local-job liveness wire planned in FF-0046.'
+  acceptance:
+  - The four scheduled installers (conflict-sweep, harness-review, weekly, workspace-sync) write a run
+    record; the live collector, a service, is judged by whether it is running.
+  - Fixture tests give the right verdict for a deleted checkout, a failing step in a job that exits 0,
+    a missed slot, a stopped service and a healthy job.
+  - A Mac that slept through a slot is not reported until the job has had its chance to run after waking.
+  - A job that is not installed reads as off, never as failing, and agents that run only on demand are
+    not listed.
+  - While the console runs, a change to a bad verdict sends one notification within an hour and a recovery
+    sends one; an unchanged verdict sends none.
+  - With the console stopped, the session-start line and `tools/dash agents --local` still report the
+    problem, and the command exits non-zero when an installed job is bad.
+  - The weekly preflight uses the same reader and does not list on-demand agents as jobs that are not
+    loaded.
+  - Each installer refuses a --root in a temporary folder or a linked worktree and says which checkout
+    to use.
+  - Records stay on the machine, notifications carry the job and the step but no log text, and the published
+    site shows none of it.
+  - The agent total in _data/agents.yml does not rise, and `python3 tools/flow.py freeze` reports nothing
+    added.
+  - The issue records the needs assessment, the prior-art survey and the build-or-adopt decision (§ 10.8).
+  scope:
+    in:
+    - the run record in the existing installers, for launchd and systemd
+    - the reader behind `tools/dash agents --local`, and its use by the console, the session-start hook
+      and the weekly routine
+    - the installers' check of the checkout they are given
+    out:
+    - a new LaunchAgent, timer, workflow or agent
+    - restarting or repairing a job, which stays with the maintainer (§ 10.5)
+    - GitHub Actions loops, which harness_health and fleet-pulse already watch
+    - the console and link LaunchAgents written by hand, until ADR 0023 phase P1 generates them
+    - host and container alerts on the node (tools/twindash)
+  risks:
+  - If the console and the hub sessions are both idle, nothing notifies until one of them starts; a watcher
+    outside the Mac would be a separate decision after the freeze.
+  - Installed jobs keep their old scripts until the maintainer reinstalls them (§ 10.5).
+  - Too many alerts would be ignored; only changes of verdict notify.
+  - Feeding the verdict into the harness.agentic wires would change the efficacy contract, which is a
+    gated change (§ 29.8), so it is not part of this entry.
+  - The session-start line changes the hub's agent configuration; check it against docs/specs first.
+  source: scout
+  created: 2026-12-23
+  issue_url: null
+
+- id: FF-0083
+  title: Back up the workload node's stores every night and prove a restore (ADR 0023, phase P4)
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P1
+  effort: M
+  category: infra
+  problem: 'ADR 0023 moved the fleet''s stores to the workload node and promised a nightly backup with
+    a restore drill (decision 8). The repository has no command or job that does it, so one disk failure
+    would lose the log, metric and trace history. The ADR''s list also leaves out other data the node
+    holds: the Phoenix trace database, the data lake, the session transcripts and the agent memory notes.'
+  proposal: Add `tools/dash node backup run|status|drill`, run on the node from its own checkout. `run`
+    takes each store's own consistent snapshot, writes it to the node's second disk with a manifest (store,
+    size, counts, checksum, duration) and keeps 14 days. `status` reports the age and result of the newest
+    good backup per store. `drill` restores each store into throwaway containers on scratch ports and
+    compares the counts with the manifest. A new key under `nodes.hosts.<node>` in `_data/fleet.yml` lists
+    the stores, the target and the retention. It is separate from the existing `backup:` key, which means
+    an off-box target and is what lets a durable volume be placed on the node. The nightly run is a step
+    of the registered harness-review job, whose installer has a `--systemd` form; a timer of its own would
+    be a net new registered agent (§ 30.2), which § 36.4 freezes until 2027-01-31. That job is not installed
+    on the node today, so until the maintainer installs it there, `run` is started by hand.
+  acceptance:
+  - '`tools/dash node backup run` backs up Postgres, Redis, Elasticsearch, Prometheus, Qdrant, Phoenix,
+    the data lake, the session transcripts and the memory notes; a store left out is listed in the config
+    with a reason.'
+  - Each store is copied by a method that is safe while it is running (a dump, a snapshot API or SQLite's
+    online backup), never by copying live files.
+  - One failing store does not stop the others; the run exits non-zero and the manifest names the store.
+  - The run refuses to start when the backup disk is not mounted or is short of space, so it never fills
+    the system disk.
+  - Retention removes only backups older than 14 days, and never the newest good copy of a store.
+  - '`tools/dash node status` shows the age of the newest good backup: a warning past 26 hours, critical
+    past 7 days.'
+  - One recorded drill restores every store and matches its counts; the result and the steps are in docs/PLATFORM.md.
+  - Backups are readable only by their owner, and no log, manifest or published page contains their contents.
+  - '`nodes.hosts.<node>.backup` stays null, and a test holds that a same-box backup does not satisfy
+    the durable-volume rule.'
+  - The harness-review job runs the backup only in its `--systemd` form, the agent total in _data/agents.yml
+    does not rise, and `python3 tools/flow.py freeze` reports nothing added.
+  - Offline tests cover the store list, retention, the unmounted disk and a failing store; the command
+    has its .vscode/launch.json entry.
+  scope:
+    in:
+    - the backup command, its config key and settings model, and its step in the harness-review job
+    - the Elasticsearch snapshot repository and the Prometheus snapshot method in the node's compose configuration
+    - backup age in `tools/dash node status`, and the restore drill
+    out:
+    - an off-box copy (the maintainer chose none for now on 2026-12-01)
+    - deleting the Mac's stopped volumes, which ADR 0023 keeps until an off-box copy exists
+    - adopting the node's volumes into OpenTofu
+    - the PostHog stack's own backups (bamr87/bamr87#1374)
+    - enabling the node in the node model (bamr87/bamr87#1205)
+  risks:
+  - The backup disk is in the same machine, so this covers a failed disk or a bad delete, not the loss
+    of the machine.
+  - Elasticsearch needs a snapshot path and one restart; Prometheus needs its admin API enabled or a copy
+    of its completed blocks. Both, and installing the job on the node, are deploy steps the maintainer
+    runs (§ 10.5, § 30.1).
+  - Transcripts and telemetry are private; whether to encrypt the copies is open.
+  - The node is not always on; the timer catches up after a restart, so a day can be late.
+  - The size of 14 days of copies is not measured yet.
+  - 'Open: whether to adopt an existing tool such as restic, so that an off-box target can be added later
+    without a redesign.'
+  source: scout
+  created: 2026-12-23
+  issue_url: null

@@ -238,6 +238,12 @@ projects:
       content:  { port: 8117, band: api, var: ZER0_CMS_PORT }
       imagegen: { port: 8118, band: api, var: ZER0_CMS_IMAGEGEN_PORT }
 
+  arch:
+    host: compose
+    compose: projects/arch/docker-compose.yml
+    services:
+      archstudio: { port: 8121, band: api, var: ARCH_PORT }
+
   # ---- devenv-hosted: no compose of their own --------------------------------
   # Run via `docker compose exec devenv`, on the workspace bands the devenv
   # service publishes; `start:` is their .vscode/launch.json entry's command.
@@ -261,6 +267,12 @@ projects:
     start: "docker compose exec -w /workspace/projects/rewind-arcade/arcade devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; exec npx vite --host 0.0.0.0 --port 5001'"
     services:
       vite: { port: 5001, band: workspace_node, var: REWIND_ARCADE_PORT }
+  1984-bookstore:
+    host: compose
+    compose: projects/1984-bookstore/compose.yml
+    services:
+      app: { port: 8113, band: api, var: BOOKSTORE_APP_PORT }
+    notes: 'The catalog is SQLite in the bookstore-data volume: no database or cache to deconflict.'
 
 # ---------------------------------------------------------------------------
 # Nodes — what listens on a fleet NODE beside the compose stack above: host
@@ -300,6 +312,20 @@ nodes:
       agents-observe:    { port: 4981, bind: loopback, owner: agents-observe (systemd user unit; the Claude Code / Grok Bot activity dashboard), probe: "GET /" }
       agents-observe-ws: { port: 4982, bind: loopback, owner: agents-observe (systemd user unit), probe: "TCP" }
       kilo:              { port: 4096, bind: loopback, owner: Kilo Code server (docs/KILO.md), probe: "TCP" }
+      # The Hugging Face model plane (projects/model-plane, docs/HUGGINGFACE.md), deployed 2026-12-20 (H1);
+      # both units are started by hand, as Ollama is.
+      # Ollama itself (11434) has no row yet: law-ai's own Ollama claims the same
+      # port (projects.law-ai.unique), the conflict law-ai's profile in the plane's catalog/profiles.yml records.
+      llama-server:
+        port: 11435
+        bind: loopback
+        owner: llama.cpp server in router mode (model-plane infra/llama-server.container)
+        probe: 'GET /health'
+      speaches:
+        port: 11436
+        bind: loopback
+        owner: speaches speech server (model-plane infra/speaches.container)
+        probe: 'GET /health'
       ryuoctl:           { port: 9787, bind: loopback, owner: ryuoctl (local process; projects/ryuoctl is not a submodule, bamr87/bamr87#1197), probe: "TCP" }
       # Not fleet services, on the same host.
       homeassistant:     { port: 8123, bind: lan, owner: Home Assistant (systemd user unit, passt), status: personal }

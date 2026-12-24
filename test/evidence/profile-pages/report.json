@@ -1,0 +1,682 @@
+{
+  "id": "profile-pages",
+  "title": "The profile pages can be explored, read and presented, and lead to a ready-made message",
+  "features": ["HUB-NEW:profile-pages"],
+  "path": "test/verify/scenarios/profile-pages.yml",
+  "started": "2026-12-23T18:46:58.835Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/about",
+          "ok": true,
+          "ms": 661
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Pick a skill to see where I used it"
+          },
+          "ok": true,
+          "ms": 15
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 2
+        },
+        {
+          "step": "click",
+          "arg": "main button:has-text('Python')",
+          "ok": true,
+          "ms": 21
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "[data-skill='Python']"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "about",
+          "ok": true,
+          "file": "test/evidence/profile-pages/desktop-about.png",
+          "ms": 28
+        },
+        {
+          "step": "goto",
+          "arg": "/experience",
+          "ok": true,
+          "ms": 539
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-role='aesse']"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "experience",
+          "ok": true,
+          "file": "test/evidence/profile-pages/desktop-experience.png",
+          "ms": 32
+        },
+        {
+          "step": "goto",
+          "arg": "/experience?theme=ai",
+          "ok": true,
+          "ms": 529
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-role='bash']"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-role]",
+              "max": 1
+            }
+          },
+          "ok": true,
+          "value": 1,
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "experience-filtered",
+          "ok": true,
+          "file": "test/evidence/profile-pages/desktop-experience-filtered.png",
+          "ms": 26
+        },
+        {
+          "step": "goto",
+          "arg": "/experience?as=systems",
+          "ok": true,
+          "ms": 528
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main table"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "goto",
+          "arg": "/services",
+          "ok": true,
+          "ms": 537
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Month-end takes too long"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "click",
+          "arg": "text=Month-end takes too long",
+          "ok": true,
+          "ms": 20
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "text=Start here"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "services",
+          "ok": true,
+          "file": "test/evidence/profile-pages/desktop-services.png",
+          "ms": 28
+        },
+        {
+          "step": "click",
+          "arg": "text=Write to me about this",
+          "ok": true,
+          "ms": 32
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-message]:has-text('Finance technology')"
+          },
+          "ok": true,
+          "ms": 74
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "a[href^='mailto:info@bash-365.com?subject=']"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "contact",
+          "ok": true,
+          "file": "test/evidence/profile-pages/desktop-contact.png",
+          "ms": 22
+        },
+        {
+          "step": "goto",
+          "arg": "/about?view=slides&slide=2",
+          "ok": true,
+          "ms": 530
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-slide='2']"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "click",
+          "arg": "button:has-text('Next')",
+          "ok": true,
+          "ms": 14
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-slide='3']"
+          },
+          "ok": true,
+          "ms": 31
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "slides",
+          "ok": true,
+          "file": "test/evidence/profile-pages/desktop-slides.png",
+          "ms": 33
+        },
+        {
+          "step": "goto",
+          "arg": "/experience?view=read",
+          "ok": true,
+          "ms": 532
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=min read"
+          },
+          "ok": true,
+          "ms": 13
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "read",
+          "ok": true,
+          "file": "test/evidence/profile-pages/desktop-read.png",
+          "ms": 43
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/profile-pages/desktop-about.png",
+        "test/evidence/profile-pages/desktop-experience.png",
+        "test/evidence/profile-pages/desktop-experience-filtered.png",
+        "test/evidence/profile-pages/desktop-services.png",
+        "test/evidence/profile-pages/desktop-contact.png",
+        "test/evidence/profile-pages/desktop-slides.png",
+        "test/evidence/profile-pages/desktop-read.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4378/bamr87/experience/?view=read"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/about",
+          "ok": true,
+          "ms": 582
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Pick a skill to see where I used it"
+          },
+          "ok": true,
+          "ms": 13
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "click",
+          "arg": "main button:has-text('Python')",
+          "ok": true,
+          "ms": 20
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "[data-skill='Python']"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "about",
+          "ok": true,
+          "file": "test/evidence/profile-pages/mobile-about.png",
+          "ms": 22
+        },
+        {
+          "step": "goto",
+          "arg": "/experience",
+          "ok": true,
+          "ms": 535
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-role='aesse']"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "experience",
+          "ok": true,
+          "file": "test/evidence/profile-pages/mobile-experience.png",
+          "ms": 17
+        },
+        {
+          "step": "goto",
+          "arg": "/experience?theme=ai",
+          "ok": true,
+          "ms": 526
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-role='bash']"
+          },
+          "ok": true,
+          "ms": 8
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "[data-role]",
+              "max": 1
+            }
+          },
+          "ok": true,
+          "value": 1,
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "experience-filtered",
+          "ok": true,
+          "file": "test/evidence/profile-pages/mobile-experience-filtered.png",
+          "ms": 15
+        },
+        {
+          "step": "goto",
+          "arg": "/experience?as=systems",
+          "ok": true,
+          "ms": 528
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main table"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "goto",
+          "arg": "/services",
+          "ok": true,
+          "ms": 537
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Month-end takes too long"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "click",
+          "arg": "text=Month-end takes too long",
+          "ok": true,
+          "ms": 14
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "text=Start here"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "services",
+          "ok": true,
+          "file": "test/evidence/profile-pages/mobile-services.png",
+          "ms": 22
+        },
+        {
+          "step": "click",
+          "arg": "text=Write to me about this",
+          "ok": true,
+          "ms": 23
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-message]:has-text('Finance technology')"
+          },
+          "ok": true,
+          "ms": 73
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "a[href^='mailto:info@bash-365.com?subject=']"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "contact",
+          "ok": true,
+          "file": "test/evidence/profile-pages/mobile-contact.png",
+          "ms": 12
+        },
+        {
+          "step": "goto",
+          "arg": "/about?view=slides&slide=2",
+          "ok": true,
+          "ms": 529
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-slide='2']"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "click",
+          "arg": "button:has-text('Next')",
+          "ok": true,
+          "ms": 8
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-slide='3']"
+          },
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "slides",
+          "ok": true,
+          "file": "test/evidence/profile-pages/mobile-slides.png",
+          "ms": 13
+        },
+        {
+          "step": "goto",
+          "arg": "/experience?view=read",
+          "ok": true,
+          "ms": 525
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=min read"
+          },
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "read",
+          "ok": true,
+          "file": "test/evidence/profile-pages/mobile-read.png",
+          "ms": 12
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/profile-pages/mobile-about.png",
+        "test/evidence/profile-pages/mobile-experience.png",
+        "test/evidence/profile-pages/mobile-experience-filtered.png",
+        "test/evidence/profile-pages/mobile-services.png",
+        "test/evidence/profile-pages/mobile-contact.png",
+        "test/evidence/profile-pages/mobile-slides.png",
+        "test/evidence/profile-pages/mobile-read.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4378/bamr87/experience/?view=read"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-23T18:47:07.338Z",
+  "base": "http://127.0.0.1:4378/bamr87"
+}

@@ -768,9 +768,9 @@ def test_the_weekly_summary_shows_the_disagreement():
 
 def test_the_docs_give_the_command_that_sets_the_hub():
     doc = (HERE.parent / "docs/TOKEN-ROTATION.md").read_text()
-    live = (HERE.parent / "_data/fleet.yml").read_text()
+    guide = (HERE.parent / "docs/FLEET-CONFIG.md").read_text()   # fleet.yml's section prose
     hub = fc.load(fc.FLEET)["hub"]["repo"]
-    for text, where in ((doc, "docs/TOKEN-ROTATION.md"), (live, "_data/fleet.yml")):
+    for text, where in ((doc, "docs/TOKEN-ROTATION.md"), (guide, "docs/FLEET-CONFIG.md")):
         assert f"tools/dash config sync --repo {hub} --apply" in text, where
     assert "### Changing a declared variable" in doc
 

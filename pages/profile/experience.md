@@ -7,11 +7,16 @@ icon: briefcase
 
 ## 🔷 AESSE Investments — ERP Architect (2025–Present)
 
-Leading enterprise architecture for polymers and automotive manufacturing across North America, focusing on ERP governance, technical oversight, and strategic roadmap development.
+Leading ERP architecture for polymers and automotive manufacturing across North America, from the roadmap to the governance that keeps it on course.
+
+- ✅ **ERP Upgrade**: Architecture and technical direction for the QAD AUX 2024 upgrade, covering design, configuration, data migration, system testing, and user acceptance.
+- ✅ **Governance & Change Management**: A software development lifecycle (SDLC) governance and change management program: the policies, procedures, and standards ERP changes are held to.
+- ✅ **Integration Architecture**: Enterprise integrations (APIs, middleware, ETL) and cloud-based architectures that connect the ERP to existing and third-party systems.
+- ✅ **Mentoring & Support**: Guidance for cross-functional teams on ERP architecture, and training and support for key users and leadership.
 
 ## 🔷 BASH Consulting LLC — Solutions Architect (2020–Present)
 
-Providing comprehensive IT/Finance consulting with a mission-driven focus on employee empowerment and sustainable technology.
+[My independent practice](https://www.bash-365.com/), providing IT/Finance consulting with a mission-driven focus on employee empowerment and sustainable technology.
 
 **Key Achievements**
 
@@ -30,17 +35,61 @@ Led global accounting systems strategy for a multi-billion dollar agriculture an
 - ✅ **Team & Platform Leadership**: Managed a team of Financial System Managers responsible for OneStream and the ERPs, owned OneStream system management, and set the accounting configuration of the ERPs and OneStream for corporate and managerial reporting.
 - ✅ **System Centralization**: Drove 3 major centralization projects for BlackLine Cash App, SAP Concur, and BlackLine GL, standardizing processes across the enterprise.
 - ✅ **Data Integration**: Architected 4 critical ERP interfaces for a supplier portal, invoice automation, account reconciliation, and a OneStream direct connect.
-- ✅ **Analytics & Reporting**: Built enterprise-grade data analytics solutions, including Revenue Recognition, GL, and AR InfoMarts, and a centralized Chart of Accounts (COA) reporting structure.
+- ✅ **Analytics & Reporting**: Built enterprise-grade data analytics solutions, including Revenue Recognition, GL, and AR InfoMarts, a centralized Chart of Accounts (COA) reporting structure, and dashboards covering more than $4 billion in activity across multiple ERP instances.
 - ✅ **Compliance & Localization**: Designed IFS integration solutions with IT to keep the Mexico operations localization-compliant.
 
-## 🔷 Previous Roles (2009–2020)
+## 🔷 AsteelFlash — Global Business Analyst & Business Process Owner, Finance (2018–2020)
 
-- **AsteelFlash — Global Business Analyst & Business Process Owner, Finance (2018–2020)**: Led the global QAD ERP implementation for finance and owned the chart of accounts and reporting foundations at local and consolidated (HFM) level, across 7 projects in North America, Germany, and France.
-- **Wolters Kluwer (CCH Tagetik) — Senior Business Consultant (2017–2018)**: Implemented Tagetik CPM and Tagetik lease contract management for IFRS 16 compliance.
-- **QAD Inc. — Finance IT Business Consultant (2014–2017)**: Delivered 22 projects, from Mfg/Pro to QAD Enterprise Edition upgrades to bank driver interfaces, asset management and fixed assets, at client sites in the US and abroad.
-- **Infor Global Solutions — Applications Consultant (2012–2014)**: Implementation lead for SyteLine ERP projects, plus shop-floor tracking and document repository systems.
-- **Navistar International — ERP/Baan Specialist & Financial Analyst (2009–2012)**: Led the finance implementation of Infor ERP LN for the SST Truck Modification Center after rotations through the Finance & Accounting Leadership Development Program.
+Owned the finance side of a global ERP program for an electronics manufacturer, across 7 projects.
+
+- ✅ **Global ERP Implementation**: Led the QAD implementation for finance, with ERP projects in North America, Germany, and France.
+- ✅ **Reporting Foundations**: Owned the chart of accounts and reporting foundations at local and consolidated (HFM) level.
+- ✅ **Core Model**: Defined the finance core model, and the adaptations local requirements needed.
+- ✅ **Data Governance**: Set the data control methodology for finance, and reported progress to executive management.
+- ✅ **Customization**: Wrote functional specifications and coordinated the internal and external developers who built to them.
+
+## 🔷 Wolters Kluwer (CCH Tagetik) — Senior Business Consultant (2017–2018)
+
+Implemented corporate performance management for clients, from inside the software vendor.
+
+- ✅ **Performance Management**: Designed, configured, and implemented Tagetik CPM solutions.
+- ✅ **Lease Accounting**: Implemented Tagetik lease contract management for IFRS 16 compliance.
+- ✅ **Product Feedback**: Worked with the development team on new features and fixes.
+
+## 🔷 QAD Inc. — Finance IT Business Consultant (2014–2017)
+
+Delivered 22 projects in three years at client sites in the US and abroad: 15 ERP implementations, 5 interfaces, and 2 financial management systems.
+
+- ✅ **Upgrades**: Took clients from Mfg/Pro to QAD Enterprise Edition, with data migration and system configuration.
+- ✅ **Validation**: Ran conference room pilots to test configurations and migrated data before go-live.
+- ✅ **Banking**: Configured, tested, and implemented bank driver interfaces.
+- ✅ **Assets & Reporting**: Implemented asset management and fixed assets, and designed financial report models.
+- ✅ **Training & Design**: Trained users on advanced finance functionality, and wrote the designs behind custom work.
+
+## 🔷 Infor Global Solutions — Applications Consultant (2012–2014)
+
+Delivered 9 projects: implementation lead for SyteLine ERP, plus shop-floor tracking and document repository systems.
+
+- ✅ **Implementation**: Solution design, testing, training, and process analysis for SyteLine.
+- ✅ **Process Workshops**: Set current requirements and constraints against industry best practice.
+- ✅ **Shop Floor**: Implemented tracking for production orders and payroll hours.
+- ✅ **Documents**: Integrated a document repository with SyteLine, so documents live with the job.
+
+## 🔷 Navistar International — ERP/Baan Specialist & Financial Analyst (2009–2012)
+
+Started in finance and moved into systems, at a truck and engine manufacturer.
+
+- ✅ **ERP LN Implementation**: Led the finance implementation of Infor ERP LN for the SST Truck Modification Center, covering the design, testing, and configuration of every financial component.
+- ✅ **Reporting**: Published standard reports from OBIEE dashboards, and financial reports in HFM Reporting Studio.
+- ✅ **Plant Finance**: Ran the monthly close and financial reporting for the SST truck assembly plant in Garland, Texas.
+- ✅ **Cost Analysis**: Built total cost of ownership analyses of diesel engine components to support sourcing and price negotiations.
+- ✅ **Leadership Program**: Rotated through the finance company, the assembly plant, and engine purchasing in the Finance & Accounting Leadership Development Program, after an internship in the Parts Group.
+
+## Education
+
+- **MS, Information Systems** — University of Colorado Denver (2017)
+- **BS, Finance**, cum laude — Northern Illinois University (2009)
 
 ---
 
-> For complete experience and credentials, review the [full CV (PDF)](https://github.com/bamr87/cv-pro/blob/main/cv/cv.pdf).
+> For anonymized write-ups of this work, see the [case studies](https://www.bash-365.com/case-studies/). For complete experience and credentials, review the [full CV (PDF)](https://bamr87.github.io/cv-pro/cv.pdf).

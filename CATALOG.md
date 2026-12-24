@@ -44,14 +44,14 @@ Versioned file sets copied into repos by [`tools/fanout.sh`](tools/fanout.sh) an
 
 | Kit | Version | Updated | Seeded by | Files |
 | --- | --- | --- | --- | --- |
-| [`agent-context/`](templates/agent-context/) | 0.7.0 | 2026-11-15 | .github/workflows/fanout.yml (kit standardize or harness; artifacts agent-context, claude… | `CLAUDE.template.md`, `agent-auditor.template.md`, `claude.yml`, `quarantine.template.md`, `settings.template.json` |
+| [`agent-context/`](templates/agent-context/) | 0.8.0 | 2026-12-16 | .github/workflows/fanout.yml (kit standardize or harness; artifacts agent-context, claude… | `CLAUDE.template.md`, `agent-auditor.template.md`, `claude.yml`, `quarantine.template.md`, `settings.template.json` |
 | [`ai-ready/`](templates/ai-ready/) | 0.1.0 | 2026-11-15 | not yet; no fan-out is wired for this kit. | `README.md`, `agent-card.template.json`, `test_ai_ready_kit.py` |
 | [`ai-runner/`](templates/ai-runner/) | 0.4.1 | 2026-11-17 | consumed BY REFERENCE (uses: bamr87/bamr87/.github/actions/claude-run@v2, or the reusable… | `README.md`, `ai-lane.template.yml`, `tests/contract.sh` |
 | [`assistant/`](templates/assistant/) | 0.1.1 | 2026-11-20 | tools/fanout.sh --kit assist --target <name> [--apply] | `README.md`, `adapters/AssistBridge.tsx`, `adapters/django.html`, `adapters/jekyll.html`, `adapters/mkdocs.html`, `adapters/nextjs.tsx`, `adapters/static.html`, `fleet-assist.js`, `package.json`, `te… |
 | [`community/`](templates/community/) | 0.1.1 | 2026-12-06 | Distribution is by INHERITANCE first: the PR template, the issue forms, CONTRIBUTING.md,… | `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `.github/ISSUE_TEMPLATE/config.yml`, `.github/ISSUE_TEMPLATE/documentation.yml`, `.github/ISSUE_TEMPLATE/feature_request.yml`, `.github/… |
 | [`conformance/`](templates/conformance/) | 0.2.0 | 2026-11-14 | tools/fanout.sh --kit standardize --artifacts conformance (fanout.yml, kit standardize) | `README.md`, `conformance.yml` |
-| [`elk/`](templates/elk/) | 0.2.0 | 2026-11-10 | tools/fanout.sh --kit elk --target <name> [--apply] | `README.md`, `SCHEMA.md`, `adapters/django-logging.py`, `adapters/node-pino.mjs`, `adapters/python-logging.py`, `adapters/rails-lograge.rb`, `compose.elk.yml`, `compose.labels.yml`, `filebeat.fleet.y… |
-| [`feedback/`](templates/feedback/) | 0.2.0 | 2026-09-07 | tools/fanout.sh --kit feedback --target <name> [--apply] | `README.md`, `adapters/FeedbackButton.tsx`, `adapters/django.html`, `adapters/jekyll.html`, `adapters/nextjs.tsx`, `capture.js`, `feedback_types.yml`, `fleet-feedback.js`, `package.json`, `page_feedb… |
+| [`elk/`](templates/elk/) | 0.3.0 | 2026-12-11 | tools/fanout.sh --kit elk --target <name> [--apply] | `README.md`, `SCHEMA.md`, `adapters/django-logging.py`, `adapters/node-pino.mjs`, `adapters/python-logging.py`, `adapters/rails-lograge.rb`, `compose.elk.yml`, `compose.labels.yml`, `filebeat.fleet.y… |
+| [`feedback/`](templates/feedback/) | 0.2.1 | 2026-12-10 | tools/fanout.sh --kit feedback --target <name> [--apply] | `README.md`, `adapters/FeedbackButton.tsx`, `adapters/django.html`, `adapters/jekyll.html`, `adapters/nextjs.tsx`, `capture.js`, `feedback_types.yml`, `fleet-feedback.js`, `package.json`, `page_feedb… |
 | [`fleet-engines/`](templates/fleet-engines/) | 0.1.0 | 2026-09-08 | consumed BY DEPENDENCY — npm install @bamr87/fleet-engines (publish-kits.yml publishes on… | `.gitignore`, `README.md`, `package.json`, `src/fleet/audit.test.ts`, `src/fleet/audit.ts`, `src/fleet/facts.test.ts`, `src/fleet/facts.ts`, `src/fleet/fixtures/README.md`, `src/fleet/fixtures/cv--ma… |
 | [`governance/`](templates/governance/) | 0.1.1 | 2026-10-26 | tools/fanout.sh --kit governance (branch docs/feature-catalog); validated by tools/govern… | `README.md`, `constitution.template.md`, `docs/amendments/0000-template.md`, `docs/amendments/0001-ratify-constitution.template.md`, `docs/amendments/README.template.md` |
 | [`instance/`](templates/instance/) | 0.1.0 | 2026-11-28 | tools/dash init --owner <owner> (tools/instance_kit.py); moved forward by tools/dash upgr… | `README.instance.md`, `README.md`, `gitignore`, `instance-check.yml`, `profile.README.md` |
@@ -61,7 +61,7 @@ Versioned file sets copied into repos by [`tools/fanout.sh`](tools/fanout.sh) an
 | [`projects/`](templates/projects/) | unversioned | — | — | `auto-add.yml`, `framework.yml` |
 | [`prose/`](templates/prose/) | 0.6.0 | 2026-11-22 | tools/fanout.sh --kit prose | `markdown-oneline.yml`, `test_prose_kit.py` |
 | [`release-pipeline/`](templates/release-pipeline/) | 0.2.0 | 2026-11-15 | tools/adopt-release.sh (adopts a repo; --upgrade refreshes an untouched release.yml) | `RELEASING.md`, `ci.yml`, `release.yml` |
-| [`schema/`](templates/schema/) | spec 0.1 | 2026-12-07 | tools/seed-schema.sh / fanout.yml (kit: schema) | `CLAUDE.snippet.md`, `README.md`, `SCHEMA.md`, `SCHEMA.template.md`, `schema-check.yml` |
+| [`schema/`](templates/schema/) | spec 0.1 | 2026-12-21 | tools/seed-schema.sh / fanout.yml (kit: schema) | `CLAUDE.snippet.md`, `README.md`, `SCHEMA.md`, `SCHEMA.template.md`, `schema-check.yml` |
 | [`sdlc/`](templates/sdlc/) | 0.2.1 | 2026-12-06 | Copied per repo (not inherited). | `AGENTS.template.md`, `CHANGELOG.template.md`, `CLAUDE.template.md`, `README.md`, `content-queue/backlog.yml`, `docs/README.template.md`, `docs/adr/0000-template.md`, `docs/adr/0001-record-architectu… |
 | [`site-quality/`](templates/site-quality/) | 0.1.0 | 2026-10-04 | tools/fanout.sh --kit site-quality (Jekyll repos only; needs a root _config.yml) | `README.md`, `fixtures/configs/invalid/bad-date-format.yml`, `fixtures/configs/invalid/bad-level.yml`, `fixtures/configs/invalid/bad-on-expired.yml`, `fixtures/configs/invalid/bad-schema.yml`, `fixtu… |
 | [`spec-driven/`](templates/spec-driven/) | 0.2.0 | 2026-10-25 | tools/fanout.sh --kit spec-driven (resolver + spec-gate caller + vendored tools; plugin e… | `.claude-plugin/plugin.json`, `BACKLOG.template.md`, `README.md`, `agents/backlog-triager.md`, `constitution.template.md`, `fleet-kit.sh`, `hooks/gate-check.sh`, `hooks/hooks.json`, `review-questions… |
@@ -95,7 +95,7 @@ Where each spec row was lifted from — go here for a proven implementation, not
 
 ## 4. Registries and data
 
-[`_data/projects.yml`](_data/projects.yml) is THE project registry (43 projects: 23 active, 1 archived, 13 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
+[`_data/projects.yml`](_data/projects.yml) is THE project registry (46 projects: 24 active, 16 experiment, 6 maintenance); [`_data/fleet.yml`](_data/fleet.yml) is the control plane's own config. Contract: [`_data/SCHEMA.md`](_data/SCHEMA.md).
 
 | File | Purpose | Rules |
 | --- | --- | --- |
@@ -106,6 +106,7 @@ Where each spec row was lifted from — go here for a proven implementation, not
 | [`api_keys.yml`](_data/api_keys.yml) | Committed Anthropic API key ledger — per Console workspace, the key `dash keys rotate` deployed (id, name, expiry), when, and to which repos, plus the keys it retired (g… | generated |
 | [`architecture.yml`](_data/architecture.yml) | The hub's structure contract (`architecture/v1`, ADR 0016): the line and size limits, the code layers in order, the upward imports allowed today with a `why` each, and t… | required |
 | [`backlog_fanout.yml`](_data/backlog_fanout.yml) | Backlog fan-out config — cadence (daily/weekly), the `apply` switch for scheduled runs (false = dry run), PR cap, skip labels, requirement → repo map (read by `tools/bac… | — |
+| [`career.yml`](_data/career.yml) | The facts behind the interactive About, Experience, Services and Contact pages (`career/v1`): roles, skills, services, problems, FAQ. | — |
 | [`checks.yml`](_data/checks.yml) | Which check a change owes (`checks/v1`): each existing gate or test with the path patterns that owe it, its command and what it needs installed (hand-edited; read by `to… | required |
 | [`conformance.yml`](_data/conformance.yml) | Fleet UPS conformance snapshot — per-repo kinds, tier, pass counts, failing MUST/SHOULD rows (generated by `tools/conformance.py fleet --write`, refreshed weekly by flee… | generated |
 | [`cv_portfolio.json`](_data/cv_portfolio.json) | Committed registry→CV projection (CVData Project/Skill shapes) consumed by the bamr87/cv sync loop (written by `dash-gen cv`; adopters merge it into that repo's data/cv.… | generated |
@@ -149,6 +150,7 @@ Where each spec row was lifted from — go here for a proven implementation, not
 | [`token_rotation.yml`](_data/token_rotation.yml) | Committed weekly credential-rotation ledger — per-repo secret AGES and outcomes for the fleet's Claude/CI tokens, plus the canonical repo variables and their values (gen… | generated |
 | [`weekly_plan.yml`](_data/weekly_plan.yml) | The weekly routine's public record (`weekly-plan/v1`, tools/weekly/): the week's recap, the workspace's state in counts, the backlog, the plan and 12 weeks of history; w… | generated |
 | [`work_queue.yml`](_data/work_queue.yml) | The human's order and priority overrides (`work-queue/v1`) — written by the console's Work board, read by the issue pipeline and repo-evolution (docs/WORK-BOARD.md) | — |
+| [`writing.yml`](_data/writing.yml) | The writing index (`writing/v1`) behind the console's Writing page (`/blog`): every `content.writing` publication with its account, live address and article count, a fea… | generated |
 
 ## 5. Tools and the `dash` CLI
 
@@ -164,6 +166,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`backlog_fanout.py`](tools/backlog_fanout.py) | Purpose: the BACKLOG FAN-OUT routine (HUB-027, PRD FR22/FR23). |
 | [`branch_policy.py`](tools/branch_policy.py) | The branch model as code ([docs/BRANCHING.md](../docs/BRANCHING.md), `_data/fleet.yml` `branches:`): `classify` a branch name; `protect` plans one ruleset, `fleet-defaul… |
 | [`check-drift.sh`](tools/check-drift.sh) | **Hard drift gate** — registry/`.gitmodules` parity, README freshness, schema pyramid, and advisory checks: GitHub reality, and (q) that every hub pin in `templates/` re… |
+| [`check_compose_ports.py`](tools/check_compose_ports.py) | The **port guard**: every port in `docker-compose.yml` and `compose/**` binds `127.0.0.1`, whatever form it is written in; `compose/forge.yml` is the one overlay declare… |
 | [`check_rollup.py`](tools/check_rollup.py) | One rule for reading a commit's checks, shared by `weekly/closeout.py` (`checks_green`), `console/decision_index.py` and `pm_review.py`: a CANCELLED check run is set asi… |
 | [`claude_code_executes_lint.py`](tools/claude_code_executes_lint.py) | Warn-then-fail lint for constitution § 26 (Claude Code executes; |
 | [`conformance.py`](tools/conformance.py) | **Executable Universal Project Standard checker** (`dash spec`): `check [path]` runs the machine-checkable rows of `_data/specs.yml` against one repo (kinds detected fro… |
@@ -190,6 +193,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`fleet_smoke.py`](tools/fleet_smoke.py) | **The monorepo smoke test** (`dash dev smoke`) — connects to every running fleet container and exercises it for real (HTTP GET, TCP connect, a `select` through the conta… |
 | [`fleet_snapshots.py`](tools/fleet_snapshots.py) | **The shrink guard of the weekly fleet snapshots** (#775). |
 | [`fleet_variables.py`](tools/fleet_variables.py) | The pure half of the canonical repository variables, which `fleet-config.py` re-exports: `variable_overrides:`, the comparison of the hub's live values with the declared… |
+| [`flow.py`](tools/flow.py) | flow — the factory's flow rules (constitution § 36, amendment flow-first). |
 | [`focus.py`](tools/focus.py) | **The checks a change owes** ([docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#the-checks-a-change-owes)): `python3 tools/focus.py` lists, and `--run [--keep-going]` runs,… |
 | [`frontend_registry.py`](tools/frontend_registry.py) | **The § 18 frontend registry**: `lint` validates every `_data/projects.yml` `frontend:` block (type, tier, framework, surfaces, token_version, entry_url, shell, enforce;… |
 | [`gen-catalog.py`](tools/gen-catalog.py) | Regenerates the root `CATALOG.md` — the master index of specs, kits, references, registries, tools, workflows, AI layer, docs, dash surfaces, diagrams — from disk + each… |
@@ -201,6 +205,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`guides_visual_lint.py`](tools/guides_visual_lint.py) | Warn-then-fail lint for guide-like Markdown that lacks visual |
 | [`install-conflict-sweep.sh`](tools/install-conflict-sweep.sh) | Installs the `com.bamr87.conflict-sweep` LaunchAgent (macOS), which runs `tools/dash conflicts sweep --scheduled` every few hours, so merge conflicts resolve in a local… |
 | [`install-harness-review.sh`](tools/install-harness-review.sh) | Installs the `com.bamr87.harness-review` LaunchAgent (macOS): daily, off the hour, it imports this machine's Claude Code sessions into the lake (`dash-gen lake sessions… |
+| [`install-live-collector.sh`](tools/install-live-collector.sh) | # install-live-collector.sh — keep the console's /live page fed on this machine |
 | [`install-prose-hook.sh`](tools/install-prose-hook.sh) | Installs a **global** git `pre-commit` hook (`~/.git-hooks`, `core.hooksPath`) that runs `unwrap-prose.py` over the staged markdown and restages it, so a commit is born… |
 | [`install-weekly.sh`](tools/install-weekly.sh) | Installs the weekly routine's LaunchAgent (`com.bamr87.weekly`: Friday, Saturday and Sunday slots from `weekly.schedule`, each running `tools/dash weekly auto --schedule… |
 | [`install-workspace-sync.sh`](tools/install-workspace-sync.sh) | Installs the `com.bamr87.workspace-sync` LaunchAgent (macOS) that runs `update-submodules.sh --no-commit --no-push` daily and at login, keeping the local clone on `main`… |
@@ -213,7 +218,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`pg-major-upgrade.sh`](tools/pg-major-upgrade.sh) | Upgrade a compose service's Postgres across a MAJOR without losing data (`dash dev db-upgrade`; `--check` is the `dash up` and `dash dev up` preflight): backs up the raw… |
 | [`pipeline_map.py`](tools/pipeline_map.py) | pipeline_map.py — the data layer of the harness pipeline map (HUB-025, HUB-026). |
 | [`pm_review.py`](tools/pm_review.py) | The **routine PM review** (`dash pm`; [docs/PM.md](../docs/PM.md)). |
-| [`prettier_findings.py`](tools/prettier_findings.py) | Turn the diff Prettier leaves in a checkout into pr-review findings. |
+| [`prettier_fix.py`](tools/prettier_fix.py) | Format the lines a change touches, and only those: Prettier as a fix, not a review. |
 | [`projects_backfill.py`](tools/projects_backfill.py) | The issue-triage and **Fleet board backfill** pass (constitution § 10 / § 11; `dash projects`). |
 | [`projects_lint.py`](tools/projects_lint.py) | Work-tracking gate (constitution § 9, amendment 0003, feature projects-coverage-gate). |
 | [`protect-branch.sh`](tools/protect-branch.sh) | Wrapper of `branch_policy.py protect` / `check` (wrapped by `dash protect`): plans the fleet ruleset on a repo's default branch, writes it with `--apply` |
@@ -235,13 +240,16 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_architecture.py`](tools/test_architecture.py) | Tests for tools/architecture.py — the hub's structure contract (ADR 0016): each rule on a fixture tree built in a temp directory, the ledger writer, and the live tree it… |
 | [`test_backlog_fanout.py`](tools/test_backlog_fanout.py) | Fixture tests for tools/backlog_fanout.py + tools/fleet_activity.py. |
 | [`test_branch_policy.py`](tools/test_branch_policy.py) | Fixture tests for tools/branch_policy.py and the `branches:` block of _data/fleet.yml (docs/BRANCHING.md, ADR 0015, UPS-QA-35/36): the policy honours constitution § 12.2… |
+| [`test_check_compose_ports.py`](tools/test_check_compose_ports.py) | ============================================================================ |
 | [`test_check_rollup.py`](tools/test_check_rollup.py) | Offline tests for `check_rollup.py`: both rollup shapes (`gh pr view` and GraphQL), same-second ordering, a run not yet started, unreadable times, only a cancellation se… |
 | [`test_claude_code_executes_lint.py`](tools/test_claude_code_executes_lint.py) | Fixture tests for tools/claude_code_executes_lint.py (constitution § 26).""" from __future__ import annotations |
 | [`test_claude_run.py`](tools/test_claude_run.py) | **claude-run logs what it installed** (#499): the `claude-run` action prints `claude-run: Claude Code <version> on Node <version>` after the install, and warns, naming `… |
 | [`test_conformance_backend.py`](tools/test_conformance_backend.py) | Fixture tests for the UPS-BE-10/11 rows in tools/conformance.py (/healthz and /version): they bind to `api, app (server-rendered)`, so a repo with no server side is N/A,… |
 | [`test_conformance_frontend.py`](tools/test_conformance_frontend.py) | Fixture tests for the § 18 frontend-platform rows in tools/conformance.py (UPS-FE-70..73): N/A for tier none, tokens/shell per tier, warn-only until `frontend.enforce: t… |
 | [`test_conformance_instance.py`](tools/test_conformance_instance.py) | **The two roots of the checker** ([ADR 0011](../docs/adr/0011-one-framework-many-instances.md), phase P0): `conformance.py --instance DIR` (default `$FLEET_HOME`, else `… |
+| [`test_conformance_tests.py`](tools/test_conformance_tests.py) | Fixture tests for UPS-QA-10 ("tests present") in tools/conformance.py: each stack's test-file convention passes it, and a repo with no tests still fails. |
 | [`test_conformance_work.py`](tools/test_conformance_work.py) | Fixture tests for the contract-keyed rows in tools/conformance.py: UPS-WORK-01..13 (planning & delivery), UPS-AGENT-07/08/09 (decision D4: AGENTS.md canonical, CLAUDE.md… |
+| [`test_dash_hf.py`](tools/test_dash_hf.py) | Tests for `tools/dash hf`: the Hugging Face model plane lives in its own repository, the projects/model-plane submodule (ADR 0033, docs/HUGGINGFACE.md), and the dash run… |
 | [`test_deep_dive.py`](tools/test_deep_dive.py) | Fixture tests for tools/deep_dive.py — the daily repo deep-dive tracker. |
 | [`test_docker_harmonize.py`](tools/test_docker_harmonize.py) | Fixture tests for tools/docker_harmonize.py — every rule, the |
 | [`test_docker_view.py`](tools/test_docker_view.py) | Tests for `docker_view.py` — each one a mistake it actually made before it shipped: comparing majors instead of the contract's precision (which reported five repos on Py… |
@@ -268,14 +276,17 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_fleetcore_instance.py`](tools/test_fleetcore_instance.py) | Tests for tools/fleetcore/instance.py — the two roots of ADR 0011 decision 1: the framework this checkout is, and the instance whose data a surface shows. |
 | [`test_fleetcore_learn.py`](tools/test_fleetcore_learn.py) | Tests for tools/fleetcore/learn.py — outcome learning in shadow: how an output is sorted into an outcome, the estimate and its decay, the Thompson plan, the replay skill… |
 | [`test_fleetcore_mcp.py`](tools/test_fleetcore_mcp.py) | Fixture tests for tools/fleetcore/mcp_server.py — the fleet console as an MCP server, the agent's write path into the console's job API. |
+| [`test_fleetcore_modelplane.py`](tools/test_fleetcore_modelplane.py) | Tests for tools/fleetcore/modelplane.py — the hub's reader of the Hugging Face model plane, which runs the projects/model-plane submodule's own command and composes flee… |
 | [`test_fleetcore_nodes.py`](tools/test_fleetcore_nodes.py) | Fixture tests for tools/fleetcore/nodes.py — where each hub workload runs (ADR 0003, docs/PLATFORM.md). |
 | [`test_fleetcore_orchestration.py`](tools/test_fleetcore_orchestration.py) | Tests for tools/fleetcore/orchestration.py — the loop index as one read model (`orchestration/v1`, docs/ORCHESTRATION.md): the hub's own index is complete (every hub swi… |
 | [`test_fleetcore_prdecide.py`](tools/test_fleetcore_prdecide.py) | Tests for tools/fleetcore/prdecide.py and what tools/fleetcore/prqueue.py builds on it: a question for the maintainer as one marked comment (written, read back, answered… |
+| [`test_fleetcore_prdeps.py`](tools/test_fleetcore_prdeps.py) | Tests for tools/fleetcore/prdeps.py and what the queue builds with it: dependencies read from a description, ties between open pull requests (stacked, declared, overlapp… |
 | [`test_fleetcore_prqueue.py`](tools/test_fleetcore_prqueue.py) | Tests for tools/fleetcore/prqueue.py — the PR queue's model: collapsing superseded check runs, the review gate as tools/weekly/closeout.py encodes it, who moves each pul… |
 | [`test_fleetcore_releasenotes.py`](tools/test_fleetcore_releasenotes.py) | Tests for tools/fleetcore/releasenotes.py: the changelog parse, the bump check, the flags, the reviewer's prompt and the hold on its answer, the document and the Markdow… |
 | [`test_fleetcore_settings.py`](tools/test_fleetcore_settings.py) | Tests for tools/fleetcore/settings/ — every setting of _data/fleet.yml declared once (ADR 0021 S1): the loader, the models, the generated schema and what is read from it. |
 | [`test_fleetcore_workflows.py`](tools/test_fleetcore_workflows.py) | Fixture tests for the fleet workflow model (tools/fleetcore/workflows.py, fleet-workflows/v1) and the sync that fills it (.github/scripts/dash-gen/ workflow_sync.py, `to… |
 | [`test_fleetcore_yamlio.py`](tools/test_fleetcore_yamlio.py) | Tests for tools/fleetcore/yamlio.py — the one YAML reader the surfaces share: the same objects `yaml.safe_load` builds, one parse per version of a file, a private copy p… |
+| [`test_flow.py`](tools/test_flow.py) | Tests for tools/flow.py — the flow rules (constitution § 36). |
 | [`test_focus.py`](tools/test_focus.py) | Tests for tools/focus.py — the checks a change owes (ADR 0016): pattern matching, the plan for a set of changed files, the tests found beside a changed module, what a mi… |
 | [`test_frontend_registry.py`](tools/test_frontend_registry.py) | Tests for tools/frontend_registry.py — the § 18 frontend: block lint and the launcher projection. |
 | [`test_governance_lint.py`](tools/test_governance_lint.py) | Tests for tools/governance_lint.py (stdlib + PyYAML). |
@@ -312,7 +323,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_pipeline_map.py`](tools/test_pipeline_map.py) | Offline tests for tools/pipeline_map.py (HUB-025, HUB-026): pipeline definition integrity, status derivation over the EXAMPLE fixture, drill-down, unavailable log, workf… |
 | [`test_pm_review.py`](tools/test_pm_review.py) | Offline tests for `pm_review.py`: the scope, the gather against a recording fake `gh` that would see a write, each lane's rules, the preview the § 11 service accepts, th… |
 | [`test_portal_azure.py`](tools/test_portal_azure.py) | The bash-365 portal's Azure deployment (infra/azure/portal/) |
-| [`test_prettier_findings.py`](tools/test_prettier_findings.py) | Tests for tools/prettier_findings.py: `-U0` hunks become findings that meet pr-review's fleet-findings contract (exactly six keys, a positive line in the PR's version, t… |
+| [`test_prettier_fix.py`](tools/test_prettier_fix.py) | Tests for tools/prettier_fix.py: a change's own lines are formatted and nothing else, a partial fix is kept only when it formats to the whole file's result, and CI never… |
 | [`test_prettierignore.py`](tools/test_prettierignore.py) | Prettier leaves generated files alone and runs as one bounded process. |
 | [`test_projects_backfill.py`](tools/test_projects_backfill.py) | Offline tests for `projects_backfill.py` — decisions validation and compilation, the 50-op batching, the REST state reader and executor against a recording fake `gh`, th… |
 | [`test_projects_lint.py`](tools/test_projects_lint.py) | — |
@@ -326,6 +337,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_stargazer.py`](tools/test_stargazer.py) | Offline tests for the open-source radar: the model (tools/fleetcore/stars.py), the collector and CLI (tools/stargazer.py) and the SessionStart hook (.claude/hooks/stars_… |
 | [`test_template_pins.py`](tools/test_template_pins.py) | **Pins resolve** (#457): every `bamr87/bamr87` or `bamr87/.github` workflow or action that a caller pins at a tag or a full SHA exists at that ref. |
 | [`test_tui_fleet.py`](tools/test_tui_fleet.py) | Fixture tests for tools/fleetcore/fleet.py + host.py — the data layer the terminal dash and the console share. |
+| [`test_twindash_llm.py`](tools/test_twindash_llm.py) | Offline tests for twindash's local LLM board (`twindash/twindash/collectors/llm.py`): the lines Ollama wrote on 2026-12-21, a request's model when it was unloaded since… |
 | [`test_unwrap_prose.py`](tools/test_unwrap_prose.py) | Fixture tests for `unwrap-prose.py` — structure untouched, list items joined without leaving their list, idempotence (run by `run-all-tests.sh`) |
 | [`test_uplift.py`](tools/test_uplift.py) | Offline tests for `uplift.py` against real git repositories built in a temp dir and a stubbed `gh`: each class of change, the chain of edits, what proves nothing (empty… |
 | [`test_voices.py`](tools/test_voices.py) | Tests for tools/voices.py — the fleet voice model and the console's Voices editor (constitution § 23 rule 7; the filer is the OPS remote-write path, § 11.8). |
@@ -377,7 +389,7 @@ The control-plane automation; standards and the full table in [`.github/workflow
 | [`pr-ai-review.yml`](.github/workflows/pr-ai-review.yml) | AI review (reusable) | a pull request opened ready, marked ready, or given the `re… | **The AI review** (constitution § 19.7; ADR 0012, stage B). |
 | [`pr-events.yml`](.github/workflows/pr-events.yml) | PR events | `pull_request` (opened, reopened, ready for review, convert… | **The pull-request events that start no CI.** One job that does nothing and holds no token; `pr-review.yml` runs when it finishes and brings the pull request's comment u… |
 | [`pr-review.yml`](.github/workflows/pr-review.yml) | PR review (reusable) | `workflow_run` of every workflow, `workflow_call` | The fleet's one PR comment (constitution § 19): every CI failure on a PR summarized in a sticky comment, deleted when nothing is failing, and each repo check's `fleet-fi… |
-| [`prettier.yml`](.github/workflows/prettier.yml) | prettier | PR (files Prettier formats) | **Report only** (UPS-QA-01): runs the pre-commit prettier hook on the pull request's changed files and turns the rewrite into `fleet-findings`, one per unformatted file… |
+| [`prettier.yml`](.github/workflows/prettier.yml) | prettier | PR (files Prettier formats) | **Fixes formatting, never comments** (UPS-QA-01): runs the pre-commit prettier hook on the pull request's changed files, keeps only the places on lines the PR changed (`… |
 | [`publish-kits.yml`](.github/workflows/publish-kits.yml) | publish-kits | push `main` (kit `package.json` / `VERSION`), dispatch | Packs and verifies every `templates/*/package.json`; publishes new versions to npm `@bamr87/*` with `NPM_TOKEN`, skipping versions already on the registry. |
 | [`python-tests.yml`](.github/workflows/python-tests.yml) | 🐍 Python Tests | PR (a PR touching only `docs/`, `docs/changelog.d/` or feat… | Three parallel shards and a final `python-tests` job, over every Python fixture suite the hub carries (`.github/scripts/dash-gen/`, `tools/`, `tools/console/`, `tools/tu… |
 | [`qa-lead.yml`](.github/workflows/qa-lead.yml) | QA Lead | `pull_request` (opened, reopened, synchronize, ready for re… | **QA Lead** (constitution § 15.5): a deterministic gate and grade of every major or frontend pull request, and on the asks only an advisory one-turn Sonnet read with no… |
@@ -556,8 +568,10 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`EVOLUTION.md`](docs/EVOLUTION.md) | The weekly repo-evolution loop — a signal-led, draft-only AI improvement pass in each opted-in submodule's own repository. |
 | [`EXPEDITE-SPRINTS.md`](docs/EXPEDITE-SPRINTS.md) | The fleet's standard for one top-priority, time-boxed sprint at a time (constitution § 27, amendment `expedite-sprints`), driven end to end by the existing loops with th… |
 | [`FLEET-COMPOSE.md`](docs/FLEET-COMPOSE.md) | Launching and debugging any submodule from the hub with its real services, on a port nobody else claims, without a commit in the submodule. |
+| [`FLEET-CONFIG.md`](docs/FLEET-CONFIG.md) | The prose behind each section of `_data/fleet.yml`: what the section is for, who reads it and why its values are what they are. |
 | [`FLEET-GRAPH.md`](docs/FLEET-GRAPH.md) | Everything the control plane manages and how it relates, as one model you can ask: what depends on this, what does this need, how are these two connected, and what is mi… |
 | [`FLEET.md`](docs/FLEET.md) | Organization structure, general information, and a per-repo context table for the bamr87 fleet, including about-section coverage as of 2026-11-16. |
+| [`FLOW.md`](docs/FLOW.md) | How work moves through the factory: WIP limits, merge on green, held items that expire, the sprint freeze, right-sized spokes and one home per concern (constitution § 36… |
 | [`FORGE-HOST.md`](docs/FORGE-HOST.md) | Running the fleet's containers on the `forge` LAN host while the Mac runs the terminal dash. |
 | [`FRONTEND-PLATFORM.md`](docs/FRONTEND-PLATFORM.md) | How the fleet's frontends share one platform without sharing one framework: six standard layers (tokens, Web Components, one app shell with micro-frontends, one OIDC ide… |
 | [`GAME-EVOLUTION.md`](docs/GAME-EVOLUTION.md) | The weekly evolution loop's game rotation: in a repository that holds games, each pass improves one game, a different one every week, so every game in the fleet takes it… |
@@ -565,14 +579,17 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`HARNESS-REFINEMENT.md`](docs/HARNESS-REFINEMENT.md) | Recursive harness refinement (JEV capability three, `tools/dash refine`): the hub's harness surface validated as a sensor, one Propose–Probe–Compose step planned and evi… |
 | [`HARNESS.md`](docs/HARNESS.md) | The six-layer harness architecture (Agent = Model + Harness) mapped onto this control plane: the layers, the ratchet rule, the health scorecard and the trip wires. |
 | [`HOSTING.md`](docs/HOSTING.md) | Where the platform runs in the cloud, how a person gets into it from bash-365.com, and the four switches that decide what exists and what is reachable. |
+| [`HUGGINGFACE.md`](docs/HUGGINGFACE.md) | Every open-weight model the fleet uses, pulled from the Hugging Face Hub onto the x870e node ("xe"), pinned by commit and digest, served by one runtime per kind of work,… |
 | [`ISSUE-PIPELINE.md`](docs/ISSUE-PIPELINE.md) | The three-tier loop that turns an open issue into a merge-ready PR: label state machine, evidence bundles, caps, autonomy gates and the two human brakes. |
 | [`JEV.md`](docs/JEV.md) | The fleet's harness-level AI agent logic engine: conflict-free numbering (ids assigned at merge, never in a pull request), tiered pull-request conflict triage and resolu… |
 | [`KILO.md`](docs/KILO.md) | How Kilo Code is configured for the hub (`kilo.jsonc`): an Opus orchestrator at low effort plans and routes every subtask down JEV's tier ladder, the node's pinned local… |
 | [`LEARNING.md`](docs/LEARNING.md) | What happened to each loop's output, one estimate per loop and per repo of how likely the next output is to land, and where the next slots would pay. |
 | [`LINK-CHECK.md`](docs/LINK-CHECK.md) | Every link the fleet publishes — in the owned repos' Markdown and HTML, in the data the profile README is generated from, and on every live site — checked once, and each… |
 | [`LOCAL-MODEL.md`](docs/LOCAL-MODEL.md) | A plan to build, train and optimize a home-grown coding model on the x870e node (an open-weight base, a harness the fleet owns, a knowledge base drawn from the fleet's o… |
+| [`LOOPS.md`](docs/LOOPS.md) | Every loop and operator surface of the hub: the scheduled workflows, the `tools/dash` subcommands and the consoles, with what each does and where its doc is. |
 | [`MACHINE-API.md`](docs/MACHINE-API.md) | The agent-facing JSON the site publishes (`/api/v1/*.json`, `llms.txt`) and how to start from it. |
 | [`MCP-SERVERS.md`](docs/MCP-SERVERS.md) | Status: **proposed** (constitution § 25, amendment `mcp-lifecycle`; epic [#683](https://github.com/bamr87/bamr87/issues/683), backlog [#684](https://github.com/bamr87/ba… |
+| [`MODULE-BUILDOUT.md`](docs/MODULE-BUILDOUT.md) | The routine every Harness Console module goes through, one module at a time: six phases that leave it drawn, operable from the page, configured in one place, reachable f… |
 | [`OBSERVABILITY.md`](docs/OBSERVABILITY.md) | The local log, metrics and trace planes joined on one `trace.id`: retention, redaction, the console's Observe portal and the code index. |
 | [`ONPREM-COMPUTE.md`](docs/ONPREM-COMPUTE.md) | A plan for the X870E, Amr's on-premise machine and the fleet's workload node (`x870e`), to serve local LLMs, host Claude Code sessions, take over the local housekeeping… |
 | [`ORCHESTRATION.md`](docs/ORCHESTRATION.md) | One index of the hub's loops, one read model that joins every setting each loop has, and one console section that shows it. |
@@ -592,6 +609,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`SMOKE.md`](docs/SMOKE.md) | The live smoke test: record every running container's probes, then re-run them and fail on any regression. |
 | [`SPEC-DRIVEN.md`](docs/SPEC-DRIVEN.md) | How a fleet repo turns a backlog item into a merged change with a machine-checked spec record, using machinery the hub owns. |
 | [`STANDARDS.md`](docs/STANDARDS.md) | The tiered standardization baseline — which files each kind of repository must have — and the way to the Universal Project Standard in `docs/specs/`. |
+| [`STANDING-RULES.md`](docs/STANDING-RULES.md) | The hub's standing rules for workflows and agents, and the local-session gotchas, moved out of AGENTS.md so the file every session loads stays inside its UPS-DOC-08 budg… |
 | [`STARGAZER.md`](docs/STARGAZER.md) | Every repository the account has starred on GitHub, sorted, categorised and measured; the repositories rising this week, this month and in the topics the fleet's project… |
 | [`SUBMODULES.md`](docs/SUBMODULES.md) | The submodule workflow, documented once: where the project list lives, how a change moves (commit in the submodule first, then record its pointer here), and what the aut… |
 | [`TERMINAL-FRAMEWORK.md`](docs/TERMINAL-FRAMEWORK.md) | The plan to consolidate the fleet's CLIs and TUIs onto bashOS: the inventory, `keys v1`, the per-repo plan and the phases. |
@@ -604,8 +622,10 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`WEEKLY.md`](docs/WEEKLY.md) | Friday closes the week, Saturday checks that next week's schedule can run, Sunday plans it. |
 | [`WORK-BOARD.md`](docs/WORK-BOARD.md) | Every open issue, pull request, roadmap spec, spec package and backlog item in one place, in the order the loops will take it, with drag and drop to reorder, move and re… |
 | [`WORKFLOW-ATLAS.md`](docs/WORKFLOW-ATLAS.md) | The hub's own GitHub Actions read as one model: what each workflow and composite action does, the standards they are held to, why their runs fail, what can be retired, a… |
+| [`WORKFLOW-HARMONIZATION.md`](docs/WORKFLOW-HARMONIZATION.md) | The 2026-12-18 review of every GitHub Actions workflow in the fleet (485 files in 44 repositories) and the plan that follows from it: subtract first, converge the kit la… |
 | [`WORKFLOW-OPTIMIZATION.md`](docs/WORKFLOW-OPTIMIZATION.md) | The fleet-wide GitHub Actions audit of 2026-09 and the record of what changed because of it. |
 | [`WORKFLOW-VERSIONING.md`](docs/WORKFLOW-VERSIONING.md) | How the reusable workflows are tagged (`vX.Y.Z` plus a floating `vX`), what each bump promises, and how a release is cut and rolled back. |
+| [`XE-RUNBOOK.md`](docs/XE-RUNBOOK.md) | The ordered deploy steps for XE (hostname `steamdeck`, node `x870e`, RX 9070 XT, SteamOS, rootless Podman): the fleet MCP token and its tunnel, the checked-in compose an… |
 | [`constitution.md`](docs/constitution.md) | The rules every change to this repo must satisfy, whoever makes it — a human or an AI agent. |
 | [`mcp-servers-inventory.md`](docs/mcp-servers-inventory.md) | First consolidation set for epic [#683](https://github.com/bamr87/bamr87/issues/683) / backlog [#684](https://github.com/bamr87/bamr87/issues/684). |
 | [`qa-lead-prior-art.md`](docs/qa-lead-prior-art.md) | Amendment 0008 ([`harness-prior-art-research`](amendments/0008-harness-prior-art-research.md), ratified in #480) requires a needs assessment, a survey of existing tools… |
@@ -641,6 +661,7 @@ The pages of the public site — the Harness Console built static ([`docs/CONSOL
 | Fleet | GitHub Projects | `/gh-projects` | Projects (v2) across every owner: a table, or a board by Status — read-only |
 | Fleet | Containers | `/containers` | containers on every Docker host |
 | Fleet | Nodes | `/nodes` | where hub workloads run: each node’s role, on/off state, reachability, capacity and placed services |
+| Fleet | Models | `/models` | the Hugging Face model plane: every pinned open-weight model, what the node holds and serves, each repo’s profile, the account’s collections |
 | Harnesses | Agents | `/agents` | every loop: schedule, switches, agents, caps and every setting, in one record |
 | Harnesses | Inventory | `/harnesses` | every AI workflow, graded against the harness standard |
 | Harnesses | Health | `/harnesses/health` | trip wires and the six-layer scorecard |
@@ -652,7 +673,7 @@ The pages of the public site — the Harness Console built static ([`docs/CONSOL
 | Harnesses | Deep dive | `/deep-dive` | one repo a day, every repo once per cycle |
 | Harnesses | Refine | `/refine` | the harness itself: surface check, Propose–Probe–Compose plans, evidence, the experience library, the review queue |
 | Harnesses | Learning | `/learning` | outcome learning, shadow only: what became of each loop’s output, landing estimates, the plan and the replay test |
-| Harnesses | Graph | `/graph` | the fleet graph: search a node, its edges, what it impacts and what it depends on, and the parity check |
+| Harnesses | Graph | `/graph` | the fleet graph, drawn: a node, what it impacts and needs, a path, the parity check, and the workbench (report, diff, export) |
 | Spend | Costs | `/costs` | Claude spend and Actions minutes vs budget |
 | Spend | Live activity | `/live` | sessions, jobs, spend, health and deep-dive — pushed every 5 s |
 | Spend | Agent activity | `/activity` | local sessions + CI agent runs, from the lake |

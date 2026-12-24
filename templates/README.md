@@ -61,11 +61,11 @@ The agent-context kit, seeded by [`.github/workflows/fanout.yml (kit: standardiz
 | File | Purpose |
 | --- | --- |
 | `CLAUDE.template.md` | minimal CLAUDE.md scaffold (`__PROJECT_NAME__` / `__DEFAULT_BRANCH__` / `__KIT_VERSION__` substituted); seeded only when the repo has **no** agent-context file |
-| `claude.yml` | `@claude` mention workflow (`anthropics/claude-code-action@v1`, OAuth-first auth — see [`docs/AI-INTEGRATION.md`](../docs/AI-INTEGRATION.md)) |
+| `claude.yml` | `@claude` mention workflow (`anthropics/claude-code-action@v1`, the Claude credential through the `claude-auth` step — see [`docs/AI-INTEGRATION.md`](../docs/AI-INTEGRATION.md)), built to the harness standard ([`docs/HARNESS-OPS.md`](../docs/HARNESS-OPS.md)): trusted-author gate, exact model, dollar ceiling, timeout, a read-only top-level `permissions:` and, since 0.8.0, job-scoped `contents` / `pull-requests` / `issues: write` so the handler can push its branch and open the pull request |
 | `settings.template.json` | minimal `.claude/settings.json` baseline (schemastore `$schema` + read-only permissions allowlist) |
 | `quarantine.template.md` | canonical shared guardrails doc → `.claude/skills/_shared/quarantine.md` (opt-in artifact `claude-guardrails`; agents cite it in one line instead of restating) |
 | `agent-auditor.template.md` | parameterized meta-auditor agent → `.claude/agents/agent-auditor.md` (opt-in artifact `claude-agent-auditor`; seeded only when no auditor-role agent exists) |
-| `archive/claude-0.1.0*.yml` | byte-exact archived machine-seed shapes (pristine 0.1.0, and 0.1.0 + the fleet-wide checkout@v7 bump); `fanout.sh --upgrade` refreshes a target's claude.yml only when it matches one of these — hand-modified copies are never touched |
+| `archive/claude-<version>*.yml` | byte-exact archived machine-seed shapes, one per kit version that shipped `claude.yml` (plus the 0.1.0 + fleet-wide checkout@v7 variant); `fanout.sh --upgrade` refreshes a target's claude.yml only when it matches one of these or the current template — hand-modified copies are never touched. Snapshot the outgoing shape here **before** editing the template, or the upgrade stops reaching the fleet |
 | `VERSION` | kit provenance + changelog + the declared fleet `.claude/` position |
 
 ## `community/`

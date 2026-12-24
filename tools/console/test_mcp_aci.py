@@ -181,6 +181,13 @@ class ClosedSets(unittest.TestCase):
         import page_bridge
         self.assertEqual(aci.PAGE_KEYS, tuple(page_bridge.KEYS))
 
+    def test_the_agents_observe_sets(self):
+        import agents_observe as ao
+        self.assertEqual(aci.OBSERVE_WINDOWS, tuple(ao.WINDOWS))
+        self.assertEqual(aci.OBSERVE_HOSTS, tuple(ao.HOSTS))
+        self.assertEqual(aci.OBSERVE_STATES, tuple(ao.STATES))
+        self.assertEqual(aci.OBSERVE_GROUP, tuple(ao.GROUP_BY))
+
     def test_the_stdlib_fallback_server_declares_the_same_sets(self):
         """tools/fleetcore/mcp_server.py serves these tools when the SDK is missing: one tool, one set."""
         from fleetcore import mcp_server as legacy
@@ -345,8 +352,8 @@ class Bounds(unittest.TestCase):
             self.assertEqual(seen["apps"]["limit"], 100)
             call(s, "fleet_work", {"limit": -3})                # a negative count used to slice from the end
             self.assertEqual(seen["work"]["limit"], 1)
-            call(s, "fleet_graph", {"depth": 99, "limit": 0})
-            self.assertEqual((seen["graph"]["depth"], seen["graph"]["limit"]), (6, 1))
+            call(s, "fleet_graph", {"depth": 99, "limit": -4})  # 0 is documented: the `graph:` setting's value
+            self.assertEqual((seen["graph"]["depth"], seen["graph"]["limit"]), (6, 0))
             call(s, "fleet_learning", {"slots": 0, "limit": 9000})
             self.assertEqual((seen["learning"]["slots"], seen["learning"]["limit"]), (1, 200))
 

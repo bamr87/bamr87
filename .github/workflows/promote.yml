@@ -1,6 +1,6 @@
 name: 'Promote'
 
-# Staged promotion (docs/BRANCHING.md "Stages", ADR 0029, constitution § 12.9):
+# Staged promotion (docs/BRANCHING.md "Stages", ADR 0035, constitution § 12.9):
 # work lands on `devl`, is promoted to `staging` in batches a reviewer can read
 # whole, and is released to `main` by the maintainer's merge. This workflow is
 # the loop around tools/promote.py, which holds every decision and is tested in

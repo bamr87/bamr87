@@ -7,7 +7,18 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Spotlight, type SpotlightActionGroupData } from '@mantine/spotlight';
 import { Badge } from '@mantine/core';
-import { IconAppWindow, IconApps, IconClock, IconFileText, IconGitBranch, IconPlayerPlay, IconRepeat, IconSearch, IconSettings } from '@tabler/icons-react';
+import {
+  IconAffiliate,
+  IconAppWindow,
+  IconApps,
+  IconClock,
+  IconFileText,
+  IconGitBranch,
+  IconPlayerPlay,
+  IconRepeat,
+  IconSearch,
+  IconSettings,
+} from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { OPEN_EVENT } from '../api/backend';
 import { useOps, useStateDoc } from '../api/hooks';
@@ -63,8 +74,41 @@ export function CommandCenter() {
       id: `workflow:${w.id}`, label: `${w.id}.yml`, description: `${w.name} · ${w.purpose_text ?? ''}`.slice(0, 140), keywords: ['workflow', w.group, ...w.triggers],
       leftSection: <IconGitBranch size={18} stroke={1.6} />, onClick: go(to.workflow(w.id)),
     }));
-    const config = ['toolchain', 'schedule', 'remediation', 'issue_pipeline', 'evolution', 'harness', 'harnesses', 'rotation', 'variables'].map((k) => ({
-      id: `config:${k}`, label: `${k}:`, description: 'fleet.yml block', keywords: ['config', 'fleet.yml'], leftSection: <IconSettings size={18} stroke={1.6} />, onClick: go(to.config(k)),
+    // The fleet graph's tools, each opening the page where it runs (docs/FLEET-GRAPH.md).
+    const graph = (
+      [
+        ['report', 'what depends on a node or a hub file, as Markdown for a PR'],
+        ['diff', 'what this checkout adds to or drops from a branch'],
+        ['check', 'the findings, each with its fix'],
+        ['modules', 'every console module scored, the lowest first'],
+        ['export', 'the whole graph as JSON'],
+      ] as const
+    ).map(([act, says]) => ({
+      id: `graph:${act}`,
+      label: `Graph: ${act}`,
+      description: says,
+      keywords: ['graph', act, 'impact', 'lineage'],
+      leftSection: <IconAffiliate size={18} stroke={1.6} />,
+      onClick: go(to.graphTool(act)),
+    }));
+    const config = [
+      'toolchain',
+      'schedule',
+      'remediation',
+      'issue_pipeline',
+      'evolution',
+      'harness',
+      'graph',
+      'harnesses',
+      'rotation',
+      'variables',
+    ].map((k) => ({
+      id: `config:${k}`,
+      label: `${k}:`,
+      description: 'fleet.yml block',
+      keywords: ['config', 'fleet.yml'],
+      leftSection: <IconSettings size={18} stroke={1.6} />,
+      onClick: go(to.config(k)),
     }));
     const operations = (ops.data ?? []).map((o) => ({
       id: `op:${o.id}`, label: o.title, description: `${o.id} · ${o.desc}`, keywords: [o.id, o.group, 'run'],
@@ -84,6 +128,7 @@ export function CommandCenter() {
       { group: 'Apps', actions: apps },
       { group: 'Loops', actions: loops },
       { group: 'Workflows', actions: workflows },
+      { group: 'Graph', actions: graph },
       { group: 'Content sites', actions: sites },
       { group: 'Config', actions: config },
     ];

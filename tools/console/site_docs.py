@@ -18,7 +18,9 @@ Inputs, all committed:
                            order, icon; the body is Markdown, rendered by the page
   pages/posts/*.md         dated writing, YYYY-MM-DD-slug.md — front matter: title,
                            date, excerpt (or description), categories, tags,
-                           draft; `draft: true` is left out of the public build.
+                           draft, featured; `draft: true` is left out of the public
+                           build, and `featured: true` makes a post the site's own
+                           card among the featured writing on /blog.
                            A post is served at its bare slug, except a SERIES
                            entry and a slug two files share: those are served at
                            their dated stem (see _post_slugs)
@@ -74,6 +76,10 @@ PUBLIC_DATA = {
     "actions_usage": "actions_usage.yml",
     "ai_usage": "ai_usage.yml",
     "conformance": "conformance.yml",
+    # The writing index beside the posts on /blog (dash-gen writing_index.py).
+    "writing": "writing.yml",
+    # Roles, skills, services and FAQ behind the interactive profile pages.
+    "career": "career.yml",
 }
 
 
@@ -204,7 +210,7 @@ def _post_meta(path: Path, slug: str, front: dict, body: str) -> dict:
     return {"slug": slug, "date": date, "title": str(front.get("title") or m.group(2)),
             "excerpt": excerpt, "categories": [str(c) for c in front.get("categories") or []],
             "tags": [str(t) for t in front.get("tags") or []], "draft": bool(front.get("draft")),
-            "words": len(body.split())}
+            "featured": front.get("featured") is True, "words": len(body.split())}
 
 
 def _post_files():

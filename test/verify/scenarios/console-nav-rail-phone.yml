@@ -1,0 +1,21 @@
+# On a phone the sidebar is a full-width drawer: a rail chosen on a wider screen never strips its labels.
+id: console-nav-rail-phone
+feature: HUB-173
+title: 'On a phone the sidebar keeps its labels, whatever the rail choice'
+description: 'With the rail chosen in this browser, a phone has no sidebar toggle in the header, and the burger opens the full-width drawer with every label, as before.'
+viewports: [mobile]
+ignore_console: ['Failed to load resource', 'net::ERR_']
+steps:
+  - goto: /overview
+  - eval:
+      {
+        name: rail_chosen,
+        script: "(() => { localStorage.setItem('console_nav_rail', 'true'); return localStorage.getItem('console_nav_rail'); })()",
+      }
+  - goto: /overview
+  - wait: { selector: "button[aria-label='Menu']" }
+  - expect: { hidden: "[data-testid='nav-rail-toggle']" }
+  - click: "button[aria-label='Menu']"
+  - wait: { selector: "#console-nav a[aria-current='page'] .mantine-NavLink-label" }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: drawer-keeps-labels

@@ -68,6 +68,6 @@ sites:
 links:
   - { label: "GitHub", icon: github, url: "https://github.com/bamr87" }
   - { label: "LinkedIn", icon: linkedin, url: "https://linkedin.com/in/amrabdel" }
-  - { label: "Website", icon: world, url: "https://bashconsultants.com" }
+  - { label: 'Website', icon: world, url: 'https://www.bash-365.com' }
   - { label: "Email", icon: mail, url: "mailto:amr.abdel@gmail.com" }
-  - { label: "CV (PDF)", icon: file-cv, url: "https://github.com/bamr87/cv-pro/blob/main/cv/cv.pdf" }
+  - { label: "CV (PDF)", icon: file-cv, url: "https://bamr87.github.io/cv-pro/cv.pdf" }

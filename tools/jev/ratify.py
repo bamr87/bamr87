@@ -109,6 +109,9 @@ CLOSING_REF = re.compile(r"\b(?P<kw>close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?P<se
 #: (`_automation_branches`). A bare `chore/jev-` prefix would be wrong: agent
 #: feature branches use it too (#442, amendment 0004, is one).
 AUTOMATION_PREFIXES = ("wtd/", "dependabot/")
+#: the head of a promotion or a merge down between stage branches (_data/fleet.yml
+#: branches.stages.promotion.prefix; tools/test_promote.py holds the two equal)
+PROMOTION_PREFIX = "promote/"
 #: a literal `branch:` input in a workflow (publish-data's stable PR branch)
 WORKFLOW_BRANCH = re.compile(r"^\s*branch:\s*['\"]?(?P<b>[\w./-]+)['\"]?\s*(?:#.*)?$", re.M)
 WORKFLOWS = ".github/workflows"
@@ -332,6 +335,7 @@ class Plan:
     ref: str
     maintainer: str
     default_branch: str = "main"
+    stage_branches: tuple[str, ...] = ()
     edits: list[Edit] = field(default_factory=list)
     skipped: list[dict] = field(default_factory=list)
     pending: list[dict] = field(default_factory=list)   # tracked ADRs whose issue is not done yet
@@ -414,13 +418,20 @@ def _pr_trigger(github: GitHub, number: int, commit: str) -> dict:
     }
 
 
-def _resolve_pr(tree: Tree, github: GitHub, sha: str, default: str) -> tuple[dict | None, str, bool]:
+def _resolve_pr(tree: Tree, github: GitHub, sha: str, default: str,
+                stages: tuple[str, ...] = ()) -> tuple[dict | None, str, bool]:
     """(trigger, "", False) for the merged PR that brought `sha` onto the
     default branch, else (None, why not, whether the why is a read failure
     that may pass). The commit's own PRs first (GitHub associates a squash or
     merge with them); when it has none merged into the default branch — a
     stacked PR merged into its parent's branch — the PR of the first-parent
-    commit that brought it in."""
+    commit that brought it in.
+
+    With stage branches declared (constitution § 12.9), a record reaches the
+    default branch inside a release, which carries many records and decides
+    none by itself. So the record's own PR, merged into a stage branch, is the
+    trigger when there is one, and who merged THAT is what is judged. A
+    promotion or a merge down (the `promote/` prefix) is never a record's own PR."""
     tried: list[dict] = []
     for step in (0, 1):
         candidate = sha if step == 0 else tree.mainline(sha)
@@ -434,7 +445,9 @@ def _resolve_pr(tree: Tree, github: GitHub, sha: str, default: str) -> tuple[dic
                               "was rewritten), so no pull request can be named for it"), False
             return None, f"GitHub could not list the pull requests of commit {candidate[:7]} ({_why(exc)})", True
         tried += pulls
-        merged = sorted((p for p in pulls if p.get("merged_at") and (p.get("base") or {}).get("ref") == default),
+        own = [p for p in pulls if p.get("merged_at") and (p.get("base") or {}).get("ref") in stages
+               and not str((p.get("head") or {}).get("ref") or "").startswith(PROMOTION_PREFIX)] if step == 0 else []
+        merged = sorted(own, key=lambda p: str(p.get("merged_at"))) or sorted((p for p in pulls if p.get("merged_at") and (p.get("base") or {}).get("ref") == default),
                         key=lambda p: str(p.get("merged_at")))
         if merged:
             number = int(merged[0]["number"])
@@ -446,6 +459,15 @@ def _resolve_pr(tree: Tree, github: GitHub, sha: str, default: str) -> tuple[dic
         nums = ", ".join(f"#{p.get('number')}" for p in tried)
         return None, f"commit {sha[:7]}'s pull request ({nums}) is not merged into {default}", False
     return None, f"commit {sha[:7]} reached {default} without a pull request (a direct push decides nothing)", False
+
+
+def _stage_branches(fleet: dict | None, default: str) -> tuple[str, ...]:
+    """The declared stage branches above the default one (_data/fleet.yml
+    branches.stages.chain). Read whether or not the stages are in force: a
+    record merged into one while they were on keeps its own trigger."""
+    chain = (((fleet or {}).get("branches") or {}).get("stages") or {}).get("chain") or []
+    names = [str(s.get("branch") or "") for s in chain if isinstance(s, dict)]
+    return tuple(n for n in names if n and n != default)
 
 
 def _automation_branches(tree: Tree) -> frozenset:
@@ -547,7 +569,7 @@ def _plan_amendments(tree: Tree, github: GitHub, plan: Plan) -> None:
         if not sha:
             _skip(plan, key, path, "ratify", why)
             continue
-        trigger, why, read_error = _resolve_pr(tree, github, sha, plan.default_branch)
+        trigger, why, read_error = _resolve_pr(tree, github, sha, plan.default_branch, plan.stage_branches)
         why = why or _maintainer_check(trigger, plan.maintainer, plan.automation)
         if why:
             _skip(plan, key, path, "ratify", why, read_error=read_error)
@@ -605,7 +627,7 @@ def _plan_adrs(tree: Tree, github: GitHub, plan: Plan) -> None:
                 continue
             key = f"accept:{path}:{i + 1}"
             sha = tree.blame(path, i + 1)
-            trigger, why, read_error = (_resolve_pr(tree, github, sha, plan.default_branch) if sha
+            trigger, why, read_error = (_resolve_pr(tree, github, sha, plan.default_branch, plan.stage_branches) if sha
                                         else (None, f"git blame found no commit for {path}:{i + 1}", False))
             why = why or _maintainer_check(trigger, plan.maintainer, plan.automation)
             named = _filled(nxt.group("value"), plan.repo) if nxt else None
@@ -704,6 +726,7 @@ def plan(root: Path, *, ref: str = "HEAD", repo: str | None = None) -> Plan:
     p = Plan(repo=repo or hub, ref=tree.sha, maintainer=hub.split("/", 1)[0], automation=_automation_branches(tree))
     github = GitHub(p.repo)
     p.default_branch = github.default_branch()
+    p.stage_branches = _stage_branches(fleet, p.default_branch)
     _plan_amendments(tree, github, p)
     _plan_adrs(tree, github, p)
     return p
@@ -935,8 +958,25 @@ def select(p: Plan, *, manual: bool = False) -> dict:
     return {"action": "create", "number": None, "reason": "no open record PR; opening one"}
 
 
+def _superseded(runs: list[dict]) -> list[dict]:
+    """Drop a CANCELLED check run when a later run of the same name exists on
+    the same SHA. `filter=latest` is per check suite, so a workflow whose
+    concurrency group cancels its own earlier run leaves that cancelled run
+    beside the one that replaced it; the later run is the verdict (#1388 was
+    refused over a cancelled `Signal pr-review` whose rerun passed). Only
+    `cancelled` is dropped: a failure is never hidden by a namesake."""
+    def order(r: dict) -> tuple[str, int]:
+        return (str(r.get("started_at") or ""), int(r.get("id") or 0))
+    latest: dict[str, tuple[str, int]] = {}
+    for r in runs:
+        name = str(r.get("name"))
+        latest[name] = max(latest.get(name, ("", -1)), order(r))
+    return [r for r in runs
+            if not (r.get("conclusion") == "cancelled" and order(r) < latest[str(r.get("name"))])]
+
+
 def _check_verdict(github: GitHub, sha: str) -> tuple[int, str]:
-    runs, statuses = github.check_runs(sha), github.statuses(sha)
+    runs, statuses = _superseded(github.check_runs(sha)), github.statuses(sha)
     bad = [f"{r.get('name')} ({r.get('conclusion')})" for r in runs
            if r.get("status") == "completed" and r.get("conclusion") not in CHECK_OK]
     bad += [f"{s.get('context')} ({s.get('state')})" for s in statuses if s.get("state") in ("failure", "error")]

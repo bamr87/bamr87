@@ -1,0 +1,35 @@
+$ tools/dash hf
+MODEL                    CAPABILITY  RUNTIME       SETS         SIZE     FIT      DISK    SERVED
+qwen3.5-9b               chat        llama-server  core,ladder  6.6 GB   card     absent  -
+granite-4.2-8b           chat        llama-server  core         5.3 GB   card     absent  -
+gpt-oss-20b              chat        llama-server  ladder       12.1 GB  card     absent  -
+qwen3.8-27b              code        llama-server  ladder       14.4 GB  offload  absent  -
+qwen4-35b-a3b            chat        llama-server  ladder       32.9 GB  split    absent  -
+qwen3-vl-8b              vision      llama-server  vision,docs  6.2 GB   card     absent  -
+granite-guardian-4.1-8b  guard       llama-server  guard        5.1 GB   card     absent  -
+qwen3-embedding-0.6b     embed       llama-server  core         0.6 GB   card     absent  -
+qwen3-reranker-0.6b      rerank      llama-server  core         0.6 GB   card     absent  -
+faster-whisper-large-v3  asr         speaches      core,speech  3.1 GB   cpu      absent  -
+kokoro-82m               tts         speaches      speech       0.4 GB   cpu      absent  -
+qwen3-asr-1.7b           asr         hf-lab        speech       4.7 GB   card     absent  -
+qwen2-audio-7b           audio       hf-lab        speech       16.8 GB  offload  absent  -
+granite-docling-v2-2b    docs        in-process    core,docs    5.4 GB   card     absent  -
+docling-layout-heron     docs        in-process    core,docs    0.2 GB   cpu      absent  -
+gliner2-base             ner         in-process    core         0.8 GB   cpu      absent  -
+gliner2-pii              pii         in-process    core         1.2 GB   cpu      absent  -
+chronos-2                forecast    in-process    core         0.5 GB   cpu      absent  -
+flux2-klein-4b           image       hf-lab        create       16.0 GB  offload  absent  -
+
+RUNTIME       KIND     STATUS   ANSWERING  MODELS
+ollama        server   active   yes        5
+llama-server  server   planned  no         0
+speaches      server   planned  no         0
+in-process    library  active   -          0
+hf-lab        batch    planned  -          0
+
+0 of 19 model(s) in the store (0.0 GB of 133.0 GB) · /var/mnt/llm/models/hf exists, 7,954.6 GB free
+sets: core 24.4 GB · create 16.0 GB · docs 11.7 GB · guard 5.1 GB · ladder 66.0 GB · speech 25.0 GB · vision 6.2 GB
+repos: 1 aligned · 2 env · 6 change · 1 conflict · 10 optional
+note   card-alone       gpt-oss-20b (13.5 GB) needs the card without the 2 GB the resident models hold: unload them first
+note   card-alone       qwen3.8-27b (14.5 GB) needs the card without the 2 GB the resident models hold: unload them first
+note   card-alone       qwen4-35b-a3b (15 GB) needs the card without the 2 GB the resident models hold: unload them first

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Tests for tools/promote.py and the `branches.stages` block of _data/fleet.yml (docs/BRANCHING.md
-"Stages", ADR 0029, constitution § 12.9): the chain is one git and the constitution allow, a
+"Stages", ADR 0035, constitution § 12.9): the chain is one git and the constitution allow, a
 pull request is told which base it belongs on, a promotion is a cut of the stage above and
 nothing else, the batch is one a reviewer can read whole, and nothing is written while the model
 is off.
@@ -19,6 +19,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import replace
@@ -831,6 +832,23 @@ def test_workflows_name_the_declared_stage_branches():
     assert f"startsWith(github.head_ref, '{prefix}')" in gate_wf["jobs"]["batch"]["if"]
     assert f"!startsWith(github.head_ref, '{st.sync_branch('')}')" in gate_wf["jobs"]["batch"]["if"]
     assert f"contains(github.event.head_commit.message, '/{prefix}')" in promote_wf["jobs"]["tag"]["if"]
+
+
+def test_the_work_base_follows_the_switch_in_both_readers():
+    """tools/branch_policy.py and tools/jev/common.py (which imports no hub tool) answer alike."""
+    sys.path.insert(0, str(HUB))
+    from tools.jev import common, ratify
+    for enabled in (False, True):
+        doc = copy.deepcopy(FLEET)
+        doc["branches"]["stages"]["enabled"] = enabled
+        root = Path(tempfile.mkdtemp(prefix="work-base-"))
+        (root / "_data").mkdir()
+        (root / "_data" / "fleet.yml").write_text(yaml.safe_dump(doc), encoding="utf-8")
+        want = POLICY.stages.branches[0] if enabled else POLICY.default
+        assert bp.work_base_of(root) == common.work_base(root) == want
+    empty = Path(tempfile.mkdtemp(prefix="work-base-"))
+    assert bp.work_base_of(empty) == common.work_base(empty) == "main"
+    assert ratify.PROMOTION_PREFIX == POLICY.stages.prefix
 
 
 def test_no_stage_branch_is_hard_coded_in_the_tools():

@@ -187,6 +187,30 @@
       "presentation": { "group": "0-fleet", "order": 8 }
     },
     {
+      "name": "🤗 Fleet: Hugging Face model plane (each pinned model, store, runtime and repo)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash hf",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
+      "name": "🤗 Fleet: a repo's model profile (its roles, candidates, scores and what loading them takes)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash hf profile ${input:hfProfile} && tools/dash hf load ${input:hfProfile} --candidates",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
+      "name": "🤗 Fleet: a role's benchmark commands (dry run: type a repo or specialization and a role)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash hf eval ${input:hfProfile} --role ${input:hfRole}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 8 }
+    },
+    {
       "name": "📜 Fleet: dev logs (pick a project)",
       "type": "node-terminal",
       "request": "launch",
@@ -686,6 +710,14 @@
       "presentation": { "group": "3-observe", "order": 11 }
     },
     {
+      "name": "🔭 Observe: smoke test (a metric reaches Prometheus, in a throwaway stack)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash observe smoke",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "3-observe", "order": 11 }
+    },
+    {
       "name": "🔎 Index: status + coverage (the Qdrant code index)",
       "type": "node-terminal",
       "request": "launch",
@@ -732,6 +764,14 @@
       "command": "tools/dash content brief --site ${input:contentSite}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "3-observe", "order": 16 }
+    },
+    {
+      "name": "📰 Content: refresh the writing index (/blog)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash content writing --verify",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "3-observe", "order": 17 }
     },
 
     // -------------------------------------------------------------- GENERATE
@@ -833,6 +873,30 @@
       "type": "node-terminal",
       "request": "launch",
       "command": "tools/dash graph impact ${input:graphNode}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 8 }
+    },
+    {
+      "name": "🕸️ Fleet graph: change-impact report for a node or hub file (Markdown for a PR)…",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash graph report ${input:graphNode}",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 8 }
+    },
+    {
+      "name": "🕸️ Fleet graph: diff this checkout against graph.diff_base (origin/main)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash graph diff",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "4-generate", "order": 8 }
+    },
+    {
+      "name": "🕸️ Fleet graph: module scorecard (every console module, the lowest first)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash graph modules",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "4-generate", "order": 8 }
     },
@@ -1948,7 +2012,7 @@
       "id": "fleetProject",
       "description": "Fleet project (tools/dash dev list)",
       "type": "pickString",
-      "options": ["it-journey", "zer0-cms", "gitorio", "law-ai", "djangoerp", "fredgar-ai", "bashos"],
+      "options": ["it-journey", "zer0-cms", "gitorio", "law-ai", "djangoerp", "fredgar-ai", "bashos", "1984-bookstore", "arch"],
       "default": "it-journey"
     },
     {
@@ -2064,7 +2128,7 @@
     {
       // A node of the fleet graph: `<kind>:<key>` or any unique tail of one (tools/dash graph find).
       "id": "graphNode",
-      "description": "Graph node: an id (file:_data/agents.yml) or a unique tail (claude-cost, fleet-pulse.yml)",
+      "description": "Graph node: an id (file:_data/agents.yml), a unique tail (claude-cost), or for report a hub file (.github/workflows/fleet-pulse.yml)",
       "type": "promptString",
       "default": "action:bamr87/bamr87:claude-cost"
     },
@@ -2110,7 +2174,7 @@
       "id": "verifyScenario",
       "description": "Scenario id (test/verify/scenarios/)",
       "type": "pickString",
-      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-layout", "console-nav", "desktop-context-menu", "nodes", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "release-notes", "assist-dock", "overview-story", "stars", "console-switches", "langchain", "console-ux-pass", "console-section-briefs", "console-docs"],
+      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-layout", "console-nav", "desktop-context-menu", "nodes", "model-plane-page", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "pr-queue-ties", "release-notes", "assist-dock", "overview-story", "stars", "console-switches", "langchain", "console-ux-pass", "console-section-briefs", "graph", "console-docs", "writing", "profile-pages", "console-nav-rail", "console-nav-rail-phone"],
       "default": "home"
     },
     {
@@ -2131,6 +2195,18 @@
       "description": "The class of AI work to switch: a name from _data/fleet.yml ai_models.classes (tools/dash ai models lists them)",
       "type": "promptString",
       "default": "standard"
+    },
+    {
+      "id": "hfProfile",
+      "description": "A repo with a model profile, or a specialization: a name from the model plane's catalog/profiles.yml in projects/model-plane (tools/dash hf profile lists them)",
+      "type": "promptString",
+      "default": "law-ai"
+    },
+    {
+      "id": "hfRole",
+      "description": "A role of that profile or specialization, such as reason, embed or rerank (tools/dash hf profile <repo> shows them)",
+      "type": "promptString",
+      "default": "reason"
     },
     {
       "id": "aiTargetModel",
@@ -2206,10 +2282,10 @@
       "description": "Submodule directory under projects/",
       "type": "pickString",
       "options": [
-        "README", "SCHEMA", "ai-world-view.github.io", "bamr87.github.io", "bash-365-apex", "bash-365.com",
-        "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "fleet-infra", "fleet-mobile",
-        "fleet-observe", "fredgar-ai", "githubai", "gitorio", "godotgo", "it-journey", "kvlite", "label-studio",
-        "law-ai", "lifehacker.dev", "netprobe", "ocrmd", "outbox", "ragio-ai", "recon-engine", "rewind-arcade",
+        "1984-bookstore", "README", "SCHEMA", "ai-world-view.github.io", "arch", "bamr87.github.io", "bash-365-apex", "bash-365.com",
+        "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "email", "fleet-infra", "fleet-mobile",
+        "fredgar-ai", "githubai", "gitorio", "godotgo", "it-journey", "kvlite", "label-studio",
+        "law-ai", "lifehacker.dev", "model-plane", "netprobe", "ocrmd", "outbox", "posthog-xe", "ragio-ai", "recon-engine", "rewind-arcade",
         "ryuoctl", "schema-lang", "scripts", "sec-lab", "skills", "vs-sonic-pi",
         "year-of-ai.github.io", "zer0-cms", "zer0-id", "zer0-mistakes"
       ],

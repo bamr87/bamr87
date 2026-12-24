@@ -57,6 +57,12 @@ class Resolution:
     #: writes this row's outcome onto that session as `jev_outcome` (the run-to-outcome join, ADR 0009).
     #: Empty for a row no model ran in, and dropped from the file then (append() writes no empty field).
     session: str = ""
+    #: A CI deferral's memo (bamr87/bamr87#1131): the PR's head commit, the digest of the base-side blob ids of
+    #: the conflicted paths (`conflicts.memo_key`), and those paths, so a later run can recompute the key before it
+    #: clones anything. All three are empty — and dropped from the file — on every other row.
+    head_sha: str = ""
+    memo_key: str = ""
+    memo_paths: list[str] = field(default_factory=list)
     call_site: str = CALL_SITE
 
     def __post_init__(self) -> None:
@@ -101,7 +107,7 @@ class Ledger:
                    unsaved=len(kept) != len(rows))
 
     def append(self, record: Resolution) -> None:
-        self.resolutions.append({k: v for k, v in asdict(record).items() if v != ""})
+        self.resolutions.append({k: v for k, v in asdict(record).items() if v != "" and v != []})
         self.unsaved = True
 
     def _cost(self, r: dict) -> float:
@@ -143,6 +149,20 @@ class Ledger:
         return sum(1 for r in self.resolutions
                    if r.get("repo") == repo and int(r.get("pr") or 0) == pr
                    and str(r.get("outcome")) in ("resolved", "failed"))
+
+    def memo(self, repo: str, pr: int, head_sha: str) -> dict | None:
+        """The newest memoised CI deferral of this pull request at this head, or None.
+
+        Written when tier 0's resolution failed validation on a runner
+        (`conflicts.resolve`); a row for another head is stale by construction.
+        """
+        if not head_sha:
+            return None
+        for r in reversed(self.resolutions):
+            if (r.get("repo") == repo and int(r.get("pr") or 0) == pr and str(r.get("outcome")) == "deferred"
+                    and r.get("head_sha") == head_sha and r.get("memo_key")):
+                return r
+        return None
 
     def save(self) -> bool:
         """Write the file if a row was appended since it was loaded; say whether it was.

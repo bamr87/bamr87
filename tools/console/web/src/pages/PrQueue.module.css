@@ -138,3 +138,17 @@ button.title:hover {
     display: none;
   }
 }
+
+/* A tie badge is a button that shows the pull request with everything tied to it. */
+.tie {
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* The merge batch's script: monospace, wrapped, scrolled inside the modal. */
+.script {
+  white-space: pre;
+  font-size: 11px;
+  max-height: 260px;
+  overflow: auto;
+}

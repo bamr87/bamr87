@@ -15,6 +15,8 @@ registered with TODO purposes (newly registered dirs get scaffolded schemas),
 stale rows are pruned — then the tree is re-checked; review the diff and fill
 the TODOs. `init` scaffolds a SCHEMA.md (coverage: listed, purposes TODO)
 into every directory that lacks one; it never overwrites.
+Unfilled TODO placeholders are reported as one warning per SCHEMA.md, so
+`check --werror` fails until a scaffold is actually filled in.
 
 Walks stop at git repo boundaries (submodules, nested clones, worktrees):
 those subtrees are separate pyramids that validate in their own repos.
@@ -68,6 +70,7 @@ class SchemaDoc:
     coverage: str = DEFAULT_COVERAGE
     rows: list[Row] = field(default_factory=list)
     has_table: bool = False  # a Structure table exists (may be empty)
+    placeholders: list[int] = field(default_factory=list)  # 1-based lines
 
 
 @dataclass
@@ -113,6 +116,47 @@ def _clean_entry(cell: str) -> str:
     return cell.strip().strip("`").strip().rstrip("/")
 
 
+def _is_placeholder(text: str) -> bool:
+    """True when text is, or starts with, the scaffold token `TODO`.
+
+    Only a leading token counts, so a purpose that merely mentions the word
+    ("Tracks TODO items") is real prose, not an unfilled placeholder.
+    """
+    text = text.strip().strip("`").strip()
+    return text == "TODO" or (text.startswith("TODO")
+                              and not text[4:5].isalnum()
+                              and text[4:5] != "_")
+
+
+def _find_placeholders(lines: list[str], body_start: int) -> list[int]:
+    """1-based line numbers of the placeholders `init` and `--fix` leave:
+    the purpose blockquote under the H1, Structure-row purposes and
+    `## Placement` bullets whose text is or starts with `TODO`."""
+    found: list[int] = []
+    section = ""          # "" = before any H2 (the H1 + purpose line)
+    header_seen = False   # first table row in Structure is the header
+    for i, line in enumerate(lines[body_start:], start=body_start + 1):
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            section = stripped[3:].strip().lower()
+            header_seen = False
+            continue
+        if section == "" and stripped.startswith(">"):
+            if _is_placeholder(stripped.lstrip(">")):
+                found.append(i)
+        elif section.startswith("structure") and stripped.startswith("|"):
+            if not header_seen:
+                header_seen = True
+                continue
+            cells = [c.strip() for c in stripped.strip("|").split("|")]
+            if len(cells) >= 3 and _is_placeholder(cells[2]):
+                found.append(i)
+        elif section.startswith("placement") and stripped[:2] in ("- ", "* "):
+            if _is_placeholder(stripped[2:]):
+                found.append(i)
+    return found
+
+
 def parse_schema(path: Path, report: Report) -> SchemaDoc:
     rel = path
     doc = SchemaDoc(path=path)
@@ -132,6 +176,8 @@ def parse_schema(path: Path, report: Report) -> SchemaDoc:
     if declared and declared != SPEC_VERSION:
         report.warn(f"{rel}: declares spec '{declared}', linter implements "
                     f"'{SPEC_VERSION}'")
+
+    doc.placeholders = _find_placeholders(lines, body_start)
 
     # Locate the Structure section.
     in_structure = False
@@ -215,6 +261,11 @@ def check_dir(dirpath: Path, root: Path, report: Report,
         return
 
     doc = parse_schema(schema_path, report)
+    if doc.placeholders:
+        report.warn(f"{schema_path.relative_to(root)}: "
+                    f"{len(doc.placeholders)} unfilled TODO placeholder(s) "
+                    f"(first at line {doc.placeholders[0]}); replace them "
+                    f"with real text")
     registered_names = {r.entry for r in doc.rows if r.kind != "pattern"}
 
     entries = sorted(dirpath.iterdir(), key=lambda p: p.name)

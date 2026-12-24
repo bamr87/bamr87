@@ -385,6 +385,9 @@ def test_the_genai_map_rows_are_well_formed():
     for row in gmap["span_kinds"]:
         assert row["openinference"] in OPENINFERENCE_KINDS, row
         assert row.get("collector") in (None, "applied"), row
+        assert row.get("collector_genai") in (None, "applied"), row
+        if row.get("collector_genai"):
+            assert row.get("gen_ai_operation"), f"collector_genai without a gen_ai operation: {row}"
     seen = set()
     for row in gmap["attributes"]:
         target = row["openinference"]
@@ -394,6 +397,10 @@ def test_the_genai_map_rows_are_well_formed():
         if row.get("gen_ai"):
             assert row["gen_ai"].startswith("gen_ai."), row
         assert row.get("collector") in (None, "applied"), row
+        assert row.get("collector_genai") in (None, "applied"), row
+        if row.get("collector_genai"):
+            assert row.get("gen_ai") and "*" not in row["gen_ai"], f"{target}: collector_genai needs one gen_ai source"
+            assert row.get("collector") == "applied", f"{target}: a gen_ai-sourced statement sets it, so collector: applied too"
         if "content" in row:
             assert row["content"] in flags, f"{target}: content flag {row['content']!r} is not in claude_code.content"
 
@@ -410,6 +417,51 @@ def test_the_genai_map_and_the_collector_transform_agree():
     assert kinds == mapped, f"span kinds drifted: transform {sorted(kinds)} vs map {sorted(mapped)}"
     defaults = {m.group(1) for s in statements if (m := _DEFAULT.match(s))}
     assert defaults == {gmap["default_span_kind"]}, defaults
+
+
+_GENAI_KIND = re.compile(r'^set\(attributes\["openinference\.span\.kind"\], "([A-Z]+)"\) where '
+                         r'attributes\["gen_ai\.operation\.name"\] == "([a-z_]+)"$')
+_GENAI_SRC = re.compile(r'attributes\["(gen_ai\.[a-z_.]+)"\]')
+
+
+def test_the_genai_conventions_reach_phoenix_through_the_same_map():
+    """An OTLP emitter that follows the GenAI semantic conventions (the LangChain/LangGraph
+    instrumentation, a local runner, Kilo once it exports) renders in Phoenix like Claude
+    Code's spans: every `collector_genai: applied` row is set from its gen_ai source by a
+    statement of the transform, and every gen_ai-sourced statement has such a row."""
+    gmap = yaml.safe_load(GENAI_MAP.read_text(encoding="utf-8"))
+    statements = transform_statements()
+    kinds = {(m.group(2), m.group(1)) for s in statements if (m := _GENAI_KIND.match(s))}
+    mapped = {(r["gen_ai_operation"], r["openinference"]) for r in gmap["span_kinds"]
+              if r.get("collector_genai") == "applied"}
+    assert kinds == mapped, f"GenAI span kinds drifted: transform {sorted(kinds)} vs map {sorted(mapped)}"
+    assert len(mapped) >= 5, "chat, embeddings, execute_tool, invoke_agent and retrieval at least"
+    # target -> the gen_ai attributes each statement that sets it reads
+    sets: dict[str, set[str]] = {}
+    for s in statements:
+        m = _SET.match(s)
+        if not m or m.group(1) == "openinference.span.kind":
+            continue
+        srcs = set(_GENAI_SRC.findall(s))
+        if srcs:
+            sets.setdefault(m.group(1), set()).update(srcs)
+    rows = {r["openinference"]: r for r in gmap["attributes"] if r.get("collector_genai") == "applied"}
+    assert set(rows) == set(sets), (f"map says a gen_ai source is applied but the transform does not read one: "
+                                    f"{sorted(set(rows) - set(sets))}; the transform reads gen_ai for a target the map "
+                                    f"lacks: {sorted(set(sets) - set(rows))}")
+    for target, row in rows.items():
+        wanted = {part.strip() for part in row["gen_ai"].split("+")}
+        assert wanted <= sets[target], f"{target}: the map names {sorted(wanted)}, the transform reads {sorted(sets[target])}"
+    # the node's local model is `local` for a GenAI emitter too, never summed with API spend (§ 30.4)
+    assert any('"local") where attributes["gen_ai.provider.name"] == "ollama"' in s for s in statements), \
+        "an ollama-provided GenAI span is not labelled local"
+    # a second emitter lands in its own Phoenix project, never in claude-code-otel
+    config = yaml.safe_load(COLLECTOR.read_text(encoding="utf-8"))
+    project = config["processors"]["transform/project"]["trace_statements"][0]
+    assert project["context"] == "resource"
+    assert 'service.name' in project["statements"][0] and "claude" in project["statements"][0]
+    order = config["service"]["pipelines"]["traces"]["processors"]
+    assert order.index("resource/phoenix") < order.index("transform/project") < order.index("transform/openinference"), order
 
 
 # --------------------------------------------------------------------------- #

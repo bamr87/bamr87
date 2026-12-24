@@ -273,6 +273,12 @@ services:
       # failed with "no collector" while the collector was up.
       - STARS_OTLP_ENDPOINT=http://otel-collector:4318
       - OLLAMA_URL=${FLEET_OLLAMA_URL:-http://host.docker.internal:11434}   # Podman node: http://ollama:11434
+      # agents-observe stays on loopback :4981. Native console: http://127.0.0.1:4981/api.
+      # Compose default matches Ollama (host.docker.internal). Rootless Podman cannot
+      # reach a host loopback port that way: attach the container to the fleet network
+      # and set AGENTS_OBSERVE_URL=http://agents-observe:4981/api (tools/console/docs/mcp-layer.md).
+      - AGENTS_OBSERVE_URL=${AGENTS_OBSERVE_URL:-http://host.docker.internal:4981/api}
+      - AGENTS_OBSERVE_TEXT=${AGENTS_OBSERVE_TEXT:-1}
       - LANGGRAPH_URL=http://langgraph:2024   # the LangChain page's server mode (/api/langgraph; profile langchain)
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -327,6 +333,10 @@ services:
       - DASH_CONSOLE_HOST_HEADER=127.0.0.1:4001
       - HARNESS_MCP_ALLOW_WRITES=${HARNESS_MCP_ALLOW_WRITES:-0}
       - HARNESS_MCP_SCOPES=${HARNESS_MCP_SCOPES:-}
+      # A NAMED tunnel's hostname joins the Host allowlist (a quick tunnel rewrites
+      # Host to loopback and needs none). Read from the environment only, so it
+      # has to be passed through here; the token is read from the mounted .env.
+      - HARNESS_MCP_ALLOW_HOSTS=${HARNESS_MCP_ALLOW_HOSTS:-}
       - HARNESS_MCP_AUDIT=/audit/audit.jsonl
       - PYTHONDONTWRITEBYTECODE=1
       - PIP_DISABLE_PIP_VERSION_CHECK=1

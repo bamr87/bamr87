@@ -150,6 +150,7 @@ A pull request that changes a class line should carry the plan's output and the 
 | --- | --- |
 | `_data/fleet.yml` `ai_models:` | The allowlist, the classes, which agents each eval set covers, and the files that are tables |
 | `_data/eval_runs.yml` | The recorded model runs; written only by `tools/evals.py --record` |
+| [`catalog/models.yml`](https://github.com/bamr87/model-plane/blob/main/catalog/models.yml) in bamr87/model-plane (`projects/model-plane`) | The Hugging Face catalog a local pin comes from: open-weight models pinned by commit and digest, the runtime that serves each, the repos that use them; not the allowlist ([HUGGINGFACE.md](HUGGINGFACE.md)) |
 | `tools/fleetcore/aimodels.py` | The reader, `status_doc()` and `switch_plan()`; `python3 -m fleetcore.aimodels` is `tools/dash ai models`, `bindings` and `switch` |
 | `tools/evals.py` | The eval runner, and the writer of a recorded run |
 | `tools/test_fleetcore_aimodels.py` | Fixture tests with made-up providers and models, the committed settings, the recorded row, and the rule that the reader names no provider and no model |

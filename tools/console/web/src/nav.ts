@@ -7,7 +7,7 @@ import {
   IconActivity, IconAppWindow, IconApps, IconBook, IconBox, IconDeviceDesktop, IconBrandGithub, IconBrandDocker, IconBriefcase, IconCalendarTime, IconChartBar, IconCoin,
   IconFileText, IconGauge, IconGitBranch, IconGitPullRequest, IconHeartbeat, IconHome, IconInbox, IconKey, IconLayoutBoardSplit, IconLayoutGrid, IconLayoutKanban, IconListCheck, IconMicroscope, IconListDetails, IconLogs,
   IconMail, IconMicrophone, IconPencil, IconPlayerPlay, IconPlugConnected, IconReceipt, IconRepeat, IconRoute, IconRoadSign, IconSearch, IconServer2, IconSettings,
-  IconTerminal2, IconToggleRight, IconTool, IconTools, IconTopologyStar3, IconUser, IconFlask, IconSparkles, IconBolt, IconStar, IconTag, IconRobot, IconSchool, IconAffiliate, type Icon,
+  IconTerminal2, IconToggleRight, IconTool, IconTools, IconTopologyStar3, IconUser, IconFlask, IconCube, IconSparkles, IconBolt, IconStar, IconTag, IconRobot, IconSchool, IconAffiliate, type Icon,
 } from '@tabler/icons-react';
 
 import { BASENAME } from './api/backend';
@@ -65,6 +65,7 @@ export const NAV: NavSection[] = [
       { label: 'GitHub Projects', to: '/gh-projects', icon: IconLayoutBoardSplit, hint: 'Projects (v2) across every owner: a table, or a board by Status — read-only' },
       { label: 'Containers', to: '/containers', icon: IconBrandDocker, hint: 'containers on every Docker host' },
       { label: 'Nodes', to: '/nodes', icon: IconServer2, hint: 'where hub workloads run: each node’s role, on/off state, reachability, capacity and placed services' },
+      { label: 'Models', to: '/models', icon: IconCube, hint: 'the Hugging Face model plane: every pinned open-weight model, what the node holds and serves, each repo’s profile, the account’s collections' },
     ],
   },
   {
@@ -82,7 +83,7 @@ export const NAV: NavSection[] = [
       { label: 'Deep dive', to: '/deep-dive', icon: IconMicroscope, hint: 'one repo a day, every repo once per cycle' },
       { label: 'Refine', to: '/refine', icon: IconFlask, hint: 'the harness itself: surface check, Propose–Probe–Compose plans, evidence, the experience library, the review queue' },
       { label: 'Learning', to: '/learning', icon: IconSchool, hint: 'outcome learning, shadow only: what became of each loop’s output, landing estimates, the plan and the replay test' },
-      { label: 'Graph', to: '/graph', icon: IconAffiliate, hint: 'the fleet graph: search a node, its edges, what it impacts and what it depends on, and the parity check' },
+      { label: 'Graph', to: '/graph', icon: IconAffiliate, hint: 'the fleet graph, drawn: a node, what it impacts and needs, a path, the parity check, and the workbench (report, diff, export)' },
     ],
   },
   {

@@ -1,6 +1,8 @@
 // What this browser remembers about how it uses the console: the open sidebar
 // sections and the recently visited pages. Nothing here is fleet state, so a
 // private window that refuses storage simply starts fresh each load.
+import { useState } from 'react';
+
 export function readPref<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
@@ -16,6 +18,21 @@ export function writePref(key: string, value: unknown): void {
   } catch {
     /* private window: the preference lives for this page load only */
   }
+}
+
+/** A list this browser keeps, read back through `clean` so a stale or foreign value is dropped. */
+export function usePrefList<T>(
+  key: string,
+  clean: (v: unknown) => T[]
+): [T[], (next: T[]) => void] {
+  const [value, setValue] = useState<T[]>(() => clean(readPref<unknown>(key, [])));
+  return [
+    value,
+    (next) => {
+      setValue(next);
+      writePref(key, next);
+    },
+  ];
 }
 
 export interface RecentPage { path: string; label: string }

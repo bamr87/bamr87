@@ -1,7 +1,7 @@
 <!-- kit: governance v0.1.0 -->
 # 0040 — The console PR queue's merge and close stay disabled (completes 0035 with option 3)
 
-- **Status:** ratified
+- **Status:** superseded by `flow-first` (merge only; close stays off)
 - **Number:** 0040
 - **Date:** 2026-11-24
 - **Proposed by:** Platform Architect (Grok Bot), at the maintainer's direction (2026-11-24: "Draft the 0035 follow-up amendment with option 3"); direction-setting work under § 26.2 and § 28

@@ -57,6 +57,8 @@ The new machine is **the workload node, with a GPU**, and a **session host**. It
 
 ## 3. Local LLMs
 
+The open-weight models beyond Ollama's library, pulled from the Hugging Face Hub at pinned commits and served by llama.cpp's server, speaches and the hf-lab image, are the model plane: [HUGGINGFACE.md](HUGGINGFACE.md) and [ADR 0033](adr/0033-hugging-face-model-plane.md).
+
 ### The runtime
 
 | Path | How | Fit |
@@ -183,6 +185,7 @@ Every phase is its own pull request or deploy step, reversible, and changes no m
 - **The local tier.** JEV's `tier1_local` runs in shadow with the `local` cost source and its eval set ([JEV.md](JEV.md#the-local-tier)).
 - **Kilo Code.** It routes its work to the local model under an Opus orchestrator ([KILO.md](KILO.md)).
 - **The first eval runs (2026-12-08).** Four eval sets ran whole on the pinned model and are recorded with their runner, digest, tokens, wall clock and the card's energy. The judge's set passed; intake, failure analysis and conflict resolution did not, so nothing moves ([EVALS.md](EVALS.md#the-first-local-measurement), [ADR 0027](adr/0027-freehand-in-the-harness.md) phase L3).
+- **The installers' `--systemd` mode (P4), in part.** `tools/install-harness-review.sh --systemd` and `tools/install-live-collector.sh --systemd` install a user timer and a user service on a node (2026-12-11, after the lake, the shipped Actions logs and the live collector were found stopped on XE; [docs/XE-RUNBOOK.md](XE-RUNBOOK.md)); `weekly` and `conflicts sweep` still have launchd only.
 
 ### Next steps for Amr
 

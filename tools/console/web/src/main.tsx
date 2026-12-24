@@ -24,7 +24,8 @@ import { TokenGate } from './components/TokenGate';
 import { JobRunner } from './jobs/JobRunner';
 
 import { Home } from './pages/Home';
-import { Blog, Post, ProfilePage } from './pages/Profile';
+import { Blog, Post } from './pages/Profile';
+import { ProfilePage } from './pages/ProfilePage';
 import { Portfolio } from './pages/Portfolio';
 import { Engagements, Features, Roadmap, Toolbox } from './pages/Registries';
 import { DocPage, DocsIndexPage } from './pages/Docs';
@@ -44,6 +45,7 @@ const Releases = lazy(() => import('./pages/Releases').then((m) => ({ default: m
 const Stars = lazy(() => import('./pages/Stars').then((m) => ({ default: m.Stars })));  // its star map is heavy and it is rarely the first page
 import { Containers } from './pages/Containers';
 import { Nodes } from './pages/Nodes';
+import { ModelPlane } from './pages/ModelPlane';
 import { Inventory } from './pages/Inventory';
 import { HealthPage } from './pages/HealthPage';
 import { Schedules } from './pages/Schedules';
@@ -130,6 +132,7 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="stars" element={<Suspense fallback={null}><Stars /></Suspense>} />
                   <Route path="containers" element={<Containers />} />
                   <Route path="nodes" element={<Nodes />} />
+                  <Route path="models" element={<ModelPlane />} />
                   <Route path="github" element={<GithubPage />} />
                   <Route path="github/:owner/:repo" element={<GithubRepoPage />} />
                   <Route path="gh-projects" element={<GhProjects />} />

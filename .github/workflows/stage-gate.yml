@@ -1,7 +1,7 @@
 name: 'Stage Gate'
 
 # The gate on a pull request into a stage branch (docs/BRANCHING.md "Stages",
-# ADR 0029, constitution § 12.9). Two questions, both answered by tested tools:
+# ADR 0035, constitution § 12.9). Two questions, both answered by tested tools:
 #
 #   lane    is this the right base branch? Work targets `devl`; `staging` and
 #           `main` take a promotion, the merge down, and on `main` the three

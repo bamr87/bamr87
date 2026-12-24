@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Staged promotion: move work from the integration branch to the release branch one stage at a
-time, as batches a reviewer can read whole (docs/BRANCHING.md "Stages", ADR 0029, § 12.9).
+time, as batches a reviewer can read whole (docs/BRANCHING.md "Stages", ADR 0035, § 12.9).
 
     python3 tools/promote.py status                         where each stage stands, and what waits
     python3 tools/promote.py plan [--to BRANCH]             the next batch: the cut, its pull requests grouped,
@@ -437,7 +437,7 @@ def body_of(batch: Batch, policy: bp.Policy, notes: list[str] | None = None) -> 
     out.append(f"{len(batch.entries)} pull request(s), cut at `{(batch.cut or '')[:9]}` of `{batch.above}`, "
                f"{batch.diff_bytes:,} bytes of diff against `{batch.to}`. The next release is **{v['next']}** "
                f"({v['bump']} from {v['last']}: {v['why']}).")
-    out += ["", "Governed by: constitution § 12.9 (amendment `staged-promotion`), ADR 0029", ""]
+    out += ["", "Governed by: constitution § 12.9 (amendment `staged-promotion`), ADR 0035", ""]
     if release:
         out += ["This is a release, so it is gated: the maintainer's merge is the release (constitution § 4, § 12.9). "
                 f"It is cut from a commit `{batch.above}` has held for at least {stage.soak_hours}h.", ""]
@@ -676,8 +676,8 @@ def readiness(repo: Repo, policy: bp.Policy, root: Path = ROOT) -> list[dict]:
     ratify = (root / "tools" / "jev" / "ratify.py")
     if ratify.is_file():
         reads = re.search(r"branches[\"'\]\[. ]+stages|\.stages\b", ratify.read_text(encoding="utf-8")) is not None
-        item(reads, f"jev ratify knows the stage chain (today a record merged into {st.chain[0].branch} is credited to the "
-             "release that carries it to the default branch, never to its own pull request)",
+        item(reads, "jev ratify knows the stage chain (it credits a record to its own pull request, not to the release "
+             "that carries it)",
              "tools/jev/ratify.py _resolve_pr: credit the record's own pull request when the maintainer merged it into a "
              "stage branch; a gated change with its own tests (§ 12.3)")
     item(st.enabled, "branches.stages.enabled is true in _data/fleet.yml", "the maintainer's switch, in a gated pull request")

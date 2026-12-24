@@ -1,0 +1,8 @@
+/* The Writing page's list (/blog): one row per piece, ruled like a table. */
+.row {
+  border-bottom: rem(1px) solid var(--grid);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}

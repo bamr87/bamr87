@@ -1,13 +1,35 @@
 kit: elk
-version: 0.2.0
+version: 0.3.0
 source: bamr87/bamr87 templates/elk/
 seeded-by: tools/fanout.sh --kit elk --target <name> [--apply]
 files: filebeat.fleet.yml, compose.elk.yml, compose.labels.yml,
   adapters/python-logging.py, adapters/node-pino.mjs, adapters/django-logging.py,
   adapters/rails-lograge.rb, tests/contract.test.mjs
 spec: specs/OPERATIONS.md (UPS-OPS-10, UPS-OPS-12, UPS-OPS-17, UPS-OPS-18)
-updated: 2026-11-10
+updated: 2026-12-11
 changelog: |
+  0.3.0 — one Docker API client, and the shape the fleet actually ran is archived.
+
+  The payload carried a top-level `add_docker_metadata` processor beside the
+  docker autodiscover provider. Autodiscover already attaches a container's id,
+  name, image and dedotted labels to every event of the inputs it starts (that
+  is where `container.labels.com_bamr87_fleet_repo` comes from), so the processor
+  only opened a second client on the same socket. On a rootless Podman node (XE,
+  2026-12) that second client failed on every retry — an absent DOCKER_SOCK
+  becomes an empty directory under Podman, and the socket-activated API closes an
+  idle events stream — and filled Filebeat's own log with add_docker_metadata
+  errors while nothing new shipped. The processor is gone; the hub's enrich
+  pipeline also reads the legacy `docker.container.labels` shape as a fallback,
+  so attribution does not depend on which Beats field a version fills.
+
+  * The 0.2.0 payload had grown a second `paths:` entry (Podman's
+    `userdata/*.log`, 2026-11-29) without a snapshot, so a deployed copy of
+    that shape read as hand-modified and `--upgrade` stopped reaching it; the
+    kit's own archive test failed on main. That shape is archived as
+    `archive/filebeat.fleet-0.2.0-podman.yml`, this one as `-0.3.0.yml`.
+  * `tools/dash observe up` now refuses to start the shipper when DOCKER_SOCK
+    or CONTAINER_LOG_ROOT does not name a live socket and a directory.
+
   0.2.0 — the shipper starts again under Filebeat 9.
 
   filebeat.fleet.yml used the `container` input, a preset of the `log` input

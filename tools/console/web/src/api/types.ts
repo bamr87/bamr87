@@ -873,9 +873,24 @@ export interface Profile {
 }
 export interface SitePageMeta { slug: string; title: string; description: string; order: number; icon: string }
 export interface SitePage extends SitePageMeta { markdown: string }
-export interface SitePostMeta { slug: string; date: string; title: string; excerpt: string; categories: string[]; tags: string[]; draft: boolean; words: number }
+export interface SitePostMeta { slug: string; date: string; title: string; excerpt: string; categories: string[]; tags: string[]; draft: boolean; featured?: boolean; words: number }
 export interface SitePost extends SitePostMeta { markdown: string }
 export interface SiteIndex { profile: Profile; pages: SitePageMeta[]; posts: SitePostMeta[] }
+
+// --- The writing index (_data/writing.yml — dash-gen writing_index.py) ------
+// A featured article and a sample from every publication, each referenced at
+// its own address; /blog shows it beside the site's own posts.
+export interface WritingMember { key: string; title: string; articles: number }
+export interface WritingSource {
+  id: string; label: string; owner: string; kind: string; blurb: string; home: string | null; repo: string;
+  articles: number; live: number; latest: string | null; featured: string | null; members?: WritingMember[]; error?: string;
+}
+export interface WritingArticle {
+  id: string; source: string; member?: string; title: string; date?: string; url: string; live: boolean;
+  also?: string[]; excerpt?: string; tags?: string[]; words: number; path: string;
+}
+export interface WritingCopy { source: string; title: string; url: string; also: string[] }
+export interface WritingIndex { schema: string; generated: string; sources: WritingSource[]; articles: WritingArticle[]; duplicates?: WritingCopy[] }
 
 export interface GithubFleet {
   owner: string;

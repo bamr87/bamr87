@@ -200,6 +200,7 @@ def test_the_node_block_registers_every_listener_with_an_owner_and_a_lawful_bind
     assert any("bind must be one of" in p for p in problems({"port": 9105, "bind": "0.0.0.0", "owner": "x"}))
     assert any("port must be an integer" in p for p in problems({"port": "9105", "bind": "loopback", "owner": "x"}))
     assert any("status must be one of" in p for p in problems({**ok, "status": "mystery"}))
+    assert problems({**ok, "status": "planned"}) == []  # a deployed-later unit reserves its port
     assert any("§ 30.1" in p for p in problems({"port": 8123, "bind": "lan", "owner": "ha"}))
     assert problems({"port": 8123, "bind": "lan", "owner": "ha", "status": "personal"}) == []
     assert problems({"port": 8123, "bind": "lan", "owner": "ha", "token": True}) == []
@@ -244,6 +245,27 @@ def test_a_service_joining_fleet_net_keeps_its_default_network():
     services = yaml.load(text, Loader=Tags)["services"]
     assert services["api"]["networks"] == ["default", "fleet-net"], services["api"]
     assert services["worker"]["networks"] == ["fleet-net"], "a declared network list stays additive"
+
+
+def test_a_compose_file_that_already_matches_gets_no_override():
+    """A repo that publishes its allocated port through its variable needs nothing from
+    the hub. An override with an empty service block would be a null service."""
+    import os
+    import tempfile
+
+    gate = _dev_stack_gate()
+    spec = {"port": 8121, "band": "api", "var": "ARCH_PORT"}
+
+    def override(port: str):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "docker-compose.yml")
+            with open(path, "w") as fh:
+                fh.write(yaml.safe_dump({"services": {"app": {"image": "x", "ports": [port]}}}))
+            return gate.gen_override({"shared": {}, "projects": {}}, "p",
+                                     {"host": "compose", "compose": path, "services": {"app": spec}})
+
+    assert override("127.0.0.1:${ARCH_PORT:-8121}:8121") is None
+    assert "8121" in override("8000:8121"), "a hardcoded port is still overridden"
 
 
 # --------------------------------------------------------------------------- #

@@ -334,26 +334,6 @@
     entry_url: https://bamr87.github.io/fredgar-ai/
     shell: own
 
-- name: ai-seed
-  slug: ai-seed
-  # Checkout retired 2026-10-20: an archived repo is shown on the dash, not
-  # carried in every clone (docs/CONSOLIDATION.md). Archive it on GitHub too.
-  submodule_path: null
-  branch: main
-  repo_url: https://github.com/bamr87/ai-seed
-  description: "Self-evolving project template: plant a kernel in any repo and let Claude Code Actions germinate and grow it."
-  stack: [javascript, docker, ai]
-  category: dev-tools
-  # Last feature commit 2025-07-23 — thirteen months. A README-first project whose
-  # implementation never arrived; githubai carries the concept with working code.
-  status: archived
-  featured: false
-  maintained: false
-  live_url: null
-  docs_url: null
-  schema:
-    status: none
-
 - name: vs-sonic-pi
   slug: vs-sonic-pi
   submodule_path: projects/vs-sonic-pi
@@ -528,7 +508,7 @@
   slug: djangoerp
   submodule_path: projects/djangoerp
   branch: main
-  repo_url: https://github.com/bamr87/djangoerp
+  repo_url: https://github.com/bash-365/djangoerp
   description: "Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and MRP planning."
   stack: [django, python]
   category: full-stack-ai
@@ -937,7 +917,7 @@
   status: experiment
   featured: false
   maintained: true
-  auto_evolve: true
+  auto_evolve: false # experiment tier: lite kit only, no evolution PRs (constitution § 36.5)
   live_url: null
   docs_url: null
   schema:
@@ -963,7 +943,7 @@
   status: experiment
   featured: false
   maintained: true
-  auto_evolve: true
+  auto_evolve: false # experiment tier: lite kit only, no evolution PRs (constitution § 36.5)
   live_url: null
   docs_url: null
   schema:
@@ -989,7 +969,7 @@
   status: experiment
   featured: false
   maintained: true
-  auto_evolve: true
+  auto_evolve: false # experiment tier: lite kit only, no evolution PRs (constitution § 36.5)
   live_url: null
   docs_url: null
   schema:
@@ -1000,32 +980,6 @@
     tier: none
     framework: go-tui
     surfaces: [terminal]
-    token_version: none
-    entry_url: null
-    shell: none
-
-- name: fleet-observe
-  slug: fleet-observe
-  submodule_path: projects/fleet-observe
-  branch: main
-  repo_url: https://github.com/bamr87/fleet-observe
-  description: "Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired for every fleet service."
-  stack: [opentelemetry, prometheus, grafana, docker-compose]
-  category: dev-tools
-  status: experiment
-  featured: false
-  maintained: true
-  auto_evolve: false   # within evolution.max_targets; its own evolve lane is wired (off)
-  live_url: null
-  docs_url: null
-  schema:
-    status: none
-  license: MIT
-  frontend:
-    type: none
-    tier: none
-    framework: none
-    surfaces: []
     token_version: none
     entry_url: null
     shell: none
@@ -1213,6 +1167,139 @@
     token_version: none
     entry_url: null
     shell: own
+
+- name: email
+  slug: email
+  submodule_path: projects/email
+  branch: main
+  repo_url: https://github.com/bamr87/email
+  description: "Basic local email server for people and AI agents: SMTP in, an HTTP API, MCP tools and a web inbox in one Docker container. It never relays."
+  stack: [python, fastapi, aiosmtpd, mcp, sqlite, docker]
+  category: dev-tools
+  status: experiment
+  featured: false
+  maintained: true
+  auto_evolve: false
+  live_url: null
+  docs_url: null
+  schema:
+    status: none
+  license: MIT
+  frontend:
+    type: app
+    tier: shell
+    framework: static-html+fastapi
+    surfaces: [browser]
+    token_version: none
+    entry_url: null
+    shell: own
+
+- name: arch
+  slug: arch
+  submodule_path: projects/arch
+  branch: main
+  repo_url: https://github.com/bamr87/arch
+  description: 'Architecture studio for the fleet: one typed model of a system, read from its code, drawn, checked, compared with the code again, and generated back out as code, infrastructure and documents.'
+  stack: [python, fastapi, react, typescript, mcp, docker]
+  category: dev-tools
+  status: experiment
+  featured: false
+  maintained: true
+  auto_evolve: false
+  live_url: null
+  docs_url: null
+  schema:
+    status: none
+  license: MIT
+  frontend:
+    type: app
+    tier: shell
+    framework: react-vite+fastapi
+    surfaces: [browser]
+    token_version: none
+    entry_url: null
+    shell: own
+
+- name: posthog-xe
+  slug: posthog-xe
+  submodule_path: projects/posthog-xe
+  branch: main
+  repo_url: https://github.com/bash-365/posthog-xe
+  description: "Self-hosted PostHog on the XE node: the pinned hobby Compose stack, env templates, PostgreSQL and ClickHouse backups, monitoring notes and a rollback runbook, as shared fleet infrastructure for the fleet's public web surfaces."
+  stack: [docker-compose, posthog, clickhouse, postgresql, bash]
+  category: dev-tools
+  status: experiment
+  featured: false
+  maintained: true
+  live_url: null
+  docs_url: null
+  release:
+    engine: release-please
+    type: simple
+    registries: [github]
+    status: pending
+  schema:
+    status: none
+  license: null
+  frontend:
+    type: none
+    tier: none
+    framework: none
+    surfaces: []
+    token_version: none
+    entry_url: null
+    shell: none
+
+- name: 1984-bookstore
+  slug: 1984-bookstore
+  submodule_path: projects/1984-bookstore
+  branch: main
+  repo_url: https://github.com/bash-365/1984-bookstore
+  description: "Back from the memory hole: scan, catalog, track, search, organize and analyze a bookstore's stock, with barcode and inventory-card intake, Open Library matching with a review queue, a web app and an API."
+  stack: [python, fastapi, sqlite, typer, open-library, barcode]
+  category: full-stack-ai
+  status: active
+  featured: false
+  maintained: true
+  live_url: null
+  docs_url: null
+  schema:
+    status: none
+  license: MIT
+  frontend:
+    type: app
+    tier: shell
+    framework: static-html+fastapi
+    surfaces: [browser]
+    token_version: none
+    entry_url: null
+    shell: own
+
+- name: model-plane
+  slug: model-plane
+  submodule_path: projects/model-plane
+  branch: main
+  repo_url: https://github.com/bamr87/model-plane
+  description: "The fleet's Hugging Face model plane: the open-weight model catalog, each repo's model profile and eval stack, the x870e node's runtimes, and the Hugging Face account with one collection per specialization (ADR 0033)."
+  stack: [python, huggingface, llama-cpp, ollama, podman, lm-eval, mteb]
+  category: dev-tools
+  status: experiment
+  featured: false
+  maintained: true
+  auto_evolve: false
+  live_url: null
+  docs_url: https://github.com/bamr87/model-plane/blob/main/docs/PLANE.md
+  schema:
+    status: adopted
+  license: MIT
+  frontend:
+    type: none
+    tier: none
+    framework: none
+    surfaces: []
+    token_version: none
+    entry_url: null
+    shell: none
 
 # Registry-only (no submodule): shown on the dash, not drift-checked. amrchy is a
 # 248 MB personal fork; the two demo sites already live in zer0-CMS sites/.

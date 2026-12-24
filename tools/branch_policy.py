@@ -5,10 +5,11 @@ default branch's protection as ONE named ruleset per repo.
     python3 tools/branch_policy.py classify NAME...             work | session | automation | stage | default | unknown
     python3 tools/branch_policy.py protect REPO [--apply] ...    plan the fleet ruleset; --apply writes it
     python3 tools/branch_policy.py check REPO...                 audit the live protection, read-only
-    python3 tools/branch_policy.py stages [--json]               the declared stage chain (ADR 0029)
+    python3 tools/branch_policy.py stages [--json]               the declared stage chain (ADR 0035)
+    python3 tools/branch_policy.py base                          the branch a work pull request targets today
     python3 tools/branch_policy.py lane --head H --base B ...    which lane a pull request is in, and whether its base is right
 
-The policy is `_data/fleet.yml` `branches:` (docs/BRANCHING.md, ADR 0015, ADR 0029). `tools/protect-branch.sh`
+The policy is `_data/fleet.yml` `branches:` (docs/BRANCHING.md, ADR 0015, ADR 0035). `tools/protect-branch.sh`
 and `tools/dash protect` call `protect`, and `check` with `--check`. `protect` and `check` take `--stage BRANCH`
 for a stage branch's own ruleset; `tools/promote.py` reads the chain through `load_policy`.
 
@@ -80,7 +81,7 @@ class Stage:
 
 @dataclass(frozen=True)
 class Stages:
-    """The staged-promotion chain (ADR 0029): upstream first, the release branch last."""
+    """The staged-promotion chain (ADR 0035): upstream first, the release branch last."""
     enabled: bool
     enforce: bool
     chain: tuple[Stage, ...]
@@ -250,6 +251,21 @@ def load_policy(path: Path = FLEET) -> Policy:
     return policy_from(yaml.safe_load(path.read_text(encoding="utf-8")))
 
 
+def work_base(policy: Policy) -> str:
+    """The branch a work pull request targets: the integration branch while the stages are in
+    force, else the default branch. Every tool that opens one asks here, so none names it."""
+    st = policy.stages
+    return st.chain[0].branch if st and st.enabled else policy.default
+
+
+def work_base_of(root: Path) -> str:
+    """`work_base` for the checkout at `root`; "main" where it declares no branch policy."""
+    try:
+        return work_base(load_policy(root / "_data" / "fleet.yml"))
+    except (OSError, PolicyError, KeyError, TypeError, AttributeError, yaml.YAMLError):
+        return "main"
+
+
 # --------------------------------------------------------------------------- #
 # Branch names
 # --------------------------------------------------------------------------- #
@@ -270,7 +286,7 @@ def classify(name: str, policy: Policy) -> tuple[str, str]:
 
 
 # --------------------------------------------------------------------------- #
-# Lanes: which base a pull request may target (ADR 0029, constitution § 12.9)
+# Lanes: which base a pull request may target (ADR 0035, constitution § 12.9)
 # --------------------------------------------------------------------------- #
 def loop_branches(root: Path = ROOT) -> frozenset[str]:
     """Every literal `branch:` a hub workflow publishes through (publish-data's fallback
@@ -849,8 +865,9 @@ def parser() -> argparse.ArgumentParser:
     k.add_argument("--owner")
     k.add_argument("--stage", metavar="BRANCH", help="audit a declared stage branch instead of the default branch")
     k.add_argument("--json", action="store_true")
-    s = sub.add_parser("stages", help="the declared stage chain (ADR 0029)")
+    s = sub.add_parser("stages", help="the declared stage chain (ADR 0035)")
     s.add_argument("--json", action="store_true")
+    sub.add_parser("base", help="the branch a work pull request targets today: the integration branch when stages are on")
     ln = sub.add_parser("lane", help="which lane a pull request is in, and whether its base branch is right")
     ln.add_argument("--head", required=True, help="the pull request's head branch")
     ln.add_argument("--base", required=True, help="the pull request's base branch")
@@ -872,6 +889,9 @@ def main(argv: list[str] | None = None, runner: Runner = run, caller: Caller | N
         return 2
     if args.cmd == "classify":
         return cmd_classify(args, policy)
+    if args.cmd == "base":
+        print(work_base(policy))
+        return 0
     if args.cmd == "stages":
         return cmd_stages(args, policy)
     if args.cmd == "lane":

@@ -18,6 +18,7 @@ The Harness Console also runs it in the browser: its **Terminal** page starts th
 | `_data/fleet_triage.yml` | `/triage/` | yes, daily (fleet-pulse) | Inbox tab explains |
 | `_data/harness_health.yml` | `/harness/` | yes, daily (fleet-pulse) | Harness tab explains |
 | `docker ps -a` on each `DASH_DOCKER_HOST` | `/docker/` (live half) | — | Docker tab names the host and its error |
+| the checkout, through `fleetcore.graph` (registries, workflows, switches, agents, features, decisions, the surfaces) | `/graph` | yes | Graph tab names each input that did not read |
 
 Because triage and harness are committed, a fresh clone already shows red/amber attention, the fleet inbox and the trip wires. Only the `/monitor/` health columns need a `dash-gen health` run. The status line under the KPIs shows the age of every source and marks one **STALE** past `_data/fleet.yml` `harness.trip_wires.stale_data_days`, the same threshold as the harness's own `stale-data` wire. Files that change on disk (a `git pull`, the daily workspace sync, `dash-gen` in another shell) are reloaded on the next 15 s tick.
 
@@ -32,6 +33,7 @@ Because triage and harness are committed, a fresh clone already shows red/amber 
 | 5 | **Harness** | Trip wires (tripped first), then the scorecard with its desired direction and threshold | — |
 | 6 | **Docker** | Containers on every host, attributed to their registry project, with the node each host is in `_data/fleet.yml` `nodes:` (`x870e (off)` for a node that is not enabled; read from the model, never probed) | — (`o` opens the owning repo) |
 | 7 | **Jobs** | The console's jobs: the same list as the browser's Jobs tab, whichever surface started them. `:` (or `ctrl+p`) lists the console's operations; picking one submits it, and an operation the console says writes to GitHub asks first | Shows the job's log, tailing while it runs (`d` cancels) |
+| 8 | **Graph** | The fleet graph ([docs/FLEET-GRAPH.md](../../docs/FLEET-GRAPH.md)), built the first time the tab opens and asked through `graph.view()` like every other door: the check's findings worst first, or, for a node typed after `/` (an id, a unique tail of one, or a hub file), its neighbourhood, impact or lineage. `s` steps between those three, `esc` goes back to the findings, `r` rebuilds. Depth and rows are `_data/fleet.yml` `graph:` | Draws the row's node |
 
 ## Keys
 
@@ -39,11 +41,11 @@ keys v1 ([`fleetcore/keys.py`](../fleetcore/keys.py)): the browser console binds
 
 | Key | Action |
 | --- | --- |
-| `1`–`7` · `]` / `[` | go to tab · next / previous tab |
+| `1`–`8` · `]` / `[` | go to tab · next / previous tab |
 | `j` / `k` · `g` / `G` | down / up · top / bottom (arrows and page keys work too) |
-| `/` · `esc` | focus search · back: leave the search, then the inbox drill-down, then the filters |
+| `/` · `esc` | focus search (on the Graph tab, the node box) · back: leave the search, then the Graph tab's node or the inbox drill-down, then the filters |
 | `:` | the console's operations (the command palette, also `ctrl+p`) |
-| `s` | cycle sort (featured / name / health / triage / alerts / recent / stars) |
+| `s` | cycle sort (featured / name / health / triage / alerts / recent / stars); on the Graph tab, step neighbourhood / impact / lineage |
 | `c` / `t` / `h` / `f` | cycle category / status / health level (either signal) / featured only. `x` clears them all |
 | `o` / `l` / `y` | open the repo (or, on the Inbox, the item) / open `live_url` / copy the link. With no browser to hand it to (Docker, SSH) the link is shown instead |
 | `r` / `R` | reload YAML, re-poll Docker and the jobs / run `tools/dash-gen health` (progress streams into the status line) |

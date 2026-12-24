@@ -8,7 +8,7 @@
 | **Tool** | [`tools/branch_policy.py`](../tools/branch_policy.py) (`classify`, `protect`, `check`, `stages`, `lane`), wrapped by [`tools/protect-branch.sh`](../tools/protect-branch.sh) and `tools/dash protect`; [`tools/promote.py`](../tools/promote.py), wrapped by `tools/dash promote` |
 | **Standard** | [UPS-QA-35](specs/QUALITY.md) (names), [UPS-QA-36](specs/QUALITY.md) (the ruleset), [UPS-QA-24](specs/QUALITY.md) (the CI gate), [UPS-QA-34](specs/QUALITY.md) (submodules) |
 | **Rules it serves** | [constitution § 12](constitution.md) (merge authority and the review gate; item 9, staged promotion), § 4 (who releases and who changes branch protection) |
-| **Decision** | [ADR 0015](adr/0015-branch-model-and-fleet-ruleset.md) (the model), [ADR 0029](adr/0029-staged-promotion.md) (stages) |
+| **Decision** | [ADR 0015](adr/0015-branch-model-and-fleet-ruleset.md) (the model), [ADR 0035](adr/0035-staged-promotion.md) (stages) |
 | **Tests** | `python3 tools/test_branch_policy.py` (offline; `gh api` is a fake), `python3 tools/test_promote.py` (real git in a scratch repository; `gh` is a fake) |
 
 ## The model
@@ -35,7 +35,7 @@ A declared stage branch is kind `stage`. A name that matches nothing is `unknown
 
 ## Stages
 
-A repo may declare stage branches in `branches.stages`. Work then lands on an integration branch, moves to a verification branch in batches, and is released to the default branch by the maintainer's merge (constitution § 12.9, [ADR 0029](adr/0029-staged-promotion.md)). A repo that declares none keeps one trunk, and nothing in this section applies to it.
+A repo may declare stage branches in `branches.stages`. Work then lands on an integration branch, moves to a verification branch in batches, and is released to the default branch by the maintainer's merge (constitution § 12.9, [ADR 0035](adr/0035-staged-promotion.md)). A repo that declares none keeps one trunk, and nothing in this section applies to it.
 
 **The hub declares stages and they are off.** `stages.enabled: false` means every tool below only plans, and the two workflows start nothing until `vars.PROMOTE_ENABLED` is `true`. [Turning it on](#turning-it-on) is the maintainer's.
 
@@ -100,7 +100,7 @@ Ids are still assigned on `main` (amendment 0002). A fragment keeps its slug thr
 
 `tools/dash promote ready` lists what is in place and what is not. Everything in this list is the maintainer's, in this order:
 
-1. Finish what `ready` lists as missing in the tools ([ADR 0029](adr/0029-staged-promotion.md) P1). One item waits for step 2: Dependabot's `target-branch` is merged only after `devl` exists, because Dependabot cannot open a pull request against a branch that is not there.
+1. Finish what `ready` lists as missing in the tools ([ADR 0035](adr/0035-staged-promotion.md) P1). One item waits for step 2: Dependabot's `target-branch` is merged only after `devl` exists, because Dependabot cannot open a pull request against a branch that is not there.
 2. Create the branches from `main`: `git push origin origin/main:refs/heads/staging origin/main:refs/heads/devl`.
 3. Plan, then apply, each ruleset: `tools/dash protect bamr87/bamr87 --stage devl --checks '<names>'`, the same for `--stage staging`, and the default branch's without `--stage`. Each needs `--apply` from the maintainer's terminal.
 4. Merge a pull request that sets `branches.stages.enabled: true`.
@@ -149,6 +149,6 @@ Until 2026-11, `tools/protect-branch.sh` PUT classic branch protection: linear h
 ### Limits
 
 - **Private repos** need GitHub Pro (or a paid organisation plan) for rulesets and for classic protection alike. The tool says so when it cannot read the rulesets.
-- **Stages add little test depth yet.** The hub's pull-request checks already run every Python suite on every pull request, on any base branch. What the verify stage adds today is the batch, its review, the checks on the batch as one tree, and the soak; the longer suites move there in ADR 0029's P4.
+- **Stages add little test depth yet.** The hub's pull-request checks already run every Python suite on every pull request, on any base branch. What the verify stage adds today is the batch, its review, the checks on the batch as one tree, and the soak; the longer suites move there in ADR 0035's P4.
 - **The hub itself** is not in `dash protect --all`, which walks the active submodules. The hub's loops publish straight to `main` through `publish-data` (`jev-number.yml` with `FLEET_TOKEN`, falling back to `GITHUB_TOKEN`, which an admin bypass does not cover), so each publisher is checked against the bypass before the hub gets the ruleset: ADR 0015's later phase.
 - **Merge-method wording in the kits.** The community kit's Definition of Done and `CONTRIBUTING.md`, and the sdlc kit's `AGENTS.md` template, still say the pull request title is the squash subject. Changing the Definition of Done is a fleet rollout (a `fleet-dod` v2 that every repo's conformance check compares, and the inherited copy in `bamr87/.github`), so it is ADR 0015's second phase rather than part of the first.

@@ -8,13 +8,13 @@
 - **Ratified by:**
 - **Affects:** constitution § 4 (what an agent may not push to), § 12.1 (condition 5) and § 12.9 (new); `AGENTS.md` (the "Never" line and the loop table); requirement `FR-NEW:staged-promotion`; feature `HUB-NEW:staged-promotion`
 - **Supersedes:** none (extends § 12 as amended by `merge-gate-constitution-only`)
-- **Related:** [ADR 0029](../../adr/0029-staged-promotion.md), [ADR 0015](../../adr/0015-branch-model-and-fleet-ruleset.md), [docs/BRANCHING.md](../../BRANCHING.md#stages), [docs/WORKFLOW-VERSIONING.md](../../WORKFLOW-VERSIONING.md)
+- **Related:** [ADR 0035](../../adr/0035-staged-promotion.md), [ADR 0015](../../adr/0015-branch-model-and-fleet-ruleset.md), [docs/BRANCHING.md](../../BRANCHING.md#stages), [docs/WORKFLOW-VERSIONING.md](../../WORKFLOW-VERSIONING.md)
 
 ## Context
 
 On 2026-12-11 Amr asked for a review of the branching philosophy and the SDLC, and wrote: "maybe we need a devl branch is where everything merges into with version tags, a test branch were more indepth tests and checks are performed, and then periodically, if everything passes, and every approved, it is released to main. merging PRs into devl should be the least restrictive. PRs to tests should be grouped, documented, referenced, reviewed, linted, etc. automatically using AI providoers and workflows."
 
-The review found the hub's `main` doing three jobs at once. In the 14 days to 2026-12-11 it took 142 pull-request merges (77 in one day) and about 110 commits pushed by automation, while every scheduled loop, the published site and every fleet repo's reusable-workflow call read it. Each pull request is read alone; nothing is read as a batch, and a release is whatever `main` holds when a tag is cut by hand. [ADR 0029](../../adr/0029-staged-promotion.md) has the measurements, the prior art and the design.
+The review found the hub's `main` doing three jobs at once. In the 14 days to 2026-12-11 it took 142 pull-request merges (77 in one day) and about 110 commits pushed by automation, while every scheduled loop, the published site and every fleet repo's reusable-workflow call read it. Each pull request is read alone; nothing is read as a batch, and a release is whatever `main` holds when a tag is cut by hand. [ADR 0035](../../adr/0035-staged-promotion.md) has the measurements, the prior art and the design.
 
 The constitution has no words for a branch that is long-lived and is not the default branch. § 4 forbids an agent to push to "the default branch" only. § 12 lets an agent merge any mergeable pull request that is not gated, into any base, so a release into `main` would be an agent's to merge. § 12.8 asks for the second read on each pull request, which is the opposite of "least restrictive" for an integration branch. So stages need a rule before they can be turned on.
 
@@ -48,13 +48,14 @@ In the § 4 table, in what an AI agent may not do, "push to the default branch" 
 - A release is the maintainer's merge. Amr merges one release pull request with a generated description instead of reading a day's commit log; the size of a batch and the soak are numbers in the policy.
 - Amendment pull requests are unchanged: a direction-setting pull request still targets the default branch and is ratified by Amr's merge. One that also carries its implementation targets the integration branch, stays gated there, and is numbered at the release.
 - Rules elsewhere that give a merge to Amr still hold on every branch (§ 13.3, § 13.9, § 27, § 29.7, § 29.8, § 35.6, and the ratification guard of § 12.3).
-- Follow-up for Claude Code after ratification, each in its own pull request, before the maintainer turns stages on ([ADR 0029](../../adr/0029-staged-promotion.md) P1, listed live by `tools/dash promote ready`): `tools/jev/ratify.py` reads the stage chain, so a record the maintainer merged into a stage branch is credited to that pull request and not only to the release that carries it; the tools that open pull requests take the integration branch as their base; the PR queue shows a promotion as one row.
+- The tools that must know the chain do, and follow the policy's switch ([ADR 0035](../../adr/0035-staged-promotion.md) P1, listed live by `tools/dash promote ready`): `tools/jev/ratify.py` credits a record the maintainer merged into a stage branch to that pull request and not to the release that carries it, and the tools that open pull requests take their base from the policy.
+- § 36.4 freezes new amendments and scheduled workflows until 2027-01-31. Amr asked for this one by name on 2026-12-24, so `_data/fleet.yml` `flow.freeze.allow` names the amendment and `promote.yml`, and nothing else.
 - `AGENTS.md` names the stage branches beside `main` in its "Never" line and lists `promote.yml`.
 
 ## Alternatives considered
 
 - **Stages with no rule of their own.** § 12 as written would let an agent merge a release and would ask for a second read on every pull request into the integration branch. Both are the opposite of what was asked for.
 - **Keep the second read on each pull request into the integration branch.** Safer for what sits on that branch, and it reads each change twice. Not proposed, because the request was that merging there be the least restrictive, and nothing a loop, the site or another repo reads comes from that branch. To choose it, strike the last sentence of sub-item 1 and the change to § 12.1 condition 5 before merging.
-- **Let an agent merge a release when every check is green and the batch was read.** § 4 gives releases to the maintainer. § 13.7 is the way to earn that for a class of release, on evidence, and ADR 0029 lists it as a later phase.
+- **Let an agent merge a release when every check is green and the batch was read.** § 4 gives releases to the maintainer. § 13.7 is the way to earn that for a class of release, on evidence, and ADR 0035 lists it as a later phase.
 - **Send direction-setting pull requests through the stages too.** A rule would then be ratified on one branch and in force on another for days. Not proposed.
 - **Name the branches in the constitution.** The names are policy (`devl`, `staging`, `main` in the hub); the rule is about roles, so a repo can declare two stages or other names without an amendment.

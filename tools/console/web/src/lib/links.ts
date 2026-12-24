@@ -65,6 +65,8 @@ export const to = {
   releases: (show?: string) => `/releases${show ? `?show=${enc(show)}` : ''}`,
   containers: () => '/containers',
   nodes: () => '/nodes',
+  /** The model plane; `tab` is models, repos, runtimes or account. */
+  models: (tab?: string) => `/models${tab ? `?tab=${enc(tab)}` : ''}`,
   ghProjects: (f: { project?: string; view?: 'table' | 'board' } = {}) => {
     const qs = new URLSearchParams();
     if (f.project) qs.set('project', f.project);
@@ -82,6 +84,9 @@ export const to = {
   agent: (id: string, tab?: string) => `/agents/${enc(id)}${tab && tab !== 'overview' ? `?tab=${enc(tab)}` : ''}`,
   learning: (loop?: string) => `/learning${loop ? `?loop=${enc(loop)}` : ''}`,
   graph: (node?: string) => `/graph${node ? `?node=${enc(node)}` : ''}`,
+  /** The graph page on one tab: `check`, or the workbench with one action chosen. */
+  graphTool: (act: string) =>
+    act === 'check' ? '/graph?tab=check' : `/graph?tab=workbench&act=${enc(act)}`,
   switches: () => '/switches',
   workflows: (tab?: string, q?: string) => {
     const qs = new URLSearchParams();

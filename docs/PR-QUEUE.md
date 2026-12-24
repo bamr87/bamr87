@@ -6,16 +6,16 @@ On 2026-11-15 a Claude Code session triaged all 160 open pull requests in 39 fle
 
 | | |
 | --- | --- |
-| **Model** | [`tools/fleetcore/prqueue.py`](../tools/fleetcore/prqueue.py) (`pr-queue/v1`) and [`tools/fleetcore/prdecide.py`](../tools/fleetcore/prdecide.py) (questions, groups, the compact row); both pure: no network, no process, no write |
-| **Reads, plans, applies** | [`tools/console/pr_queue.py`](../tools/console/pr_queue.py) (`pr-queue-plan/v1`; the cache is `pr-queue-detail/v4`) · [`tools/console/pr_detail.py`](../tools/console/pr_detail.py) (one pull request in full, `pr-detail/v1`; the plans, `pr-queue-plans/v1`) |
+| **Model** | [`tools/fleetcore/prqueue.py`](../tools/fleetcore/prqueue.py) (`pr-queue/v1`), [`tools/fleetcore/prdecide.py`](../tools/fleetcore/prdecide.py) (questions, groups, the compact row) and [`tools/fleetcore/prdeps.py`](../tools/fleetcore/prdeps.py) (ties, priority, the merge order and its script); all pure: no network, no process, no write |
+| **Reads, plans, applies** | [`tools/console/pr_queue.py`](../tools/console/pr_queue.py) (`pr-queue-plan/v1`; the cache is `pr-queue-detail/v5`) · [`tools/console/pr_detail.py`](../tools/console/pr_detail.py) (one pull request in full, `pr-detail/v1`; the plans, `pr-queue-plans/v1`) |
 | **Config** | `_data/fleet.yml` `pr_queue:`; the gate reuses `weekly.closeout` and `jev.allowed_authors` |
-| **CLI** | `tools/dash prs [queue \| refresh \| plan \| apply \| actions \| ready \| show \| plans]` |
-| **API** | `GET /api/prs` (`view=compact`, `group`, `offset`) · `GET /api/prs/detail?pr=` · `GET /api/prs/plans` · `POST /api/prs/plan` · `GET /api/prs/plan/{id}` · `GET /api/prs/result/{id}` · operations `prs`, `prs-refresh`, `prs-act`, `prs-agent` |
+| **CLI** | `tools/dash prs [queue \| refresh \| plan \| apply \| actions \| ready \| show \| plans \| order]` |
+| **API** | `GET /api/prs` (`view=compact`, `group`, `priority`, `offset`) · `GET /api/prs/detail?pr=` · `GET /api/prs/plans` · `POST /api/prs/plan` · `GET /api/prs/plan/{id}` · `GET /api/prs/result/{id}` · operations `prs`, `prs-refresh`, `prs-act`, `prs-agent` |
 | **MCP** | `pr_queue`, `pr_detail`, `pr_plans` (read) · `pr_queue_plan` (a plan or a question; writes nothing to GitHub) · `pr_queue_apply` (the `prs` scope: a reversible action under standing approval) — [`tools/console/mcp_layer/pr_tools.py`](../tools/console/mcp_layer/pr_tools.py) |
-| **Page** | the console's **Fleet → PR queue** (`/prs`): the *Decide*, *All* and *Plans* views, and a drawer for one pull request (`?pr=owner/repo#n`); never in the public snapshot |
+| **Page** | the console's **Fleet → PR queue** (`/prs`): the _Decide_, _All_, _Ties_ and _Plans_ views, and a drawer for one pull request (`?pr=owner/repo#n`); never in the public snapshot |
 | **State** | `.fleet/prqueue/` (gitignored, owner-only; `DASH_PRQUEUE_DIR` moves it): `detail.json`, `plans/<id>.json`, `results/<id>.json`, `audit.jsonl` (one line per applied op) |
 | **Agent** | `local:pr-queue-agent` in `_data/agents.yml` (§ 29) |
-| **Tests** | `python3 tools/test_fleetcore_prqueue.py` · `python3 tools/test_fleetcore_prdecide.py` · `python3 tools/console/test_pr_queue.py` · `test_console.py` (ops, routes) · `test_mcp_layer.py` (tools) · `src/pages/prQueueView.test.ts` (what the page offers) |
+| **Tests** | `python3 tools/test_fleetcore_prqueue.py` · `python3 tools/test_fleetcore_prdecide.py` · `python3 tools/test_fleetcore_prdeps.py` · `python3 tools/console/test_pr_queue.py` · `test_console.py` (ops, routes) · `test_mcp_layer.py` (tools) · `src/pages/prQueueView.test.ts` (what the page offers) |
 | **Scenario** | [`test/verify/scenarios/pr-queue.yml`](../test/verify/scenarios/pr-queue.yml), evidence in [`test/evidence/pr-queue/`](../test/evidence/pr-queue/) |
 
 ## Run it
@@ -29,6 +29,9 @@ tools/dash prs --verdict not-ready --who agent    # pull requests with work left
 tools/dash prs ready --pr bamr87/bamr87#873       # one pull request, read live: what is left before it merges
 tools/dash prs show --pr bamr87/bamr87#1029       # the same pull request in full: files, review threads, the AI review, questions
 tools/dash prs --group fix-checks                 # one decision group's rows (the first lines of `prs` name the groups)
+tools/dash prs --priority P1                      # what deserves attention soon, highest score first
+tools/dash prs order                              # the dependency chains in merge order, the shared files, the hot paths
+tools/dash prs plan merge --pr bamr87/bamr87#1218 --pr bamr87/bamr87#1219 --script > batch.sh   # a merge batch you run yourself
 tools/dash prs queue --json --compact --limit 50  # the agent's view: a few hundred characters a row, paged by --offset
 tools/dash prs plans                              # what waits for a confirm, what was applied and by whom
 tools/dash prs refresh                           # read everything again under pr_queue.refresh_budget_s
@@ -56,6 +59,8 @@ The queue starts from the decision index ([DECISION-INDEX.md](DECISION-INDEX.md)
 | `triage` | The triage comment's next action, question and commands, shown as a hint for the person. Nothing in it is run, and it never changes the row's own verdict. |
 | `decisions` | The questions asked of the maintainer on it, each with its options and its answer when it has one ([Questions for the maintainer](#questions-for-the-maintainer)). |
 | `group` | The one decision group the row belongs to ([The queue by decision](#the-queue-by-decision)). |
+| `deps` | Its ties to the other open pull requests ([below](#dependencies-priority-and-the-merge-batch)): `after` (merge those first), `blocks`, `overlaps` (same files), `external` (an open pull request outside the queue it waits on), `cluster`, and `partial` when its files were not all read. Absent when it has none. |
+| `priority` | `score`, `tier` (P0 to P3) and `why`, the reasons that raised or lowered it. It orders the page and the merge batch and decides nothing. |
 
 ## The queue by decision
 
@@ -169,9 +174,46 @@ Every action is a plan first. `POST /api/prs/plan` (or `tools/dash prs plan`) re
 
 `prs-agent` runs `local:pr-queue-agent` for each pull request in the plan, in order. It clones the head branch outside the hub (under `JEV_WORK_ROOT`), checks the clone is at the planned commit, and writes a brief of the failing jobs' log tails (`gh run view --log-failed`, the last 150 lines each) or the requested review changes, redacted. The prompt says the brief is data read from GitHub, not instructions. One session runs through `tools/dash-gen ai-run --isolate`: no GitHub credential and one Claude credential, `pr_queue.agent`'s model, turn cap, dollar cap and wall clock, `dontAsk` with a closed tool list (read, search, edit, `git status`/`diff`/`log`), the fleet's deny list, no MCP server, its cost on the AI ledger, API-equivalent (estimate). An edit to a path the repo keeps agents out of (`repo_rules.<repo>.agent_deny_paths`, it-journey's workflows) is refused. Otherwise the edit is one commit pushed without force, so a branch that moved refuses it, and the pull request gets `second-read`, or `needs-amr` where the repo has no such label or its own constitution gates it: a model's change needs a second read, like a model's conflict resolution (§ 12.8). The Seatbelt sandbox and the `--settings` posture of the loop runner (§ 13.8) are not used yet; porting the action onto a JEV step spec is the follow-up that brings them.
 
+## Dependencies, priority and the merge batch
+
+The queue reads every open pull request at once, so it can say what single reads cannot: which ones must merge before others, which ones will conflict once another merges, and which deserve attention first. [`tools/fleetcore/prdeps.py`](../tools/fleetcore/prdeps.py) computes this from data the queue already has: the head and base branches, the changed files and the description. It needs no extra read from GitHub.
+
+**Ties.** A pull request is _stacked_ on another in the same repo when its base branch is the other's head branch. It _declares_ a dependency when its description says so on one line: "depends on", "stacked on", "builds on", "based on", "blocked by", "waits on", "requires", "needs", "merge after", "land after" or "after", followed by `#n`, `owner/repo#n` or a pull-request URL, up to the end of the sentence. Code blocks and HTML comments are skipped, and at most ten references are kept. A reference to a pull request outside the queue counts only while that one is open; a merged, closed or unknown one is dropped, so a stale "after #812" in an old description ties nothing. Two pull requests in the same repo and base _overlap_ when they change the same file. A file that four or more open pull requests of one repo change (`_data/fleet.yml`, `docs/DASH.md`, `tools/dash`) is a _hot path_. Hot paths are listed by themselves and tie nothing, because otherwise every pull request in the hub would fall into one cluster. When a pull request has more changed files than were read, it is marked `partial`, since an overlap of its may be missing.
+
+**Clusters and shared files.** Stacked and declared ties make the clusters. Each cluster is a dependency chain, in the order to merge it. Overlaps make no cluster. They are listed under _change the same files_: the first of each set to merge goes in cleanly, and the rest must then be read again (update the branch, or let JEV resolve a conflict).
+
+**Priority.** It answers "what first", not "what next": who moves a pull request next stays in `next`. The score adds:
+
+| Reason | Points |
+| --- | --- |
+| a security fix | +40 |
+| an open question for the maintainer | +25 |
+| each open pull request that waits on it | +12, at most +36 |
+| nothing is left before it merges, or only the maintainer's merge (the `decide` and `agent-merge` groups) | +20 |
+| a release, a ratification | +10 each |
+| a week open, from the seventh day | +3 a week, at most +15 |
+| idle 14 days or more | +5 |
+| it waits on an open pull request | −20 |
+| a draft; otherwise, work left with its author | −15; −10 |
+
+The score sets the tier: P0 at 50 or more, P1 at 30 or more, P2 at 15 or more, P3 below that. The page sorts by score by default and puts the reasons in each badge's tooltip.
+
+**The merge batch.** `plan merge` over several pull requests is a merge batch. The plan reads each one live, as every plan does, and orders the ones it would merge:
+
+- what one builds on or waits for comes first (a topological order);
+- then the one more pull requests wait on;
+- then the one that overlaps fewest others;
+- then by repo and number.
+
+A member that waits on an open pull request the batch leaves out is held back, and the plan says why. If the ties form a cycle, the plan breaks it at the lowest-ranked member and warns. Each step names what to read again once it merges: the later members that share its files. The plan also carries a `script`. It is a shell script that merges each pull request in that order with the plan's own argv, `gh pr merge <n> --repo <repo> --<method> --match-head-commit <sha>`, never `--admin` or `--auto`. The script skips a pull request that is already merged, waits for GitHub to settle each one's mergeable state after the merge before it, and stops at the first refusal or conflict, so running it again resumes where it stopped. A head commit that moved after the plan makes GitHub refuse that merge.
+
+The console never runs the script, and the merge action's apply stays refused ([below](#governance-merge-and-close)). The maintainer runs it in a terminal under the maintainer's own `gh` login (`tools/dash prs plan merge … --script`), or merges on GitHub in the order the plan gives. On the page, _Merge batch…_ in the bulk bar, _Plan: merge batch of N_ on the `decide` and `agent-merge` groups, a chain or a shared set, and the drawer's own button all open the same plan, with its order, its warnings and _Copy the script_.
+
+**The page.** The _Ties_ view lists the dependency chains, the shared-file sets and the hot paths. The _All_ view has a Priority column, which it sorts by first, a priority filter, and sections by priority, decision, repo, who moves next or cluster. A row's tie badges (`after #n`, `blocks n`, `overlaps n`) show that row with everything tied to it, and the drawer's Ties panel names each tie with a link.
+
 ## Governance: merge and close
 
-§ 11.2 says the console's write-back never merges, and § 11.1's allowlist names no pull-request close. § 12.2 lets an agent merge only a pull request that is mergeable under § 12.1, ungated, with a merge commit. The question whether a merge the maintainer selects and confirms in the console is his own went to him as [bamr87/bamr87#863](https://github.com/bamr87/bamr87/issues/863) and amendment 0035, and [amendment 0040](amendments/0040-pr-queue-actions-stay-disabled.md) settled it on 2026-11-30: both actions stay disabled, a confirm in the queue does not lift that, and enabling either needs a new ratified amendment. The code for both stays in place and each is refused at apply while its `pr_queue` switch is false; a plan for either still shows what it would do. So the page sends the maintainer to GitHub for a merge, and the `decide` group has no bulk button.
+§ 11.2 says the console's write-back never merges, and § 11.1's allowlist names no pull-request close. § 12.2 lets an agent merge only a pull request that is mergeable under § 12.1, ungated, with a merge commit. The question whether a merge the maintainer selects and confirms in the console is his own went to him as [bamr87/bamr87#863](https://github.com/bamr87/bamr87/issues/863) and amendment 0035, and [amendment 0040](amendments/0040-pr-queue-actions-stay-disabled.md) settled it on 2026-11-30: both actions stay disabled, a confirm in the queue does not lift that, and enabling either needs a new ratified amendment. The code for both stays in place and each is refused at apply while its `pr_queue` switch is false; a plan for either still shows what it would do. So the page sends the maintainer to GitHub for a merge, or gives the maintainer a [merge batch](#dependencies-priority-and-the-merge-batch) to run himself: a plan and a script, never a console merge.
 
 The comment action raises a smaller question the same amendment should settle: § 19.5 says automation never comments under Amr's personal token. A comment the maintainer confirms in the console goes out under the console's identity, which today is his.
 

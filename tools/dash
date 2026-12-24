@@ -68,7 +68,7 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash harness${c_off}           six-layer harness scorecard + trip wires → _data/harness_health.yml (docs/HARNESS.md)
   ${c_bold}dash harnesses [gaps|deploy]${c_off} fleet AI-harness + schedule inventory → _data/harness_registry.yml (/harnesses/ portal); \`gaps\` prints fan-out-deployable gap repos; \`deploy [--gaps|--target N] [--artifacts csv] [--upgrade] [--apply]\` opens kit PRs via fanout.sh (dry-run default; docs/HARNESS-OPS.md)
   ${c_bold}dash agents [--check] [--verbose]${c_off} the agent inventory under the efficacy contract (constitution § 29) → _data/agents.yml: every CI agent step, JEV loop step, conflict tier and LaunchAgent with its owner, trigger, switch, cap, model, KPIs, sources and contract gaps; \`--check\` is drift check (p) (offline; docs/AGENT-EFFICACY.md)
-  ${c_bold}dash graph [summary|find|show|impact|lineage|path|check|export]${c_off} the FLEET GRAPH — repos, workflows, actions, loops, switches, agents, the sources they read, features, requirements, decisions and the four operator surfaces as ONE model, read from the checkout; \`impact <node>\` is what depends on a file, action or source, \`lineage <node>\` what it needs, \`path <a> <b>\` how two things relate, \`check\` the findings (a source nobody writes, a scheduled workflow with no switch entry, an API route no MCP tool reaches, a command no console operation runs); offline, \$0, writes nothing (docs/FLEET-GRAPH.md)
+  ${c_bold}dash graph [summary|find|show|impact|lineage|path|check|report|diff|export]${c_off} the FLEET GRAPH — repos, workflows, actions, loops, switches, agents, the sources they read, features, requirements, decisions and the four operator surfaces as ONE model, read from the checkout; \`impact <node>\` is what depends on a file, action or source, \`lineage <node>\` what it needs, \`path <a> <b>\` how two things relate, \`check\` the findings (a source nobody writes, a scheduled workflow with no switch entry, an API route no MCP tool reaches, a command no console operation runs), \`report <node|file>\` the change-impact report as Markdown for a PR body, \`diff [--base REF]\` what this checkout adds to or drops from a branch (read from git objects, never checked out); offline, \$0, writes nothing (docs/FLEET-GRAPH.md)
   ${c_bold}dash learn [status|plan|replay] [--loop L]${c_off} OUTCOME LEARNING, shadow only — what happened to each loop's output (landed · rejected · stale · working · young) from the local lake, one estimate per loop and per repo of how likely the next output is to land, \`plan\` the share of the next slots each repo would get (Thompson sampling, seeded by the date), \`replay\` whether that estimate predicts better than the loop's average; steers nothing and changes no cap; \$0, no model, writes nothing (docs/LEARNING.md)
   ${c_bold}dash features [check|coverage] [path]${c_off}  validate / grade one repo's feature index (features/features.yml); \`fleet [--write|--check]\` aggregates every submodule → _data/features_index.yml (/features/ portal; docs/VERIFICATION.md)
   ${c_bold}dash verify [runner flags]${c_off}  run the hub's own user scenarios through Playwright (test/verify/runner.mjs → test/evidence/); \`deploy [--gaps|--target N] [--upgrade] [--apply]\` fans the verify kit out via fanout.sh (dry-run default)
@@ -88,7 +88,7 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash decisions [queue|refresh|status] [--kind K] [--repo R] [--json]${c_off} the DECISION QUEUE in one call — what waits on Amr across the fleet: \`needs-amr\` items, amendment / constitution pull requests awaiting ratification, failing or major Dependabot pull requests and ready-to-merge pull requests, from a local index (.fleet/decisions/, served until its TTL) read with a handful of GraphQL queries instead of a sweep of each repo; a hard time budget returns a partial answer that says so; \`refresh\` reads GitHub now, \`status\` shows the index without a call; read-only, \$0, no model (docs/DECISION-INDEX.md)
   ${c_bold}dash uplift [scan|show <key>|brief|file <key>|verify|status] [--days N] [--repo R]${c_off} FLEET UPLIFT, the inbound arc — what one repo improved that the others still lack, from the local submodule checkouts and a byte comparison of file contents: \`scan\` lists candidates (a repo changed a file other repos still hold in an earlier version, with the route: the kit that seeded it, or the same patch in each repo), rollouts in flight (a kit or hub change that has not reached everyone) and the features each repo declared or shipped; \`show <key>\` is one of them with its diff; \`brief\` the work order a session reads; \`file <key>\` previews a hub issue for the issue pipeline and \`--apply\`, typed, files exactly the previewed bytes; \`verify\` re-derives who is behind a second way and fails if the scan disagrees; reads no GitHub and calls no model (docs/UPLIFT.md)
   ${c_bold}dash links [scan|url|targets] [--repo R] [--no-sites] [--json F] [--markdown F]${c_off} the FLEET LINK CHECK — every link the fleet publishes, checked once: each owned repo's tracked Markdown/HTML (code blocks skipped; relative links resolved against tracked files, case-sensitively), the profile's data files (registry + portfolio) and every live site crawled from its sitemap; github.com links through the GraphQL API (repo, file at a ref, issue/PR, commit, release, workflow badge), everything else over HTTP; lists broken · error · moved links grouped by the repo or site that publishes them, with file:line; \`url URL…\` checks single links, \`targets\` lists what a scan reads; read-only, exit 1 on a broken link (docs/LINK-CHECK.md)
-  ${c_bold}dash prs [queue|refresh|plan|apply|actions|ready|review] [--who W] [--kind K] [--repo R] [--json]${c_off} the PR QUEUE — every open pull request of the hub and the registry repos, its checks collapsed per check (a cancelled run followed by a success is green), the review gate (§ 12.3), the repo's merge method and who moves it next; \`plan <action> --pr owner/repo#n …\` reads GitHub live and writes only a plan file (.fleet/prqueue/); \`apply --plan-id X [--apply]\` re-plans, refuses a plan that moved and, with --apply, runs it: ready, update-branch, rerun, comment, needs-amr, agent (a capped local Claude Code session), close and merge (both off until pr_queue.close / pr_queue.merge are enabled); \`review --pr owner/repo#n\` is the AI review a pull request gets when it is marked ready (§ 19.7), run in a capped local session with read-only tools: it prints the review and posts nothing (docs/PR-QUEUE.md, templates/pr-review/README.md)
+  ${c_bold}dash prs [queue|refresh|plan|apply|actions|ready|order|review] [--who W] [--kind K] [--repo R] [--priority P0..P3] [--json]${c_off} the PR QUEUE — every open pull request of the hub and the registry repos, its checks collapsed per check (a cancelled run followed by a success is green), the review gate (§ 12.3), the repo's merge method, who moves it next, its priority (P0–P3, with the reasons) and its ties to other open pull requests; \`order\` prints the dependency chains in the order to merge them, the pull requests that change the same files and the hot paths; \`plan <action> --pr owner/repo#n …\` reads GitHub live and writes only a plan file (.fleet/prqueue/); \`apply --plan-id X [--apply]\` re-plans, refuses a plan that moved and, with --apply, runs it: ready, update-branch, rerun, comment, needs-amr, agent (a capped local Claude Code session), close and merge (both off until pr_queue.close / pr_queue.merge are enabled); \`plan merge … --script\` is a merge batch: the pull requests in dependency order as a shell script you run yourself, each merge pinned to its head commit (the console never merges, § 11.2); \`review --pr owner/repo#n\` is the AI review a pull request gets when it is marked ready (§ 19.7), run in a capped local session with read-only tools: it prints the review and posts nothing (docs/PR-QUEUE.md, templates/pr-review/README.md)
   ${c_bold}dash switches [list|plan|apply] [--repo R] [--json]${c_off} the LOOP SWITCHES (constitution § 17) — every _data/fleet.yml \`switches.loops\` record against its live repo variable (one list call per repo; unreadable is never off): the effective state, the map's state, drift and any hold; \`plan --loop K|--repo R|--group G|--all --to on|off --reason TEXT\` previews a flip (each variable's current → new and the exact fleet.yml diff) and writes only .fleet/switches/plans/; \`apply --plan-id X [--apply]\` plans again, refuses a plan that moved and, with --apply, sets each variable on a hub-owned repo, reads it back, records the map (commit it yourself), the activity log and the audit; reads no secret (docs/AI-INTEGRATION.md)
   ${c_bold}dash releases [list|show|review] [--repo R] [--refresh auto|never|force] [--json]${c_off} the RELEASE NOTES — every pending release (an open release-please pull request) compiled change by change: its version and the bump its changes call for, each change by kind with the commit and the pull request behind it, and flags (a bump too small, a breaking change, a repeated entry, a change without a pull request); \`show --pr owner/repo#n [--markdown]\` is one release, or its notes ready to paste; \`review [--pr …] [--limit N] [--yes]\` is the reviewer \`local:release-notes\`: one capped, tool-less Claude session a release writes a summary, the highlights (each cites its changes), the risks and a verdict (ship · check · hold), kept until the release changes; a plan until --yes; read-only on GitHub, \$0 except review --yes (docs/RELEASE-NOTES.md)
   ${c_bold}dash stars [summary|refresh|starred|trending|incorporate|similar|show|feed|gaining|brief|hook|review|metrics|grafana] [--json]${c_off} the OPEN-SOURCE RADAR — the account's GitHub stars sorted and categorised, the repos rising this week, this month and in the fleet's topics, and the repos most like each fleet project, with star velocity, suspect (star-farmed) flags and what a fleet project should review; \`refresh\` reads GitHub (public data only) and writes _data/stars.json + _data/stars_history.json; \`brief\` is the text every local Claude Code session starts with; \`hook --install --yes\` adds that brief to sessions outside the hub (~/.claude/settings.json); \`review [--yes]\` is the AI pass (a summary, a verdict adopt · borrow · watch · skip, the fleet project served and ideas per repo, themes over the stars; capped tool-less sessions, a plan until --yes); \`metrics --push\` sends the radar to the OTel collector for the Grafana dashboard fleet-stars, \`grafana --write\` renders it; read-only on GitHub, \$0 except review --yes (docs/STARGAZER.md)
@@ -97,7 +97,7 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash conflicts [scan|triage|resolve|sweep|budget]${c_off} resolve merge conflicts in a local session: \`sweep\` runs every conflicting PR up the tiers, script first, then a capped model; never merges (docs/JEV.md)
   ${c_bold}dash ledger${c_off}            accrue engagement actuals + variance from usage evidence (/engagements/ portal)
   ${c_bold}dash lake [sync|sessions|assist|review|recall|status|export]${c_off} the local data lake — \`sync\` extracts GitHub runs/jobs/steps/logs/issues/workflows/.factory into .dash-lake/fleet.sqlite; \`sessions\` extracts this machine's Claude Code transcripts; \`assist\` reads the console assistant's page audit and AI-ledger rows in and reports them with the sessions that drove a page, docked or paired; \`review\` analyzes BOTH planes offline; \`recall --query WORDS [--days N] [--repo R] [--limit N] [--json]\` searches the stored sessions by keyword (read-only, redacted excerpts); \`status\` reports it; \`export [--local] [--dry-run]\` ships OpenInference traces to Phoenix (:6006; docs/HARNESS-OPS.md)
-  ${c_bold}dash content [sync|report|plan|brief|file|trace]${c_off} the CONTENT ATLAS — \`sync\` extracts the fleet.yml \`content.sites\` (lifehacker.dev, it-journey, …) into the lake; \`report\` shows topics/activity/aging/hygiene/pillar coverage + suggestions; \`plan\` approves/rejects directives in _data/editorial.yml; \`brief\` renders a site's brief; \`file [--apply]\` opens approved directives as issues in the site's repo; \`trace [--apply]\` reads back the pull request that answers each filed directive (docs/CONTENT-ATLAS.md)
+  ${c_bold}dash content [sync|report|plan|brief|file|trace|writing]${c_off} the CONTENT ATLAS — \`sync\` extracts the fleet.yml \`content.sites\` (lifehacker.dev, it-journey, …) into the lake; \`report\` shows topics/activity/aging/hygiene/pillar coverage + suggestions; \`plan\` approves/rejects directives in _data/editorial.yml; \`brief\` renders a site's brief; \`file [--apply]\` opens approved directives as issues in the site's repo; \`trace [--apply]\` reads back the pull request that answers each filed directive; \`writing [--verify]\` writes the writing index behind the console's Writing page, a featured article and a sample from every publication linked where it lives (_data/writing.yml) (docs/CONTENT-ATLAS.md)
   ${c_bold}dash dev <cmd> [project...]${c_off} the fleet DEV STACK — launch/debug any submodule from the hub
                          up|down|ps|logs|exec|build|config|ports|list|groups; --all for everything,
                          --group G for a collection (containers.groups),
@@ -131,7 +131,8 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash ai check${c_off}          reconcile that ledger against ccusage (pricing/alias/dedupe audit)
   ${c_bold}dash ai run -- <args>${c_off}  run \`claude -p\` under the fleet.yml dollar cap, recording what it cost
   ${c_bold}dash ai models|bindings|switch${c_off}  which model each kind of AI work runs on and what a switch would take (_data/fleet.yml \`ai_models.classes\`; docs/AI-MODELS.md): \`models\` the classes with every place that also names their model (a switch should be ONE line), \`bindings [--model M] [--class C]\` those places with file and line, \`switch <class> --to <model>\` the plan: the edits it still owes and whether each agent it moves is proven on the target by a recorded eval run (\`tools/evals.py run <role> --model M --record\`); read-only, no model call
-  ${c_bold}dash observe [up|down|ship|status|verify|evaluate|open|reset|claude]${c_off} the local LOG plane — \`up\` starts the elk + metrics profiles (Elasticsearch/Logstash/Kibana/Filebeat + Grafana + Qdrant + the OTel collector and Prometheus) and installs ILM + dashboards; \`claude enable --apply\` points this machine's Claude Code native OpenTelemetry at the collector; \`ship\` replays the lake's Actions logs in as ECS documents; \`status\` reports the three planes and the Kilo code index; \`verify\` re-renders ILM/templates from _data/fleet.yml; \`evaluate\` runs the evaluators in Phoenix (span, session and JEV-outcome annotations, \$0); \`open\` is the Console's Observe tab (docs/OBSERVABILITY.md)
+  ${c_bold}dash hf [status|plan|pull|verify|resolve|env|preset|check|profile|load|eval|account]${c_off} the Hugging Face model plane, run from its own repository projects/model-plane (ADR 0033; docs/HUGGINGFACE.md): \`status\` each pinned model in the store and served, each runtime answering, each repo's state; \`plan --set core\` what a pull fetches and the commands; \`pull … --apply\` downloads at the pinned revisions with every digest checked (a deploy step); \`verify [--deep]\` the store against the catalog; \`resolve\` the catalog against the Hub; \`env <repo> [--from fleet]\` the variables a repo sets; \`preset --write\` llama.cpp's router preset; \`profile <repo>\` a repo's models by role with their eval stack; \`load <repo>\` and \`eval <repo>\` plan its set and its evals (\`--apply\` and \`--run\` act); \`account whoami|collections\` the Hugging Face account and its private collection per specialization
+  ${c_bold}dash observe [up|down|ship|status|smoke|verify|evaluate|open|reset|claude]${c_off} the local LOG plane — \`up\` starts the elk + metrics profiles (Elasticsearch/Logstash/Kibana/Filebeat + Grafana + Qdrant + the OTel collector and Prometheus) and installs ILM + dashboards; \`claude enable --apply\` points this machine's Claude Code native OpenTelemetry at the collector; \`ship\` replays the lake's Actions logs in as ECS documents; \`status\` reports the three planes and the Kilo code index; \`smoke\` proves a metric travels collector → Prometheus, in a throwaway stack (\`--no-up\`: in the running one); \`verify\` re-renders ILM/templates from _data/fleet.yml; \`evaluate\` runs the evaluators in Phoenix (span, session and JEV-outcome annotations, \$0); \`open\` is the Console's Observe tab (docs/OBSERVABILITY.md)
   ${c_bold}dash index [status|coverage|search|harmonize|supplement]${c_off} analyse the code index — \`coverage\` is chunks per submodule; \`search\` is semantic search above the contract floor; \`harmonize\` lists which projects share a pattern and which do not; \`supplement\` indexes the dot-directories the scanner skips (.github), a dry run until \`--apply\` (docs/OBSERVABILITY.md)
   ${c_bold}dash up [names…|--group G|--all] [--wait S|--no-wait]${c_off} start the shared container plane (workspace, console, one Postgres, one Redis on the \`fleet\` network), then each named submodule as its OWN compose project on its _data/ports.yml allocation, and wait until each answers — the same launcher as \`dash dev up\`, which this is with the core added (docs/CONTAINERS.md)
   ${c_bold}dash down [--all] [-v]${c_off} stop the core, or every project too (the core last); \`-v\` also drops volumes
@@ -324,6 +325,21 @@ REMOTE
 # `nodes:` against docker-compose.yml (tools/fleetcore/nodes.py, the core the
 # console and MCP share). status/plan/key only read; gen writes .fleet/nodes/.
 cmd_node() { (cd "$TOOLS" && "$PY" -m fleetcore.nodes "$@"); }
+
+# The Hugging Face model plane on the node (ADR 0033, docs/HUGGINGFACE.md) is its
+# own repository, the projects/model-plane submodule: its catalog against the
+# store and the node's servers, each repo's profile and eval stack, and the Hub
+# account. status, plan, verify, env, preset and profile read; resolve reads the
+# Hub's API; `pull --apply`, `load --apply`, `eval --run` and `account
+# collections --apply` act (each a deploy step, constitution § 10.5).
+cmd_hf() {
+  local mp="${ROOT}/projects/model-plane/bin/model-plane"
+  if [[ ! -x "$mp" ]]; then
+    echo "dash hf: projects/model-plane is not checked out: git submodule update --init projects/model-plane" >&2
+    return 1
+  fi
+  FLEET_HOME="$ROOT" "$mp" "$@"
+}
 
 # The IaC layer (infra/, OpenTofu): `plan` reads the node and saves a plan;
 # `apply` changes the node, so it refuses without --yes and a saved plan of the
@@ -890,7 +906,9 @@ cmd_promote() { "$PY" "${TOOLS}/promote.py" "${@:-status}"; }
 # request; plans read GitHub and write only .fleet/prqueue/; `apply --apply` is the
 # console's prs-act / prs-agent operations behind the confirm. `prs review` is the
 # AI review of one pull request in a local session (§ 19.7, § 10.9): the same brief,
-# prompt and contract as pr-ai-review.yml, printed and never posted.
+# prompt and contract as pr-ai-review.yml, printed and never posted. `prs order` and
+# `plan merge --script` are the merge batch: dependency order and a script the
+# maintainer runs himself, never a console merge (§ 11.2, amendment 0040).
 # The release notes (docs/RELEASE-NOTES.md): bare `dash releases` lists every pending
 # release; `review --yes` is the reviewer local:release-notes (capped sessions).
 cmd_releases() { "$PY" "${TOOLS}/console/release_notes.py" "$@"; }
@@ -944,6 +962,7 @@ cmd_lake() { dash_gen lake "$@"; }
 #   dash content brief --site S      the site's editorial brief (Markdown)
 #   dash content file --site S [--apply]   approved directives → issues in the site's repo
 #   dash content trace [--site S] [--apply]   filed directives → the pull request that answers each
+#   dash content writing [--verify]  the writing index behind /blog → _data/writing.yml
 cmd_content() { dash_gen content "${@:-report}"; }
 
 # The local LOG plane (docs/OBSERVABILITY.md). Phoenix holds traces, Grafana
@@ -953,6 +972,7 @@ cmd_content() { dash_gen content "${@:-report}"; }
 #   dash observe up        start the elk profile, then install ILM + dashboards
 #   dash observe ship      replay the lake's Actions logs into Logstash (ECS)
 #   dash observe status    every plane's health, dataset sizes vs the budget
+#   dash observe smoke     post a metric, get it back from Prometheus (throwaway stack; --no-up: the running one)
 #   dash observe verify    re-render ILM/templates from fleet.yml and diff
 #   dash observe evaluate  the evaluators in Phoenix: annotate spans, sessions, JEV outcomes
 #   dash observe open      the Harness Console's Observe tab — the one front door
@@ -974,11 +994,46 @@ METRICS_SERVICES=(otel-collector prometheus)
 
 cmd_index() { dash_gen index "$@"; }
 
+# Filebeat reads two host paths the compose file takes from .env: the container
+# engine's socket (DOCKER_SOCK) and the container log root (CONTAINER_LOG_ROOT).
+# Unset, both are Docker's. On a rootless Podman node Docker's paths do not
+# exist, and an absent bind-mount SOURCE becomes an empty directory under
+# Podman: the shipper then started, logged a connection error on every retry
+# (the add_docker_metadata errors XE showed) and shipped nothing, while the
+# rest of the plane looked healthy. Refuse to start the shipper into that state
+# and name the two lines instead (docs/OBSERVABILITY.md#rootless-podman).
+_observe_shipper_preflight() {
+  local sock root engine
+  sock="$(grep -E '^DOCKER_SOCK=' "$ROOT/.env" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"'"'")"
+  root="$(grep -E '^CONTAINER_LOG_ROOT=' "$ROOT/.env" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"'"'")"
+  sock="${DOCKER_SOCK:-$sock}"; root="${CONTAINER_LOG_ROOT:-$root}"
+  engine="$(docker version --format '{{.Server.Platform.Name}}' 2>/dev/null || true)"
+  local podman=0
+  [[ "$engine" == *[Pp]odman* ]] && podman=1
+  if [[ -n "$sock" && ! -S "$sock" ]]; then
+    echo "observe up: DOCKER_SOCK=$sock is not a socket — Filebeat would mount an empty directory and ship nothing" >&2
+    [[ $podman -eq 1 ]] && echo "  rootless Podman: systemctl --user enable --now podman.socket; DOCKER_SOCK=/run/user/$(id -u)/podman/podman.sock" >&2
+    return 1
+  fi
+  if [[ -n "$root" && ! -d "$root" ]]; then
+    echo "observe up: CONTAINER_LOG_ROOT=$root is not a directory — Filebeat would find no container log" >&2
+    return 1
+  fi
+  if [[ $podman -eq 1 && ( -z "$sock" || -z "$root" ) ]]; then
+    echo "observe up: the engine is Podman but .env leaves Filebeat on Docker's paths — set both lines (docs/OBSERVABILITY.md#rootless-podman):" >&2
+    echo "  DOCKER_SOCK=/run/user/$(id -u)/podman/podman.sock" >&2
+    echo "  CONTAINER_LOG_ROOT=\$HOME/.local/share/containers/storage/overlay-containers" >&2
+    return 1
+  fi
+  return 0
+}
+
 cmd_observe() {
   local sub="${1:-status}"; shift || true
   case "$sub" in
     up)
       cd "$ROOT" || return 1
+      _observe_shipper_preflight || return 1
       docker compose --profile elk --profile metrics up -d "${ELK_SERVICES[@]}" "${METRICS_SERVICES[@]}" || return 1
       echo "waiting for elasticsearch + kibana to report healthy…"
       "${TOOLS}/observability/bootstrap.sh"
@@ -1016,6 +1071,7 @@ cmd_observe() {
           && echo "  removed ${proj}_${vol}" || true
       done
       ;;
+    smoke) "${TOOLS}/observability/smoke.sh" "$@" ;;
     status|ship|verify) dash_gen observe "$sub" "$@" ;;
     evaluate) dash_gen phoenix evaluate "$@" ;;
     *) dash_gen observe "$sub" "$@" ;;
@@ -1163,6 +1219,7 @@ main() {
     conflicts) cmd_conflicts "$@" ;;
     refine)  cmd_refine "$@" ;;
     ai)      cmd_ai "$@" ;;
+    hf)      cmd_hf "$@" ;;
     doctor)  cmd_doctor "$@" ;;
     test)    cmd_test "$@" ;;
     gen)     cmd_gen "$@" ;;

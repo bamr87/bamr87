@@ -86,7 +86,11 @@ jobs:
     # was added to a loop already in service; a new loop starts default-OFF.
     if: ${{ github.event_name != 'schedule' || vars.FLEET_PULSE_ENABLED != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # 60, not 45: the gather steps alone took 44 min on 2026-11-22 (Actions
+    # usage ~18, the Claude ledger ~16), and 10 of the 13 scheduled runs from
+    # 2026-11-19 to 2026-11-30 were cancelled at 45 inside the harness
+    # inventory, so nothing was published and _data/fleet_triage.yml went stale.
+    timeout-minutes: 60
     permissions:
       contents: write         # publish the refreshed data
       pull-requests: write    # …via a PR when a direct push is refused
@@ -427,7 +431,7 @@ jobs:
         # GITHUB_TOKEN and the Claude App cannot push (docs/adr/0002, P3).
         env:
           FLEET_WRITE_TOKEN: ${{ secrets.FLEET_TOKEN }}
-          JEV_STEP_SHA256: 9c31452ae1ece613a7391b67872cc58b5185b243bc7b776750ee7109a0295d57
+          JEV_STEP_SHA256: 81404c157ce3b3ce4d8bfeb447712c0d7fdb40d1e5c088b3fe8032a10957af46
         with:
           claude_code_oauth_token: ${{ steps.claude-auth.outputs.method == 'oauth' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
           github_token: ${{ env.GH_TOKEN }}
@@ -522,7 +526,9 @@ jobs:
               AUTO span, `projects/SCHEMA.md`).
             - Commit with Conventional Commits (`fix(ci): …` / `ci(scope): …`),
               push, and open a **draft** PR:
-              `gh pr create --draft --base main --label fleet-doctor --label automation --title "<title>" --body "<body>"`
+              `gh pr create --draft --base <base> --label fleet-doctor --label automation --title "<title>" --body "<body>"`
+              where `<base>` is `branches.default` in `_data/fleet.yml`, or the first
+              `branches.stages.chain` branch when `branches.stages.enabled` is true.
 
             ## Step 3b — `submodule` candidates: fix them IN THEIR OWN REPO
             This is the point of the loop. Only attempt it when `FLEET_WRITE_TOKEN`

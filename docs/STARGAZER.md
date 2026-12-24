@@ -29,7 +29,7 @@ tools/dash stars starred --category agents --language Python
 tools/dash stars starred --q "jekyll theme" --project zer0-mistakes
 tools/dash stars trending                # each search, fastest risers first
 tools/dash stars incorporate --project githubai
-tools/dash stars similar fleet-observe   # one project: its terms, starred and discovered matches
+tools/dash stars similar fleet-infra     # one project: its terms, starred and discovered matches
 tools/dash stars show HarnessRouter/harnessrouter
 tools/dash stars feed                    # stars, releases, newcomers, spikes
 tools/dash stars brief --cwd projects/githubai   # what a session there starts with
