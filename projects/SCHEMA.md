@@ -52,7 +52,6 @@ coverage: listed
 | `recon-engine/` | dir | Recon Engine: operational events reconciled against the general ledger — one monthly residual, six… | terminal |
 | `rewind-arcade/` | dir | Retro gaming workspace: browser arcade recreations, console emulation via ES-DE, and a physical gam… | terminal |
 | `ryuoctl/` | dir | Linux control for the ASUS ROG Ryuo IV cooler screen (live telemetry, a desktop app, Prometheus met… | terminal |
-| `schema-lang/` | dir | A Rust DSL and compiler for gitorio/SCHEMA blueprints: parse, type-check and emit SCHEMA.md contrac… | terminal |
 | `scripts/` | dir | Standalone Bash utilities for project scaffolding, GitHub repository management and multi-repo main… | terminal |
 | `sec-lab/` | dir | A deliberately vulnerable practice app with SAST/DAST pipelines and CTF-style challenges. Local use… | terminal |
 | `skills/` | dir | Microsoft Agent Skills — reusable markdown skills, MCP servers, and custom agents to ground coding… | terminal |

@@ -135,10 +135,6 @@
 	path = projects/fleet-mobile
 	url = https://github.com/bamr87/fleet-mobile.git
 	branch = main
-[submodule "projects/schema-lang"]
-	path = projects/schema-lang
-	url = https://github.com/bamr87/schema-lang.git
-	branch = main
 [submodule "projects/ragio-ai"]
 	path = projects/ragio-ai
 	url = https://github.com/bamr87/ragio-ai.git

@@ -95,7 +95,6 @@ members:
   "sec-lab": devtools
   "ryuoctl": devtools
   "fleet-mobile": platform
-  "schema-lang": agents
   "ragio-ai": ai
   '1984-bookstore': business
 
