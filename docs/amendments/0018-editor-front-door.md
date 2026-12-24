@@ -8,7 +8,7 @@
 - **Ratified by:** https://github.com/bamr87/bamr87/pull/592 (merged 2026-11-03 by @bamr87)
 - **Affects:** constitution new § 20 (follows § 19 `fleet-pr-review`), § 7 (new gate line); specs UPS-REPO-40 (new row, SHOULD); `_data/standards.yml` (new artifact `vscode`); `tools/conformance.py` (new check `UPS-REPO-40`); `tools/test_vscode_launch.py` (new gate); `.vscode/SCHEMA.md` and the root `SCHEMA.md` row; feature `HUB-067`; requirement `FR63`
 - **Supersedes:** none (extends § 2's SCHEMA protocol and § 7)
-- **Related:** [`.vscode/README.md`](../../../.vscode/README.md), [docs/CONTAINERS.md](../../CONTAINERS.md), [docs/FLEET-COMPOSE.md](../../FLEET-COMPOSE.md), [docs/DASH.md](../../DASH.md), [specs/REPOSITORY.md](../../../specs/REPOSITORY.md) UPS-REPO-30 / UPS-REPO-34, 0016 `fleet-design-consistency` (the warn-then-fail rollout pattern)
+- **Related:** [`.vscode/README.md`](../../.vscode/README.md), [docs/CONTAINERS.md](../CONTAINERS.md), [docs/FLEET-COMPOSE.md](../FLEET-COMPOSE.md), [docs/DASH.md](../DASH.md), [specs/REPOSITORY.md](../specs/REPOSITORY.md) UPS-REPO-30 / UPS-REPO-34, 0016 `fleet-design-consistency` (the warn-then-fail rollout pattern)
 
 ## Context
 

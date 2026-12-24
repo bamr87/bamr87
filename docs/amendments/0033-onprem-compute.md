@@ -7,8 +7,8 @@
 - **Proposed by:** agent (Claude Opus 5.5, in a Claude Code session at Amr's request on 2026-11-15: "Add a plan to incorporate the new machine build that can run local LLMs and Claude Code sessions for other processing on-premise for zero cost … if it changes standards or principles, draft an amendment for Amr to ratify.")
 - **Ratified by:** https://github.com/bamr87/bamr87/pull/858 (merged 2026-11-17 by @bamr87)
 - **Affects:** constitution new § 30 (follows § 29 `agentic-efficacy-contract`; renumber to the next free section if another amendment claims 30 first); § 10.5, § 10.7, § 10.9, § 13.3–§ 13.4, § 13.6, § 17 and § 29 by reference; `_data/fleet.yml` `nodes:` and `ai_models.allowed` (a `local` provider, follow-up); feature `HUB-116`; requirements `FR132`, `FR133`, `NFR32`
-- **Supersedes:** none. It narrows, for an enrolled on-premise node only, the ruling in [ADR 0002](../../adr/0002-agent-step-specs-and-local-runner.md) and #484 that ruled out a self-hosted runner; the ruling stands for the Mac
-- **Related:** [docs/ONPREM-COMPUTE.md](../../ONPREM-COMPUTE.md) (the plan), [ADR 0003](../../adr/0003-fleet-platform-nodes-iac-and-scale-out.md) and [PLATFORM.md](../../PLATFORM.md) (nodes), [0027](../0027-local-first-ai.md) (local first), [WEEKLY.md](../../WEEKLY.md), [WEEKLY-CLOSEOUT.md](../../WEEKLY-CLOSEOUT.md), bamr87/bashos#99, bamr87/bashos#100
+- **Supersedes:** none. It narrows, for an enrolled on-premise node only, the ruling in [ADR 0002](../adr/0002-agent-step-specs-and-local-runner.md) and #484 that ruled out a self-hosted runner; the ruling stands for the Mac
+- **Related:** [docs/ONPREM-COMPUTE.md](../ONPREM-COMPUTE.md) (the plan), [ADR 0003](../adr/0003-fleet-platform-nodes-iac-and-scale-out.md) and [PLATFORM.md](../PLATFORM.md) (nodes), [0027](0027-local-first-ai.md) (local first), [WEEKLY.md](../WEEKLY.md), [WEEKLY-CLOSEOUT.md](../WEEKLY-CLOSEOUT.md), bamr87/bashos#99, bamr87/bashos#100
 
 ## Context
 
@@ -21,7 +21,7 @@ Four things the constitution does not yet say make that machine harder to use we
 3. **§ 10.7 asks for honest cost, but "on-premise" invites the word "free".** Local inference spends no API money, but a Claude Code session on the node still draws on the subscription, and the machine draws power.
 4. **A self-hosted runner was ruled out** by ADR 0002 and #484, for the Mac and on public repositories. A runner on a separate machine is a different risk, but the public-repository risk remains: a fork's pull request can run code on it. If one is ever wanted, the fences must be in the constitution before the runner exists, not after.
 
-Prior art (§ 10.8) is recorded in the plan's design record ([ONPREM-COMPUTE.md, section 10](../../ONPREM-COMPUTE.md#10-design-record-constitution--108)): Ollama for serving, systemd timers as the Linux twin of the LaunchAgents, `oneos-remote` for driven sessions, and GitHub's own guidance against self-hosted runners on public repositories.
+Prior art (§ 10.8) is recorded in the plan's design record ([ONPREM-COMPUTE.md, section 10](../ONPREM-COMPUTE.md#10-design-record-constitution--108)): Ollama for serving, systemd timers as the Linux twin of the LaunchAgents, `oneos-remote` for driven sessions, and GitHub's own guidance against self-hosted runners on public repositories.
 
 ## Amendment
 
@@ -37,7 +37,7 @@ Add to the constitution:
 
 ## Consequences
 
-- Nothing changes on any machine when this merges. Each phase of [ONPREM-COMPUTE.md](../../ONPREM-COMPUTE.md#9-rollout) is its own pull request or deploy step, and Amr approves each deploy.
+- Nothing changes on any machine when this merges. Each phase of [ONPREM-COMPUTE.md](../ONPREM-COMPUTE.md#9-rollout) is its own pull request or deploy step, and Amr approves each deploy.
 - The node joins `nodes:` disabled (phase 2). `tools/fleetcore/nodes.py` and its tests take the new host as they took forge.
 - `ai_models.allowed` gains a `local` provider when the first local model is pinned (phase 3). That edit is gated (§ 13.3, § 12.3), and `test_ai_budget.py` and the ledger learn the `local` cost source with it.
 - The Mac's installers gain a `--systemd` mode for the node (phase 4). Each timer is an agent under § 29 and a loop under § 17.

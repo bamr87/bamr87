@@ -4050,7 +4050,7 @@ features:
     implemented: false
     status: planned
     surface: infra
-    docs: docs/amendments/proposed/jevv-value-layer.md
+    docs: docs/amendments/0042-jevv-value-layer.md
     tags:
     - jevv
     - jev
@@ -4067,7 +4067,7 @@ features:
     implemented: false
     status: planned
     surface: cli
-    docs: docs/amendments/proposed/jevv-value-layer.md
+    docs: docs/amendments/0042-jevv-value-layer.md
     tags:
     - jevv
     - jev
@@ -4086,7 +4086,7 @@ features:
     implemented: false
     status: planned
     surface: cli
-    docs: docs/amendments/proposed/jevv-value-layer.md
+    docs: docs/amendments/0042-jevv-value-layer.md
     tags:
     - jevv
     - jev
@@ -4285,7 +4285,7 @@ features:
     status: partial
     surface: infra
     link: docs/constitution.md
-    docs: docs/amendments/proposed/terraform-iac-foundation.md
+    docs: docs/amendments/0045-terraform-iac-foundation.md
     tags:
     - governance
     - terraform

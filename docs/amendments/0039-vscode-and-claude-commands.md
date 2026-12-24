@@ -6,13 +6,13 @@
 - **Date:** 2026-11-27
 - **Proposed by:** Grok Bot, at Amr's request on 2026-11-27: add to the constitution that every repo should have vscode tools, such as the run/debug settings, but also align/add/update the slash commands for claude code that cross reference
 - **Ratified by:** https://github.com/bamr87/bamr87/pull/999 (merged 2026-11-30 by @bamr87)
-- **Affects:** constitution § 20 items 5, 7 and 8 (extends amendment [0018](../0018-editor-front-door.md)); AGENTS.md convention; feature `HUB-141`; requirement `FR154`; UPS-REPO-40 (promoted from SHOULD to MUST in a follow-up spec edit); a new UPS-REPO row for slash commands and cross-references (follow-up)
+- **Affects:** constitution § 20 items 5, 7 and 8 (extends amendment [0018](0018-editor-front-door.md)); AGENTS.md convention; feature `HUB-141`; requirement `FR154`; UPS-REPO-40 (promoted from SHOULD to MUST in a follow-up spec edit); a new UPS-REPO row for slash commands and cross-references (follow-up)
 - **Supersedes:** none (extends § 20; does not replace items 1–4 or 6)
-- **Related:** [`.vscode/README.md`](../../.vscode/README.md), [`.claude/README.md`](../../.claude/README.md), [specs/REPOSITORY.md](../../specs/REPOSITORY.md) UPS-REPO-30 / UPS-REPO-40, [specs/STACKS.md](../../specs/STACKS.md), 0016's warn-then-fail rollout pattern, the `templates/vscode/` seed-kit gap recorded in amendment 0018
+- **Related:** [`.vscode/README.md`](../../.vscode/README.md), [`.claude/README.md`](../../.claude/README.md), [specs/REPOSITORY.md](../specs/REPOSITORY.md) UPS-REPO-30 / UPS-REPO-40, [specs/STACKS.md](../specs/STACKS.md), 0016's warn-then-fail rollout pattern, the `templates/vscode/` seed-kit gap recorded in amendment 0018
 
 ## Context
 
-Amendment [0018](../0018-editor-front-door.md) already made the editor a front door on the hub and said a fleet repo with a run, test or debug command should carry `.vscode/launch.json` and `tasks.json`. That fleet rule has stayed warn-only: the `templates/vscode/` seed kit it named was never landed, so adoption is uneven and there is no required baseline for `extensions.json` or `settings.json`.
+Amendment [0018](0018-editor-front-door.md) already made the editor a front door on the hub and said a fleet repo with a run, test or debug command should carry `.vscode/launch.json` and `tasks.json`. That fleet rule has stayed warn-only: the `templates/vscode/` seed kit it named was never landed, so adoption is uneven and there is no required baseline for `extensions.json` or `settings.json`.
 
 A 2026-11-27 read-only survey of the hub and the 41 submodules in `.gitmodules` (42 repos) found:
 
@@ -49,7 +49,7 @@ A repo that already has a close name (`implement-feature`, a namespaced `/spec-d
 
 ### Minimum baseline per stack
 
-Profiles are those in [specs/STACKS.md](../../specs/STACKS.md). Exemptions in item 6 still apply.
+Profiles are those in [specs/STACKS.md](../specs/STACKS.md). Exemptions in item 6 still apply.
 
 | Stack | VS Code minimum | Commands minimum |
 | --- | --- | --- |

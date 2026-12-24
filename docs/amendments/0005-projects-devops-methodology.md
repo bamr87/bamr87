@@ -8,7 +8,7 @@
 - **Ratified by:** https://github.com/bamr87/bamr87/pull/452 (merged 2026-10-30)
 - **Affects:** constitution §3 (AI agent row), new §10 (DevOps methodology); AGENTS.md standing rules; docs/PROJECTS-FRAMEWORK.md; PRD and feature ids: none
 - **Supersedes:** none (extends amendment 0003)
-- **Related:** amendment 0003 (`docs/amendments/0003-github-projects-work-tracking.md`), [docs/PROJECTS-FRAMEWORK.md](../../PROJECTS-FRAMEWORK.md), [templates/projects/framework.yml](../../../templates/projects/framework.yml), Fleet project https://github.com/users/bamr87/projects/14, example epic #446 (sub-issues #447–#451)
+- **Related:** amendment 0003 (`docs/amendments/0003-github-projects-work-tracking.md`), [docs/PROJECTS-FRAMEWORK.md](../PROJECTS-FRAMEWORK.md), [templates/projects/framework.yml](../../templates/projects/framework.yml), Fleet project https://github.com/users/bamr87/projects/14, example epic #446 (sub-issues #447–#451)
 
 ## Context
 
