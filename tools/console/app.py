@@ -74,7 +74,7 @@ import orchestration_api  # /api/orchestration: the loop index, one record per l
 # The core both surfaces share (tools/fleetcore): the fleet views the TUI
 # renders, the keys v1 table, and the bashOS palette.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import xe_api, agents_observe_api, model_plane_api  # noqa: E402  /api/xe/meter; /api/agents/observe/*; /api/model-plane (read-only)
+import xe_api, agents_observe_api, model_plane_api, jev_api  # noqa: E402  /api/xe/meter; /api/agents/observe/*; /api/model-plane (read-only); /api/jevv/*, /api/jev/*
 from fleetcore import apps as fapps  # noqa: E402
 from fleetcore import graph as fgraph  # noqa: E402
 from fleetcore import keys as fkeys  # noqa: E402
@@ -527,6 +527,7 @@ async def live_stream(interval: float = Query(default=5.0, ge=1.0, le=60.0)) -> 
 
 
 xe_api.add_routes(app, require_token); agents_observe_api.add_routes(app, require_token); model_plane_api.add_routes(app, require_token)  # read-only
+jev_api.add_routes(app, require_token)  # reads, and one question to the node's pinned model
 
 
 @app.get("/api/claude-telemetry", dependencies=[Depends(require_token)])

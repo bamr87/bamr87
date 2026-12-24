@@ -26,6 +26,7 @@ coverage: listed
 | `jev-classify/` | dir | JEV's deterministic conflict classifier (`tools/jev/classify.py`), run fully offline | required |
 | `jev-merge-judge/` | dir | The merge-intent judge (`tools/jev/judge.py`, § 30.3): resolutions of the jev-tier1-local conflicts, each with the verdict a correct judge returns (`keeps_both` / `drops_a_side`); model-run on the node at $0 metered | required |
 | `jev-tier1-local/` | dir | JEV's local tier (`jev.tiers.tier1_local`, § 30.3): real three-way conflicts resolved by the pinned local model through `resolve_with_model`; each case proven to conflict offline, model-run on the node at $0 metered | required |
+| `jevv-direction/` | dir | `jevv`'s rules for who acts on a failed CI run (`tools/jev/decide/engine.py`): real failures labelled by a reader who had not seen the rules; run fully offline, with a floor (`min_pass`) | required |
 | `pr-ai-analysis/` | dir | The CI failure analyst of `pr-review.yml` (§ 19.11): past failed PR runs, the caused-by-PR verdict and the root cause; schema-checked offline, model-run locally | required |
 | `qa-lead/` | dir | QA Lead, the § 15 completeness reviewer (`.github/scripts/dash-gen/qa_lead.py`): real past pull requests and the gate, event and lines each must get; run fully offline | required |
 | `t1-intake/` | dir | Issue-pipeline tier 1 intake: ready / blocked and the type label; schema-checked offline, model-run locally | required |

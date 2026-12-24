@@ -221,6 +221,17 @@ def test_the_same_failure_writes_nothing_twice():
     assert go(again) == "comment is already current" and not again.writes
 
 
+def test_the_comment_says_who_acts_next_and_never_twice_for_a_flake():
+    for text, attempt, said in (("AssertionError: 1 != 2", 1, "The author or an agent fixes it"),
+                                ("Bad credentials", 1, "The repository's owner acts"),
+                                ("HTTP 502 from the registry", 1, "Re-run the failed jobs"),
+                                ("HTTP 502 from the registry", 2, "The author or an agent fixes it")):
+        gh = world([{**run(), "run_attempt": attempt}], logs={str(i): log(f"##[error]{text}") for i in range(1, 200)})
+        go(gh)
+        body = gh.writes[0][2]
+        assert f"- **Next:** {said}" in body, (text, body)
+
+
 def test_a_new_failure_edits_the_comment_in_place():
     old = P.MARKER + '\n<!-- fleet:pr-review-state {"sha":"b","runs":[[5,1]]} -->'
     gh = world([run()], comments=[{"id": 9, "body": old}])

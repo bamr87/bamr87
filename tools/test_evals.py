@@ -69,7 +69,7 @@ def write_set(data: dict) -> Path:
 class CommittedSets(unittest.TestCase):
     def test_roles_are_discovered(self):
         self.assertEqual(evals.roles(), ["console-assist", "index-supplement", "jev-classify", "jev-merge-judge",
-                                         "jev-tier1-local", "pr-ai-analysis", "qa-lead", "t1-intake"])
+                                         "jev-tier1-local", "jevv-direction", "pr-ai-analysis", "qa-lead", "t1-intake"])
 
     def test_jev_merge_judge_set_is_well_formed_offline(self):
         """The judge's set (§ 30.3) points every case at a real jev-tier1-local conflict and holds both
@@ -329,6 +329,26 @@ class QaLeadSet(unittest.TestCase):
         code, out = run_cli("run", "qa-lead", "--cases", str(write_set(data)))
         self.assertNotEqual(code, 0)
         self.assertIn("malformed expectation: event", out)
+
+
+class JevvDirectionSet(unittest.TestCase):
+    """jevv's rules for who acts on a failed CI run, graded offline on real failures."""
+
+    def test_the_committed_set_holds_its_floor_with_no_model(self):
+        with mock.patch.object(evals.subprocess, "run", side_effect=AssertionError("no model in a deterministic set")):
+            code, out = run_cli("run", "jevv-direction", "--json")
+        doc = json.loads(out)
+        self.assertEqual(code, 0, out[-800:])
+        self.assertGreaterEqual(sum(c["passed"] for c in doc["cases"]), 37)
+        self.assertEqual({c["expected"]["to"] for c in doc["cases"]}, {"agent", "person", "script", "wait", "rerun"})
+
+    def test_falling_below_the_floor_or_a_made_up_taker_fails_the_run(self):
+        data = evals.load_set(evals.EVALS_DIR / "jevv-direction" / "cases.yml")
+        for case in data["cases"][:6]:
+            case["expected"] = {"to": "wait"}
+        self.assertNotEqual(run_cli("run", "jevv-direction", "--cases", str(write_set(data)))[0], 0)
+        data["cases"][0]["expected"] = {"to": "nobody"}
+        self.assertIn("malformed expectation", run_cli("run", "jevv-direction", "--cases", str(write_set(data)))[1])
 
 
 class ModelRuns(unittest.TestCase):

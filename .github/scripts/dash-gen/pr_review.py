@@ -94,13 +94,13 @@ CLASS_LABEL = {
     "dependency": "An upstream dependency",
     "capacity": "A shared limit was spent",
 }
+#: What the reader does, by who acts next (workflow_atlas.who_acts); the rule's reason follows it.
 NEXT_STEP = {
-    "defect": "Fix the failure shown here.",
-    "config": "Check the repo setting or secret this names. A re-run won't help until that changes.",
-    "transient": "Re-run the failed jobs.",
-    "dependency": "Check the upstream package or Dependabot's own log, then re-run.",
-    "capacity": "Re-run once the limit resets, or once what holds the quota is freed (a hosting plan's preview "
-                "environments free when their pull requests close).",
+    "wait": "Wait, then re-run the failed jobs",
+    "rerun": "Re-run the failed jobs",
+    "script": "Run one command, no judgement needed",
+    "agent": "The author or an agent fixes it",
+    "person": "The repository's owner acts; a re-run won't help until then",
 }
 
 TS_RX = re.compile(r"^\ufeff?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z ?")
@@ -395,7 +395,8 @@ def describe_run(gh: Gh, run: dict, default_branch: str) -> dict:
         found = atlas.classify_failure(["\n".join(f"##[error]{m}" for m in messages) + "\n" + log[-20000:]],
                                        run.get("conclusion"), (step or {}).get("name"))
         # `log_tail` is never rendered: pr_ai_analysis.py hands it to the model, so a log is downloaded once.
-        details.append({"job": job.get("name") or "job", "url": job.get("html_url") or "", "step": (step or {}).get("name") or "",
+        found["reason"] = reason
+        details.append({"found": found, "job": job.get("name") or "job", "url": job.get("html_url") or "", "step": (step or {}).get("name") or "",
                         "class": found["class"], "cause": found["cause"], "reason": reason, "excerpt": excerpt,
                         "log_tail": step_lines(log, step)[-LOG_TAIL_LINES:]})
     # A job that only reports its siblings failed says nothing the sibling doesn't.
@@ -403,6 +404,11 @@ def describe_run(gh: Gh, run: dict, default_branch: str) -> dict:
     out["jobs"] = real or details
     out["skipped_jobs"] = max(0, len(failed) - len(details))
     out["this_pr"] = baseline(gh, run, default_branch, [d["job"] for d in out["jobs"]])
+    for d in out["jobs"]:
+        found = d.pop("found")
+        d["direction"] = atlas.who_acts(found, reason=found["reason"], workflow=str(run.get("path") or ""), step=d["step"],
+                                        attempt=int(run.get("run_attempt") or 1),
+                                        on_main=out["this_pr"].startswith("Probably not") or None)
     return out
 
 
@@ -846,7 +852,9 @@ def _body(sha: str, reports: list[dict], extra: int, excerpts: bool, note: str =
             parts += [f"- **Kind:** {CLASS_LABEL.get(d['class'], d['class'])}"]
             if r["this_pr"]:
                 parts += [f"- **Caused by this PR?** {r['this_pr']}"]
-            parts += [f"- **Next:** {NEXT_STEP.get(d['class'], 'Open the job log.')}", ""]
+            todo = d["direction"]
+            skill = f" (hub skill `{todo['skills'][0]}`)" if todo["skills"] else ""
+            parts += [f"- **Next:** {NEXT_STEP[todo['to']]}: {plain(todo['why'])}{skill}.", ""]
             if excerpts and d["excerpt"]:
                 parts += ["<details><summary>Log excerpt</summary>", "", fence(d["excerpt"]), "", "</details>", ""]
         if r.get("skipped_jobs"):

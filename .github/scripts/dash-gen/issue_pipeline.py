@@ -834,6 +834,18 @@ def enrich_candidates(gh, cands: list[dict], cfg: dict) -> None:
         c["blocking_gaps"] = [g["id"] for g in c["gaps"] if g["by"] == "human"]
 
 
+def set_directions(repos: list[dict]) -> None:
+    """Who should take each issue, as `to/tier/rule`: jevv's rules (tools/jev/decide), read here because only the
+    generator holds the body. Advice: no tier selects, labels or skips an issue by it."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from tools.jev.decide.cli import decide_issue  # noqa: PLC0415
+    for rec in repos:
+        for item in rec["issues"]:
+            found = decide_issue(item, body=item.get("_body") or "")
+            item["direction"] = f"{found.to}/{found.tier}/{found.rule}"
+
+
 # --------------------------------------------------------------------------- #
 # dependencies — prerequisites before dependents
 # --------------------------------------------------------------------------- #
@@ -1516,6 +1528,8 @@ def render_t1(q: list[dict], cfg: dict, counts: dict) -> str:
               + f"· size `{c['size']}` · owner "
               f"`{c['owner'] or 'unassigned'}` · autonomy `{c['autonomy']}` "
               f"({c['autonomy_reason']})"
+              + (f" · who acts: `{c['direction'].split('/')[0]}` (advice, {c['direction'].split('/')[2]})"
+                 if c.get("direction") else "")
               + (f" · **pinned #{c['rank'] + 1}** in the human's order" if c.get("rank") is not None else ""),
               f"- **Readiness:** {c['readiness']}/100 "
               f"(target ≥ {cfg['readiness']['min_score']})",
@@ -1675,7 +1689,7 @@ BACKLOG_FIELDS = ("number", "key", "title", "labels", "assignees", "comments",
                   "age_days", "idle_days", "stage", "type", "priority", "priority_auto",
                   "priority_source", "priority_score", "rank", "size", "autonomy",
                   "autonomy_reason", "owner", "pr", "readiness", "blocked_by",
-                  "open_blockers", "open_dependents", "dep_boost", "deps_reason")
+                  "open_blockers", "open_dependents", "dep_boost", "deps_reason", "direction")
 
 #: A backlog row leaves out a field that holds its usual value, and
 #: expand_backlog_row puts it back. Most of 684 rows (2026-12-16) carried
@@ -1685,7 +1699,7 @@ BACKLOG_FIELDS = ("number", "key", "title", "labels", "assignees", "comments",
 BACKLOG_DEFAULTS = {"assignees": [], "comments": 0, "priority_source": "computed", "rank": None,
                     "autonomy": "auto", "autonomy_reason": "no gate matched", "pr": None,
                     "blocked_by": [], "open_blockers": [], "open_dependents": 0, "dep_boost": 0,
-                    "deps_reason": None, "gaps": []}
+                    "deps_reason": None, "gaps": [], "direction": "agent/standard/issue.agent"}
 
 
 def expand_backlog_row(row: dict) -> dict:
@@ -1998,6 +2012,7 @@ def run(args: argparse.Namespace) -> int:
     # Gap analysis needs each issue's comment history; run it only over the two
     # capped issue queues so the API cost tracks the queue, not the backlog.
     enrich_candidates(gh, queues["intake"] + queues["implement"], cfg)
+    set_directions(repos)
     # Evidence caps apply after enrichment, once we know who actually needs one.
     need_ev = [c for c in queues["intake"] if c.get("needs_evidence")]
     for c in need_ev[cfg["evidence"]["max_runs"]:]:

@@ -61,6 +61,10 @@ scout-workorders/
 # Machine-local compose files (podman-userns.yml); the per-project overrides
 # `dash-gen compose` wrote here until 2026-12-03 now live in compose/overrides/.
 .fleet/compose/
+# typed decisions: one record per question asked (tools/jev/typed/service.py), digests and answers only
+.fleet/typed/
+# jevv: one decision per prompt and tool call (classes, sizes and digests, no text)
+.fleet/direction/
 # Per-node compose overlays + OpenTofu inputs from `dash node gen` (_data/fleet.yml
 # `nodes:`, docs/PLATFORM.md). OpenTofu's own state and plans live outside the tree
 # (nodes.infra.state_dir); these patterns catch a hand-run `tofu` in infra/.
