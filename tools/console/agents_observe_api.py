@@ -70,13 +70,18 @@ def add_routes(app, require_token) -> None:
 
     @app.get("/api/agents/observe/waiting", dependencies=[Depends(require_token)])
     async def observe_waiting(window: str = Query(default="24h", max_length=8)) -> dict:
-        """Sessions waiting now (last event Notification, PermissionRequest or Elicitation) vs stale pending."""
+        """Sessions with an open ask (permission, question, approval) vs stale pending flags and idle notices."""
         return await run_in_threadpool(_run, observe.waiting, window=window)
+
+    @app.get("/api/agents/observe/flow", dependencies=[Depends(require_token)])
+    async def observe_flow(window: str = Query(default="24h", max_length=8)) -> dict:
+        """Working, waiting and idle time, who needs the maintainer now, and slow tools by p50 and p95."""
+        return await run_in_threadpool(_run, observe.flow, window=window)
 
     @app.get("/api/agents/observe/summary", dependencies=[Depends(require_token)])
     async def observe_summary(
         window: str = Query(default="24h", max_length=8),
         group_by: str = Query(default="project", max_length=16),
     ) -> dict:
-        """Window totals: hooks, tools, failures, denials, tokens where transcripts exist."""
+        """Window totals and one grouping: hooks, tools, failures, denials, tokens and cost where transcripts exist."""
         return await run_in_threadpool(_run, observe.summary, window=window, group_by=group_by)

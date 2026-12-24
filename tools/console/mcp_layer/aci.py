@@ -56,7 +56,7 @@ PAGE_KEYS = ("Enter", "Escape", "Tab", "Space", "Backspace", "ArrowUp", "ArrowDo
 OBSERVE_WINDOWS = ("1h", "24h", "7d", "30d")                                         # agents_observe.WINDOWS
 OBSERVE_HOSTS = ("xe", "mac")                                                        # agents_observe.HOSTS
 OBSERVE_STATES = ("needs_you", "working", "waiting", "idle", "ended")                 # agents_observe.STATES
-OBSERVE_GROUP = ("project", "host", "agent_class", "tool")                           # agents_observe.GROUP_BY
+OBSERVE_GROUP = ("project", "host", "agent_class", "tool", "model", "repo", "branch", "state")  # agents_observe.GROUP_BY
 
 
 def _or_all(values: tuple[str, ...]) -> tuple[str, ...]:
@@ -86,6 +86,7 @@ ENUMS: dict[tuple[str, str], tuple[str, ...]] = {
     ("agent_observe_waiting", "window"): OBSERVE_WINDOWS,
     ("agent_observe_summary", "window"): OBSERVE_WINDOWS,
     ("agent_observe_summary", "group_by"): OBSERVE_GROUP,
+    ("agent_observe_flow", "window"): OBSERVE_WINDOWS,
 }
 
 # A string parameter that names a set and is not an enum, and why.
@@ -98,7 +99,7 @@ OPEN: dict[tuple[str, str], str] = {
     ("pr_queue", "group"): "the groups are the ids the answer's own `groups` lists",
     ("agent_observe_session", "include"): "a comma list of summary, prompts, tools, failures, subagents and usage; the console refuses an unknown part",
     ("agent_observe_sessions", "project"): "a project slug or name from agent_observe_status / the sessions themselves",
-    ("agent_observe_sessions", "agent_class"): "an agent class the store recorded, e.g. claude; empty keeps every class",
+    ("agent_observe_sessions", "agent_class"): "an agent class the store recorded, e.g. claude-code; empty keeps every class",
     ("agent_observe_events", "hook"): "a hook name the store recorded, e.g. PreToolUse; empty keeps every hook",
 }
 
@@ -140,7 +141,7 @@ PARAMS: dict[str, dict[str, str]] = {
         "window": "How far back to list sessions. Default 24h. At most 30 days.",
         "project": "Keep sessions of this project slug or name. Empty keeps every project.",
         "host": "Keep sessions whose transcript or cwd is on this host.",
-        "agent_class": "Keep sessions that recorded this agent class, e.g. `claude`. Empty keeps every class.",
+        "agent_class": "Keep sessions that recorded this agent class, e.g. `claude-code`. Empty keeps every class.",
         "state": "Keep sessions in this derived state. Empty keeps every state.",
         "limit": "Rows returned, 1–100 (clamped). Default 25. needs_you rows come first."},
     "agent_observe_session": {
@@ -157,7 +158,9 @@ PARAMS: dict[str, dict[str, str]] = {
         "window": "How far back to look for waiting sessions. Default 24h. At most 30 days."},
     "agent_observe_summary": {
         "window": "How far back to count. Default 24h. At most 30 days.",
-        "group_by": "How to split the totals."},
+        "group_by": "How to split the totals. repo is read from the session's directory."},
+    "agent_observe_flow": {
+        "window": "How far back to measure. Default 24h. At most 30 days."},
     "prom_query": {
         "query": "A PromQL expression over claude_code_* metrics only, e.g. "
                  "`sum by (model) (increase(claude_code_token_usage_tokens_total[24h]))`.",
@@ -462,8 +465,10 @@ NOTES: dict[str, str] = {
                             "is the header and optional prompt, tool and usage blocks.",
     "agent_observe_waiting": "Versus agent_observe_sessions: this splits waiting-now from stale pending flags; "
                              "agent_observe_sessions with state needs_you is the same waiting rule on the list.",
-    "agent_observe_summary": "Versus agent_activity: this counts the live hook store; agent_activity analyses "
-                             "the lake.",
+    "agent_observe_summary": "Versus agent_activity and agent_observe_flow: this counts the live hook store; "
+                             "agent_activity analyses the lake; agent_observe_flow is time and waiting.",
+    "agent_observe_flow": "Versus agent_observe_summary and agent_observe_waiting: this is where session time went; "
+                          "agent_observe_summary counts events and cost; agent_observe_waiting lists stale flags too.",
     "lake_recall": "Versus agent_activity: this finds past sessions by keyword; agent_activity summarises a window.",
     "lake_runs": "Versus traces_query and workflow_lines: this lists recent agent and workflow runs from the lake; "
                  "traces_query reads Claude Code's live spans; workflow_lines is one row per workflow.",
@@ -515,7 +520,8 @@ TWINS: dict[str, tuple[str, ...]] = {
     "agent_observe_session": ("agent_observe_sessions", "agent_observe_events"),
     "agent_observe_events": ("agent_observe_session",),
     "agent_observe_waiting": ("agent_observe_sessions",),
-    "agent_observe_summary": ("agent_activity",),
+    "agent_observe_summary": ("agent_activity", "agent_observe_flow"),
+    "agent_observe_flow": ("agent_observe_summary", "agent_observe_waiting"),
     "lake_runs": ("traces_query", "workflow_lines"),
     "workflow_lines": ("fleet_workflows",), "fleet_workflows": ("workflow_lines",),
     "harness_health": ("harness_scorecard",), "harness_scorecard": ("harness_health",),

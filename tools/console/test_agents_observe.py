@@ -24,52 +24,133 @@ import agents_observe as ao  # noqa: E402
 
 GHP = "gh" + "p_" + "A1b2C3d4E5f6G7h8I9j0" * 2
 EMAIL = "someone@example.com"
-SID = "656b9c79-aaaa-bbbb-cccc-ddddeeeeffff"
-SID2 = "aaaaaaaa-1111-2222-3333-444444444444"
+SID = "656b9c79-aaaa-bbbb-cccc-ddddeeeeffff"        # an open ask
+SID2 = "aaaaaaaa-1111-2222-3333-444444444444"       # a Mac session: its transcript is not on this host
+BUSY = "bbbbbbbb-1111-2222-3333-444444444444"       # tools, a failure, a denial, a subagent, two models
+BOT = "cccccccc-1111-2222-3333-444444444444"        # a bridge that only sends connection notices
+IDLE = "dddddddd-1111-2222-3333-444444444444"       # its turn is over and Claude Code said so
+OLD = "eeeeeeee-1111-2222-3333-444444444444"        # an ask and a running tool from yesterday
+ANSWERED = "ffffffff-1111-2222-3333-444444444444"   # a question the person answered
 NOW_MS = int(time.time() * 1000)
+HOUR = 3600_000
 
 
 def _session(sid, **kw):
+    """A row of v0.9.12's GET /sessions/recent."""
     row = {
-        "id": sid, "projectId": 1, "projectName": "grok-bot", "projectSlug": "grok-bot",
-        "status": "active", "startedAt": NOW_MS - 3600_000, "stoppedAt": None,
+        "id": sid, "projectId": 1, "projectName": "bamr87", "projectSlug": "bamr87",
+        "slug": f"main:{sid[:8]}:claude", "status": "active", "startedAt": NOW_MS - HOUR, "stoppedAt": None,
         "transcriptPath": "/home/deck/.claude/projects/x/s.jsonl",
-        "startCwd": "/home/deck/bamr87", "metadata": {"gitBranch": "main", "permissionMode": "default"},
-        "agentCount": 1, "eventCount": 4, "lastActivity": NOW_MS - 10_000,
-        "agentClasses": ["claude"],
+        "startCwd": "/home/deck/bamr87", "metadata": {"git": {"branch": "main"}, "permission_mode": "default"},
+        "agentCount": 1, "eventCount": len(EVENTS[sid]), "lastActivity": EVENTS[sid][-1]["timestamp"],
+        "agentClasses": ["claude-code"],
     }
     row.update(kw)
     return row
 
 
-SESSIONS = {
-    SID: _session(SID),
-    SID2: _session(SID2, lastActivity=NOW_MS - 20_000, startCwd="/Users/amr/bamr87",
-                   transcriptPath="/Users/amr/.claude/projects/x/s.jsonl", eventCount=2),
+def _events(sid, *rows):
+    """(ms ago, hook, payload[, agent]) as v0.9.12's GET /sessions/:id/events returns them, oldest first."""
+    base = int(sid[0], 16) * 1000
+    return [{"id": base + n, "agentId": r[3] if len(r) > 3 else sid, "hookName": r[1],
+             "timestamp": NOW_MS - r[0], "payload": {"hook_event_name": r[1], "session_id": sid, **r[2]}}
+            for n, r in enumerate(rows, 1)]
+
+
+def _pre(name, tid, **given):
+    return {"tool_name": name, "tool_use_id": tid, "tool_input": given, "model": "claude-opus-5-6"}
+
+
+def _post(name, tid, ms, **given):
+    return {**_pre(name, tid, **given), "tool_response": {"stdout": "ok"}, "duration_ms": ms}
+
+
+ASK = {"tool_name": "AskUserQuestion", "tool_input": {"questions": [{"question": "Merge it?"}]}}
+EVENTS = {
+    SID: _events(
+        SID,
+        (50_000, "UserPromptSubmit", {"prompt": f"use token {GHP} and mail {EMAIL}"}),
+        (40_000, "PreToolUse", _pre("Bash", "t1", command=f"echo {GHP}")),
+        (39_000, "PostToolUse", _post("Bash", "t1", 900, command=f"echo {GHP}")),
+        (10_000, "Notification", {"message": f"need approval for {EMAIL}"})),
+    SID2: _events(
+        SID2,
+        (80_000, "UserPromptSubmit", {"prompt": "hello from the mac"}),
+        (20_000, "Stop", {"last_assistant_message": "done"})),
+    BUSY: _events(
+        BUSY,
+        (900_000, "UserPromptSubmit", {"prompt": "<task-notification>done</task-notification>"}),
+        (600_000, "UserPromptSubmit", {"prompt": "fix the adapter"}),
+        (500_000, "PreToolUse", _pre("Bash", "b1", command="ls")),
+        (490_000, "PostToolUse", _post("Bash", "b1", 100, command="ls")),
+        (480_000, "PreToolUse", _pre("Bash", "b2", command="false")),
+        (470_000, "PostToolUseFailure", {**_pre("Bash", "b2", command="false"), "error": "exit 1", "duration_ms": 9000}),
+        (460_000, "PreToolUse", _pre("Read", "b3", file_path="/x")),
+        (459_000, "PostToolUse", _post("Read", "b3", 5, file_path="/x")),
+        (300_000, "PreToolUse", _pre("Bash", "b4", command="pwd"), "sub1"),
+        (299_000, "PostToolUse", _post("Bash", "b4", 200, command="pwd"), "sub1"),
+        (200_000, "PermissionDenied", {"tool_name": "Write", "tool_use_id": "b5", "tool_input": {}, "reason": "no"}),
+        (5_000, "PreToolUse", _pre("Bash", "b6", command="sleep 9"))),
+    BOT: _events(
+        BOT, *[(ms, "Notification", {"message": f"local-exec {word}", "source": "bridge"}, "bot-main")
+               for ms, word in ((30_000, "connected"), (20_000, "disconnected"), (5_000, "connected"))]),
+    IDLE: _events(
+        IDLE,
+        (400_000, "UserPromptSubmit", {"prompt": "review it"}),
+        (200_000, "Stop", {"last_assistant_message": "done"}),
+        (140_000, "Notification", {"message": "Claude is waiting for your input", "notification_type": "idle_prompt"})),
+    OLD: _events(
+        OLD,
+        (30 * HOUR, "UserPromptSubmit", {"prompt": "long ago"}),
+        (29 * HOUR, "PreToolUse", _pre("Bash", "o1", command="lost")),
+        (25 * HOUR, "PermissionRequest", ASK),
+        (25 * HOUR - 6000, "Notification", {"message": "Claude needs your permission",
+                                            "notification_type": "permission_prompt"})),
+    ANSWERED: _events(
+        ANSWERED,
+        (700_000, "UserPromptSubmit", {"prompt": "ask me"}),
+        (660_000, "PreToolUse", {**ASK, "tool_use_id": "a1"}),
+        (660_000, "PermissionRequest", ASK),
+        (654_000, "Notification", {"message": "Claude needs your permission", "notification_type": "permission_prompt"}),
+        (60_000, "PostToolUse", {**ASK, "tool_use_id": "a1", "tool_response": {"answers": {}}, "duration_ms": 7})),
 }
 
-EVENTS = {
-    SID: [
-        {"id": 1, "agentId": SID, "hookName": "UserPromptSubmit", "timestamp": NOW_MS - 50_000,
-         "payload": {"prompt": f"use token {GHP} and mail {EMAIL}"}},
-        {"id": 2, "agentId": SID, "hookName": "PreToolUse", "timestamp": NOW_MS - 40_000,
-         "payload": {"tool_name": "Bash", "tool_use_id": "t1", "tool_input": {"command": f"echo {GHP}"}}},
-        {"id": 3, "agentId": SID, "hookName": "PostToolUse", "timestamp": NOW_MS - 39_000,
-         "payload": {"tool_name": "Bash", "tool_use_id": "t1", "tool_response": {"stdout": "ok"}}},
-        {"id": 4, "agentId": SID, "hookName": "Notification", "timestamp": NOW_MS - 10_000,
-         "payload": {"message": f"need approval for {EMAIL}"}},
-    ],
-    SID2: [
-        {"id": 10, "agentId": SID2, "hookName": "UserPromptSubmit", "timestamp": NOW_MS - 80_000,
-         "payload": {"prompt": "hello from the mac"}},
-        {"id": 11, "agentId": SID2, "hookName": "Stop", "timestamp": NOW_MS - 20_000,
-         "payload": {"last_assistant_message": "done"}},
-    ],
+SESSIONS = {
+    SID: _session(SID),
+    SID2: _session(SID2, startCwd="/Users/amr/bamr87", metadata={},
+                   transcriptPath="/Users/amr/.claude/projects/x/s.jsonl"),
+    BUSY: _session(BUSY, startCwd="/home/deck/bamr87/projects/ragio-ai", metadata={"git": {"branch": "feat/x"}},
+                   agentCount=2),
+    BOT: _session(BOT, slug="grok-bot", startCwd=None, transcriptPath=None, metadata={}, agentClasses=["grok-bot"],
+                  projectName="grok-bot", projectSlug="grok-bot"),
+    IDLE: _session(IDLE),
+    OLD: _session(OLD),
+    ANSWERED: _session(ANSWERED),
+}
+
+
+def _stats(cents, *models):
+    """v0.9.12's GET /sessions/:id/transcript-stats: totals under summary, one byModel row per model."""
+    return {
+        "source": "jsonl",
+        "summary": {"totalCalls": 3, "inputTotal": sum(m[1] for m in models), "outputTotal": sum(m[2] for m in models),
+                    "cacheHitRate": 0.96, "costTotalCents": cents, "startedAt": NOW_MS - HOUR, "durationMs": 895_000,
+                    "toolCalls": 5, "filesEdited": 1, "gitCommits": 0, "toolStats": [], "userPrompts": 4},
+        "byModel": [{"model": m[0], "calls": 1, "inputTokens": m[1], "outputTokens": m[2], "cacheReadTokens": m[1] - 1,
+                     "cacheCreate5mTokens": 0, "cacheCreate1hTokens": 0, "costCents": m[3]} for m in models],
+        "prompts": [{"promptId": "p", "text": f"secret {GHP}", "costCents": 1}], "subagents": [],
+        "models": {m[0]: {"pricing": {"inputPerM": 4, "outputPerM": 20}} for m in models}, "errors": [],
+    }
+
+
+STATS = {
+    BUSY: _stats(2263, ("claude-haiku-5-5", 1000, 10, 63), ("claude-opus-5-6", 40_000, 300, 2200)),
+    **{sid: _stats(100, ("claude-opus-5-6", 500, 5, 100)) for sid in (SID, IDLE, OLD, ANSWERED)},
 }
 
 CALLS: list[tuple[str, str]] = []
 DOWN = False
-MISSING_TRANSCRIPT = True
+DB_STATS = {"sessionCount": 115, "eventCount": 35821}
 
 
 class FakeObserve(BaseHTTPRequestHandler):
@@ -97,13 +178,14 @@ class FakeObserve(BaseHTTPRequestHandler):
         if path == "/api/projects":
             return self._send(200, [{"id": 1, "slug": "grok-bot", "name": "grok-bot", "sessionCount": 2}])
         if path == "/api/db/stats":
-            return self._send(200, {"sessions": 2, "events": 6, "projects": 1})
+            return self._send(200, {"dbPath": "/data/observe.db", "sizeBytes": 1, **DB_STATS})
         if path == "/api/sessions/recent":
             return self._send(200, list(SESSIONS.values()))
         if path == "/api/notifications":
             return self._send(200, [
                 {"sessionId": SID, "projectId": 1, "latestNotificationTs": NOW_MS - 10_000},
                 {"sessionId": SID2, "projectId": 1, "latestNotificationTs": NOW_MS - 9_000_000},
+                {"sessionId": IDLE, "projectId": 1, "latestNotificationTs": NOW_MS - 140_000},
             ])
         parts = path.strip("/").split("/")
         if len(parts) >= 3 and parts[0] == "api" and parts[1] == "sessions":
@@ -113,16 +195,16 @@ class FakeObserve(BaseHTTPRequestHandler):
             if len(parts) == 3:
                 return self._send(200, SESSIONS[sid])
             if parts[3] == "events":
-                rows = list(EVENTS[sid])
-                if "hookName" in q:
-                    rows = [e for e in rows if e["hookName"] == q["hookName"][0]]
-                return self._send(200, rows)
+                since = int(q.get("since", ["0"])[0])       # with since, v0.9.12 ignores every other parameter
+                return self._send(200, [e for e in EVENTS[sid] if e["timestamp"] > since])
             if parts[3] == "agents":
                 return self._send(200, [{"id": sid, "name": "main", "agentClass": "claude"}])
             if parts[3] == "transcript-stats":
-                if MISSING_TRANSCRIPT and sid == SID2:
+                if sid == BOT:
+                    return self._send(404, {"error": "no_transcript", "message": "No transcript path found for session."})
+                if sid not in STATS:
                     return self._send(404, {"error": "file_not_found", "message": "Transcript file not found."})
-                return self._send(200, {"inputTokens": 10, "outputTokens": 4, "totalTokens": 14, "costUsd": 0.01})
+                return self._send(200, STATS[sid])
         if path.startswith("/api/events") or path == "/api/data":
             return self._send(200, {"should": "never be reached through the console"})
         return self._send(404, {"error": "no"})
@@ -153,13 +235,13 @@ class ObserveCase(unittest.TestCase):
         cls.httpd.shutdown()
 
     def setUp(self):
-        global DOWN, MISSING_TRANSCRIPT
+        global DOWN
         DOWN = False
-        MISSING_TRANSCRIPT = True
         CALLS.clear()
         self.env = mock.patch.dict(os.environ, {
             "AGENTS_OBSERVE_URL": f"http://127.0.0.1:{self.port}/api",
             "AGENTS_OBSERVE_TEXT": "1",
+            "AGENTS_OBSERVE_DASHBOARD": "",
             "HOME": "/home/deck",
         })
         self.env.start()
@@ -263,6 +345,203 @@ class Reads(ObserveCase):
         self.assertEqual(doc["prompts"][0]["what"], "")
 
 
+def rows_by_id(**kw):
+    return {r["id"]: r for r in ao.sessions(window="24h", limit=100, **kw)["sessions"]}
+
+
+class LiveShapes(ObserveCase):
+    """What #1412 found wrong against the live v0.9.12 store."""
+
+    def test_status_reads_the_store_counts(self):
+        doc = ao.status()
+        self.assertEqual((doc["sessions"], doc["events"]), (115, 35821))
+
+    def test_status_keeps_the_old_keys_as_fallbacks(self):
+        with mock.patch.dict(DB_STATS, {"sessions": 2, "events": 6}, clear=True):
+            doc = ao.status()
+        self.assertEqual((doc["sessions"], doc["events"]), (2, 6))
+
+    def test_branch_comes_from_git_metadata_then_the_flat_keys(self):
+        self.assertEqual(rows_by_id()[BUSY]["branch"], "feat/x")
+        for meta, want in (({"gitBranch": "a"}, "a"), ({"branch": "b"}, "b"), ({"git": None}, ""), (None, ""),
+                           ({"git": {"branch": "c"}, "gitBranch": "a"}, "c")):
+            self.assertEqual(ao.branch_of({"metadata": meta}), want)
+
+    def test_a_row_says_what_the_session_is_and_cost(self):
+        row = rows_by_id()[BUSY]
+        self.assertEqual(row["slug"], "main:bbbbbbbb:claude")
+        self.assertEqual(row["title"], "fix the adapter")           # not the harness's own <task-notification>
+        self.assertEqual(row["model"], "claude-opus-5-6")           # the one that cost the most
+        self.assertEqual((row["repo"], row["subagent_count"]), ("ragio-ai", 1))
+        self.assertEqual(row["duration_s"], 3595)
+        self.assertEqual((row["tokens"], row["cost_usd"], row["usage_available"]), (41_310, 22.63, True))
+        self.assertEqual((row["prompts"], row["transcript_prompts"]), (2, 4))
+        self.assertEqual((row["tool_calls"], row["failures"]), (5, 1))
+
+    def test_an_unreadable_transcript_is_null_with_a_reason_never_zero(self):
+        rows = rows_by_id()
+        for sid, why in ((SID2, "transcript file not found"), (BOT, "no transcript path for session")):
+            self.assertEqual((rows[sid]["usage_available"], rows[sid]["tokens"], rows[sid]["cost_usd"]), (False, None, None))
+            self.assertEqual(rows[sid]["usage_reason"], why)
+
+    def test_usage_maps_the_summary_and_each_model(self):
+        doc = ao.session_detail(BUSY, include="usage,prompts")
+        usage = doc["usage"]
+        self.assertEqual((usage["input_tokens"], usage["output_tokens"], usage["cost_usd"], usage["duration_s"]),
+                         (41_000, 310, 22.63, 895))
+        self.assertEqual({m["model"]: m["cost_usd"] for m in usage["models"]},
+                         {"claude-haiku-5-5": 0.63, "claude-opus-5-6": 22.0})
+        self.assertEqual(len(doc["prompts"]), doc["session"]["prompts"])
+        self.assertNotIn(GHP, json.dumps(doc))
+
+    def test_title_hides_prompt_text(self):
+        self.assertNotIn(GHP, rows_by_id()[SID]["title"])
+        with mock.patch.dict(os.environ, {"AGENTS_OBSERVE_TEXT": "0"}):
+            self.assertEqual(rows_by_id()[BUSY]["title"], "ragio-ai@feat/x")
+
+    def test_links_open_the_console_and_the_dashboard_is_opt_in(self):
+        for doc in (ao.sessions(), ao.waiting(), ao.flow()):
+            self.assertNotIn("14981", json.dumps(doc))
+        row = rows_by_id()[SID]
+        self.assertEqual(row["url"], "/activity")
+        self.assertNotIn("observe_url", row)
+        with mock.patch.dict(os.environ, {"AGENTS_OBSERVE_DASHBOARD": "http://localhost:4981/"}):
+            row = rows_by_id()[SID]
+        self.assertEqual((row["url"], row["observe_url"]), ("/activity", f"http://localhost:4981/#/bamr87/{SID}"))
+
+    def test_repo_is_read_from_the_directory(self):
+        for cwd, want in (
+            ("/home/deck/bamr87", "bamr87"), ("/home/deck/bamr87/tools/console", "bamr87"),
+            ("/home/deck/bamr87/.fleet/wt/agents-observe-phase1", "bamr87"),
+            ("/Users/amr/bamr87/.claude/worktrees/friendly-rhodes", "bamr87"),
+            ("/home/deck/bamr87/projects/ragio-ai", "ragio-ai"), ("/home/deck/github/bookstore", "bookstore"),
+            ("/home/deck", ""), ("/home/deck/.var/app/com.visualstudio.code/cache/tmp/notes-1/work", ""),
+        ):
+            self.assertEqual(ao.repo_of({"startCwd": cwd, "projectSlug": "other"}), want, cwd)
+
+    def test_only_whole_tails_are_read_upstream(self):
+        """A filtered or partial events read makes v0.9.12 reopen an ended session."""
+        ao.sessions(), ao.waiting(), ao.flow(), ao.summary("24h", "tool")
+        ao.events(BUSY, hook="PreToolUse", search="ls", since="1h", limit=1)
+        ao.session_detail(BUSY, include="prompts,failures")
+        reads = [parse_qs(urlparse(p).query) for m, p in CALLS if "/events" in p]
+        self.assertTrue(reads)
+        self.assertEqual({tuple(q) for q in reads}, {("since",)})
+        self.assertEqual({m for m, _p in CALLS}, {"GET"})
+
+
+class Waiting(ObserveCase):
+    def test_only_an_open_ask_needs_you(self):
+        states = {sid: r["state"] for sid, r in rows_by_id().items()}
+        self.assertEqual([s for s, st in states.items() if st == "needs_you"], [SID])
+        self.assertEqual({s: states[s] for s in (BOT, OLD, IDLE, BUSY, ANSWERED)},
+                         {BOT: "idle", OLD: "idle", IDLE: "waiting", BUSY: "working", ANSWERED: "working"})
+        doc = ao.waiting("24h")
+        self.assertEqual([r["id"] for r in doc["waiting"]], [SID])
+
+    def test_long_idle_asks_and_idle_notices_are_stale_pending(self):
+        stale = {r["id"]: r for r in ao.waiting("24h")["stale_pending"]}
+        self.assertEqual(set(stale), {SID2, IDLE, OLD})
+        self.assertIn("12 h", stale[OLD]["reason"])
+        self.assertAlmostEqual(stale[OLD]["waiting_s"], 25 * 3600, delta=60)
+        self.assertIn("asks for nothing", stale[IDLE]["reason"])
+
+    def test_what_each_notice_means(self):
+        for message, kind, want in (
+            ("Waiting for your next prompt", None, "idle"), ("Claude is waiting for your input", None, "idle"),
+            ("anything", "idle_prompt", "idle"), ("local-exec connected", None, "info"),
+            ("local-exec disconnected", None, "info"), ("Background task completed: 9", "task_complete", "info"),
+            ("Claude needs your permission to use Bash", "permission_prompt", "ask"),
+            ("deploy the connected node?", None, "ask"), ("something new", "a_new_type", "ask"),
+        ):
+            self.assertEqual(ao.notice_kind("Notification", {"message": message, "notification_type": kind}), want, message)
+        self.assertEqual(ao.notice_kind("PermissionRequest", {"message": "local-exec connected"}), "ask")
+
+    def _fold(self, *rows):
+        session = _session(SID)
+        folded = ao.fold_events(_events(SID, *rows), session, ao._scrubber())
+        return folded, ao.state_of(session, folded, time.time())
+
+    def test_a_subagent_going_on_does_not_answer_the_main_agent(self):
+        folded, state = self._fold((9000, "PermissionRequest", ASK), (5000, "PreToolUse", _pre("Bash", "s", command="x"), "sub"),
+                                   (4000, "PostToolUse", _post("Bash", "s", 1, command="x"), "sub"))
+        self.assertEqual(state, "needs_you")
+        self.assertIn("AskUserQuestion", folded["asking"])
+
+    def test_a_parallel_tool_does_not_answer_a_permission(self):
+        ask = {"tool_name": "Bash", "tool_input": {"command": "rm x"}}
+        rows = [(9000, "PreToolUse", _pre("Bash", "p1", command="ls")), (8900, "PreToolUse", _pre("Bash", "p2", command="rm x")),
+                (8800, "PermissionRequest", ask), (8000, "PostToolUse", _post("Bash", "p1", 1, command="ls"))]
+        self.assertEqual(self._fold(*rows)[1], "needs_you")
+        self.assertEqual(self._fold(*rows, (7000, "PostToolUse", _post("Bash", "p2", 1, command="rm x")))[1], "working")
+        self.assertEqual(self._fold(*rows, (7000, "PermissionDenied", {**ask, "tool_use_id": "p2"}))[1], "working")
+
+    def test_a_tool_whose_turn_ended_is_not_running(self):
+        folded, state = self._fold((900_000, "PreToolUse", _pre("Bash", "lost", command="x")), (800_000, "Stop", {}))
+        self.assertEqual((folded["running"], folded["orphaned"], state), (0, 1, "idle"))
+        old = {e["what"]: e for e in ao.events(OLD)["events"] if e["hook"] == "PreToolUse"}["lost"]
+        self.assertEqual((old["status"], old["seconds"]), ("orphaned", None))
+
+    def test_a_late_outcome_still_finds_its_call(self):
+        folded, _state = self._fold((9000, "PreToolUse", _pre("Bash", "l", command="x")), (8000, "UserPromptSubmit", {"prompt": "also"}),
+                                    (7000, "PostToolUse", _post("Bash", "l", 1, command="x")))
+        self.assertEqual((folded["orphaned"], folded["rows"][0]["status"]), (0, "ok"))
+
+
+class Rollups(ObserveCase):
+    def test_group_by_tool_counts_each_tool_alone(self):
+        doc = ao.summary("24h", "tool")
+        self.assertEqual({t: g["tool_calls"] for t, g in doc["groups"].items() if g["tool_calls"]}, doc["tool_calls_by_tool"])
+        self.assertEqual(doc["groups"]["Bash"], {"sessions": 2, "tool_calls": 5, "failures": 1, "denials": 0})
+        self.assertEqual(doc["groups"]["Read"]["failures"], 0)
+        self.assertEqual(doc["groups"]["Write"], {"sessions": 1, "tool_calls": 0, "failures": 0, "denials": 1})
+        for column in ("tool_calls", "failures", "denials"):
+            self.assertEqual(sum(g[column] for g in doc["groups"].values()), doc[column], column)
+
+    def test_every_other_grouping_adds_up_to_the_total(self):
+        for group_by in ao.GROUP_BY:
+            if group_by == "tool":
+                continue
+            doc = ao.summary("24h", group_by)
+            for column in ("sessions", "prompts", "tool_calls", "failures", "denials", "tokens", "cost_usd",
+                           "transcripts_read", "transcripts_missing"):
+                self.assertAlmostEqual(sum(g[column] for g in doc["groups"].values()), doc[column], 2, (group_by, column))
+            self.assertEqual((doc["cost_usd"], doc["tokens"]), (26.63, 43_330))
+            self.assertEqual((doc["transcripts_read"], doc["transcripts_missing"]), (5, 2))
+
+    def test_the_new_groupings(self):
+        self.assertEqual(set(ao.summary("24h", "repo")["groups"]), {"bamr87", "ragio-ai", "grok-bot"})
+        self.assertEqual(ao.summary("24h", "branch")["groups"]["feat/x"]["cost_usd"], 22.63)
+        self.assertEqual(ao.summary("24h", "state")["groups"]["needs_you"]["sessions"], 1)
+        models = ao.summary("24h", "model")["groups"]
+        self.assertEqual((models["claude-haiku-5-5"]["cost_usd"], models["claude-haiku-5-5"]["sessions"]), (0.63, 0))
+        self.assertEqual((models["claude-opus-5-6"]["cost_usd"], models["claude-opus-5-6"]["sessions"]), (26.0, 5))
+
+    def test_flow_splits_time_and_names_slow_tools(self):
+        doc = ao.flow("24h")
+        rows = {r["id"]: r for r in doc["by_session"]}
+        self.assertAlmostEqual(rows[ANSWERED]["waiting_s"], 600, delta=2)      # one wait, not two
+        self.assertAlmostEqual(rows[ANSWERED]["working_s"], 100, delta=5)
+        self.assertAlmostEqual(rows[IDLE]["working_s"], 200, delta=2)
+        self.assertAlmostEqual(rows[IDLE]["idle_s"], 200, delta=5)
+        self.assertEqual({k: rows[BOT][k] for k in ("working_s", "waiting_s", "idle_s")},
+                         {"working_s": 0, "waiting_s": 0, "idle_s": 0})
+        self.assertEqual(rows[OLD]["waiting_s"], 0)                            # abandoned, not waiting for a day
+        self.assertEqual((doc["waits"]["count"], doc["needs_amr_count"]), (2, 1))
+        self.assertEqual(doc["needs_amr"][0]["id"], SID)
+        self.assertAlmostEqual(doc["needs_amr"][0]["waiting_s"], 10, delta=5)
+        bash = next(t for t in doc["slow_tools"] if t["tool"] == "Bash")
+        self.assertEqual(bash, {"tool": "Bash", "calls": 4, "p50_ms": 200.0, "p95_ms": 9000.0, "max_ms": 9000.0})
+        self.assertEqual(doc["slow_tools"][0]["tool"], "Bash")
+        self.assertAlmostEqual(sum(t["share"] for t in doc["time"].values()), 1, 2)
+
+    def test_flow_counts_a_lost_outcome_apart_from_working_time(self):
+        week = {r["id"]: r for r in ao.flow("7d")["by_session"]}[OLD]
+        self.assertAlmostEqual(week["idle_s"], 4 * 3600, delta=5)              # the call that never came back
+        self.assertAlmostEqual(week["working_s"], 3600, delta=5)
+        self.assertEqual(ao.flow("7d")["orphaned_tool_calls"], 1)
+
+
 class ConsoleRoutes(unittest.TestCase):
     def test_routes_are_get_and_refuse_a_bad_window(self):
         try:
@@ -289,6 +568,11 @@ class ConsoleRoutes(unittest.TestCase):
             r = client.get("/api/agents/observe/status", headers={"Authorization": "Bearer t"})
             self.assertEqual(r.status_code, 200)
             self.assertTrue(r.json()["available"])
+            flow = client.get("/api/agents/observe/flow", headers={"Authorization": "Bearer t"})
+            self.assertEqual((flow.status_code, flow.json()["available"]), (200, True))
+            self.assertEqual(client.get("/api/agents/observe/flow").status_code, 401)
+            for write in (client.post, client.put, client.patch, client.delete):
+                self.assertEqual(write("/api/agents/observe/flow", headers={"Authorization": "Bearer t"}).status_code, 405)
             bad = client.get("/api/agents/observe/sessions", params={"window": "31d"},
                              headers={"Authorization": "Bearer t"})
             self.assertEqual(bad.status_code, 422)
