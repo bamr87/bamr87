@@ -3283,7 +3283,10 @@ switches:
       default: 'off'
       state: 'on'
       verified: true
-      note: off 2026-12-22, back on 2026-12-24 at the maintainer's word; CI resolves tier 0 only (no model), a tier that needs one waits for tools/dash conflicts sweep
+      note: CI resolves tier 0 only (no model); a tier that needs one waits for tools/dash conflicts sweep
+      reason: 'off since 2026-12-22; turned back on when the maintainer asked for it, read back with gh variable list on 2026-12-24'
+      set_by: bamr87
+      set_at: '2026-12-24'
       flip: 'gh variable set JEV_CONFLICTS_ENABLED -R bamr87/bamr87 --body true  # enable; record the flip here in the same PR'
       cron: 23 */6 * * *
       dispatch_bypasses: true
