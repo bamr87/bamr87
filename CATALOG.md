@@ -21,13 +21,13 @@
 
 ## 1. Specs — the Universal Project Standard
 
-[`docs/specs/README.md`](docs/specs/README.md) is the spec index (UPS 1.0, draft); [`_data/specs.yml`](_data/specs.yml) is its generated twin. 255 requirements: 171 MUST, 74 SHOULD, 4 MAY; 70 still lack a seed kit.
+[`docs/specs/README.md`](docs/specs/README.md) is the spec index (UPS 1.0, draft); [`_data/specs.yml`](_data/specs.yml) is its generated twin. 256 requirements: 173 MUST, 73 SHOULD, 4 MAY; 68 still lack a seed kit.
 
 | Area | Spec | Ids | MUST / SHOULD / MAY | Gaps | Governs |
 | --- | --- | --- | --- | --- | --- |
 | REPO | [`REPOSITORY.md`](docs/specs/REPOSITORY.md) | UPS-REPO-01…40 | 21 / 8 / 0 | 8 | Repository layout and required files |
-| AGENT | [`AGENT-CONTEXT.md`](docs/specs/AGENT-CONTEXT.md) | UPS-AGENT-01…33 | 13 / 6 / 0 | 0 | Agent context |
-| QA | [`QUALITY.md`](docs/specs/QUALITY.md) | UPS-QA-01…63 | 25 / 12 / 0 | 17 | Quality gates |
+| AGENT | [`AGENT-CONTEXT.md`](docs/specs/AGENT-CONTEXT.md) | UPS-AGENT-01…33 | 14 / 6 / 0 | 0 | Agent context |
+| QA | [`QUALITY.md`](docs/specs/QUALITY.md) | UPS-QA-01…63 | 26 / 11 / 0 | 15 | Quality gates |
 | FE | [`FRONTEND.md`](docs/specs/FRONTEND.md) | UPS-FE-01…73 | 34 / 14 / 2 | 6 | Frontend: design system, core components, UX standards |
 | FB | [`FEEDBACK.md`](docs/specs/FEEDBACK.md) | UPS-FB-01…42 | 18 / 4 / 1 | 3 | The universal feedback component |
 | AST | [`ASSIST.md`](docs/specs/ASSIST.md) | UPS-AST-01…42 | 9 / 4 / 0 | 1 | The fleet assistant: the page bridge and the baseline per platform |
@@ -48,7 +48,7 @@ Versioned file sets copied into repos by [`tools/fanout.sh`](tools/fanout.sh) an
 | [`ai-ready/`](templates/ai-ready/) | 0.1.0 | 2026-11-15 | not yet; no fan-out is wired for this kit. | `README.md`, `agent-card.template.json`, `test_ai_ready_kit.py` |
 | [`ai-runner/`](templates/ai-runner/) | 0.4.1 | 2026-11-17 | consumed BY REFERENCE (uses: bamr87/bamr87/.github/actions/claude-run@v2, or the reusable… | `README.md`, `ai-lane.template.yml`, `tests/contract.sh` |
 | [`assistant/`](templates/assistant/) | 0.1.1 | 2026-11-20 | tools/fanout.sh --kit assist --target <name> [--apply] | `README.md`, `adapters/AssistBridge.tsx`, `adapters/django.html`, `adapters/jekyll.html`, `adapters/mkdocs.html`, `adapters/nextjs.tsx`, `adapters/static.html`, `fleet-assist.js`, `package.json`, `te… |
-| [`community/`](templates/community/) | 0.1.1 | 2026-12-06 | Distribution is by INHERITANCE first: the PR template, the issue forms, CONTRIBUTING.md,… | `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `.github/ISSUE_TEMPLATE/config.yml`, `.github/ISSUE_TEMPLATE/documentation.yml`, `.github/ISSUE_TEMPLATE/feature_request.yml`, `.github/… |
+| [`community/`](templates/community/) | 0.1.2 | 2026-12-24 | Distribution is by INHERITANCE first: the PR template, the issue forms, CONTRIBUTING.md,… | `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `.github/ISSUE_TEMPLATE/config.yml`, `.github/ISSUE_TEMPLATE/documentation.yml`, `.github/ISSUE_TEMPLATE/feature_request.yml`, `.github/… |
 | [`conformance/`](templates/conformance/) | 0.2.0 | 2026-11-14 | tools/fanout.sh --kit standardize --artifacts conformance (fanout.yml, kit standardize) | `README.md`, `conformance.yml` |
 | [`elk/`](templates/elk/) | 0.3.0 | 2026-12-11 | tools/fanout.sh --kit elk --target <name> [--apply] | `README.md`, `SCHEMA.md`, `adapters/django-logging.py`, `adapters/node-pino.mjs`, `adapters/python-logging.py`, `adapters/rails-lograge.rb`, `compose.elk.yml`, `compose.labels.yml`, `filebeat.fleet.y… |
 | [`feedback/`](templates/feedback/) | 0.2.1 | 2026-12-10 | tools/fanout.sh --kit feedback --target <name> [--apply] | `README.md`, `adapters/FeedbackButton.tsx`, `adapters/django.html`, `adapters/jekyll.html`, `adapters/nextjs.tsx`, `capture.js`, `feedback_types.yml`, `fleet-feedback.js`, `package.json`, `page_feedb… |
@@ -57,12 +57,13 @@ Versioned file sets copied into repos by [`tools/fanout.sh`](tools/fanout.sh) an
 | [`instance/`](templates/instance/) | 0.1.0 | 2026-11-28 | tools/dash init --owner <owner> (tools/instance_kit.py); moved forward by tools/dash upgr… | `README.instance.md`, `README.md`, `gitignore`, `instance-check.yml`, `profile.README.md` |
 | [`issue-autopilot/`](templates/issue-autopilot/) | 0.1.0 | 2026-09-10 | .github/workflows/fanout.yml (kit standardize, artifact `issue-autopilot`, OPT-IN) via to… | `README.md`, `SKILL.template.md`, `dispatch.py`, `issue-resolver.template.md`, `issue-triager.template.md`, `issue-verifier.template.md`, `test_triage_engine.py`, `test_verify_close.py`, `triage.py`,… |
 | [`langchain/`](templates/langchain/) | 0.1.0 | 2026-12-01 | consumed BY DEPENDENCY: pip install "fleet-langchain[local] @ git+https://github.com/bamr… | `README.md`, `fleet_langchain/__init__.py`, `fleet_langchain/__main__.py`, `fleet_langchain/chain.py`, `fleet_langchain/claude_code.py`, `fleet_langchain/contract.py`, `fleet_langchain/fleet_models.j… |
+| [`lint/`](templates/lint/) | 0.1.0 | 2026-12-24 | tools/fanout.sh --kit lint [--format] | `lint_kit.py`, `pre-commit-config.yaml`, `ruff.toml`, `seed.sh`, `test_lint_kit.py` |
 | [`pr-review/`](templates/pr-review/) | 0.5.0 | 2026-12-10 | tools/fanout.sh --kit pr-review (fanout.yml, kit pr-review) | `README.md`, `pr-events.yml`, `pr-review.yml` |
 | [`projects/`](templates/projects/) | unversioned | — | — | `auto-add.yml`, `framework.yml` |
 | [`prose/`](templates/prose/) | 0.6.0 | 2026-11-22 | tools/fanout.sh --kit prose | `markdown-oneline.yml`, `test_prose_kit.py` |
 | [`release-pipeline/`](templates/release-pipeline/) | 0.2.0 | 2026-11-15 | tools/adopt-release.sh (adopts a repo; --upgrade refreshes an untouched release.yml) | `RELEASING.md`, `ci.yml`, `release.yml` |
 | [`schema/`](templates/schema/) | spec 0.1 | 2026-12-21 | tools/seed-schema.sh / fanout.yml (kit: schema) | `CLAUDE.snippet.md`, `README.md`, `SCHEMA.md`, `SCHEMA.template.md`, `schema-check.yml` |
-| [`sdlc/`](templates/sdlc/) | 0.2.1 | 2026-12-06 | Copied per repo (not inherited). | `AGENTS.template.md`, `CHANGELOG.template.md`, `CLAUDE.template.md`, `README.md`, `content-queue/backlog.yml`, `docs/README.template.md`, `docs/adr/0000-template.md`, `docs/adr/0001-record-architectu… |
+| [`sdlc/`](templates/sdlc/) | 0.2.2 | 2026-12-24 | Copied per repo (not inherited). | `AGENTS.template.md`, `CHANGELOG.template.md`, `CLAUDE.template.md`, `README.md`, `content-queue/backlog.yml`, `docs/README.template.md`, `docs/adr/0000-template.md`, `docs/adr/0001-record-architectu… |
 | [`site-quality/`](templates/site-quality/) | 0.1.0 | 2026-10-04 | tools/fanout.sh --kit site-quality (Jekyll repos only; needs a root _config.yml) | `README.md`, `fixtures/configs/invalid/bad-date-format.yml`, `fixtures/configs/invalid/bad-level.yml`, `fixtures/configs/invalid/bad-on-expired.yml`, `fixtures/configs/invalid/bad-schema.yml`, `fixtu… |
 | [`spec-driven/`](templates/spec-driven/) | 0.2.0 | 2026-10-25 | tools/fanout.sh --kit spec-driven (resolver + spec-gate caller + vendored tools; plugin e… | `.claude-plugin/plugin.json`, `BACKLOG.template.md`, `README.md`, `agents/backlog-triager.md`, `constitution.template.md`, `fleet-kit.sh`, `hooks/gate-check.sh`, `hooks/hooks.json`, `review-questions… |
 | [`standard-ci/`](templates/standard-ci/) | 0.1.0 | 2026-08-09 | .github/workflows/fanout.yml (kit standardize, artifact `ci`) via tools/fanout.sh | `ci.yml` |
@@ -403,6 +404,7 @@ The control-plane automation; standards and the full table in [`.github/workflow
 | [`site-quality.yml`](.github/workflows/site-quality.yml) | site-quality (reusable) | `workflow_call` | Lighthouse CI, axe-core at two widths and pa11y contrast, on a built Jekyll site or live URLs. |
 | [`spec-gate.yml`](.github/workflows/spec-gate.yml) | spec-gate (reusable) | `workflow_call` | Validates a caller's `specs/` and `BACKLOG.md` with the spec-driven kit; optional stale-backlog issue. |
 | [`standard-ci.yml`](.github/workflows/standard-ci.yml) | standard-ci (reusable) | `workflow_call` | Lightweight one-job CI: detect the stack, lint, test, build. |
+| [`standard-lint.yml`](.github/workflows/standard-lint.yml) | standard-lint (reusable) | `workflow_call` | The repo's `.pre-commit-config.yaml` (`templates/lint/`) on the files a change touched. |
 | [`stargazer.yml`](.github/workflows/stargazer.yml) | ⭐ Stargazer | Daily 06:53, dispatch (`dry_run`) | **The open-source radar**: runs `tools/stargazer.py refresh` with the job's own token — the account's public stars and star lists, every fleet repo's topics, the repos r… |
 | [`token-rotation.yml`](.github/workflows/token-rotation.yml) | 🔑 Token Rotation | Mon 02:07, dispatch | **The credential loop.** Probes `secrets:write`, surveys every fleet repo's secret age from GitHub's `updated_at`, re-mints `CLAUDE_CODE_OAUTH_TOKEN` when the refresh gr… |
 | [`update-submodules.yml`](.github/workflows/update-submodules.yml) | 🔀 Update Submodules | daily 03:07, dispatch | Bumps submodule pointers up into the hub and publishes them straight to `main` through `publish-data` (falls back to the stable branch `chore/update-submodules` if a rul… |

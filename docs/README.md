@@ -118,6 +118,7 @@ The root [`README.md`](../README.md) is a GitHub profile. To work in the repo st
 | [`docs/agentic-patterns/`](agentic-patterns/README.md) | How each pattern in Antonio Gulli's *Agentic Design Patterns* shows up in the bamr87 fleet: one page per chapter, each rated proven, partial or gap against pinned, reproducible evidence. |
 | [`docs/amendments/`](amendments/README.md) | The append-only log of numbered changes to the constitution, ratified only when the maintainer merges the PR. |
 | [`docs/changelog.d/`](changelog.d/README.md) | Pending changelog entries, one fragment per file, folded into `CHANGELOG.md` at merge. |
+| [`docs/consolidation.d/`](consolidation.d/README.md) | What the hub did each time a repository was added, absorbed or retired, one file per move, so two such pull requests never edit the same line. |
 | [`docs/diagrams/`](diagrams/README.md) | The harness and its loops as validated archify diagrams: the JSON source and the HTML it compiles to. |
 | [`docs/features/`](features/README.md) | The hub's own feature index: what the dash does, where each feature lives and what proves it. |
 | [`docs/research/`](research/README.md) | Dated research filed by Researcher (Amr's research bot): reviews, source packs, briefs and deep dives, kept as filed. |
