@@ -64,6 +64,10 @@ SCHEMA.md
 # archive strands every repo that still carries that seed.
 templates/*/archive/
 
+# Numbered amendment records are append-only history (constitution § 8): a
+# formatter does not restyle one because a later change touched its line.
+/docs/amendments/[0-9]*.md
+
 # Never descend into submodules from the root repo — each is its own repo with
 # its own formatting lifecycle (committed there first, per CLAUDE.md).
 projects/*/
