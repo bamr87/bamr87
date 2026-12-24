@@ -89,8 +89,8 @@ members:
   "retro-pi": games
   "fleet-infra": platform
   "kvlite": devtools
-  "netprobe": devtools
-  "zer0-id": zer0
+  'netprobe': devtools
+  'zer0-id': zer0
   "sec-lab": devtools
   "ryuoctl": devtools
   "fleet-mobile": platform

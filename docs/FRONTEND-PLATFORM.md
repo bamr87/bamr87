@@ -196,8 +196,8 @@ Every submodule carries a `frontend:` block; `TBD` marks what inspection could n
 | bash-365.com | site | tokens | jekyll-zer0 | browser | zer0 |
 | fleet-infra | none | none | none | — | none |
 | kvlite | none | none | none | — | none |
-| netprobe | none | none | go-tui | terminal | none |
-| zer0-id | none | none | TBD | — | none |
+| netprobe                | none | none   | go-tui                      | terminal         | none  |
+| zer0-id                 | none | none   | TBD                         | —                | none  |
 | sec-lab | none | none | none | — | none |
 | recon-engine | none | none | none | — | none |
 | ryuoctl | none | none | gtk4-libadwaita | desktop | none |
