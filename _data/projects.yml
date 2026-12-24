@@ -984,32 +984,6 @@
     entry_url: null
     shell: none
 
-- name: fleet-observe
-  slug: fleet-observe
-  submodule_path: projects/fleet-observe
-  branch: main
-  repo_url: https://github.com/bamr87/fleet-observe
-  description: "Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired for every fleet service."
-  stack: [opentelemetry, prometheus, grafana, docker-compose]
-  category: dev-tools
-  status: archived # retired 2026-12-18: the hub's tools/observability plane is the one home (constitution § 36.6)
-  featured: false
-  maintained: false
-  auto_evolve: false   # within evolution.max_targets; its own evolve lane is wired (off)
-  live_url: null
-  docs_url: null
-  schema:
-    status: none
-  license: MIT
-  frontend:
-    type: none
-    tier: none
-    framework: none
-    surfaces: []
-    token_version: none
-    entry_url: null
-    shell: none
-
 - name: zer0-id
   slug: zer0-id
   submodule_path: projects/zer0-id
@@ -1189,6 +1163,32 @@
     type: app
     tier: shell
     framework: static-html+fastapi
+    surfaces: [browser]
+    token_version: none
+    entry_url: null
+    shell: own
+
+- name: arch
+  slug: arch
+  submodule_path: projects/arch
+  branch: main
+  repo_url: https://github.com/bamr87/arch
+  description: 'Architecture studio for the fleet: one typed model of a system, read from its code, drawn, checked, compared with the code again, and generated back out as code, infrastructure and documents.'
+  stack: [python, fastapi, react, typescript, mcp, docker]
+  category: dev-tools
+  status: experiment
+  featured: false
+  maintained: true
+  auto_evolve: false
+  live_url: null
+  docs_url: null
+  schema:
+    status: none
+  license: MIT
+  frontend:
+    type: app
+    tier: shell
+    framework: react-vite+fastapi
     surfaces: [browser]
     token_version: none
     entry_url: null

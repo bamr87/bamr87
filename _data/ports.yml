@@ -238,6 +238,12 @@ projects:
       content:  { port: 8117, band: api, var: ZER0_CMS_PORT }
       imagegen: { port: 8118, band: api, var: ZER0_CMS_IMAGEGEN_PORT }
 
+  arch:
+    host: compose
+    compose: projects/arch/docker-compose.yml
+    services:
+      archstudio: { port: 8121, band: api, var: ARCH_PORT }
+
   # ---- devenv-hosted: no compose of their own --------------------------------
   # Run via `docker compose exec devenv`, on the workspace bands the devenv
   # service publishes; `start:` is their .vscode/launch.json entry's command.

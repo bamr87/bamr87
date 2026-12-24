@@ -109,6 +109,7 @@ Until a repo's own component is in the shell it opens as the **generated repo ap
 | fleet-mobile | preview | generated app for now | a web preview published beside the repo (F3) |
 | ragio-ai | own (static-html+fastapi) | generated app for now | an address: a public build or a dev-stack port (F2) |
 | email | own (static-html+fastapi) | generated app for now | an address: a public build or a dev-stack port (F2) |
+| arch | own (react-vite+fastapi) | in the shell, local only | a public build with an address (F2) |
 | posthog-xe | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | 1984-bookstore | own (static-html+fastapi) | in the shell, local only | a public build with an address (F2) |
 | model-plane | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
@@ -195,9 +196,8 @@ Every submodule carries a `frontend:` block; `TBD` marks what inspection could n
 | bash-365.com | site | tokens | jekyll-zer0 | browser | zer0 |
 | fleet-infra | none | none | none | — | none |
 | kvlite | none | none | none | — | none |
-| netprobe | none | none | go-tui | terminal | none |
-| fleet-observe | none | none | none | — | none |
-| zer0-id | none | none | TBD | — | none |
+| netprobe                | none | none   | go-tui                      | terminal         | none  |
+| zer0-id                 | none | none   | TBD                         | —                | none  |
 | sec-lab | none | none | none | — | none |
 | recon-engine | none | none | none | — | none |
 | ryuoctl | none | none | gtk4-libadwaita | desktop | none |
@@ -206,6 +206,7 @@ Every submodule carries a `frontend:` block; `TBD` marks what inspection could n
 | email | app | shell | static-html+fastapi | browser | own |
 | posthog-xe | none | none | none | — | none |
 | 1984-bookstore          | app  | shell  | static-html+fastapi         | browser          | own   |
+| arch                    | app  | shell  | react-vite+fastapi          | browser          | own   |
 | model-plane             | none | none   | none                        | —                | none  |
 
 ## Fan-out plan

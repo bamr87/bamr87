@@ -976,6 +976,13 @@ if [[ -f "$ROOT/tools/docker_harmonize.py" ]]; then
       while IFS= read -r line; do [[ -n "$line" ]] && bad "${line#  ✗ }"; done <<< "$n_out"
       warn "  fix with: tools/dash docker apply . --project bamr87"
     fi
+    # The harmonizer rewrites a literal host port and nothing else; this judges
+    # every form, so a 0.0.0.0 or an address-less ${PORT} cannot pass.
+    if n_ports="$("$PY" "$ROOT/tools/check_compose_ports.py" 2>&1 >/dev/null)"; then
+      ok "every published port is on loopback, or in a declared LAN overlay"
+    else
+      while IFS= read -r line; do [[ -n "$line" ]] && bad "${line#FAIL: }"; done <<< "$n_ports"
+    fi
     # Advisory: submodule drift (local-only — CI does not check submodules out).
     n_sum="$("$PY" "$ROOT/tools/docker_harmonize.py" fleet --summary 2>/dev/null || echo "0 0")"
     n_changes="${n_sum% *}"; n_repos="${n_sum#* }"

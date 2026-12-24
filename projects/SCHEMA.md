@@ -22,6 +22,7 @@ coverage: listed
 | `README/` | dir | Context engine for the bamr87 fleet: crawlers and distillers that build queryable docs for every pr… | terminal |
 | `SCHEMA/` | dir | Pyramid Schema: the SCHEMA.md protocol and linter that let AI agents look up repo structure instead… | terminal |
 | `ai-world-view.github.io/` | dir | AI World View — the root site of the self-growing country knowledge-base network; the per-country r… | terminal |
+| `arch/` | dir | Architecture studio for the fleet: one typed model of a system, read from its code, drawn, checked,… | terminal |
 | `bamr87.github.io/` | dir | Amr Abdel-Motaleb's personal profile, résumé and project portfolio site, built with Jekyll on GitHu… | terminal |
 | `bash-365-apex/` | dir | Client-side redirect from the bash-365.com apex domain to www, served by GitHub Pages for BASH Cons… | terminal |
 | `bash-365.com/` | dir | BASH Consulting's website at bash-365.com — a content site the content atlas already tracks, now ch… | terminal |
@@ -33,7 +34,6 @@ coverage: listed
 | `email/` | dir | Basic local email server for people and AI agents: SMTP in, an HTTP API, MCP tools and a web inbox… | terminal |
 | `fleet-infra/` | dir | GitOps infrastructure for the bamr87 fleet: Terraform/HCL provisioning, a k3s cluster, and Helm cha… | terminal |
 | `fleet-mobile/` | dir | Kotlin Multiplatform app to monitor the bamr87 fleet's bots, CI and PRs from a phone. | terminal |
-| `fleet-observe/` | dir | Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired fo… | terminal |
 | `fredgar-ai/` | dir | Django + React app for exploring SEC EDGAR company data and FRED macro series, with AI-assisted sum… | terminal |
 | `githubai/` | dir | Claude Code SDLC framework: reusable GitHub Actions that triage issues, implement work, review PRs… | terminal |
 | `gitorio/` | dir | Factorio-style factory builder for GitHub automation: blueprints compile to Actions workflows runni… | terminal |

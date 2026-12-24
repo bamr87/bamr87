@@ -119,10 +119,6 @@
 	path = projects/netprobe
 	url = https://github.com/bamr87/netprobe.git
 	branch = main
-[submodule "projects/fleet-observe"]
-	path = projects/fleet-observe
-	url = https://github.com/bamr87/fleet-observe.git
-	branch = main
 [submodule "projects/zer0-id"]
 	path = projects/zer0-id
 	url = https://github.com/bamr87/zer0-id.git
@@ -166,4 +162,8 @@
 [submodule "projects/model-plane"]
 	path = projects/model-plane
 	url = https://github.com/bamr87/model-plane.git
+	branch = main
+[submodule "projects/arch"]
+	path = projects/arch
+	url = https://github.com/bamr87/arch.git
 	branch = main

@@ -247,6 +247,27 @@ def test_a_service_joining_fleet_net_keeps_its_default_network():
     assert services["worker"]["networks"] == ["fleet-net"], "a declared network list stays additive"
 
 
+def test_a_compose_file_that_already_matches_gets_no_override():
+    """A repo that publishes its allocated port through its variable needs nothing from
+    the hub. An override with an empty service block would be a null service."""
+    import os
+    import tempfile
+
+    gate = _dev_stack_gate()
+    spec = {"port": 8121, "band": "api", "var": "ARCH_PORT"}
+
+    def override(port: str):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "docker-compose.yml")
+            with open(path, "w") as fh:
+                fh.write(yaml.safe_dump({"services": {"app": {"image": "x", "ports": [port]}}}))
+            return gate.gen_override({"shared": {}, "projects": {}}, "p",
+                                     {"host": "compose", "compose": path, "services": {"app": spec}})
+
+    assert override("127.0.0.1:${ARCH_PORT:-8121}:8121") is None
+    assert "8121" in override("8000:8121"), "a hardcoded port is still overridden"
+
+
 # --------------------------------------------------------------------------- #
 def main() -> int:
     failures = 0
