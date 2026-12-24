@@ -1,7 +1,7 @@
-# NEW — The same lint, format and test checks in every repository
+# 0048 — The same lint, format and test checks in every repository
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0048
 - **Date:** 2026-12-24
 - **Proposed by:** Claude Code, at Amr's direction on 2026-12-24: the experiment repositories "should get these checks too. no need to have exceptions. be consistent everywhere."
 - **Ratified by:**
