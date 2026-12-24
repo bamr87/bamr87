@@ -113,7 +113,7 @@ ERP, finance data and CV tooling.
 VS Code extensions and terminal tooling.
 
 - **[csv-vscoode](https://github.com/bash-365/csv-vscoode)**: CSV Grid Editor: a VS Code extension that edits CSV and TSV files in a spreadsheet grid, with Excel-style filters, SQL queries and re-runnable pipelines. · [live site](https://apps.bash-365.com/csv-vscode/)
-- **[kvlite](https://github.com/bamr87/kvlite)**: A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster. · `🧪 experimental`
+- **[kvlite](https://github.com/bamr87/kvlite)**: A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster. · `💤 unmaintained`
 - **[label-studio](https://github.com/bash-365/label-studio)**: Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2 thermal labels.
 - **[netprobe](https://github.com/bamr87/netprobe)**: A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP probes. · `🧪 experimental`
 - **[ryuoctl](https://github.com/bamr87/ryuoctl)**: Linux control for the ASUS ROG Ryuo IV cooler screen (live telemetry, a desktop app, Prometheus metrics), with ESP32 sensor firmware that publishes readings over MQTT.
