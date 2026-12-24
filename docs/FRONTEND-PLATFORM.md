@@ -201,8 +201,8 @@ Every submodule carries a `frontend:` block; `TBD` marks what inspection could n
 | sec-lab | none | none | none | — | none |
 | recon-engine | none | none | none | — | none |
 | ryuoctl | none | none | gtk4-libadwaita | desktop | none |
-| fleet-mobile | app | shell | compose-multiplatform | mobile | TBD |
-| ragio-ai | app | shell | static-html+fastapi | browser | own |
+| fleet-mobile            | app  | shell  | compose-multiplatform       | mobile           | TBD   |
+| ragio-ai                | app  | shell  | static-html+fastapi         | browser          | own   |
 | email | app | shell | static-html+fastapi | browser | own |
 | posthog-xe | none | none | none | — | none |
 | 1984-bookstore          | app  | shell  | static-html+fastapi         | browser          | own   |
