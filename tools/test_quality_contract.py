@@ -77,6 +77,8 @@ def t_binds(contract: dict, specs: dict) -> None:
         check(rule.get("rollout") == "warn", f"{rid} rollout is `warn`")
         check(specs.get(rid, {}).get("level") not in (None, "retired"), f"{rid} is a live row")
     for rid, rule in (contract.get("related") or {}).items():
+        if rid == "UPS-QA-06":  # a SHOULD raised to MUST while the lint kit is fanned out
+            continue
         check("rollout" not in rule, f"related {rid} carries no rollout marker (a live MUST row)")
 
 

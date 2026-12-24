@@ -230,7 +230,7 @@ def test_retired_rows_are_not_checked_and_nothing_errors():
             del c.CHECKS["UPS-REPO-13"]
 
 
-ROLLOUT = {"UPS-WORK-01", "UPS-WORK-07", "UPS-WORK-12", "UPS-WORK-15", "UPS-WORK-16", "UPS-WORK-17", "UPS-AGENT-07", "UPS-AGENT-08", "UPS-AGENT-09", "UPS-REPO-21"}
+ROLLOUT = {"UPS-WORK-01", "UPS-WORK-07", "UPS-WORK-12", "UPS-WORK-15", "UPS-WORK-16", "UPS-WORK-17", "UPS-AGENT-07", "UPS-AGENT-08", "UPS-AGENT-09", "UPS-AGENT-16", "UPS-REPO-21"}
 
 
 def test_work17_a_job_calls_the_hubs_pr_review():

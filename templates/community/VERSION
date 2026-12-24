@@ -1,5 +1,5 @@
 kit: community
-version: 0.1.1
+version: 0.1.2
 source: bamr87/bamr87 templates/community/
 seeded-by: |
   Distribution is by INHERITANCE first: the PR template, the issue forms,
@@ -15,8 +15,11 @@ seeded-by: |
 files: .github/ISSUE_TEMPLATE/bug_report.yml, .github/ISSUE_TEMPLATE/feature_request.yml, .github/ISSUE_TEMPLATE/documentation.yml, .github/ISSUE_TEMPLATE/config.yml, .github/pull_request_template.md, .github/CODEOWNERS, .github/dependabot.yml, CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, labels.yml
 spec: docs/specs/REPOSITORY.md UPS-REPO-14/15/16/18/19, docs/specs/QUALITY.md UPS-QA-41, docs/specs/AGENT-CONTEXT.md UPS-AGENT-32, docs/specs/WORK.md UPS-WORK-03/09
 tests: templates/community/test_community_kit.py (stdlib + PyYAML; run `python3 templates/community/test_community_kit.py`)
-updated: 2026-12-06
+updated: 2026-12-24
 changelog: |
+  0.1.2 — CONTRIBUTING.md states the merge-commit rule (constitution § 12.2)
+  instead of squash-merge, and the hook install. The Definition of Done block in
+  the PR template still says "squash subject": changing it is a fleet-dod v2.
   0.1.1 — CONTRIBUTING.md and ISSUE_TEMPLATE/config.yml link the standard at its new path
   in the hub, docs/specs/. The earlier shape is in archive/.
   0.1.0 — initial kit (SDLC harmonization Wave 1). Closes the `community` kit

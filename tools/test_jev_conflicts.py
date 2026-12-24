@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -980,6 +981,15 @@ def test_a_declared_union_file_never_reaches_jev_because_git_merges_it():
     unmerged = git(["diff", "--name-only", "--diff-filter=U"], cwd=d)
     assert unmerged.out.strip() == "", unmerged.out
     assert set((d / "file.txt").read_text().split()) == {"ours", "theirs"}
+
+
+def test_a_union_merged_index_lists_each_record_once():
+    # union keeps both sides, so a status edit beside a new row can repeat the edited row: the
+    # result is a table a reader (and jev ratify) can misread, and nothing else would say so.
+    for rel in ("docs/adr/README.md", "docs/amendments/README.md"):
+        text = (Path(__file__).resolve().parent.parent / rel).read_text(encoding="utf-8")
+        ids = re.findall(r"^\| \[?(\d{4})\b", text, re.M)
+        assert ids and len(ids) == len(set(ids)), f"{rel}: repeated {sorted({i for i in ids if ids.count(i) > 1})}"
 
 
 def test_tier0_keeps_both_sides_of_a_union_file_rather_than_dropping_ours():

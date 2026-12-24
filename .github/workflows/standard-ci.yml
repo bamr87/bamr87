@@ -129,6 +129,11 @@ jobs:
           echo "run=$run" >> "$GITHUB_OUTPUT"
           if [ "$run" = "false" ]; then echo "::notice::docs-only change; skipping the ci job (set skip-docs-only: false to always run)"; fi
 
+  # The fleet's one list of lint and format checks, on the files this change touched.
+  # Not part of `ci`, which is skipped for docs-only changes: Markdown is linted too.
+  lint:
+    uses: ./.github/workflows/standard-lint.yml
+
   ci:
     needs: changes
     if: needs.changes.outputs.run != 'false'
@@ -144,8 +149,10 @@ jobs:
         with:
           ruby-version: ${{ inputs.node-ruby-version }}
           bundler-cache: true
+      # Also when only a subdirectory has a package.json: a test-command that installs
+      # there gets the fleet's Node, not whichever one the runner image carries.
       - name: Setup Node
-        if: ${{ hashFiles('package.json') != '' }}
+        if: ${{ hashFiles('package.json') != '' || (inputs.test-command != '' && hashFiles('**/package.json') != '') }}
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_V }}
@@ -163,12 +170,16 @@ jobs:
         run: |
           npm run lint --if-present
           # `test-command` replaces the default tests; it runs once, in its own step.
-          if [ -z "$TEST_CMD" ]; then npm test --if-present; fi
+          if [ -z "$TEST_CMD" ]; then
+            npm test --if-present
+            if node -e 'process.exit((require("./package.json").scripts || {}).test ? 0 : 1)'; then echo "TESTS_RAN=true" >> "$GITHUB_ENV"; fi
+          fi
           npm run build --if-present
 
       # --------------------------- Python ----------------------------------
+      # As with Node: a test-command for Python code in a subdirectory gets the fleet's version.
       - name: Setup Python
-        if: ${{ hashFiles('pyproject.toml', 'requirements.txt', 'requirements/*.txt', 'setup.py') != '' }}
+        if: ${{ hashFiles('pyproject.toml', 'requirements.txt', 'requirements/*.txt', 'setup.py') != '' || (inputs.test-command != '' && hashFiles('**/pyproject.toml', '**/requirements.txt', '**/setup.py') != '') }}
         uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_V }}
@@ -214,7 +225,7 @@ jobs:
           rc=$?
           set -e
           # exit code 5 = "no tests collected" — not a failure for the gate
-          if [ "$rc" -eq 5 ]; then echo "::notice::no tests collected"; rc=0; fi
+          if [ "$rc" -eq 5 ]; then echo "::notice::no tests collected"; rc=0; else echo "TESTS_RAN=true" >> "$GITHUB_ENV"; fi
           exit "$rc"
 
       # ------------------------- Ruby / Jekyll -----------------------------
@@ -234,11 +245,34 @@ jobs:
           elif bundle exec rake -T 2>/dev/null | grep -q ' test'; then bundle exec rake test
           elif [ -d spec ]; then bundle exec rspec
           elif grep -qi jekyll Gemfile; then bundle exec jekyll build
-          else echo "::notice::no ruby test/build target"; fi
+          else echo "::notice::no ruby test/build target"; exit 0; fi
+          # For a Jekyll site the build is the test.
+          echo "TESTS_RAN=true" >> "$GITHUB_ENV"
+
+      # -------------------------------- Go ---------------------------------
+      # The version is go.mod's own; the tests are the caller's test-command.
+      - name: Setup Go
+        if: ${{ hashFiles('go.mod') != '' }}
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
 
       # ------------------------ Custom test command ------------------------
       - name: Test (test-command)
         if: ${{ inputs.test-command != '' }}
         env:
           TEST_CMD: ${{ inputs.test-command }}
-        run: bash -eo pipefail -c "$TEST_CMD"
+        run: |
+          bash -eo pipefail -c "$TEST_CMD"
+          echo "TESTS_RAN=true" >> "$GITHUB_ENV"
+
+      # ------------------------ Did anything run? --------------------------
+      # Every step above is skipped when its stack file is not at the repo root,
+      # so a repo whose code sits in a subdirectory used to pass with no test run.
+      # A repo that carries the lint kit is held to it; any other is only told.
+      - name: Require at least one test
+        run: |
+          if [ "${TESTS_RAN:-}" = "true" ]; then exit 0; fi
+          msg="This gate ran no test. Set 'test-command' in the ci.yml caller to the command that tests this repo."
+          if grep -qs '^# kit: lint v' .pre-commit-config.yaml; then echo "::error::$msg"; exit 1; fi
+          echo "::warning::$msg"

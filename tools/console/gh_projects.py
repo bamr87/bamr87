@@ -422,6 +422,8 @@ def redact_doc(obj: Any) -> Any:
 
 
 def _owner_projects(kind: str, login: str, http: Callable, tok: str | None) -> list[dict]:
+    if not tok:  # the caller resolved it already: gql() would fall back to this process's own token
+        raise ScopeMissing("no token: set PROJECTS_TOKEN (needs read:project)")
     partial: list[str] = []
     d = gql(PROJECTS_Q % kind, {"login": login, "n": MAX_PROJECTS}, http, tok, partial=partial)
     node = d.get(kind)
@@ -527,6 +529,8 @@ def projects_view(*, owner: str = "", include_closed: bool = True, refresh: bool
 
 
 def _read_items(project_id: str, http: Callable, tok: str | None, now: float, max_items: int) -> dict:
+    if not tok:  # as in _owner_projects: never gql()'s fallback to this process's own token
+        raise ScopeMissing("no token: set PROJECTS_TOKEN (needs read:project)")
     items: list[dict] = []
     after: str | None = None
     more, errors, transient = False, [], False

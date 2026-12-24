@@ -17,7 +17,7 @@ services:
       - "127.0.0.1:${FREDGAR_FRONTEND_PORT:-5111}:5173"
   frontend-prod:
     ports: !override
-      - "127.0.0.1:${FREDGAR_FRONTEND_PROD_PORT:-5115}:80"
+      - "127.0.0.1:${FREDGAR_FRONTEND_PROD_PORT:-5115}:8080"
   tika:
     # bound to loopback (was published on every interface)
     ports: !override

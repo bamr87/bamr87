@@ -40,7 +40,7 @@ Until 2027-01-31 (`flow.freeze.until`) the factory does not grow: no new amendme
 
 ## Right-sized spokes (§ 36.5)
 
-A repo at the `experiment` tier (`_data/standards.yml`) carries the lite kit: README, LICENSE, `.gitignore`, `AGENTS.md` with `CLAUDE.md`, CI and the `@claude` handler. `tools/fanout.sh` skips the heavier kits for it unless `FANOUT_ALLOW_EXPERIMENT=1`, and a spoke may delete them, as fleet-mobile did. A repo moves to `active`, and takes the full kits, when it ships to users.
+A repo at the `experiment` tier (`_data/standards.yml`) carries the lite kit: README, LICENSE, `.gitignore`, `AGENTS.md` with `CLAUDE.md`, the lint kit, CI and the `@claude` handler. The lint kit is the same in every repo and every tier. `tools/fanout.sh` skips the heavier kits for it unless `FANOUT_ALLOW_EXPERIMENT=1`, and a spoke may delete them, as fleet-mobile did. A repo moves to `active`, and takes the full kits, when it ships to users.
 
 ## One home per concern (§ 36.6)
 

@@ -30,7 +30,7 @@ New constitution section:
 
 > ## 24. Visual evidence for guides and tutorials
 >
-> _(amendment `visual-evidence`, numbered at merge — see the [amendment log](amendments/README.md); follows § 23 `writing-chronicle` on main; § 22 is proposed by `repo-cap-42` (PR #660) — this section is § 24 either way; renumber only if another amendment claims 24 first; extends § 7 and § 15)_
+> _(amendment `visual-evidence`, numbered at merge — see the [amendment log](README.md); follows § 23 `writing-chronicle` on main; § 22 is proposed by `repo-cap-42` (PR #660) — this section is § 24 either way; renumber only if another amendment claims 24 first; extends § 7 and § 15)_
 >
 > 1. **Guides need visuals** — any tutorial, how-to, setup doc, console/UI help page or article that walks a person through a system, computer, tool or technology setup ships visual front-end evidence: screenshots, a short recording, or a GIF of the relevant UI or terminal, unless a one-line `skip-visuals` reason says why nothing renders for the reader.
 > 2. **When** — required when the reader is told to click, navigate, configure, install via a UI, or compare what they see on screen; not required for pure API/contract prose with no user-visible surface (still prefer a diagram when it clarifies).

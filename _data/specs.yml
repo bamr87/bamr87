@@ -420,6 +420,16 @@ requirements:
     satisfied_by: "stamp present"
     seed: "kit"
     gap: false
+  - id: UPS-AGENT-16
+    area: AGENT
+    section: "The context file"
+    level: MUST
+    applies: [all]
+    applies_notes: ["all except fork"]
+    requirement: "`AGENTS.md` agrees with the standard it sits under: it does not call a pull request title the squash subject or tell anyone to squash-merge (constitution § 12.2 lands a merge commit), and in a repo with a `.pre-commit-config.yaml` it names `pre-commit`, so an agent runs the checks."
+    satisfied_by: "text check"
+    seed: "`templates/sdlc/AGENTS.template.md`; `tools/fanout.sh --kit lint` corrects an existing file"
+    gap: false
   - id: UPS-AGENT-10
     area: AGENT
     section: "`.claude/` baseline"
@@ -550,8 +560,8 @@ requirements:
     applies: [all]
     requirement: "`.editorconfig` is the hub copy (REPO-17). Formatting is enforced by a formatter, not by review: **Prettier** for JS/TS/JSON/YAML/MD (hub `.prettierrc`: single quotes, semi, es5 commas, width 100, `proseWrap: never`), **ruff format** for Python, **shfmt** optional for Bash, **rubocop** for Ruby gems."
     satisfied_by: "config file present; `format:check` script or pre-commit hook"
-    seed: "`templates/lint/` (gap)"
-    gap: true
+    seed: "`tools/fanout.sh --kit lint` (`templates/lint/`)"
+    gap: false
   - id: UPS-QA-02
     area: QA
     section: "Formatting and linting"
@@ -587,18 +597,18 @@ requirements:
     section: "Formatting and linting"
     level: MUST
     applies: [all]
-    requirement: "Markdown is one paragraph per line (`markdown-oneline.yml` self-healing gate, vendored `unwrap-prose.py`); markdownlint with the hub's disabled-rule set (MD013/MD033/MD041 off)."
+    requirement: "Markdown is one paragraph per line (`markdown-oneline.yml` self-healing gate, vendored `unwrap-prose.py`); markdownlint with the hub's disabled-rule set (MD013/024/029/033/036/040/041/049/050/060 off)."
     satisfied_by: "gate present"
     seed: "`tools/fanout.sh --kit prose`"
     gap: false
   - id: UPS-QA-06
     area: QA
     section: "Formatting and linting"
-    level: SHOULD
+    level: MUST
     applies: [all]
-    requirement: "`.pre-commit-config.yaml` runs the same checks locally (trailing whitespace, EOF, yaml/json, large files, private keys, markdownlint, shellcheck, the formatter). `rev:` pins are the sanctioned exception to always-latest."
-    satisfied_by: "file present"
-    seed: "hub `.pre-commit-config.yaml` as reference"
+    requirement: "`.pre-commit-config.yaml` is the hub's lint kit, the same in every repo and every tier (constitution § 36.5): the one list of lint and format checks. It runs on every commit and in CI (`standard-ci.yml`, or `standard-lint.yml` for a repo with a CI of its own), on changed files only, and a failing hook fails the pull request. No repo edits the file, turns a rule off or commits with `--no-verify`. `.github/lint-exclude` lists only paths the repo does not write by hand: generated files, upstream code, files a test compares byte for byte, and a page whose extension names a language it is not written in. `rev:` pins, and the Prettier version pinned beside them, are the sanctioned exception to always-latest. While the fan-out runs, a missing or different file is a warning (`QUALITY.contract.yml`)."
+    satisfied_by: "the file is the hub's copy"
+    seed: "`tools/fanout.sh --kit lint`"
     gap: false
   - id: UPS-QA-07
     area: QA
@@ -615,10 +625,10 @@ requirements:
     section: "Tests"
     level: MUST
     applies: [app, api, lib, cli, ext]
-    requirement: "A unit-test runner is configured and **collects at least one test**; the CI gate fails on zero tests for these kinds (today's exit-code-5 pass is retained only for `site`/`content`)."
+    requirement: "A unit-test runner is configured and **collects at least one test**; the CI gate fails on zero tests for these kinds (a Jekyll build counts as the test for `site`/`content`). The shared gate fails when it ran no test in a repo that carries the lint kit; code outside the repo root is reached with the caller's `test-command`."
     satisfied_by: "runner config + ≥1 test"
-    seed: "`standard-ci` change (gap)"
-    gap: true
+    seed: "`standard-ci`"
+    gap: false
   - id: UPS-QA-11
     area: QA
     section: "Tests"

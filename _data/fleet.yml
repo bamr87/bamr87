@@ -808,9 +808,10 @@ flow:
     owners: [bamr87]
   freeze:
     until: '2027-01-31'
-    # flow-first: slugs and paths the cleanup itself adds. The other two: staged
-    # promotion, which the maintainer asked for by name during the freeze (2026-12-24).
-    allow: [flow-first, staged-promotion, .github/workflows/promote.yml]
+    # flow-first: slugs and paths the cleanup itself adds. The others: the lint kit in
+    # every tier, and staged promotion, which the maintainer asked for by name during
+    # the freeze (2026-12-24).
+    allow: [flow-first, lint-everywhere, staged-promotion, .github/workflows/promote.yml]
   labels:
     held: ['agent:hold', 'needs-amr']
     max_age_days: 14
@@ -1226,6 +1227,7 @@ jev:
     - "_data/roadmap.d/*"
   union_paths:
     - "docs/amendments/README.md"
+    - 'docs/adr/README.md'
     - "_data/jev_resolutions.yml"
   # Ordered append-only lists: tier 0 resolves a conflict in one only when both
   # sides purely appended (main's entries first, then the branch's) and the
@@ -3414,8 +3416,12 @@ switches:
         name: JEV_CONFLICTS_ENABLED
         semantics: opt_in
       default: 'off'
-      state: unverified
-      verified: false
+      state: 'on'
+      verified: true
+      note: CI resolves tier 0 only (no model); a tier that needs one waits for tools/dash conflicts sweep
+      reason: 'off since 2026-12-22; turned back on when the maintainer asked for it, read back with gh variable list on 2026-12-24'
+      set_by: bamr87
+      set_at: '2026-12-24'
       flip: 'gh variable set JEV_CONFLICTS_ENABLED -R bamr87/bamr87 --body true  # enable; record the flip here in the same PR'
       cron: 23 */6 * * *
       dispatch_bypasses: true

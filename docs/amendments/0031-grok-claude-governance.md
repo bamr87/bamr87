@@ -25,7 +25,7 @@
 
 > ## 28. Grok ↔ Claude Code governance
 >
-> _(amendment `grok-claude-governance`, numbered at merge — see the [amendment log](amendments/README.md); follows proposed § 25–§ 27 (#685, #686, #693) and may be renumbered by merge order; depends on § 26 `claude-code-executes`)_
+> _(amendment `grok-claude-governance`, numbered at merge — see the [amendment log](README.md); follows proposed § 25–§ 27 (#685, #686, #693) and may be renumbered by merge order; depends on § 26 `claude-code-executes`)_
 >
 > 1. **Handoff contract** — a Grok bot starts software or console work only by opening a Fleet issue or a Harness Console job that states (a) the requirement (`FRn`/`NFRn`, or `FR-NEW:<key>` in a pending amendment), (b) acceptance criteria and constraints, and (c) a link to the **ratified** amendment or PRD requirement that governs it. Work whose governing amendment is still unratified stays queued.
 > 2. **Execution** — Claude Code executes against that spec, opens the implementation PR, and links the handoff issue/job and the governing amendment or requirement in the PR body. Ambiguity goes back to the issue as a question, not into invented scope (unknown = **TBD**).

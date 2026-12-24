@@ -184,6 +184,22 @@ The LangChain kit — the `fleet-langchain` Python package, **consumed by depend
 
 The fleet's pure engines as a package, `@bamr87/fleet-engines`, published by `publish-kits.yml` and **consumed by dependency** (not fanned out): the `fleet/v1` manifest parse + emit, workflow facts (which runner, which switch, which guards), the audit rulebook (the fleet's conventions as data), metrics, the harness scorecard + trip wires, the hub reader, and the `GithubClient` contract each console implements over its own fetch. Lifted from GitFactory so GitFactory and zer0-CMS run one implementation; tests and 39 real-fleet fixtures travel with it. See [`fleet-engines/README.md`](fleet-engines/README.md).
 
+## `lint/`
+
+The one list of lint and format checks, the same in every repo and tier (constitution § 36.5), seeded by `tools/fanout.sh --kit lint` (branch `chore/lint-kit`):
+
+| File | Purpose |
+| --- | --- |
+| `pre-commit-config.yaml` | Written as `.pre-commit-config.yaml`, replacing any other. The same file runs on every commit and in CI, on changed files only. Hooks skip themselves when a repo has no matching files. Its stamp is what makes the CI checks mandatory |
+| `lint_kit.py` | `apply` puts the kit in a repo, with the hub's `.prettierrc` and the `AGENTS.md` line; `check` tells the hub's copy from an edited one (UPS-QA-06) |
+| `ruff.toml` | The fleet's Python rules, added only where a repo has no ruff settings |
+| `seed.sh` | The seeding and the one-time format, sourced by `tools/fanout.sh` |
+| `test_lint_kit.py` | Contract test, including the hub's own hooks at the kit's versions (`python3 templates/lint/test_lint_kit.py`) |
+
+`.github/lint-exclude` belongs to the repo: one regular expression per line, matching the whole path, for files it does not write by hand (generated, upstream, or compared byte for byte by a test). It cannot turn a rule off.
+
+`--format` adds a second commit that formats the whole repo once and lists it in `.git-blame-ignore-revs`. Without it, the first edit to an old file reformats all of it. With it, every open pull request in that repo conflicts, so run it while there are none.
+
 ## `prose/`
 
 The prose style kit, seeded by `tools/fanout.sh --kit prose` (branch `style/markdown-oneline`):

@@ -18,4 +18,6 @@ Copy [`../0000-template.md`](../0000-template.md), name the file `<kebab-slug>.m
 - **Supersedes:** none
 ```
 
+Write a relative link from this folder (`../../JEV.md`), and leave the links in quoted constitution text as `docs/constitution.md` has them (`JEV.md`). The compiler rewrites both for the folder the numbered record moves to.
+
 The process is unchanged (constitution § 8): the pull request carries the record **and** the edit to `docs/constitution.md` it describes, an agent never approves or merges its own amendment, and merging the pull request ratifies it. Only the number moves — from the author's guess to the compiler's assignment.

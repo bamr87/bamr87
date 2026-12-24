@@ -81,6 +81,7 @@ The workspace image (`.devcontainer/`) is also a VS Code Dev Container; its post
 | `tools/console/` | `python3 tools/console/test_console.py && python3 tools/console/test_pages.py`; `cd tools/console/web && npm run build && npm test` (the page's type-check, build and unit tests) |
 | The site or a dash page | `CONSOLE_BASE=/ OUT=_site tools/console/build-pages.sh`, serve `_site`, then `node test/verify/runner.mjs` ([VERIFICATION.md](VERIFICATION.md)) |
 | dash-gen | `python3 .github/scripts/dash-gen/test_<module>.py` |
+| Formatting and lint, every language | `pre-commit run` (staged files) or `pre-commit run --from-ref origin/main --to-ref HEAD` (your branch); the list is `.pre-commit-config.yaml`, the fleet's copy is `templates/lint/` |
 | Shell | `shellcheck --severity=warning tools/*.sh` |
 | Markdown | one paragraph per line: `python3 tools/unwrap-prose.py --check <files>` (`--write` fixes; `tools/install-prose-hook.sh` runs it on every commit, in every repo) |
 

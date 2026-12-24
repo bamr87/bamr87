@@ -1,0 +1,3 @@
+# irony-works and wargames retired
+
+**Retire (2026-10-20, irony-works and wargames):** both submodules left `.gitmodules` and the registry (31→29), with their port allocations, compose overrides, launch configs, workspace folder and portfolio rows. The content atlas keeps both sites but names each archived original explicitly (`repo:` in `_data/fleet.yml` `content.sites`), as it does for 2005, until it can read a monorepo sub-path. Their Pages sites keep serving the last build until zer0-CMS's one Pages deploy routes them (ADR 0002 C4; `/wargames/` is routed already). aieo, imported alongside them in zer0-CMS#44, stays on its original for now: its release, its reusable content-scoring workflow and Dependabot still run there.
