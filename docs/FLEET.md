@@ -76,7 +76,7 @@ The about column is the one-line description a visitor should see in GitHub Abou
 | [gitorio](https://github.com/bamr87/gitorio) | Factorio-style factory builder for GitHub automation: blueprints compile to Actions workflows running Claude Code. | dev-tools | yes | — |
 | [godotgo](https://github.com/bamr87/godotgo) | Godot 4 game workspace: one reusable framework, five sample games and tooling that treats every project the same. | dev-tools | yes | — |
 | [it-journey](https://github.com/bamr87/it-journey) | Gamified, open-source platform for learning IT and software development through hands-on quests, zer0 to her0. | docs | yes | — |
-| [kvlite](https://github.com/bamr87/kvlite) | A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster. | dev-tools | yes | — |
+| [kvlite](https://github.com/bamr87/kvlite) | A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster. | dev-tools | yes | archived on GitHub 2026-12-24 (a learning project no fleet repo uses) |
 | [law-ai](https://github.com/bamr87/law-ai) | Open legal-intelligence platform for prospective law students (LSAT lab), law students and practicing lawyers: Django + CrewAI/LangGraph agents over a Neo4j knowledge graph, Claude-first provider chain with a local Ollama tier. Runs the fleet's spec-driven loop by reference. | full-stack-ai | yes | — |
 | [lifehacker.dev](https://github.com/bamr87/lifehacker.dev) | Tech knowledge, tools and comedy at lifehacker.dev: a Jekyll site on the zer0-mistakes theme, run by Claude Code. | docs | yes | — |
 | [netprobe](https://github.com/bamr87/netprobe) | A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP probes. | dev-tools | yes | — |

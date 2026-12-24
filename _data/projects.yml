@@ -940,9 +940,9 @@
   description: "A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster."
   stack: [rust, lsm-tree, raft, distributed-systems]
   category: dev-tools
-  status: experiment
+  status: archived # archived on GitHub 2026-12-24 at the maintainer's request: a learning project no fleet repo uses
   featured: false
-  maintained: true
+  maintained: false
   auto_evolve: false # experiment tier: lite kit only, no evolution PRs (constitution § 36.5)
   live_url: null
   docs_url: null
