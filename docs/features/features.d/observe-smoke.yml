@@ -1,17 +1,17 @@
 id: HUB-NEW
 slug: observe-smoke
-title: "Prove the metrics path, and keep every port on loopback"
+title: 'Prove the metrics path, and keep every port on loopback'
 description: "`tools/dash observe smoke` posts one OTLP gauge to the collector and waits until Prometheus returns it by name, in a throwaway compose project with its own network, volumes and free ports, or against the running plane with --no-up. tools/check_compose_ports.py, run by drift check (n), fails any port the hub's compose files publish beyond 127.0.0.1 unless its overlay is declared open. Both came from bamr87/fleet-observe with their history."
 implemented: true
 status: shipped
 surface: cli
 link: tools/observability/smoke.sh
 docs: docs/OBSERVABILITY.md
-tags: [ observability, metrics, docker, security ]
+tags: [observability, metrics, docker, security]
 date: 2026-12-23
 tests:
   - tools/test_check_compose_ports.py
-prd: ["NFR-NEW:observe-smoke"]
+prd: ['NFR-NEW:observe-smoke']
 prd_new:
   - key: observe-smoke
     kind: NFR
