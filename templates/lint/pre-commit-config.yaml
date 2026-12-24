@@ -16,7 +16,14 @@
 # Files other tools own: vendored byte-identical from the hub, generated, or minified.
 exclude: |
   (?x)^(
-    (.*/)?tools/(unwrap-prose|schema_lint|docs_index|features_index|backlog_lint|spec_validator)\.py|
+    (.*/)?tools/(unwrap-prose|schema_lint|docs_index|features_index|backlog_lint|spec_validator|next_backlog_id|pick_backlog_item)\.py|
+    scripts/issues/(dispatch|triage|verify_close|test_verify_close)\.py|
+    (.*/)?fleet-(feedback|feedback-capture|assist)\.js|
+    (.*/)?(FeedbackButton|FeedbackCapture|AssistBridge|AssistBridgeNext)\.tsx|
+    verify/(runner\.mjs|mcp\.json)|
+    \.claude/settings\.json|
+    (release-please-config|\.release-please-manifest)\.json|
+    (.*/)?(fixtures|__fixtures__|__snapshots__)/.*|
     (.*/)?(vendor|third_party|node_modules|_site|dist|archive)/.*|
     .*\.min\.(js|css)|
     .*\.(svg|snap|map|patch|diff)|

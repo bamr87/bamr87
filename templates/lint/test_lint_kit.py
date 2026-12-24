@@ -61,9 +61,13 @@ class Align(unittest.TestCase):
 class Config(unittest.TestCase):
     def test_exclude_covers_hub_vendored_files_and_nothing_hand_written(self):
         rx = re.compile(CONFIG["exclude"])
-        for path in ("tools/unwrap-prose.py", "tools/docs_index.py", "CHANGELOG.md", "a/vendor/x.js", "app/x.min.js"):
+        for path in ("tools/unwrap-prose.py", "tools/docs_index.py", "CHANGELOG.md", "a/vendor/x.js", "app/x.min.js",
+                     # copies other kits compare byte for byte; a formatter would make them read as hand-modified
+                     "public/fleet-feedback.js", "assets/js/fleet-feedback-capture.js", "docs/assets/js/fleet-assist.js",
+                     "components/FeedbackButton.tsx", "verify/runner.mjs", "verify/mcp.json", ".claude/settings.json",
+                     "release-please-config.json", "tests/fixtures/broken.yaml"):
             self.assertTrue(rx.search(path), path)
-        for path in ("tools/build.py", "README.md", "src/distance.py", "docs/archived.md"):
+        for path in ("tools/build.py", "README.md", "src/distance.py", "docs/archived.md", "verify/verify.yml"):
             self.assertFalse(rx.search(path), path)
 
     def test_prettier_is_pinned_and_skips_markdown_and_kit_files(self):
