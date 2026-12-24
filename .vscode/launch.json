@@ -2278,7 +2278,7 @@
         "bashcrawl", "bashos", "cv-pro", "djangoerp", "dot-github", "email", "fleet-infra", "fleet-mobile",
         "fredgar-ai", "githubai", "gitorio", "godotgo", "it-journey", "kvlite", "label-studio",
         "law-ai", "lifehacker.dev", "model-plane", "netprobe", "ocrmd", "outbox", "posthog-xe", "ragio-ai", "recon-engine", "rewind-arcade",
-        "ryuoctl", "schema-lang", "scripts", "sec-lab", "skills", "vs-sonic-pi",
+        "ryuoctl", "scripts", "sec-lab", "skills", "vs-sonic-pi",
         "year-of-ai.github.io", "zer0-cms", "zer0-id", "zer0-mistakes"
       ],
       "default": "scripts"

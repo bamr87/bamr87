@@ -1116,32 +1116,6 @@
     entry_url: null
     shell: TBD
 
-- name: schema-lang
-  slug: schema-lang
-  submodule_path: projects/schema-lang
-  branch: main
-  repo_url: https://github.com/bamr87/schema-lang
-  description: "A Rust DSL and compiler for gitorio/SCHEMA blueprints: parse, type-check and emit SCHEMA.md contracts."
-  stack: [rust, compiler, dsl, parsing]
-  category: dev-tools
-  status: experiment
-  featured: false
-  maintained: true
-  auto_evolve: false   # within evolution.max_targets; its own evolve lane is wired (off)
-  live_url: null
-  docs_url: null
-  schema:
-    status: none
-  license: MIT
-  frontend:
-    type: none
-    tier: none
-    framework: none
-    surfaces: []
-    token_version: none
-    entry_url: null
-    shell: none
-
 - name: ragio-ai
   slug: ragio-ai
   submodule_path: projects/ragio-ai
