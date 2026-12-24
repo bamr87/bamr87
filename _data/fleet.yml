@@ -1124,6 +1124,7 @@ jev:
     - "_data/roadmap.d/*"
   union_paths:
     - "docs/amendments/README.md"
+    - "docs/adr/README.md"
     - "_data/jev_resolutions.yml"
   # Ordered append-only lists: tier 0 resolves a conflict in one only when both
   # sides purely appended (main's entries first, then the branch's) and the

@@ -66,6 +66,7 @@ docs/features/features.yml      merge=jev-regen
 # Do NOT extend this list to a file with front matter, a header block, or any
 # structure a repeated line would break (union does not deduplicate).
 docs/amendments/README.md  merge=union
+docs/adr/README.md         merge=union
 _data/jev_resolutions.yml  merge=union
 
 # --- byte-pinned agent prompts (tools/jev/steps/, docs/adr/0002) -------------
