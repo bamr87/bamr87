@@ -29,7 +29,8 @@ exclude: |
     .*\.min\.(js|css)|
     .*\.(svg|snap|map|patch|diff)|
     (.*/)?(package-lock|composer)\.(json|lock)|
-    (.*/)?CHANGELOG\.md
+    (.*/)?CHANGELOG\.md|
+    (.*/)?fleet\.manifest\.yml
     # repo:
   )$
 
@@ -37,19 +38,36 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
+      # Prose is checked only during a merge: a Git tutorial shows the markers on purpose, and
+      # reStructuredText underlines a heading with them.
       - id: check-merge-conflict
         args: [--assume-in-merge]
+        exclude: \.(md|markdown|rst)$
+      - id: check-merge-conflict
+        types_or: [markdown, rst]
       - id: check-case-conflict
       - id: check-added-large-files
         args: [--maxkb=1000]
-      - id: detect-private-key
+      # A file under templates/ (Helm, scaffolds) is not YAML until it is rendered.
       - id: check-yaml
         args: [--allow-multiple-documents, --unsafe]
+        exclude: (^|/)templates/
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
       - id: end-of-file-fixer
       - id: mixed-line-ending
         args: [--fix=lf]
+
+  # A private key: the header followed by key material. The stock detect-private-key hook
+  # matches the header alone, so it refuses code and docs that only name it.
+  - repo: local
+    hooks:
+      - id: private-key
+        name: private key
+        language: pygrep
+        entry: '-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY( BLOCK)?-----(\s|\\[nr]|[A-Za-z-]+: [^\n]*\n)*[A-Za-z0-9+/=]{40}'
+        args: [--multiline]
+        types: [text]
 
   # Python: ruff is the only linter and formatter (UPS-QA-02). Settings: ruff.toml or pyproject.toml.
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -95,13 +113,23 @@ repos:
 
   # Prettier (UPS-QA-01) for code and data. Markdown is left out: Prettier joins Liquid tags
   # onto one line, which breaks Jekyll pages. .github/ is left out: the hub owns those files.
+  # A template is not the language its extension says, so the entry skips a file that holds
+  # {% or {{- and a .json, .js or .css that opens with Jekyll front matter.
   - repo: local
     hooks:
       - id: prettier
         name: prettier
         language: node
         additional_dependencies: [prettier@3.10.3]
-        entry: prettier --write --log-level warn --ignore-unknown --no-error-on-unmatched-pattern
+        entry: |
+          bash -c '
+            files=()
+            for f in "$@"; do
+              case "$f" in *.yml | *.yaml) ;; *) [ "$(head -c 3 "$f")" != "---" ] || continue ;; esac
+              grep -qE "[{]%|[{][{]-" "$f" || files+=("$f")
+            done
+            [ ${#files[@]} -eq 0 ] || prettier --write --log-level warn --ignore-unknown --no-error-on-unmatched-pattern "${files[@]}"
+          ' --
         types_or: [javascript, jsx, ts, tsx, css, scss, json, yaml]
-        exclude: ^\.github/|^\.pre-commit-config\.yaml$
+        exclude: ^\.github/|^\.pre-commit-config\.yaml$|(^|/)templates/.*\.ya?ml$
         require_serial: true

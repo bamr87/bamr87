@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Contract test for the lint kit. Run: python3 templates/lint/test_lint_kit.py"""
+import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -83,6 +85,37 @@ class Config(unittest.TestCase):
         self.assertNotIn("markdown", h["types_or"])
         self.assertTrue(re.search(h["exclude"], ".github/workflows/ci.yml"))
         self.assertIs(h["require_serial"], True)
+
+    def test_a_private_key_is_key_material_not_the_words(self):
+        rx = re.compile(hooks(CONFIG)["private-key"]["entry"], re.M)
+        head, body = "-----BEGIN {}PRIVATE KEY-----", "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIB"
+        for text in (head.format("") + "\n" + body, head.format("RSA ") + "\r\n" + body, '"' + head.format("") + "\\n" + body,
+                     head.format("RSA ") + "\nProc-Type: 4,ENCRYPTED\n\n" + body,
+                     head.format("PGP ").replace("KEY", "KEY BLOCK") + "\n\n" + body):
+            self.assertTrue(rx.search(text), text)
+        for text in (head.format("").strip("-") + '" in source', head.format("") + "\\nx\\n-----END PRIVATE KEY-----",
+                     "hands you a key (`" + head.format("RSA ") + "`), which must be converted before use"):
+            self.assertFalse(rx.search(text), text)
+
+    def test_a_template_is_not_checked_as_the_language_of_its_extension(self):
+        self.assertTrue(re.search(hooks(CONFIG)["check-yaml"]["exclude"], "charts/app/templates/deployment.yaml"))
+        self.assertFalse(re.search(hooks(CONFIG)["check-yaml"]["exclude"], "charts/app/values.yaml"))
+        files = {"search.json": ("---\nlayout: none\n---\n[]\n", False), "wiki.json": ("{% for p in site.pages %}\n", False),
+                 "deploy.yaml": ("{{- if .Values.on }}\n", False), "a b.json": ("{}\n", True), "docs.yaml": ("---\na: 1\n", True),
+                 "view.jsx": ("<i style={{ top: 0 }} />\n", True)}
+        entry = shlex.split(hooks(CONFIG)["prettier"]["entry"])
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp, "bin/prettier")
+            stub.parent.mkdir()
+            stub.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+            stub.chmod(0o755)
+            for name, (text, _) in files.items():
+                Path(tmp, name).write_text(text)
+            env = {**os.environ, "PATH": f"{stub.parent}:{os.environ['PATH']}"}
+            run = subprocess.run([*entry, *files], cwd=tmp, env=env, capture_output=True, text=True, check=True).stdout.splitlines()
+            self.assertEqual({n for n in files if n in run}, {n for n, (_, formatted) in files.items() if formatted})
+            only = subprocess.run([*entry, "search.json"], cwd=tmp, env=env, capture_output=True, text=True, check=True).stdout
+            self.assertEqual(only, "", "Prettier must not run with no file left: it would read the whole directory")
 
     def test_the_hub_runs_the_kit_versions(self):
         """One version per tool, so a file means the same thing in the hub and in a spoke."""

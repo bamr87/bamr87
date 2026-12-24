@@ -606,7 +606,7 @@ requirements:
     section: "Formatting and linting"
     level: MUST
     applies: [all]
-    requirement: "`.pre-commit-config.yaml` is the hub's lint kit, the same in every repo and every tier (constitution § 36.5): the one list of lint and format checks. It runs on every commit and in CI (`standard-ci.yml`, or `standard-lint.yml` for a repo with a CI of its own), on changed files only, and a failing hook fails the pull request. No repo edits the file, turns a rule off or commits with `--no-verify`. `.github/lint-exclude` lists only paths the repo does not write by hand: generated files, upstream code, and files a test compares byte for byte. `rev:` pins, and the Prettier version pinned beside them, are the sanctioned exception to always-latest. While the fan-out runs, a missing or different file is a warning (`QUALITY.contract.yml`)."
+    requirement: "`.pre-commit-config.yaml` is the hub's lint kit, the same in every repo and every tier (constitution § 36.5): the one list of lint and format checks. It runs on every commit and in CI (`standard-ci.yml`, or `standard-lint.yml` for a repo with a CI of its own), on changed files only, and a failing hook fails the pull request. No repo edits the file, turns a rule off or commits with `--no-verify`. `.github/lint-exclude` lists only paths the repo does not write by hand: generated files, upstream code, files a test compares byte for byte, and a page whose extension names a language it is not written in. `rev:` pins, and the Prettier version pinned beside them, are the sanctioned exception to always-latest. While the fan-out runs, a missing or different file is a warning (`QUALITY.contract.yml`)."
     satisfied_by: "the file is the hub's copy"
     seed: "`tools/fanout.sh --kit lint`"
     gap: false
