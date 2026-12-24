@@ -1,48 +1,43 @@
 #!/usr/bin/env bash
-# smoke.sh: prove the stack starts healthy and carries an OTLP metric from the collector to
-# Prometheus (issue #3, FOBS-001). It runs in its own compose project, so a developer's stack
-# and its volumes are never stopped or deleted.
+# smoke.sh: prove the metrics path carries data, not just that its containers run. It posts one
+# OTLP gauge to the collector and waits until Prometheus returns it by name.
+#
+# By default it does this in a throwaway compose project with its own network, volumes and free
+# ports, so a plane that is already up is never joined, stopped or written to.
+# Came from bamr87/fleet-observe scripts/smoke.sh with its history (docs/CONSOLIDATION.md).
 set -Eeuo pipefail
 
 usage() {
-  cat <<'EOF'
-Usage: scripts/smoke.sh [--keep] [--no-up] [-h|--help]
+  cat <<'USAGE'
+Usage: tools/dash observe smoke [--keep] [--no-up] [-h|--help]
 
-Start the stack in its own compose project and wait until it reports healthy,
-check the collector's health endpoint, post one OTLP/HTTP gauge with a unique
-name, then poll Prometheus until that metric appears, by name. On exit the
-project is removed with `docker compose down -v`.
+Start the metrics profile (OTel Collector, Prometheus, Grafana) in a throwaway
+compose project, post one OTLP/HTTP gauge with a unique name, and poll
+Prometheus until it returns that gauge. The project and its volumes are removed
+at the end. A config the collector or Prometheus refuses fails here too.
 
-  --keep      leave the project running; remove it later with
-              docker compose -p fobs-smoke down -v
-  --no-up     probe a project that is already running; never start or stop it
+  --keep      leave the throwaway project running, to look at it
+  --no-up     test the plane that is already running (`tools/dash observe up`):
+              nothing is started or stopped, and one fleet_smoke_* gauge stays
+              in its Prometheus until retention drops it
   -h, --help  show this help
 
-Environment:
-  SMOKE_PROJECT   compose project name (default: fobs-smoke). Unless --keep or
-                  --no-up is given, the run ends with `down -v` on it, so never
-                  name a project whose data you want to keep.
-  SMOKE_TIMEOUT   seconds to wait for Prometheus to return the metric (default: 90)
-  GRAFANA_ADMIN_PASSWORD
-                  a throwaway value is used when it is unset (the test never logs in)
-  OTEL_GRPC_PORT OTEL_HTTP_PORT OTEL_HEALTH_PORT PROMETHEUS_PORT GRAFANA_PORT
-                  host ports, read from the environment or .env like any compose run.
-                  If your own stack holds the defaults, export free ones first.
-
-Needs docker with compose v2, curl and jq. On failure it exits 1 with a one-line reason.
-EOF
+SMOKE_TIMEOUT sets the seconds to wait for the gauge (default: 120).
+Needs docker with compose v2, curl and jq. Exits 1 with a one-line reason.
+USAGE
 }
 
-project="${SMOKE_PROJECT:-fobs-smoke}"
-timeout="${SMOKE_TIMEOUT:-90}"
+# Never the running plane's project: teardown removes this one's volumes.
+project=fleet-observe-smoke
+timeout="${SMOKE_TIMEOUT:-120}"
 keep=0
-start=1
+throwaway=1
 started=0
 
 while (($#)); do
   case "$1" in
     --keep) keep=1 ;;
-    --no-up) start=0 ;;
+    --no-up) throwaway=0 ;;
     -h | --help)
       usage
       exit 0
@@ -60,7 +55,7 @@ if [[ ! "$timeout" =~ ^[0-9]+$ ]]; then
   exit 2
 fi
 
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 for tool in docker curl jq; do
   if ! command -v "$tool" >/dev/null 2>&1; then
@@ -69,34 +64,40 @@ for tool in docker curl jq; do
   fi
 done
 
-# compose interpolates the whole file and Grafana requires a password; this project never logs in.
-GRAFANA_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD:-smoke-$RANDOM$RANDOM$RANDOM}"
-export GRAFANA_ADMIN_PASSWORD
+if ((throwaway)); then
+  # Its own network: on the shared one, this project would answer to the names `prometheus` and
+  # `otel-collector` beside the real ones. Port 0 has Docker pick a free port.
+  export FLEET_NETWORK="$project" OTLP_HTTP_PORT=0 PROMETHEUS_PORT=0 GRAFANA_PORT=0
+  # An empty env file, so the run tests what is committed and not this machine's .env.
+  compose() { docker compose -p "$project" --env-file /dev/null --profile metrics "$@"; }
+else
+  compose() { docker compose --profile metrics "$@"; }
+fi
 
-compose() { docker compose -p "$project" "$@"; }
+remove_hint="docker compose -p $project --profile metrics down -v"
 
 fail() {
-  if ((started && !keep)); then
+  if ((started)); then
     echo "smoke: last log lines of project $project:" >&2
     compose logs --no-color --tail 20 >&2 || echo "smoke: (could not read the logs)" >&2
-  elif ((started)); then
-    echo "smoke: project $project is still running for inspection; remove it with: docker compose -p $project down -v" >&2
   fi
   echo "smoke: FAIL: $*" >&2
   exit 1
 }
 
 teardown() {
-  if ((started && !keep)); then
-    compose down -v --remove-orphans >/dev/null 2>&1 ||
-      echo "smoke: WARN: could not remove project $project; run: docker compose -p $project down -v" >&2
+  ((started)) || return 0
+  if ((keep)); then
+    echo "smoke: project $project is still running; remove it with: FLEET_NETWORK=$project $remove_hint" >&2
+  elif ! compose down -v --remove-orphans >/dev/null 2>&1; then
+    echo "smoke: WARN: could not remove project $project; run: FLEET_NETWORK=$project $remove_hint" >&2
   fi
 }
 trap teardown EXIT
 trap 'exit 130' INT TERM
 
-# host:port where the project publishes a container port, e.g. 127.0.0.1:4318. Asking compose
-# follows .env, the environment and the defaults exactly as `up` resolved them.
+# host:port where the project publishes a container port. Asking compose follows the
+# environment, .env and the defaults exactly as `up` resolved them.
 published() {
   local addr
   addr="$(compose port "$1" "$2" 2>/dev/null)" || return 1
@@ -104,46 +105,41 @@ published() {
   printf '%s\n' "$addr"
 }
 
-if ((start)); then
-  echo "smoke: starting project $project (docker compose up -d --wait)"
+if ((throwaway)); then
+  echo "smoke: starting the metrics profile as project $project"
   started=1
-  if ! compose up -d --wait --wait-timeout 180 --quiet-pull; then
-    fail "project $project did not come up healthy (compose's error is above; if a host port is taken, export free *_PORT values: see --help)"
-  fi
+  compose up -d --wait --wait-timeout 180 --quiet-pull otel-collector prometheus grafana ||
+    fail "the metrics profile did not come up healthy (compose's error is above)"
 fi
 
-health="$(published otel-collector 13133)" ||
-  fail "otel-collector is not running in project $project (nothing published for container port 13133)"
-otlp="$(published otel-collector 4318)" ||
-  fail "otel-collector is not running in project $project (nothing published for container port 4318)"
-prom="$(published prometheus 9090)" ||
-  fail "prometheus is not running in project $project (nothing published for container port 9090)"
+why="start the plane first: tools/dash observe up"
+if ((throwaway)); then why="it exited: its log is above"; fi
+otlp="$(published otel-collector 4318)" || fail "otel-collector is not running; $why"
+prom="$(published prometheus 9090)" || fail "prometheus is not running; $why"
 
-deadline=$((SECONDS + 30))
-until curl -fs -o /dev/null --max-time 5 "http://$health/"; do
-  ((SECONDS < deadline)) || fail "the collector health check http://$health/ did not return 2xx within 30s"
-  sleep 2
-done
-echo "smoke: ok: collector health check http://$health/"
-
-metric="fobs_smoke_$(date +%s)_${RANDOM}"
+metric="fleet_smoke_$(date +%s)_${RANDOM}"
 # A gauge with no unit, so the collector's Prometheus exporter keeps the name as posted.
 # BSD date has no %N, so the timestamp is whole seconds padded to nanoseconds.
 payload="$(jq -cn --arg name "$metric" --arg ts "$(date +%s)000000000" '{
   resourceMetrics: [{
-    resource: {attributes: [{key: "service.name", value: {stringValue: "fobs-smoke"}}]},
+    resource: {attributes: [{key: "service.name", value: {stringValue: "fleet-smoke"}}]},
     scopeMetrics: [{
-      scope: {name: "fleet-observe/scripts/smoke.sh"},
-      metrics: [{name: $name, description: "fleet-observe smoke test",
+      scope: {name: "tools/observability/smoke.sh"},
+      metrics: [{name: $name, description: "fleet observability smoke test",
                  gauge: {dataPoints: [{asDouble: 1, timeUnixNano: $ts}]}}]
     }]
   }]
 }')"
-if ! err="$(curl -fsS -o /dev/null --max-time 10 -H 'Content-Type: application/json' \
-  --data "$payload" "http://$otlp/v1/metrics" 2>&1)"; then
-  fail "the collector did not accept the OTLP/HTTP POST to http://$otlp/v1/metrics: $err"
-fi
-echo "smoke: posted gauge $metric to http://$otlp/v1/metrics"
+
+# The collector's image has no shell, so compose cannot healthcheck it: accepting the POST is
+# what shows it is ready.
+deadline=$((SECONDS + 30))
+until err="$(curl -fsS -o /dev/null --max-time 10 -H 'Content-Type: application/json' \
+  --data "$payload" "http://$otlp/v1/metrics" 2>&1)"; do
+  ((SECONDS < deadline)) || fail "the collector did not accept the OTLP/HTTP POST to http://$otlp/v1/metrics: $err"
+  sleep 2
+done
+echo "smoke: ok: the collector accepted gauge $metric (http://$otlp)"
 
 # How many series an instant query returns.
 series() {
@@ -164,13 +160,9 @@ wait_for() {
 }
 
 # Readiness first. `up` is 1 as soon as Prometheus can scrape the exporter, whether or not any
-# OTLP data arrived, so the check that counts is the posted metric's own name.
-wait_for 'up{job="otel-collector"} == 1' ||
-  fail "Prometheus at http://$prom never scraped the collector: up{job=\"otel-collector\"} was not 1 within ${timeout}s"
+# OTLP data arrived, so the check that counts is the posted gauge's own name.
+wait_for 'up{instance="otel-collector:8889"} == 1' ||
+  fail "Prometheus at http://$prom never scraped the collector within ${timeout}s"
 wait_for "$metric" ||
   fail "posted $metric, but Prometheus at http://$prom did not return it within ${timeout}s"
 echo "smoke: ok: Prometheus returned $metric (http://$prom)"
-
-if ((keep)); then
-  echo "smoke: project $project is still running; remove it with: docker compose -p $project down -v"
-fi

@@ -1,78 +1,100 @@
 #!/usr/bin/env python3
-"""Guard compose.yml's exposure rules (issue #2, hub UPS-REPO-34, PRD NFR2).
-
-1. Every published port binds 127.0.0.1 (never all interfaces).
-2. No bare "N:N" port mapping remains in compose.yml.
-3. Compose refuses to render without GRAFANA_ADMIN_PASSWORD, naming the variable.
-
-Needs only Python 3 and `docker compose`. Run from the repo root:
-    python3 scripts/check_compose.py
-"""
+# ============================================================================
+# File:          tools/check_compose_ports.py
+# Purpose:       Guard: every port the hub's compose files publish binds
+#                127.0.0.1 (UPS-REPO-34). The observability plane runs with its
+#                own security off, so the bind address is its only lock
+#                (docs/OBSERVABILITY.md).
+# Usage:         python3 tools/check_compose_ports.py [ROOT]
+#                exit 0 = every port is on loopback or in a declared LAN overlay
+# Dependencies:  PyYAML. No Docker: check-drift.sh (n) runs it offline.
+# Origin:        bamr87/fleet-observe scripts/check_compose.py (docs/CONSOLIDATION.md)
+# ============================================================================
+"""Why not the harmonizer: tools/docker_harmonize.py rule T1 rewrites a literal
+host port ("9090:9090") and leaves every other form alone, because it edits
+repositories it does not own. An address of 0.0.0.0, a LAN address, or a
+"${PORT:-9090}:9090" with no address at all passes it, and each one opens the
+port to the network. This script only judges, so it can be strict."""
 
 from __future__ import annotations
 
-import json
-import os
-import re
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-COMPOSE = ROOT / "compose.yml"
+import yaml
+
+LOOPBACK = "127.0.0.1"
+
+# An overlay that opens ports on purpose, and why. It stays listed only while it
+# does: an entry that no longer opens anything fails the check.
+LAN_OVERLAYS = {
+    "compose/forge.yml": "the node overlay for a headless host, reached over the LAN (docs/PLATFORM.md)",
+}
 
 
-def compose_config(env: dict[str, str], *extra: str) -> subprocess.CompletedProcess[str]:
-    # An empty --env-file keeps a developer's local .env out of the check.
-    with tempfile.NamedTemporaryFile("w", suffix=".env") as empty:
-        return subprocess.run(
-            ["docker", "compose", "-f", str(COMPOSE), "--env-file", empty.name, "config", *extra],
-            cwd=ROOT,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+class _ComposeLoader(yaml.SafeLoader):
+    """SafeLoader plus Compose's merge tags (`!override`, `!reset`), read as the plain value they tag."""
 
 
-def main() -> int:
-    failures: list[str] = []
-    base = {k: v for k, v in os.environ.items() if k != "GRAFANA_ADMIN_PASSWORD"}
+def _untagged(loader: yaml.SafeLoader, _suffix: str, node: yaml.Node) -> object:
+    if isinstance(node, yaml.SequenceNode):
+        return loader.construct_sequence(node, deep=True)
+    if isinstance(node, yaml.MappingNode):
+        return loader.construct_mapping(node, deep=True)
+    return loader.construct_scalar(node)
 
-    bare = [
-        f"compose.yml:{n}: {line.strip()}"
-        for n, line in enumerate(COMPOSE.read_text().splitlines(), 1)
-        if re.match(r'^\s*- "[0-9]+:[0-9]+"', line)
+
+_ComposeLoader.add_multi_constructor("!", _untagged)
+
+
+def on_loopback(port: object) -> bool:
+    """Whether one `ports:` entry, in either of Compose's forms, binds 127.0.0.1 and nothing else."""
+    if isinstance(port, dict):
+        return port.get("host_ip") == LOOPBACK
+    # Literally this address: "${BIND:-127.0.0.1}:…" is one .env line away from the network.
+    return isinstance(port, str) and port.startswith(f"{LOOPBACK}:")
+
+
+def exposed(path: Path) -> list[str]:
+    """`service: port` for every port the file publishes beyond loopback."""
+    doc = yaml.load(path.read_text(encoding="utf-8"), Loader=_ComposeLoader) or {}  # noqa: S506 — a SafeLoader
+    return [
+        f"{name}: {port}"
+        for name, service in sorted((doc.get("services") or {}).items())
+        for port in (service or {}).get("ports") or []
+        if not on_loopback(port)
     ]
-    if bare:
-        failures.append("bare port mappings bind every interface:\n  " + "\n  ".join(bare))
 
-    rendered = compose_config({**base, "GRAFANA_ADMIN_PASSWORD": "check-dummy"}, "--format", "json")
-    if rendered.returncode != 0:
-        failures.append(f"compose config failed with a password set:\n{rendered.stderr}")
-    else:
-        services = json.loads(rendered.stdout)["services"]
-        for name, svc in sorted(services.items()):
-            for port in svc.get("ports", []):
-                if port.get("host_ip") != "127.0.0.1":
-                    failures.append(
-                        f"{name}: port {port.get('published')}->{port.get('target')} "
-                        f"binds {port.get('host_ip') or 'all interfaces'}, want 127.0.0.1"
-                    )
 
-    unset = compose_config(base, "-q")
-    if unset.returncode == 0:
-        failures.append("compose config succeeded without GRAFANA_ADMIN_PASSWORD; Grafana would start as admin/admin")
-    elif "set GRAFANA_ADMIN_PASSWORD" not in unset.stderr:
-        failures.append(f"missing-password error does not name the variable:\n{unset.stderr}")
+def check(root: Path, lan_overlays: dict[str, str]) -> tuple[list[str], list[str]]:
+    """(failures, notes) for docker-compose.yml, compose/*.yml and compose/overrides/*.yml under `root`."""
+    failures: list[str] = []
+    notes: list[str] = []
+    files = [root / "docker-compose.yml", *sorted((root / "compose").rglob("*.yml"))]
+    for path in files:
+        rel = path.relative_to(root).as_posix()
+        found = exposed(path)
+        if rel not in lan_overlays:
+            failures += [f"{rel}: {f} is not bound to {LOOPBACK}" for f in found]
+        elif found:
+            notes.append(f"{rel}: {len(found)} port(s) open by design: {lan_overlays[rel]}")
+    for rel in lan_overlays:
+        if not (root / rel).is_file() or not exposed(root / rel):
+            failures.append(f"{rel} opens no port any more: remove it from LAN_OVERLAYS")
+    return failures, notes
 
+
+def main(argv: list[str]) -> int:
+    root = Path(argv[0]).resolve() if argv else Path(__file__).resolve().parent.parent
+    failures, notes = check(root, LAN_OVERLAYS)
+    for note in notes:
+        print(note)
     for failure in failures:
         print(f"FAIL: {failure}", file=sys.stderr)
     if not failures:
-        print("ok: all ports loopback-bound; Grafana admin password required")
+        print(f"ok: every other port the compose files publish is bound to {LOOPBACK}")
     return 1 if failures else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
