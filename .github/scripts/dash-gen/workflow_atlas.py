@@ -61,10 +61,11 @@ except ImportError:  # pragma: no cover
     sys.stderr.write("workflow_atlas requires PyYAML: pip install pyyaml\n")
     sys.exit(2)
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT_DEFAULT = Path(__file__).resolve().parents[3]
+# This directory first. The hub root last, for `tools.jev` (who_acts): nothing at the root may hide a module here.
+sys.path[:] = [str(Path(__file__).resolve().parent), *sys.path, str(ROOT_DEFAULT)]
 import harness_registry as hr  # noqa: E402  cron math + the shared regexes
 
-ROOT_DEFAULT = Path(__file__).resolve().parents[3]
 SCHEMA = "workflow-atlas/v1"   # bump on a breaking (non-additive) change
 HUB_DEFAULT = "bamr87/bamr87"
 README_DOC = ".github/workflows/README.md"
@@ -1144,15 +1145,17 @@ def classify_failure(texts, conclusion: str | None = None, failed_step: str | No
 
 
 def who_acts(found: dict, *, workflow: str = "", step: str = "", reason: str = "", attempt: int = 1,
-             failures: int = 1, on_main: bool | None = None) -> dict:
+             failures: int = 1, on_main: bool | None = None) -> dict | None:
     """Who should act on a classified failure: jevv's rules (tools/jev/decide/engine.py), so the PR comment, the
-    health table and the command line give one answer. `reason` is a better line than the evidence, when there is one."""
-    root = str(Path(__file__).resolve().parents[3])
-    if root not in sys.path:
-        sys.path.insert(0, root)
-    from tools.jev.decide import engine  # noqa: PLC0415  only a failure needs it
-    got = engine.ci(cause=found["cause"], evidence=f"{reason} {found['evidence']}".strip(), workflow=workflow,
-                    step=step, attempt=attempt, failures=failures, on_main=on_main).doc()
+    health table and the command line give one answer. `reason` is a better line than the evidence, when there is one.
+    None when the rules cannot be asked, with the reason on stderr: the failure itself is still explained."""
+    try:
+        from tools.jev.decide import engine  # noqa: PLC0415  only a failure needs it
+        got = engine.ci(cause=found["cause"], evidence=f"{reason} {found['evidence']}".strip(), workflow=workflow,
+                        step=step, attempt=attempt, failures=failures, on_main=on_main).doc()
+    except Exception as exc:  # noqa: BLE001  advice is an extra: it never costs the comment or the table
+        sys.stderr.write(f"::warning::no direction for a failed run ({type(exc).__name__}: {exc})\n")
+        return None
     return {k: got[k] for k in ("to", "tier", "rule", "why", "skills")}
 
 

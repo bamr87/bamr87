@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import http.client
 import http.server
 import importlib.util
 import io
@@ -22,6 +23,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HUB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HUB))
@@ -237,8 +239,10 @@ class Wire(unittest.TestCase):
         self.assertEqual((row["decision_id"], row["outcome"], row["acted_on"], row["caller"], row["cost_usd"]),
                          (doc["jev"]["decision_id"], "answered", False, "test", 0))
         flat = json.dumps(row)
-        for text in ("secret-state", "ghp_", "/home/", "Which team", "Is the customer"):
+        for text in ("secret-state", "ghp_", "/home/", "Which team", "Is the customer", "route", "billing", "urgency"):
             self.assertNotIn(text, flat)
+        kept = dict(zip(ASK, row["answers"]))
+        self.assertEqual((row["questions"], kept["route"]["pick"]), (len(ASK), list(ASK["route"]["criteria"]).index("billing")))
         self.assertEqual(stat.S_IMODE(os.stat(self.root / S.LOG).st_mode), 0o600)
 
     def test_a_record_that_cannot_be_written_does_not_cost_the_answer(self):
@@ -264,6 +268,15 @@ class Wire(unittest.TestCase):
         with self.assertRaises(S.Unavailable):
             S.ask(S.load_typed(fleet("http://127.0.0.1:1"), {}).pin, "s", Q.parse_questions(ASK), timeout_s=1,
                   pin_problem=lambda pin: None)
+
+    def test_a_server_that_is_not_a_model_server_is_no_answer_and_an_address_with_a_password_is_refused(self):
+        pin = S.load_typed(fleet("http://127.0.0.1:1"), {}).pin
+        for broken in (http.client.BadStatusLine("x"), http.client.IncompleteRead(b""), AttributeError("list")):
+            with mock.patch("tools.jev.conflicts.local_pin_problem", side_effect=broken):
+                self.assertIn("not a model server", S._pin_problem(pin))
+        with self.assertRaises(S.JevError) as err:
+            S.load_typed(fleet("http://127.0.0.1:1"), {"OLLAMA_URL": "http://svc:s3cret@localhost:11434"})
+        self.assertNotIn("s3cret", str(err.exception))
 
     def test_a_caller_cannot_choose_the_model_or_send_what_is_not_read(self):
         self.assertEqual(self.ask(model="decider")["model"], "openjev")

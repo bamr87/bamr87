@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HUB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HUB))
@@ -131,6 +132,15 @@ class Report(unittest.TestCase):
             self.assertIn("ai_usage.yml", self.report()["reason"])
         (self.root / V.USAGE).unlink()
         self.assertFalse(self.report()["available"])
+
+    def test_a_broken_lake_is_an_answer_and_a_short_period_reads_the_whole_clean_up(self):
+        broken = self.root / "lake.sqlite"
+        broken.write_bytes(b"not a database" * 100)
+        self.assertIn("the lake cannot be read", self.report(items=None, lake=broken)["reason"])
+        asked = []
+        with mock.patch.object(learn, "read_lake", side_effect=lambda path, since: asked.append(since) or (self.items, {"outcome_columns": True})):
+            self.report(items=None)
+        self.assertEqual(asked, [NOW - dt.timedelta(days=learn.load_config(FLEET)["window_days"])])
 
     def test_the_same_records_give_the_same_bytes(self):
         self.assertEqual(json.dumps(self.report()), json.dumps(self.report()))

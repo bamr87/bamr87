@@ -69,7 +69,8 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/jevv_direction.py\"",
-            "timeout": 5
+            "async": true,
+            "timeout": 10
           }
         ]
       }

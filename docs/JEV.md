@@ -367,7 +367,7 @@ python3 -m tools.jev value --periods 1 --json   # also GET /api/jevv/loops?perio
 | A CI run failed anywhere in the lake | `tools/dash workflows health`, and `direction` in the console's workflow health document |
 | An issue is open | `direction` in `_data/issue_pipeline.yml`, the tier briefs, and `python3 -m tools.jev decide queue` |
 | A person sent a prompt | One line to the agent, only when a skill fits |
-| A command or any other tool ran, with its output | The record; one line to the agent only when a gate failed and a skill explains it |
+| A command or any other tool ran, with its output | The record, summed up by `python3 -m tools.jev decide report` |
 
 The takers, cheapest first: `self` (the session carries on), `wait` (a limit or someone else must clear first), `rerun`, `script` (one known command), `agent` (`fast`, `standard` or `deep`), and `person`.
 
@@ -382,7 +382,7 @@ curl -s http://127.0.0.1:4001/api/jevv/decide -H 'Content-Type: application/json
 
 `GET /api/jevv/queue` and `GET /api/jevv/direction` serve the queue and the month's record.
 
-**The hook.** [`.claude/hooks/jevv_direction.py`](../.claude/hooks/README.md) runs on every prompt and every tool call in a Claude Code session opened in the hub, subagents included. A command that worked is recorded in the background, so nothing waits for it. The record is `.fleet/direction/<YYYY-MM>.jsonl`, git-ignored and readable by its owner only. It holds classes, sizes, the rule and a digest, never the text. `JEVV_DIRECTION=0` switches it off.
+**The hook.** [`.claude/hooks/jevv_direction.py`](../.claude/hooks/README.md) runs on every prompt and every tool call in a Claude Code session opened in the hub, subagents included. A tool call is recorded in the background, so no command waits for it. Only a prompt waits, for about 30 ms. The record is `.fleet/direction/<YYYY-MM>.jsonl`, git-ignored and readable by its owner only. It holds classes, sizes, the rule and a digest, never the text. `JEVV_DIRECTION=0` switches it off.
 
 **What it does not see:** a loop's isolated `claude -p` run (§ 13.8 loads no project hooks), a session opened in a submodule or another repository, and a command typed in a terminal outside Claude Code.
 
@@ -396,8 +396,8 @@ Measured on 2026-12-24. The rules were written against the older half of each se
 | **Issue:** person or agent | 73 of 93 right. It finds 45 of the 55 that need a person, and 45 of the 55 it sends to a person belong there | The pipeline's own autonomy rule: 69 of 93, finds 34 of 55, and 34 of 37 belong there |
 | **Prompt:** which skill | It spoke 5 times and was right 4. It missed 19 of the 23 prompts a skill fits | Claude alone loaded a fitting skill for 6 of those 23 |
 
-- **Coverage:** all 26,997 past transactions on the x870e node got a decision, and no record would have carried text.
-- **It rarely speaks:** 29 times in those 26,997 (0.1%).
+- **Coverage:** all 27,090 past transactions on the x870e node got a decision, and no record would have carried text.
+- **It rarely speaks:** 25 times in those 27,090 (0.09%), each time to name a skill for a prompt.
 - **Speed:** 0.03 ms per decision. The whole hook takes about 30 ms, almost half of it Python starting, against a budget of 50 ms.
 - **CI:** the rules send 31 of the 60 failed runs to something other than an agent.
 - **Cost:** 2% of tool calls returned over 20,000 characters each, and they hold 21% of all tool output.

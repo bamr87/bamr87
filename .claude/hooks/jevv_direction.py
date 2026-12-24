@@ -8,7 +8,7 @@ Contract:
   stdin  : the hook's JSON (`hook_event_name`, `session_id`, and `prompt` or `tool_name` + `tool_input` +
            `tool_response` / `error`).
   stdout : usually nothing. When a rule has something worth an agent's attention, one line of
-           `additionalContext`: a skill that fits the request, or the skill that explains a failed gate.
+           `additionalContext`: the skill that fits the prompt. A tool call is recorded and never answered.
   record : .fleet/direction/<YYYY-MM>.jsonl, owner-only and git-ignored: classes, sizes and digests, no text.
 Advice only: it never blocks, changes or refuses anything, calls no model and opens no connection.
 Fail-open: any error -> exit 0 silently.

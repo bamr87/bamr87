@@ -141,10 +141,9 @@ def observe(event: Mapping[str, Any], router: Callable[[], Router], *, now: dt.d
 
 
 def say(found: engine.Decision) -> str:
-    if found.kind == "prompt":
-        names = " or ".join(f"`{s}`" for s in found.skills)
-        return f"{PREFIX}{names} looks like the skill for this request ({found.why}). Load it if you agree."
-    return f"{PREFIX}{found.why}."
+    """The one thing an agent is ever told: which skill fits the prompt it was just given."""
+    names = " or ".join(f"`{s}`" for s in found.skills)
+    return f"{PREFIX}{names} looks like the skill for this request ({found.why}). Load it if you agree."
 
 
 # --------------------------------------------------------------------------- #

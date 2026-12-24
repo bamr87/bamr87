@@ -80,6 +80,8 @@ def load_typed(fleet: dict[str, Any], env: Mapping[str, str] | None = None) -> T
         if parts.scheme != "http" or parts.hostname not in NODE_HOSTS:
             raise JevError(f"OLLAMA_URL is not this node ({', '.join(NODE_HOSTS)}): a model is never reached over "
                            "the network (§ 30.1)")
+        if "@" in parts.netloc:     # the address is repeated in messages, and no request carries a credential
+            raise JevError("OLLAMA_URL holds a user name or password: give the address alone")
         pin = dataclasses.replace(pin, endpoint=url)
     return TypedConfig(mode, pin, float(timeout))
 
@@ -93,7 +95,10 @@ def _post(url: str, body: dict[str, Any], timeout: float) -> Any:
 
 def _pin_problem(pin: LocalPin) -> str | None:
     from ..conflicts import local_pin_problem  # noqa: PLC0415 - conflicts is the whole engine; load it when asked
-    problem: str | None = local_pin_problem(pin)
+    try:
+        problem: str | None = local_pin_problem(pin)
+    except (http.client.HTTPException, AttributeError, TypeError) as exc:   # not HTTP, cut off, or not the shape
+        return f"what answers at {pin.endpoint} is not a model server this can read ({type(exc).__name__})"
     return problem
 
 
@@ -115,6 +120,17 @@ def ask(pin: LocalPin, state: Any, questions: Mapping[str, Question], *, timeout
 
 def _digest(value: Any) -> str:
     return "sha256:" + hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def _kept(doc: Mapping[str, Any], questions: Mapping[str, Question], reply: Reply) -> list[dict[str, Any]]:
+    """The answers without a word of the caller's: each question by its place in the request, each option by its
+    place in the question (a yes/no is 0 for yes, 1 for no). Whoever holds the request can read them back."""
+    out = []
+    for name in questions:
+        a, chances = reply.answers[name], list(reply.answers[name].probabilities.values())
+        out.append({"type": doc["answers"][name]["type"], "pick": chances.index(max(chances)),
+                    "probabilities": [round(p, 6) for p in chances], "confidence": round(a.confidence, 4)})
+    return out
 
 
 def record(root: Path, row: Mapping[str, Any]) -> bool:
@@ -149,7 +165,8 @@ def answer(request: Any, *, fleet: dict[str, Any], root: Path = ROOT, caller: st
     """A whole System One request in, its response out, one record written. What the CLI and the HTTP API run.
 
     The response adds `jev`: the decision's id, the mode, the milliseconds it took (the pin check
-    included), and whether it was recorded. The record holds digests of the state and the questions, never their text."""
+    included), and whether it was recorded. The record holds digests of the state and the questions, never their text
+    or the names in them."""
     if not isinstance(request, Mapping):
         raise InvalidQuestion("the request must be an object with `state` and `questions`")
     extra = sorted(set(request) - {"model", "state", "questions"})
@@ -164,7 +181,7 @@ def answer(request: Any, *, fleet: dict[str, Any], root: Path = ROOT, caller: st
     started = time.monotonic()
     row = {"schema": "typed-decision/v1", "decision_id": str(uuid.uuid4()), "caller": caller[:80], "mode": cfg.mode,
            "asked_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "model": cfg.pin.model,
-           "model_digest": cfg.pin.digest, "questions": sorted(questions), "acted_on": False,
+           "model_digest": cfg.pin.digest, "questions": len(questions), "acted_on": False,
            "questions_sha256": _digest(request["questions"]), "input_sha256": _digest(request.get("state")),
            "cost_usd": 0, "cost_source": "local"}
     try:
@@ -175,7 +192,7 @@ def answer(request: Any, *, fleet: dict[str, Any], root: Path = ROOT, caller: st
     latency = round(1000 * (time.monotonic() - started), 1)
     doc = reply_doc(questions, reply)
     kept = record(root, {**row, "outcome": "answered", "latency_ms": latency, "usage": doc["usage"],
-                         "answers": {n: {k: v for k, v in a.items() if k != "legend"} for n, a in doc["answers"].items()}})
+                         "answers": _kept(doc, questions, reply)})
     return {**doc, "jev": {"decision_id": row["decision_id"], "mode": cfg.mode, "latency_ms": latency, "recorded": kept}}
 
 

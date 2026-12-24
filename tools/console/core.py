@@ -150,11 +150,13 @@ def load_settings() -> dict:
     """fleet.yml as the instance shown sees it: its defaults plus its overlay (ADR 0011)."""
     return finstance.settings_for(DATA, INSTANCE)
 
-def _dash_gen_on_path() -> None:
-    """dash-gen's modules are imported by bare name. Once: these helpers run on
-    every request, and an insert per call grew sys.path without bound."""
-    if str(DASH_GEN_DIR) not in sys.path:
-        sys.path.insert(0, str(DASH_GEN_DIR))
+def on_path(folder: Path) -> None:
+    """The hub root for `tools.jev`, dash-gen for its bare names. Once: an insert per request grew sys.path without bound."""
+    if str(folder) not in sys.path:
+        sys.path.insert(0, str(folder))
+
+
+def _dash_gen_on_path() -> None: on_path(DASH_GEN_DIR)  # noqa: E704
 
 
 def parse_stamp(value) -> dt.datetime | None:
@@ -354,8 +356,7 @@ def agent_steps() -> list[dict]:
     steps: list[dict] = []
     error = None
     try:
-        if str(REPO_ROOT) not in sys.path:
-            sys.path.insert(0, str(REPO_ROOT))
+        on_path(REPO_ROOT)
         from tools.jev import loop as jev_loop
         fleet = jev_loop.load_fleet()
         for s in jev_loop.local_specs(fleet=fleet):
@@ -1056,8 +1057,7 @@ _REFINE_CACHE: dict = {"at": 0.0, "doc": None, "fleet_at": 0.0, "fleet": None}
 
 def _jev():
     """tools.jev, imported from the hub root (the loop runner's precedent in agent_steps)."""
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT))
+    on_path(REPO_ROOT)
     from tools.jev import library, refine, spec, surface  # noqa: PLC0415
     return refine, surface, library, spec
 

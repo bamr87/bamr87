@@ -50,6 +50,16 @@ class CiFailures(unittest.TestCase):
         self.assertEqual(self.to(cause="test", evidence="AssertionError: 3 != 4"), "agent")
         self.assertEqual(self.to(cause="a-cause-added-later"), "agent")
 
+    def test_waiting_is_advised_only_for_what_waiting_clears(self):
+        self.assertIn("clears by itself", engine.ci(cause="usage-limit").why)
+        quota = engine.ci(cause="quota")
+        self.assertEqual(quota.to, "wait")
+        self.assertIn("until what holds it is freed", quota.why)
+        for cause in ("budget-cap", "turn-limit"):
+            capped = engine.ci(cause=cause)
+            self.assertEqual((capped.to, capped.rule), ("agent", "ci.capped"))
+            self.assertIn("waiting does not change that", capped.why)
+
     def test_a_flake_is_run_again_once_and_then_read_by_an_agent(self):
         self.assertEqual(self.to(cause="infra"), "rerun")
         self.assertEqual(self.to(cause="infra", attempt=2), "agent")
@@ -94,7 +104,7 @@ class Issues(unittest.TestCase):
 
 class Events(unittest.TestCase):
     def test_a_wrong_event_names_the_field(self):
-        for event, word in (({}, "kind"), ({"kind": "ci", "cause": 3}, "cause"), ({"kind": "ci", "attempt": True}, "attempt"),
+        for event, word in (({}, "kind"), ({"kind": []}, "kind"), ({"kind": {}}, "kind"), ({"kind": "ci", "cause": 3}, "cause"), ({"kind": "ci", "attempt": True}, "attempt"),
                             ({"kind": "ci", "colour": "red"}, "colour"), ({"kind": "issue"}, "title"),
                             ({"kind": "issue", "title": "x", "human_gaps": [1]}, "human_gaps")):
             with self.assertRaisesRegex(engine.InvalidEvent, word):
@@ -119,7 +129,7 @@ class Skills(unittest.TestCase):
     def test_every_name_the_rules_use_is_a_registered_skill(self):
         names = {s.name for s in ROUTER.skills}
         self.assertGreater(len(names), 30)
-        for used in (skills.CUES, engine.CI_SKILLS.values(), engine.GATE_SKILLS.values()):
+        for used in (skills.CUES, engine.CI_SKILLS.values()):
             self.assertLessEqual(set(used), names)
 
     def test_a_named_skill_wins_then_a_quoted_phrase_then_a_cue(self):
@@ -163,17 +173,20 @@ class Records(unittest.TestCase):
             self.assertEqual((seen.text, seen.record["spoke"]), ("", False))
         self.assertEqual(self.see(bash("cat big.txt", out="x" * 30_000)).record["rule"], "command.large-output")
 
-    def test_it_speaks_for_a_skill_and_a_failed_gate_and_says_it_is_advice(self):
-        self.assertIn("`future-features`", self.see(prompt("file this as a backlog item")).text)
-        gate = self.see(bash("tools/check-drift.sh", error="Exit code 1\n✗ stale"))
-        self.assertIn("drift-report", gate.text)
-        self.assertTrue(gate.text.startswith(journal.PREFIX))
+    def test_it_speaks_only_for_a_skill_and_says_it_is_advice(self):
+        skill = self.see(prompt("file this as a backlog item")).text
+        self.assertIn("`future-features`", skill)
+        self.assertTrue(skill.startswith(journal.PREFIX))
+        for line in ("tools/check-drift.sh", "grep -rn 'check-drift' docs/missing"):
+            self.assertEqual(self.see(bash(line, error="Exit code 1\n✗ stale")).text, "", line)
         self.assertEqual(self.see(prompt("run /drift-report")).text, "", "the person already named it")
 
     def test_a_refusal_goes_to_the_person_and_an_event_it_does_not_cover_has_no_record(self):
         refused = self.see(bash("rm -rf x", error="Permission for this action was denied by the auto mode classifier"))
         self.assertEqual((refused.decision.to, refused.text), ("person", ""))
         self.assertIsNone(journal.observe({"hook_event_name": "Stop"}, lambda: ROUTER))
+        ran = self.see(bash("npm run deploy", error="Exit code 1\nthe push was denied by the host"))
+        self.assertEqual(ran.decision.to, "self", "it ran: its output is not a refusal")
 
     def test_the_month_s_file_is_owner_only_lives_in_the_main_checkout_and_survives_a_torn_line(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -241,9 +254,9 @@ class Hook(unittest.TestCase):
         hook = best([sys.executable, str(self.root / ".claude/hooks/jevv_direction.py")], json.dumps(prompt("explore the console")))
         self.assertLess(hook - best([sys.executable, "-c", "pass"], ""), 50)
 
-    def test_the_settings_run_it_for_every_prompt_and_tool_call_without_holding_up_a_command_that_worked(self):
+    def test_the_settings_run_it_for_every_prompt_and_tool_call_and_no_command_waits_for_it(self):
         hooks = json.loads((ROOT / ".claude" / "settings.json").read_text())["hooks"]
-        for event, background in (("UserPromptSubmit", False), ("PostToolUse", True), ("PostToolUseFailure", False)):
+        for event, background in (("UserPromptSubmit", False), ("PostToolUse", True), ("PostToolUseFailure", True)):
             entry = next(h for m in hooks[event] for h in m["hooks"] if HOOK.name in h["command"])
             self.assertEqual(bool(entry.get("async")), background, event)
             self.assertNotIn("matcher", hooks[event][0], "every tool")

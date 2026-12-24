@@ -526,8 +526,7 @@ async def live_stream(interval: float = Query(default=5.0, ge=1.0, le=60.0)) -> 
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
-xe_api.add_routes(app, require_token); agents_observe_api.add_routes(app, require_token); model_plane_api.add_routes(app, require_token)  # read-only
-jev_api.add_routes(app, require_token)  # reads, and one question to the node's pinned model
+jev_api.add_routes(app, require_token); xe_api.add_routes(app, require_token); agents_observe_api.add_routes(app, require_token); model_plane_api.add_routes(app, require_token)  # read-only, but for jev_api's question to the node's model
 
 
 @app.get("/api/claude-telemetry", dependencies=[Depends(require_token)])

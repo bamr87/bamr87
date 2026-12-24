@@ -852,9 +852,10 @@ def _body(sha: str, reports: list[dict], extra: int, excerpts: bool, note: str =
             parts += [f"- **Kind:** {CLASS_LABEL.get(d['class'], d['class'])}"]
             if r["this_pr"]:
                 parts += [f"- **Caused by this PR?** {r['this_pr']}"]
-            todo = d["direction"]
-            skill = f" (hub skill `{todo['skills'][0]}`)" if todo["skills"] else ""
-            parts += [f"- **Next:** {NEXT_STEP[todo['to']]}: {plain(todo['why'])}{skill}.", ""]
+            if todo := d["direction"]:
+                skill = f" (hub skill `{todo['skills'][0]}`)" if todo["skills"] else ""
+                parts += [f"- **Next:** {NEXT_STEP[todo['to']]}: {plain(todo['why'])}{skill}."]
+            parts += [""]
             if excerpts and d["excerpt"]:
                 parts += ["<details><summary>Log excerpt</summary>", "", fence(d["excerpt"]), "", "</details>", ""]
         if r.get("skipped_jobs"):

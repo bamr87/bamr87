@@ -836,14 +836,16 @@ def enrich_candidates(gh, cands: list[dict], cfg: dict) -> None:
 
 def set_directions(repos: list[dict]) -> None:
     """Who should take each issue, as `to/tier/rule`: jevv's rules (tools/jev/decide), read here because only the
-    generator holds the body. Advice: no tier selects, labels or skips an issue by it."""
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT))
-    from tools.jev.decide.cli import decide_issue  # noqa: PLC0415
-    for rec in repos:
-        for item in rec["issues"]:
-            found = decide_issue(item, body=item.get("_body") or "")
-            item["direction"] = f"{found.to}/{found.tier}/{found.rule}"
+    generator holds the body. Advice: no tier selects, labels or skips an issue by it, and when the rules cannot be
+    asked the snapshot is written without it."""
+    try:
+        decide_issue = jev_module("decide.cli").decide_issue
+        for rec in repos:
+            for item in rec["issues"]:
+                found = decide_issue(item, body=item.get("_body") or "")
+                item["direction"] = f"{found.to}/{found.tier}/{found.rule}"
+    except Exception as exc:  # noqa: BLE001  advice is an extra: it never costs the snapshot or a work order
+        sys.stderr.write(f"::warning::no direction for the open issues ({type(exc).__name__}: {exc})\n")
 
 
 # --------------------------------------------------------------------------- #

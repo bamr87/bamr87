@@ -14,16 +14,14 @@ one is recorded. Every route runs the code the command line runs (`python3 -m to
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
+import core
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = core.REPO_ROOT
 
 
 def _jev():
     """JEV's and jevv's modules, imported from the hub root when first asked (core._jev's precedent)."""
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT))
+    core.on_path(REPO_ROOT)
     from tools.jev import common, typed  # noqa: PLC0415
     from tools.jev.decide import cli  # noqa: PLC0415
     from tools.jev.typed import service  # noqa: PLC0415

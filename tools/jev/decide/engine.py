@@ -9,7 +9,7 @@ Description: The rules. One event in, one `Decision` out: who acts next (`to`), 
              The answer is advice: nothing here re-runs, assigns, labels or blocks
              (constitution § 35.1), and a rule that does not know says `self` or
              `agent` with the reason rather than guessing a person's decision.
-Usage: python3 -m tools.jev decide …; .claude/hooks/jevv_decide.py; tools/console/jev_api.py
+Usage: python3 -m tools.jev decide …; .claude/hooks/jevv_direction.py; tools/console/jev_api.py
 Dependencies: the standard library only: the hook runs on whatever python3 is on PATH.
 """
 from __future__ import annotations
@@ -60,8 +60,14 @@ class Decision:
 # a failed CI run
 # --------------------------------------------------------------------------- #
 #: `workflow_atlas.classify_failure` causes, by who can act on them. A cause missing here goes to an agent.
-_WAIT = {"usage-limit": "a shared Claude usage window is spent", "budget-cap": "the call reached its dollar cap",
-         "turn-limit": "the call reached its turn cap", "quota": "a hosting plan's quota is full"}
+_WAIT = {"usage-limit": "a shared Claude usage window is spent; it clears by itself, and a re-run now fails again",
+         "quota": "a hosting plan's quota is full; a re-run fails again until what holds it is freed, such as the "
+                  "preview environment of a finished pull request"}
+#: A cap on one call. The classifier files these under capacity too, but no amount of waiting moves them.
+_CAPPED = {"budget-cap": "the call reached its own dollar cap, and waiting does not change that; give it less to do "
+                         "(a higher cap is the maintainer's decision)",
+           "turn-limit": "the call reached its own turn cap, and waiting does not change that; give it less to do or "
+                         "more turns"}
 _PERSON = {"auth": "a credential was refused", "actions-permission": "the token may not do this"}
 _FLAKY = {"api-rate-limit": "GitHub's API rate limit", "infra": "the runner or the network failed",
           "timeout": "the job ran out of time"}
@@ -93,7 +99,9 @@ def ci(*, cause: str = "", evidence: str = "", workflow: str = "", step: str = "
         return Decision("ci", to, rule, why, tier, skills if to in ("agent", "script") else (), True, cause)
 
     if cause in _WAIT:
-        return out("wait", "ci.capacity", f"{_WAIT[cause]}; it clears by itself, and a re-run now fails again")
+        return out("wait", "ci.capacity", _WAIT[cause])
+    if cause in _CAPPED:
+        return out("agent", "ci.capped", _CAPPED[cause], "standard")
     if cause in _PERSON:
         return out("person", "ci.credential", f"{_PERSON[cause]}; only the owner can change it")
     flaky = _FLAKY.get(cause) or ("a download or the network failed" if cause in ("", "exit-code")
@@ -205,8 +213,6 @@ _ERRORS: tuple[tuple[str, re.Pattern[str]], ...] = tuple((name, re.compile(rx, r
 ))
 #: Output above this many characters is a few thousand tokens that every later turn reads again.
 LARGE_OUTPUT = 20_000
-#: The skill that explains a failed gate, by a word of its command.
-GATE_SKILLS = {"check-drift": "drift-report", "conformance": "standardize-audit"}
 
 
 def command_class(tool: str, text: str) -> str:
@@ -216,12 +222,16 @@ def command_class(tool: str, text: str) -> str:
 
 
 def error_class(error: str) -> str:
-    return next((name for name, rx in _ERRORS if rx.search(error[:4000])), "exit-code")
+    """Why it failed. Text that starts with an exit code is what a command printed: it ran, so nobody refused it,
+    whatever its output says about something being blocked."""
+    ran = error.startswith("Exit code")
+    return next((name for name, rx in _ERRORS if not (ran and name == "refused") and rx.search(error[:4000])), "exit-code")
 
 
 def command(*, tool: str, text: str = "", ok: bool = True, error: str = "", output_chars: int = 0) -> Decision:
     """One tool call after it ran. `text` is the command (or the path a file tool was given), `error` the failure
-    text."""
+    text. It is recorded and never spoken: the session already reads its own output, and the one hint tried here
+    (the skill for a failed gate) was wrong three times in four on past sessions."""
     label = command_class(tool, text)
     if ok:
         if output_chars > LARGE_OUTPUT:
@@ -232,10 +242,6 @@ def command(*, tool: str, text: str = "", ok: bool = True, error: str = "", outp
     if kind == "refused":
         return Decision("command", "person", "command.refused",
                         "a rule or the person refused it: do not reach the same result another way", label=label)
-    skill = next((s for key, s in GATE_SKILLS.items() if label == "gate" and key in text), "")
-    if skill:
-        return Decision("command", "self", "command.gate", f"the gate failed; `{skill}` explains each line of it",
-                        skills=(skill,), speak=True, label=label)
     if kind in ("rate-limit", "network"):
         return Decision("command", "wait", "command.transient", f"{kind}: it is not the command's fault", label=label)
     return Decision("command", "self", "command.failed", f"it failed ({kind}); the session reads the error", label=label)
@@ -272,7 +278,7 @@ _RULES: dict[str, Callable[..., Decision]] = {"ci": ci, "issue": issue, "command
 def decide(event: Mapping[str, Any]) -> Decision:
     """`{"kind": …, …fields}` → its decision; InvalidEvent names the field that is wrong."""
     kind = event.get("kind")
-    if kind not in _FIELDS:
+    if not isinstance(kind, str) or kind not in _FIELDS:
         raise InvalidEvent(f"kind = {kind!r}; it is one of {', '.join(KINDS)}")
     fields = {k: v for k, v in event.items() if k != "kind"}
     for name, value in fields.items():

@@ -22,7 +22,7 @@ ADR 0017 withdrew the first typed-decision design and set the terms for another.
 
 The last request adds a second question to the first. Beside what a loop is worth, `jevv` should say **who acts next and with which skill**, for every CI failure, issue, prompt and command. Three facts shape that part, all measured on the same day:
 
-- **The volume rules out a model.** This node's sessions hold 26,997 past prompts and tool calls. § 35.7 also forbids one on this path.
+- **The volume rules out a model.** This node's sessions hold 27,090 past prompts and tool calls. § 35.7 also forbids one on this path.
 - **Classifiers exist, and none names a taker.** `classify_failure` names a failure's cause, and the issue pipeline names an issue's type, size and gaps.
 - **Skills are missed.** On 38 past prompts where a hub skill fitted, the agent loaded one 8 times.
 
@@ -47,9 +47,9 @@ The last request adds a second question to the first. Beside what a loop is wort
 
 10. **One rule engine answers who acts next.** `tools/jev/decide/engine.py` takes one event (a prompt, a command with its output, a failed CI run, an issue) and names a taker, cheapest first: carry on, wait, re-run, one command, an agent of a given strength, a person. It reuses the existing classifiers and adds none. The PR comment, the workflow health table, the issue snapshot, the command line and the API all show this one answer.
 11. **Skills come from the skills' own files.** A request matches a skill by its name, by a phrase its description quotes, or by a short tested list of words people really used.
-12. **Every prompt and tool call of a hub session is covered** by one Claude Code hook. It records every decision and speaks rarely, because text given to an agent is paid for again on every later turn. A command that worked is recorded in the background. The hook cannot block, refuse or change anything, and any error in it is silent.
+12. **Every prompt and tool call of a hub session is covered** by one Claude Code hook. It records every decision and speaks rarely, because text given to an agent is paid for again on every later turn. A tool call is recorded in the background and never answered; only a prompt can be, with the skill that fits it. The hook cannot block, refuse or change anything, and any error in it is silent.
 13. **The record holds no text**: classes, sizes, the rule and a digest, in a git-ignored file only its owner can read.
-14. **A rule has to earn its place.** `decide replay` runs past sessions through today's rules, and the eval set `jevv-direction` holds the CI rules to their score. A rule for a call that fails three times was built, never fired in 26,481 commands, and was removed.
+14. **A rule has to earn its place.** `decide replay` runs past sessions through today's rules, and the eval set `jevv-direction` holds the CI rules to their score. Two rules were built and removed: one for a call that fails three times, which never fired in 26,626 tool calls, and one that named the skill for a failed gate, which was wrong three times in four.
 
 ### The API
 
@@ -89,7 +89,7 @@ The last request adds a second question to the first. Beside what a loop is wort
 - **The OpenAI-style chat request with a JSON schema** — every provider has it, but it returns one answer and no probability. Ollama's compatible endpoint lists log probabilities as unsupported. Without a probability there is no confidence and no threshold.
 - **One adapter per vendor** — more code, and each new provider would be a change to it.
 - **A separate decision service on the node** — a second port, unit and token for three routes the console can serve.
-- **Ask a model about every transaction** — 26,997 calls on the past sessions of one node, on a path where § 35.7 allows none. Where the rules abstain, a pinned decision model can be tried in shadow.
+- **Ask a model about every transaction** — 27,090 calls on the past sessions of one node, on a path where § 35.7 allows none. Where the rules abstain, a pinned decision model can be tried in shadow.
 - **Block or rewrite a command from the hook** — § 35.1 keeps `jevv` advisory, and the permission rules already do that job.
 - **Match a request to skills by shared words** — tried on 216 real prompts, and wrong more often than right.
 - **Numbers from `dash learn` alone** — it has outcomes, and only the spend this node's lake happens to hold: ten priced runs.

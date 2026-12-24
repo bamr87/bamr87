@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import sqlite3
 import subprocess
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -151,7 +152,10 @@ def read_snapshots(root: Path, periods: int) -> list[Snapshot]:
         text = _git(root, "show", f"{commit}:{USAGE}") if commit else ""
         if not text:
             break
-        older = parse_snapshot(yamlio.parse(text), f"{USAGE} at {commit[:8]}")
+        try:
+            older = parse_snapshot(yamlio.parse(text), f"{USAGE} at {commit[:8]}")
+        except yaml.YAMLError:
+            break  # an old version nobody can read ends the history, like a gap does
         if abs(older.end - out[-1].start) > dt.timedelta(days=1):
             break  # the history has a gap here: a period with a hole in it would understate the spend
         out.append(older)
@@ -228,10 +232,14 @@ def report(root: Path | str = ROOT, *, periods: int = 2, loop: str = "", items: 
         start, end = snapshots[-1].start, snapshots[0].end
         known = True
         if items is None:
-            items, facts = learn.read_lake(lake or learn.lake_path(root), start)
+            # As far back as `dash learn` reads, so a clean-up is recognised however short the period asked for.
+            since = min(start, now - dt.timedelta(days=cfg["window_days"]))
+            items, facts = learn.read_lake(lake or learn.lake_path(root), since)
             known = bool(facts["outcome_columns"])
     except (SpendError, learn.LakeError) as exc:
         return {**base, "available": False, "reason": str(exc), "loops": [], "no_outcomes": []}
+    except sqlite3.Error as exc:
+        return {**base, "available": False, "reason": f"the lake cannot be read ({exc})", "loops": [], "no_outcomes": []}
 
     # Marked over everything read, then cut: a clean-up closes outputs from many periods at once.
     rows = [r for r in learn.outcomes([dict(i, _outcomes_known=known) for i in items], cfg, now)
