@@ -21,9 +21,9 @@ Branch off the default branch: `feature/…`, `fix/…`, `docs/…`, `refactor/�
 
 ## 4. Commit with Conventional Commits
 
-`type(scope): description`, with types `feat fix docs style refactor test chore perf ci build`. Squash-merge is the default, so **the PR title is the commit that lands**, and it drives the next version:
+`type(scope): description`, with types `feat fix docs style refactor test chore perf ci build`. Pull requests land with a merge commit, never a squash or a rebase, so **every commit on your branch lands** and drives the next version. Give the PR title the same form:
 
-| Title | Release effect |
+| Commit | Release effect |
 | --- | --- |
 | `fix: …` | patch |
 | `feat: …` | minor |
@@ -33,7 +33,7 @@ Branch off the default branch: `feature/…`, `fix/…`, `docs/…`, `refactor/�
 
 ## 5. Run the gates locally
 
-Run the commands in `AGENTS.md` § Stack & commands before you push. Spec-driven repos also run `python3 tools/spec_validator.py --strict` and `python3 tools/backlog_lint.py`. The CI gate (the hub's reusable `standard-ci.yml`, or the repo's own `ci.yml`) is the source of truth.
+Install the hooks once per clone (`pipx install pre-commit && pre-commit install`): `.pre-commit-config.yaml` is the same list of checks CI runs on the files you change. Run the commands in `AGENTS.md` § Stack & commands before you push. Spec-driven repos also run `python3 tools/spec_validator.py --strict` and `python3 tools/backlog_lint.py`. The CI gate (the hub's reusable `standard-ci.yml`, or the repo's own `ci.yml`) is the source of truth.
 
 ## 6. Open the pull request
 
@@ -46,7 +46,7 @@ Fill in the template and tick every box in the **Definition of Done**. A box tha
 
 ## 8. Releases
 
-Every repo keeps a `CHANGELOG.md`, and none of them are written by hand. release-please opens a release PR from the Conventional Commit titles; merging it bumps the version, updates `CHANGELOG.md`, tags `vX.Y.Z` and creates the GitHub Release. Never edit version numbers or the changelog by hand.
+Every repo keeps a `CHANGELOG.md`, and none of them are written by hand. release-please opens a release PR from the Conventional Commits; merging it bumps the version, updates `CHANGELOG.md`, tags `vX.Y.Z` and creates the GitHub Release. Never edit version numbers or the changelog by hand.
 
 ## Submodule rule
 

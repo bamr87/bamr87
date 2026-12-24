@@ -1,0 +1,82 @@
+# kit: lint v__KIT_VERSION__ — seeded from bamr87/bamr87 templates/lint/ (UPS-QA-06).
+#
+# The one list of checks for this repo. The same file runs in two places, so a
+# commit that passes here passes there:
+#   locally  on every commit, on the files you staged
+#   in CI    the `lint` job of the shared gate (standard-ci.yml), on the files
+#            the pull request changed
+# Files you did not touch are never checked, so old code does not block new work.
+#
+# Set up once per clone: `pipx install pre-commit && pre-commit install`
+# (or once per machine, for every repo: the hub's tools/install-prose-hook.sh).
+#
+# Don't edit this copy: a fix belongs in the hub's kit, which updates every repo.
+# Checks only this repo needs go in its own CI (`test-command`, `npm run lint`).
+
+# Files other tools own: vendored byte-identical from the hub, generated, or minified.
+exclude: |
+  (?x)^(
+    (.*/)?tools/(unwrap-prose|schema_lint|docs_index|features_index|backlog_lint|spec_validator)\.py|
+    (.*/)?(vendor|third_party|node_modules|_site|dist|archive)/.*|
+    .*\.min\.(js|css)|
+    .*\.(svg|snap|map|patch|diff)|
+    (.*/)?(package-lock|composer)\.(json|lock)|
+    (.*/)?CHANGELOG\.md
+  )$
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+        args: [--assume-in-merge]
+      - id: check-case-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1000]
+      - id: detect-private-key
+      - id: check-yaml
+        args: [--allow-multiple-documents, --unsafe]
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+
+  # Python: ruff is the only linter and formatter (UPS-QA-02). Settings: ruff.toml or pyproject.toml.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  # Shell (UPS-QA-04).
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+      - id: shellcheck
+        args: [--severity=warning]
+
+  # Markdown (UPS-QA-05). One paragraph per line is markdown-oneline.yml's job. The rules
+  # turned off are style preferences that made up nearly every finding in a fleet sample; MD049/MD050 also rewrite **bold** as
+  # __bold__ in any file that names a __PLACEHOLDER__ first, and MD029 renumbers lists that
+  # other documents cite by number.
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: v0.50.1
+    hooks:
+      - id: markdownlint
+        args: [--fix, --disable, MD013, MD024, MD029, MD033, MD036, MD040, MD041, MD049, MD050, MD060, --]
+
+  # Prettier (UPS-QA-01) for code and data. Markdown is left out: Prettier joins Liquid tags
+  # onto one line, which breaks Jekyll pages. .github/ is left out: the hub owns those files.
+  # A data file with Liquid in it goes in this repo's own .prettierignore.
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier
+        language: node
+        additional_dependencies: [prettier@3.10.3]
+        entry: prettier --write --log-level warn --ignore-unknown --no-error-on-unmatched-pattern
+        types_or: [javascript, jsx, ts, tsx, css, scss, json, yaml]
+        exclude: ^\.github/|^\.pre-commit-config\.yaml$
+        require_serial: true

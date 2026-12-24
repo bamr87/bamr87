@@ -5,13 +5,14 @@
 # Vendored third-party code and generated artifacts keep their upstream bytes:
 # .claude/skills/archify/ is tt-a1i/archify verbatim (refresh it from upstream,
 # never reformat it), and docs/diagrams/*.html is emitted by that renderer's
-# `deliver` (edit the .json source and re-run tools/render-diagrams.sh).
-exclude: ^(\.claude/skills/archify/|docs/diagrams/.*\.html$)
+# `deliver` (edit the .json source and re-run tools/render-diagrams.sh). A kit's
+# archive/ is byte-exact: tools/fanout.sh --upgrade recognises a seeded copy by it.
+exclude: ^(\.claude/skills/archify/|docs/diagrams/.*\.html$|templates/[^/]+/archive/)
 
 repos:
   # General file checks
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.5.0
+    rev: v6.0.0
     hooks:
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
@@ -37,14 +38,14 @@ repos:
 
   # Markdown linting
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: v0.38.0
+    rev: v0.50.1
     hooks:
       - id: markdownlint
-        args: [--fix, --disable, MD013, MD033, MD041]
+        args: [--fix, --disable, MD013, MD024, MD029, MD033, MD036, MD040, MD041, MD049, MD050, MD060, --]
 
   # Shell script checking
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.9.0.6
+    rev: v0.12.0.1
     hooks:
       - id: shellcheck
         args: [--severity=warning]

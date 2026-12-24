@@ -435,6 +435,14 @@ related:
     pass: "kit_stamp.file contains a kit_stamp.re match (group 1 = kit, group 2 = version)"
     fail: "no stamp (a missing AGENTS.md is UPS-AGENT-07's failure; this rule then passes with that detail)"
     replaces: UPS-AGENT-03
+  UPS-AGENT-16:
+    level: MUST
+    applies: [all]
+    applies_notes: ['all except fork']
+    rollout: warn
+    pass: >-
+      AGENTS.md matches none of the squash phrases ("squash subject", "squash-merge is the default", "gh pr merge --squash"), and names `pre-commit` when the repo has a .pre-commit-config.yaml
+    fail: "either is not so; name it (a missing AGENTS.md is UPS-AGENT-07's failure; this rule then passes with that detail)"
   UPS-QA-20:
     pass: "ci.yml calls bamr87/bamr87/.github/workflows/standard-ci.yml (ref per UPS-WORK-10); bamr87/.github ci.yml callers fail"
   UPS-QA-40:

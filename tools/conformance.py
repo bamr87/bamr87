@@ -1834,6 +1834,25 @@ def _agents_kit_stamp(r, k):
     return _ok(f"kit {m.group(1)} v{m.group(2)}") if m else _no(f"{f} lacks the kit stamp {ks.get('format', '')}".rstrip())
 
 
+SQUASH_RE = re.compile(r"squash subject|squash[- ]merge is the default|gh pr merge\b[^\n]*--squash", re.I)
+
+
+@check("UPS-AGENT-16")
+def _agents_agree(r, k):
+    """AGENTS.md does not contradict the merge-commit rule (constitution § 12.2)
+    and names the pre-commit checks where the repo has them (UPS-QA-06)."""
+    a = r.read("AGENTS.md")
+    if not a:
+        return _ok("no AGENTS.md, see UPS-AGENT-07")
+    problems = []
+    m = SQUASH_RE.search(a)
+    if m:
+        problems.append(f"says \"{m.group(0)}\" (the fleet lands merge commits)")
+    if r.has(".pre-commit-config.yaml") and "pre-commit" not in a:
+        problems.append("does not name the pre-commit checks")
+    return _ok() if not problems else _no("AGENTS.md " + "; ".join(problems) + " (tools/fanout.sh --kit lint)")
+
+
 @check("UPS-REPO-21")
 @_need_contract
 def _release_please(r, k):

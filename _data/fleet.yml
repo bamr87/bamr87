@@ -3143,6 +3143,11 @@ variables:
   PR_READINESS_ENABLED: "true"
   PR_AI_ANALYSIS_ENABLED: "true"
   PR_AI_REVIEW_ENABLED: "true"
+  # The two mandatory gates of standard-ci.yml (UPS-QA-06, UPS-QA-10). REQUIRE_LINT: a failing
+  # hook in .pre-commit-config.yaml fails the pull request. REQUIRE_TESTS: a gate that ran no
+  # test fails instead of passing green. Inert until the `v2` tag carries both.
+  REQUIRE_LINT: 'true'
+  REQUIRE_TESTS: 'true'
 
 # Per-repo exceptions to `variables:` (tools/fleet-config.py variable_overrides):
 # `<registry name or owner/name>: {VARIABLE: value}`. Only a canonical variable and a
@@ -3150,7 +3155,21 @@ variables:
 # Both writers honour it (`dash config sync` and token-rotation.yml's weekly pass),
 # so a repo that keeps a fleet switch off is not switched back on. Example:
 #   it-journey: {PR_AI_REVIEW_ENABLED: "false"}
-variable_overrides: {}
+variable_overrides:
+  # Needs Django and its settings, which the lint job does not install.
+  fredgar-ai: { REQUIRE_LINT: 'false' }
+  # REQUIRE_TESTS debt: on 2026-12-24 the shared gate ran no test in these repos, because the
+  # code is not at the repo root or there is none. Give the ci.yml caller a `test-command`,
+  # then delete the line. Never add one to get a pull request through. Repos of the other
+  # owners (bash-365, year-of-ai, ai-world-view) take organization variables instead.
+  scripts: { REQUIRE_TESTS: 'false' }
+  gitorio: { REQUIRE_TESTS: 'false' }
+  rewind-arcade: { REQUIRE_TESTS: 'false' }
+  cv-pro: { REQUIRE_TESTS: 'false' }
+  fleet-infra: { REQUIRE_TESTS: 'false' }
+  netprobe: { REQUIRE_TESTS: 'false' }
+  zer0-id: { REQUIRE_TESTS: 'false' }
+  fleet-mobile: { REQUIRE_TESTS: 'false' }
 
 # --------------------------------------------------------------------------- #
 # Loop switches (docs/FLEET-CONFIG.md#switches)

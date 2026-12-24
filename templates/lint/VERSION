@@ -1,0 +1,15 @@
+kit: lint
+version: 0.1.0
+source: bamr87/bamr87 templates/lint/
+seeded-by: tools/fanout.sh --kit lint [--format]
+files: pre-commit-config.yaml -> .pre-commit-config.yaml; ruff.toml -> ruff.toml (only where Python has no ruff settings); the hub's own .prettierrc -> .prettierrc (only where there is no Prettier config); two lines in AGENTS.md
+spec: docs/specs/QUALITY.md UPS-QA-01/02/04/05/06, docs/specs/AGENT-CONTEXT.md UPS-AGENT-16
+tests: templates/lint/test_lint_kit.py
+updated: 2026-12-24
+changelog: |
+  0.1.0 — initial kit. One list of checks that runs on every commit and again in
+  the shared gate's `lint` job, on changed files only. Closes the `templates/lint/`
+  gap in UPS-QA-01.
+notes: |
+  Snapshot pre-commit-config.yaml into archive/ BEFORE changing it, so --upgrade
+  still recognises machine-seeded copies (the same rule as every kit).

@@ -420,6 +420,16 @@ requirements:
     satisfied_by: "stamp present"
     seed: "kit"
     gap: false
+  - id: UPS-AGENT-16
+    area: AGENT
+    section: "The context file"
+    level: MUST
+    applies: [all]
+    applies_notes: ["all except fork"]
+    requirement: "`AGENTS.md` agrees with the standard it sits under: it does not call a pull request title the squash subject or tell anyone to squash-merge (constitution § 12.2 lands a merge commit), and in a repo with a `.pre-commit-config.yaml` it names `pre-commit`, so an agent runs the checks."
+    satisfied_by: "text check"
+    seed: "`templates/sdlc/AGENTS.template.md`; `tools/fanout.sh --kit lint` corrects an existing file"
+    gap: false
   - id: UPS-AGENT-10
     area: AGENT
     section: "`.claude/` baseline"
@@ -550,8 +560,8 @@ requirements:
     applies: [all]
     requirement: "`.editorconfig` is the hub copy (REPO-17). Formatting is enforced by a formatter, not by review: **Prettier** for JS/TS/JSON/YAML/MD (hub `.prettierrc`: single quotes, semi, es5 commas, width 100, `proseWrap: never`), **ruff format** for Python, **shfmt** optional for Bash, **rubocop** for Ruby gems."
     satisfied_by: "config file present; `format:check` script or pre-commit hook"
-    seed: "`templates/lint/` (gap)"
-    gap: true
+    seed: "`tools/fanout.sh --kit lint` (`templates/lint/`)"
+    gap: false
   - id: UPS-QA-02
     area: QA
     section: "Formatting and linting"
@@ -587,18 +597,18 @@ requirements:
     section: "Formatting and linting"
     level: MUST
     applies: [all]
-    requirement: "Markdown is one paragraph per line (`markdown-oneline.yml` self-healing gate, vendored `unwrap-prose.py`); markdownlint with the hub's disabled-rule set (MD013/MD033/MD041 off)."
+    requirement: "Markdown is one paragraph per line (`markdown-oneline.yml` self-healing gate, vendored `unwrap-prose.py`); markdownlint with the hub's disabled-rule set (MD013/024/029/033/036/040/041/049/050/060 off)."
     satisfied_by: "gate present"
     seed: "`tools/fanout.sh --kit prose`"
     gap: false
   - id: UPS-QA-06
     area: QA
     section: "Formatting and linting"
-    level: SHOULD
+    level: MUST
     applies: [all]
-    requirement: "`.pre-commit-config.yaml` runs the same checks locally (trailing whitespace, EOF, yaml/json, large files, private keys, markdownlint, shellcheck, the formatter). `rev:` pins are the sanctioned exception to always-latest."
+    requirement: "`.pre-commit-config.yaml` is the one list of lint and format checks: the lint kit's copy, or the repo's own with at least the same coverage. The same file runs on every commit and in the shared gate's `lint` job, on changed files only, and a failing hook fails the pull request (`vars.REQUIRE_LINT`). Nobody commits with `--no-verify` or turns a rule off to pass. `rev:` pins, and the Prettier version pinned beside them, are the sanctioned exception to always-latest. An `experiment`-tier repo carries the lite kit only (constitution § 36.5) and adopts this when it becomes `active`; until the fan-out is done a missing file is a warning (`QUALITY.contract.yml`)."
     satisfied_by: "file present"
-    seed: "hub `.pre-commit-config.yaml` as reference"
+    seed: "`tools/fanout.sh --kit lint`"
     gap: false
   - id: UPS-QA-07
     area: QA
@@ -615,10 +625,10 @@ requirements:
     section: "Tests"
     level: MUST
     applies: [app, api, lib, cli, ext]
-    requirement: "A unit-test runner is configured and **collects at least one test**; the CI gate fails on zero tests for these kinds (today's exit-code-5 pass is retained only for `site`/`content`)."
+    requirement: "A unit-test runner is configured and **collects at least one test**; the CI gate fails on zero tests for these kinds (a Jekyll build counts as the test for `site`/`content`). The shared gate fails a repo that ran no test when `vars.REQUIRE_TESTS` is `true`, the fleet default; the repos still exempt are listed in `_data/fleet.yml` `variable_overrides:` and the list only shrinks."
     satisfied_by: "runner config + ≥1 test"
-    seed: "`standard-ci` change (gap)"
-    gap: true
+    seed: "`standard-ci` (`require-tests`)"
+    gap: false
   - id: UPS-QA-11
     area: QA
     section: "Tests"

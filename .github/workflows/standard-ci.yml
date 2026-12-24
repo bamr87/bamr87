@@ -70,6 +70,17 @@ on:
         description: Whitespace-separated globs treated as docs-only (`**` crosses directories).
         type: string
         default: "**/*.md **/*.markdown docs/** LICENSE* .github/ISSUE_TEMPLATE/** .github/*.md"
+      # The two mandatory gates. Each resolves caller input -> the repo's `vars.*`
+      # (projected from the hub's _data/fleet.yml `variables:`) -> false, so moving
+      # the major tag turns nothing red: a repo is held to a gate by its variable.
+      require-tests:
+        description: '`true` fails the ci job when the repo ran no test at all (a green gate that tested nothing). Empty = vars.REQUIRE_TESTS, else a warning only.'
+        type: string
+        default: ''
+      require-lint:
+        description: '`true` fails the lint job when a hook in .pre-commit-config.yaml fails. Empty = vars.REQUIRE_LINT, else a warning only.'
+        type: string
+        default: ''
       timeout-minutes:
         description: Timeout for the ci job.
         type: number
@@ -129,6 +140,49 @@ jobs:
           echo "run=$run" >> "$GITHUB_OUTPUT"
           if [ "$run" = "false" ]; then echo "::notice::docs-only change; skipping the ci job (set skip-docs-only: false to always run)"; fi
 
+  # The repo's own .pre-commit-config.yaml, the same file its local commits run
+  # (templates/lint/, UPS-QA-06), over the files this change touched. A job of its
+  # own because `ci` is skipped for docs-only changes and Markdown is linted too.
+  # A repo without the file passes here; the conformance check reports the gap.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      REQUIRED: ${{ inputs.require-lint || vars.REQUIRE_LINT || 'false' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Python
+        if: ${{ hashFiles('.pre-commit-config.yaml') != '' }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_V }}
+      - name: Cache hook environments
+        if: ${{ hashFiles('.pre-commit-config.yaml') != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ env.PYTHON_V }}-${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: Run the pre-commit hooks on the changed files
+        if: ${{ hashFiles('.pre-commit-config.yaml') != '' }}
+        env:
+          BASE: ${{ github.event.before }}
+        run: |
+          python -m pip install --quiet pre-commit
+          # A pull request is checked out as its merge into the base: the first parent is that base.
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then BASE="$(git rev-parse HEAD^1)"; fi
+          # A new branch, a force push or a manual run has no usable base: use the last commit.
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE="$(git rev-parse --verify --quiet HEAD~1 || true)"; fi
+          if [ -z "$BASE" ]; then echo "::notice::no earlier commit to compare with; nothing to lint"; exit 0; fi
+          rc=0
+          pre-commit run --from-ref "$BASE" --to-ref HEAD --show-diff-on-failure --color never || rc=$?
+          [ "$rc" -eq 0 ] && exit 0
+          fix="Fix it locally: pre-commit run --from-ref ${GITHUB_BASE_REF:+origin/}${GITHUB_BASE_REF:-HEAD~1} --to-ref HEAD, then commit what it changed."
+          if [ "$REQUIRED" = "true" ]; then echo "::error::A pre-commit hook failed on a file this change touches. $fix"; exit "$rc"; fi
+          echo "::warning::A pre-commit hook failed on a file this change touches (advisory: REQUIRE_LINT is not true). $fix"
+
   ci:
     needs: changes
     if: needs.changes.outputs.run != 'false'
@@ -163,7 +217,10 @@ jobs:
         run: |
           npm run lint --if-present
           # `test-command` replaces the default tests; it runs once, in its own step.
-          if [ -z "$TEST_CMD" ]; then npm test --if-present; fi
+          if [ -z "$TEST_CMD" ]; then
+            npm test --if-present
+            if node -e 'process.exit((require("./package.json").scripts || {}).test ? 0 : 1)'; then echo "TESTS_RAN=true" >> "$GITHUB_ENV"; fi
+          fi
           npm run build --if-present
 
       # --------------------------- Python ----------------------------------
@@ -214,7 +271,7 @@ jobs:
           rc=$?
           set -e
           # exit code 5 = "no tests collected" — not a failure for the gate
-          if [ "$rc" -eq 5 ]; then echo "::notice::no tests collected"; rc=0; fi
+          if [ "$rc" -eq 5 ]; then echo "::notice::no tests collected"; rc=0; else echo "TESTS_RAN=true" >> "$GITHUB_ENV"; fi
           exit "$rc"
 
       # ------------------------- Ruby / Jekyll -----------------------------
@@ -234,11 +291,27 @@ jobs:
           elif bundle exec rake -T 2>/dev/null | grep -q ' test'; then bundle exec rake test
           elif [ -d spec ]; then bundle exec rspec
           elif grep -qi jekyll Gemfile; then bundle exec jekyll build
-          else echo "::notice::no ruby test/build target"; fi
+          else echo "::notice::no ruby test/build target"; exit 0; fi
+          # For a Jekyll site the build is the test.
+          echo "TESTS_RAN=true" >> "$GITHUB_ENV"
 
       # ------------------------ Custom test command ------------------------
       - name: Test (test-command)
         if: ${{ inputs.test-command != '' }}
         env:
           TEST_CMD: ${{ inputs.test-command }}
-        run: bash -eo pipefail -c "$TEST_CMD"
+        run: |
+          bash -eo pipefail -c "$TEST_CMD"
+          echo "TESTS_RAN=true" >> "$GITHUB_ENV"
+
+      # ------------------------ Did anything run? --------------------------
+      # Every step above is skipped when its stack file is not at the repo root,
+      # so a repo whose code sits in a subdirectory used to pass with no test run.
+      - name: Require at least one test
+        env:
+          REQUIRED: ${{ inputs.require-tests || vars.REQUIRE_TESTS || 'false' }}
+        run: |
+          if [ "${TESTS_RAN:-}" = "true" ]; then exit 0; fi
+          msg="This gate ran no test. Set 'test-command' in the ci.yml caller to the command that tests this repo."
+          if [ "$REQUIRED" = "true" ]; then echo "::error::$msg"; exit 1; fi
+          echo "::warning::$msg"
