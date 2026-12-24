@@ -302,6 +302,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_jev_classify.py`](tools/test_jev_classify.py) | Fixture tests for tools/jev/classify.py — JEV's deterministic conflict classifier. |
 | [`test_jev_conflicts.py`](tools/test_jev_conflicts.py) | Fixture tests for tools/jev/conflicts.py — the conflict engine's safety rules, its reading of a real conflicted working tree, and its validation gate. |
 | [`test_jev_context.py`](tools/test_jev_context.py) | Tests for tools/jev/context.py — the loop runner's context pack, engine half (#486): the history section from earlier runs' attempts.jsonl, gather over `tools/dash-gen c… |
+| [`test_jev_decide.py`](tools/test_jev_decide.py) | Tests for jevv's direction (tools/jev/decide/): who should act on a CI failure, an issue, a command and a prompt; the skill router over the hub's real skills; the record… |
 | [`test_jev_generated.py`](tools/test_jev_generated.py) | Fixture tests for tools/jev/generated.py — the main-only generated-file guard — and the `jev.ci_tiers` switch that keeps CI at tier 0. |
 | [`test_jev_headless.py`](tools/test_jev_headless.py) | Fixture tests for tools/jev/headless.py — the headless Claude Code layer a local loop attempt runs through. |
 | [`test_jev_judge.py`](tools/test_jev_judge.py) | Fixture tests for tools/jev/judge.py — the merge-intent judge, a role of the node's pinned local model (constitution § 30.3). |
@@ -315,6 +316,8 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_jev_spec.py`](tools/test_jev_spec.py) | Fixture tests for tools/jev/spec.py — the loop step specs (#485, ADR 0002). |
 | [`test_jev_sprints.py`](tools/test_jev_sprints.py) | Fixture tests for tools/jev/sprints.py — an expedite sprint's ceiling and circuit breaker (constitution § 27.3, § 27.4, § 27.6; #689). |
 | [`test_jev_surface.py`](tools/test_jev_surface.py) | Fixture tests for tools/jev/surface.py — the harness surface (JEV capability three, docs/HARNESS-REFINEMENT.md). |
+| [`test_jev_typed.py`](tools/test_jev_typed.py) | Tests for tools/jev/typed/ — typed questions over the System One request: what is refused before asking, what is refused as an answer, one confidence for every provider,… |
+| [`test_jev_value.py`](tools/test_jev_value.py) | Tests for tools/jev/value/ — what each loop achieved and what one accepted result cost: a clean-up's closes are undecided, estimated spend never reads as measured, a sha… |
 | [`test_jev_workspace.py`](tools/test_jev_workspace.py) | Fixture tests for tools/jev/workspace.py — the local loop engine's throwaway workspaces (#486, ADR 0002 P1). |
 | [`test_link_check.py`](tools/test_link_check.py) | Offline tests for tools/link_check.py — what counts as a link |
 | [`test_literal_owners.py`](tools/test_literal_owners.py) | Tests for tools/literal_owners.py — the literal owners the framework's code carries, counted against a baseline that only shrinks (ADR 0011 decision 2). |
@@ -485,6 +488,7 @@ Indexed by [`.claude/README.md`](.claude/README.md). Skills and commands are Cla
 | [`agents/verifier.md`](.claude/agents/verifier.md) | Acceptance tester for the dash and any fleet repo — verifies a feature, change, or fix by USING the running app through a real browser (Playwright MCP / verify/runner.mj… |
 | [`hooks/future_features_scout.py`](.claude/hooks/future_features_scout.py) | Stop hook for the Future-Features pipeline. |
 | [`hooks/future_features_session_start.py`](.claude/hooks/future_features_session_start.py) | SessionStart hook for the Future-Features pipeline. |
+| [`hooks/jevv_direction.py`](.claude/hooks/jevv_direction.py) | UserPromptSubmit, PostToolUse and PostToolUseFailure hook: JEVV's decision for every transaction. |
 | [`hooks/stars_session_start.py`](.claude/hooks/stars_session_start.py) | SessionStart hook: the starred-repo radar brief (docs/STARGAZER.md). |
 | [`settings.json`](.claude/settings.json) | Permissions allowlist + hook registration; the fleet `.claude/` baseline is seeded from `templates/agent-context/settings.template.json` |
 | [`.mcp.json`](.mcp.json) | MCP servers the hub's agents rely on |
