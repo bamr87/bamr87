@@ -313,7 +313,7 @@ tools/dash refine reflect --rehearse                  # the incident reflector's
 
 A loop often needs a small answer: yes or no, one of these, how bad on this scale. [`tools/jev/typed/`](../tools/jev/typed/questions.py) asks a decision model and gets back a probability for every allowed answer, whoever makes the model ([ADR 0036](adr/0036-jevv-value-model.md)).
 
-| | |
+|  |  |
 | --- | --- |
 | **Request** | System One, `POST /v1/systemone`: Ollama, llama.cpp's server and TypeSafe answer the same one |
 | **Setting** | `_data/fleet.yml` `jev.typed`: `mode` (`off` or `shadow`), `model`, `timeout_s` |

@@ -76,8 +76,20 @@ export function ShadowNote() {
   );
 }
 
-const COUNT_ORDER: (keyof LearnCounts)[] = ['landed', 'rejected', 'bulk', 'stale', 'working', 'young', 'unread'];
-const COUNT_COLOR: Partial<Record<keyof LearnCounts, string>> = { landed: 'teal', rejected: 'red', stale: 'yellow' };
+const COUNT_ORDER: (keyof LearnCounts)[] = [
+  'landed',
+  'rejected',
+  'bulk',
+  'stale',
+  'working',
+  'young',
+  'unread',
+];
+const COUNT_COLOR: Partial<Record<keyof LearnCounts, string>> = {
+  landed: 'teal',
+  rejected: 'red',
+  stale: 'yellow',
+};
 
 /** An output tally as labelled pills (the zero ones are left out, except landed). */
 export function CountPills({ counts }: { counts: LearnCounts }) {

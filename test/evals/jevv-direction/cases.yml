@@ -18,482 +18,446 @@ target: tools/jev/decide/engine.py
 min_cases: 40
 min_pass: 37
 cases:
-- id: drift-check-38625268177-fleet-yml
-  source: bamr87/bamr87#353, run 38625268177 (.github/workflows/drift-check.yml); labelled from what fixed it
-  input:
-    cause: test
-    evidence: FAIL — 2 schedule test(s) FAILED (1/144)
-    workflow: .github/workflows/drift-check.yml
-    step: Run dash-gen fixture tests
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Reconcile workflow crons with fleet.yml; needs judgement
-- id: drift-check-41069453884-catalog-md
-  source: bamr87/bamr87#422, run 41069453884 (.github/workflows/drift-check.yml); labelled from what fixed it
-  input:
-    cause: exit-code
-    evidence: 'The step printed no clear error. Its last output: ##[error]CATALOG.md is generated on main only — a pull
-      request must not edit it CATALOG.md is generated on main only — a pull request must not edit it'
-    workflow: .github/workflows/drift-check.yml
-    step: Pull requests do not edit main-only generated files
-  expected:
-    to: script
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Restore main-only generated files from main
-- id: drift-check-35389400291-actionlint
-  source: bamr87/bamr87#274, run 35389400291 (.github/workflows/drift-check.yml); labelled from what fixed it
-  input:
-    cause: exit-code
-    evidence: 'The step printed no clear error. Its last output: | ^~~~'
-    workflow: .github/workflows/drift-check.yml
-    step: Run actionlint (control plane)
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Escape backticks in workflow run scripts
-- id: drift-check-34055837670-scripts
-  source: bamr87/bamr87#244, run 34055837670 (.github/workflows/drift-check.yml); labelled from what fixed it
-  input:
-    cause: exit-code
-    evidence: '✗ hub pyramid has 1 warning(s) — warnings gate here; mechanical drift (strays/stale rows) auto-fixes with:
-      python3 tools/schema_lint.py check . --fix'
-    workflow: .github/workflows/drift-check.yml
-    step: Run drift gate
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: 'Stray directory broke main; needs a code move (known miss: the rules say script)'
-- id: drift-check-44382453979-agents-yml
-  source: bamr87/bamr87#928, run 44382453979 (.github/workflows/drift-check.yml); labelled from what fixed it
-  input:
-    cause: exit-code
-    evidence: '✗ 3 registered agent(s) whose entry is stale: jev:tier1, jev:tier2, local:conflict-sweep — run `tools/dash
-      agents` and commit _data/agents.yml'
-    workflow: .github/workflows/drift-check.yml
-    step: Run drift gate
-  expected:
-    to: script
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Regenerate stale agent inventory
-- id: drift-check-37155018068-shellcheck-py
-  source: bamr87/bamr87#310, run 37155018068 (.github/workflows/drift-check.yml); labelled from what fixed it
-  input:
-    cause: exit-code
-    evidence: '✗ hub pyramid has 1 warning(s) — warnings gate here; mechanical drift (strays/stale rows) auto-fixes with:
-      python3 tools/schema_lint.py check . --fix'
-    workflow: .github/workflows/drift-check.yml
-    step: Run drift gate
-  expected:
-    to: agent
-    ok_too:
-    - script
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Delete accidentally committed wheel file
-- id: verify-36787318493-claude-auth
-  source: bamr87/bamr87#296, run 36787318493 (.github/workflows/verify.yml); labelled from what fixed it
-  input:
-    cause: missing-ref
-    evidence: 'The step printed no clear error. Its last output: ##[error]Can''t find ''action.yml'', ''action.yaml'' or
-      ''Dockerfile'' for action ''bamr87/bamr87/.github/actions/claude-auth@main''. Can''t find ''action.yml'', ''action.yaml''
-      or ''Dockerfile'' for action ''bamr87/bamr87/.git'
-    workflow: .github/workflows/verify.yml
-    step: Set up job
-  expected:
-    to: agent
-    ok_too:
-    - person
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Self-referencing @main action; change reference or merge
-- id: verify-41725787279-rate-limit
-  source: bamr87/bamr87#640, run 41725787279 (.github/workflows/verify.yml); labelled from what fixed it
-  input:
-    cause: api-rate-limit
-    evidence: 'Failed to fetch a valid manifest after 3 attempts. Last error: API rate limit exceeded for installation.
-      If you reach out to GitHub Support for help, please include the request ID 0442:138E65:B9A0:1420C:6AEA57CC and timestamp
-      2026-11-03 21:53:16 UTC. For more '
-    workflow: .github/workflows/verify.yml
-    step: Run actions/setup-node@v7
-  expected:
-    to: rerun
-  pass: to equals expected.to or is one of expected.ok_too
-  why: API rate limit fetching Node manifest
-- id: verify-43065787446-network
-  source: bamr87/bamr87#825, run 43065787446 (.github/workflows/verify.yml); labelled from what fixed it
-  input:
-    cause: exit-code
-    evidence: Failed to install browsers
-    workflow: .github/workflows/verify.yml
-    step: Install the runner's dependencies + Chromium
-  expected:
-    to: rerun
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Runner could not reach Ubuntu mirrors
-- id: markdown-oneline-37570350631-branch
-  source: bamr87/bamr87#320, run 37570350631 (.github/workflows/markdown-oneline.yml); labelled from what fixed it
-  input:
-    cause: exit-code
-    evidence: 'The step printed no clear error. Its last output: Waiting 12 seconds before trying again'
-    workflow: .github/workflows/markdown-oneline.yml
-    step: Run actions/checkout@v7
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Workflow should check out head SHA, not branch
-- id: conformance-36378361627-gitmodules
-  source: bamr87/bamr87#245, run 36378361627 (.github/workflows/conformance.yml); labelled from what fixed it
-  input:
-    cause: exit-code
-    evidence: 'The step printed no clear error. Its last output: ##[error]fatal: No url found for submodule path ''projects/bashos''
-      in .gitmodules fatal: No url found for submodule path ''projects/bashos'' in .gitmodules'
-    workflow: .github/workflows/conformance.yml
-    step: Checkout the hub (spec + checker)
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Restore lost .gitmodules entries after bad merge
-- id: fleet-engines-contract-38685808109-vitest
-  source: bamr87/bamr87#356, run 38685808109 (.github/workflows/fleet-engines-contract.yml); labelled from what fixed it
-  input:
-    cause: exit-code
-    evidence: npm error Cannot read properties of null (reading 'edgesOut') npm error Cannot read properties of null (reading
-      'edgesOut')
-    workflow: .github/workflows/fleet-engines-contract.yml
-    step: Install (always-latest, no lockfile)
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Gate uses Node too old for vitest 5
-- id: fleet-engines-contract-34299846463-gitignore
-  source: bamr87/bamr87#255, run 34299846463 (.github/workflows/fleet-engines-contract.yml); labelled from what fixed it
-  input:
-    cause: code
-    evidence: 'The step printed no clear error. Its last output: ##[error]src/index.ts(7,15): error TS2307: Cannot find
-      module ''.… or its corresponding type declarations. src/fleet/import.ts(6,44): error TS2307: Cannot find module ''..…
-      or its corresponding type declarations.'
-    workflow: .github/workflows/fleet-engines-contract.yml
-    step: Typecheck
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Gitignored source files need committing
-- id: infra-41557656708-tofu-fmt
-  source: bamr87/bamr87#606, run 41557656708 (.github/workflows/infra.yml); labelled from what fixed it
-  input:
-    cause: exit-code
-    evidence: 'The step printed no clear error. Its last output: } Process completed with exit code 3.'
-    workflow: .github/workflows/infra.yml
-    step: Format
-  expected:
-    to: script
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Run tofu fmt
-- id: site-quality-self-test-40635961937-npm-ci
-  source: bamr87/bamr87#422, run 40635961937 (.github/workflows/site-quality-selftest.yml); labelled from what fixed it
-  input:
-    cause: lockfile-sync
-    evidence: 'npm error Missing: agent-base@9.0.0 from lock file npm error `npm ci` can only install packages when your
-      package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `npm install`
-      before continuing.'
-    workflow: .github/workflows/site-quality-selftest.yml
-    step: npm ci (exact pins)
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: 'Overrides layout and lockfile npm version mismatch (known miss: the rules say script)'
-- id: python-tests-45042004631-test-remediation
-  source: bamr87/bamr87#958, run 45042004631 (.github/workflows/python-tests.yml); labelled from what fixed it
-  input:
-    cause: test
-    evidence: FAILED (1/149) FAILED (1/149)
-    workflow: .github/workflows/python-tests.yml
-    step: Run this shard's test files
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Test asserts on live snapshot; rewrite it
-- id: python-tests-42323874817-duplicate-key
-  source: bamr87/bamr87#747, run 42323874817 (.github/workflows/python-tests.yml); labelled from what fixed it
-  input:
-    cause: code
-    evidence: 'ruamel.yaml.constructor.DuplicateKeyError: while constructing a mapping found duplicate key "hub/drift-check"
-      with value "{''repo'': ''bamr87/bamr87'', ''workflow'': ''.github/workflows/drift-check.yml'', ''group'': ''hub-maintenance'',
-      ''owner'': ''bamr87'', ''scope'': ''loop'','
-    workflow: .github/workflows/python-tests.yml
-    step: Run this shard's test files
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Remove duplicate YAML key
-- id: python-tests-43751627222-shard
-  source: bamr87/bamr87#859, run 43751627222 (.github/workflows/python-tests.yml); labelled from what fixed it
-  input:
-    cause: exit-code
-    evidence: if [ "$TESTS" != success ]; then echo "::error::the test shards ended $TESTS"; exit 1; fi the test shards
-      ended failure
-    workflow: .github/workflows/python-tests.yml
-    step: Every shard passed
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Sibling shard's stale test must be fixed
-- id: build-deploy-dash-34288970135-templates-yml
-  source: bamr87/bamr87#254, run 34288970135 (.github/workflows/build-dash.yml); labelled from what fixed it
-  input:
-    cause: code
-    evidence: 'jekyll 3.10.0 | Error: (… mapping values are not allowed in this context at line 28 column 78 /opt/hostedtoolcache/Ruby/3.3.12/x64/lib/ruby/3.3.0/psych/parser.rb:62:in
-      `_native_parse'': (… mapping values are not allowed in this context at line 28 column 78 (Psy'
-    workflow: .github/workflows/build-dash.yml
-    step: Build site
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Quote invalid YAML scalar
-- id: python-tests-44654312304-launch-json
-  source: bamr87/bamr87#937, run 44654312304 (.github/workflows/python-tests.yml); labelled from what fixed it
-  input:
-    cause: test
-    evidence: 'AssertionError: Items in the second set but not the first: AssertionError: Items in the second set but not
-      the first:'
-    workflow: .github/workflows/python-tests.yml
-    step: Run this shard's test files
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Add missing scenario to launch.json picker
-- id: githubai-45128207767
-  source: bamr87/githubai, run 45128207767; labelled from its log
-  input:
-    cause: exit-code
-    evidence: 'Action failed with error: Unsupported event type: push Action failed with error: Unsupported event type:
-      push'
-    workflow: .github/workflows/claude-release.yml
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Action does not support push event; change workflow
-- id: githubai-45789979157
-  source: bamr87/githubai, run 45789979157; labelled from its log
-  input:
-    cause: exit-code
-    evidence: 'Action failed with error: Environment variable validation failed: Action failed with error: Environment variable
-      validation failed:'
-    workflow: .github/workflows/claude-auto-merge.yml
-  expected:
-    to: person
-    ok_too:
-    - agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Dependabot run lacks Claude credential secret
-- id: githubai-45789979229
-  source: bamr87/githubai, run 45789979229; labelled from its log
-  input:
-    cause: exit-code
-    evidence: 'Action failed with error: Environment variable validation failed: Action failed with error: Environment variable
-      validation failed:'
-    workflow: .github/workflows/claude-review.yml
-  expected:
-    to: person
-    ok_too:
-    - agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Dependabot run lacks Claude credential secret
-- id: it-journey-45889733140
-  source: bamr87/it-journey, run 45889733140; labelled from its log
-  input:
-    cause: auth
-    evidence: 'The step printed no clear error. Its last output: ##[error]fatal: could not read Username for ''https://github.com'':
-      terminal prompts disabled fatal: could not read Username for ''https://github.com'': terminal prompts disabled'
-    workflow: .github/workflows/content-factory.yml
-  expected:
-    to: person
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Git auth refused daily; checkout token expired or invalid
-- id: it-journey-45909777337
-  source: bamr87/it-journey, run 45909777337; labelled from its log
-  input:
-    cause: auth
-    evidence: 'The step printed no clear error. Its last output: … fatal: could not read Username for ''https://github.com'':
-      terminal prompts disabled'
-    workflow: .github/workflows/quest-perfection.yml
-  expected:
-    to: person
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Git auth refused daily; checkout token expired or invalid
-- id: cv-pro-47970349239
-  source: bamr87/cv-pro, run 47970349239; labelled from its log
-  input:
-    cause: dependabot
-    evidence: 'Error: The updater encountered one or more errors. Dependabot encountered an error performing the update'
-    workflow: dynamic/dependabot/dependabot-updates
-  expected:
-    to: agent
-    ok_too:
-    - person
-  pass: to equals expected.to or is one of expected.ok_too
-  why: No lockfile; raise vitest floor in manifest
-- id: law-ai-47973949465
-  source: bamr87/law-ai, run 47973949465; labelled from its log
-  input:
-    cause: exit-code
-    evidence: 'The step printed no clear error. Its last output: no-visual-change label present: gate not required'
-    workflow: .github/workflows/ci.yml
-    attempt: 2
-  expected:
-    to: agent
-    ok_too:
-    - rerun
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Empty log, second attempt failed; needs investigation
-- id: vs-sonic-pi-48471904695
-  source: bamr87/vs-sonic-pi, run 48471904695; labelled from its log
-  input:
-    cause: dependabot
-    evidence: 'Error: The updater encountered one or more errors. Dependabot encountered an error performing the update'
-    workflow: dynamic/dependabot/dependabot-updates
-  expected:
-    to: wait
-    ok_too:
-    - agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: No non-vulnerable minimatch release available
-- id: gitorio-48963664826
-  source: bamr87/gitorio, run 48963664826; labelled from its log
-  input:
-    cause: lockfile-sync
-    evidence: 'npm error code EUSAGE — npm error Missing: @typescript/native@7.1.0-dev.20261202.1 from lock file npm error
-      `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync.
-      Please update your lock file with `n'
-    workflow: .github/workflows/ci.yml
-  expected:
-    to: script
-    ok_too:
-    - agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Lockfile out of sync; regenerate it
-- id: ocrmd-49000607595
-  source: bamr87/ocrmd, run 49000607595; labelled from its log
-  input:
-    cause: test
-    evidence: 'E AssertionError: docs/reference/openapi-v1.json is stale: run `python3 tools/gen_reference.py --write` E
-      AssertionError: docs/reference/openapi-v1.json is stale: run `python3 tools/gen_reference.py --write`'
-    workflow: .github/workflows/ci.yml
-  expected:
-    to: script
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Stale generated OpenAPI reference; run generator
-- id: ocrmd-49002771693
-  source: bamr87/ocrmd, run 49002771693; labelled from its log
-  input:
-    cause: test
-    evidence: 'E AssertionError: docs/reference/openapi-v1.json is stale: run `python3 tools/gen_reference.py --write` E
-      AssertionError: assert (''flagged'' == ''flagged'''
-    workflow: .github/workflows/ci.yml
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: 'Real test failure besides stale reference (known miss: the rules say script)'
-- id: it-journey-49079714261
-  source: bamr87/it-journey, run 49079714261; labelled from its log
-  input:
-    cause: auth
-    evidence: 'The step printed no clear error. Its last output: Try authenticating with: gh auth login -h github.com HTTP
-      401: Bad credentials (https://api.github.com/graphql)'
-    workflow: .github/workflows/pr-freshness.yml
-  expected:
-    to: person
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Bad credentials; owner must replace token
-- id: fredgar-ai-49080015099
-  source: bamr87/fredgar-ai, run 49080015099; labelled from its log
-  input:
-    cause: deps-install
-    evidence: 'npm error code ERESOLVE — npm error Found: typescript@7.0.2 npm error code ERESOLVE'
-    workflow: .github/workflows/ci.yml
-  expected:
-    to: wait
-    ok_too:
-    - agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: typescript-eslint does not yet support TypeScript 7
-- id: it-journey-49146054398
-  source: bamr87/it-journey, run 49146054398; labelled from its log
-  input:
-    cause: auth
-    evidence: 'The step printed no clear error. Its last output: ##[error]fatal: could not read Username for ''https://github.com'':
-      terminal prompts disabled fatal: could not read Username for ''https://github.com'': terminal prompts disabled'
-    workflow: .github/workflows/issue-autopilot.yml
-  expected:
-    to: person
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Git auth refused daily; checkout token expired or invalid
-- id: bamr87.github.io-50207160119
-  source: bamr87/bamr87.github.io, run 50207160119; labelled from its log
-  input:
-    cause: exit-code
-    evidence: 'error: 2 GitHub fetch(es) failed (bamr87/ai-seed, bamr87/wtd); nothing written error: 2 GitHub fetch(es)
-      failed (bamr87/ai-seed, bamr87/wtd); nothing written'
-    workflow: .github/workflows/generate-features-index.yml
-  expected:
-    to: person
-    ok_too:
-    - agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Features token empty; repos return 404
-- id: it-journey-50522125223
-  source: bamr87/it-journey, run 50522125223; labelled from its log
-  input:
-    cause: usage-limit
-    evidence: '[usage] failure: success — You''ve hit your 5-hour limit · resets 10:20pm (UTC) AI step failed (agent: issue-triager):
-      success: You''ve hit your 5-hour limit · resets 10:20pm (UTC)'
-    workflow: .github/workflows/issue-autopilot.yml
-  expected:
-    to: wait
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Claude usage window spent; resets later
-- id: it-journey-50523066108
-  source: bamr87/it-journey, run 50523066108; labelled from its log
-  input:
-    cause: usage-limit
-    evidence: '[usage] failure: success — You''ve hit your 5-hour limit · resets 10:20pm (UTC) AI step failed (agent: content-reviewer):
-      success: You''ve hit your 5-hour limit · resets 10:20pm (UTC)'
-    workflow: .github/workflows/content-review.yml
-  expected:
-    to: wait
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Claude usage window spent; resets later
-- id: zer0-mistakes-50601379799
-  source: bamr87/zer0-mistakes, run 50601379799; labelled from its log
-  input:
-    cause: test
-    evidence: test/visual-results/output/features-inline-css-moved--4a3e4-d-outline-badge-still-apply-smoke-retry1/test-failed-1.png
-      1 failed
-    workflow: .github/workflows/nightly-extended.yml
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Playwright style assertion fails consistently
-- id: lifehacker.dev-50916880321
-  source: bamr87/lifehacker.dev, run 50916880321; labelled from its log
-  input:
-    cause: dependabot
-    evidence: 'Error: The updater encountered one or more errors. Dependabot encountered an error performing the update'
-    workflow: dynamic/dependabot/dependabot-updates
-  expected:
-    to: agent
-    ok_too:
-    - wait
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Dependabot PR rejected; apply the update directly
-- id: law-ai-50995827364
-  source: bamr87/law-ai, run 50995827364; labelled from its log
-  input:
-    cause: test
-    evidence: 'FAILED tests/test_e2e_harness.py::test_static_playwright_version_matches_the_frontend - AssertionError: assert
-      ''1.66.0'' == ''1.66.1'' E AssertionError: Dockerfile.e2e pins playwright:v1.66.0 but the lockfile has @playwright/test
-      1.66.1 — the browsers and the dri'
-    workflow: .github/workflows/ci.yml
-  expected:
-    to: agent
-  pass: to equals expected.to or is one of expected.ok_too
-  why: Bump Dockerfile Playwright tag to match lockfile
+  - id: drift-check-38625268177-fleet-yml
+    source: bamr87/bamr87#353, run 38625268177 (.github/workflows/drift-check.yml); labelled from what fixed it
+    input:
+      cause: test
+      evidence: FAIL — 2 schedule test(s) FAILED (1/144)
+      workflow: .github/workflows/drift-check.yml
+      step: Run dash-gen fixture tests
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Reconcile workflow crons with fleet.yml; needs judgement
+  - id: drift-check-41069453884-catalog-md
+    source: bamr87/bamr87#422, run 41069453884 (.github/workflows/drift-check.yml); labelled from what fixed it
+    input:
+      cause: exit-code
+      evidence: 'The step printed no clear error. Its last output: ##[error]CATALOG.md is generated on main only — a pull request must not edit it CATALOG.md is generated on main only — a pull request must not edit it'
+      workflow: .github/workflows/drift-check.yml
+      step: Pull requests do not edit main-only generated files
+    expected:
+      to: script
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Restore main-only generated files from main
+  - id: drift-check-35389400291-actionlint
+    source: bamr87/bamr87#274, run 35389400291 (.github/workflows/drift-check.yml); labelled from what fixed it
+    input:
+      cause: exit-code
+      evidence: 'The step printed no clear error. Its last output: | ^~~~'
+      workflow: .github/workflows/drift-check.yml
+      step: Run actionlint (control plane)
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Escape backticks in workflow run scripts
+  - id: drift-check-34055837670-scripts
+    source: bamr87/bamr87#244, run 34055837670 (.github/workflows/drift-check.yml); labelled from what fixed it
+    input:
+      cause: exit-code
+      evidence: '✗ hub pyramid has 1 warning(s) — warnings gate here; mechanical drift (strays/stale rows) auto-fixes with: python3 tools/schema_lint.py check . --fix'
+      workflow: .github/workflows/drift-check.yml
+      step: Run drift gate
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: 'Stray directory broke main; needs a code move (known miss: the rules say script)'
+  - id: drift-check-44382453979-agents-yml
+    source: bamr87/bamr87#928, run 44382453979 (.github/workflows/drift-check.yml); labelled from what fixed it
+    input:
+      cause: exit-code
+      evidence: '✗ 3 registered agent(s) whose entry is stale: jev:tier1, jev:tier2, local:conflict-sweep — run `tools/dash agents` and commit _data/agents.yml'
+      workflow: .github/workflows/drift-check.yml
+      step: Run drift gate
+    expected:
+      to: script
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Regenerate stale agent inventory
+  - id: drift-check-37155018068-shellcheck-py
+    source: bamr87/bamr87#310, run 37155018068 (.github/workflows/drift-check.yml); labelled from what fixed it
+    input:
+      cause: exit-code
+      evidence: '✗ hub pyramid has 1 warning(s) — warnings gate here; mechanical drift (strays/stale rows) auto-fixes with: python3 tools/schema_lint.py check . --fix'
+      workflow: .github/workflows/drift-check.yml
+      step: Run drift gate
+    expected:
+      to: agent
+      ok_too:
+        - script
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Delete accidentally committed wheel file
+  - id: verify-36787318493-claude-auth
+    source: bamr87/bamr87#296, run 36787318493 (.github/workflows/verify.yml); labelled from what fixed it
+    input:
+      cause: missing-ref
+      evidence: "The step printed no clear error. Its last output: ##[error]Can't find 'action.yml', 'action.yaml' or 'Dockerfile' for action 'bamr87/bamr87/.github/actions/claude-auth@main'. Can't find 'action.yml', 'action.yaml' or 'Dockerfile' for action 'bamr87/bamr87/.git"
+      workflow: .github/workflows/verify.yml
+      step: Set up job
+    expected:
+      to: agent
+      ok_too:
+        - person
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Self-referencing @main action; change reference or merge
+  - id: verify-41725787279-rate-limit
+    source: bamr87/bamr87#640, run 41725787279 (.github/workflows/verify.yml); labelled from what fixed it
+    input:
+      cause: api-rate-limit
+      evidence: 'Failed to fetch a valid manifest after 3 attempts. Last error: API rate limit exceeded for installation. If you reach out to GitHub Support for help, please include the request ID 0442:138E65:B9A0:1420C:6AEA57CC and timestamp 2026-11-03 21:53:16 UTC. For more '
+      workflow: .github/workflows/verify.yml
+      step: Run actions/setup-node@v7
+    expected:
+      to: rerun
+    pass: to equals expected.to or is one of expected.ok_too
+    why: API rate limit fetching Node manifest
+  - id: verify-43065787446-network
+    source: bamr87/bamr87#825, run 43065787446 (.github/workflows/verify.yml); labelled from what fixed it
+    input:
+      cause: exit-code
+      evidence: Failed to install browsers
+      workflow: .github/workflows/verify.yml
+      step: Install the runner's dependencies + Chromium
+    expected:
+      to: rerun
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Runner could not reach Ubuntu mirrors
+  - id: markdown-oneline-37570350631-branch
+    source: bamr87/bamr87#320, run 37570350631 (.github/workflows/markdown-oneline.yml); labelled from what fixed it
+    input:
+      cause: exit-code
+      evidence: 'The step printed no clear error. Its last output: Waiting 12 seconds before trying again'
+      workflow: .github/workflows/markdown-oneline.yml
+      step: Run actions/checkout@v7
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Workflow should check out head SHA, not branch
+  - id: conformance-36378361627-gitmodules
+    source: bamr87/bamr87#245, run 36378361627 (.github/workflows/conformance.yml); labelled from what fixed it
+    input:
+      cause: exit-code
+      evidence: "The step printed no clear error. Its last output: ##[error]fatal: No url found for submodule path 'projects/bashos' in .gitmodules fatal: No url found for submodule path 'projects/bashos' in .gitmodules"
+      workflow: .github/workflows/conformance.yml
+      step: Checkout the hub (spec + checker)
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Restore lost .gitmodules entries after bad merge
+  - id: fleet-engines-contract-38685808109-vitest
+    source: bamr87/bamr87#356, run 38685808109 (.github/workflows/fleet-engines-contract.yml); labelled from what fixed it
+    input:
+      cause: exit-code
+      evidence: npm error Cannot read properties of null (reading 'edgesOut') npm error Cannot read properties of null (reading 'edgesOut')
+      workflow: .github/workflows/fleet-engines-contract.yml
+      step: Install (always-latest, no lockfile)
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Gate uses Node too old for vitest 5
+  - id: fleet-engines-contract-34299846463-gitignore
+    source: bamr87/bamr87#255, run 34299846463 (.github/workflows/fleet-engines-contract.yml); labelled from what fixed it
+    input:
+      cause: code
+      evidence: "The step printed no clear error. Its last output: ##[error]src/index.ts(7,15): error TS2307: Cannot find module '.… or its corresponding type declarations. src/fleet/import.ts(6,44): error TS2307: Cannot find module '..… or its corresponding type declarations."
+      workflow: .github/workflows/fleet-engines-contract.yml
+      step: Typecheck
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Gitignored source files need committing
+  - id: infra-41557656708-tofu-fmt
+    source: bamr87/bamr87#606, run 41557656708 (.github/workflows/infra.yml); labelled from what fixed it
+    input:
+      cause: exit-code
+      evidence: 'The step printed no clear error. Its last output: } Process completed with exit code 3.'
+      workflow: .github/workflows/infra.yml
+      step: Format
+    expected:
+      to: script
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Run tofu fmt
+  - id: site-quality-self-test-40635961937-npm-ci
+    source: bamr87/bamr87#422, run 40635961937 (.github/workflows/site-quality-selftest.yml); labelled from what fixed it
+    input:
+      cause: lockfile-sync
+      evidence: 'npm error Missing: agent-base@9.0.0 from lock file npm error `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `npm install` before continuing.'
+      workflow: .github/workflows/site-quality-selftest.yml
+      step: npm ci (exact pins)
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: 'Overrides layout and lockfile npm version mismatch (known miss: the rules say script)'
+  - id: python-tests-45042004631-test-remediation
+    source: bamr87/bamr87#958, run 45042004631 (.github/workflows/python-tests.yml); labelled from what fixed it
+    input:
+      cause: test
+      evidence: FAILED (1/149) FAILED (1/149)
+      workflow: .github/workflows/python-tests.yml
+      step: Run this shard's test files
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Test asserts on live snapshot; rewrite it
+  - id: python-tests-42323874817-duplicate-key
+    source: bamr87/bamr87#747, run 42323874817 (.github/workflows/python-tests.yml); labelled from what fixed it
+    input:
+      cause: code
+      evidence: 'ruamel.yaml.constructor.DuplicateKeyError: while constructing a mapping found duplicate key "hub/drift-check" with value "{''repo'': ''bamr87/bamr87'', ''workflow'': ''.github/workflows/drift-check.yml'', ''group'': ''hub-maintenance'', ''owner'': ''bamr87'', ''scope'': ''loop'','
+      workflow: .github/workflows/python-tests.yml
+      step: Run this shard's test files
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Remove duplicate YAML key
+  - id: python-tests-43751627222-shard
+    source: bamr87/bamr87#859, run 43751627222 (.github/workflows/python-tests.yml); labelled from what fixed it
+    input:
+      cause: exit-code
+      evidence: if [ "$TESTS" != success ]; then echo "::error::the test shards ended $TESTS"; exit 1; fi the test shards ended failure
+      workflow: .github/workflows/python-tests.yml
+      step: Every shard passed
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Sibling shard's stale test must be fixed
+  - id: build-deploy-dash-34288970135-templates-yml
+    source: bamr87/bamr87#254, run 34288970135 (.github/workflows/build-dash.yml); labelled from what fixed it
+    input:
+      cause: code
+      evidence: "jekyll 3.10.0 | Error: (… mapping values are not allowed in this context at line 28 column 78 /opt/hostedtoolcache/Ruby/3.3.12/x64/lib/ruby/3.3.0/psych/parser.rb:62:in `_native_parse': (… mapping values are not allowed in this context at line 28 column 78 (Psy"
+      workflow: .github/workflows/build-dash.yml
+      step: Build site
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Quote invalid YAML scalar
+  - id: python-tests-44654312304-launch-json
+    source: bamr87/bamr87#937, run 44654312304 (.github/workflows/python-tests.yml); labelled from what fixed it
+    input:
+      cause: test
+      evidence: 'AssertionError: Items in the second set but not the first: AssertionError: Items in the second set but not the first:'
+      workflow: .github/workflows/python-tests.yml
+      step: Run this shard's test files
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Add missing scenario to launch.json picker
+  - id: githubai-45128207767
+    source: bamr87/githubai, run 45128207767; labelled from its log
+    input:
+      cause: exit-code
+      evidence: 'Action failed with error: Unsupported event type: push Action failed with error: Unsupported event type: push'
+      workflow: .github/workflows/claude-release.yml
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Action does not support push event; change workflow
+  - id: githubai-45789979157
+    source: bamr87/githubai, run 45789979157; labelled from its log
+    input:
+      cause: exit-code
+      evidence: 'Action failed with error: Environment variable validation failed: Action failed with error: Environment variable validation failed:'
+      workflow: .github/workflows/claude-auto-merge.yml
+    expected:
+      to: person
+      ok_too:
+        - agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Dependabot run lacks Claude credential secret
+  - id: githubai-45789979229
+    source: bamr87/githubai, run 45789979229; labelled from its log
+    input:
+      cause: exit-code
+      evidence: 'Action failed with error: Environment variable validation failed: Action failed with error: Environment variable validation failed:'
+      workflow: .github/workflows/claude-review.yml
+    expected:
+      to: person
+      ok_too:
+        - agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Dependabot run lacks Claude credential secret
+  - id: it-journey-45889733140
+    source: bamr87/it-journey, run 45889733140; labelled from its log
+    input:
+      cause: auth
+      evidence: "The step printed no clear error. Its last output: ##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled fatal: could not read Username for 'https://github.com': terminal prompts disabled"
+      workflow: .github/workflows/content-factory.yml
+    expected:
+      to: person
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Git auth refused daily; checkout token expired or invalid
+  - id: it-journey-45909777337
+    source: bamr87/it-journey, run 45909777337; labelled from its log
+    input:
+      cause: auth
+      evidence: "The step printed no clear error. Its last output: … fatal: could not read Username for 'https://github.com': terminal prompts disabled"
+      workflow: .github/workflows/quest-perfection.yml
+    expected:
+      to: person
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Git auth refused daily; checkout token expired or invalid
+  - id: cv-pro-47970349239
+    source: bamr87/cv-pro, run 47970349239; labelled from its log
+    input:
+      cause: dependabot
+      evidence: 'Error: The updater encountered one or more errors. Dependabot encountered an error performing the update'
+      workflow: dynamic/dependabot/dependabot-updates
+    expected:
+      to: agent
+      ok_too:
+        - person
+    pass: to equals expected.to or is one of expected.ok_too
+    why: No lockfile; raise vitest floor in manifest
+  - id: law-ai-47973949465
+    source: bamr87/law-ai, run 47973949465; labelled from its log
+    input:
+      cause: exit-code
+      evidence: 'The step printed no clear error. Its last output: no-visual-change label present: gate not required'
+      workflow: .github/workflows/ci.yml
+      attempt: 2
+    expected:
+      to: agent
+      ok_too:
+        - rerun
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Empty log, second attempt failed; needs investigation
+  - id: vs-sonic-pi-48471904695
+    source: bamr87/vs-sonic-pi, run 48471904695; labelled from its log
+    input:
+      cause: dependabot
+      evidence: 'Error: The updater encountered one or more errors. Dependabot encountered an error performing the update'
+      workflow: dynamic/dependabot/dependabot-updates
+    expected:
+      to: wait
+      ok_too:
+        - agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: No non-vulnerable minimatch release available
+  - id: gitorio-48963664826
+    source: bamr87/gitorio, run 48963664826; labelled from its log
+    input:
+      cause: lockfile-sync
+      evidence: 'npm error code EUSAGE — npm error Missing: @typescript/native@7.1.0-dev.20261202.1 from lock file npm error `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `n'
+      workflow: .github/workflows/ci.yml
+    expected:
+      to: script
+      ok_too:
+        - agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Lockfile out of sync; regenerate it
+  - id: ocrmd-49000607595
+    source: bamr87/ocrmd, run 49000607595; labelled from its log
+    input:
+      cause: test
+      evidence: 'E AssertionError: docs/reference/openapi-v1.json is stale: run `python3 tools/gen_reference.py --write` E AssertionError: docs/reference/openapi-v1.json is stale: run `python3 tools/gen_reference.py --write`'
+      workflow: .github/workflows/ci.yml
+    expected:
+      to: script
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Stale generated OpenAPI reference; run generator
+  - id: ocrmd-49002771693
+    source: bamr87/ocrmd, run 49002771693; labelled from its log
+    input:
+      cause: test
+      evidence: "E AssertionError: docs/reference/openapi-v1.json is stale: run `python3 tools/gen_reference.py --write` E AssertionError: assert ('flagged' == 'flagged'"
+      workflow: .github/workflows/ci.yml
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: 'Real test failure besides stale reference (known miss: the rules say script)'
+  - id: it-journey-49079714261
+    source: bamr87/it-journey, run 49079714261; labelled from its log
+    input:
+      cause: auth
+      evidence: 'The step printed no clear error. Its last output: Try authenticating with: gh auth login -h github.com HTTP 401: Bad credentials (https://api.github.com/graphql)'
+      workflow: .github/workflows/pr-freshness.yml
+    expected:
+      to: person
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Bad credentials; owner must replace token
+  - id: fredgar-ai-49080015099
+    source: bamr87/fredgar-ai, run 49080015099; labelled from its log
+    input:
+      cause: deps-install
+      evidence: 'npm error code ERESOLVE — npm error Found: typescript@7.0.2 npm error code ERESOLVE'
+      workflow: .github/workflows/ci.yml
+    expected:
+      to: wait
+      ok_too:
+        - agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: typescript-eslint does not yet support TypeScript 7
+  - id: it-journey-49146054398
+    source: bamr87/it-journey, run 49146054398; labelled from its log
+    input:
+      cause: auth
+      evidence: "The step printed no clear error. Its last output: ##[error]fatal: could not read Username for 'https://github.com': terminal prompts disabled fatal: could not read Username for 'https://github.com': terminal prompts disabled"
+      workflow: .github/workflows/issue-autopilot.yml
+    expected:
+      to: person
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Git auth refused daily; checkout token expired or invalid
+  - id: bamr87.github.io-50207160119
+    source: bamr87/bamr87.github.io, run 50207160119; labelled from its log
+    input:
+      cause: exit-code
+      evidence: 'error: 2 GitHub fetch(es) failed (bamr87/ai-seed, bamr87/wtd); nothing written error: 2 GitHub fetch(es) failed (bamr87/ai-seed, bamr87/wtd); nothing written'
+      workflow: .github/workflows/generate-features-index.yml
+    expected:
+      to: person
+      ok_too:
+        - agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Features token empty; repos return 404
+  - id: it-journey-50522125223
+    source: bamr87/it-journey, run 50522125223; labelled from its log
+    input:
+      cause: usage-limit
+      evidence: "[usage] failure: success — You've hit your 5-hour limit · resets 10:20pm (UTC) AI step failed (agent: issue-triager): success: You've hit your 5-hour limit · resets 10:20pm (UTC)"
+      workflow: .github/workflows/issue-autopilot.yml
+    expected:
+      to: wait
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Claude usage window spent; resets later
+  - id: it-journey-50523066108
+    source: bamr87/it-journey, run 50523066108; labelled from its log
+    input:
+      cause: usage-limit
+      evidence: "[usage] failure: success — You've hit your 5-hour limit · resets 10:20pm (UTC) AI step failed (agent: content-reviewer): success: You've hit your 5-hour limit · resets 10:20pm (UTC)"
+      workflow: .github/workflows/content-review.yml
+    expected:
+      to: wait
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Claude usage window spent; resets later
+  - id: zer0-mistakes-50601379799
+    source: bamr87/zer0-mistakes, run 50601379799; labelled from its log
+    input:
+      cause: test
+      evidence: test/visual-results/output/features-inline-css-moved--4a3e4-d-outline-badge-still-apply-smoke-retry1/test-failed-1.png 1 failed
+      workflow: .github/workflows/nightly-extended.yml
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Playwright style assertion fails consistently
+  - id: lifehacker.dev-50916880321
+    source: bamr87/lifehacker.dev, run 50916880321; labelled from its log
+    input:
+      cause: dependabot
+      evidence: 'Error: The updater encountered one or more errors. Dependabot encountered an error performing the update'
+      workflow: dynamic/dependabot/dependabot-updates
+    expected:
+      to: agent
+      ok_too:
+        - wait
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Dependabot PR rejected; apply the update directly
+  - id: law-ai-50995827364
+    source: bamr87/law-ai, run 50995827364; labelled from its log
+    input:
+      cause: test
+      evidence: "FAILED tests/test_e2e_harness.py::test_static_playwright_version_matches_the_frontend - AssertionError: assert '1.66.0' == '1.66.1' E AssertionError: Dockerfile.e2e pins playwright:v1.66.0 but the lockfile has @playwright/test 1.66.1 — the browsers and the dri"
+      workflow: .github/workflows/ci.yml
+    expected:
+      to: agent
+    pass: to equals expected.to or is one of expected.ok_too
+    why: Bump Dockerfile Playwright tag to match lockfile
