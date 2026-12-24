@@ -38,7 +38,7 @@ flowchart LR
 **Rules for every phase**
 
 - One pull request per phase at most in review at a time, opened only after `python3 tools/flow.py gate --repo bamr87/bamr87` says there is room.
-- No new scheduled workflow, registered agent or amendment before 2027-01-31 (§ 36.4). Everything runs inside existing local commands and existing CI jobs.
+- No new scheduled workflow, registered agent or amendment before 2027-01-31 (§ 36.4). Everything runs inside existing local commands and existing CI jobs. The local route in phase 3 calls a model, but it is not one of the four kinds of agent § 29 names (a CI agent step, a local loop step, a scheduled local job, a JEV tier). Its closest precedent, the merge judge, has no entry in `_data/agents.yml` either. The phase 0 ADR confirms that reading; if the maintainer reads it as an agent, phase 3 waits for the freeze to end.
 - No metered spend. A phase that turns out to need any stops and asks.
 - Each phase is useful if the next never happens.
 
@@ -77,7 +77,7 @@ flowchart LR
 
 - **Deliverables, in this order:**
   1. A latency check: one-token answers from the pinned model over 200 calls, and whether the server returns token probabilities. The node's model server was stopped on 2026-12-24, so neither is measured yet.
-  2. The local backend, with the existing pin check before every call and no credential in its environment.
+  2. The local backend, with the existing pin check before every call, no credential in its environment, and one run record per model call (§ 29.2).
   3. An eval set for the question, with about 20 real cases (§ 13.1) and some hostile ones, and the set's name added to the model's pin (§ 30.3).
   4. Replay of the 289 tier-1-sized conflicts through the local tier to label "will the local tier finish this?": about 11 hours and 3.6 kWh of GPU time (derived from measured averages), in batches.
   5. A calibrator per question, fitted on one part of the cases and judged on another, split by repository and date.
