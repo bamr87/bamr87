@@ -65,7 +65,22 @@ repos:
     rev: v0.50.1
     hooks:
       - id: markdownlint
-        args: [--fix, --disable, MD013, MD024, MD029, MD033, MD036, MD040, MD041, MD049, MD050, MD060, --]
+        args:
+          [
+            --fix,
+            --disable,
+            MD013,
+            MD024,
+            MD029,
+            MD033,
+            MD036,
+            MD040,
+            MD041,
+            MD049,
+            MD050,
+            MD060,
+            --,
+          ]
 
   # Prettier (UPS-QA-01) for code and data. Markdown is left out: Prettier joins Liquid tags
   # onto one line, which breaks Jekyll pages. .github/ is left out: the hub owns those files.
