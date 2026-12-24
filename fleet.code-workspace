@@ -40,7 +40,6 @@
 		{ "path": "projects/README" },
 		// The Pyramid Schema kit's source; the hub vendors it.
 		{ "path": "projects/SCHEMA" },
-		{ "path": "projects/schema-lang" },
 		{ "path": "projects/scripts" },
 
 		// Content: what a site is authored, themed and published with.
@@ -74,7 +73,6 @@
 			"projects/dot-github": true,
 			"projects/README": true,
 			"projects/SCHEMA": true,
-			"projects/schema-lang": true,
 			"projects/scripts": true,
 			"projects/zer0-cms": true,
 			"projects/zer0-mistakes": true,

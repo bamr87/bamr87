@@ -107,7 +107,6 @@ Until a repo's own component is in the shell it opens as the **generated repo ap
 | recon-engine | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | ryuoctl | preview | generated app for now | a web preview published beside the repo (F3) |
 | fleet-mobile | preview | generated app for now | a web preview published beside the repo (F3) |
-| schema-lang | generated | generated app for now | a component of its own in place of the generated repo app (F4) |
 | ragio-ai | own (static-html+fastapi) | generated app for now | an address: a public build or a dev-stack port (F2) |
 | email | own (static-html+fastapi) | generated app for now | an address: a public build or a dev-stack port (F2) |
 | arch | own (react-vite+fastapi) | in the shell, local only | a public build with an address (F2) |
@@ -202,9 +201,8 @@ Every submodule carries a `frontend:` block; `TBD` marks what inspection could n
 | sec-lab | none | none | none | — | none |
 | recon-engine | none | none | none | — | none |
 | ryuoctl | none | none | gtk4-libadwaita | desktop | none |
-| fleet-mobile | app | shell | compose-multiplatform | mobile | TBD |
-| schema-lang | none | none | none | — | none |
-| ragio-ai | app | shell | static-html+fastapi | browser | own |
+| fleet-mobile            | app  | shell  | compose-multiplatform       | mobile           | TBD   |
+| ragio-ai                | app  | shell  | static-html+fastapi         | browser          | own   |
 | email | app | shell | static-html+fastapi | browser | own |
 | posthog-xe | none | none | none | — | none |
 | 1984-bookstore          | app  | shell  | static-html+fastapi         | browser          | own   |
