@@ -1,9 +1,9 @@
-# PRD — JEVV: a typed decision library the agent loops ask for direction
+# PRD — JEVV: a financial evaluator for agent loops, with typed decisions underneath
 
-> Proposal for JEVV: a typed decision library that agent loops ask for direction, with confidence, a cheapest-first cascade, a decision log and advisory value ranking. Design only.
+> Proposal for JEVV: it evaluates what an agent loop achieves, values that against its cost and its cheaper alternatives, and advises a direction. A typed decision library supplies one kind of cheaper alternative. Design only.
 
 - **Status:** Draft / proposed. Nothing here is implemented, and no live loop changes. Merging this file approves no phase: the scope is settled in phase 0.
-- **Plan:** [JEVV-PLAN.md](JEVV-PLAN.md), phases 0 to 6. Requirements are called R1 to R7 here. They get ids, a feature entry and a roadmap entry only after the maintainer approves the scope.
+- **Plan:** [JEVV-PLAN.md](JEVV-PLAN.md), phases 0 to 6. Requirements are called R1 to R9 here. They get ids, a feature entry and a roadmap entry only after the maintainer approves the scope.
 - **Governing rules:** [constitution](../constitution.md) § 35 (value is advisory), § 22 (repository cap), § 36 (flow and freeze), § 13 (evals and risk tiers) and § 30.3 (local models); [ADR 0017](../adr/0017-withdraw-typed-decision-gates.md) decision 5 (the terms for a new typed-decision design).
 - **Existing requirements it would serve:** FR86, FR87 and NFR17 (typed decisions); FR161, FR162 and NFR35 (the value layer).
 
@@ -11,13 +11,19 @@
 
 ## 1. Summary
 
-An agent loop makes many small choices: which tier should try this conflict, is this failure flaky, is this issue ready. Today each choice is a fixed rule or is buried inside a long model session. No loop can say how sure it is, and only a few can say later whether the choice was right.
+The hub's agent loops have budgets, switches and run records. Nothing says what each loop is for, what its results are worth, or whether something cheaper would do the same job. A loop therefore keeps running, or is switched off, without a financial reason on record.
 
-JEVV is a small typed library a loop calls with a question and a state. It returns an answer with a probability distribution and a confidence, or it abstains and the loop keeps its existing rule. It tries the cheapest route first, logs every decision, and joins each one to what happened afterwards. A separate value step ranks the allowed actions by what they are worth and what they cost.
+**JEVV is the financial evaluator for that choice.** For each loop it takes the loop's stated purpose, evaluates how often it met that purpose, values the result against its full cost, compares it with cheaper alternatives, and advises a direction: keep, grow, slow, switch, try, or stop. The same arithmetic works for one action, one task, one loop or the whole harness. It advises, and the maintainer decides.
 
-**Recommendation:** build it inside `tools/jev/`, split-ready, with conflict-tier selection as the first use case, in shadow. Do not create a repository now. Keep value advisory until shadow results exist.
+The **typed decision library** is the part a loop calls while it runs. It answers small questions from rules, a cache or a small local model before a larger model is asked. It is one way to make a loop cheaper, so it is built only where a valuation shows it would pay.
 
-**What to expect from it.** The first use case will not save decision money, because the rule that picks a conflict tier today already costs $0 and takes well under a millisecond (measured, § 8). The saving to look for is in failed attempts and handoffs. On this node's ledger, $1.42 of the $1.80 spent on conflicts went to attempts that ended with a person anyway (measured, n = 7 pull requests).
+**Recommendation:** start with a read-only evaluation of the loops that already have records, then value them. Use it first on a decision that is open now: all six of the hub's largest AI loops are switched off (measured, § 3.6), and someone has to decide which come back and in what form. Build inside the hub, create no repository, and keep value advisory.
+
+**What the records already show** (measured over 28 days, § 3.6):
+
+- The six loops used about $371 of model time. For 31% of it the cost is only an estimate and no outcome is recorded, so that part cannot be valued at all.
+- The issue pipeline's model cost was $7.62 for each accepted result. The scout's was $0.82, yet the scout is probably the dearer loop once a person's reading time is counted.
+- Conflict-tier selection, the first use case in the original request, is a good place to prove the typed library. It is not where the money is: this node's ledger holds $1.80.
 
 ## 2. What the existing decisions allow
 
@@ -44,6 +50,7 @@ Yes. Constitution § 35.1 says `jevv` "produces ranked, explained recommendation
 | To let value drive | What has to change | When |
 | --- | --- | --- |
 | JEV's conflict tier | § 35.6 already gives a path: shadow results, a written review of them, then a gated pull request the maintainer merges (§ 12.3) | After phase 5 |
+| Whether a loop runs, slows, switches or stops | Nothing, for advice. Acting on it stays the maintainer's switch (§ 17). JEVV flipping a switch itself would need § 35.1 amended, and this PRD does not ask for that | Advice from phase 2 |
 | Any other loop's choice | § 35.6 covers only JEV's tier advice, so § 35.1, § 35.6 and FR161 need an amendment | Not before 2027-01-31 (§ 36.4), unless the maintainer allows it in `flow.freeze.allow` |
 | Money, irreversible or external actions | Nothing here proposes it. They wait for the maintainer (§ 13.6) | Never on this ladder |
 
@@ -58,6 +65,9 @@ Yes. Constitution § 35.1 says `jevv` "produces ranked, explained recommendation
 | Cost records and the budget check | `Resolution`, `Ledger`, `BudgetState.affords` | [`tools/jev/ledger.py`](../../tools/jev/ledger.py) |
 | Small-sample success estimates and a replay test | The Beta estimate with time decay, and `replay` (Brier skill) | [`tools/fleetcore/learn.py`](../../tools/fleetcore/learn.py), [ADR 0010](../adr/0010-fleet-graph-and-outcome-learning.md) |
 | Secret redaction and the fleet pause | `headless.Redactor`, `pause_gate` | [`tools/jev/headless.py`](../../tools/jev/headless.py), [`tools/jev/loop_host.py`](../../tools/jev/loop_host.py) |
+| What became of each loop's output | `dash learn`: landed, rejected, stale or undecided per loop, with a range | [`tools/fleetcore/learn.py`](../../tools/fleetcore/learn.py), [LEARNING.md](../LEARNING.md) |
+| Which loops exist, their owner, budget and KPI thresholds | The agent inventory and the five KPIs per kind of agent | [`_data/agents.yml`](../../_data/agents.yml), [ADR 0009](../adr/0009-agentic-efficacy-model.md) |
+| What each loop spent | The daily AI usage snapshot, with measured and estimated cost kept apart | [`_data/ai_usage.yml`](../../_data/ai_usage.yml) |
 | Money for human time and CI minutes | The rate card | [`_data/engagement_rates.yml`](../../_data/engagement_rates.yml) |
 | Valuation math | **Planned, not built.** Amendment 0042 points to a `jevv/` library in fredgar-ai, and that repository holds only its amendment record and planned features FREDGAR-027 to FREDGAR-031. What exists there is `finance_formulas.py` (present value, NPV, payback) inside the Django app, which § 35.2 does not let the hub import | [fredgar-ai](https://github.com/bamr87/fredgar-ai) |
 
@@ -65,36 +75,164 @@ Yes. Constitution § 35.1 says `jevv` "produces ranked, explained recommendation
 
 The account holds **37 of 42** repositories (measured 2026-12-24 from the maintainer's GitHub login: 36 public, 1 private, 1 of them archived). There is room under the cap, but room is not enough: § 22.2 asks every new repository to be paired with a consolidation in the same request, and § 35.11 says `jevv` creates no repository.
 
-### 2.5 One conflict to settle: what the word `jevv` covers
+### 2.5 What the word `jevv` covers
 
-The repository already defines the name, more narrowly than this proposal uses it. In § 35, `jevv` is the **value layer** for JEV: a pure valuation library plus the hub code around it. It is not written as an acronym anywhere, so "Judge, Execute, Verify, Value" is new.
+The repository already defines the name. In § 35, `jevv` is the **value layer** for JEV: a pure valuation library plus the hub code around it, giving ranked and explained advice. A financial evaluator for loops is that same idea, so this proposal and § 35 agree on the main concept. The name is not written as an acronym anywhere, so "Judge, Execute, Verify, Value" is new.
 
-The difference matters because § 35.7 and NFR35 say the `jevv` path "makes no model call, runs no eval". R2 and R3 need both. This PRD follows the existing definition:
+Two readings still need the maintainer's confirmation:
 
-- **JEV** asks, routes, calibrates and logs. Model routes live here, under § 13 and § 30.3.
-- **`jevv`** (lower case) stays exactly what § 35 says: the value step. It receives probabilities as plain numbers and calls no model. A test enforces that (R4).
-- **JEVV** (upper case) is the name for the two together.
+- **§ 35.7 says the `jevv` path "makes no model call, runs no eval".** Evaluating and valuing a loop complies: it reads results that already exist and runs nothing. The typed library's model routes (R2, R3) do call a model, so they belong to JEV, under § 13 and § 30.3, and pass plain numbers to `jevv`. A test keeps the two apart (R4). If the maintainer reads § 35.7 as covering everything called JEVV, phase 4c needs an amendment first and the rest can proceed.
+- **§ 35.12 says the layer "reads Fleet work items, JEV triage and cost data".** A loop's valuation is built from its cost data and the outcomes of its work items. It ranks loops, not content, people or market positions, so it stays inside that line.
 
-If the maintainer reads § 35.7 as covering everything called JEVV, then phase 3 needs an amendment first, and phases 1, 2 and 4 can still proceed.
+## 3. The model: purpose, evaluation, valuation, direction
 
-## 3. Users and use cases
+JEVV answers one question about a loop: **is it worth running the way it runs now, and if not, what should change?** It takes four steps in order, and a step with no answer stops the ones after it.
+
+| Step | Question | Unit | Comes from |
+| --- | --- | --- | --- |
+| **Purpose** | What is the loop for, and what counts as success? | Words, and the worth of one success | The maintainer, on a value card |
+| **Evaluation** | Did it do that, how often, and how sure are we? | Counts and rates | Records of runs and outcomes |
+| **Valuation** | What was that worth, and what did it cost? | USD | A fixed formula and the policy file |
+| **Direction** | What now? | One of eight words | A fixed rule; the maintainer decides |
+
+Evaluation carries no worth, and valuation invents no outcome. Keeping them apart means a poor result cannot hide behind a generous price, and a good result cannot hide a poor price.
+
+The steps apply at every level, and costs add up from one level to the next:
+
+| Level | Evaluated by | Valued by |
+| --- | --- | --- |
+| Action or run | Did it finish and pass its checks? | R4's formula for one action |
+| Task | What became of the issue or pull request? | Its worth, less the cost of every run spent on it |
+| Loop | How many outputs were accepted, over a period? | § 3.3 |
+| Goal or harness | How many of the goal's tasks were accepted? | The sum of its loops, with shared costs shown apart and not spread by guesswork |
+
+### 3.1 Purpose: one value card per loop
+
+A loop's card is a file in `_data/jevv/cards.d/` (planned, § 35.4). It states the purpose in one sentence, what an accepted outcome is, what one is worth, how many minutes a person spends on each output, what a wrong one costs, the lowest acceptable success rate, and the alternatives to compare. An agent may draft a card, and it is labelled as such until the maintainer sets the numbers.
+
+No loop has this today. [`_data/agents.yml`](../../_data/agents.yml) records an owner, a trigger, a budget and KPI thresholds for 137 agents (measured), but not what a result is for or worth.
+
+### 3.2 Evaluation: what the loop achieved
+
+An evaluation covers one loop and one period. It counts outputs filed, accepted, rejected, stale and undecided, using ADR 0009's definition of an accepted outcome, and adds that ADR's five KPIs. For a single step inside a loop it reads the step's latest eval-set result (§ 13.1). Four rules keep it honest:
+
+1. **A bulk close is not a verdict.** When five or more of a loop's outputs are closed unaccepted within an hour, they count as undecided and are shown apart.
+2. **An estimated cost is not a measured one.** The share of spend that was really measured is part of the result.
+3. **One result is credited once.** 9 of the scout's 12 accepted issues are also counted as the issue pipeline's (measured, last 90 days). The worth is booked where the work is finished, and the earlier loop is judged by what the chain would lose without it.
+4. **Every figure says how it is known:** `measured`, `replayed` on past cases, or `assumed`.
+
+### 3.3 Valuation: what that was worth
+
+For a loop over one period:
+
+`net = A × B − (M + N × h × r_h + U × r_h + E × L)`
+
+| Term | Meaning | Source today |
+| --- | --- | --- |
+| _A_ | Accepted outcomes. The low end counts those accepted so far; the high end adds the undecided ones at the success rate seen outside bulk closes | `dash learn` |
+| _B_ | Worth of one accepted outcome, USD | **None.** The value card, set by the maintainer |
+| _M_ | Model cost, USD, API-equivalent (estimate) | `_data/ai_usage.yml` and the run ledgers |
+| _N_, _h_ | Outputs filed, and a person's hours on each, accepted or not | _N_ is recorded. **_h_ is not:** the engagement register holds 12 estimates and no actual hours (measured) |
+| _U_ | A person's hours keeping the loop running | **None** |
+| _r_h_ | Cost of a person's hour | `_data/engagement_rates.yml` (150 today) |
+| _E_, _L_ | Wrong outcomes, and the cost of one | Reverts are recorded in GitHub; the cost is on the value card |
+
+- **Unit cost comes first.** The bracket divided by _A_ is the cost of one accepted outcome. It is also the **break-even**: what an outcome has to be worth for the loop to pay. It needs no guess about _B_, so it can be reported before any card exists.
+- **Unknown is never zero** (§ 35.4). With no _B_ there is a unit cost and no net gain. With no _h_ the unit cost is labelled "model cost only".
+- **Three prices, never added together** (§ 10.7): the API-equivalent estimate, which ranks loops; the cash actually paid; and the share of the usage allowance consumed. They differ a great deal. The live telemetry shows $3,683 API-equivalent this month against a flat $200 subscription (measured, 2026-12-24). So a cheaper loop saves allowance, not cash, until something is billed per token. The allowance's size is not published to the fleet, so its price is reported as unknown.
+- **Time counts twice.** Waiting is priced as a cost of delay where the card gives one. A one-off cost that takes a year or more to recover is discounted at the policy's rate with the library's NPV; shorter comparisons use plain payback.
+
+### 3.4 Cheaper alternatives: compared with what?
+
+A loop is worth only what it adds over the best cheaper way to serve the same purpose. Every valuation therefore compares the loop with at least two alternatives, and "stop" is always one of them.
+
+| Alternative, usually cheapest first | Typical saving |
+| --- | --- |
+| Stop | Everything, including the results |
+| Run less often, or on fewer targets | Model cost and reading time |
+| Deliver the same results in a form that is quicker to read | Reading time |
+| Merge into a loop that already does most of it (§ 36.6) | Upkeep |
+| Use a rule or script for the predictable part | Model cost |
+| Ask a small local or cheaper model first (the typed library, R1 to R3) | Model cost |
+| Adopt an existing tool (§ 10.8) | Upkeep |
+| Let a person start it when needed | Unwanted results |
+
+- "Cheaper" means a lower **full cost per accepted outcome**, including a person's time. A lower model price alone does not count.
+- An alternative qualifies only if the low end of its success rate meets the floor on the card.
+- Its gain is `net(alternative) − net(loop)`. Its **payback** is the one-off cost of switching divided by the monthly gain.
+- An alternative known only by assumption can be advised as a trial and never as a switch. A trial is worth running only if the gain it could reveal is larger than the trial's cost.
+
+### 3.5 Direction: what to do about it
+
+The first row that matches is the advice. The rule is fixed, so the same inputs always give the same word.
+
+| Direction | When |
+| --- | --- |
+| **Define** | The loop has no card, or its card has no worth. Unit cost and break-even are still shown |
+| **Measure** | Less than 80% of its spend is measured (_target_), or fewer than 8 outcomes are resolved outside bulk closes (`learning.min_resolved`) |
+| **Switch** | A measured or replayed alternative has the higher net gain across the whole range, and pays back within the policy's limit |
+| **Try** | An assumed alternative would have the higher net gain, and a trial costs less than it could reveal |
+| **Stop** | Net gain is below zero across the whole range |
+| **Slow** | Net gain is above zero, but more output is waiting than people take up in four weeks (`learning.backlog_weeks.slow`) |
+| **Grow** | Net gain is above zero, the most recent outcomes still pay, and there is work and budget left |
+| **Keep** | Net gain is above zero and nothing cheaper qualifies |
+
+When the range crosses zero, the advice is **Measure**, naming the one input that would settle it. Every report also names the value at which the advice would flip. JEVV never writes a switch, a schedule or a budget (§ 35.1). The rule in § 36.7 that switches off an agent with no accepted outcome in 30 days is unchanged.
+
+### 3.6 What today's records say
+
+Six hub loops, 2026-11-21 to 2026-12-19. Costs come from the two 14-day snapshots of `_data/ai_usage.yml` dated 12-05 and 12-19. Outcomes of what each loop filed in that period come from the `dash learn` rules, read on 2026-12-24 (all measured). The last column assumes a person spends five minutes on each output (_example_).
+
+| Loop | Runs | Model cost | Filed | Accepted | Success rate: all closes / without bulk closes | Model cost per accepted | Full cost per accepted at 5 minutes each |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Issue pipeline | 28 | $221.03 | 36 | 29 | 85% / 97% | $7.62 | $23.14 |
+| Repo evolution | 4 | $9.55 | 16 | 8 | 50% / 89% | $1.19 | $26.19 |
+| Fleet doctor | 26 | $18.51 | 21 | 5 | 38% / 5 of 5 | $3.70 | $56.20 |
+| Repo scout | 28 | $8.20 | 75 | 10 | 14% / 50% | $0.82 | $94.57 |
+| PR review analysis | 431 with spend | $77.45, estimated | Not recorded | Not recorded | Unknown | Unknown | Unknown |
+| AI review | 201 with spend | $36.05, estimated | Not recorded | Not recorded | Unknown | Unknown | Unknown |
+
+The doctor's model cost also paid for 4 fix pull requests, 3 of them merged, so its unit costs are upper bounds.
+
+1. **Evaluation can reverse the valuation.** On 2026-12-19, 59 of the scout's 61 rejected issues were closed within ten minutes, 52 of them filed in this period. The two closing comments read for this PRD say the issue was folded into a consolidated one and "nothing is lost". `dash learn` counts each as a rejection, which is why the scout reads as 14% and not 50%. All 7 of evolution's rejections fall in the same hour.
+2. **The model bill is not the main cost.** At five minutes per output, a person's time is 67% of the pipeline's full cost and 99% of the scout's. The loop with the cheapest model run is then the dearest per result.
+3. **31% of the spend cannot be valued.** The cost of both review loops is filled in from the median of other runs, and nothing records whether a review helped. Even with a card, their direction could not get past **Measure**.
+4. **All six are off now.** Their workflows are disabled; the last runs were on 2026-12-19, and on 2026-12-14 for evolution. So the open question is which should come back, and in what form.
+
+**A worked direction for the scout** (_example_: five minutes per output, and $75 for an accepted proposal, which is half an hour of a person's time):
+
+| Option | Known by | Model cost | Reading time | Full cost per accepted | Net gain, 28 days |
+| --- | --- | --- | --- | --- | --- |
+| As it ran: 75 separate issues | Measured counts | $8.20 | 375 minutes | $94.57 | −$195.70 |
+| One digest a week, 20 minutes each | Assumed | $8.20 | 80 minutes | $20.82 | +$541.80 |
+| Stop | By definition | $0 | 0 | None | $0 |
+
+The advice is **Try** the digest. It saves no model money at all. The cheaper alternative is the one that costs a person less, and the clean-up on 12-19 did much the same thing by hand. This table shows only the low end: the scout's 55 undecided issues could still raise what it achieved.
+
+### 3.7 Does JEVV pay for itself?
+
+JEVV has to pass its own test. The six loops used $370.78 in 28 days, API-equivalent. Finding a 30% saving (_example_) would be worth $111, which is 44 minutes of a person's time at the rate card, and no cash while the subscription is flat. Model savings alone would not justify much building. It pays if it saves a person's reading time, or if it stops or redirects a loop that is not worth running.
+
+**JEVV has a cheaper alternative too:** correct `dash learn`. Setting bulk closes aside, reading spend from the committed snapshots and printing unit cost beside each loop needs no library, no policy file and no model. It would give most of the table in § 3.6 on demand. It would not give net gain, alternatives, payback or an audit trail. The plan therefore makes that correction phase 1, and goes on only if the maintainer finds the result useful for a real decision.
+
+## 4. Users, goals and non-goals
 
 | User | Asks | Gets |
 | --- | --- | --- |
-| The conflict engine (first) | Will tier 0, tier 1 or tier 2 finish this conflict? | A probability per tier, and the cheapest expected way to finish |
-| The issue pipeline (later) | Is this issue ready to implement? | Yes, no or `other`, with a confidence |
-| The fleet doctor (later) | Is this failure flaky, real or an outage? | One of a closed list, or `other` |
-| The maintainer | Which decisions were wrong, and what did they cost? | A calibration and cost report from the log |
-| A loop author | How do I add a question? | A typed declaration, an encoder and an eval set |
+| The maintainer (first) | Which loops should run, in what form, and which should stop? | One line per loop: purpose, unit cost, net gain, best alternative, direction, and what would change the advice |
+| The maintainer | Did last month's advice turn out right? | Predicted against actual gain |
+| A loop author | Is this new loop worth building? | A card, a break-even, and the alternatives it has to beat |
+| A loop, through the typed library | What should I do next, at the lowest cost that is good enough? | A typed answer with a confidence, or an abstention |
+| The conflict engine (first caller of the typed library) | Will tier 0, tier 1 or tier 2 finish this conflict? | A probability per tier, and the cheapest expected way to finish |
 
-**The first question is a set of yes/no questions, not one four-way choice.** An attempt shows whether _that_ tier finished. It never shows whether another tier would have. So each attempt can label "will tier _t_ finish this?" and cannot label "which tier is best?". The value step then turns the per-tier probabilities into a ranking.
+**The conflict engine's question is a set of yes/no questions, not one four-way choice.** An attempt shows whether _that_ tier finished. It never shows whether another tier would have. So each attempt can label "will tier _t_ finish this?" and cannot label "which tier is best?". The value step then turns the per-tier probabilities into a ranking.
 
-## 4. Goals and non-goals
-
-**Goals:** typed questions and answers; confidence that means something; the cheapest sufficient route; a record of every decision and its result; advice ranked by value; one package that any loop can call and that can move to its own repository later.
+**Goals:** a stated purpose for every loop; an evaluation that separates results from housekeeping; one valuation method for actions, tasks, loops and goals; a comparison with cheaper alternatives every time; typed answers with a confidence that means something; a record that lets each prediction be checked.
 
 **Non-goals**
 
+- Not investment advice, accounting or billing, and no market data (§ 35.8). Figures are estimates for choosing between loops.
+- Not a switch. It advises that a loop should stop, and the maintainer stops it.
 - Not a reproduction of TypeSafe's Jev model, and not a model at all. The savings come from calls that are not made.
 - Not an executor. "Execute" in the name is the loop acting on an allowed action; the library only returns an answer.
 - Not a gate on CI, tests or merges. No test is skipped and no check is lowered by an answer.
@@ -102,6 +240,8 @@ If the maintainer reads § 35.7 as covering everything called JEVV, then phase 3
 - Not a ranking of content, people or market positions (§ 35.8, § 35.12).
 
 ## 5. Requirements
+
+R4, R8 and R9 are the core. R1, R2, R3 and R7 describe the typed library. R5 and R6 apply to both.
 
 ### R1 Typed
 
@@ -145,7 +285,7 @@ Routes run in order and stop at the first one that is confident enough: **rules,
 
 ### R4 Valued
 
-The value step ranks the actions the caller allows. For action _a_ with calibrated probability _p_:
+Value is computed the same way at every level in § 3. A loop is valued over a period with § 3.3. A single action is valued before it runs, so it uses a probability in place of a count. For action _a_ with calibrated probability _p_:
 
 `net(a) = p × B − M − W × r_w − H × r_h − (1 − p) × L`
 
@@ -166,7 +306,7 @@ The value step ranks the actions the caller allows. For action _a_ with calibrat
 
 _Worked example._ Mean recorded cost is $0.0041 for tier 1 (measured, n = 2) and $0.36 for tier 2 (measured, n = 5). Take success rates of 0.6 and 0.5 and ten minutes of a person's time at the rate card (_example_). Starting at tier 1 costs $5.15 to finish, starting at tier 2 costs $12.86, and going straight to a person costs $25.00. The person's ten minutes outweigh both model prices, so the success rate decides the ranking and the model price barely matters.
 
-**Test:** golden examples, including this one; an unknown input is never ranked; the same inputs and policy give byte-identical output; an import check fails if the value step can reach a route, a network client or a model.
+**Test:** golden examples, including this one and the scout table in § 3.6; the unit costs in § 3.6 are reproduced from the same snapshots; an unknown input is never ranked; the same inputs and policy give byte-identical output; an import check fails if the value step can reach a route, a network client or a model.
 
 ### R5 Measured
 
@@ -196,8 +336,8 @@ A route is anything that implements one small `Backend` interface.
 
 | Backend | Status in this plan | Source of probabilities |
 | --- | --- | --- |
-| Rules | Phase 1 | Policy, or the class's recorded success rate |
-| Local pinned model (`qwen3-8b-cc`) | Phase 3, node only | Token probabilities over the listed options if the node's server returns them, otherwise the share of repeated answers. To confirm in phase 3 |
+| Rules | Phase 4a | Policy, or the class's recorded success rate |
+| Local pinned model (`qwen3-8b-cc`) | Phase 4c, node only | Token probabilities over the listed options if the node's server returns them, otherwise the share of repeated answers. To confirm in phase 4c |
 | Claude (exact ids in `ai_models.allowed`) | Interface only; off | The command line returns no token probabilities, so stated confidence or repeated answers, then calibration |
 | TypeSafe Jev | Interface only; not built | Native distribution (vendor claim) |
 
@@ -205,9 +345,125 @@ Backends are interchangeable in code, not in trust: each needs its own calibrati
 
 **Test:** one contract suite runs against every backend, using a fake server; the suite passes with no paid backend installed.
 
+### R8 Evaluated
+
+Every loop that is valued has an evaluation first, following § 3.2.
+
+- The result carries the period, the counts, the success range, the share of spend measured, and how each figure is known.
+- Bulk closes are set aside, and an item two loops share is credited once.
+- An evaluation past its source's freshness limit (`harness.sources`) is refused, and the report says which source is stale.
+
+**Test:** on a fixture with the 2026-12-19 closes, the scout's 59 count as undecided; an item with two loops' labels adds one accepted outcome to the chain; estimated spend never raises the measured share; a stale snapshot is refused.
+
+### R9 Compared
+
+No loop gets a direction on its own figures alone.
+
+- Every valuation includes "stop" and at least one more alternative from § 3.4, with full cost per accepted outcome, net gain, switching cost and payback.
+- An assumed alternative can lead to `Try` and never to `Switch`.
+- The advice names the best alternative, the reason, and the input value at which it would flip.
+- Each piece of advice goes to the library's ledger (§ 35.9) and is later checked against what happened.
+
+**Test:** one fixture per row of the direction table gives that row's word; a cheaper alternative below the floor is not advised; removing the alternatives raises an error and gives no advice; running it changes no switch, label, budget or file outside its own report and ledger.
+
 ## 6. Public API
 
-A sketch to agree the shape, not library code. Both blocks were checked with `mypy --strict` for Python 3.12.
+A sketch to agree the shape, not library code. All three blocks were checked with `mypy --strict` for Python 3.12.
+
+### 6.1 Evaluating and valuing a loop
+
+```python
+# tools/jev/value: evaluation in, valuation and advice out (types only)
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from enum import StrEnum
+from typing import Literal, Protocol
+
+type Maybe = Decimal | None  # None means unknown, and is never read as zero
+type Known = Literal["measured", "replayed", "assumed"]
+
+
+class Direction(StrEnum):
+    DEFINE = "define"
+    MEASURE = "measure"
+    SWITCH = "switch"
+    TRY = "try"
+    STOP = "stop"
+    SLOW = "slow"
+    GROW = "grow"
+    KEEP = "keep"
+
+
+@dataclass(frozen=True, slots=True)
+class Range:
+    low: Decimal
+    high: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class ValueCard:
+    loop: str
+    purpose: str
+    accepted_outcome: str
+    worth_usd: Maybe
+    minutes_per_output: Maybe
+    upkeep_hours: Maybe
+    loss_usd: Maybe
+    success_floor: Maybe
+    set_by: Literal["maintainer", "agent"]
+
+
+@dataclass(frozen=True, slots=True)
+class Evaluation:
+    subject: str
+    start: date
+    end: date
+    filed: int
+    accepted: int
+    rejected: int
+    stale: int
+    undecided: int
+    bulk_closed: int  # part of undecided
+    success: Range | None
+    model_usd: Maybe
+    spend_measured: Decimal  # share of model_usd, 0 to 1
+    known_by: Known
+
+
+@dataclass(frozen=True, slots=True)
+class Alternative:
+    name: str
+    evaluation: Evaluation
+    switching_usd: Maybe
+
+
+@dataclass(frozen=True, slots=True)
+class Valuation:
+    subject: str
+    unit_cost_usd: Maybe  # also the break-even worth
+    net_usd: Range | None
+    cash_usd: Maybe
+    missing: Sequence[str]
+    policy_digest: str
+
+
+@dataclass(frozen=True, slots=True)
+class Advice:
+    direction: Direction
+    reason: str
+    best_alternative: str | None
+    payback_months: Maybe
+    flips_when: str | None
+
+
+class LoopValuer(Protocol):
+    def value(self, card: ValueCard, evaluation: Evaluation) -> Valuation: ...
+    def advise(self, card: ValueCard, current: Evaluation, alternatives: Sequence[Alternative]) -> Advice: ...
+```
+
+### 6.2 Asking a typed question
 
 ```python
 # jev_typed: the public surface (types only)
@@ -375,7 +631,17 @@ Passing a plain dictionary as the state, or reading `reply.value` without handli
 
 ## 7. Data model
 
-Two append-only record types, one JSON object per line, in `.fleet/typed/` (git-ignored, readable by the owner only).
+**For loops.** Three record types, all built from data the hub already keeps:
+
+| Record | Holds | Where |
+| --- | --- | --- |
+| Value card | The fields of `ValueCard`, plus the alternatives to compare and a review date | `_data/jevv/cards.d/<loop>.yml`, changed by pull request (§ 35.4) |
+| `loop-evaluation/v1` | The fields of `Evaluation`, the five KPIs, and the digest and age of every source | Rebuilt on demand, never edited |
+| `loop-valuation/v1` | `Valuation` and `Advice`, the policy digest, every skipped input, and later the actual result | The library's hash-chained ledger (§ 35.9) |
+
+`_data/` is public, so a private repository's figures appear only inside totals. A loop and each of its alternatives is one item in the planned `jevv-items/v1` contract (§ 35.2), so no second contract is needed.
+
+**For typed decisions.** Two append-only record types, one JSON object per line, in `.fleet/typed/` (git-ignored, readable by the owner only).
 
 | `typed-decision/v1` field | Holds |
 | --- | --- |
@@ -404,6 +670,11 @@ The value step's hash-chained ledger required by § 35.9 is the `jevv` library's
 
 | Measure | Target | How it is measured | Data | Baseline |
 | --- | --- | --- | --- | --- |
+| Loop spend that can be valued | 90% or more has a measured cost and a recorded outcome | Spend with both ÷ all spend of the hub's AI loops | `_data/ai_usage.yml` and `dash learn` | 69% (measured, § 3.6) |
+| Loops with a purpose and a worth | Every loop above $5 a month | Cards with both ÷ such loops | `_data/jevv/cards.d/` | 0 (measured) |
+| Prediction against result | Actual unit cost falls inside the predicted range for 80% or more of loops | Compare each month's advice with the next month's evaluation | The valuation ledger | None: nothing is predicted today |
+| Advice worth reading | The maintainer acts on, or gives a reason against, 80% or more of it | The note beside each piece of advice | The valuation ledger | None |
+| JEVV's own return | Savings confirmed later exceed its running and reading cost | JEVV's own value card, by the same formula | The valuation ledger | None; § 3.7 gives the ceiling on model savings |
 | Latency, rules and cache | p95 under 500 ms, and under 5 ms in practice | Timer around `ask_*`, including the log write | 1,000 or more calls on the node | Tier classifier alone: p50 0.035 ms, p95 0.068 ms (measured, 20,000 synthetic inputs, this node) |
 | Latency, local route | p95 under 500 ms with the model loaded; cold starts reported apart | Same timer | 200 or more calls on the node | Mean 1.3 s per merge-judge call at about 108 output tokens, and 0.5 s per intake call at 13 (measured, [EVALS.md](../EVALS.md), 2026-12-08). **No p95 exists yet**, so this target is at risk |
 | Cost per decision | 40x or more below asking a frontier model every time | (All routes' cost ÷ decisions) against one single-turn call to the `deep` class model with the same features | The decision log, priced from the hub's own price table | $0.0012 per decision for Opus 5.5 at 241 tokens in and 13 out (measured tokens, list price) |
@@ -411,7 +682,9 @@ The value step's hash-chained ledger required by § 35.9 is the `jevv` library's
 | Decision quality | No worse than the current rules on the same cases | Conflicts finished without a person, and spend per finished conflict; paired comparison with a 95% interval | Replay first, then shadow | The rule's first pick finished 4 of 7 pull requests, and 79% of spend went to the other 3 (measured, this node, 2026-11-30) |
 | Results recorded | 90% or more of decisions within 14 days | Decisions with a `typed-result` ÷ all decisions | The decision log | None: today a skipped or deferred conflict leaves no row |
 
-**Three things the evidence says about these targets**
+The first five rows measure the evaluator. The rest measure the typed library, and matter only if phase 4 is built.
+
+**Three things the evidence says about the typed library's targets**
 
 1. **40x leaves very little room for a frontier model.** At the same token count, Haiku 5.5 is exactly 40x cheaper than Opus 5.5 by list price ($0.10 and $0.50 against $4 and $20 per million tokens). So sending everything to Haiku only just meets the target. With $0 metered routes doing the rest, at most 2.5% of decisions may reach Opus.
 2. **0.05 cannot be judged on a small sample.** In a simulation of a perfectly calibrated forecaster, 200 cases passed the 0.05 test only 37% of the time, 400 cases 81% and 600 cases 96% (measured, 1,500 trials each, ten bins, probabilities between 0.5 and 1 and mostly high). Below 600 cases the report gives the interval and no verdict.
@@ -421,13 +694,15 @@ The value step's hash-chained ledger required by § 35.9 is the `jevv` library's
 
 ## 9. Is there enough past data?
 
-**No, not to calibrate on.** What exists, all measured on 2026-12-24:
+**To value loops: partly.** Four of the six loops in § 3.6 have both a cost and outcomes. The missing pieces are a person's time per output, the worth of an outcome, and any result for the two review loops. New outcomes will not arrive while the loops are off, so the first valuation looks back.
+
+**To calibrate the typed library on conflict tiers: no.** What exists, all measured on 2026-12-24:
 
 | Source | Holds | Usable for |
 | --- | --- | --- |
 | `_data/jev_resolutions.yml` (CI) | 2 rows, 1 pull request, both a failed push credential | Nothing: neither says whether the resolution was right |
 | This node's local ledger | 9 rows, 7 pull requests, all from 2026-11-30: tier 1 finished 2 of 2, tier 2 finished 2 of 5, the local shadow 0 of 2 | A first baseline, not calibration |
-| The maintainer's Mac | Not readable from here. [JEV.md](../JEV.md) reports 0 of 6 conflicts resolved for $2.71, since traced to checks that already failed on `main` | To collect in phase 2 |
+| The maintainer's Mac | Not readable from here. [JEV.md](../JEV.md) reports 0 of 6 conflicts resolved for $2.71, since traced to checks that already failed on `main` | To collect in phase 4b |
 | `test/evals/jev-classify/` | 31 cases | The rule's own expected answers, so it cannot show the rule wrong |
 | Git history | **561 conflicted merges** among 3,454 two-parent merges in 44 repositories, 406 of them since 2026-10-29 | The conflict and its accepted resolution, but not which tier would have managed it |
 
@@ -456,7 +731,7 @@ JEVV is designed as a standalone package either way: it imports nothing from the
 | Risk | A public interface fixed before it has been used | Hub code leaking in; an import test prevents it |
 | Cost to change later | Folding a repository back is a consolidation | Move the directory with its history; the API stays |
 
-**Recommendation: incubate**, at `tools/jev/typed/`. Split it out only when all of these hold: two loops use it, one of them outside the hub; its API has gone 60 days without a breaking change (_target_); § 35.3 and § 35.11 have been amended; and the maintainer has named the repository to consolidate.
+**Recommendation: incubate.** The evaluator goes to `tools/jev/value/` with its arithmetic in fredgar-ai's `jevv/`, which is where § 35.2 already puts them. The typed library goes to `tools/jev/typed/`. Split the typed library out only when all of these hold: two loops use it, one of them outside the hub; its API has gone 60 days without a breaking change (_target_); § 35.3 and § 35.11 have been amended; and the maintainer has named the repository to consolidate.
 
 ## 11. Names
 
@@ -464,24 +739,30 @@ JEVV is designed as a standalone package either way: it imports nothing from the
 | --- | --- |
 | **JEV** | The hub's agent logic engine, `tools/jev/` ([JEV.md](../JEV.md)). It has no recorded expansion |
 | **`jevv`** | The value layer in constitution § 35, and the planned library in fredgar-ai |
-| **JEVV** | This proposal: JEV's typed decisions plus `jevv`'s value step |
+| **JEVV** | This proposal: the `jevv` value layer applied to loops, with JEV's typed decisions as one source of cheaper alternatives |
 | **TypeSafe Jev** | An unrelated commercial model. ADR 0008 already asks for the full name in documents |
 | `judge` | Taken: `tools/jev/judge.py` is the merge-intent judge |
 | `decisions` | Taken: the decision index of what waits on the maintainer |
 
-One extra letter separates an engine, a library and a proposal, and a vendor's product shares the first three letters. **Recommendation:** keep JEVV as the project's name, and name the code `tools/jev/typed/` (package `jev-typed`), so no import, setting or command is called `jevv` except the value library. "Judge, Execute, Verify, Value" is the proposed reading of the letters and changes nothing in § 35.
+One extra letter separates an engine, a library and a proposal, and a vendor's product shares the first three letters. **Recommendation:** use `jevv` for the evaluator and its library, as § 35 does, and `jev-typed` (`tools/jev/typed/`) for the typed library, so nothing that calls a model is named `jevv`. "Judge, Execute, Verify, Value" is the proposed reading of the letters and changes nothing in § 35.
 
 ## 12. Risks
 
 | Risk | Sign | Response |
 | --- | --- | --- |
+| The worth of an outcome is a guess | Advice flips when the worth moves a little | Report break-even first, show the flip value, and let only the maintainer set a worth |
+| Bookkeeping looks like failure | Many outputs closed at once | R8's bulk-close rule; both rates shown |
+| A loop learns to look good | Success rises while worth does not, as when a loop files only easy items | Worth is set per purpose, not per item; a person still judges each result (§ 12); no loop sets its own card |
+| Savings that are not cash | A saving is quoted while the subscription is flat | The three prices are always shown apart (§ 3.3) |
+| No new outcomes while the loops are off | The latest decided outcome is over 30 days old | Value past periods; one loop at a time comes back, if the maintainer turns it on |
+| JEVV costs more than it saves | Its own card shows a net loss | Stop after phase 1 (§ 3.7) |
 | Too few results to calibrate | Under 600 held-out cases | Report intervals, stay on class success rates, do not promote |
-| The local model adds nothing | It does not beat the class success rate on unseen cases | Stop at phase 3's exit; phases 4 and 5 run on rules and rates |
-| The local route misses 500 ms | p95 from phase 3's first step | One-token answers, a smaller pinned model, or drop the route |
+| The local model adds nothing | It does not beat the class success rate on unseen cases | Stop at phase 4c's exit; phase 5 runs on rules and rates |
+| The local route misses 500 ms | p95 from phase 4c's first step | One-token answers, a smaller pinned model, or drop the route |
 | Confident and wrong | Calibration error rises, or a wrong answer in the high band | That band returns to shadow |
 | Replay flatters the design | Replay and shadow disagree | Shadow decides; the replay only opens the door to it |
 | Value inputs are guesses | Rankings flip when an input moves | Report the flip point; unknown stays unknown |
-| `jevv` is never built in fredgar-ai | FREDGAR-027 to 029 still planned; the follow-up issues #1206, #1211 and #1215 were closed as not planned on 2026-12-18 | Phase 4 waits; phases 1 to 3 do not depend on it |
+| `jevv` is never built in fredgar-ai | FREDGAR-027 to 029 still planned; the follow-up issues #1206, #1211 and #1215 were closed as not planned on 2026-12-18 | Phase 2 waits; phase 1 does not depend on it and is useful alone |
 | Names confuse readers and agents | Wrong module cited | § 11, and one line in [JEV.md](../JEV.md) at phase 1 |
 | Hostile text steers an answer | An injected case changes an answer | Features only; hostile cases in the eval set; the answer can only be a listed option |
 | It adds work in progress during the flow freeze | Open pull requests near the limit | One phase at a time, each through `tools/flow.py gate` |
@@ -493,26 +774,31 @@ One extra letter separates an engine, a library and a proposal, and a vendor's p
 | **Extend `tools/jev/` in place**, adding fields to `classify.py` and `judge.py` | Least code; no new package | Each loop grows its own confidence, log and thresholds, which is today's problem; cannot be split out | Rejected as the design, kept as the location |
 | **TypeSafe's API** | Native distributions; low price ($0.042 per million input tokens from 2027-01-01, half that before; vendor claim) | A vendor credential ADR 0017 decision 5 rules out; fleet data leaves the machine; no published calibration error; early access | Interface only |
 | **Claude for every question** | Already authenticated | Fails the 40x target by definition; seconds per call through the command line; no native probabilities | One route, off by default |
-| **The LangChain kit** ([ADR 0024](../adr/0024-langchain-in-the-harness.md)) | Pinned local calls with run records already work | A model adapter, with no confidence, cascade or decision log | Reuse behind `Backend` if phase 3 finds it fast enough |
+| **The LangChain kit** ([ADR 0024](../adr/0024-langchain-in-the-harness.md)) | Pinned local calls with run records already work | A model adapter, with no confidence, cascade or decision log | Reuse behind `Backend` if phase 4c finds it fast enough |
 | **RouteLLM, FrugalGPT, MAPIE** | Published routing and threshold methods | Built to route between chat models, or needing a training stack the hub does not carry | Borrow the methods, as the brief recommends |
-| **Extend `fleetcore/learn.py`** | Outcome estimates and a replay test exist | Works per repository and per loop, not per decision | Reuse its estimate and replay |
+| **Only correct `dash learn`** | The cheapest option: outcomes, ranges and a replay test exist, and it already has a place for cost per landed output | No worth, no alternatives, no payback, no ledger; works per loop and repository, not per decision | **Chosen as phase 1.** Going further needs a reason (§ 3.7) |
+| **Budgets and KPI thresholds only** (§ 29) | Already running | A budget says what a loop may spend and a KPI how often it succeeds. Neither says whether the result is worth it, or compares it with anything | Kept as inputs |
+| **A spreadsheet, once** | No code | Goes stale, cannot be tested, and leaves no record of what was predicted | Good enough for the first restart review if phase 1 is late |
 | **Do nothing** | No work in progress added | Choices stay unmeasured, and failed attempts keep their share of spend | The fallback at every phase exit |
 
 **Build or adopt (§ 10.8):** adopt the published formulas, the brief's patterns and the existing estimate; build the types, the cascade and the log, because they must read the hub's rules and run on the standard library.
 
 ## 14. Decisions for the maintainer
 
-1. **Repository or incubation.** Recommended: incubate in `tools/jev/typed/`.
-2. **Whether value may ever drive a decision.** Recommended: not now. Keep it advisory through phase 5, then decide on the conflict tier alone, from the written review.
-3. **The name.** Recommended: JEVV for the project, `jev-typed` for the code, and `jevv` left to the value library. This includes confirming the reading of § 35.7 in § 2.5.
+1. **Repository or incubation.** Recommended: incubate, with the evaluator in `tools/jev/value/` and the typed library in `tools/jev/typed/`.
+2. **Whether value may ever drive a decision.** Recommended: not now. JEVV advises and the maintainer switches. After phase 5, decide on the conflict tier alone, from the written review.
+3. **The name.** Recommended: `jevv` for the evaluator, as in § 35, and `jev-typed` for the typed library. This includes confirming the two readings in § 2.5.
 4. **Any paid backend.** Recommended: none.
+5. **The first use.** Recommended: the restart review of the six loops that are off now, ahead of conflict-tier selection.
+6. **The numbers only the maintainer can set:** what one accepted outcome of each loop is worth, and how many minutes an output takes to read. Until they are set, JEVV reports unit cost and break-even, and gives no net gain.
 
 ### Amendments it could need
 
 None is proposed here, and none can be filed before 2027-01-31 (§ 36.4) without the maintainer's exception.
 
-| If the maintainer wants                       | It changes                                  |
-| --------------------------------------------- | ------------------------------------------- |
-| Value to drive loops beyond the conflict tier | § 35.1, § 35.6, FR161                       |
-| Everything named JEVV to include model routes | § 35.7, NFR35                               |
-| JEVV in its own repository, used by the hub   | § 35.3, § 35.11, and a § 22.2 consolidation |
+| If the maintainer wants                           | It changes                                  |
+| ------------------------------------------------- | ------------------------------------------- |
+| Value to drive loops beyond the conflict tier     | § 35.1, § 35.6, FR161                       |
+| JEVV to flip a switch or change a schedule itself | § 35.1, § 17                                |
+| Everything named JEVV to include model routes     | § 35.7, NFR35                               |
+| JEVV in its own repository, used by the hub       | § 35.3, § 35.11, and a § 22.2 consolidation |
