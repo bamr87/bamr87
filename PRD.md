@@ -230,6 +230,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-178](docs/features/features.yml) | Everything a node's local models do on one board: who asked, which model, how fast, how long it waited | shipped | [`tools/twindash/twindash/collectors/llm.py`](tools/twindash/twindash/collectors/llm.py) · [`tools/twindash/README.md`](tools/twindash/README.md) | FR168 |
 | [HUB-179](docs/features/features.yml) | The Models page: the Hugging Face model plane on the console, and MCP model_plane | shipped | [`tools/console/web/src/pages/ModelPlane.tsx`](tools/console/web/src/pages/ModelPlane.tsx) · [`docs/HUGGINGFACE.md`](docs/HUGGINGFACE.md) | FR176, FR177 |
 | [HUB-180](docs/features/features.yml) | Profile pages three ways: explore, read and slides | shipped | [`tools/console/web/src/pages/ProfilePage.tsx`](tools/console/web/src/pages/ProfilePage.tsx) · [`docs/CONSOLE-PAGES.md`](docs/CONSOLE-PAGES.md) | FR5 |
+| [HUB-181](docs/features/features.yml) | Prove the metrics path, and keep every port on loopback | shipped | [`tools/observability/smoke.sh`](tools/observability/smoke.sh) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | NFR36 |
 
 **Requirement → feature trace**
 
@@ -446,6 +447,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR175 | HUB-175 |
 | FR176 | HUB-176, HUB-179 |
 | FR177 | HUB-176, HUB-179 |
+| NFR36 | HUB-181 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -655,6 +657,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 - NFR33: The hub's own code must keep to a declared structure contract (import layers, a source-file line limit, no new sys.path changes, a size limit on committed data files) that is checked on every pull request, with existing exceptions recorded in a ledger that can only shrink.
 - NFR34: A PR-queue action is applied without the maintainer's confirm on its plan only when it is reversible, listed in pr_queue.standing.actions and pr_queue.standing.enabled is true; such an apply still re-plans from live GitHub, is capped per hour, and is recorded per op with the actor's label; a merge, a close, a spending action and an answer to a question always wait for the maintainer.
 - NFR35: The jevv path must make no model call, run no eval and call no paid API, and every dollar figure it shows must be labelled API-equivalent (estimate) unless it is metered spend.
+- NFR36: Every port the hub's compose files publish must bind loopback unless its overlay is declared open, and one command must prove that a metric posted to the collector reaches Prometheus.
 
 ## 6. Success metrics (proposed — not defined in sources)
 
