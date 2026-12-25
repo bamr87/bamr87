@@ -1,13 +1,13 @@
-# NEW — Build, align, and reuse: an OSS and fleet review before every project, improvement, or update
+# 0049 — Build, align, and reuse: an OSS and fleet review before every project, improvement, or update
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0049
 - **Date:** 2026-12-24
 - **Proposed by:** Grok Bot, at Amr's direction on 2026-12-24: this review "should be a constitutional ammendment and requirement for every new project/improvement/update to any repo going forward. the goal is to build and align and reuse what has already been built."
 - **Ratified by:**
 - **Affects:** constitution § 10.8 (extended); PRD and feature ids: none
-- **Supersedes:** none (extends amendment [0008](../0008-harness-prior-art-research.md); its harness and loop requirements stay in force)
-- **Related:** amendment [0008](../0008-harness-prior-art-research.md), [bamr87/bamr87#1412](https://github.com/bamr87/bamr87/issues/1412) (agents-observe enrichment, with five starred OSS north-star repos), [bamr87/bamr87#476](https://github.com/bamr87/bamr87/issues/476) (Starred Repos dashboard), constitution § 33.5 and § 35.10 (which cite § 10.8), constitution § 36.4 (freeze)
+- **Supersedes:** none (extends amendment [0008](0008-harness-prior-art-research.md); its harness and loop requirements stay in force)
+- **Related:** amendment [0008](0008-harness-prior-art-research.md), [bamr87/bamr87#1412](https://github.com/bamr87/bamr87/issues/1412) (agents-observe enrichment, with five starred OSS north-star repos), [bamr87/bamr87#476](https://github.com/bamr87/bamr87/issues/476) (Starred Repos dashboard), constitution § 33.5 and § 35.10 (which cite § 10.8), constitution § 36.4 (freeze)
 
 ## Context
 
@@ -19,7 +19,7 @@ On 2026-12-24 the first **Shoot for the Stars** run, focused on agent-observatio
 
 Replace constitution § 10, item 8, with:
 
-> 8. **Build, align, and reuse first** — before designing or implementing any new project, repository, feature, improvement, or non-trivial update to any fleet repo, every agent and contributor runs an OSS and internal-fleet **build, align, and reuse review** (amendment [0008](amendments/0008-harness-prior-art-research.md), extended by amendment `build-align-reuse`):
+> 8. **Build, align, and reuse first** — before designing or implementing any new project, repository, feature, improvement, or non-trivial update to any fleet repo, every agent and contributor runs an OSS and internal-fleet **build, align, and reuse review** (amendment [0008](0008-harness-prior-art-research.md), extended by amendment `build-align-reuse`):
 >    1. **Internal reuse check first** — check existing fleet repos, shared libraries, templates, console tools, and the starred-repo catalog (the Shoot for the Stars catalog and `@bamr87` stars) for something to reuse.
 >    2. **External OSS scouting and evaluation** — search for actively maintained, permissively licensed OSS repositories and standards that solve the problem, and note each one's license, maintenance recency, adoption, and architectural fit.
 >    3. **Decision record** — record in the epic, issue, or PR body, for each candidate, whether it is **Adopt** (used as-is), **Align** (its patterns, protocols, or schemas are followed), **Reference** (a north-star goal to build toward), or **Build** (custom code is strictly required, with the reason). High-signal discoveries are starred so they enter the fleet catalog and console for other coding agents. The needs assessment and recorded build-vs-adopt decision that amendment 0008 requires of every new harness or loop design remain part of this review, and the review is an acceptance criterion that implementation PRs link.
