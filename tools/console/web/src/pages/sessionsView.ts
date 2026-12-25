@@ -9,6 +9,10 @@ import { fmt, seconds, sharePct, usd, when } from '../lib/format';
 export const COST_NOTE = 'API-equivalent (estimate)';
 export const WINDOWS = ['1h', '24h', '7d', '30d'] as const;
 
+/** A search parameter's value when it is one of the choices, or the fallback. */
+export const pick = <T extends string>(value: string | null, of: readonly T[], fallback: T): T =>
+  of.includes(value as T) ? (value as T) : fallback;
+
 export const STATES: SessionState[] = ['needs_you', 'working', 'waiting', 'idle', 'ended'];
 const STATE: Record<SessionState, { label: string; tone: Tone }> = {
   needs_you: { label: 'needs you', tone: 'warn' },
@@ -78,8 +82,26 @@ export function sessionFacts(s: ObserveSession): Fact[] {
   ]);
 }
 
+/** A message without the tag some agents wrap their last words in (a conversation summary starts <summary>). */
+export const plain = (said: string | null | undefined): string | null =>
+  said?.replace(/^\s*(<\/?(summary|analysis|result)>\s*)+/i, '').trim() || null;
+
 /** What the store calls a subagent, or null: a name is never made up from its id. */
 export const subagentName = (a: ObserveSubagent): string | null => a.name || a.description || null;
+
+/** A subagent that left only its stop: no name, no call, no spend. Claude Code runs many of its own like this. */
+export const traceless = (a: ObserveSubagent): boolean =>
+  !subagentName(a) && !a.agent_type && !a.tool_calls && !a.cost_usd;
+
+/** A prompt as a person reads it. One the harness sent (<task-notification>…) is named, not quoted. */
+export function promptText(text: string): { text: string; harness: boolean } {
+  if (/^\s*Another Claude session sent a message\b/.test(text))
+    return { text: 'sent by another Claude session', harness: true };
+  const tag = /^\s*<([a-z][a-z-]*)>/i.exec(text)?.[1];
+  return tag
+    ? { text: `sent by the harness: ${tag.replace(/-/g, ' ')}`, harness: true }
+    : { text, harness: false };
+}
 
 export function subagentFacts(a: ObserveSubagent, parentTitle: string): Fact[] {
   return facts([
@@ -92,7 +114,7 @@ export function subagentFacts(a: ObserveSubagent, parentTitle: string): Fact[] {
     ['Duration', span(a.duration_s)],
     ['Tool calls', count(a.tool_calls)],
     ['Failures', count(a.failures)],
-    ['Last message', a.last_message],
+    ['Last message', plain(a.last_message)],
     ['Tokens', tokens(a)],
     ['Cost', known(a.cost_usd) && `${usd(a.cost_usd)} ${COST_NOTE}`],
   ]);
@@ -100,7 +122,7 @@ export function subagentFacts(a: ObserveSubagent, parentTitle: string): Fact[] {
 
 export const GROUPS = ['repo', 'state', 'host', 'runtime', 'model', 'branch'] as const;
 export type GroupBy = (typeof GROUPS)[number];
-const MISSING: Record<GroupBy, string> = {
+export const MISSING: Record<GroupBy, string> = {
   repo: 'No repo (a home or temp directory)',
   state: 'No state',
   host: 'No host',
@@ -150,6 +172,49 @@ export function groupSessions(rows: ObserveSession[], by: GroupBy): SessionGroup
       n: list.filter((r) => r.state === state).length,
     })).filter((x) => x.n),
   }));
+}
+
+/** Opened and never used: no prompt, no call, nothing spent. An editor window that starts an agent leaves one. */
+export const unused = (s: ObserveSession): boolean =>
+  !s.prompts && !s.tool_calls && !s.subagent_count && !s.cost_usd;
+
+/** The sessions still in play, and the rest: ended, idle, or never used. */
+export function splitLive(rows: ObserveSession[]): {
+  live: ObserveSession[];
+  quiet: ObserveSession[];
+} {
+  const live = (s: ObserveSession) =>
+    s.state === 'needs_you' || (!unused(s) && (s.state === 'working' || s.state === 'waiting'));
+  return { live: rows.filter(live), quiet: rows.filter((s) => !live(s)) };
+}
+
+const RECENT = 3;
+/** The last few quiet sessions that did something, newest first, and the rest: older ones, then the never used. */
+export function foldQuiet(rows: ObserveSession[]): {
+  recent: ObserveSession[];
+  rest: ObserveSession[];
+} {
+  const used = rows
+    .filter((s) => !unused(s))
+    .sort((a, b) => (b.last_activity ?? 0) - (a.last_activity ?? 0));
+  // One line more is no longer than the button that would hide it.
+  const keep = used.length === RECENT + 1 ? RECENT + 1 : RECENT;
+  return { recent: used.slice(0, keep), rest: [...used.slice(keep), ...rows.filter(unused)] };
+}
+
+/** What a folded list holds: "6 ended, 2 idle, 3 never used". */
+export function quietLabel(rows: ObserveSession[]): string {
+  const used = rows.filter((s) => !unused(s));
+  const none = rows.length - used.length;
+  return [
+    ...STATES.map((state) => {
+      const n = used.filter((s) => s.state === state).length;
+      return n ? `${fmt(n)} ${stateLabel(state)}` : '';
+    }),
+    none ? `${fmt(none)} never used` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
 }
 
 export const matches = (s: ObserveSession, q: string): boolean =>

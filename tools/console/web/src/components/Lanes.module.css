@@ -1,0 +1,93 @@
+/* A lane per row on one time axis (Lanes.tsx): the name, the cells, one number. On a narrow page the name and
+   the number share a line and the cells take the whole width under them. */
+.lanes {
+  display: grid;
+  gap: rem(4px);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: clamp(rem(170px), 26cqi, rem(360px)) minmax(0, 1fr) rem(64px);
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  min-height: rem(26px);
+
+  /* The axis stays in view under the console's header while a long list scrolls beneath it. */
+  &[data-axis] {
+    position: sticky;
+    top: var(--app-shell-header-height, 0);
+    z-index: 1;
+    background: var(--page);
+  }
+}
+
+.label { min-width: 0; }
+
+.end {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.axis,
+.track,
+.strip {
+  display: grid;
+  grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
+  column-gap: rem(2px);
+}
+
+.track { height: rem(18px); }
+
+.tick {
+  grid-row: 1;
+  grid-column: var(--at) / span 1;
+  font-size: var(--mantine-font-size-xs);
+  line-height: rem(16px);
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.cell {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: rem(2px);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+
+  &[data-level='1'] { background: color-mix(in srgb, var(--series-1) 30%, var(--surface)); }
+  &[data-level='2'] { background: color-mix(in srgb, var(--series-1) 52%, var(--surface)); }
+  &[data-level='3'] { background: color-mix(in srgb, var(--series-1) 76%, var(--surface)); }
+  &[data-level='4'] { background: var(--series-1); }
+
+  /* An open ask: a bar along the cell's foot, set off from the cell by the surface. */
+  &[data-asked]::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: rem(4px);
+    border-top: rem(1px) solid var(--surface);
+    background: var(--warning);
+  }
+
+  &[data-key] {
+    width: rem(12px);
+    height: rem(12px);
+  }
+}
+
+.strip {
+  height: rem(6px);
+  margin-top: auto;
+  column-gap: rem(1px);
+}
+
+@container page (max-width: 715px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: rem(2px);
+  }
+  .track, .axis { grid-column: 1 / -1; grid-row: 2; column-gap: rem(1px); }
+  .spacer { display: none; }
+}

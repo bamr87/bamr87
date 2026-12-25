@@ -3,6 +3,20 @@
 
 export type SessionState = 'needs_you' | 'working' | 'waiting' | 'idle' | 'ended';
 
+/** The time cells every lane of one answer shares. */
+export interface ObserveCells {
+  start: string;
+  start_ms: number;
+  bucket_s: number;
+  buckets: number;
+}
+
+/** One session on those cells: prompts and tool calls per cell, and the cells an ask was open in. */
+export interface ObserveLane {
+  steps: number[];
+  asked: number[];
+}
+
 export interface ObserveSession {
   id: string;
   id_short: string;
@@ -39,6 +53,7 @@ export interface ObserveSession {
   cost_usd: number | null;
   url: string;
   observe_url?: string;
+  lane?: ObserveLane;
 }
 
 export interface ObserveSubagent {
@@ -77,10 +92,119 @@ export interface ObserveSessions extends Answer {
   truncated?: boolean;
   cost_label?: string;
   sessions?: ObserveSession[];
+  timeline?: ObserveCells;
+}
+
+/** What one prompt spent. Its cost includes the subagents it started; its tool calls do not. */
+export interface ObservePrompt {
+  prompt_id: string;
+  time: string | null;
+  text: string;
+  cost_usd: number | null;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  duration_s: number | null;
+  tool_calls: number | null;
+  models: string[];
+}
+
+export interface ObserveFailure {
+  id: number;
+  hook: string;
+  tool: string;
+  what: string;
+  /** What the call set out to do, in its own words when it had some. */
+  action: string;
+  cause: string;
+  result: string;
+  status: string;
 }
 
 export interface ObserveDetail extends Answer {
   session?: ObserveSession;
   subagents?: ObserveSubagent[];
   delegation?: { subagents: number | null; cost_usd: number | null; share_of_cost: number | null };
+  tools?: Record<string, number>;
+  failures?: ObserveFailure[];
+  usage?: { prompts: ObservePrompt[] | null; prompts_omitted?: number };
+}
+
+/** One group of a summary. Every column adds up to the window's total. */
+export interface ObserveGroup {
+  sessions: number;
+  working: number;
+  prompts: number;
+  tool_calls: number;
+  failures: number;
+  denials: number;
+  tokens: number;
+  cost_usd: number;
+  transcripts_read: number;
+  transcripts_missing: number;
+  median_duration_s?: number;
+  steps?: number[];
+}
+
+/** What calls failed on, or were refused for, with the last session it happened in. */
+export interface ObserveCause {
+  tool: string;
+  kind: 'failure' | 'denial';
+  cause: string;
+  count: number;
+  sessions: number;
+  last_session: string;
+  last_at: string | null;
+  url: string;
+}
+
+export interface ObserveSummary extends Answer {
+  sessions?: number;
+  working?: number;
+  prompts?: number;
+  tool_calls?: number;
+  failures?: number;
+  denials?: number;
+  tokens?: number;
+  cost_usd?: number;
+  transcripts_read?: number;
+  transcripts_missing?: number;
+  sessions_truncated?: boolean;
+  coverage?: string;
+  tool_calls_by_tool?: Record<string, number>;
+  failures_by_tool?: Record<string, number>;
+  denials_by_tool?: Record<string, number>;
+  causes?: ObserveCause[];
+  groups?: Record<string, ObserveGroup>;
+  timeline?: ObserveCells;
+}
+
+export interface ObserveToolTime {
+  tool: string;
+  calls: number;
+  p50_ms: number;
+  p95_ms: number;
+  max_ms: number;
+  total_s: number;
+}
+
+export interface ObserveFlowSession {
+  id: string;
+  id_short: string;
+  title: string;
+  repo: string;
+  branch: string;
+  state: SessionState;
+  working_s: number;
+  waiting_s: number;
+  idle_s: number;
+}
+
+export interface ObserveFlow extends Answer {
+  time?: Record<'working' | 'waiting' | 'idle', { seconds: number; share: number | null }>;
+  waits?: { count: number; p50_s: number | null; p95_s: number | null; max_s: number | null };
+  needs_amr_count?: number;
+  slow_tools?: ObserveToolTime[];
+  orphaned_tool_calls?: number;
+  by_session?: ObserveFlowSession[];
+  how_time_is_counted?: string;
 }

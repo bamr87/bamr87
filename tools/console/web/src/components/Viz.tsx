@@ -28,13 +28,31 @@ export interface Segment {
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
 
 /** Parts of one whole as a single bar with 2px of surface between parts, and a legend beneath (swatch, label, value). */
-export function SegmentBar({ segments, label, legend = true, height = 10 }: { segments: Segment[]; label: string; legend?: boolean; height?: number }) {
+export function SegmentBar({
+  segments,
+  label,
+  legend = true,
+  height = 10,
+  format = (v) => fmt(v, 0),
+}: {
+  segments: Segment[];
+  label: string;
+  legend?: boolean;
+  height?: number;
+  format?: (v: number) => string;
+}) {
   const shown = segments.filter((s) => s.value > 0);
   const total = shown.reduce((n, s) => n + s.value, 0);
-  const text = (s: Segment) => `${s.label}: ${fmt(s.value, 0)}${total ? ` (${Math.round((100 * s.value) / total)}%)` : ''}${s.hint ? ` — ${s.hint}` : ''}`;
+  const text = (s: Segment) =>
+    `${s.label}: ${format(s.value)}${total ? ` (${Math.round((100 * s.value) / total)}%)` : ''}${s.hint ? ` — ${s.hint}` : ''}`;
   return (
     <div>
-      <div className={classes.segments} role="img" aria-label={`${label}: ${segments.map((s) => `${s.label} ${fmt(s.value, 0)}`).join(', ')}`} style={vars({ '--h': `${height}px` })}>
+      <div
+        className={classes.segments}
+        role="img"
+        aria-label={`${label}: ${segments.map((s) => `${s.label} ${format(s.value)}`).join(', ')}`}
+        style={vars({ '--h': `${height}px` })}
+      >
         {shown.map((s) => (
           <Tooltip key={s.key} label={text(s)}>
             {s.href ? (
@@ -50,8 +68,18 @@ export function SegmentBar({ segments, label, legend = true, height = 10 }: { se
           {segments.map((s) => (
             <Group key={s.key} gap={5} wrap="nowrap">
               <span className={classes.swatch} data-tone={s.tone} aria-hidden />
-              {s.href ? <Anchor component={Link} to={s.href} size="xs">{s.label}</Anchor> : <Text size="xs" c="dimmed">{s.label}</Text>}
-              <Text size="xs" fw={600}>{fmt(s.value, 0)}</Text>
+              {s.href ? (
+                <Anchor component={Link} to={s.href} size="xs">
+                  {s.label}
+                </Anchor>
+              ) : (
+                <Text size="xs" c="dimmed">
+                  {s.label}
+                </Text>
+              )}
+              <Text size="xs" fw={600}>
+                {format(s.value)}
+              </Text>
             </Group>
           ))}
         </Group>

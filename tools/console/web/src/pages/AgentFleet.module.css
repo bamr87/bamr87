@@ -1,0 +1,63 @@
+/* A cause may hold a path with no space in it; a number never leaves its unit. */
+.cause { overflow-wrap: anywhere; }
+.figure { white-space: nowrap; }
+
+/* A tool's median call to its slow one, on the log axis the column's header names (fleetView.ts rangeAt). */
+.range,
+.axis {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: rem(220px);
+}
+
+.range {
+  height: rem(16px);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    border-top: rem(1px) solid var(--grid);
+  }
+}
+
+.axis {
+  height: rem(16px);
+
+  & > span {
+    position: absolute;
+    left: var(--at);
+    transform: translateX(-50%);
+    font-size: var(--mantine-font-size-xs);
+    font-weight: 400;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+}
+
+.span {
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+  width: calc(var(--to) - var(--at));
+  height: rem(2px);
+  margin-top: rem(-1px);
+  background: var(--series-1);
+}
+
+/* The median is a ring and the slow call a dot, so the two ends differ by shape. */
+.half,
+.slow {
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+  width: rem(10px);
+  height: rem(10px);
+  margin: rem(-5px) 0 0 rem(-5px);
+  border-radius: 50%;
+  border: rem(2px) solid var(--series-1);
+  background: var(--surface);
+}
+
+.slow { background: var(--series-1); }

@@ -1,10 +1,18 @@
-// One agent session: its full card, the links that go somewhere today, and its subagents as a map with a
-// table twin (GET /api/agents/observe/session). Read-only, like the list it opens from.
-import { Anchor, Group, Paper, Text } from '@mantine/core';
+// One agent session: its full card, the links that go somewhere today, its subagents as a map with a table
+// twin, what each prompt cost, the tools it used and what failed (GET /api/agents/observe/session). Read-only, like the list it opens from.
+import { Anchor, Button, Group, Paper, Text } from '@mantine/core';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { hasConsole } from '../api/backend';
 import { useObserveSession, useStateDoc } from '../api/hooks';
-import type { ObserveDetail, ObserveSession, ObserveSubagent } from '../api/observeTypes';
+import type {
+  ObserveDetail,
+  ObserveFailure,
+  ObservePrompt,
+  ObserveSession,
+  ObserveSubagent,
+} from '../api/observeTypes';
+import { HBars } from '../components/Charts';
 import { DataTable } from '../components/DataTable';
 import { Facts } from '../components/FactCard';
 import { SimpleGrid } from '../components/Layout';
@@ -18,10 +26,18 @@ import {
   PageHeader,
   Section,
 } from '../components/ui';
-import { dash, fmt, seconds, sharePct, usd } from '../lib/format';
+import { dash, fmt, seconds, sharePct, usd, when } from '../lib/format';
 import { to } from '../lib/links';
 import { StatePill, SubagentTile } from './SessionParts';
-import { COST_NOTE, dashboardHref, pullsHref, sessionFacts, subagentName } from './sessionsView';
+import {
+  COST_NOTE,
+  dashboardHref,
+  promptText,
+  pullsHref,
+  sessionFacts,
+  subagentName,
+  traceless,
+} from './sessionsView';
 import classes from './AgentSessions.module.css';
 
 const CRUMBS = [{ label: 'Agent sessions', to: to.agentSessions() }];
@@ -57,7 +73,34 @@ function SessionLinks({ s }: { s: ObserveSession }) {
   );
 }
 
-function Subagents({ rows, parentTitle }: { rows: ObserveSubagent[]; parentTitle: string }) {
+function Subagents({ all, parentTitle }: { all: ObserveSubagent[]; parentTitle: string }) {
+  const [open, setOpen] = useState(false);
+  const known = all.filter((a) => !traceless(a));
+  const hidden = all.length - known.length;
+  const rows = open ? all : known;
+  return (
+    <>
+      {hidden ? (
+        <Group gap="xs" mb="sm">
+          <Text size="xs" c="dimmed">
+            {fmt(hidden)} left only a stop event: no name, tool call or cost.
+          </Text>
+          <Button
+            size="compact-xs"
+            variant="default"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? 'Hide them' : `Show all ${all.length} subagents`}
+          </Button>
+        </Group>
+      ) : null}
+      {rows.length ? <SubagentRows rows={rows} parentTitle={parentTitle} /> : null}
+    </>
+  );
+}
+
+function SubagentRows({ rows, parentTitle }: { rows: ObserveSubagent[]; parentTitle: string }) {
   return (
     <>
       <div className={classes.branches}>
@@ -127,6 +170,124 @@ function Subagents({ rows, parentTitle }: { rows: ObserveSubagent[]; parentTitle
   );
 }
 
+function Prompts({ rows, omitted }: { rows: ObservePrompt[]; omitted: number }) {
+  return (
+    <>
+      <DataTable<ObservePrompt>
+        rows={rows}
+        rowKey={(p, i) => p.prompt_id || String(i)}
+        minWidth={820}
+        maxHeight={420}
+        columns={[
+          {
+            key: 'text',
+            header: 'prompt',
+            width: 380,
+            render: (p) => {
+              const said = promptText(p.text);
+              return (
+                <Text size="sm" lineClamp={2} c={said.harness ? 'dimmed' : undefined}>
+                  {said.text || dash}
+                </Text>
+              );
+            },
+          },
+          {
+            key: 'time',
+            header: 'asked',
+            sort: (p) => p.time,
+            render: (p) => (
+              <Text size="xs" c="dimmed">
+                {when(p.time)}
+              </Text>
+            ),
+          },
+          {
+            key: 'duration',
+            header: 'took',
+            num: true,
+            sort: (p) => p.duration_s,
+            render: (p) => seconds(p.duration_s),
+          },
+          {
+            key: 'tools',
+            header: 'tools',
+            num: true,
+            sort: (p) => p.tool_calls,
+            render: (p) => fmt(p.tool_calls),
+          },
+          {
+            key: 'models',
+            header: 'models',
+            sort: (p) => p.models.join(', '),
+            render: (p) => <Mono dim>{p.models.join(', ') || dash}</Mono>,
+          },
+          {
+            key: 'cost',
+            header: 'cost',
+            num: true,
+            title: `${COST_NOTE}, its subagents included`,
+            sort: (p) => p.cost_usd,
+            render: (p) => usd(p.cost_usd),
+          },
+        ]}
+      />
+      {omitted ? (
+        <Text size="xs" c="dimmed" mt={4}>
+          The newest {fmt(rows.length)}; {fmt(omitted)} older ones are left out.
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+function Failures({ rows }: { rows: ObserveFailure[] }) {
+  return (
+    <DataTable<ObserveFailure>
+      rows={[...rows].reverse()}
+      rowKey={(f) => String(f.id)}
+      dense
+      maxHeight={420}
+      columns={[
+        {
+          key: 'what',
+          header: 'what failed',
+          width: '50%',
+          render: (f) => (
+            <>
+              <Text size="sm" lineClamp={2} className={classes.said}>
+                {f.action || f.what || dash}
+              </Text>
+              <Text size="xs" c="dimmed" ff="monospace">
+                {f.tool || f.hook}
+                {f.hook === 'PermissionDenied' ? ' · refused' : ''}
+              </Text>
+            </>
+          ),
+        },
+        {
+          key: 'result',
+          header: 'why',
+          render: (f) => (
+            <>
+              <Text size="sm" lineClamp={2} className={classes.said}>
+                {f.cause || f.result || dash}
+              </Text>
+              {f.cause && f.result && f.result !== f.cause ? (
+                <Text size="xs" c="dimmed" lineClamp={2} className={classes.said}>
+                  {f.result}
+                </Text>
+              ) : null}
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+const TOP_TOOLS = 10;
+
 function Detail({ doc }: { doc: ObserveDetail }) {
   const s = doc.session;
   if (!doc.available || !s)
@@ -137,6 +298,11 @@ function Detail({ doc }: { doc: ObserveDetail }) {
     );
   const subagents = (doc.subagents ?? []).filter((a) => !a.main);
   const share = doc.delegation?.share_of_cost;
+  const prompts = doc.usage?.prompts ?? [];
+  const failures = doc.failures ?? [];
+  const tools = Object.entries(doc.tools ?? {})
+    .map(([tool, calls]) => ({ tool, calls }))
+    .sort((a, b) => b.calls - a.calls);
   return (
     <>
       <Paper p="md">
@@ -152,11 +318,36 @@ function Detail({ doc }: { doc: ObserveDetail }) {
         }
       >
         {subagents.length ? (
-          <Subagents rows={subagents} parentTitle={s.title} />
+          <Subagents all={subagents} parentTitle={s.title} />
         ) : (
           <Empty>This session started no subagents.</Empty>
         )}
       </Section>
+      {prompts.length ? (
+        <Section
+          title={`Prompts (${fmt(prompts.length + (doc.usage?.prompts_omitted ?? 0))})`}
+          description="What each prompt cost, newest first. A prompt’s cost includes the subagents it started, so the two do not add up."
+        >
+          <Prompts rows={[...prompts].reverse()} omitted={doc.usage?.prompts_omitted ?? 0} />
+        </Section>
+      ) : null}
+      {tools.length || failures.length ? (
+        <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="xl" verticalSpacing={0}>
+          <Section
+            title="Tools it used"
+            description={
+              tools.length > TOP_TOOLS
+                ? `The ${TOP_TOOLS} it called the most, of ${fmt(tools.length)}.`
+                : undefined
+            }
+          >
+            <HBars rows={tools.slice(0, TOP_TOOLS)} label="tool" value="calls" />
+          </Section>
+          <Section title={`Failures and refusals (${fmt(failures.length)})`}>
+            {failures.length ? <Failures rows={failures} /> : <Empty>None recorded.</Empty>}
+          </Section>
+        </SimpleGrid>
+      ) : null}
     </>
   );
 }

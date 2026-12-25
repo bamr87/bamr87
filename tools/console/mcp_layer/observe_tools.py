@@ -11,7 +11,7 @@ from typing import Any, Literal
 WINDOW = Literal["1h", "24h", "7d", "30d"]
 HOST = Literal["", "xe", "mac"]
 STATE = Literal["", "needs_you", "working", "waiting", "idle", "ended"]
-GROUP = Literal["project", "host", "agent_class", "tool", "model", "repo", "branch", "state"]
+GROUP = Literal["project", "host", "agent_class", "runtime", "tool", "model", "repo", "branch", "state"]
 
 
 def register(mcp, console, call, kit) -> None:
@@ -33,15 +33,16 @@ def register(mcp, console, call, kit) -> None:
 
     @mcp.tool(annotations=kit.READ)
     def agent_observe_sessions(window: WINDOW = "24h", project: str = "", host: HOST = "",
-                               agent_class: str = "", state: STATE = "", limit: int = 25) -> Any:
+                               agent_class: str = "", state: STATE = "", limit: int = 25, timeline: bool = False) -> Any:
         """One row per agents-observe session in the window, needs_you first: title, slug, repo, branch, host,
         model, state, duration, prompts, tool calls, failures, subagents, tokens, API-equivalent cost_usd
         and what it is doing now. usage_available: false means the transcript could not be read, so tokens
-        and cost are null, not zero. url is a path on the console. Versus agent_observe_session: this is the list; that one drills into
-        one session. Versus sessions: sessions is host processes; this is the hook store. Window at most
+        and cost are null, not zero. url is a path on the console. timeline adds each session's lane: prompts and
+        tool calls per time cell, and the cells an ask was open in. Versus agent_observe_session: this is the list;
+        that one drills into one session. Versus sessions: sessions is host processes; this is the hook store. Window at most
         30 days. Read-only."""
         return get("/api/agents/observe/sessions", window=window, project=project, host=host,
-                   agent_class=agent_class, state=state, limit=max(1, min(int(limit), 100)))
+                   agent_class=agent_class, state=state, limit=max(1, min(int(limit), 100)), timeline=timeline or None)
 
     @mcp.tool(annotations=kit.READ)
     def agent_observe_session(session: str, include: str = "summary") -> Any:
@@ -73,14 +74,16 @@ def register(mcp, console, call, kit) -> None:
         return get("/api/agents/observe/waiting", window=window)
 
     @mcp.tool(annotations=kit.READ)
-    def agent_observe_summary(window: WINDOW = "24h", group_by: GROUP = "project") -> Any:
+    def agent_observe_summary(window: WINDOW = "24h", group_by: GROUP = "project", timeline: bool = False) -> Any:
         """Counts for the window: events by hook, sessions, prompts, tool calls by tool, failures,
         denials, tokens and API-equivalent cost, and the same split by one grouping. One call answers
         "review the agent activity". tokens and cost cover each session's whole transcript, and
         transcripts_missing says how many are left out. group_by tool counts each tool's own calls,
-        failures and denials, with no cost. Versus agent_activity: that analyses the lake; this reads the
+        failures and denials, with no cost. causes is what calls failed on or were refused for, most frequent
+        first, with the last session each happened in. timeline adds each group's prompts and tool calls per
+        time cell. Versus agent_activity: that analyses the lake; this reads the
         live hook store. Versus agent_observe_flow: that is time and waiting. Read-only."""
-        return get("/api/agents/observe/summary", window=window, group_by=group_by)
+        return get("/api/agents/observe/summary", window=window, group_by=group_by, timeline=timeline or None)
 
     @mcp.tool(annotations=kit.READ)
     def agent_observe_flow(window: WINDOW = "24h") -> Any:

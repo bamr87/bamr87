@@ -6,12 +6,20 @@ import type { ObserveSession, ObserveSubagent } from '../api/observeTypes';
 import {
   costOf,
   dashboardHref,
+  foldQuiet,
   groupSessions,
   matches,
+  pick,
+  plain,
+  promptText,
   pullsHref,
+  quietLabel,
   sessionFacts,
+  splitLive,
   subagentFacts,
   subagentName,
+  traceless,
+  unused,
 } from './sessionsView';
 
 const session = (more: Partial<ObserveSession> = {}): ObserveSession => ({
@@ -246,4 +254,84 @@ describe('links', () => {
       expect(pullsHref('bamr87/bamr87', branch)).toBeNull();
     expect(pullsHref(undefined, 'fix/x')).toBeNull();
   });
+});
+
+describe('what the map keeps in front', () => {
+  const blank = { prompts: 0, tool_calls: 0, subagent_count: 0, cost_usd: null };
+  const ids = (rows: ObserveSession[]) => rows.map((r) => r.id);
+
+  it('keeps an open ask in front even when nothing else was recorded, and folds a window nobody used', () => {
+    const rows = [
+      session({ id: 'ask', state: 'needs_you', ...blank }),
+      session({ id: 'busy', state: 'working' }),
+      session({ id: 'turn', state: 'waiting' }),
+      session({ id: 'opened', state: 'waiting', ...blank }),
+      session({ id: 'over', state: 'ended' }),
+    ];
+    const { live, quiet } = splitLive(rows);
+    expect(ids(live)).toEqual(['ask', 'busy', 'turn']);
+    expect(ids(quiet)).toEqual(['opened', 'over']);
+  });
+
+  it('shows the last three quiet sessions that did something, and folds older ones before the never used', () => {
+    const over = (n: number) => session({ id: `s${n}`, state: 'ended', last_activity: n });
+    const opened = session({ id: 'opened', state: 'idle', last_activity: 99, ...blank });
+    const { recent, rest } = foldQuiet([opened, over(1), over(5), over(3), over(4), over(2)]);
+    expect(ids(recent)).toEqual(['s5', 's4', 's3']);
+    expect(ids(rest)).toEqual(['s2', 's1', 'opened']);
+    expect(quietLabel(rest)).toBe('2 ended, 1 never used');
+  });
+
+  it('never folds a single session behind a button as tall as its line', () => {
+    const rows = [1, 2, 3, 4].map((n) =>
+      session({ id: `s${n}`, state: 'ended', last_activity: n })
+    );
+    expect(foldQuiet(rows).rest).toEqual([]);
+  });
+
+  it('counts spend as use: a transcript can be read when the hooks were not', () => {
+    expect(unused(session({ ...blank, cost_usd: 10.06 }))).toBe(false);
+    expect(unused(session(blank))).toBe(true);
+  });
+});
+
+describe('words from the harness', () => {
+  it('drops the tag a summary is wrapped in and leaves other text alone', () => {
+    expect(plain('<summary>\nTask 1 is done')).toBe('Task 1 is done');
+    expect(plain('a < b')).toBe('a < b');
+    expect(plain('')).toBeNull();
+    expect(plain(null)).toBeNull();
+  });
+
+  it('names a prompt the harness sent instead of quoting its markup', () => {
+    expect(promptText('<task-notification> <task-id>b1</task-id>')).toEqual({
+      text: 'sent by the harness: task notification',
+      harness: true,
+    });
+    expect(promptText('Another Claude session sent a message: <agent-message from="a1">')).toEqual({
+      text: 'sent by another Claude session',
+      harness: true,
+    });
+    expect(promptText('merge the lint PRs')).toEqual({
+      text: 'merge the lint PRs',
+      harness: false,
+    });
+  });
+
+  it('calls a subagent traceless only when it left nothing to show', () => {
+    expect(traceless(subagent({ tool_calls: 0, model: 'claude-opus-5-6' }))).toBe(true);
+    for (const kept of [
+      { name: 'watcher' },
+      { agent_type: 'Explore' },
+      { tool_calls: 3 },
+      { cost_usd: 0.4 },
+    ])
+      expect(traceless(subagent(kept))).toBe(false);
+  });
+});
+
+it('takes a search parameter only from its choices', () => {
+  expect(pick('table', ['map', 'table'], 'map')).toBe('table');
+  expect(pick('<b>', ['map', 'table'], 'map')).toBe('map');
+  expect(pick(null, ['map', 'table'], 'map')).toBe('map');
 });

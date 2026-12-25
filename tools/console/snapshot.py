@@ -132,6 +132,7 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "xe": ("xe", "This machine metered like AWS, Azure and GCP, including containers and local model tokens. Read on the operator's machine, never published."),
     "activity": ("Agent activity", "Local sessions and CI agent runs."),
     "activity/live": ("Agent sessions", "Every agent session as it runs: what it is, where, its state, subagents and spend. Read on the operator's node, never published."),
+    "activity/fleet": ("Agent fleet", "All agent sessions together: activity by repo, who waits on a person, where time goes, slow tools, failures and cost. Read on the operator's node, never published."),
     "live": ("Live", "Real-time bot activity: sessions, live usage, jobs and spend."),
     "observe/traces": ("Traces", "The data lake and Phoenix traces."),
     "observe/lines": ("Lines", "Every workflow with provenance and kill switch."),

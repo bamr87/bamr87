@@ -4,7 +4,7 @@
 // through the pages in this order — the same keys that move between tabs in
 // the terminal dash.
 import {
-  IconActivity, IconAppWindow, IconApps, IconBook, IconBox, IconDeviceDesktop, IconBrandGithub, IconBrandDocker, IconBriefcase, IconCalendarTime, IconChartBar, IconCoin,
+  IconActivity, IconAppWindow, IconApps, IconBook, IconBox, IconDeviceDesktop, IconBrandGithub, IconBrandDocker, IconBriefcase, IconCalendarTime, IconChartBar, IconChartHistogram, IconCoin,
   IconFileText, IconGauge, IconGitBranch, IconGitPullRequest, IconHeartbeat, IconHome, IconInbox, IconKey, IconLayoutBoardSplit, IconLayoutGrid, IconLayoutKanban, IconListCheck, IconMicroscope, IconListDetails, IconLogs,
   IconMail, IconMicrophone, IconPencil, IconPlayerPlay, IconPlugConnected, IconReceipt, IconRepeat, IconRoute, IconRoadSign, IconSearch, IconServer2, IconSettings,
   IconTerminal2, IconToggleRight, IconTool, IconTools, IconTopologyStar3, IconUser, IconUsersGroup, IconFlask, IconCube, IconSparkles, IconBolt, IconStar, IconTag, IconRobot, IconSchool, IconAffiliate, type Icon,
@@ -93,6 +93,7 @@ export const NAV: NavSection[] = [
       { label: 'Live activity', to: '/live', icon: IconHeartbeat, hint: 'sessions, jobs, spend, health and deep-dive — pushed every 5 s' },
       { label: 'Agent activity', to: '/activity', icon: IconActivity, hint: 'local sessions + CI agent runs, from the lake' },
       { label: 'Agent sessions', to: '/activity/live', icon: IconUsersGroup, hint: 'every agent session as it runs: what it is, where, its state, subagents and spend' },
+      { label: 'Agent fleet', to: '/activity/fleet', icon: IconChartHistogram, hint: 'all agent sessions together: activity by repo, who waits on you, where time goes, slow tools, failures and cost' },
     ],
   },
   {

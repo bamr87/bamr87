@@ -56,7 +56,7 @@ PAGE_KEYS = ("Enter", "Escape", "Tab", "Space", "Backspace", "ArrowUp", "ArrowDo
 OBSERVE_WINDOWS = ("1h", "24h", "7d", "30d")                                         # agents_observe.WINDOWS
 OBSERVE_HOSTS = ("xe", "mac")                                                        # agents_observe.HOSTS
 OBSERVE_STATES = ("needs_you", "working", "waiting", "idle", "ended")                 # agents_observe.STATES
-OBSERVE_GROUP = ("project", "host", "agent_class", "tool", "model", "repo", "branch", "state")  # agents_observe.GROUP_BY
+OBSERVE_GROUP = ("project", "host", "agent_class", "runtime", "tool", "model", "repo", "branch", "state")  # agents_observe.GROUP_BY
 
 
 def _or_all(values: tuple[str, ...]) -> tuple[str, ...]:
@@ -143,7 +143,8 @@ PARAMS: dict[str, dict[str, str]] = {
         "host": "Keep sessions whose transcript or cwd is on this host.",
         "agent_class": "Keep sessions that recorded this agent class, e.g. `claude-code`. Empty keeps every class.",
         "state": "Keep sessions in this derived state. Empty keeps every state.",
-        "limit": "Rows returned, 1–100 (clamped). Default 25. needs_you rows come first."},
+        "limit": "Rows returned, 1–100 (clamped). Default 25. needs_you rows come first.",
+        "timeline": "true adds each row's lane and the cells they share. Default false."},
     "agent_observe_session": {
         "session": "A session id or its first characters, e.g. `656b9c79`. A prefix that matches more than one session is refused.",
         "include": "Comma list of parts to return. Default `summary`. Parts: summary, prompts, tools, failures, subagents, usage, compactions. Example: `subagents,usage`."},
@@ -158,7 +159,8 @@ PARAMS: dict[str, dict[str, str]] = {
         "window": "How far back to look for waiting sessions. Default 24h. At most 30 days."},
     "agent_observe_summary": {
         "window": "How far back to count. Default 24h. At most 30 days.",
-        "group_by": "How to split the totals. repo is read from the session's directory."},
+        "group_by": "How to split the totals. repo is read from the session's directory.",
+        "timeline": "true adds each group's steps per time cell; group_by tool has none. Default false."},
     "agent_observe_flow": {
         "window": "How far back to measure. Default 24h. At most 30 days."},
     "prom_query": {

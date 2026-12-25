@@ -65,6 +65,8 @@ CLIP = 300
 TITLE_CLIP = 80
 MAX_COMMITS = 10
 FLOW_ROWS = 25
+CAUSE_ROWS = 12              # what tool calls failed on, most frequent first
+BUCKET_S = {"1h": 120, "24h": 1800, "7d": 4 * 3600, "30d": 86400}      # one cell of an activity lane
 STALE_AFTER_S = 15 * 60
 LONG_IDLE_S = 12 * 3600       # an ask older than this is stale_pending, not waiting now
 ORPHAN_AFTER_S = 3600         # a tool still "running" in a session this quiet lost its outcome
@@ -76,7 +78,7 @@ COST_LABEL = "API-equivalent (estimate)"
 WINDOWS = ("1h", "24h", "7d", "30d")
 HOSTS = ("xe", "mac")
 STATES = ("needs_you", "working", "waiting", "idle", "ended")
-GROUP_BY = ("project", "host", "agent_class", "tool", "model", "repo", "branch", "state")
+GROUP_BY = ("project", "host", "agent_class", "runtime", "tool", "model", "repo", "branch", "state")
 INCLUDE = ("summary", "prompts", "tools", "failures", "subagents", "usage", "compactions")
 RUNTIMES = {"claude-code": "Claude Code", "grok-agent-host": "Grok agent-host", "grok-bot": "Grok Bot"}
 ACTION_CLIP = 120             # the "now" line on a card: the call's key argument, never its whole input
@@ -92,6 +94,21 @@ IDLE_TYPES = frozenset({"idle_prompt"})
 INFO_TYPES = frozenset({"task_complete", "auth_success"})
 IDLE_RX = re.compile(r"\bwaiting for your (next prompt|input)\b", re.I)
 INFO_RX = re.compile(r"\b(re|dis)?connected\.?$|^background task (completed|finished)\b", re.I)
+
+# What a failed call failed on, for the errors a shell or a tool words the same way every time. The rest of a
+# shell's error is its command's whole output, which is neither a cause nor safe to repeat.
+CAUSES = (
+    (re.compile(r"command not found: ([\w.+-]{1,40})"), "command not found: {}"),         # zsh
+    (re.compile(r"(?:^|[\s:])([\w.+-]{1,40}): (?:command )?not found\b", re.M), "command not found: {}"),
+    (re.compile(r"No module named ['\"]([\w.]{1,60})"), "Python module missing: {}"),
+    (re.compile(r"\btimed? ?out\b", re.I), "timed out"),
+    (re.compile(r"\bpermission denied\b", re.I), "permission denied"),
+    (re.compile(r"No such file or directory|\bENOENT\b|does not exist"), "file or directory not found"),
+    (re.compile(r"File has not been read yet"), "edited a file it had not read"),
+    (re.compile(r"String to replace not found"), "edit text not found in the file"),
+)
+UNKNOWN_CAUSE = "command failed, cause not recognised"
+EXIT_RX = re.compile(r"^\s*Exit code \d+")
 
 # Path after the /api prefix. Query strings are not part of the match.
 ALLOW_GET = (
@@ -342,9 +359,33 @@ def _changed(p: dict, files: set[str], commits: list[str]) -> None:
         commits.extend(c for c in COMMIT_RX.findall(out if isinstance(out, str) else "") if c not in commits)
 
 
-def _action(p: dict) -> str:
-    """A tool call as a short action: the argument that says the most, or nothing. Never the input's JSON."""
+def cause_of(error: Any, scrubber: Scrubber) -> str:
+    """Why a call failed, short enough to count by: a known cause, or the first line of what the tool said. A
+    shell command that failed for no known cause says only that: its code alone names no cause."""
+    text = error if isinstance(error, str) else json.dumps(error, default=str) if error else ""
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    code = EXIT_RX.match(text)
+    # A shell's error holds all its output: only its ends say why it stopped.
+    ends = "\n".join(lines[:3] + lines[3:][-3:]) if code else text
+    for rx, label in CAUSES:
+        if found := rx.search(ends):
+            return redact_text(label.format(next((g for g in found.groups() if g), "")), scrubber)
+    if code:
+        return UNKNOWN_CAUSE
+    return line(redact_text(lines[0], scrubber), TITLE_CLIP) if lines else "no reason recorded"
+
+
+def _action(p: dict, own_words: bool = True) -> str:
+    """A tool call as a short action: the argument that says the most, or nothing. Never the input's JSON.
+
+    A shell call often says in its own words what it does, which reads better than the command; own_words=False
+    keeps the command, for an ask, where the command is what a person approves.
+    """
     ti = p.get("tool_input")
+    if own_words and isinstance(ti, dict) and isinstance(ti.get("command"), str) and ti["command"]:
+        said = ti.get("description")
+        if isinstance(said, str) and said.strip():
+            return line(said, ACTION_CLIP)
     if isinstance(ti, str):
         return line(ti, ACTION_CLIP)
     if not isinstance(ti, dict):
@@ -395,6 +436,8 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
     durations: list[tuple[str, float]] = []
     marks: list[tuple[int, str]] = []       # (ms, the state from here on), for the flow split
     by_tool: dict[str, Counter] = {}
+    steps: list[int] = []                   # when each prompt and tool call came, for the activity lanes
+    lost: list[tuple[str, str, Any, int]] = []      # (tool, failure or denial, what it said, ms)
     compactions: list[dict] = []            # one per PreCompact, done when its PostCompact came
     ask: dict | None = None                 # the open ask: its agent, its row, and its tool when it named one
     turn_over = main_seen = False           # the main agent's turn; subagents may still run
@@ -436,6 +479,7 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
             if failed:
                 info["failures"] += 1
                 tally(tool, "failures")
+                lost.append((tool or "?", "failure", p.get("error"), ts_ms))
             else:
                 _changed(p, files, commits)
             if isinstance(p.get("duration_ms"), (int, float)):
@@ -470,6 +514,7 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
         if hook == "PermissionDenied":
             info["denials"] += 1
             tally(tool, "denials")
+            lost.append((tool or "?", "denial", p.get("reason"), ts_ms))
             if ask and ask["key"] == _ask_key(p):       # answered too, with a no
                 ask, info["last_event"] = None, hook
                 marks.append((ts_ms, "working"))
@@ -482,6 +527,8 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
             c["started" if hook == "PreCompact" else "done"] = ts_ms
         if hook not in SHOWN:
             continue
+        if hook in ("UserPromptSubmit", "PreToolUse"):
+            steps.append(ts_ms)
         if hook == "UserPromptSubmit":
             info["prompts"] += 1
             prompt = line(p.get("prompt"), CLIP)
@@ -503,7 +550,7 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
     info["running"] = sum(1 for r in calls.values() if r["status"] == "running")
     info["orphaned"] = sum(1 for r in calls.values() if r["status"] == "orphaned")
     info.update(rows=rows, by_tool=by_tool, durations=durations, marks=marks, compactions=compactions,
-                files=files, commits=commits, by_agent=by_agent,
+                files=files, commits=commits, by_agent=by_agent, steps=steps, lost=lost,
                 # A bridge may never use the session id as an agent id: then one of these is the main agent.
                 subagents=len(agents) if main_seen else max(0, len(agents) - 1))
     info["tool_counts"] = Counter({t: c["tool_calls"] for t, c in by_tool.items() if c["tool_calls"]})
@@ -513,7 +560,7 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
 def _doing(row: dict, scrubber: Scrubber) -> str:
     """The card's "now" line: the tool and its key argument, or the event and a clipped line of what it said."""
     if row["tool"]:
-        what = redact_text(_action(row["_p"]), scrubber)
+        what = redact_text(_action(row["_p"], own_words=row["hook"] != "PermissionRequest"), scrubber)
         return f"{row['tool']}: {what}" if what else row["tool"]
     what = line(_said(row["hook"], row["_p"], scrubber), ACTION_CLIP)
     return f"{row['event']}: {what}" if what else row["event"]
@@ -552,6 +599,32 @@ def state_since(state: str, session: dict, folded: dict) -> int | None:
             break
         since = ts
     return since or folded.get("active") or session.get("lastActivity")
+
+
+def _buckets(window: str, window_s: int, now: float) -> dict:
+    """The cells every activity lane of a window shares. They start on the clock (a 4 h cell at midnight, 4, 8…),
+    so a refresh moves no step to another cell; the first and last cell are usually part of one."""
+    size = BUCKET_S.get(window) or max(60, window_s // 48)
+    zone = datetime.fromtimestamp(now, MT).utcoffset().total_seconds()
+    start = int((now - window_s + zone) // size * size - zone)
+    return {"start": _when(start * 1000), "start_ms": start * 1000, "bucket_s": size,
+            "buckets": math.ceil((now - start) / size)}
+
+
+def _lane(folded: dict, cells: dict, now: float) -> dict:
+    """One session on those cells: prompts and tool calls per cell, and the cells in which an ask was open."""
+    first, size, n = cells["start_ms"], cells["bucket_s"] * 1000, cells["buckets"]
+    steps = [0] * n
+    for ms in folded["steps"]:
+        if 0 <= (i := int((ms - first) // size)) < n:
+            steps[i] += 1
+    asked: set[int] = set()
+    marks = folded["marks"]
+    for i, (ms, state) in enumerate(marks):
+        if state == "waiting":
+            end = marks[i + 1][0] if i + 1 < len(marks) else min(now, ms / 1000 + LONG_IDLE_S) * 1000
+            asked.update(range(max(0, int((ms - first) // size)), min(n - 1, int(end - first) // size) + 1))
+    return {"steps": steps, "asked": sorted(asked)}
 
 
 def _session_events(sid: str, since_ms: int = 0) -> list[dict]:
@@ -652,9 +725,9 @@ def _title(session: dict, folded: dict, scrubber: Scrubber) -> str:
     return prompt or where or str(session.get("slug") or "") or str(session.get("id") or "")[:8]
 
 
-def _enrich(session: dict, scrubber: Scrubber, now: float) -> dict:
+def _enrich(session: dict, scrubber: Scrubber, now: float, events: list[dict] | None = None) -> dict:
     sid = session["id"]
-    folded = fold_events(_session_events(sid), session, scrubber, now)
+    folded = fold_events(_session_events(sid) if events is None else events, session, scrubber, now)
     meta = _meta(session)
     last = session.get("lastActivity") or 0
     started = session.get("startedAt") or 0
@@ -719,9 +792,9 @@ def _with_usage(row: dict, usage: dict) -> dict:
 
 
 def sessions(window: str = "24h", project: str = "", host: str = "", agent_class: str = "",
-             state: str = "", limit: int = 25) -> dict:
+             state: str = "", limit: int = 25, timeline: bool = False) -> dict:
     def run():
-        _, window_s = parse_window(window)
+        name, window_s = parse_window(window)
         if host and host not in HOSTS:
             raise ObserveError(f"host must be xe or mac, not {host!r}")
         want_state = (state or "").replace(" ", "_")
@@ -735,6 +808,7 @@ def sessions(window: str = "24h", project: str = "", host: str = "", agent_class
         now = time.time()
         rows = []
         newest = _newest_from_sessions(raw)
+        cells = _buckets(name, window_s, now)
         for s in raw:
             if project and project not in (s.get("projectSlug"), s.get("projectName"), str(s.get("projectId") or "")):
                 continue
@@ -745,8 +819,8 @@ def sessions(window: str = "24h", project: str = "", host: str = "", agent_class
             row = _enrich(s, scrubber, now)
             if want_state and row["state"] != want_state:
                 continue
-            row.pop("_folded", None)
-            rows.append(row)
+            folded = row.pop("_folded")
+            rows.append({**row, "lane": _lane(folded, cells, now)} if timeline else row)
         order = {name: i for i, name in enumerate(STATES)}
         rows.sort(key=lambda r: (order.get(r["state"], 9), -(r.get("last_activity") or 0)))
         truncated = len(rows) > limit_n
@@ -754,6 +828,7 @@ def sessions(window: str = "24h", project: str = "", host: str = "", agent_class
         return _stamp({
             "available": True, "window": window or "24h", "count": len(rows),
             "truncated": truncated, "cost_label": COST_LABEL, "sessions": rows,
+            **({"timeline": cells} if timeline else {}),
         }, newest)
     try:
         return run()
@@ -934,8 +1009,9 @@ def session_detail(session: str, include: str = "summary") -> dict:
         if "failures" in wanted:
             fails = [r for r in folded["rows"]
                      if r["status"] == "failed" or r["hook"] in ("StopFailure", "PermissionDenied")][-MAX_EVENTS:]
-            doc["failures"] = [{k: r[k] for k in ("id", "hook", "tool", "what", "result", "status")}
-                               for r in (render(f, scrubber) for f in fails)]
+            doc["failures"] = [{**{k: r[k] for k in ("id", "hook", "tool", "what", "result", "status")},
+                                "action": redact_text(_action(f["_p"]), scrubber), "cause": _cause_in(f, scrubber)}
+                               for f, r in ((f, render(f, scrubber)) for f in fails)]
         if "subagents" in wanted:
             agents = fetch(f"/sessions/{urllib.parse.quote(row['id'], safe='')}/agents")
             doc["subagents"] = _subagents(row["id"], agents, stats, scrubber, folded["by_agent"])
@@ -1035,7 +1111,8 @@ def _ask_item(row: dict, folded: dict, now: float) -> dict:
     }
 
 
-def waiting(window: str = "24h") -> dict:
+def waiting(window: str = "24h", read: dict[str, list[dict]] | None = None) -> dict:
+    """`read` is the whole event list of sessions a caller has already fetched, by id."""
     def run():
         _, window_s = parse_window(window)
         raw = _recent(window_s)
@@ -1059,7 +1136,7 @@ def waiting(window: str = "24h") -> dict:
             if isinstance(s, dict) and s.get("id"):
                 older.append(s)
         for s in raw + older:
-            row = _enrich(s, scrubber, now)
+            row = _enrich(s, scrubber, now, (read or {}).get(s["id"]))
             folded = row.pop("_folded")
             if row["state"] == "needs_you" and s["id"] in in_window:
                 waiting_now.append(_ask_item(row, folded, now))
@@ -1090,6 +1167,7 @@ def _group_key(group_by: str, session: dict, folded: dict, usage: dict, now: flo
     return {
         "host": lambda: host_of(session),
         "agent_class": lambda: agent_class_of(session),
+        "runtime": lambda: runtime_of(session),
         "model": lambda: _main_model(usage) or folded["model"],
         "repo": lambda: repo_of(session),
         "branch": lambda: branch_of(session),
@@ -1097,9 +1175,29 @@ def _group_key(group_by: str, session: dict, folded: dict, usage: dict, now: flo
     }.get(group_by, lambda: session.get("projectSlug") or session.get("projectName"))() or "(none)"
 
 
-def summary(window: str = "24h", group_by: str = "project") -> dict:
+def _cause_in(row: dict, scrubber: Scrubber) -> str:
+    """The cause of one failed or refused row; nothing when text is off, or when the row's own `result` says more."""
+    said = row["_p"].get("reason") or row["_p"].get("error") if row["hook"] != "PreToolUse" else (row.get("_post") or {}).get("error")
+    cause = cause_of(said, scrubber) if text_on() else ""
+    return "" if cause == UNKNOWN_CAUSE else cause
+
+
+def _causes(lost: list[tuple[dict, tuple]], scrubber: Scrubber) -> list[dict]:
+    """What calls failed on or were refused for, most frequent first, with the last session each happened in."""
+    seen: dict[tuple, dict] = {}
+    for session, (tool, kind, said, ms) in sorted(lost, key=lambda x: x[1][3]):
+        cause = cause_of(said, scrubber) if text_on() else ""
+        c = seen.setdefault((tool, kind, cause), {"tool": tool, "kind": kind, "cause": cause, "count": 0, "in": set()})
+        c["count"] += 1
+        c["in"].add(session["id"])
+        c.update(last_at=_when(ms), last_session=session["id"][:8], url=session_link(session))
+    rows = sorted(seen.values(), key=lambda c: (-c["count"], -len(c["in"]), c["tool"], c["cause"]))
+    return [{**{k: v for k, v in c.items() if k != "in"}, "sessions": len(c["in"])} for c in rows[:CAUSE_ROWS]]
+
+
+def summary(window: str = "24h", group_by: str = "project", timeline: bool = False) -> dict:
     def run():
-        _, window_s = parse_window(window)
+        name, window_s = parse_window(window)
         if group_by not in GROUP_BY:
             raise ObserveError(f"group_by must be one of {', '.join(GROUP_BY)}")
         raw = _recent(window_s)
@@ -1111,9 +1209,15 @@ def summary(window: str = "24h", group_by: str = "project") -> dict:
         groups: dict[str, Counter] = {}
         counts = ("sessions", "prompts", "tool_calls", "failures", "denials")
         spend = ("tokens", "cost_usd", "transcripts_read", "transcripts_missing")
-        columns = ("sessions", "tool_calls", "failures", "denials") if group_by == "tool" else (*counts, "events", *spend)
+        columns = (("sessions", "tool_calls", "failures", "denials") if group_by == "tool"
+                   else (*counts, "working", "events", *spend))
         total: Counter = Counter()
         unpriced = 0
+        cells = _buckets(name, window_s, now)
+        lanes: dict[str, list[int]] = {}
+        lengths: dict[str, list[float]] = {}
+        lost: list[tuple[dict, tuple]] = []
+        by_tool: dict[str, Counter] = {}
         newest = _newest_from_sessions(raw)
 
         def group(key: str) -> Counter:
@@ -1131,19 +1235,29 @@ def summary(window: str = "24h", group_by: str = "project") -> dict:
                    "failures": folded["failures"], "denials": folded["denials"], "events": len(events),
                    "transcripts_read": int(ok), "transcripts_missing": int(not ok)}
             unpriced += ok and usage["cost_usd"] is None
+            lost += [(s, x) for x in folded["lost"]]
+            for tool, n in folded["by_tool"].items():
+                by_tool.setdefault(tool, Counter()).update(n)
+            row["working"] = int(state_of(s, folded, now) == "working")
+            ran = ((s.get("lastActivity") or 0) - (s.get("startedAt") or 0)) / 1000
             spent = {"tokens": usage["total_tokens"], "cost_usd": usage["cost_usd"] or 0} if ok else {}
             total.update({**row, **spent})
             if group_by == "tool":
                 for tool, n in folded["by_tool"].items():
                     group(tool).update({"sessions": 1, **n})
                 continue
-            group(_group_key(group_by, s, folded, usage, now)).update(row)
+            key = _group_key(group_by, s, folded, usage, now)
+            group(key).update(row)
+            if s.get("startedAt") and ran >= 0:
+                lengths.setdefault(key, []).append(ran)
+            lanes[key] = [a + b for a, b in zip(lanes.get(key) or [0] * cells["buckets"],
+                                                _lane(folded, cells, now)["steps"])]
             if group_by == "model" and ok and usage["models"]:
                 for m in usage["models"]:       # each model gets what it spent, whichever model leads the session
                     group(m["model"] or "(none)").update(
                         {"tokens": m["input_tokens"] + m["output_tokens"], "cost_usd": m["cost_usd"] or 0})
             else:
-                group(_group_key(group_by, s, folded, usage, now)).update(spent)
+                group(key).update(spent)
         missing = total["transcripts_missing"]
         coverage = (
             "tokens and cost cover the whole transcript of each session active in the window; "
@@ -1151,11 +1265,19 @@ def summary(window: str = "24h", group_by: str = "project") -> dict:
                else "every session's transcript was read")
             + (f"; cost omits {unpriced} session(s) that agents-observe could not price in full" if unpriced else "")
         )
+        rows: dict[str, dict] = {k: {c: round(g[c], 2) for c in columns} for k, g in groups.items()}
+        for key, ran in lengths.items():
+            rows[key]["median_duration_s"] = _pct(ran, .5)
+        if timeline:
+            for key, steps in lanes.items():
+                rows[key]["steps"] = steps
         return _stamp({
             "available": True, "window": window or "24h", "group_by": group_by,
-            **{k: total[k] for k in counts}, "sessions_truncated": len(raw) >= MAX_SESSIONS,
+            **{k: total[k] for k in (*counts, "working")}, "sessions_truncated": len(raw) >= MAX_SESSIONS,
             "events_by_hook": dict(hooks), "tool_calls_by_tool": dict(tools),
-            "groups": {k: {c: round(g[c], 2) for c in columns} for k, g in groups.items()},
+            **{f"{what}_by_tool": {t: n[what] for t, n in by_tool.items() if n[what]} for what in ("failures", "denials")},
+            "causes": _causes(lost, scrubber),
+            "groups": rows, **({"timeline": cells} if timeline else {}),
             **{k: round(total[k], 2) for k in spend},
             "coverage": coverage, "cost_label": COST_LABEL,
         }, newest)
@@ -1213,8 +1335,10 @@ def flow(window: str = "24h") -> dict:
         waits: list[float] = []
         tools: dict[str, list[float]] = {}
         rows, orphaned = [], 0
+        read = {s["id"]: _session_events(s["id"]) for s in raw}
         for s in raw:
-            folded = fold_events(_session_events(s["id"], since_ms), s, scrubber, now)
+            whole = read[s["id"]]
+            folded = fold_events([e for e in whole if (e.get("timestamp") or 0) > since_ms], s, scrubber, now)
             newest = max(newest or 0, folded["newest"] or 0) or newest
             spent, waited = _split(s, folded, now)
             total.update(spent)
@@ -1223,16 +1347,18 @@ def flow(window: str = "24h") -> dict:
             for tool, ms in folded["durations"]:
                 tools.setdefault(tool, []).append(ms)
             rows.append({
-                "id": s["id"], "id_short": s["id"][:8], "repo": repo_of(s), "branch": branch_of(s),
+                "id": s["id"], "id_short": s["id"][:8], "title": _title(s, fold_events(whole, s, scrubber, now), scrubber),
+                "repo": repo_of(s), "branch": branch_of(s),
                 "state": state_of(s, folded, now),
                 **{f"{k}_s": int(spent[k]) for k in ("working", "waiting", "idle")}, "url": session_link(s),
             })
         rows.sort(key=lambda r: (-r["waiting_s"], -r["working_s"]))
         clock = sum(total.values())
-        slow = [{"tool": t, "calls": len(v), "p50_ms": _pct(v, .5), "p95_ms": _pct(v, .95), "max_ms": max(v)}
+        slow = [{"tool": t, "calls": len(v), "p50_ms": _pct(v, .5), "p95_ms": _pct(v, .95), "max_ms": max(v),
+                 "total_s": round(sum(v) / 1000, 1)}
                 for t, v in tools.items()]
         slow.sort(key=lambda r: (-r["p95_ms"], -r["calls"]))
-        asks = waiting(window)
+        asks = waiting(window, read)
         return _stamp({
             "available": True, "window": window or "24h", "sessions": len(raw),
             "sessions_truncated": len(raw) >= MAX_SESSIONS,
