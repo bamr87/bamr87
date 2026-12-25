@@ -436,11 +436,94 @@ class LiveShapes(ObserveCase):
         for doc in (ao.sessions(), ao.waiting(), ao.flow()):
             self.assertNotIn("14981", json.dumps(doc))
         row = rows_by_id()[SID]
-        self.assertEqual(row["url"], "/activity")
+        self.assertEqual(row["url"], f"/activity/live/{SID}")
         self.assertNotIn("observe_url", row)
         with mock.patch.dict(os.environ, {"AGENTS_OBSERVE_DASHBOARD": "http://localhost:4981/"}):
             row = rows_by_id()[SID]
-        self.assertEqual((row["url"], row["observe_url"]), ("/activity", f"http://localhost:4981/#/bamr87/{SID}"))
+        self.assertEqual((row["url"], row["observe_url"]), (f"/activity/live/{SID}", f"http://localhost:4981/#/bamr87/{SID}"))
+
+    def test_a_row_carries_what_the_session_card_shows(self):
+        row = rows_by_id()[BUSY]
+        self.assertEqual((row["runtime"], row["denials"]), ("Claude Code", 1))
+        self.assertEqual((row["input_tokens"], row["output_tokens"]), (41_000, 310))
+        self.assertEqual(sorted(row["models"]), ["claude-haiku-5-5", "claude-opus-5-6"])
+        unread = rows_by_id()[SID2]
+        for key in ("input_tokens", "cache_hit_rate", "models"):    # left out, never a zero
+            self.assertNotIn(key, unread)
+
+    def test_runtime_and_worktree(self):
+        for session, cls, runtime, worktree in (
+            ({"agentClasses": ["claude-code"], "startCwd": "/home/deck/bamr87"}, "claude-code", "Claude Code", ""),
+            # Grok's agent host loads the Claude Code hooks: the store says claude-code, the transcript says Grok.
+            ({"agentClasses": ["claude-code"], "transcriptPath": "/home/deck/.grok/agent-host/s.jsonl",
+              "startCwd": "/home/deck/bamr87/.fleet/wt/a-fix/tools"}, "grok-agent-host", "Grok agent-host", "a-fix"),
+            ({"agentClasses": ["grok-bot"], "startCwd": "/x/.claude/worktrees/w1"}, "grok-bot", "Grok Bot", "w1"),
+            ({"agentClasses": ["codex"]}, "codex", "codex", ""), ({}, "", "", ""),
+        ):
+            got = (ao.agent_class_of(session), ao.runtime_of(session), ao.worktree_of(session))
+            self.assertEqual(got, (cls, runtime, worktree))
+
+    def test_a_grok_agent_host_row_agrees_with_itself(self):
+        grok = _session(SID, transcriptPath="/home/deck/.grok/agent-host/s.jsonl")
+        row = ao._enrich(grok, ao._scrubber(), NOW_MS / 1000)
+        self.assertEqual((row["agent_class"], row["runtime"], row["agent_classes"]),
+                         ("grok-agent-host", "Grok agent-host", ["claude-code"]))
+
+    def test_the_now_line_is_a_short_action_not_the_payload(self):
+        todos = [{"content": "Write tests", "activeForm": "Writing tests", "status": "in_progress"},
+                 {"content": "Ship", "status": "completed"}, {"content": "Wait", "status": "pending"}]
+        cases = (
+            (_pre("TodoWrite", "t1", todos=todos), "TodoWrite: 1 of 3 done · Writing tests"),
+            (_pre("todo_write", "t2", todos=todos[1:]), "todo_write: 1 of 2 done"),
+            (_pre("Bash", "t3", command="ls -la " + "x" * 400), None),
+            (_pre("run_terminal_cmd", "t4", cmd=f"mail {EMAIL}"), "run_terminal_cmd: mail <email>"),
+            (_pre("Mystery", "t5", blob={"a": 1}), "Mystery"),
+        )
+        for payload, want in cases:
+            folded = ao.fold_events(_events(SID, (1000, "PreToolUse", payload)), _session(SID), ao._scrubber(), NOW_MS / 1000)
+            got = folded["doing"]
+            self.assertNotIn("{", got)
+            self.assertLessEqual(len(got), len(payload["tool_name"]) + 2 + ao.ACTION_CLIP)
+            if want:
+                self.assertEqual(got, want)
+
+    def test_a_subagent_card_reads_its_own_events(self):
+        folded = ao.fold_events(_events(
+            SID, (9000, "PreToolUse", _pre("Grep", "g1", pattern="x"), "subA"),
+            (8000, "PostToolUseFailure", {"tool_name": "Grep", "tool_use_id": "g1", "error": "boom"}, "subA"),
+            (4000, "SubagentStop", {"agent_type": "", "model": "claude-haiku-5-5",
+                                    "last_assistant_message": f"Found it, wrote to {EMAIL}\n\nDone."}, "subA"),
+        ), _session(SID), ao._scrubber(), NOW_MS / 1000)
+        (row,) = ao._subagents(SID, [{"id": "subA", "name": None, "description": None}], {}, ao._scrubber(),
+                               folded["by_agent"])
+        self.assertEqual((row["started_at"], row["ended_at"]), (ao._when(NOW_MS - 9000), ao._when(NOW_MS - 4000)))
+        self.assertEqual((row["tool_calls"], row["failures"], row["duration_s"], row["model"]), (1, 1, 5.0, "claude-haiku-5-5"))
+        self.assertEqual(row["last_message"], "Found it, wrote to <email> Done.")
+        self.assertIsNone(row["name"])          # never made up from the id or the message
+        (bare,) = ao._subagents(SID, [{"id": "subB"}], {}, ao._scrubber(), folded["by_agent"])
+        self.assertEqual((bare["started_at"], bare["failures"], bare["last_message"]), (None, None, None))
+
+    def test_files_and_commits_come_only_from_what_the_payload_says(self):
+        def post(tool, given, out="", hook="PostToolUse"):
+            return (1000, hook, {"tool_name": tool, "tool_input": given, "tool_response": {"stdout": out}})
+        folded = ao.fold_events(_events(
+            SID, post("Edit", {"file_path": "/a"}), post("Write", {"file_path": "/a"}), post("Write", {"file_path": "/b"}),
+            post("Edit", {"file_path": "/failed"}, hook="PostToolUseFailure"),
+            post("Bash", {"command": "git commit -m x"}, "[feat/x 1a2b3c4] x\n 1 file changed"),
+            post("Bash", {"command": "git commit -m y"}, "[main (root-commit) 5d6e7f8] y"),
+            post("Bash", {"command": "git commit -q -m z"}), post("Bash", {"command": "cat log"}, "[main 9999999] not mine"),
+        ), {"id": SID}, ao._scrubber())
+        self.assertEqual((folded["files"], folded["commits"]), ({"/a", "/b"}, ["1a2b3c4", "5d6e7f8"]))
+        self.assertEqual([rows_by_id()[BOT][k] for k in ("files_edited", "commits")], [None, None])
+
+    def test_state_since_is_the_start_of_the_unbroken_run(self):
+        marks = [(1, "working"), (2, "idle"), (3, "working"), (4, "working")]
+        self.assertEqual(ao.state_since("working", {}, {"marks": marks, "active": 9}), 3)
+        self.assertEqual(ao.state_since("idle", {}, {"marks": marks, "active": 9}), 9)     # it went quiet mid-turn
+        self.assertEqual(ao.state_since("waiting", {}, {"marks": marks[:2], "active": 9}), 2)
+        self.assertEqual(ao.state_since("needs_you", {}, {"marks": marks, "asked_at": 5}), 5)
+        self.assertEqual(ao.state_since("ended", {"stoppedAt": 7}, {"marks": marks, "active": 6}), 7)
+        self.assertIsNone(ao.state_since("idle", {}, {"marks": []}))
 
     def test_repo_is_read_from_the_directory(self):
         for cwd, want in (
@@ -522,7 +605,8 @@ class PromptAndSubagentCost(ObserveCase):
         self.assertEqual((doc["session"]["usage_available"], doc["session"]["tokens"], doc["session"]["cost_usd"]), (True, 11, None))
         self.assertEqual((doc["usage"]["prompts"][0]["cost_usd"], doc["usage"]["models"][0]["cost_usd"]), (None, None))
         sub = next(a for a in doc["subagents"] if a["id"] == "sub1")
-        self.assertEqual((sub["usage_available"], sub["input_tokens"], sub["tool_calls"], sub["cost_usd"]), (False, None, None, None))
+        # Unread spend stays null; the one call its own hook events show still counts.
+        self.assertEqual((sub["usage_available"], sub["input_tokens"], sub["tool_calls"], sub["cost_usd"]), (False, None, 1, None))
         self.assertEqual(doc["delegation"], {"subagents": 1, "cost_usd": None, "share_of_cost": None})
         self.assertEqual(total["cost_usd"], 4.0)
         self.assertIn("cost omits 1 session(s)", total["coverage"])
@@ -536,7 +620,8 @@ class PromptAndSubagentCost(ObserveCase):
             "id": "sub1", "main": False, "stored": True, "name": None, "description": "Find <email>", "agent_type": "Explore",
             "agent_class": "claude-code", "model": "claude-haiku-5-5", "usage_available": True, "input_tokens": 1000,
             "output_tokens": 10, "cache_read_tokens": 999, "cache_write_tokens": 0, "cost_usd": 0.63, "duration_s": 200,
-            "tool_calls": 1})
+            "tool_calls": 1, "started_at": ao._when(NOW_MS - 300_000), "ended_at": None, "failures": 0,
+            "last_message": None})
         self.assertEqual((rows["sub2"]["name"], rows["sub2"]["description"], rows["sub2"]["agent_type"], rows["sub2"]["cost_usd"]),
                          ("watcher", "Watch <email>", "monitor", None))
         self.assertEqual((rows[BUSY]["main"], rows[BUSY]["name"], rows[BUSY]["cost_usd"]), (True, None, None))

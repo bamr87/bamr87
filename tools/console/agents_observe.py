@@ -63,13 +63,14 @@ MAX_EVENTS = 200
 MAX_PROMPTS = 100            # per-prompt cost rows, so a long session still fits one MCP answer
 CLIP = 300
 TITLE_CLIP = 80
+MAX_COMMITS = 10
 FLOW_ROWS = 25
 STALE_AFTER_S = 15 * 60
 LONG_IDLE_S = 12 * 3600       # an ask older than this is stale_pending, not waiting now
 ORPHAN_AFTER_S = 3600         # a tool still "running" in a session this quiet lost its outcome
 MT = ZoneInfo("America/Denver")
 DEFAULT_URL = "http://127.0.0.1:4981/api"
-CONSOLE_ROUTE = "/activity"   # the console page a session row opens; Phase 3 of #1412 adds one per session
+CONSOLE_ROUTE = "/activity/live"   # the console's Agent sessions page; a row opens /activity/live/<session>
 HUB = "bamr87"
 COST_LABEL = "API-equivalent (estimate)"
 WINDOWS = ("1h", "24h", "7d", "30d")
@@ -77,6 +78,13 @@ HOSTS = ("xe", "mac")
 STATES = ("needs_you", "working", "waiting", "idle", "ended")
 GROUP_BY = ("project", "host", "agent_class", "tool", "model", "repo", "branch", "state")
 INCLUDE = ("summary", "prompts", "tools", "failures", "subagents", "usage", "compactions")
+RUNTIMES = {"claude-code": "Claude Code", "grok-agent-host": "Grok agent-host", "grok-bot": "Grok Bot"}
+ACTION_CLIP = 120             # the "now" line on a card: the call's key argument, never its whole input
+ACTION_KEYS = ("cmd", "path", "target_file", "file", "name")    # snake_case tools that given() does not know
+TODO_TOOLS = frozenset({"TodoWrite", "todo_write", "update_todo_list"})
+EDIT_TOOLS = frozenset({"Edit", "Write", "MultiEdit", "NotebookEdit"})
+WORKTREE_RX = re.compile(r"/(?:\.fleet/wt|\.claude/worktrees)/([^/]+)")
+COMMIT_RX = re.compile(r"^\[[^\]\n]+ ([0-9a-f]{7,40})\] ", re.M)     # git's own "[branch abc1234] subject"
 SESSION_RX = re.compile(r"^[A-Za-z0-9._:-]{1,80}$")
 WINDOW_RX = re.compile(r"^(\d+)([smhd])$")
 # Notices that ask for nothing. A type or message not listed here still counts as needs_you.
@@ -221,9 +229,31 @@ def host_of(session: dict) -> str:
     return "xe"
 
 
+def agent_class_of(session: dict) -> str:
+    """The program that ran the session, as a class. Grok's agent host loads the Claude Code hooks, so the
+    store files its sessions as claude-code; their transcript path under ~/.grok/ tells them apart."""
+    classes = session.get("agentClasses") or []
+    if "/.grok/" in str(session.get("transcriptPath") or ""):
+        return "grok-agent-host"
+    return str(classes[0]) if classes else ""
+
+
+def runtime_of(session: dict) -> str:
+    """The agent class as a person reads it: Claude Code, Grok agent-host, Grok Bot."""
+    cls = agent_class_of(session)
+    return RUNTIMES.get(cls, cls)
+
+
+def worktree_of(session: dict) -> str:
+    """The name of the git worktree a session started in, "" for a main checkout."""
+    found = WORKTREE_RX.search(str(session.get("startCwd") or ""))
+    return found.group(1) if found else ""
+
+
 def session_link(session: dict) -> str:
     """The console page for a session, as a path on whichever console answered."""
-    return CONSOLE_ROUTE
+    sid = urllib.parse.quote(str(session.get("id") or ""), safe=":")
+    return f"{CONSOLE_ROUTE}/{sid}" if sid else CONSOLE_ROUTE
 
 
 def dashboard_link(session: dict) -> str:
@@ -299,6 +329,39 @@ def _said(hook: str, p: dict, scrubber: Scrubber) -> str:
     return ""
 
 
+def _changed(p: dict, files: set[str], commits: list[str]) -> None:
+    """Note the file an edit touched, and the commits a `git commit` printed. A quiet commit prints none."""
+    asked, said = p.get("tool_input"), p.get("tool_response")
+    asked = asked if isinstance(asked, dict) else {}
+    if p.get("tool_name") in EDIT_TOOLS:
+        path = asked.get("file_path") or asked.get("notebook_path")
+        if path:
+            files.add(str(path))
+    elif p.get("tool_name") == "Bash" and "commit" in str(asked.get("command") or ""):
+        out = said.get("stdout") if isinstance(said, dict) else said
+        commits.extend(c for c in COMMIT_RX.findall(out if isinstance(out, str) else "") if c not in commits)
+
+
+def _action(p: dict) -> str:
+    """A tool call as a short action: the argument that says the most, or nothing. Never the input's JSON."""
+    ti = p.get("tool_input")
+    if isinstance(ti, str):
+        return line(ti, ACTION_CLIP)
+    if not isinstance(ti, dict):
+        return ""
+    if p.get("tool_name") in TODO_TOOLS or isinstance(ti.get("todos"), list):
+        todos = _dicts(ti.get("todos"))
+        doing = next((t for t in todos if t.get("status") == "in_progress"), {})
+        done = sum(1 for t in todos if t.get("status") == "completed")
+        what = doing.get("activeForm") or doing.get("content")
+        head = f"{done} of {len(todos)} done"
+        return line(f"{head} · {what}" if isinstance(what, str) and what else head, ACTION_CLIP)
+    picked = given(ti)
+    if picked != line(ti):
+        return line(picked, ACTION_CLIP)
+    return next((line(ti[k], ACTION_CLIP) for k in ACTION_KEYS if isinstance(ti.get(k), str) and ti[k]), "")
+
+
 def _ask_key(p: dict) -> tuple[str, str]:
     """A permission request carries no tool_use_id, so its answer is matched on the tool and its input."""
     return str(p.get("tool_name") or ""), json.dumps(p.get("tool_input"), sort_keys=True, default=str)
@@ -326,6 +389,9 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
     calls: dict[str, dict] = {}
     rows: list[dict] = []
     agents: set[str] = set()
+    by_agent: dict[str, dict] = {}          # each subagent's first event, stop, calls, failures and last words
+    files: set[str] = set()
+    commits: list[str] = []
     durations: list[tuple[str, float]] = []
     marks: list[tuple[int, str]] = []       # (ms, the state from here on), for the flow split
     by_tool: dict[str, Counter] = {}
@@ -349,6 +415,16 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
         info["newest"] = max(info["newest"], ts_ms)
         if agent and agent != sid:
             agents.add(agent)
+            seen = by_agent.setdefault(agent, {"first": ts_ms, "stopped": None, "tool_calls": 0, "failures": 0,
+                                               "said": "", "model": ""})
+            if hook == "PreToolUse":
+                seen["tool_calls"] += 1
+            elif hook == "PostToolUseFailure":
+                seen["failures"] += 1
+            elif hook == "SubagentStop":
+                seen["stopped"] = ts_ms
+                seen["said"] = p.get("last_assistant_message") or seen["said"]
+                seen["model"] = p["model"] if isinstance(p.get("model"), str) else seen["model"]
         else:
             main_seen = True
             info["model"] = p["model"] if isinstance(p.get("model"), str) else info["model"]
@@ -360,6 +436,8 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
             if failed:
                 info["failures"] += 1
                 tally(tool, "failures")
+            else:
+                _changed(p, files, commits)
             if isinstance(p.get("duration_ms"), (int, float)):
                 durations.append((tool or "?", float(p["duration_ms"])))
             if ask and (ask["key"] == _ask_key(p) if ask["key"] else ask["agent"] == agent):
@@ -425,6 +503,7 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
     info["running"] = sum(1 for r in calls.values() if r["status"] == "running")
     info["orphaned"] = sum(1 for r in calls.values() if r["status"] == "orphaned")
     info.update(rows=rows, by_tool=by_tool, durations=durations, marks=marks, compactions=compactions,
+                files=files, commits=commits, by_agent=by_agent,
                 # A bridge may never use the session id as an agent id: then one of these is the main agent.
                 subagents=len(agents) if main_seen else max(0, len(agents) - 1))
     info["tool_counts"] = Counter({t: c["tool_calls"] for t, c in by_tool.items() if c["tool_calls"]})
@@ -432,9 +511,11 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
 
 
 def _doing(row: dict, scrubber: Scrubber) -> str:
-    what = _said(row["hook"], row["_p"], scrubber)
+    """The card's "now" line: the tool and its key argument, or the event and a clipped line of what it said."""
     if row["tool"]:
-        return f"{row['tool']}: {what}"
+        what = redact_text(_action(row["_p"]), scrubber)
+        return f"{row['tool']}: {what}" if what else row["tool"]
+    what = line(_said(row["hook"], row["_p"], scrubber), ACTION_CLIP)
     return f"{row['event']}: {what}" if what else row["event"]
 
 
@@ -457,6 +538,20 @@ def state_of(session: dict, folded: dict, now: float) -> str:
     if folded.get("running") or (quiet < 120 and folded.get("last_event") not in ("Stop", "StopFailure", "Idle")):
         return "working"
     return "waiting" if quiet < IDLE_AFTER else "idle"
+
+
+def state_since(state: str, session: dict, folded: dict) -> int | None:
+    """When the state a row shows began, in ms: the open ask, the end, or the first event of the last unbroken run."""
+    if state == "ended":
+        return session.get("stoppedAt") or folded.get("active") or session.get("lastActivity")
+    if folded.get("asked_at"):
+        return folded["asked_at"]
+    want, since = "working" if state == "working" else "idle", None
+    for ts, mark in reversed(folded.get("marks") or []):
+        if mark != want:
+            break
+        since = ts
+    return since or folded.get("active") or session.get("lastActivity")
 
 
 def _session_events(sid: str, since_ms: int = 0) -> list[dict]:
@@ -564,6 +659,8 @@ def _enrich(session: dict, scrubber: Scrubber, now: float) -> dict:
     last = session.get("lastActivity") or 0
     started = session.get("startedAt") or 0
     classes = session.get("agentClasses") or []
+    state = state_of(session, folded, now)
+    since = state_since(state, session, folded)
     row = {
         "id": sid,
         "id_short": sid[:8],
@@ -572,13 +669,16 @@ def _enrich(session: dict, scrubber: Scrubber, now: float) -> dict:
         "project": session.get("projectSlug") or session.get("projectName") or "",
         "repo": repo_of(session),
         "host": host_of(session),
-        "agent_class": classes[0] if classes else "",
-        "agent_classes": classes,
+        "agent_class": agent_class_of(session),
+        "agent_classes": classes,           # as the store files them: the hooks that sent the events
+        "runtime": runtime_of(session),
         "cwd": scrubber.text(str(session.get("startCwd") or ""), oneline=True),
         "branch": branch_of(session),
+        "worktree": scrubber.text(worktree_of(session), oneline=True),
         "model": folded["model"],
         "permission_mode": meta.get("permissionMode") or meta.get("permission_mode") or "",
-        "state": state_of(session, folded, now),
+        "state": state,
+        "time_in_state_s": max(0, int(now - since / 1000)) if since else None,
         "status": session.get("status"),
         "started_at": session.get("startedAt"),
         "last_activity": last,
@@ -587,6 +687,9 @@ def _enrich(session: dict, scrubber: Scrubber, now: float) -> dict:
         "prompts": folded["prompts"],
         "tool_calls": folded["tools"],
         "failures": folded["failures"],
+        "denials": folded["denials"],
+        "files_edited": len(folded["files"]) or None,       # null, not 0: a shell can edit without an edit tool
+        "commits": folded["commits"][-MAX_COMMITS:] or None,
         "subagent_count": folded["subagents"],
         "compactions": sum(1 for c in folded["compactions"] if c["done"]),
         "pending_notifications": 1 if folded["asked_at"] else 0,
@@ -606,6 +709,8 @@ def _with_usage(row: dict, usage: dict) -> dict:
     row["tokens"] = usage["total_tokens"] if ok else None
     row["cost_usd"] = usage["cost_usd"] if ok else None
     if ok:
+        row.update({k: usage[k] for k in ("input_tokens", "output_tokens", "cache_hit_rate")})
+        row["models"] = [m["model"] for m in usage["models"] if m["model"]]
         row["model"] = _main_model(usage) or row["model"]
         row["transcript_prompts"] = usage["user_prompts"]
     else:
@@ -635,8 +740,7 @@ def sessions(window: str = "24h", project: str = "", host: str = "", agent_class
                 continue
             if host and host_of(s) != host:
                 continue
-            classes = s.get("agentClasses") or []
-            if agent_class and agent_class not in classes:
+            if agent_class and agent_class not in (agent_class_of(s), *(s.get("agentClasses") or [])):
                 continue
             row = _enrich(s, scrubber, now)
             if want_state and row["state"] != want_state:
@@ -759,24 +863,34 @@ def _prompt_costs(stats: dict, scrubber: Scrubber) -> dict:
     } for p in prompts[-MAX_PROMPTS:]]}
 
 
-def _subagents(sid: str, agents: Any, stats: dict, scrubber: Scrubber) -> list[dict]:
-    """The agents the store lists, each with its transcript row when the ids match.
+def _subagents(sid: str, agents: Any, stats: dict, scrubber: Scrubber, by_agent: dict | None = None) -> list[dict]:
+    """The agents the store lists, each with its transcript row when the ids match, and what its events say.
 
     A subagent only the transcript knows (it ran before the hooks were installed) follows with stored: false.
+    Start, end, failures and the last message come from the subagent's own events; without them they are null.
     """
+    by_agent = by_agent or {}
     stored = {str(a["id"]): a for a in _dicts(agents) if a.get("id")}
     spent = {str(s["agentId"]): s for s in _dicts(stats.get("subagents")) if s.get("agentId")}
     rows = []
     for aid in [*stored, *(i for i in spent if i not in stored)]:
-        a, s = stored.get(aid, {}), spent.get(aid, {})
+        a, s, ev = stored.get(aid, {}), spent.get(aid, {}), by_agent.get(aid)
         read = bool(s.get("requests"))      # no model call read: its zeros are not a measurement
+        spend = _spend(s if read else {})
+        if ev:
+            spend["tool_calls"] = spend["tool_calls"] if spend["tool_calls"] is not None else ev["tool_calls"]
+            if spend["duration_s"] is None and ev["stopped"]:
+                spend["duration_s"] = round((ev["stopped"] - ev["first"]) / 1000, 1)
         rows.append({
             "id": aid, "main": aid == sid, "stored": aid in stored,
             "name": redact_text(a.get("name"), scrubber) or None,
             "description": redact_text(a.get("description") or s.get("description"), scrubber) or None,
             "agent_type": scrubber.text(str(a.get("agentType") or s.get("agentType") or ""), oneline=True) or None,
-            "agent_class": a.get("agentClass"), "model": s.get("model") or None,
-            "usage_available": read, **_spend(s if read else {}),
+            "agent_class": a.get("agentClass"), "model": s.get("model") or (ev or {}).get("model") or None,
+            "usage_available": read, **spend,
+            "started_at": _when(ev["first"]) if ev else None, "ended_at": _when(ev["stopped"]) if ev else None,
+            "failures": ev["failures"] if ev else None,
+            "last_message": redact_text((ev or {}).get("said"), scrubber) or None,
         })
     return rows
 
@@ -824,7 +938,7 @@ def session_detail(session: str, include: str = "summary") -> dict:
                                for r in (render(f, scrubber) for f in fails)]
         if "subagents" in wanted:
             agents = fetch(f"/sessions/{urllib.parse.quote(row['id'], safe='')}/agents")
-            doc["subagents"] = _subagents(row["id"], agents, stats, scrubber)
+            doc["subagents"] = _subagents(row["id"], agents, stats, scrubber, folded["by_agent"])
             doc["delegation"] = _delegation(doc["subagents"], stats, usage)
         if "usage" in wanted:
             doc["usage"] = {**usage, **(_prompt_costs(stats, scrubber) if stats else {"prompts": None})}
@@ -973,10 +1087,9 @@ def waiting(window: str = "24h") -> dict:
 
 def _group_key(group_by: str, session: dict, folded: dict, usage: dict, now: float) -> str:
     """The one group a session's counts go to, so that every column adds up to the total."""
-    classes = session.get("agentClasses") or []
     return {
         "host": lambda: host_of(session),
-        "agent_class": lambda: classes[0] if classes else "",
+        "agent_class": lambda: agent_class_of(session),
         "model": lambda: _main_model(usage) or folded["model"],
         "repo": lambda: repo_of(session),
         "branch": lambda: branch_of(session),

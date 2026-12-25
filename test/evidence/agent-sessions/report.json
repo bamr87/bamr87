@@ -1,0 +1,156 @@
+{
+  "id": "agent-sessions",
+  "title": "The Agent sessions page is live on a console, and the published page says where it runs",
+  "features": [
+    "HUB-NEW:agent-sessions-view"
+  ],
+  "path": "test/verify/scenarios/agent-sessions.yml",
+  "started": "2026-12-25T00:53:01.150Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/activity/live",
+          "ok": true,
+          "ms": 715
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 14
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Agent sessions"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "agent-sessions-published",
+          "ok": true,
+          "file": "test/evidence/agent-sessions/desktop-agent-sessions-published.png",
+          "ms": 17
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/agent-sessions/desktop-agent-sessions-published.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4873/activity/live/"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/activity/live",
+          "ok": true,
+          "ms": 592
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Agent sessions"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "agent-sessions-published",
+          "ok": true,
+          "file": "test/evidence/agent-sessions/mobile-agent-sessions-published.png",
+          "ms": 7
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/agent-sessions/mobile-agent-sessions-published.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4873/activity/live/"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-25T00:53:02.546Z",
+  "base": "http://127.0.0.1:4873"
+}

@@ -1,0 +1,86 @@
+// What /api/agents/observe/* answers (agents_observe.py): agents-observe's store, folded and redacted.
+// A field the store does not have is null or absent, never a zero.
+
+export type SessionState = 'needs_you' | 'working' | 'waiting' | 'idle' | 'ended';
+
+export interface ObserveSession {
+  id: string;
+  id_short: string;
+  title: string;
+  slug: string;
+  project: string;
+  repo: string;
+  branch: string;
+  worktree: string;
+  host: string;
+  agent_class: string;
+  runtime: string;
+  model: string;
+  models?: string[];
+  state: SessionState;
+  time_in_state_s: number | null;
+  doing: string;
+  started_at: number | null;
+  duration_s: number | null;
+  last_activity: number | null;
+  prompts: number;
+  tool_calls: number;
+  failures: number;
+  denials: number;
+  subagent_count: number;
+  files_edited: number | null;
+  commits: string[] | null;
+  usage_available: boolean;
+  usage_reason?: string;
+  tokens: number | null;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  cache_hit_rate?: number | null;
+  cost_usd: number | null;
+  url: string;
+  observe_url?: string;
+}
+
+export interface ObserveSubagent {
+  id: string;
+  main: boolean;
+  stored: boolean;
+  name: string | null;
+  description: string | null;
+  agent_type: string | null;
+  agent_class?: string | null;
+  model: string | null;
+  usage_available: boolean;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  cost_usd: number | null;
+  duration_s: number | null;
+  tool_calls: number | null;
+  /** From the subagent's own hook events: its first event and its SubagentStop. Null without them. */
+  started_at?: string | null;
+  ended_at?: string | null;
+  failures?: number | null;
+  /** The redacted, clipped last_assistant_message of its SubagentStop. */
+  last_message?: string | null;
+}
+
+interface Answer {
+  available: boolean;
+  reason?: string;
+  as_of: string;
+  newest_event_age_s: number | null;
+}
+
+export interface ObserveSessions extends Answer {
+  window?: string;
+  count?: number;
+  truncated?: boolean;
+  cost_label?: string;
+  sessions?: ObserveSession[];
+}
+
+export interface ObserveDetail extends Answer {
+  session?: ObserveSession;
+  subagents?: ObserveSubagent[];
+  delegation?: { subagents: number | null; cost_usd: number | null; share_of_cost: number | null };
+}

@@ -108,6 +108,9 @@ export const to = {
   langchain: (c?: string) => `/langchain${c ? `?c=${enc(c)}` : ''}`,
   costs: () => '/costs',
   activity: () => '/activity',
+  /** The live agent sessions, or one session's card. */
+  agentSessions: () => '/activity/live',
+  agentSession: (id: string) => `/activity/live/${enc(id)}`,
   observe: (pane: 'logs' | 'metrics' | 'traces' | 'lines' | 'index') => `/observe/${pane}`,
   content: () => '/content',
   site: (name: string) => `/content/${enc(name)}`,

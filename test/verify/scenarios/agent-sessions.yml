@@ -1,0 +1,15 @@
+# The Agent sessions page reads agents-observe on a console; the published page says so and asks for nothing.
+id: agent-sessions
+feature: HUB-NEW:agent-sessions-view
+title: 'The Agent sessions page is live on a console, and the published page says where it runs'
+description: "/activity/live (Spend → Agent sessions) maps the sessions agents-observe recorded, through /api/agents/observe on a console. The published site carries no session: the page says it runs on a console. The live map, cards and table are in the evidence README's console pass."
+viewports: [desktop, mobile]
+ignore_console: ['Failed to load resource', 'net::ERR_']
+steps:
+  - goto: /activity/live
+  - expect: { status: 200 }
+  - wait: { selector: 'main h1' }
+  - expect: { text: 'Agent sessions' }
+  - expect: { text: 'Runs on a console' }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: agent-sessions-published

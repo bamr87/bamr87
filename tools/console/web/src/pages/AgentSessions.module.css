@@ -1,0 +1,39 @@
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 1px solid var(--grid);
+  border-left: 3px solid var(--grid);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+
+  &[data-state='working'] { border-left-color: var(--good); }
+  &[data-state='needs_you'] { border-left-color: var(--warning); }
+  &[data-state='waiting'] { border-left-color: var(--accent); }
+  &[data-sub] { border-left-style: dashed; }
+  &:hover { border-color: var(--accent); }
+  &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+
+.title { overflow-wrap: anywhere; }
+.id { font-family: var(--mantine-font-family-monospace); }
+
+/* A Badge hides its overflow, so a narrow row or column would cut its word. */
+.pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  white-space: nowrap;
+
+  & > * { min-width: max-content; }
+}
+
+/* A session's subagents hang from it. */
+.branches {
+  margin-left: var(--mantine-spacing-sm);
+  padding-left: var(--mantine-spacing-md);
+  border-left: 1px solid var(--grid);
+}
