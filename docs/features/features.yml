@@ -4961,3 +4961,35 @@ features:
     - tools/test_check_compose_ports.py
     prd:
     - NFR36
+  - id: HUB-182
+    title: Agent activity over MCP shows branch, tokens, cost and who is waiting
+    description: 'The read-only agents-observe tools now return what the v0.9.12 store already holds. Status
+      has the real session and event counts. Each session row has a title, slug, repo, branch, model, duration,
+      subagent count, tokens and API-equivalent cost, and says when its transcript could not be read. One
+      session also gives the tokens and cost of each prompt, the type, description, model and cost of each
+      subagent with their share of the session, and when its context was compacted. The summary counts each
+      tool alone and also groups by model, repo, branch and state, with cost and transcript coverage. A
+      seventh tool, agent_observe_flow, and its route /api/agents/observe/flow split session time into working,
+      waiting and idle, list the sessions that need Amr with the age of each ask, and rank slow tools by
+      p50 and p95. Idle and connection notices no longer count as needing a person. Rows link to the console.
+      The routes stay GET-only. Extends HUB-177; Phase 1 of #1412.'
+    implemented: true
+    status: shipped
+    prd:
+    - FR5
+    - FR26
+    - NFR9
+    surface: infra
+    link: tools/console/agents_observe.py
+    docs: tools/console/docs/mcp-layer.md
+    tags:
+    - console
+    - mcp
+    - agents
+    - observability
+    - agents-observe
+    date: 2026-12-24
+    tests:
+    - tools/console/test_agents_observe.py
+    - tools/console/test_mcp_layer.py
+    - tools/console/test_mcp_aci.py
