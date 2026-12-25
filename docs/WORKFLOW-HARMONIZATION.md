@@ -94,7 +94,7 @@ A workflow file in a spoke is one of two things. A **caller** runs a fleet job: 
 
 | Tier | Callers |
 | --- | --- |
-| experiment | `ci.yml`, `claude.yml` (the lite kit, § 36.5), plus the three callers every repository must carry: `release.yml` (UPS-REPO-21), `pr-review.yml` (UPS-WORK-17) and `markdown-oneline.yml` (UPS-QA-05); `verify.yml` only where it starts the app and runs scenarios |
+| experiment | `ci.yml`, `claude.yml` (the lite kit, § 36.5), plus `release.yml` (UPS-REPO-21, and each repo's own constitution) and `markdown-oneline.yml` (UPS-QA-05); `verify.yml` only where it starts the app and runs scenarios |
 | active | the lite kit, `pr-review.yml`, `release.yml`, `conformance.yml`, `markdown-oneline.yml`; `verify.yml` with an app; `site-quality.yml` with a site |
 | fork | its upstream's own |
 
@@ -143,7 +143,7 @@ The order is the point: retire before converging, converge before polishing. Eve
 | # | Phase | Slices | Done when | Tracked by |
 | --- | --- | --- | --- | --- |
 | 0 | Decide | Done 2026-12-18: Amr took the six recommendations below. | The answers are recorded here. |  |
-| 1 | Subtract | (a) Render `posthog-xe` `release.yml`. (b) The experiment tier sheds what no rule requires: `conformance.yml` in 10 repositories and `godotgo`'s empty `verify.yml` (see [Phase 1 scope](#phase-1-scope)). (c) Dead triggers: `master` and `develop`, in 3 repositories. (d) Switch off the scheduled agents that fail § 36.7's test, from `tools/dash agents`, including the 5 experiment-tier `evolve.yml` lanes. (e) Copies of a hub job: `lint-workflows` ×2, unstamped `site-quality` ×3, `codeql-analysis` renamed. | No experiment repository carries more than the experiment row of [What a repository carries](#what-a-repository-carries) and its own product workflows. |  |
+| 1 | Subtract | (a) Render `posthog-xe` `release.yml`. (b) The experiment tier sheds what no rule requires: `conformance.yml` and `pr-review.yml` in 9 repositories and `godotgo`'s empty `verify.yml` (see [Phase 1 scope](#phase-1-scope)). (c) Dead triggers: `master` and `develop`, in 3 repositories. (d) Switch off the scheduled agents that fail § 36.7's test, from `tools/dash agents`, including the 5 experiment-tier `evolve.yml` lanes. (e) Copies of a hub job: `lint-workflows` ×2, unstamped `site-quality` ×3, `codeql-analysis` renamed. | No experiment repository carries more than the experiment row of [What a repository carries](#what-a-repository-carries) and its own product workflows. |  |
 | 2 | Converge the kit layer | Hub first, one pull request each: the three `./` self-references and the three missing concurrency groups; `markdown-oneline.yml` as a reusable workflow; `standard-ci.yml` detects Cargo, Go, Gradle, OpenTofu and shell, and no longer passes empty (#329); kit headers lose their template residue. Amr cuts the tag. Then one "kit callers to current" pull request per active repository (29), which also moves every `@main` to the tag. | No `@main`. Every caller is byte-equal to its kit. | #1182, #329 |
 | 3 | Consolidate the families | One family at a time. (a) Pull-request comments become `fleet-findings`, and the cost table becomes a summary: `it-journey`, `lifehacker.dev`, `zer0-mistakes`, the two twin sites, `githubai`. (b) One auto-merge gate, with a merge commit and no approval. (c) The twin sites call one set of shared workflows. (d) Site deploys become `pages.yml`. (e) The PAT names collapse to `FLEET_TOKEN`: a plan, since secrets are Amr's to apply. (f) Bare pushes go through `publish-data`. | The atlas reports no `pr-comment`, `bare-push` or `pr-token` finding in the fleet. | #1187, #1185 |
 | 4 | Conventions | The contract goes into the [workflow standards](../.github/workflows/README.md#standards) with five atlas rules at `warn`: `name-style`, `header`, `toolchain-literal`, `bot-identity`, `merge-method`. The hub applies them to itself in four pull requests: reusable workflows, gates, loops, then the README and LOOPS tables generated from the headers. A spoke takes them with its phase 2 and 3 pull requests and whenever a file is touched, never in a rename-only pull request. | The hub lints clean on the five rules. |  |
@@ -151,20 +151,21 @@ The order is the point: retire before converging, converge before polishing. Eve
 
 ### Phase 1 scope
 
-Starting phase 1 on 2026-12-19 showed that decision 3 meets three ratified rows that apply to every repository, whatever its tier: UPS-REPO-21 (`release.yml`), UPS-WORK-17 (`pr-review.yml`, constitution § 19.1) and UPS-QA-05 (`markdown-oneline.yml`). Those callers stay in the experiment tier until an amendment says otherwise. Three more facts narrowed the slice:
+Amendment `flow-first` ([#1389](https://github.com/bamr87/bamr87/pull/1389), merged 2026-12-19) ratified § 36.5: an experiment-tier repository carries the lite kit, and the governance, SDLC, conformance, PR-review, evolve, community and AI-ready kits apply from the active tier, so a spoke may remove them. Within the workflows, that leaves:
 
-- **`verify.yml` is real in three repositories.** `law-ai`, `outbox` and `djangoerp` start their app and run scenarios, so they keep it. Only `godotgo`'s is empty.
-- **`evolve.yml` is an agent.** Each of the five experiment-tier lanes is registered in `_data/agents.yml` and `_data/harness_registry.yml`, so removing one is retiring an agent: slice (d), not (b).
+- **`conformance.yml` and `pr-review.yml` go.** UPS-WORK-17 now excepts the experiment tier, so dropping the stub fails no row.
+- **`release.yml` stays.** UPS-REPO-21 still binds every repository, and each experiment repository's constitution, `AGENTS.md` and `CONTRIBUTING.md` name release-please (`djangoerp`'s app version and tests read its manifest), so removing it is an amendment in each repository.
+- **`markdown-oneline.yml` stays.** UPS-QA-05 binds every repository, and § 36.5 names the lint kit, not the prose kit.
+- **`evolve.yml` waits for slice (d).** Each lane is off until `EVOLVE_ENABLED` is set and is listed in its repository's `fleet.manifest.yml`; § 36.7 already switches off an idle agent.
+- **`verify.yml` stays where it is real.** `law-ai`, `outbox` and `djangoerp` start their app and run scenarios; only `godotgo`'s was empty.
 - **`pull_request_target` is a design change.** The three workflows that use it auto-merge bot pull requests, which a `pull_request` run cannot do with the same token. They stay with #1179 and phase 3 (b).
-
-The proposed § 36.5 ([#1389](https://github.com/bamr87/bamr87/pull/1389)) relaxes §§ 14, 16, 18, 20.5 to 20.8, 21, 24, 32 and 33 for the experiment tier, not § 19 or the three rows, while its companion bamr87/fleet-mobile#33 deletes `pr-review.yml` and `markdown-oneline.yml`. Either the amendment adds the experiment tier to those rows, or the companion keeps the two callers.
 
 Two repositories need more than a pull request:
 
 - **`it-journey`'s Warden Pact** (`AGENTS.md`) says an agent never modifies `.github/workflows/`, and that a prompt cannot override it. Its four `master` triggers, and every later phase's change to its 38 workflows, need Amr to make the change or to amend the pact.
 - **`recon-engine`'s constitution** names `.github/workflows/conformance.yml` in its quality gates (§ 7), so dropping the caller there is an amendment, which Amr ratifies by merging.
 
-Wave 1, opened 2026-12-19: bash-365/posthog-xe#4 (a), bamr87/law-ai#299, bamr87/outbox#27 and bash-365/djangoerp#71 (b), bamr87/fredgar-ai#181 (c). Wave 2: bamr87/godotgo#55 and bamr87/kvlite#28 (b), bamr87/bashcrawl#175 (c).
+Phase 1 pull requests: bash-365/posthog-xe#4 (a); bamr87/law-ai#299, bamr87/outbox#27, bash-365/djangoerp#71, bamr87/godotgo#55, bamr87/netprobe#31, bamr87/zer0-id#25 and bamr87/sec-lab#33 (b); bamr87/fredgar-ai#181 and bamr87/bashcrawl#175 (c). `kvlite` was archived (registry, 2026-12-24) with bamr87/kvlite#28 still open, and `fleet-observe` was retired into the hub (§ 36.6).
 
 ## Decisions
 
