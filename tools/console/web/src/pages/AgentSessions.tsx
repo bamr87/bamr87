@@ -1,13 +1,26 @@
 // Agent sessions, live: every session agents-observe recorded in the window, from the token-protected
 // GET /api/agents/observe/sessions (agents_observe.py, which redacts all text it returns). A map groups
-// them, a table lists the same rows, and each tile's card says what the session is, where it runs, how
-// far it is and what it spent. Read-only: nothing here starts, resumes or stops an agent (#1412).
-import { Group, Paper, SegmentedControl, Select, Stack, Text, TextInput } from '@mantine/core';
-import { useSearchParams } from 'react-router';
+// them, a timeline shows when each one ran, a table lists the same rows, and a session's card says what it is,
+// where it runs, how far it is and what it spent. The map keeps the sessions in play in front: what is over,
+// idle or was never used folds under each group, unless a filter asks for it. Read-only: nothing here starts, resumes or stops an agent (#1412).
+import {
+  Anchor,
+  Button,
+  Group,
+  Paper,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { hasConsole } from '../api/backend';
 import { useObserveSessions } from '../api/hooks';
-import type { ObserveSession, ObserveSessions } from '../api/observeTypes';
+import type { ObserveCells, ObserveSession, ObserveSessions } from '../api/observeTypes';
 import { DataTable } from '../components/DataTable';
+import { Lanes } from '../components/Lanes';
 import { SimpleGrid } from '../components/Layout';
 import {
   Banner,
@@ -21,46 +34,177 @@ import {
 } from '../components/ui';
 import { dash, fmt, seconds, usd, when } from '../lib/format';
 import { to } from '../lib/links';
-import { SessionTile, StatePill } from './SessionParts';
+import { SessionLine, SessionName, SessionTile, StatePill } from './SessionParts';
 import {
   COST_NOTE,
   costOf,
+  foldQuiet,
   GROUPS,
   groupSessions,
   matches,
   modelsOf,
-  stateLabel,
+  pick,
+  quietLabel,
+  splitLive,
   STATES,
+  unused,
   WINDOWS,
   type GroupBy,
+  type SessionGroup,
 } from './sessionsView';
+import classes from './AgentSessions.module.css';
 
-const pick = <T extends string>(value: string | null, of: readonly T[], fallback: T): T =>
-  of.includes(value as T) ? (value as T) : fallback;
+const VIEWS = ['map', 'timeline', 'table'] as const;
+type View = (typeof VIEWS)[number];
 
-function SessionMap({ rows, by }: { rows: ObserveSession[]; by: GroupBy }) {
+/** The sessions of a group that are over, idle or never used, one line each: the last few, and the rest on request. */
+function Quiet({ rows, name, open }: { rows: ObserveSession[]; name: string; open: boolean }) {
+  const [asked, setAsked] = useState(false);
+  const { recent, rest } = foldQuiet(rows);
+  return (
+    <Stack gap={0}>
+      {(open || asked ? [...recent, ...rest] : recent).map((s) => (
+        <SessionLine key={s.id} s={s} />
+      ))}
+      {rest.length && !open ? (
+        <Group mt={recent.length || asked ? 6 : 0}>
+          <Button
+            size="compact-xs"
+            variant="default"
+            aria-expanded={asked}
+            aria-label={`${asked ? 'Hide' : 'Show'} ${quietLabel(rest)} in ${name}`}
+            onClick={() => setAsked((v) => !v)}
+          >
+            {asked ? 'Hide' : 'Show'} {quietLabel(rest)}
+          </Button>
+        </Group>
+      ) : null}
+    </Stack>
+  );
+}
+
+function GroupCard({ g, open }: { g: SessionGroup; open: boolean }) {
+  const { live, quiet } = splitLive(g.rows);
+  return (
+    <Paper p="md" component="section" aria-label={g.label}>
+      <Group justify="space-between" mb="sm" gap="xs">
+        <Text component="h3" size="sm" fw={600} m={0}>
+          {g.label}
+        </Text>
+        <Text size="xs" c="dimmed">
+          {fmt(g.rows.length)} {g.rows.length === 1 ? 'session' : 'sessions'}
+          {g.cost === null
+            ? ' · cost not read'
+            : ` · ${usd(g.cost)}${g.read < g.rows.length ? ` over ${g.read} of ${g.rows.length}` : ''}`}
+        </Text>
+      </Group>
+      {live.length ? (
+        <SimpleGrid
+          cols={{ base: 1, xs: 2, lg: 3, xl: 4 }}
+          spacing="sm"
+          mb={quiet.length ? 'sm' : 0}
+        >
+          {live.map((s) => (
+            <SessionTile key={s.id} s={s} />
+          ))}
+        </SimpleGrid>
+      ) : null}
+      {quiet.length ? <Quiet rows={quiet} name={g.label} open={open} /> : null}
+    </Paper>
+  );
+}
+
+function SessionTimeline({
+  rows,
+  cells,
+  by,
+}: {
+  rows: ObserveSession[];
+  cells: ObserveCells;
+  by: GroupBy;
+}) {
+  const ran = rows.filter((s) => s.lane?.steps.some(Boolean));
+  const left = rows.length - ran.length;
+  if (!ran.length) return <Empty>No session sent a prompt or called a tool in this window.</Empty>;
+  return (
+    <Stack gap="xs">
+      <Lanes
+        label="When each session ran"
+        cells={cells}
+        groups={groupSessions(ran, by).map((g) => ({
+          key: g.key,
+          label: g.label,
+          rows: g.rows.map((s) => ({
+            key: s.id,
+            name: s.title,
+            label: <SessionName s={s} />,
+            steps: s.lane?.steps ?? [],
+            asked: s.lane?.asked,
+            end: s.usage_available && s.cost_usd !== null ? usd(s.cost_usd) : dash,
+          })),
+        }))}
+      />
+      {left ? (
+        <Text size="xs" c="dimmed">
+          {fmt(left)} more {left === 1 ? 'session' : 'sessions'} did nothing in this window; the
+          table has them.
+        </Text>
+      ) : null}
+    </Stack>
+  );
+}
+
+/** The sessions with an open permission request or question, the longest wait first. */
+function Asks({ rows }: { rows: ObserveSession[] }) {
+  const asks = rows
+    .filter((s) => s.state === 'needs_you')
+    .sort((a, b) => (b.time_in_state_s ?? 0) - (a.time_in_state_s ?? 0));
+  if (!asks.length) return null;
+  return (
+    <Paper
+      p="md"
+      mb="md"
+      component="section"
+      aria-label="Sessions that need you"
+      className={classes.asks}
+    >
+      <Text size="sm" fw={600} mb={4}>
+        {asks.length === 1 ? 'One session needs you' : `${fmt(asks.length)} sessions need you`}
+      </Text>
+      <Stack gap={4}>
+        {asks.map((s) => (
+          <Text key={s.id} size="sm">
+            <Anchor component={Link} to={to.agentSession(s.id)} size="sm">
+              {s.title}
+            </Anchor>{' '}
+            has waited {seconds(s.time_in_state_s)}: {s.doing}
+          </Text>
+        ))}
+      </Stack>
+    </Paper>
+  );
+}
+
+function SessionMap({ rows, by, open }: { rows: ObserveSession[]; by: GroupBy; open: boolean }) {
+  const groups = groupSessions(rows, by);
+  const still = (g: SessionGroup) => g.rows.every(unused) && !splitLive(g.rows).live.length;
+  const never = groups.filter(still);
   return (
     <Stack gap="md">
-      {groupSessions(rows, by).map((g) => (
-        <Paper key={g.key} p="md" component="section" aria-label={g.label}>
-          <Group justify="space-between" mb="sm" gap="xs">
-            <Text component="h3" size="sm" fw={600} m={0}>
-              {g.label}
-            </Text>
-            <Text size="xs" c="dimmed">
-              {g.states.map((x) => `${x.n} ${stateLabel(x.state)}`).join(' · ')}
-              {g.cost === null
-                ? ' · cost not read'
-                : ` · ${usd(g.cost)}${g.read < g.rows.length ? ` over ${g.read} of ${g.rows.length}` : ''}`}
-            </Text>
-          </Group>
-          <SimpleGrid cols={{ base: 1, xs: 2, lg: 3, xl: 4 }} spacing="sm">
-            {g.rows.map((s) => (
-              <SessionTile key={s.id} s={s} />
-            ))}
-          </SimpleGrid>
+      {groups
+        .filter((g) => !still(g))
+        .map((g) => (
+          <GroupCard key={g.key} g={g} open={open} />
+        ))}
+      {never.length ? (
+        <Paper p="md" component="section" aria-label="Never used">
+          <Text size="sm" c="dimmed" mb="xs">
+            Nothing but sessions that were opened and never used:{' '}
+            {never.map((g) => g.label).join(', ')}
+          </Text>
+          <Quiet rows={never.flatMap((g) => g.rows)} name="these" open={open} />
         </Paper>
-      ))}
+      ) : null}
     </Stack>
   );
 }
@@ -201,7 +345,7 @@ function Sessions({
 }: {
   doc: ObserveSessions;
   by: GroupBy;
-  view: string;
+  view: View;
   q: string;
 }) {
   if (!doc.available)
@@ -214,8 +358,10 @@ function Sessions({
   const rows = all.filter((s) => matches(s, q));
   const { cost, read } = costOf(rows);
   const n = (state: ObserveSession['state']) => rows.filter((s) => s.state === state).length;
+  const title = { map: `By ${by}`, timeline: `When they ran, by ${by}`, table: 'Every session' };
   return (
     <>
+      <Asks rows={rows} />
       <SimpleGrid cols={{ base: 2, md: 4 }} spacing="md">
         <StatTile
           label="Need you"
@@ -245,7 +391,7 @@ function Sessions({
         </Banner>
       ) : null}
       <Section
-        title={view === 'table' ? 'Every session' : `By ${by}`}
+        title={title[view]}
         description={`Read ${when(doc.as_of)}. The newest event is ${seconds(doc.newest_event_age_s)} old.`}
       >
         {!rows.length ? (
@@ -254,8 +400,10 @@ function Sessions({
           </Empty>
         ) : view === 'table' ? (
           <SessionTable rows={rows} />
+        ) : view === 'timeline' && doc.timeline ? (
+          <SessionTimeline rows={rows} cells={doc.timeline} by={by} />
         ) : (
-          <SessionMap rows={rows} by={by} />
+          <SessionMap rows={rows} by={by} open={Boolean(q.trim())} />
         )}
       </Section>
     </>
@@ -266,7 +414,7 @@ export function AgentSessions() {
   const [sp, setSp] = useSearchParams();
   const window = pick(sp.get('window'), WINDOWS, '24h');
   const by = pick(sp.get('by'), GROUPS, 'repo');
-  const view = pick(sp.get('view'), ['map', 'table'], 'map');
+  const view = pick(sp.get('view'), VIEWS, 'map');
   const q = sp.get('q') ?? '';
   const local = hasConsole();
   const sessions = useObserveSessions(window, local);
@@ -300,12 +448,13 @@ export function AgentSessions() {
                 aria-label="view"
                 data={[
                   { value: 'map', label: 'Map' },
+                  { value: 'timeline', label: 'Timeline' },
                   { value: 'table', label: 'Table' },
                 ]}
                 value={view}
                 onChange={(v) => set('view', v, 'map')}
               />
-              {view === 'map' ? (
+              {view !== 'table' ? (
                 <Select
                   size="xs"
                   w={140}

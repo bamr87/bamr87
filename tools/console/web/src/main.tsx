@@ -65,6 +65,7 @@ import { XeMeter } from './pages/XeMeter';
 import { Activity } from './pages/Activity';
 import { AgentSessions } from './pages/AgentSessions';
 import { AgentSession } from './pages/AgentSession';
+import { AgentFleet } from './pages/AgentFleet';
 import { Live } from './pages/Live';
 import { Traces } from './pages/Traces';
 import { Lines } from './pages/Lines';
@@ -160,6 +161,7 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="costs" element={<Costs />} />
                   <Route path="xe" element={<XeMeter />} />
                   <Route path="activity" element={<Activity />} />
+                  <Route path="activity/fleet" element={<AgentFleet />} />
                   <Route path="activity/live" element={<AgentSessions />} />
                   <Route path="activity/live/:session" element={<AgentSession />} />
                   <Route path="live" element={<Live />} />

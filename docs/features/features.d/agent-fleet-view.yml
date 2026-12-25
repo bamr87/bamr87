@@ -1,0 +1,21 @@
+id: HUB-NEW
+slug: agent-fleet-view
+title: 'Agent fleet: every agent session of a window together, by activity, waits, failures, tools and cost'
+description: 'The console page /activity/fleet reads GET /api/agents/observe/summary and /flow for the last hour, day, week or month. It draws one activity lane per repo, state, host, runtime, model or branch on a shared time axis and scale, with a table of the same groups: sessions, working now, prompts, tool calls, failure rate, refusals, median length, tokens, API-equivalent cost and how many transcripts that cost covers. It says how many sessions wait on a person and how long waits lasted, splits session time into working and waiting, ranks what tool calls failed on or were refused for with the last session each happened in, and lists every tool with its calls, failures, total time, median and p95. A group opens its sessions. The Agent sessions page gains a timeline of when each session ran and when an ask was open, folds what is over or was never used, and names the sessions that need a person first; a session page adds its prompts with their cost, its tools and its failures. A cost with no readable transcript is a dash, never $0. Read-only, and every number is also in agent_observe_summary and agent_observe_flow. The public site says it runs on a console. Phase 4 of #1412.'
+implemented: true
+status: shipped
+prd: [FR5, FR26, NFR9]
+surface: ui
+link: /activity/fleet
+docs: tools/console/docs/mcp-layer.md
+tags: [console, agents, observability, agents-observe]
+date: 2026-12-25
+tests:
+  - tools/console/web/src/pages/fleetView.test.ts
+  - tools/console/web/src/pages/sessionsView.test.ts
+  - tools/console/web/src/components/lanes.test.ts
+  - tools/console/test_agents_observe.py
+scenarios:
+  - test/verify/scenarios/agent-fleet.yml
+evidence:
+  - test/evidence/agent-fleet

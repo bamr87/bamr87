@@ -13,7 +13,7 @@ import type {
   WorkflowAtlas, WorkflowHealth, Scaffold, DraftLint, RefineDoc, EvidenceDoc, TextFile, AssistDoc, AssistActivity, LangChainDoc, JobTail, PrQueue, PrDetail, PrPlans, NodesDoc, SprintsDoc, VoicesDoc,
   GhProjectsDoc, GhProjectItemsDoc, DecisionsDoc, StarsDoc,
 } from './types';
-import type { ObserveDetail, ObserveSessions } from './observeTypes';
+import type { ObserveDetail, ObserveFlow, ObserveSessions, ObserveSummary } from './observeTypes';
 import type { ReleaseNotes } from './releaseTypes';
 import type { SwitchesDoc } from './switchTypes';
 import type { DocsIndex, HubDoc } from './docsTypes';
@@ -144,7 +144,7 @@ export const useObserveSessions = (window: string, enabled = true) =>
     queryKey: ['observe-sessions', window],
     queryFn: () =>
       api<ObserveSessions>(
-        `/api/agents/observe/sessions?window=${encodeURIComponent(window)}&limit=100`
+        `/api/agents/observe/sessions?window=${encodeURIComponent(window)}&limit=100&timeline=true`
       ),
     enabled,
     placeholderData: keepPreviousData,
@@ -155,10 +155,32 @@ export const useObserveSession = (id: string, enabled = true) =>
     queryKey: ['observe-session', id],
     queryFn: () =>
       api<ObserveDetail>(
-        `/api/agents/observe/session?session=${encodeURIComponent(id)}&include=summary,subagents`
+        `/api/agents/observe/session?session=${encodeURIComponent(id)}&include=summary,subagents,usage,tools,failures`
       ),
     enabled: enabled && Boolean(id),
     refetchInterval: 15_000,
+  });
+/** Rollups read every session's events, so they come every 30 s for a day or less and every 2 min for longer. */
+const rollupEvery = (window: string) => (window === '1h' || window === '24h' ? 30_000 : 120_000);
+export const useObserveSummary = (window: string, by: string, enabled = true) =>
+  useQuery({
+    queryKey: ['observe-summary', window, by],
+    queryFn: () =>
+      api<ObserveSummary>(
+        `/api/agents/observe/summary?window=${encodeURIComponent(window)}&group_by=${encodeURIComponent(by)}&timeline=true`
+      ),
+    enabled,
+    placeholderData: keepPreviousData,
+    refetchInterval: rollupEvery(window),
+  });
+export const useObserveFlow = (window: string, enabled = true) =>
+  useQuery({
+    queryKey: ['observe-flow', window],
+    queryFn: () =>
+      api<ObserveFlow>(`/api/agents/observe/flow?window=${encodeURIComponent(window)}`),
+    enabled,
+    placeholderData: keepPreviousData,
+    refetchInterval: rollupEvery(window),
   });
 export const useObservability = () =>
   useQuery({ queryKey: ['observability'], queryFn: () => api<Dict<any>>('/api/observability'), staleTime: 20_000 });

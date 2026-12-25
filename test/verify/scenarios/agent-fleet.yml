@@ -1,0 +1,15 @@
+# The Agent fleet page reads agents-observe on a console; the published page says so and asks for nothing.
+id: agent-fleet
+feature: HUB-NEW:agent-fleet-view
+title: 'The Agent fleet page is live on a console, and the published page says where it runs'
+description: "/activity/fleet (Spend → Agent fleet) sums up the sessions agents-observe recorded, through /api/agents/observe on a console. The published site carries no session: the page says it runs on a console. The live lanes, totals, causes and tools are in the evidence README's console pass."
+viewports: [desktop, mobile]
+ignore_console: ['Failed to load resource', 'net::ERR_']
+steps:
+  - goto: /activity/fleet
+  - expect: { status: 200 }
+  - wait: { selector: 'main h1' }
+  - expect: { text: 'Agent fleet' }
+  - expect: { text: 'Runs on a console' }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: agent-fleet-published

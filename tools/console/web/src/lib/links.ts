@@ -108,8 +108,12 @@ export const to = {
   langchain: (c?: string) => `/langchain${c ? `?c=${enc(c)}` : ''}`,
   costs: () => '/costs',
   activity: () => '/activity',
-  /** The live agent sessions, or one session's card. */
-  agentSessions: () => '/activity/live',
+  /** The live agent sessions (filtered, for a drill-down), or one session's card. */
+  agentSessions: (q?: Record<string, string>) => {
+    const s = new URLSearchParams(q ?? {}).toString();
+    return `/activity/live${s ? `?${s}` : ''}`;
+  },
+  agentFleet: () => '/activity/fleet',
   agentSession: (id: string) => `/activity/live/${enc(id)}`,
   observe: (pane: 'logs' | 'metrics' | 'traces' | 'lines' | 'index') => `/observe/${pane}`,
   content: () => '/content',

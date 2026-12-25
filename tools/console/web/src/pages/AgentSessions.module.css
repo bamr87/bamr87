@@ -20,6 +20,62 @@
 }
 
 .title { overflow-wrap: anywhere; }
+
+/* Who waits on a person: the mark a waiting tile has, across the page. */
+.asks {
+  border-left: 3px solid var(--warning);
+  overflow-wrap: anywhere;
+}
+
+/* A tool's own words: a path or a hash with no space in it still fits its column. */
+.said { overflow-wrap: anywhere; }
+
+/* What a working session is doing now, set off from what it is. */
+.now {
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+}
+
+/* A session in one line. On a narrow page its counts go under its title. */
+.line {
+  display: grid;
+  grid-template-columns: rem(76px) minmax(0, 1fr) auto;
+  gap: 0 var(--mantine-spacing-sm);
+  align-items: baseline;
+  padding: rem(4px) var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-sm);
+  color: var(--ink);
+  text-decoration: none;
+
+  &:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  &:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  @container page (max-width: 599px) {
+    & > .lineEnd { grid-column: 2; text-align: left; }
+  }
+}
+
+.lineTitle { min-width: 0; }
+.lineEnd { text-align: right; }
+
+/* A lane's name on the timeline: its state is the mark before it, and in its label for a screen reader. */
+.name {
+  display: block;
+  overflow: hidden;
+  padding-left: var(--mantine-spacing-xs);
+  border-left: 3px solid var(--grid);
+  color: var(--ink);
+  font-size: var(--mantine-font-size-sm);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &[data-state='working'] { border-left-color: var(--good); }
+  &[data-state='needs_you'] { border-left-color: var(--warning); }
+  &[data-state='waiting'] { border-left-color: var(--accent); }
+  &:hover { color: var(--accent); }
+  &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
 .id { font-family: var(--mantine-font-family-monospace); }
 
 /* A Badge hides its overflow, so a narrow row or column would cut its word. */

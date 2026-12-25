@@ -38,11 +38,12 @@ def add_routes(app, require_token) -> None:
         agent_class: str = Query(default="", max_length=40),
         state: str = Query(default="", max_length=16),
         limit: int = Query(default=25, ge=1, le=observe.MAX_SESSIONS),
+        timeline: bool = Query(default=False),
     ) -> dict:
-        """Sessions in the window, folded with twindash's state rules."""
+        """Sessions in the window, folded with twindash's state rules; timeline adds each one's activity lane."""
         return await run_in_threadpool(
             _run, observe.sessions, window=window, project=project, host=host,
-            agent_class=agent_class, state=state, limit=limit,
+            agent_class=agent_class, state=state, limit=limit, timeline=timeline,
         )
 
     @app.get("/api/agents/observe/session", dependencies=[Depends(require_token)])
@@ -82,6 +83,8 @@ def add_routes(app, require_token) -> None:
     async def observe_summary(
         window: str = Query(default="24h", max_length=8),
         group_by: str = Query(default="project", max_length=16),
+        timeline: bool = Query(default=False),
     ) -> dict:
-        """Window totals and one grouping: hooks, tools, failures, denials, tokens and cost where transcripts exist."""
-        return await run_in_threadpool(_run, observe.summary, window=window, group_by=group_by)
+        """Window totals and one grouping: hooks, tools, failures and their causes, denials, tokens and cost where
+        transcripts exist; timeline adds each group's activity lane."""
+        return await run_in_threadpool(_run, observe.summary, window=window, group_by=group_by, timeline=timeline)

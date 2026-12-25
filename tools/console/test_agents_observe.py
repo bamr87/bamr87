@@ -740,7 +740,8 @@ class Rollups(ObserveCase):
         self.assertEqual(doc["needs_amr"][0]["id"], SID)
         self.assertAlmostEqual(doc["needs_amr"][0]["waiting_s"], 10, delta=5)
         bash = next(t for t in doc["slow_tools"] if t["tool"] == "Bash")
-        self.assertEqual(bash, {"tool": "Bash", "calls": 4, "p50_ms": 200.0, "p95_ms": 9000.0, "max_ms": 9000.0})
+        self.assertEqual(bash, {"tool": "Bash", "calls": 4, "p50_ms": 200.0, "p95_ms": 9000.0, "max_ms": 9000.0,
+                                "total_s": 10.2})
         self.assertEqual(doc["slow_tools"][0]["tool"], "Bash")
         self.assertAlmostEqual(sum(t["share"] for t in doc["time"].values()), 1, 2)
 
@@ -749,6 +750,101 @@ class Rollups(ObserveCase):
         self.assertAlmostEqual(week["idle_s"], 4 * 3600, delta=5)              # the call that never came back
         self.assertAlmostEqual(week["working_s"], 3600, delta=5)
         self.assertEqual(ao.flow("7d")["orphaned_tool_calls"], 1)
+
+
+class FleetView(ObserveCase):
+    """What the Agent fleet page and the timeline read: lanes, causes, and rollups that add up."""
+
+    def test_lanes_are_opt_in_and_count_each_prompt_and_call_once(self):
+        self.assertNotIn("timeline", ao.sessions())
+        self.assertNotIn("lane", ao.sessions()["sessions"][0])
+        doc = ao.sessions(timeline=True)
+        self.assertEqual(doc["timeline"]["bucket_s"], 1800)
+        rows = {r["id"]: r for r in doc["sessions"]}
+        for row in rows.values():
+            self.assertEqual(len(row["lane"]["steps"]), doc["timeline"]["buckets"])
+        self.assertEqual(sum(rows[BUSY]["lane"]["steps"]), rows[BUSY]["prompts"] + rows[BUSY]["tool_calls"])
+        self.assertEqual(sum(rows[OLD]["lane"]["steps"]), 0)        # yesterday's steps are outside the window
+
+    def test_a_lane_marks_the_cells_an_ask_was_open(self):
+        rows = {r["id"]: r for r in ao.sessions(timeline=True)["sessions"]}
+        last = len(rows[SID]["lane"]["steps"]) - 1
+        self.assertIn(last, rows[SID]["lane"]["asked"])             # still open now
+        self.assertEqual(rows[BUSY]["lane"]["asked"], [])           # an idle or missing ask marks nothing
+        self.assertTrue(all(0 <= i <= last for r in rows.values() for i in r["lane"]["asked"]))
+
+    def test_a_fractional_timestamp_still_lands_in_a_cell(self):
+        cells = {"start_ms": 0, "bucket_s": 60, "buckets": 3}
+        folded = {"steps": [30_000.5, 119_999.9], "marks": [(60_000.5, "waiting"), (120_000.5, "working")]}
+        self.assertEqual(ao._lane(folded, cells, 180), {"steps": [1, 1, 0], "asked": [1, 2]})
+
+    def test_cells_start_on_the_clock_and_cover_the_window(self):
+        now = ao.datetime(2026, 12, 25, 13, 37, tzinfo=ao.MT).timestamp()
+        for window, start in (("1h", "12:36"), ("24h", "13:30"), ("7d", "12:00"), ("30d", "00:00")):
+            name, seconds = ao.parse_window(window)
+            cells = ao._buckets(name, seconds, now)
+            self.assertIn(f"T{start}:00", cells["start"], window)
+            self.assertLessEqual(cells["start_ms"] / 1000, now - seconds)
+            self.assertGreaterEqual(cells["start_ms"] / 1000 + cells["bucket_s"] * cells["buckets"], now)
+
+    def test_group_lanes_and_working_add_up(self):
+        doc = ao.summary(group_by="repo", timeline=True)
+        self.assertEqual(sum(sum(g["steps"]) for g in doc["groups"].values()), doc["prompts"] + doc["tool_calls"])
+        self.assertEqual(sum(g["working"] for g in doc["groups"].values()), doc["working"])
+        self.assertTrue(all(g["median_duration_s"] >= 0 for g in doc["groups"].values() if "median_duration_s" in g))
+        self.assertNotIn("steps", next(iter(ao.summary(group_by="repo")["groups"].values())))
+
+    def test_failures_and_denials_have_a_tool_and_a_cause(self):
+        doc = ao.summary()
+        self.assertEqual(sum(doc["failures_by_tool"].values()), doc["failures"])
+        self.assertEqual(sum(doc["denials_by_tool"].values()), doc["denials"])
+        causes = {(c["tool"], c["kind"]): c for c in doc["causes"]}
+        self.assertEqual(causes["Bash", "failure"]["cause"], "exit 1")
+        self.assertEqual(causes["Write", "denial"]["cause"], "no")
+        self.assertEqual(causes["Bash", "failure"]["url"], f"/activity/live/{BUSY}")
+
+    def test_a_cause_is_countable_and_never_a_commands_output(self):
+        scrub = ao._scrubber()
+        unknown = "command failed, cause not recognised"
+        noise = "\n".join(f"line {i}: connection timed out" for i in range(9))
+        for error, cause in (
+            ("Exit code 127\n/bin/bash: line 1: gh: command not found", "command not found: gh"),
+            ("Exit code 127\nzsh:1: command not found: docker", "command not found: docker"),
+            ("Exit code 1\nTraceback\nModuleNotFoundError: No module named 'yaml'", "Python module missing: yaml"),
+            (f"Exit code 1\nfirst\nsecond\n{noise}\na\nb\nc", unknown),
+            (f"Exit code 2\nmy password is {GHP}", unknown),
+            ("Command timed out after 2m 0s", "timed out"),
+            (f"refused for {EMAIL}\nmore", "refused for <email>"),
+            ("", "no reason recorded"), (None, "no reason recorded"),
+        ):
+            self.assertEqual(ao.cause_of(error, scrub), cause)
+
+    def test_a_failed_row_says_what_it_tried_and_why_it_stopped(self):
+        rows = ao.session_detail(BUSY, include="failures")["failures"]
+        self.assertEqual([(r["tool"], r["action"], r["cause"]) for r in rows],
+                         [("Bash", "false", "exit 1"), ("Write", "", "no")])
+        odd = {"hook": "PostToolUseFailure", "_p": {"error": "Exit code 1\n3 tests failed"}}
+        self.assertEqual(ao._cause_in(odd, ao._scrubber()), "")     # `result` says more than "not recognised"
+
+    def test_metadata_only_counts_causes_without_their_text(self):
+        with mock.patch.dict(os.environ, {"AGENTS_OBSERVE_TEXT": "0"}):
+            self.assertEqual({c["cause"] for c in ao.summary()["causes"]}, {""})
+
+    def test_a_shell_call_reads_as_its_own_description_but_an_ask_shows_the_command(self):
+        given = {"command": "cd /x && rm -r build", "description": "Clear the build"}
+        scrub = ao._scrubber()
+        row = {"tool": "Bash", "_p": {"tool_name": "Bash", "tool_input": given}, "event": ""}
+        self.assertEqual(ao._doing({**row, "hook": "PreToolUse"}, scrub), "Bash: Clear the build")
+        self.assertEqual(ao._doing({**row, "hook": "PermissionRequest"}, scrub), "Bash: cd /x && rm -r build")
+
+    def test_flow_names_its_sessions_and_totals_each_tool(self):
+        doc = ao.flow()
+        titles = {r["id"]: r["title"] for r in doc["by_session"]}
+        self.assertEqual(titles[BUSY], "fix the adapter")
+        bash = next(t for t in doc["slow_tools"] if t["tool"] == "Bash")
+        self.assertEqual(bash["total_s"], 10.2)
+        whole = [p for _, p in CALLS if p.startswith(f"/api/sessions/{BUSY}/events")]
+        self.assertEqual(len(whole), 1)                             # the waiting list reuses what flow read
 
 
 class ConsoleRoutes(unittest.TestCase):
