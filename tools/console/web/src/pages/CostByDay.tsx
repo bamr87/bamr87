@@ -60,7 +60,8 @@ function DayTable({ rows, by, narrow }: { rows: ObserveDay[]; by: string; narrow
                 header: 'the rest',
                 num: true,
                 sort: (d: ObserveDay) => restOf(d, groups),
-                render: (d: ObserveDay) => (restOf(d, groups) >= 0.01 ? usd(restOf(d, groups)) : dash),
+                render: (d: ObserveDay) =>
+                  restOf(d, groups) >= 0.01 ? usd(restOf(d, groups)) : dash,
               },
             ]
           : []),

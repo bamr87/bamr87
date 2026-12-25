@@ -1,9 +1,7 @@
 {
   "id": "agent-session-links",
   "title": "The published Costs page keeps its ledgers, and a session page says where it runs",
-  "features": [
-    "HUB-NEW:agent-session-links"
-  ],
+  "features": ["HUB-NEW:agent-session-links"],
   "path": "test/verify/scenarios/agent-session-links.yml",
   "started": "2026-12-25T21:28:27.035Z",
   "viewports": [
@@ -106,9 +104,7 @@
         }
       ],
       "console_errors": [],
-      "screenshots": [
-        "test/evidence/agent-session-links/desktop-costs-published.png"
-      ],
+      "screenshots": ["test/evidence/agent-session-links/desktop-costs-published.png"],
       "evals": {},
       "final_url": "http://127.0.0.1:4917/activity/live/"
     },
@@ -211,9 +207,7 @@
         }
       ],
       "console_errors": [],
-      "screenshots": [
-        "test/evidence/agent-session-links/mobile-costs-published.png"
-      ],
+      "screenshots": ["test/evidence/agent-session-links/mobile-costs-published.png"],
       "evals": {},
       "final_url": "http://127.0.0.1:4917/activity/live/"
     }
