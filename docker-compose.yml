@@ -279,6 +279,7 @@ services:
       # and set AGENTS_OBSERVE_URL=http://agents-observe:4981/api (tools/console/docs/mcp-layer.md).
       - AGENTS_OBSERVE_URL=${AGENTS_OBSERVE_URL:-http://host.docker.internal:4981/api}
       - AGENTS_OBSERVE_TEXT=${AGENTS_OBSERVE_TEXT:-1}
+      - AGENTS_OBSERVE_DASHBOARD=${AGENTS_OBSERVE_DASHBOARD:-}
       - LANGGRAPH_URL=http://langgraph:2024   # the LangChain page's server mode (/api/langgraph; profile langchain)
     extra_hosts:
       - "host.docker.internal:host-gateway"
