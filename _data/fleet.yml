@@ -708,7 +708,7 @@ flow:
     owners: [bamr87]
   freeze:
     until: '2027-01-31'
-    allow: [flow-first, lint-everywhere] # slugs and paths the cleanup itself adds
+    allow: [flow-first, lint-everywhere, build-align-reuse] # slugs and paths the cleanup itself adds
   labels:
     held: ['agent:hold', 'needs-amr']
     max_age_days: 14
