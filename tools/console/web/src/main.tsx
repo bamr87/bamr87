@@ -63,6 +63,8 @@ import { ActionPage, WorkflowPage } from './pages/WorkflowPage';
 import { Costs } from './pages/Costs';
 import { XeMeter } from './pages/XeMeter';
 import { Activity } from './pages/Activity';
+import { AgentSessions } from './pages/AgentSessions';
+import { AgentSession } from './pages/AgentSession';
 import { Live } from './pages/Live';
 import { Traces } from './pages/Traces';
 import { Lines } from './pages/Lines';
@@ -158,6 +160,8 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="costs" element={<Costs />} />
                   <Route path="xe" element={<XeMeter />} />
                   <Route path="activity" element={<Activity />} />
+                  <Route path="activity/live" element={<AgentSessions />} />
+                  <Route path="activity/live/:session" element={<AgentSession />} />
                   <Route path="live" element={<Live />} />
                   <Route path="observe/traces" element={<Traces />} />
                   <Route path="observe/lines" element={<Lines />} />
