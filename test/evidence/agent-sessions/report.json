@@ -1,9 +1,7 @@
 {
   "id": "agent-sessions",
   "title": "The Agent sessions page is live on a console, and the published page says where it runs",
-  "features": [
-    "HUB-NEW:agent-sessions-view"
-  ],
+  "features": ["HUB-NEW:agent-sessions-view"],
   "path": "test/verify/scenarios/agent-sessions.yml",
   "started": "2026-12-25T00:53:01.150Z",
   "viewports": [
@@ -72,9 +70,7 @@
         }
       ],
       "console_errors": [],
-      "screenshots": [
-        "test/evidence/agent-sessions/desktop-agent-sessions-published.png"
-      ],
+      "screenshots": ["test/evidence/agent-sessions/desktop-agent-sessions-published.png"],
       "evals": {},
       "final_url": "http://127.0.0.1:4873/activity/live/"
     },
@@ -143,9 +139,7 @@
         }
       ],
       "console_errors": [],
-      "screenshots": [
-        "test/evidence/agent-sessions/mobile-agent-sessions-published.png"
-      ],
+      "screenshots": ["test/evidence/agent-sessions/mobile-agent-sessions-published.png"],
       "evals": {},
       "final_url": "http://127.0.0.1:4873/activity/live/"
     }

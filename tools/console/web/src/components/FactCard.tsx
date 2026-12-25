@@ -3,7 +3,16 @@
 // (WCAG 1.4.13). It holds no control: whatever can be opened is on the page its target links to, which is
 // also where a tap goes, since a touch screen has no hover.
 import { Popover, Text } from '@mantine/core';
-import { useEffect, useId, useRef, useState, type FocusEvent, type PointerEvent, type ReactElement, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FocusEvent,
+  type PointerEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import classes from './FactCard.module.css';
 
 export interface Fact {
@@ -16,7 +25,11 @@ const OPEN_MS = 180;
 const CLOSE_MS = 140;
 // Beside its target, where a tall card has the window's whole height; under it on a narrow page. Always inside the window.
 const PLACE = {
-  flip: { fallbackPlacements: ['left-start', 'bottom-start', 'top-start'] as ('left-start' | 'bottom-start' | 'top-start')[] },
+  flip: {
+    fallbackPlacements: ['left-start', 'bottom-start', 'top-start'] as (
+      'left-start' | 'bottom-start' | 'top-start'
+    )[],
+  },
   shift: { padding: 8, crossAxis: true },
 };
 /** A value this short shares its line with the next fact. */
@@ -31,7 +44,13 @@ export interface CardTarget {
   onBlur: () => void;
 }
 
-export function FactCard({ card, children }: { card: ReactNode; children: (target: CardTarget) => ReactElement }) {
+export function FactCard({
+  card,
+  children,
+}: {
+  card: ReactNode;
+  children: (target: CardTarget) => ReactElement;
+}) {
   const [opened, setOpened] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const id = useId();
@@ -55,19 +74,38 @@ export function FactCard({ card, children }: { card: ReactNode; children: (targe
 
   return (
     <Popover
-      opened={opened} onChange={setOpened} withRoles={false} closeOnEscape={false} trapFocus={false} returnFocus={false}
-      position="right-start" middlewares={PLACE} width={420} shadow="md" withinPortal
+      opened={opened}
+      onChange={setOpened}
+      withRoles={false}
+      closeOnEscape={false}
+      trapFocus={false}
+      returnFocus={false}
+      position="right-start"
+      middlewares={PLACE}
+      width={420}
+      shadow="md"
+      withinPortal
     >
       <Popover.Target>
         {children({
           'aria-describedby': opened ? id : undefined,
-          onPointerEnter: (e) => { if (e.pointerType !== 'touch') set(true, OPEN_MS); },
+          onPointerEnter: (e) => {
+            if (e.pointerType !== 'touch') set(true, OPEN_MS);
+          },
           onPointerLeave: () => set(false, CLOSE_MS),
-          onFocus: (e) => { if (e.currentTarget.matches(':focus-visible')) set(true, 0); },
+          onFocus: (e) => {
+            if (e.currentTarget.matches(':focus-visible')) set(true, 0);
+          },
           onBlur: () => set(false, 0),
         })}
       </Popover.Target>
-      <Popover.Dropdown id={id} role="tooltip" className={classes.card} onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={() => set(false, CLOSE_MS)}>
+      <Popover.Dropdown
+        id={id}
+        role="tooltip"
+        className={classes.card}
+        onPointerEnter={() => clearTimeout(timer.current)}
+        onPointerLeave={() => set(false, CLOSE_MS)}
+      >
         {card}
       </Popover.Dropdown>
     </Popover>
@@ -79,7 +117,11 @@ export function Facts({ rows, wide }: { rows: Fact[]; wide?: boolean }) {
   return (
     <dl className={wide ? classes.wide : classes.facts}>
       {rows.map((f) => (
-        <div key={f.label} className={classes.fact} data-short={f.value.length <= SHORT || undefined}>
+        <div
+          key={f.label}
+          className={classes.fact}
+          data-short={f.value.length <= SHORT || undefined}
+        >
           <dt>{f.label}</dt>
           <dd data-mono={f.mono || undefined}>{f.value}</dd>
         </div>
@@ -92,7 +134,10 @@ export function Facts({ rows, wide }: { rows: Fact[]; wide?: boolean }) {
 export function CardTitle({ title, id }: { title: string; id: string }) {
   return (
     <Text component="div" size="sm" fw={600} mb={6} className={classes.title}>
-      {title} <Text span size="xs" c="dimmed" ff="monospace">{id}</Text>
+      {title}{' '}
+      <Text span size="xs" c="dimmed" ff="monospace">
+        {id}
+      </Text>
     </Text>
   );
 }

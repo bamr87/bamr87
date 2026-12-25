@@ -142,7 +142,10 @@ export const useLakeReview = (days: number, repo?: string) =>
 export const useObserveSessions = (window: string, enabled = true) =>
   useQuery({
     queryKey: ['observe-sessions', window],
-    queryFn: () => api<ObserveSessions>(`/api/agents/observe/sessions?window=${encodeURIComponent(window)}&limit=100`),
+    queryFn: () =>
+      api<ObserveSessions>(
+        `/api/agents/observe/sessions?window=${encodeURIComponent(window)}&limit=100`
+      ),
     enabled,
     placeholderData: keepPreviousData,
     refetchInterval: window === '1h' || window === '24h' ? 15_000 : 60_000,
@@ -150,7 +153,10 @@ export const useObserveSessions = (window: string, enabled = true) =>
 export const useObserveSession = (id: string, enabled = true) =>
   useQuery({
     queryKey: ['observe-session', id],
-    queryFn: () => api<ObserveDetail>(`/api/agents/observe/session?session=${encodeURIComponent(id)}&include=summary,subagents`),
+    queryFn: () =>
+      api<ObserveDetail>(
+        `/api/agents/observe/session?session=${encodeURIComponent(id)}&include=summary,subagents`
+      ),
     enabled: enabled && Boolean(id),
     refetchInterval: 15_000,
   });

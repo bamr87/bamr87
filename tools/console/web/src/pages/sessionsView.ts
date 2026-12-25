@@ -22,23 +22,37 @@ export const stateTone = (s: SessionState): Tone => STATE[s]?.tone ?? 'info';
 
 const known = (v: unknown): boolean => v !== null && v !== undefined && v !== '';
 /** The facts that have a value, in order. */
-const facts = (rows: [label: string, value: string | null | undefined | false, mono?: boolean][]): Fact[] =>
-  rows.flatMap(([label, value, mono]) => (value ? [{ label, value, ...(mono ? { mono } : {}) }] : []));
+const facts = (
+  rows: [label: string, value: string | null | undefined | false, mono?: boolean][]
+): Fact[] =>
+  rows.flatMap(([label, value, mono]) =>
+    value ? [{ label, value, ...(mono ? { mono } : {}) }] : []
+  );
 const count = (v: number | null | undefined): string | null => (known(v) ? fmt(v) : null);
 const span = (v: number | null | undefined): string | null => (known(v) ? seconds(v) : null);
 
-const tokens = (x: { input_tokens?: number | null; output_tokens?: number | null }, total?: number | null): string | null => {
-  const parts = [known(x.input_tokens) && `${fmt(x.input_tokens)} in`, known(x.output_tokens) && `${fmt(x.output_tokens)} out`].filter(Boolean);
+const tokens = (
+  x: { input_tokens?: number | null; output_tokens?: number | null },
+  total?: number | null
+): string | null => {
+  const parts = [
+    known(x.input_tokens) && `${fmt(x.input_tokens)} in`,
+    known(x.output_tokens) && `${fmt(x.output_tokens)} out`,
+  ].filter(Boolean);
   if (!known(total)) return parts.join(', ') || null;
   return `${fmt(total)}${parts.length ? ` (${parts.join(', ')})` : ''}`;
 };
 
-export const modelsOf = (s: ObserveSession): string[] => (s.models?.length ? s.models : s.model ? [s.model] : []);
+export const modelsOf = (s: ObserveSession): string[] =>
+  s.models?.length ? s.models : s.model ? [s.model] : [];
 
 export function sessionFacts(s: ObserveSession): Fact[] {
   const live = s.state === 'working' || s.state === 'needs_you';
   return facts([
-    ['State', `${stateLabel(s.state)}${known(s.time_in_state_s) ? ` for ${seconds(s.time_in_state_s)}` : ''}`],
+    [
+      'State',
+      `${stateLabel(s.state)}${known(s.time_in_state_s) ? ` for ${seconds(s.time_in_state_s)}` : ''}`,
+    ],
     [live ? 'Now' : 'Last action', s.doing],
     ['Repo', s.repo],
     ['Project', s.project !== s.repo && s.project],
@@ -87,8 +101,12 @@ export function subagentFacts(a: ObserveSubagent, parentTitle: string): Fact[] {
 export const GROUPS = ['repo', 'state', 'host', 'runtime', 'model', 'branch'] as const;
 export type GroupBy = (typeof GROUPS)[number];
 const MISSING: Record<GroupBy, string> = {
-  repo: 'No repo (a home or temp directory)', state: 'No state', host: 'No host', runtime: 'No runtime recorded',
-  model: 'No model recorded', branch: 'No branch recorded',
+  repo: 'No repo (a home or temp directory)',
+  state: 'No state',
+  host: 'No host',
+  runtime: 'No runtime recorded',
+  model: 'No model recorded',
+  branch: 'No branch recorded',
 };
 
 export interface SessionGroup {
@@ -101,29 +119,57 @@ export interface SessionGroup {
   read: number;
 }
 
-const rank = (s: SessionState): number => { const i = STATES.indexOf(s); return i < 0 ? STATES.length : i; };
+const rank = (s: SessionState): number => {
+  const i = STATES.indexOf(s);
+  return i < 0 ? STATES.length : i;
+};
 export const costOf = (rows: ObserveSession[]): { cost: number | null; read: number } => {
   const read = rows.filter((r) => r.usage_available && known(r.cost_usd));
-  return { cost: read.length ? read.reduce((sum, r) => sum + r.cost_usd!, 0) : null, read: read.length };
+  return {
+    cost: read.length ? read.reduce((sum, r) => sum + r.cost_usd!, 0) : null,
+    read: read.length,
+  };
 };
 
 /** Groups with the most urgent session first, then the most recent; the same order inside a group. */
 export function groupSessions(rows: ObserveSession[], by: GroupBy): SessionGroup[] {
   const groups = new Map<string, ObserveSession[]>();
-  for (const r of [...rows].sort((a, b) => rank(a.state) - rank(b.state) || (b.last_activity ?? 0) - (a.last_activity ?? 0))) {
+  for (const r of [...rows].sort(
+    (a, b) => rank(a.state) - rank(b.state) || (b.last_activity ?? 0) - (a.last_activity ?? 0)
+  )) {
     const key = String(r[by] ?? '');
     groups.set(key, [...(groups.get(key) ?? []), r]);
   }
   return [...groups].map(([key, list]) => ({
-    key, rows: list, ...costOf(list),
+    key,
+    rows: list,
+    ...costOf(list),
     label: !key ? MISSING[by] : by === 'state' ? stateLabel(key as SessionState) : key,
-    states: STATES.map((state) => ({ state, n: list.filter((r) => r.state === state).length })).filter((x) => x.n),
+    states: STATES.map((state) => ({
+      state,
+      n: list.filter((r) => r.state === state).length,
+    })).filter((x) => x.n),
   }));
 }
 
 export const matches = (s: ObserveSession, q: string): boolean =>
-  !q.trim() || [s.title, s.id, s.repo, s.project, s.branch, s.worktree, s.host, s.runtime, stateLabel(s.state), ...modelsOf(s)]
-    .some((v) => String(v ?? '').toLowerCase().includes(q.trim().toLowerCase()));
+  !q.trim() ||
+  [
+    s.title,
+    s.id,
+    s.repo,
+    s.project,
+    s.branch,
+    s.worktree,
+    s.host,
+    s.runtime,
+    stateLabel(s.state),
+    ...modelsOf(s),
+  ].some((v) =>
+    String(v ?? '')
+      .toLowerCase()
+      .includes(q.trim().toLowerCase())
+  );
 
 /** agents-observe's own page for a session, unless it is a loopback address: that opens only on the node itself. */
 export function dashboardHref(url: string | undefined): string | null {

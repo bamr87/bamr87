@@ -21,12 +21,33 @@ const enter = (pointerType: string) =>
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  );
   root = createRoot(document.body.appendChild(document.createElement('div')));
   const facts = createElement(Facts, { rows: [{ label: 'Branch', value: 'fix/x' }] });
-  await act(async () => root.render(createElement(MantineProvider, { env: 'test' },
-    createElement(FactCard, { card: facts, children: (t) => createElement('a', { href: '#s', ...t }, 'a session') }))));
+  await act(async () =>
+    root.render(
+      createElement(
+        MantineProvider,
+        { env: 'test' },
+        createElement(FactCard, {
+          card: facts,
+          children: (t) => createElement('a', { href: '#s', ...t }, 'a session'),
+        })
+      )
+    )
+  );
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -49,10 +70,11 @@ it('stays shut under a touch', async () => {
 it('keeps Escape to itself while it is open', async () => {
   const page = vi.fn();
   window.addEventListener('keydown', page);
-  const escape = () => act(async () => {
-    target().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await vi.advanceTimersByTimeAsync(400);
-  });
+  const escape = () =>
+    act(async () => {
+      target().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await vi.advanceTimersByTimeAsync(400);
+    });
   await enter('mouse');
   await escape();
   expect(card()).toBeNull();
