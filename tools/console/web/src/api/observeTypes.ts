@@ -77,6 +77,39 @@ export interface ObserveSubagent {
   failures?: number | null;
   /** The redacted, clipped last_assistant_message of its SubagentStop. */
   last_message?: string | null;
+  /** The agent that started it; null when the store has no such call. The main agent has none. */
+  parent?: string | null;
+  /** Its level in the tree: 0 is the main agent. */
+  depth?: number;
+  /** What it and every agent under it did together; null where a part is unknown. */
+  with_children?: { subagents: number; tool_calls: number | null; cost_usd: number | null };
+}
+
+export type RefHow = 'opened' | 'merged' | 'changed' | 'read';
+
+/** A pull request or an issue the session acted on, with the strongest thing it did to it. */
+export interface ObserveRef {
+  repo: string;
+  number: number;
+  kind: 'pull' | 'issues';
+  how: RefHow;
+  /** Everything it did to it, `how` first. */
+  did: RefHow[];
+  url: string;
+}
+
+/** What a session belongs to. Each part is an exact match, or it is not there. */
+export interface ObserveLinks {
+  refs: ObserveRef[];
+  refs_omitted: number;
+  run: {
+    source: string | null;
+    loop: string | null;
+    step: string | null;
+    item: string | null;
+    outcome: string | null;
+  } | null;
+  traces: { available: boolean; count: number | null; url: string | null; reason: string | null };
 }
 
 interface Answer {
@@ -127,6 +160,7 @@ export interface ObserveDetail extends Answer {
   tools?: Record<string, number>;
   failures?: ObserveFailure[];
   usage?: { prompts: ObservePrompt[] | null; prompts_omitted?: number };
+  links?: ObserveLinks;
 }
 
 /** One group of a summary. Every column adds up to the window's total. */
@@ -157,6 +191,33 @@ export interface ObserveCause {
   url: string;
 }
 
+/** What the prompts of one Mountain Time day cost, their subagents included. A day without prompts has no row. */
+export interface ObserveDay {
+  day: string;
+  prompts: number;
+  unpriced_prompts: number;
+  cost_usd: number;
+  groups: Record<string, number>;
+}
+
+/** What the window's sessions handed to subagents, and the sessions that spent most on them. */
+export interface ObserveFanout {
+  sessions: number;
+  subagents: number;
+  cost_usd: number;
+  unpriced_sessions: number;
+  share_of_cost: number | null;
+  top: {
+    id: string;
+    title: string;
+    repo: string;
+    subagents: number;
+    cost_usd: number | null;
+    session_cost_usd: number | null;
+    share_of_cost: number | null;
+  }[];
+}
+
 export interface ObserveSummary extends Answer {
   sessions?: number;
   working?: number;
@@ -176,6 +237,9 @@ export interface ObserveSummary extends Answer {
   causes?: ObserveCause[];
   groups?: Record<string, ObserveGroup>;
   timeline?: ObserveCells;
+  days?: ObserveDay[];
+  days_split_by?: string;
+  delegation?: ObserveFanout;
 }
 
 export interface ObserveToolTime {

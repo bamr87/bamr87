@@ -1,15 +1,19 @@
 // fleetView.ts holds what the Agent fleet page says about a summary: no cost where no transcript was read,
 // no rate without calls, every tool listed whether or not it was timed, and lanes that add up.
 import { describe, expect, it } from 'vitest';
-import type { ObserveFlow, ObserveGroup, ObserveSummary } from '../api/observeTypes';
+import type { ObserveDay, ObserveFlow, ObserveGroup, ObserveSummary } from '../api/observeTypes';
 import {
   allSteps,
+  costBefore,
+  dayColumns,
+  dayRows,
   fleetRows,
   ms,
   RANGE,
   rangeAt,
   rateOf,
   ratePct,
+  restOf,
   short,
   toolRows,
 } from './fleetView';
@@ -131,5 +135,43 @@ describe('numbers', () => {
     expect(rangeAt(1)).toBe(0);
     expect(rangeAt(9_000_000)).toBe(100);
     expect(rangeAt(1000)).toBeGreaterThan(rangeAt(100));
+  });
+});
+
+describe('days', () => {
+  const day = (d: string, groups: Record<string, number>): ObserveDay => ({
+    day: d,
+    prompts: 1,
+    unpriced_prompts: 0,
+    cost_usd: Object.values(groups).reduce((a, b) => a + b, 0),
+    groups,
+  });
+  const summary = doc({
+    as_of: '2026-12-25T14:00:00-07:00',
+    timeline: { ...cells, start: '2026-12-22T12:00:00-07:00' },
+    cost_usd: 20,
+    days: [day('2026-12-23', { a: 5, b: 1 }), day('2026-12-25', { a: 1, c: 3, d: 2 })],
+  });
+
+  it('draws the days nobody asked anything as empty ones', () => {
+    expect(dayRows(summary).map((d) => [d.day.slice(5), d.cost_usd])).toEqual([
+      ['12-22', 0],
+      ['12-23', 6],
+      ['12-24', 0],
+      ['12-25', 6],
+    ]);
+    expect(dayRows(doc({}))).toEqual([]);
+  });
+
+  it('names the dearest groups and adds the others up', () => {
+    const rows = dayRows(summary);
+    const named = dayColumns(rows, 2);
+    expect(named).toEqual(['a', 'c']);
+    expect(rows.map((d) => restOf(d, named))).toEqual([0, 1, 0, 2]);
+  });
+
+  it('says what was spent before the window, unless it is only rounding', () => {
+    expect(costBefore(summary)).toBe(8);
+    expect(costBefore({ ...summary, cost_usd: 12.01 })).toBe(0);
   });
 });

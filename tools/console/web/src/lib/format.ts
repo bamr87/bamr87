@@ -13,6 +13,8 @@ export function fmt(n: unknown, digits = 1): string {
 }
 
 export const usd = (n: unknown): string => (n === null || n === undefined || n === '' ? dash : `$${Number(n).toFixed(2)}`);
+/** Dollars where cents rarely matter, such as an axis: "$36", "$32.13". */
+export const usdShort = (n: number): string => `$${fmt(n, 2)}`;
 export const pct = (a: number, b: number): number => (b ? Math.round((100 * a) / b) : 0);
 export const sharePct = (x: number | null | undefined): string => (x == null ? dash : `${Math.round(100 * x)}%`);
 export const ago = (d: number | null | undefined): string => (d == null ? dash : d === 0 ? 'today' : `${d}d`);

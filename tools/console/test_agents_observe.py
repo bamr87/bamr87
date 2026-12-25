@@ -615,19 +615,37 @@ class PromptAndSubagentCost(ObserveCase):
     def test_subagents_carry_their_transcript_row(self):
         doc = ao.session_detail(BUSY, include="subagents")
         rows = {a["id"]: a for a in doc["subagents"]}
-        self.assertEqual(list(rows), ["sub1", BUSY, "sub2", "sub9"])
+        self.assertEqual(list(rows), [BUSY, "sub1", "sub2", "sub9"])         # the main agent, then what it started
         self.assertEqual(rows["sub1"], {
             "id": "sub1", "main": False, "stored": True, "name": None, "description": "Find <email>", "agent_type": "Explore",
             "agent_class": "claude-code", "model": "claude-haiku-5-5", "usage_available": True, "input_tokens": 1000,
             "output_tokens": 10, "cache_read_tokens": 999, "cache_write_tokens": 0, "cost_usd": 0.63, "duration_s": 200,
             "tool_calls": 1, "started_at": ao._when(NOW_MS - 300_000), "ended_at": None, "failures": 0,
-            "last_message": None})
+            "last_message": None,
+            "parent": None, "depth": 1, "with_children": {"subagents": 0, "tool_calls": 1, "cost_usd": 0.63}})
         self.assertEqual((rows["sub2"]["name"], rows["sub2"]["description"], rows["sub2"]["agent_type"], rows["sub2"]["cost_usd"]),
                          ("watcher", "Watch <email>", "monitor", None))
-        self.assertEqual((rows[BUSY]["main"], rows[BUSY]["name"], rows[BUSY]["cost_usd"]), (True, None, None))
+        self.assertEqual((rows[BUSY]["main"], rows[BUSY]["name"], rows[BUSY]["cost_usd"]), (True, None, 17.0))
         self.assertEqual((rows["sub9"]["stored"], rows["sub9"]["cost_usd"]), (False, 5.0))
         self.assertEqual(doc["delegation"], {"subagents": 2, "cost_usd": 5.63, "share_of_cost": 0.249})
         self.assertEqual({m for m, _p in CALLS}, {"GET"})
+
+    def test_only_a_subagent_that_did_something_is_counted(self):
+        def agent(aid):
+            return {**_post("Agent", "g1", 5), "tool_response": {"agentId": aid}}
+        events = _events("f0", (9, "UserPromptSubmit", {"prompt": "go"}), (8, "PostToolUse", agent("quiet")),
+                         (7, "PreToolUse", _pre("Read", "r1"), "busy"), (6, "SubagentStop", {}, "busy"),
+                         (5, "SubagentStop", {}, "quiet"), (4, "SubagentStop", {}, "ghost"))
+        folded = ao.fold_events(events, {"id": "f0"}, ao._scrubber())
+        self.assertEqual((folded["subagents"], sorted(folded["by_agent"])), (2, ["busy", "ghost", "quiet"]))
+
+    def test_a_prompt_is_the_persons_words_not_the_editors(self):
+        def said(text):
+            return ao._prompt_costs({"prompts": [{"text": text}]}, ao._scrubber())["prompts"][0]["text"]
+        opened = "<ide_opened_file>The user opened a.py\nin the IDE.</ide_opened_file>"
+        self.assertEqual(said(f"{opened}\n<ide_selection>x</ide_selection> fix it"), "fix it")
+        self.assertTrue(said(opened).startswith("<ide_opened_file>"))           # nothing else was said
+        self.assertEqual(said("why <ide_x>a</ide_x>?"), "why <ide_x>a</ide_x>?")
 
     def test_compactions_come_from_the_hooks(self):
         doc = ao.session_detail(BUSY, include="compactions")

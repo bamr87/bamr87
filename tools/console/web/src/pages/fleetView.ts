@@ -3,6 +3,7 @@
 // timings for says so.
 import type {
   ObserveCells,
+  ObserveDay,
   ObserveFlow,
   ObserveGroup,
   ObserveSummary,
@@ -121,3 +122,41 @@ export const rangeAt = (v: number): number => {
 /** Every group's steps as one lane. */
 export const allSteps = (rows: FleetRow[], cells: ObserveCells): number[] =>
   Array.from({ length: cells.buckets }, (_, i) => rows.reduce((n, r) => n + (r.steps[i] ?? 0), 0));
+
+/** The days of a window, oldest first, with an empty one for each day nobody asked anything. */
+export function dayRows(doc: ObserveSummary): ObserveDay[] {
+  const known = new Map((doc.days ?? []).map((d) => [d.day, d]));
+  const from = doc.timeline?.start.slice(0, 10) ?? doc.days?.[0]?.day;
+  const last = doc.as_of.slice(0, 10);
+  const rows: ObserveDay[] = [];
+  for (
+    let at = Date.parse(`${from}T00:00:00Z`);
+    at <= Date.parse(`${last}T00:00:00Z`);
+    at += 86_400_000
+  ) {
+    const day = new Date(at).toISOString().slice(0, 10);
+    rows.push(known.get(day) ?? { day, prompts: 0, unpriced_prompts: 0, cost_usd: 0, groups: {} });
+  }
+  return rows;
+}
+
+/** The groups that cost the most over all the days, dearest first: the columns of the day table. */
+export function dayColumns(days: ObserveDay[], most = 4): string[] {
+  const total = new Map<string, number>();
+  for (const d of days)
+    for (const [k, v] of Object.entries(d.groups)) total.set(k, (total.get(k) ?? 0) + v);
+  return [...total]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, most)
+    .map(([k]) => k);
+}
+
+/** What a day cost outside the named groups. */
+export const restOf = (d: ObserveDay, columns: string[]): number =>
+  Math.max(0, d.cost_usd - columns.reduce((n, k) => n + (d.groups[k] ?? 0), 0));
+
+/** What the window's sessions spent before the window began: their cost is for the whole transcript. */
+export function costBefore(doc: ObserveSummary): number {
+  const before = (doc.cost_usd ?? 0) - (doc.days ?? []).reduce((n, d) => n + d.cost_usd, 0);
+  return before >= 0.01 * Math.max(1, doc.days?.length ?? 0) ? before : 0;
+}

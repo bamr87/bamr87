@@ -1,16 +1,15 @@
-// One agent session: its full card, the links that go somewhere today, its subagents as a map with a table
-// twin, what each prompt cost, the tools it used and what failed (GET /api/agents/observe/session). Read-only, like the list it opens from.
-import { Anchor, Button, Group, Paper, Text } from '@mantine/core';
-import { useState } from 'react';
+// One agent session: its full card, the pull requests, issues, run and traces it belongs to, its agents as a tree
+// with what each cost, what each prompt cost, the tools it used and what failed (GET /api/agents/observe/session).
+// Read-only, like the list it opens from.
+import { Anchor, Group, Paper, Text } from '@mantine/core';
 import { Link, useParams } from 'react-router';
 import { hasConsole } from '../api/backend';
-import { useObserveSession, useStateDoc } from '../api/hooks';
+import { useObserveLinks, useObserveSession, useStateDoc } from '../api/hooks';
 import type {
   ObserveDetail,
   ObserveFailure,
   ObservePrompt,
   ObserveSession,
-  ObserveSubagent,
 } from '../api/observeTypes';
 import { HBars } from '../components/Charts';
 import { DataTable } from '../components/DataTable';
@@ -25,17 +24,21 @@ import {
   Mono,
   PageHeader,
   Section,
+  Spinner,
 } from '../components/ui';
 import { dash, fmt, seconds, sharePct, usd, when } from '../lib/format';
 import { to } from '../lib/links';
-import { StatePill, SubagentTile } from './SessionParts';
+import { AgentTree } from './AgentTree';
+import { StatePill } from './SessionParts';
 import {
   COST_NOTE,
   dashboardHref,
   promptText,
   pullsHref,
+  refAlso,
+  refGroups,
+  refName,
   sessionFacts,
-  subagentName,
   traceless,
 } from './sessionsView';
 import classes from './AgentSessions.module.css';
@@ -45,7 +48,7 @@ const CRUMBS = [{ label: 'Agent sessions', to: to.agentSessions() }];
 function SessionLinks({ s }: { s: ObserveSession }) {
   const nwo = useStateDoc().data?.harnesses?.repos?.find((r) => r.repo === s.repo)?.nwo;
   const pulls = pullsHref(nwo, s.branch);
-  const observe = dashboardHref(s.observe_url);
+  const observe = dashboardHref(s.observe_url, window.location.hostname);
   if (!nwo && !observe) return null;
   return (
     <Group gap="md" mt="sm">
@@ -73,100 +76,81 @@ function SessionLinks({ s }: { s: ObserveSession }) {
   );
 }
 
-function Subagents({ all, parentTitle }: { all: ObserveSubagent[]; parentTitle: string }) {
-  const [open, setOpen] = useState(false);
-  const known = all.filter((a) => !traceless(a));
-  const hidden = all.length - known.length;
-  const rows = open ? all : known;
+/** The pull requests and issues this session acted on, and the harness run that started it. */
+function Belongs({ id }: { id: string }) {
+  const q = useObserveLinks(id, hasConsole());
+  const links = q.data?.links;
+  if (!links) return q.isPending ? <Spinner label="looking up what it touched" /> : null;
+  const groups = refGroups(links.refs);
+  const run = links.run;
+  const traces = links.traces;
+  const open = dashboardHref(traces.url, window.location.hostname);
+  if (!groups.length && !run && !traces.count) return null;
   return (
-    <>
-      {hidden ? (
-        <Group gap="xs" mb="sm">
-          <Text size="xs" c="dimmed">
-            {fmt(hidden)} left only a stop event: no name, tool call or cost.
-          </Text>
-          <Button
-            size="compact-xs"
-            variant="default"
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? 'Hide them' : `Show all ${all.length} subagents`}
-          </Button>
-        </Group>
-      ) : null}
-      {rows.length ? <SubagentRows rows={rows} parentTitle={parentTitle} /> : null}
-    </>
-  );
-}
-
-function SubagentRows({ rows, parentTitle }: { rows: ObserveSubagent[]; parentTitle: string }) {
-  return (
-    <>
-      <div className={classes.branches}>
-        <SimpleGrid cols={{ base: 1, xs: 2, lg: 3, xl: 4 }} spacing="sm">
-          {rows.map((a) => (
-            <SubagentTile key={a.id} a={a} parentTitle={parentTitle} />
-          ))}
-        </SimpleGrid>
-      </div>
-      <Section title="The same subagents as a table" mt="lg">
-        <DataTable<ObserveSubagent>
-          rows={rows}
-          rowKey={(a) => a.id}
-          minWidth={820}
-          columns={[
-            {
-              key: 'name',
-              header: 'subagent',
-              sort: subagentName,
-              render: (a) => (
-                <Text size="sm">
-                  {subagentName(a) ?? dash}{' '}
-                  <Text span size="xs" c="dimmed" ff="monospace">
-                    {a.id.slice(0, 8)}
-                  </Text>
+    <Section title="What it worked on">
+      <dl className={classes.belongs}>
+        {groups.map((g) => (
+          <div key={g.how}>
+            <dt>{g.label}</dt>
+            <dd>
+              {g.refs.map((r) => (
+                <span key={r.url}>
+                  <External href={r.url} size="sm">
+                    {refName(r)}
+                  </External>
+                  {refAlso(r) ? (
+                    <Text span size="xs" c="dimmed">
+                      {' '}
+                      {refAlso(r)}
+                    </Text>
+                  ) : null}
+                </span>
+              ))}
+              {g.how === 'read' && links.refs_omitted ? (
+                <Text span size="sm" c="dimmed">
+                  and {fmt(links.refs_omitted)} more
                 </Text>
-              ),
-            },
-            {
-              key: 'type',
-              header: 'type',
-              sort: (a) => a.agent_type,
-              render: (a) => a.agent_type ?? dash,
-            },
-            {
-              key: 'model',
-              header: 'model',
-              sort: (a) => a.model,
-              render: (a) => <Mono dim>{a.model ?? dash}</Mono>,
-            },
-            {
-              key: 'tools',
-              header: 'tools',
-              num: true,
-              sort: (a) => a.tool_calls,
-              render: (a) => fmt(a.tool_calls),
-            },
-            {
-              key: 'duration',
-              header: 'duration',
-              num: true,
-              sort: (a) => a.duration_s,
-              render: (a) => seconds(a.duration_s),
-            },
-            {
-              key: 'cost',
-              header: 'cost',
-              num: true,
-              title: COST_NOTE,
-              sort: (a) => a.cost_usd,
-              render: (a) => usd(a.cost_usd),
-            },
-          ]}
-        />
-      </Section>
-    </>
+              ) : null}
+            </dd>
+          </div>
+        ))}
+        {run ? (
+          <div>
+            <dt>Started by</dt>
+            <dd>
+              {run.loop ? (
+                <Anchor component={Link} to={to.loop(run.loop)} size="sm">
+                  the {run.loop} loop
+                </Anchor>
+              ) : (
+                <Text span size="sm">
+                  {run.source ?? 'a harness run'}
+                </Text>
+              )}
+              <Text span size="sm" c="dimmed">
+                {[run.step, run.item, run.outcome].filter(Boolean).join(' · ')}
+              </Text>
+            </dd>
+          </div>
+        ) : null}
+        {traces.count ? (
+          <div>
+            <dt>Traces</dt>
+            <dd>
+              {open ? (
+                <External href={open} size="sm">
+                  {fmt(traces.count)} in Phoenix
+                </External>
+              ) : (
+                <Text span size="sm">
+                  {fmt(traces.count)} in Phoenix, which opens only on the node
+                </Text>
+              )}
+            </dd>
+          </div>
+        ) : null}
+      </dl>
+    </Section>
   );
 }
 
@@ -296,7 +280,11 @@ function Detail({ doc }: { doc: ObserveDetail }) {
         {doc.reason ?? 'no reason given'}
       </Banner>
     );
-  const subagents = (doc.subagents ?? []).filter((a) => !a.main);
+  // The main agent's own words for itself are the session's: the store leaves its row empty.
+  const agents = (doc.subagents ?? []).map((a) =>
+    a.main ? { ...a, model: s.model || a.model, duration_s: s.duration_s } : a
+  );
+  const started = agents.filter((a) => !a.main && !traceless(a)).length;
   const share = doc.delegation?.share_of_cost;
   const prompts = doc.usage?.prompts ?? [];
   const failures = doc.failures ?? [];
@@ -309,16 +297,17 @@ function Detail({ doc }: { doc: ObserveDetail }) {
         <Facts rows={sessionFacts(s)} wide />
         <SessionLinks s={s} />
       </Paper>
+      <Belongs id={s.id} />
       <Section
-        title={`Subagents (${fmt(subagents.length)})`}
+        title={`Subagents (${fmt(started)})`}
         description={
-          share == null
+          share == null || !started
             ? undefined
             : `They took ${sharePct(share)} of the session's cost, ${usd(doc.delegation?.cost_usd)} ${COST_NOTE}.`
         }
       >
-        {subagents.length ? (
-          <Subagents all={subagents} parentTitle={s.title} />
+        {agents.some((a) => !a.main) ? (
+          <AgentTree all={agents} cost={s.cost_usd} />
         ) : (
           <Empty>This session started no subagents.</Empty>
         )}

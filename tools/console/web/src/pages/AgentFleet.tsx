@@ -9,6 +9,7 @@ import { hasConsole } from '../api/backend';
 import { useObserveFlow, useObserveSummary } from '../api/hooks';
 import type {
   ObserveCause,
+  ObserveFanout,
   ObserveFlow,
   ObserveFlowSession,
   ObserveSummary,
@@ -29,8 +30,9 @@ import {
   Status,
 } from '../components/ui';
 import { SegmentBar } from '../components/Viz';
-import { dash, fmt, seconds, usd, when } from '../lib/format';
+import { dash, fmt, seconds, sharePct, usd, when } from '../lib/format';
 import { to } from '../lib/links';
+import { CostByDay } from './CostByDay';
 import {
   allSteps,
   fleetRows,
@@ -258,6 +260,73 @@ function Groups({ doc, by, window }: { doc: ObserveSummary; by: GroupBy; window:
           ]}
         />
       </Section>
+    </>
+  );
+}
+
+type Delegator = ObserveFanout['top'][number];
+
+function Handed({ fan, sessions }: { fan: ObserveFanout; sessions: number }) {
+  if (!fan.subagents) return <Empty>No session in this window started a subagent.</Empty>;
+  return (
+    <>
+      <Text size="sm" mb="sm">
+        {fmt(fan.subagents)} {fan.subagents === 1 ? 'subagent' : 'subagents'} in {fmt(fan.sessions)}{' '}
+        of {fmt(sessions)} sessions took {usd(fan.cost_usd)}, {sharePct(fan.share_of_cost)} of the
+        cost.
+        {fan.unpriced_sessions
+          ? ` ${fmt(fan.unpriced_sessions)} of those sessions has no price for them and is not in that sum.`
+          : ''}
+      </Text>
+      <DataTable<Delegator>
+        rows={fan.top}
+        rowKey={(s) => s.id}
+        rowLabel={(s) => s.title}
+        href={(s) => to.agentSession(s.id)}
+        dense
+        columns={[
+          {
+            key: 'title',
+            header: 'session',
+            width: '55%',
+            render: (s) => (
+              <>
+                <Text size="sm" lineClamp={2} className={classes.cause}>
+                  {s.title}
+                </Text>
+                {s.repo ? (
+                  <Text size="xs" c="dimmed" ff="monospace">
+                    {s.repo}
+                  </Text>
+                ) : null}
+              </>
+            ),
+          },
+          {
+            key: 'subagents',
+            header: 'subagents',
+            num: true,
+            sort: (s) => s.subagents,
+            render: (s) => fmt(s.subagents),
+          },
+          {
+            key: 'cost',
+            header: 'cost',
+            num: true,
+            title: `what its subagents cost, ${COST_NOTE}`,
+            sort: (s) => s.cost_usd,
+            render: (s) => usd(s.cost_usd),
+          },
+          {
+            key: 'share',
+            header: 'share',
+            num: true,
+            title: 'their share of the session’s cost',
+            sort: (s) => s.share_of_cost,
+            render: (s) => sharePct(s.share_of_cost),
+          },
+        ]}
+      />
     </>
   );
 }
@@ -522,6 +591,7 @@ function Fleet({
         {doc.reason ?? 'no reason given'}
       </Banner>
     );
+  const long = window === '7d' || window === '30d'; // a day or less has no days to compare
   return (
     <>
       <Tiles doc={doc} flow={flow} window={window} />
@@ -537,6 +607,26 @@ function Fleet({
       >
         <Groups doc={doc} by={by} window={window} />
       </Section>
+      <SimpleGrid cols={{ base: 1, lg: long ? 2 : 1 }} spacing="xl" verticalSpacing={0}>
+        {long ? (
+          <Section
+            title="Cost by day"
+            description={`What the prompts asked on each day cost, their subagents included. ${COST_NOTE}.`}
+          >
+            <CostByDay doc={doc} narrow />
+          </Section>
+        ) : null}
+        <Section
+          title="Handed to subagents"
+          description="The sessions that spent the most on subagents they started."
+        >
+          {doc.delegation ? (
+            <Handed fan={doc.delegation} sessions={doc.sessions ?? 0} />
+          ) : (
+            <Empty>This console does not report it yet.</Empty>
+          )}
+        </Section>
+      </SimpleGrid>
       <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="xl" verticalSpacing={0}>
         <Section
           title="What failed"

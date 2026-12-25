@@ -47,10 +47,13 @@ def register(mcp, console, call, kit) -> None:
     @mcp.tool(annotations=kit.READ)
     def agent_observe_session(session: str, include: str = "summary") -> Any:
         """One agents-observe session by id or prefix. include is a comma list of summary, prompts, tools,
-        failures, subagents, usage, compactions. Prompt and tool text is redacted and clipped. usage is
+        failures, subagents, usage, compactions, links. Prompt and tool text is redacted and clipped. usage is
         the transcript's tokens and cost: in total, per model and per prompt. A prompt's cost includes the
-        subagents it started, so never add the two. subagents gives each agent's type, description, model
-        and cost_usd where the transcript has them, and delegation is their share of the session's cost.
+        subagents it started, so never add the two. subagents lists the main agent and every subagent in tree
+        order (parent, depth) with type, description, model and cost_usd where the transcript has them;
+        with_children adds up an agent and all it started, and delegation is the subagents' share of the cost.
+        links is what the session belongs to: refs, the pull requests and issues it opened, merged, changed or
+        read; run, the harness run or loop that started it; traces, how many Phoenix holds and where.
         compactions is when the context was compacted and what triggered it. A missing transcript answers
         usage_available: false with null totals. prompts counts prompt hooks; transcript_prompts is the
         transcript's own count. Versus agent_observe_sessions: this is one session in full. Read-only."""
@@ -80,7 +83,9 @@ def register(mcp, console, call, kit) -> None:
         "review the agent activity". tokens and cost cover each session's whole transcript, and
         transcripts_missing says how many are left out. group_by tool counts each tool's own calls,
         failures and denials, with no cost. causes is what calls failed on or were refused for, most frequent
-        first, with the last session each happened in. timeline adds each group's prompts and tool calls per
+        first, with the last session each happened in. days is what the window's prompts cost per Mountain Time
+        day, split by the same group (by model for tool); delegation is how many subagents ran, their share of
+        the cost and the sessions that spent most on them. timeline adds each group's prompts and tool calls per
         time cell. Versus agent_activity: that analyses the lake; this reads the
         live hook store. Versus agent_observe_flow: that is time and waiting. Read-only."""
         return get("/api/agents/observe/summary", window=window, group_by=group_by, timeline=timeline or None)
