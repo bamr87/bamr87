@@ -1,6 +1,7 @@
 ### Added
 
 - `agent_observe_flow` (MCP) and `GET /api/agents/observe/flow`: working, waiting and idle time, the sessions that need a person with the age of each ask, and the slowest tools by p50 and p95. `agent_observe_summary` also groups by `model`, `repo`, `branch` and `state`, with cost and transcript coverage.
+- `agent_observe_session` returns the tokens and cost of each prompt (`include=usage`), the type, description, model and cost of each subagent with their share of the session (`include=subagents`), and the context compactions the hooks recorded (`include=compactions`).
 
 ### Fixed
 

@@ -46,11 +46,13 @@ def register(mcp, console, call, kit) -> None:
     @mcp.tool(annotations=kit.READ)
     def agent_observe_session(session: str, include: str = "summary") -> Any:
         """One agents-observe session by id or prefix. include is a comma list of summary, prompts, tools,
-        failures, subagents, usage. Prompt and tool text is redacted and clipped. usage is
-        the transcript's tokens and cost, in total and per model; a missing transcript answers
-        usage_available: false. prompts counts prompt hooks; transcript_prompts is the transcript's own
-        count. Versus
-        agent_observe_sessions: this is one session in full. Read-only."""
+        failures, subagents, usage, compactions. Prompt and tool text is redacted and clipped. usage is
+        the transcript's tokens and cost: in total, per model and per prompt. A prompt's cost includes the
+        subagents it started, so never add the two. subagents gives each agent's type, description, model
+        and cost_usd where the transcript has them, and delegation is their share of the session's cost.
+        compactions is when the context was compacted and what triggered it. A missing transcript answers
+        usage_available: false with null totals. prompts counts prompt hooks; transcript_prompts is the
+        transcript's own count. Versus agent_observe_sessions: this is one session in full. Read-only."""
         return get("/api/agents/observe/session", session=session, include=include)
 
     @mcp.tool(annotations=kit.READ)

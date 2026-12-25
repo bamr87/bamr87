@@ -87,9 +87,12 @@ EVENTS = {
         (470_000, "PostToolUseFailure", {**_pre("Bash", "b2", command="false"), "error": "exit 1", "duration_ms": 9000}),
         (460_000, "PreToolUse", _pre("Read", "b3", file_path="/x")),
         (459_000, "PostToolUse", _post("Read", "b3", 5, file_path="/x")),
+        (450_000, "PreCompact", {"trigger": "auto", "custom_instructions": None}),
+        (440_000, "PostCompact", {"trigger": "auto", "compact_summary": f"the user gave {GHP}"}),
         (300_000, "PreToolUse", _pre("Bash", "b4", command="pwd"), "sub1"),
         (299_000, "PostToolUse", _post("Bash", "b4", 200, command="pwd"), "sub1"),
         (200_000, "PermissionDenied", {"tool_name": "Write", "tool_use_id": "b5", "tool_input": {}, "reason": "no"}),
+        (100_000, "PreCompact", {"source": "manual"}),
         (5_000, "PreToolUse", _pre("Bash", "b6", command="sleep 9"))),
     BOT: _events(
         BOT, *[(ms, "Notification", {"message": f"local-exec {word}", "source": "bridge"}, "bot-main")
@@ -129,8 +132,24 @@ SESSIONS = {
 }
 
 
-def _stats(cents, *models):
-    """v0.9.12's GET /sessions/:id/transcript-stats: totals under summary, one byModel row per model."""
+def _spent(cents, tokens_in, out, *, ms, tools, requests=1, write=0):
+    """The usage keys a prompts[] and a subagents[] row share."""
+    return {"requests": requests, "inputTokens": tokens_in, "outputTokens": out, "cacheReadTokens": max(0, tokens_in - write - 1),
+            "cacheCreate5mTokens": 0, "cacheCreate1hTokens": write, "durationMs": ms, "toolCount": tools, "costCents": cents}
+
+
+def _prompt(pid, text, models, *spent, **kw):
+    return {"promptId": pid, "text": text, "command": None, "timestamp": NOW_MS - 600_000, "models": models,
+            **_spent(*spent, **kw)}
+
+
+def _sub(aid, kind, description, model, *spent, **kw):
+    return {"agentId": aid, "agentType": kind, "description": description, "toolUseId": "toolu_1",
+            "originPromptId": "a-raw-id", "model": model, **_spent(*spent, **kw)}
+
+
+def _stats(cents, *models, prompts=(), subagents=()):
+    """v0.9.12's GET /sessions/:id/transcript-stats: totals under summary, and a row per model, prompt and subagent."""
     return {
         "source": "jsonl",
         "summary": {"totalCalls": 3, "inputTotal": sum(m[1] for m in models), "outputTotal": sum(m[2] for m in models),
@@ -138,14 +157,27 @@ def _stats(cents, *models):
                     "toolCalls": 5, "filesEdited": 1, "gitCommits": 0, "toolStats": [], "userPrompts": 4},
         "byModel": [{"model": m[0], "calls": 1, "inputTokens": m[1], "outputTokens": m[2], "cacheReadTokens": m[1] - 1,
                      "cacheCreate5mTokens": 0, "cacheCreate1hTokens": 0, "costCents": m[3]} for m in models],
-        "prompts": [{"promptId": "p", "text": f"secret {GHP}", "costCents": 1}], "subagents": [],
+        "prompts": list(prompts), "subagents": list(subagents),
         "models": {m[0]: {"pricing": {"inputPerM": 4, "outputPerM": 20}} for m in models}, "errors": [],
     }
 
 
 STATS = {
-    BUSY: _stats(2263, ("claude-haiku-5-5", 1000, 10, 63), ("claude-opus-5-6", 40_000, 300, 2200)),
+    BUSY: _stats(
+        2263, ("claude-haiku-5-5", 1000, 10, 63), ("claude-opus-5-6", 40_000, 300, 2200),
+        prompts=[_prompt("p1", f"use {GHP} and mail {EMAIL}: " + "fix it " * 60, ["claude-opus-5-6", "claude-haiku-5-5"],
+                         2200, 40_500, 305, ms=500_000, tools=4, write=700),
+                 _prompt("p2", "and the docs", ["claude-opus-5-6"], 63, 500, 5, ms=None, tools=0),
+                 _prompt("p3", "never mind", [], 0, 0, 0, ms=None, tools=0, requests=0)],
+        subagents=[_sub("sub1", "Explore", f"Find {EMAIL}", "claude-haiku-5-5", 63, 1000, 10, ms=200_000, tools=1),
+                   _sub("sub9", "general-purpose", "Before the hooks", "claude-opus-5-6", 500, 9000, 90, ms=9000, tools=7)]),
     **{sid: _stats(100, ("claude-opus-5-6", 500, 5, 100)) for sid in (SID, IDLE, OLD, ANSWERED)},
+}
+
+AGENTS = {      # v0.9.12's GET /sessions/:id/agents; any other session has only its own agent
+    BUSY: [{"id": "sub1", "name": None, "description": None, "agentType": None, "agentClass": "claude-code"},
+           {"id": BUSY, "name": None, "description": None, "agentType": None, "agentClass": "claude-code"},
+           {"id": "sub2", "name": "watcher", "description": f"Watch {EMAIL}", "agentType": "monitor", "agentClass": "claude-code"}],
 }
 
 CALLS: list[tuple[str, str]] = []
@@ -198,7 +230,8 @@ class FakeObserve(BaseHTTPRequestHandler):
                 since = int(q.get("since", ["0"])[0])       # with since, v0.9.12 ignores every other parameter
                 return self._send(200, [e for e in EVENTS[sid] if e["timestamp"] > since])
             if parts[3] == "agents":
-                return self._send(200, [{"id": sid, "name": "main", "agentClass": "claude"}])
+                return self._send(200, AGENTS.get(sid) or [{"id": sid, "name": None, "description": None,
+                                                            "agentType": None, "agentClass": "claude-code"}])
             if parts[3] == "transcript-stats":
                 if sid == BOT:
                     return self._send(404, {"error": "no_transcript", "message": "No transcript path found for session."})
@@ -428,6 +461,97 @@ class LiveShapes(ObserveCase):
         self.assertTrue(reads)
         self.assertEqual({tuple(q) for q in reads}, {("since",)})
         self.assertEqual({m for m, _p in CALLS}, {"GET"})
+
+
+def without(doc, *keys):
+    return {k: v for k, v in doc.items() if k not in keys}
+
+
+class PromptAndSubagentCost(ObserveCase):
+    """transcript-stats prompts[] and subagents[], and the compaction hooks."""
+
+    def test_usage_says_what_each_prompt_cost(self):
+        usage = ao.session_detail(BUSY, include="usage")["usage"]
+        first, second, third = usage["prompts"]
+        self.assertEqual(without(first, "time", "text"), {
+            "prompt_id": "p1", "input_tokens": 40_500, "output_tokens": 305, "cache_read_tokens": 39_799,
+            "cache_write_tokens": 700, "cost_usd": 22.0, "duration_s": 500, "tool_calls": 4,
+            "models": ["claude-opus-5-6", "claude-haiku-5-5"]})
+        self.assertTrue(first["time"].startswith("20"))
+        self.assertEqual((second["cost_usd"], second["duration_s"]), (0.63, None))
+        self.assertEqual((third["cost_usd"], third["models"]), (0.0, []))        # it started no model call
+        self.assertAlmostEqual(sum(p["cost_usd"] for p in usage["prompts"]), usage["cost_usd"])
+        self.assertEqual(usage["prompts_omitted"], 0)
+
+    def test_prompt_text_is_scrubbed_and_cut(self):
+        doc = ao.session_detail(BUSY, include="usage,subagents,compactions")
+        text = doc["usage"]["prompts"][0]["text"]
+        self.assertTrue(text.startswith("use ") and "<email>" in text, text)
+        self.assertLessEqual(len(text), ao.TITLE_CLIP)
+        for secret in (GHP, EMAIL):
+            self.assertNotIn(secret, json.dumps(doc))
+        with mock.patch.dict(os.environ, {"AGENTS_OBSERVE_TEXT": "0"}):
+            doc = ao.session_detail(BUSY, include="usage,subagents")
+        self.assertEqual({p["text"] for p in doc["usage"]["prompts"]}, {""})
+        self.assertEqual({a["description"] for a in doc["subagents"]}, {None})
+        self.assertEqual(doc["usage"]["prompts"][0]["cost_usd"], 22.0)
+
+    def test_a_long_session_keeps_the_newest_prompts_and_fits_one_answer(self):
+        many = [_prompt(f"{n:036d}", "word " * 100, ["claude-opus-5-6"], 1, 27_000_000, 9000, ms=9000, tools=9) for n in range(130)]
+        with mock.patch.dict(STATS, {BUSY: _stats(130, ("claude-opus-5-6", 1, 1, 130), prompts=many)}):
+            doc = ao.session_detail(BUSY, include="usage")
+        self.assertEqual((len(doc["usage"]["prompts"]), doc["usage"]["prompts_omitted"]), (100, 30))
+        self.assertEqual(doc["usage"]["prompts"][-1]["prompt_id"], many[-1]["promptId"])
+        self.assertLess(len(json.dumps(doc)), 60_000)       # HARNESS_MCP_MAX_CHARS
+
+    def test_no_transcript_is_null_totals_and_null_prompts(self):
+        doc = ao.session_detail(SID2, include="usage,subagents")
+        usage = doc["usage"]
+        self.assertFalse(usage["usage_available"])
+        for key in ("input_tokens", "output_tokens", "total_tokens", "cost_usd", "prompts"):
+            self.assertIsNone(usage[key], key)
+        self.assertEqual(doc["delegation"], {"subagents": None, "cost_usd": None, "share_of_cost": None})
+        self.assertEqual([(a["usage_available"], a["cost_usd"]) for a in doc["subagents"]], [(False, None)])
+
+    def test_a_cost_upstream_cannot_work_out_is_null_not_free(self):
+        stats = _stats(None, ("new-model", 10, 1, None), prompts=[_prompt("p", "x", ["new-model"], None, 10, 1, ms=1, tools=0)],
+                       subagents=[_sub("sub1", None, None, "", None, 0, 0, ms=0, tools=0, requests=0)])
+        with mock.patch.dict(STATS, {BUSY: stats}):
+            doc = ao.session_detail(BUSY, include="usage,subagents")
+            total = ao.summary("24h", "model")
+        self.assertEqual((doc["session"]["usage_available"], doc["session"]["tokens"], doc["session"]["cost_usd"]), (True, 11, None))
+        self.assertEqual((doc["usage"]["prompts"][0]["cost_usd"], doc["usage"]["models"][0]["cost_usd"]), (None, None))
+        sub = next(a for a in doc["subagents"] if a["id"] == "sub1")
+        self.assertEqual((sub["usage_available"], sub["input_tokens"], sub["tool_calls"], sub["cost_usd"]), (False, None, None, None))
+        self.assertEqual(doc["delegation"], {"subagents": 1, "cost_usd": None, "share_of_cost": None})
+        self.assertEqual(total["cost_usd"], 4.0)
+        self.assertIn("cost omits 1 session(s)", total["coverage"])
+        self.assertNotIn("cost omits", ao.summary("24h")["coverage"])
+
+    def test_subagents_carry_their_transcript_row(self):
+        doc = ao.session_detail(BUSY, include="subagents")
+        rows = {a["id"]: a for a in doc["subagents"]}
+        self.assertEqual(list(rows), ["sub1", BUSY, "sub2", "sub9"])
+        self.assertEqual(rows["sub1"], {
+            "id": "sub1", "main": False, "stored": True, "name": None, "description": "Find <email>", "agent_type": "Explore",
+            "agent_class": "claude-code", "model": "claude-haiku-5-5", "usage_available": True, "input_tokens": 1000,
+            "output_tokens": 10, "cache_read_tokens": 999, "cache_write_tokens": 0, "cost_usd": 0.63, "duration_s": 200,
+            "tool_calls": 1})
+        self.assertEqual((rows["sub2"]["name"], rows["sub2"]["description"], rows["sub2"]["agent_type"], rows["sub2"]["cost_usd"]),
+                         ("watcher", "Watch <email>", "monitor", None))
+        self.assertEqual((rows[BUSY]["main"], rows[BUSY]["name"], rows[BUSY]["cost_usd"]), (True, None, None))
+        self.assertEqual((rows["sub9"]["stored"], rows["sub9"]["cost_usd"]), (False, 5.0))
+        self.assertEqual(doc["delegation"], {"subagents": 2, "cost_usd": 5.63, "share_of_cost": 0.249})
+        self.assertEqual({m for m, _p in CALLS}, {"GET"})
+
+    def test_compactions_come_from_the_hooks(self):
+        doc = ao.session_detail(BUSY, include="compactions")
+        done, still_open = doc["compactions"]
+        self.assertEqual((done["trigger"], still_open["trigger"], still_open["finished_at"]), ("auto", "manual", None))
+        self.assertLess(done["started_at"], done["finished_at"])
+        self.assertEqual(doc["session"]["compactions"], 1)
+        self.assertNotIn("compact_summary", json.dumps(doc))
+        self.assertEqual(ao.session_detail(IDLE, include="compactions")["compactions"], [])
 
 
 class Waiting(ObserveCase):

@@ -50,7 +50,7 @@ def add_routes(app, require_token) -> None:
         session: str = Query(..., min_length=1, max_length=80),
         include: str = Query(default="summary", max_length=80),
     ) -> dict:
-        """One session: header, and optional prompts, tools, failures, subagents, usage."""
+        """One session: header, and optional prompts, tools, failures, subagents, usage, compactions."""
         return await run_in_threadpool(_run, observe.session_detail, session=session, include=include)
 
     @app.get("/api/agents/observe/events", dependencies=[Depends(require_token)])

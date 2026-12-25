@@ -60,6 +60,7 @@ TIMEOUT_S = 10
 MAX_WINDOW_S = 30 * 86400
 MAX_SESSIONS = 100
 MAX_EVENTS = 200
+MAX_PROMPTS = 100            # per-prompt cost rows, so a long session still fits one MCP answer
 CLIP = 300
 TITLE_CLIP = 80
 FLOW_ROWS = 25
@@ -75,7 +76,7 @@ WINDOWS = ("1h", "24h", "7d", "30d")
 HOSTS = ("xe", "mac")
 STATES = ("needs_you", "working", "waiting", "idle", "ended")
 GROUP_BY = ("project", "host", "agent_class", "tool", "model", "repo", "branch", "state")
-INCLUDE = ("summary", "prompts", "tools", "failures", "subagents", "usage")
+INCLUDE = ("summary", "prompts", "tools", "failures", "subagents", "usage", "compactions")
 SESSION_RX = re.compile(r"^[A-Za-z0-9._:-]{1,80}$")
 WINDOW_RX = re.compile(r"^(\d+)([smhd])$")
 # Notices that ask for nothing. A type or message not listed here still counts as needs_you.
@@ -328,6 +329,7 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
     durations: list[tuple[str, float]] = []
     marks: list[tuple[int, str]] = []       # (ms, the state from here on), for the flow split
     by_tool: dict[str, Counter] = {}
+    compactions: list[dict] = []            # one per PreCompact, done when its PostCompact came
     ask: dict | None = None                 # the open ask: its agent, its row, and its tool when it named one
     turn_over = main_seen = False           # the main agent's turn; subagents may still run
     host = host_of(session)
@@ -393,6 +395,13 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
             if ask and ask["key"] == _ask_key(p):       # answered too, with a no
                 ask, info["last_event"] = None, hook
                 marks.append((ts_ms, "working"))
+        if hook in ("PreCompact", "PostCompact"):
+            c = next((c for c in reversed(compactions) if c["agent"] == agent and not c["done"]), None)
+            if hook == "PreCompact" or c is None:
+                c = {"id": e.get("id"), "agent": agent, "started": None, "done": None,
+                     "trigger": str(p.get("trigger") or p.get("source") or "")}
+                compactions.append(c)
+            c["started" if hook == "PreCompact" else "done"] = ts_ms
         if hook not in SHOWN:
             continue
         if hook == "UserPromptSubmit":
@@ -415,7 +424,7 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
     info["doing"] = _doing(spoke[-1], scrubber) if spoke else ""
     info["running"] = sum(1 for r in calls.values() if r["status"] == "running")
     info["orphaned"] = sum(1 for r in calls.values() if r["status"] == "orphaned")
-    info.update(rows=rows, by_tool=by_tool, durations=durations, marks=marks,
+    info.update(rows=rows, by_tool=by_tool, durations=durations, marks=marks, compactions=compactions,
                 # A bridge may never use the session id as an agent id: then one of these is the main agent.
                 subagents=len(agents) if main_seen else max(0, len(agents) - 1))
     info["tool_counts"] = Counter({t: c["tool_calls"] for t, c in by_tool.items() if c["tool_calls"]})
@@ -579,6 +588,7 @@ def _enrich(session: dict, scrubber: Scrubber, now: float) -> dict:
         "tool_calls": folded["tools"],
         "failures": folded["failures"],
         "subagent_count": folded["subagents"],
+        "compactions": sum(1 for c in folded["compactions"] if c["done"]),
         "pending_notifications": 1 if folded["asked_at"] else 0,
         "doing": folded["doing"] if text_on() else folded["last_event"],
         "url": session_link(session),
@@ -649,7 +659,8 @@ def sessions(window: str = "24h", project: str = "", host: str = "", agent_class
         return unavailable(f"agents-observe unreachable: {e}")
 
 
-def _usage(sid: str) -> dict:
+def _transcript(sid: str) -> tuple[dict, str]:
+    """A session's transcript-stats, or {} and the reason it cannot be read."""
     try:
         stats = fetch(f"/sessions/{urllib.parse.quote(sid, safe='')}/transcript-stats")
     except ObserveUpstream as e:
@@ -660,13 +671,24 @@ def _usage(sid: str) -> dict:
                 reason = "transcript stats disabled"
             elif "no_transcript" in msg:
                 reason = "no transcript path for session"
-            return {"usage_available": False, "reason": reason}
-        return {"usage_available": False, "reason": msg}
+            return {}, reason
+        return {}, msg
     if not isinstance(stats, dict):
-        return {"usage_available": False, "reason": "transcript-stats did not return an object"}
-    total = stats.get("summary")
-    if not isinstance(total, dict):
-        return {"usage_available": False, "reason": "transcript-stats had no summary"}
+        return {}, "transcript-stats did not return an object"
+    if not isinstance(stats.get("summary"), dict):
+        return {}, "transcript-stats had no summary"
+    return stats, ""
+
+
+def _usage(sid: str) -> dict:
+    return _totals(*_transcript(sid))
+
+
+def _totals(stats: dict, reason: str) -> dict:
+    if reason:
+        return {"usage_available": False, "reason": reason,
+                **dict.fromkeys(("input_tokens", "output_tokens", "total_tokens", "cost_usd"))}
+    total = stats["summary"]
     tokens_in, tokens_out = _int(total.get("inputTotal")), _int(total.get("outputTotal"))
     models = [m for m in stats.get("byModel") or [] if isinstance(m, dict)]
     return {
@@ -676,7 +698,7 @@ def _usage(sid: str) -> dict:
         "total_tokens": tokens_in + tokens_out,
         "cache_hit_rate": total.get("cacheHitRate"),
         "cost_usd": _usd(total.get("costTotalCents")),
-        "duration_s": round(_int(total.get("durationMs")) / 1000),
+        "duration_s": _secs(total.get("durationMs")),
         "tool_calls": total.get("toolCalls"),
         "user_prompts": total.get("userPrompts"),
         "models": [{
@@ -692,14 +714,87 @@ def _int(value: Any) -> int:
     return int(value) if isinstance(value, (int, float)) else 0
 
 
-def _usd(cents: Any) -> float:
-    return round(cents / 100, 4) if isinstance(cents, (int, float)) else 0.0
+def _count(value: Any) -> int | None:
+    return int(value) if isinstance(value, (int, float)) else None
+
+
+def _secs(ms: Any) -> int | None:
+    return round(ms / 1000) if isinstance(ms, (int, float)) else None
+
+
+def _usd(cents: Any) -> float | None:
+    """Dollars, or null: v0.9.12 sends null for a model without a price or a subagent it cannot read, not $0."""
+    return round(cents / 100, 4) if isinstance(cents, (int, float)) else None
+
+
+def _when(ms: Any) -> str | None:
+    return datetime.fromtimestamp(ms / 1000, MT).isoformat(timespec="seconds") if ms else None
+
+
+def _spend(row: dict) -> dict:
+    """The tokens, cost, time and tool calls of one prompts[] or subagents[] row; null where it has none."""
+    writes = [n for n in (_count(row.get(k)) for k in ("cacheCreate5mTokens", "cacheCreate1hTokens")) if n is not None]
+    return {
+        "input_tokens": _count(row.get("inputTokens")), "output_tokens": _count(row.get("outputTokens")),
+        "cache_read_tokens": _count(row.get("cacheReadTokens")), "cache_write_tokens": sum(writes) if writes else None,
+        "cost_usd": _usd(row.get("costCents")), "duration_s": _secs(row.get("durationMs")),
+        "tool_calls": _count(row.get("toolCount")),
+    }
+
+
+def _dicts(value: Any) -> list[dict]:
+    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
+
+
+def _prompt_costs(stats: dict, scrubber: Scrubber) -> dict:
+    """What each prompt spent, oldest first, the newest MAX_PROMPTS of them.
+
+    v0.9.12 already counts the subagents a prompt started in its tokens and cost, but not in its tool calls.
+    """
+    prompts = _dicts(stats.get("prompts"))
+    return {"prompts_omitted": max(0, len(prompts) - MAX_PROMPTS), "prompts": [{
+        "prompt_id": str(p.get("promptId") or ""), "time": _when(p.get("timestamp")),
+        "text": line(redact_text(p.get("text"), scrubber), TITLE_CLIP),
+        **_spend(p), "models": [str(m) for m in p.get("models") or []],
+    } for p in prompts[-MAX_PROMPTS:]]}
+
+
+def _subagents(sid: str, agents: Any, stats: dict, scrubber: Scrubber) -> list[dict]:
+    """The agents the store lists, each with its transcript row when the ids match.
+
+    A subagent only the transcript knows (it ran before the hooks were installed) follows with stored: false.
+    """
+    stored = {str(a["id"]): a for a in _dicts(agents) if a.get("id")}
+    spent = {str(s["agentId"]): s for s in _dicts(stats.get("subagents")) if s.get("agentId")}
+    rows = []
+    for aid in [*stored, *(i for i in spent if i not in stored)]:
+        a, s = stored.get(aid, {}), spent.get(aid, {})
+        read = bool(s.get("requests"))      # no model call read: its zeros are not a measurement
+        rows.append({
+            "id": aid, "main": aid == sid, "stored": aid in stored,
+            "name": redact_text(a.get("name"), scrubber) or None,
+            "description": redact_text(a.get("description") or s.get("description"), scrubber) or None,
+            "agent_type": scrubber.text(str(a.get("agentType") or s.get("agentType") or ""), oneline=True) or None,
+            "agent_class": a.get("agentClass"), "model": s.get("model") or None,
+            "usage_available": read, **_spend(s if read else {}),
+        })
+    return rows
+
+
+def _delegation(rows: list[dict], stats: dict, usage: dict) -> dict:
+    """The part of a session's cost its subagents took; null when any part of it is unknown."""
+    ids = {str(s.get("agentId")) for s in _dicts(stats.get("subagents"))}
+    costs = [r["cost_usd"] for r in rows if r["id"] in ids]
+    known = usage["usage_available"] and None not in costs
+    cost, total = round(sum(costs), 4) if known else None, usage["cost_usd"]
+    return {"subagents": len(costs) if usage["usage_available"] else None, "cost_usd": cost,
+            "share_of_cost": round(cost / total, 3) if known and total else None}
 
 
 def _main_model(usage: dict) -> str:
     """The model that cost the most in this session."""
     models = usage.get("models") or []
-    return max(models, key=lambda m: (m["cost_usd"], m["output_tokens"]))["model"] if models else ""
+    return max(models, key=lambda m: (m["cost_usd"] or 0, m["output_tokens"]))["model"] if models else ""
 
 
 def session_detail(session: str, include: str = "summary") -> dict:
@@ -712,7 +807,8 @@ def session_detail(session: str, include: str = "summary") -> dict:
         scrubber = _scrubber()
         header = _enrich(row, scrubber, time.time())
         folded = header.pop("_folded")
-        usage = _usage(row["id"])
+        stats, reason = _transcript(row["id"])
+        usage = _totals(stats, reason)
         doc: dict[str, Any] = {"available": True, "session": _with_usage(header, usage)}
         if "prompts" in wanted:
             doc["prompts"] = [
@@ -728,9 +824,13 @@ def session_detail(session: str, include: str = "summary") -> dict:
                                for r in (render(f, scrubber) for f in fails)]
         if "subagents" in wanted:
             agents = fetch(f"/sessions/{urllib.parse.quote(row['id'], safe='')}/agents")
-            doc["subagents"] = agents if isinstance(agents, list) else []
+            doc["subagents"] = _subagents(row["id"], agents, stats, scrubber)
+            doc["delegation"] = _delegation(doc["subagents"], stats, usage)
         if "usage" in wanted:
-            doc["usage"] = usage
+            doc["usage"] = {**usage, **(_prompt_costs(stats, scrubber) if stats else {"prompts": None})}
+        if "compactions" in wanted:
+            doc["compactions"] = [{"id": c["id"], "trigger": c["trigger"], "started_at": _when(c["started"]),
+                                   "finished_at": _when(c["done"])} for c in folded["compactions"]][-MAX_EVENTS:]
         newest = folded["newest"] or row.get("lastActivity")
         return _stamp(doc, newest)
     try:
@@ -900,6 +1000,7 @@ def summary(window: str = "24h", group_by: str = "project") -> dict:
         spend = ("tokens", "cost_usd", "transcripts_read", "transcripts_missing")
         columns = ("sessions", "tool_calls", "failures", "denials") if group_by == "tool" else (*counts, "events", *spend)
         total: Counter = Counter()
+        unpriced = 0
         newest = _newest_from_sessions(raw)
 
         def group(key: str) -> Counter:
@@ -916,7 +1017,8 @@ def summary(window: str = "24h", group_by: str = "project") -> dict:
             row = {"sessions": 1, "prompts": folded["prompts"], "tool_calls": folded["tools"],
                    "failures": folded["failures"], "denials": folded["denials"], "events": len(events),
                    "transcripts_read": int(ok), "transcripts_missing": int(not ok)}
-            spent = {"tokens": usage["total_tokens"], "cost_usd": usage["cost_usd"]} if ok else {}
+            unpriced += ok and usage["cost_usd"] is None
+            spent = {"tokens": usage["total_tokens"], "cost_usd": usage["cost_usd"] or 0} if ok else {}
             total.update({**row, **spent})
             if group_by == "tool":
                 for tool, n in folded["by_tool"].items():
@@ -926,7 +1028,7 @@ def summary(window: str = "24h", group_by: str = "project") -> dict:
             if group_by == "model" and ok and usage["models"]:
                 for m in usage["models"]:       # each model gets what it spent, whichever model leads the session
                     group(m["model"] or "(none)").update(
-                        {"tokens": m["input_tokens"] + m["output_tokens"], "cost_usd": m["cost_usd"]})
+                        {"tokens": m["input_tokens"] + m["output_tokens"], "cost_usd": m["cost_usd"] or 0})
             else:
                 group(_group_key(group_by, s, folded, usage, now)).update(spent)
         missing = total["transcripts_missing"]
@@ -934,6 +1036,7 @@ def summary(window: str = "24h", group_by: str = "project") -> dict:
             "tokens and cost cover the whole transcript of each session active in the window; "
             + (f"they omit {missing} session(s) whose transcript was missing or unreadable" if missing
                else "every session's transcript was read")
+            + (f"; cost omits {unpriced} session(s) that agents-observe could not price in full" if unpriced else "")
         )
         return _stamp({
             "available": True, "window": window or "24h", "group_by": group_by,
