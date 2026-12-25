@@ -34,6 +34,9 @@ AREAS = {
     "DOC": ("DOCS.md", "Documentation: one home per fact, document shape, generated reference, fleet review"),
 }
 KINDS = ["all", "site", "app", "api", "lib", "cli", "ext", "content", "fork"]
+# Standardization tiers a row may except as well as kinds ("all except fork, experiment"):
+# constitution § 36.5 keeps the experiment tier to the lite kit. conformance.binds() reads them.
+EXCEPT_TIERS = ["experiment"]
 ROW_RE = re.compile(r"^\|\s*(UPS-[A-Z]+-\d+)\s*\|(.*)\|\s*$")
 
 
@@ -57,7 +60,7 @@ def parse_applies(text: str) -> tuple[list[str], list[str]]:
             notes.append(chunk)
             excepting = True
             continue
-        if excepting and chunk.strip("`") in KINDS:
+        if excepting and chunk.strip("`") in KINDS + EXCEPT_TIERS:
             notes[-1] += ", " + chunk
             continue
         excepting = False

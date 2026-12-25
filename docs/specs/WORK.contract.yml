@@ -268,7 +268,7 @@ rules:
   UPS-WORK-17:
     level: MUST
     applies: [all]
-    applies_notes: ["all except fork"]
+    applies_notes: ["all except fork, experiment"]
     mode: offline
     rollout: warn
     reads: [".github/workflows/*.y*ml"]

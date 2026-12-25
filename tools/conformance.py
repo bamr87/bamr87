@@ -1927,11 +1927,19 @@ def load_specs(hub: Path) -> dict:
     return yaml.safe_load((hub / "_data" / "specs.yml").read_text(encoding="utf-8")) or {}
 
 
+# Tiers a row's "all except ..." note may name beside kinds (constitution § 36.5: the
+# experiment tier carries the lite kit). Kept equal to EXCEPT_TIERS in gen-specs-data.py.
+EXCEPT_TIERS = ("experiment",)
+
+
 def binds(req: dict, kinds: list[str], tier: str) -> bool:
     if tier in ("fork", "archived"):
         return False
     applies = set(req.get("applies") or [])
     notes = " ".join(req.get("applies_notes") or []).lower()
+    if "all" in applies and tier in EXCEPT_TIERS and "except" in notes:
+        if tier in re.findall(r"[a-z]+", notes.split("except", 1)[1].split(".")[0]):
+            return False
     if "all" in applies:
         for kd in kinds:
             if f"except {kd}" in notes or (f"except" in notes and kd in notes.split("except", 1)[1]):

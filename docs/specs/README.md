@@ -22,7 +22,7 @@ The machine-readable copy is [`_data/specs.yml`](../../_data/specs.yml). Prose h
 
 1. Determine the repo's **tier** from the registry (`_data/projects.yml` → `_data/standards.yml` precedence). `fork` repos are bound only for what bamr87 adds; `archived` repos are bound by nothing here.
 2. Determine the repo's **kind(s)** from [STACKS.md](STACKS.md). A repo can be several (a Django API with a React `frontend/` is `api` + `app`).
-3. A requirement binds when its `applies` column includes `all` or one of the repo's kinds, and the tier is not exempt.
+3. A requirement binds when its `applies` column includes `all` or one of the repo's kinds, and the tier is not exempt. An `all except …` list may name a tier as well as kinds: `all except fork, experiment` does not bind an experiment-tier repo, which carries the lite kit (constitution § 36.5).
 4. `MUST` rows are the gate. A repo is **UPS-conformant** when every binding `MUST` passes and every failing `SHOULD` is waived in its `AGENTS.md` under a `## Standard deviations` heading with a one-line reason (and in `.github/sdlc.yml` `deviations:`). `AGENTS.md` is the canonical agent file and `CLAUDE.md` a pointer to it (decision D4); during the transition the waiver is also accepted in `CLAUDE.md`.
 
 ## The specs

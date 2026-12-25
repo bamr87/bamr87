@@ -63,7 +63,7 @@ All six were settled on 2026-10-03. None is a switch.
 
 | id | level | applies | requirement | satisfied by | seed |
 | --- | --- | --- | --- | --- | --- |
-| UPS-WORK-17 | MUST | all except fork | Every CI failure on a pull request is summarized on the PR in one sticky comment (constitution § 19). A job calls the hub's reusable `pr-review.yml`. | `.github/workflows/pr-review.yml` stub | `templates/pr-review/` |
+| UPS-WORK-17 | MUST | all except fork, experiment | Every CI failure on a pull request is summarized on the PR in one sticky comment (constitution § 19). A job calls the hub's reusable `pr-review.yml`. The experiment tier carries the lite kit and may drop it (constitution § 36.5). | `.github/workflows/pr-review.yml` stub | `templates/pr-review/` |
 
 ## Freshness
 

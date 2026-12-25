@@ -2281,8 +2281,8 @@ requirements:
     section: "Pull request feedback"
     level: MUST
     applies: [all]
-    applies_notes: ["all except fork"]
-    requirement: "Every CI failure on a pull request is summarized on the PR in one sticky comment (constitution § 19). A job calls the hub's reusable `pr-review.yml`."
+    applies_notes: ["all except fork, experiment"]
+    requirement: "Every CI failure on a pull request is summarized on the PR in one sticky comment (constitution § 19). A job calls the hub's reusable `pr-review.yml`. The experiment tier carries the lite kit and may drop it (constitution § 36.5)."
     satisfied_by: "`.github/workflows/pr-review.yml` stub"
     seed: "`templates/pr-review/`"
     gap: false

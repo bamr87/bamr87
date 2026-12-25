@@ -20,6 +20,7 @@ No network, no pytest. Needs PyYAML and git:
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import datetime as dt
 import io
 import os
@@ -243,6 +244,25 @@ def test_work17_a_job_calls_the_hubs_pr_review():
         assert check(c.Repo(repo(t, stub, "with-stub"), h), ["app"])[0]
         assert not check(c.Repo(repo(t, other, "wrong-stub"), h), ["app"])[0]
         assert not check(c.Repo(repo(t, {}, "no-stub"), h), ["app"])[0]
+
+
+def test_an_excepted_tier_does_not_bind():
+    """Constitution § 36.5: the experiment tier carries the lite kit, so a row that
+    says "all except fork, experiment" binds an active repo and not an experiment one."""
+    row = {"applies": ["all"], "applies_notes": ["all except fork, experiment"]}
+    assert c.binds(row, ["app"], "active")
+    assert not c.binds(row, ["app"], "experiment")
+    plain = {"applies": ["all"], "applies_notes": ["all except fork"]}
+    assert c.binds(plain, ["app"], "experiment")
+    kinds_only = {"applies": ["site", "app"], "applies_notes": []}
+    assert c.binds(kinds_only, ["app"], "experiment") and not c.binds(kinds_only, ["api"], "active")
+    specs = yaml.safe_load((HUB / "_data" / "specs.yml").read_text(encoding="utf-8"))
+    row17 = next(r for r in specs["requirements"] if r["id"] == "UPS-WORK-17")
+    assert not c.binds(row17, ["app"], "experiment") and c.binds(row17, ["app"], "active"), row17
+    spec = importlib.util.spec_from_file_location("gen_specs_data", HUB / "tools" / "gen-specs-data.py")
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
+    assert tuple(gen.EXCEPT_TIERS) == c.EXCEPT_TIERS, (gen.EXCEPT_TIERS, c.EXCEPT_TIERS)
 
 
 def test_rollout_warn_comes_from_the_contract_and_flips_by_deleting_the_marker():
