@@ -75,6 +75,7 @@ MT = ZoneInfo("America/Denver")
 DEFAULT_URL = "http://127.0.0.1:4981/api"
 CONSOLE_ROUTE = "/activity/live"   # the console's Agent sessions page; a row opens /activity/live/<session>
 HUB = "bamr87"
+HUB_CLONES = frozenset({"bamr87-hub"})      # the hub, checked out under another name
 COST_LABEL = "API-equivalent (estimate)"
 WINDOWS = ("1h", "24h", "7d", "30d")
 HOSTS = ("xe", "mac")
@@ -313,7 +314,7 @@ def repo_of(session: dict) -> str:
         return ""
     if "projects" in parts[:-1]:
         return parts[parts.index("projects") + 1]
-    return HUB if parts[0] == HUB else parts[-1]
+    return HUB if parts[0] == HUB or parts[-1] in HUB_CLONES else parts[-1]
 
 
 def notice_kind(hook: str, payload: dict) -> str:
@@ -412,6 +413,13 @@ def _ask_key(p: dict) -> tuple[str, str]:
 
 TURN_ENDS = ("Stop", "StopFailure", "SessionStart", "SessionEnd")
 TURN_HOOKS = TURN_ENDS + ("UserPromptSubmit", "PreToolUse")
+
+
+def own_words(prompt: Any) -> str:
+    """What the person wrote, on one line: without what an editor put in front of it, and "" for a prompt the
+    harness sent, which starts with a tag of its own."""
+    words = line(EDITOR_RX.sub("", str(prompt or "")), CLIP)
+    return "" if words.startswith("<") else words
 
 
 def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: float | None = None) -> dict:
@@ -536,9 +544,7 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
             steps.append(ts_ms)
         if hook == "UserPromptSubmit":
             info["prompts"] += 1
-            prompt = line(p.get("prompt"), CLIP)
-            if not info["first_prompt"] and not prompt.startswith("<"):     # <…> is harness text
-                info["first_prompt"] = prompt
+            info["first_prompt"] = info["first_prompt"] or own_words(p.get("prompt"))
         if hook == "PreToolUse":
             row["status"] = "running"
             info["tools"] += 1
@@ -727,7 +733,14 @@ def _title(session: dict, folded: dict, scrubber: Scrubber) -> str:
     """The first prompt, or repo@branch when there is none or text is off."""
     prompt = line(redact_text(folded.get("first_prompt"), scrubber), TITLE_CLIP)
     where = "@".join(x for x in (repo_of(session), branch_of(session)) if x)
-    return prompt or where or str(session.get("slug") or "") or str(session.get("id") or "")[:8]
+    return prompt or where or _slug(session) or str(session.get("id") or "")[:8]
+
+
+def _slug(session: dict) -> str:
+    """The store's name for a session. tools/observe_enrich.py and people put words of a prompt in it, so with
+    text off only a name the hook made, `<branch>:<id>:claude`, is passed on."""
+    slug = str(session.get("slug") or "")
+    return slug if text_on() or re.search(r":[0-9a-f]{8}(:\w+)?$", slug) else ""
 
 
 def _enrich(session: dict, scrubber: Scrubber, now: float, events: list[dict] | None = None) -> dict:
@@ -742,7 +755,7 @@ def _enrich(session: dict, scrubber: Scrubber, now: float, events: list[dict] | 
     row = {
         "id": sid,
         "id_short": sid[:8],
-        "slug": session.get("slug") or "",
+        "slug": _slug(session),
         "title": _title(session, folded, scrubber),
         "project": session.get("projectSlug") or session.get("projectName") or "",
         "repo": repo_of(session),
