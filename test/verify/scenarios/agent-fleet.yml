@@ -1,6 +1,6 @@
 # The Agent fleet page reads agents-observe on a console; the published page says so and asks for nothing.
 id: agent-fleet
-feature: HUB-NEW:agent-fleet-view
+feature: HUB-184
 title: 'The Agent fleet page is live on a console, and the published page says where it runs'
 description: "/activity/fleet (Spend → Agent fleet) sums up the sessions agents-observe recorded, through /api/agents/observe on a console. The published site carries no session: the page says it runs on a console. The live lanes, totals, causes and tools are in the evidence README's console pass."
 viewports: [desktop, mobile]

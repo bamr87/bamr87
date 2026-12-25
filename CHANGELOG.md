@@ -55,6 +55,9 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - The console's Agent sessions page (`/activity/live`): a live, read-only map and table of the sessions agents-observe records, with a card for each session and subagent on hover and on keyboard focus.
 - `agent_observe_sessions` and `agent_observe_session` rows also carry `runtime`, `worktree`, `time_in_state_s`, `denials`, `files_edited`, `commits`, `input_tokens`, `output_tokens`, `cache_hit_rate` and `models`. `url` opens the session's own console page. `agent_class` agrees with `runtime`: a Grok agent-host session, which the store files as `claude-code`, is `grok-agent-host`. `doing` is a short action, never a tool's input as JSON.
 - `agent_observe_session` subagent rows carry `started_at`, `ended_at`, `failures` and a redacted `last_message`, read from the subagent's own hook events.
+- The console's Agent fleet page (`/activity/fleet`): all agent sessions of a window together. Activity lanes and totals by repo, state, host, runtime, model or branch, with how many transcripts each cost covers; who waits on you and for how long; working against waiting time; what tool calls failed on; and every tool's calls, failures, total time, median and p95.
+- The Agent sessions page has a timeline of when each session ran and when an ask was open, and names the sessions that need you at the top. A session's page shows what each prompt cost, the tools it used, and why its calls failed.
+- `agent_observe_summary` returns `causes`, `failures_by_tool`, `denials_by_tool`, and `working` and `median_duration_s` per group, and groups by `runtime`. `agent_observe_flow` rows carry `title` and `total_s`. `timeline=true` adds activity lanes to `agent_observe_sessions` and `agent_observe_summary`.
 
 ### Changed
 
@@ -78,6 +81,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - `_data/fleet.yml` is 4,651 lines instead of 5,309: the prose banner above each section moved verbatim to `docs/FLEET-CONFIG.md`, and the file keeps a one-line pointer per section and its inline comments.
 - The profile README is back under its UPS-DOC-08 budget (933 prose words, was 2,037): the experience, services and skills blocks link the site's profile pages instead of repeating them.
 - fleet-infra, kvlite and netprobe leave the weekly repo-evolution loop (`auto_evolve: false`): at the experiment tier they carry the lite kit only (constitution § 36.5).
+- The Agent sessions map keeps sessions in play as cards and shows the last three quiet ones of each group as lines; older and never-used sessions fold behind a button that says how many there are.
+- `doing` prefers a shell call's own description to its command. An open permission request still shows the command.
 
 ### Deprecated
 

@@ -684,6 +684,7 @@ The pages of the public site — the Harness Console built static ([`docs/CONSOL
 | Spend | Live activity | `/live` | sessions, jobs, spend, health and deep-dive — pushed every 5 s |
 | Spend | Agent activity | `/activity` | local sessions + CI agent runs, from the lake |
 | Spend | Agent sessions | `/activity/live` | every agent session as it runs: what it is, where, its state, subagents and spend |
+| Spend | Agent fleet | `/activity/fleet` | all agent sessions together: activity by repo, who waits on you, where time goes, slow tools, failures and cost |
 | Observe | Traces | `/observe/traces` | the data lake and Phoenix |
 | Observe | Lines | `/observe/lines` | every workflow with provenance and kill switch |
 | Observe | Logs | `/observe/logs` | Kibana over the log plane |
