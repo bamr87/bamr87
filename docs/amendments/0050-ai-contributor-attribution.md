@@ -1,7 +1,7 @@
-# NEW — AI contributor attribution: a role profile, a signing key and a trace for every AI commit
+# 0050 — AI contributor attribution: a role profile, a signing key and a trace for every AI commit
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0050
 - **Date:** 2026-12-25
 - **Proposed by:** Grok Bot, at Amr's direction on 2026-12-25: "there needs to be a constitutional amendment governing contributions by claude code, or any AI provider that identifies, and specializes in the different development functions. meaning, there should be a different contributor profile and skill set that signs each commit. the goal is to have greater transparency in the AI contribution and motivation/skillset behind it, with traceability on the agents session." On the identity model he chose one fleet machine account with per-role SSH keys, `.github/allowed_signers` and git trailers, and then asked to "add the github app as a roadmap item."
 - **Ratified by:**
