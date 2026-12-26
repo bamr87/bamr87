@@ -4124,3 +4124,131 @@
   source: manual
   created: 2026-12-23
   issue_url: null
+
+- id: FF-0085
+  title: Decide from new issues whether the local decision model should help jevv route issues to the
+    owner
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: S
+  category: enhancement
+  problem: On 93 issues neither had seen, the rules alone named the right party 73 times and the rules
+    with Kev 4B behind them 77 times. The model was right in 7 places the rules were wrong and wrong in
+    3 they were right, which can be chance (p = 0.34). It runs in shadow, so its answers are recorded
+    and used by nobody.
+  proposal: Run `python3 -m tools.jev typed triage` weekly. Once 100 issues opened after 2026-12-24 have
+    been asked about and closed, label who each one needed from its history, by a reader who does not
+    see the model's answer, and compare the rules alone with the rules plus the model. Keep the question
+    and the 0.30 bar fixed until then.
+  acceptance:
+  - At least 100 issues opened after the model was pinned are labelled without sight of its answer.
+  - The comparison states both error counts and the chance of seeing the difference by luck.
+  - If the model finds more owner issues at no more than one extra false alarm for each two it finds,
+    a gated pull request lets the queue show its answer. Otherwise the question is removed.
+  - The eval set gains every case where the model was confidently wrong.
+  source: manual
+  created: 2026-12-24
+  issue_url: null
+
+- id: FF-0086
+  title: Give direction to the loops' own runs and to sessions in other fleet repositories
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: M
+  category: enhancement
+  problem: The direction hook covers Claude Code sessions opened in the hub. A loop's isolated `claude
+    -p` run loads no project hooks (constitution § 13.8), and a session in a submodule or another repository
+    loads that repository's, so neither is seen.
+  proposal: Read the loops' own run logs after they finish instead of hooking them, with the code `decide
+    replay` uses for past sessions, so isolation stays whole. For other repositories, offer the hook as
+    an optional part of the agent-context kit that calls the hub's rules when the hub is checked out beside
+    it, and does nothing otherwise.
+  acceptance:
+  - A finished local loop run appears in `decide report` with its loop's name, and the run's isolation
+    flags are unchanged.
+  - A session in one pilot repository is recorded, and the same repository without the hub beside it behaves
+    as before.
+  - The record still holds no text, and the hook stays under the hub's 50 ms budget.
+  scope:
+    in:
+    - finished loop runs read from their logs
+    - one pilot repository through the agent-context kit
+    out:
+    - any hook inside an isolated run
+    - commands typed in a plain terminal
+  risks:
+  - A kit change reaches every repository that takes the kit, so the pilot comes first and the fan-out
+    is a separate decision.
+  source: manual
+  created: 2026-12-24
+  issue_url: null
+
+- id: FF-0087
+  title: Decide after 30 days of records whether jevv's direction earns its place, and cut what does not
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: S
+  category: enhancement
+  problem: The direction rules were tested on past cases, not in use. On cases they had not seen they
+    sent 10 of 55 issues to a person without need and missed 19 of 23 prompts a skill fitted. Nothing
+    yet says whether their advice is followed.
+  proposal: 'After 30 days, read `decide report` with three things joined to it by hand or by query: whether
+    a suggested skill was loaded, whether a CI failure was fixed by the party named, and whether an issue
+    sent to a person was closed by an agent. Keep, change or remove each rule on that evidence, and add
+    each wrong CI answer to the eval set before changing a rule.'
+  acceptance:
+  - The report says how often each kind of advice was followed, and names what it could not tell.
+  - A rule that never fired, or was wrong more often than right, is removed.
+  - Issues sent to a person without need fall below 10% on newly labelled cases, or the rule that sends
+    them is dropped.
+  - The CI eval set passes at its floor or a higher one.
+  source: manual
+  created: 2026-12-24
+  issue_url: null
+
+- id: FF-0088
+  title: Say whether each agent loop pays, against stopping it and against a cheaper way to do the same
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P1
+  effort: L
+  category: feature
+  problem: jevv reports what one accepted result of a loop cost, and stops there. It cannot say whether
+    the loop was worth running, because nothing records what a result is worth or how long a person spends
+    on each output. Six hub loops are switched off with no answer to whether any should start again.
+  proposal: Phases 2 and 3 of docs/prd/JEVV-PLAN.md. One value card per loop, drafted by an agent, with
+    the worth and the minutes set by the maintainer; the valuation from the jevv library (HUB-153, HUB-154);
+    a direction for each loop (keep, change, try, stop, define) with its best alternative; and a replay
+    of the alternatives past data can test, such as fewer runs or one digest a week. The first use is
+    a one-page restart review of the six loops that are off.
+  acceptance:
+  - At least 90% of the six loops' spend has a direction other than "define".
+  - Every direction names stopping and one other alternative, and says whether each is assumed, replayed
+    or measured.
+  - At least one alternative has moved from assumed to replayed or measured.
+  - The maintainer's answer to the restart review is recorded beside the advice.
+  - No switch, schedule, budget or label changes because of a report.
+  scope:
+    in:
+    - value cards
+    - the vendored jevv valuation library
+    - a restart review
+    - replays of cheaper alternatives
+    out:
+    - ranking people or content
+    - changing a loop from its value
+    - which needs an amendment to § 35
+  risks:
+  - Worth and minutes are the maintainer's estimates; if most advice flips inside their uncertainty, report
+    break-even only.
+  - The jevv library is planned in bamr87/fredgar-ai and has no code yet.
+  source: manual
+  created: 2026-12-24
+  issue_url: null
