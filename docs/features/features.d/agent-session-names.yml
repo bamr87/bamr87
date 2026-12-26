@@ -1,0 +1,17 @@
+id: HUB-NEW
+slug: agent-session-names
+title: 'agents-observe names a session by what was asked and files it under its repo'
+description: "tools/observe_enrich.py corrects agents-observe's own records from what they already hold: a session's project becomes its repo (a worktree counts as its repo, a home or temp folder as No repository), its name becomes the first prompt with the repo and branch, a subagent gets its task, type and model, and one metadata key holds the repo's address, the worktree, the host, the pull requests and issues it acted on and the harness run that started it. It writes nothing without --apply, replaces only names a hook made, journals every write and can undo a run. It runs beside the store over loopback, never through the console. A person runs it; nothing schedules it. Phase 2 of #1412."
+implemented: true
+status: shipped
+prd: [FR5, FR26, NFR9]
+surface: cli
+docs: docs/XE-RUNBOOK.md
+tags: [agents, observability, agents-observe, tools]
+date: 2026-12-25
+tests:
+  - tools/test_observe_enrich.py
+  - tools/console/test_agents_observe.py
+  - tools/console/web/src/pages/sessionsView.test.ts
+evidence:
+  - test/evidence/agent-session-names

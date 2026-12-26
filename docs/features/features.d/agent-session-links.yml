@@ -1,0 +1,21 @@
+id: HUB-NEW
+slug: agent-session-links
+title: 'An agent session says what it worked on, who it started and what each day cost'
+description: 'A session page of the console (/activity/live/:session) lists the pull requests and issues the session opened, merged, changed or only read, the harness run or loop that started it, and its traces in Phoenix. Each link is an exact match: an address a tool returned, a repo and number a call named, or the session id itself. Its agents are one tree: the main agent, what it started and what those started, each with its own cost, its share of the session and the cost of everything under it, and a card on hover or keyboard focus. The Agent fleet page adds the cost of each day, split by group in a table, with how many transcripts that covers, and how much the sessions handed to subagents. The Costs page shows the same days, 30 of them by model, beside the CI ledger, where a console runs. All of it is in agent_observe_session (include=subagents,links) and agent_observe_summary (days, delegation). Read-only. Phase 4 of #1412.'
+implemented: true
+status: shipped
+prd: [FR5, FR26, NFR9]
+surface: ui
+link: /activity/fleet
+docs: tools/console/docs/mcp-layer.md
+tags: [console, agents, observability, agents-observe, costs]
+date: 2026-12-25
+tests:
+  - tools/console/test_observe_links.py
+  - tools/console/test_agents_observe.py
+  - tools/console/web/src/pages/fleetView.test.ts
+  - tools/console/web/src/pages/sessionsView.test.ts
+scenarios:
+  - test/verify/scenarios/agent-session-links.yml
+evidence:
+  - test/evidence/agent-session-links
