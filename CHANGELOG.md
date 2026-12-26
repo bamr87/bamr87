@@ -122,6 +122,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - A session's subagent count leaves out the agents that left only a stop event, so the map, the card and the page agree.
 - A prompt in a session's table is what the person wrote, not the open file an editor put in front of it.
 - The console's column charts cut their labels in half and drew their grid lines the wrong way.
+- `templates/lint/` 0.1.1: the kit no longer refuses the `docs/README.md` index that `tools/docs_index.py` generates (markdownlint MD001).
 
 ## [2.2.0] - 2026-11-16
 
