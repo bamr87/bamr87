@@ -51,7 +51,7 @@ def add_routes(app, require_token) -> None:
         session: str = Query(..., min_length=1, max_length=80),
         include: str = Query(default="summary", max_length=80),
     ) -> dict:
-        """One session: header, and optional prompts, tools, failures, subagents, usage, compactions."""
+        """One session: header, and optional prompts, tools, failures, the subagent tree, usage, compactions, and links."""
         return await run_in_threadpool(_run, observe.session_detail, session=session, include=include)
 
     @app.get("/api/agents/observe/events", dependencies=[Depends(require_token)])
@@ -86,5 +86,5 @@ def add_routes(app, require_token) -> None:
         timeline: bool = Query(default=False),
     ) -> dict:
         """Window totals and one grouping: hooks, tools, failures and their causes, denials, tokens and cost where
-        transcripts exist; timeline adds each group's activity lane."""
+        transcripts exist, cost per day and what subagents took; timeline adds each group's activity lane."""
         return await run_in_threadpool(_run, observe.summary, window=window, group_by=group_by, timeline=timeline)

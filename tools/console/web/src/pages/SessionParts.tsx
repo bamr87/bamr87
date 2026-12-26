@@ -1,21 +1,13 @@
-// The pieces both Agent sessions pages draw: a session as a tile or as one line, and a subagent's tile, each
-// with its card.
+// The pieces both Agent sessions pages draw: a session as a tile, a name or one line, each with its card.
 import { Group, Text } from '@mantine/core';
 import { Link } from 'react-router';
-import type { ObserveSession, ObserveSubagent, SessionState } from '../api/observeTypes';
+import type { ObserveSession, SessionState } from '../api/observeTypes';
 import { CardTitle, FactCard, Facts } from '../components/FactCard';
 import { LaneStrip } from '../components/Lanes';
 import { Status } from '../components/ui';
 import { fmt, seconds, usd } from '../lib/format';
 import { to } from '../lib/links';
-import {
-  sessionFacts,
-  stateLabel,
-  stateTone,
-  subagentFacts,
-  subagentName,
-  unused,
-} from './sessionsView';
+import { sessionFacts, stateLabel, stateTone, unused } from './sessionsView';
 import classes from './AgentSessions.module.css';
 
 export function StatePill({ state }: { state: SessionState }) {
@@ -125,60 +117,6 @@ export function SessionLine({ s }: { s: ObserveSession }) {
               .join(' · ')}
           </Text>
         </Link>
-      )}
-    </FactCard>
-  );
-}
-
-export function SubagentTile({ a, parentTitle }: { a: ObserveSubagent; parentTitle: string }) {
-  const name = subagentName(a);
-  const line = [
-    a.tool_calls === null ? null : some(a.tool_calls, 'tool call'),
-    a.cost_usd === null ? null : usd(a.cost_usd),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const id = a.id.slice(0, 8);
-  return (
-    <FactCard
-      card={
-        <>
-          <CardTitle title={name ?? 'Subagent with no name recorded'} id={id} />
-          <Facts rows={subagentFacts(a, parentTitle)} />
-        </>
-      }
-    >
-      {(target) => (
-        // Focusable, not a control: it has a card to read and nowhere to go.
-        <div
-          role="group"
-          aria-label={`Subagent ${name ?? id}`}
-          tabIndex={0}
-          className={classes.tile}
-          data-sub
-          {...target}
-        >
-          <Text
-            component="span"
-            size="sm"
-            fw={550}
-            lineClamp={2}
-            className={classes.title}
-            c={name ? undefined : 'dimmed'}
-          >
-            {name ?? 'No name recorded'}
-          </Text>
-          <Text component="span" size="xs" c="dimmed" truncate>
-            <span className={classes.id}>{id}</span>
-            {a.agent_type ? ` · ${a.agent_type}` : ''}
-            {a.model ? ` · ${a.model}` : ''}
-          </Text>
-          {line ? (
-            <Text component="span" size="xs">
-              {line}
-            </Text>
-          ) : null}
-        </div>
       )}
     </FactCard>
   );

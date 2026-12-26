@@ -46,6 +46,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import core  # sibling: puts dash-gen and tools/twindash on the path once
+import observe_links as links
 
 core._dash_gen_on_path()
 from fleet_context import Scrubber  # noqa: E402
@@ -79,7 +80,7 @@ WINDOWS = ("1h", "24h", "7d", "30d")
 HOSTS = ("xe", "mac")
 STATES = ("needs_you", "working", "waiting", "idle", "ended")
 GROUP_BY = ("project", "host", "agent_class", "runtime", "tool", "model", "repo", "branch", "state")
-INCLUDE = ("summary", "prompts", "tools", "failures", "subagents", "usage", "compactions")
+INCLUDE = ("summary", "prompts", "tools", "failures", "subagents", "usage", "compactions", "links")
 RUNTIMES = {"claude-code": "Claude Code", "grok-agent-host": "Grok agent-host", "grok-bot": "Grok Bot"}
 ACTION_CLIP = 120             # the "now" line on a card: the call's key argument, never its whole input
 ACTION_KEYS = ("cmd", "path", "target_file", "file", "name")    # snake_case tools that given() does not know
@@ -90,6 +91,7 @@ COMMIT_RX = re.compile(r"^\[[^\]\n]+ ([0-9a-f]{7,40})\] ", re.M)     # git's own
 SESSION_RX = re.compile(r"^[A-Za-z0-9._:-]{1,80}$")
 WINDOW_RX = re.compile(r"^(\d+)([smhd])$")
 # Notices that ask for nothing. A type or message not listed here still counts as needs_you.
+EDITOR_RX = re.compile(r"\A(?:\s*<(ide_\w+)>.*?</\1>)+\s*", re.S)        # which file is open, what is selected
 IDLE_TYPES = frozenset({"idle_prompt"})
 INFO_TYPES = frozenset({"task_complete", "auth_success"})
 IDLE_RX = re.compile(r"\bwaiting for your (next prompt|input)\b", re.I)
@@ -429,7 +431,7 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
     sid = session.get("id")
     calls: dict[str, dict] = {}
     rows: list[dict] = []
-    agents: set[str] = set()
+    agents: set[str] = set()                # the ones that did something; Claude Code's own leave only a stop
     by_agent: dict[str, dict] = {}          # each subagent's first event, stop, calls, failures and last words
     files: set[str] = set()
     commits: list[str] = []
@@ -456,8 +458,11 @@ def fold_events(events: list[dict], session: dict, scrubber: Scrubber, now: floa
         p = p if isinstance(p, dict) else {}
         ts_ms, agent, tool = e.get("timestamp") or 0, e.get("agentId") or "", p.get("tool_name") or ""
         info["newest"] = max(info["newest"], ts_ms)
+        if tool in links.LAUNCHERS and isinstance(said := p.get("tool_response"), dict) and said.get("agentId"):
+            agents.add(str(said["agentId"]))
         if agent and agent != sid:
-            agents.add(agent)
+            if hook != "SubagentStop":
+                agents.add(agent)
             seen = by_agent.setdefault(agent, {"first": ts_ms, "stopped": None, "tool_calls": 0, "failures": 0,
                                                "said": "", "model": ""})
             if hook == "PreToolUse":
@@ -931,9 +936,14 @@ def _prompt_costs(stats: dict, scrubber: Scrubber) -> dict:
     v0.9.12 already counts the subagents a prompt started in its tokens and cost, but not in its tool calls.
     """
     prompts = _dicts(stats.get("prompts"))
+
+    def asked(text: Any) -> str:
+        """The person's own words, without what an editor put in front of them; the tag stays when there are none."""
+        return EDITOR_RX.sub("", str(text or "")) or str(text or "")
+
     return {"prompts_omitted": max(0, len(prompts) - MAX_PROMPTS), "prompts": [{
         "prompt_id": str(p.get("promptId") or ""), "time": _when(p.get("timestamp")),
-        "text": line(redact_text(p.get("text"), scrubber), TITLE_CLIP),
+        "text": line(redact_text(asked(p.get("text")), scrubber), TITLE_CLIP),
         **_spend(p), "models": [str(m) for m in p.get("models") or []],
     } for p in prompts[-MAX_PROMPTS:]]}
 
@@ -994,7 +1004,8 @@ def session_detail(session: str, include: str = "summary") -> dict:
             raise ObserveError(f"include has unknown parts: {', '.join(sorted(unknown))}")
         row = _resolve_session(session)
         scrubber = _scrubber()
-        header = _enrich(row, scrubber, time.time())
+        events = _session_events(row["id"])
+        header = _enrich(row, scrubber, time.time(), events)
         folded = header.pop("_folded")
         stats, reason = _transcript(row["id"])
         usage = _totals(stats, reason)
@@ -1014,13 +1025,19 @@ def session_detail(session: str, include: str = "summary") -> dict:
                                for f, r in ((f, render(f, scrubber)) for f in fails)]
         if "subagents" in wanted:
             agents = fetch(f"/sessions/{urllib.parse.quote(row['id'], safe='')}/agents")
-            doc["subagents"] = _subagents(row["id"], agents, stats, scrubber, folded["by_agent"])
-            doc["delegation"] = _delegation(doc["subagents"], stats, usage)
+            rows = _subagents(row["id"], agents, stats, scrubber, folded["by_agent"])
+            doc["delegation"] = _delegation(rows, stats, usage)
+            doc["subagents"] = links.lineage(
+                rows, links.parents_of(events, stats), own_tools=folded["tools"] - sum(a["tool_calls"] for a in folded["by_agent"].values()),
+                whole={"tool_calls": folded["tools"], "cost_usd": usage["cost_usd"], "delegated_usd": doc["delegation"]["cost_usd"]})
         if "usage" in wanted:
             doc["usage"] = {**usage, **(_prompt_costs(stats, scrubber) if stats else {"prompts": None})}
         if "compactions" in wanted:
             doc["compactions"] = [{"id": c["id"], "trigger": c["trigger"], "started_at": _when(c["started"]),
                                    "finished_at": _when(c["done"])} for c in folded["compactions"]][-MAX_EVENTS:]
+        if "links" in wanted:
+            doc["links"] = {**links.refs_of(events), "traces": links.traces_of(row["id"]),
+                            "run": links.run_of(row["id"], lambda v: redact_text(v, scrubber))}
         newest = folded["newest"] or row.get("lastActivity")
         return _stamp(doc, newest)
     try:
@@ -1218,6 +1235,9 @@ def summary(window: str = "24h", group_by: str = "project", timeline: bool = Fal
         lengths: dict[str, list[float]] = {}
         lost: list[tuple[dict, tuple]] = []
         by_tool: dict[str, Counter] = {}
+        days: dict[str, dict] = {}
+        handed: list[dict] = []         # the sessions that started subagents
+        by_model = group_by in ("model", "tool")        # a day's cost splits by prompt then, not by session
         newest = _newest_from_sessions(raw)
 
         def group(key: str) -> Counter:
@@ -1229,7 +1249,8 @@ def summary(window: str = "24h", group_by: str = "project", timeline: bool = Fal
             newest = max(newest or 0, folded["newest"] or 0) or newest
             hooks.update(e.get("hookName") or "?" for e in events)
             tools.update(folded["tool_counts"])
-            usage = _usage(s["id"])
+            stats, reason = _transcript(s["id"])
+            usage = _totals(stats, reason)
             ok = usage["usage_available"]
             row = {"sessions": 1, "prompts": folded["prompts"], "tool_calls": folded["tools"],
                    "failures": folded["failures"], "denials": folded["denials"], "events": len(events),
@@ -1242,11 +1263,15 @@ def summary(window: str = "24h", group_by: str = "project", timeline: bool = Fal
             ran = ((s.get("lastActivity") or 0) - (s.get("startedAt") or 0)) / 1000
             spent = {"tokens": usage["total_tokens"], "cost_usd": usage["cost_usd"] or 0} if ok else {}
             total.update({**row, **spent})
+            key = "" if group_by == "tool" else _group_key(group_by, s, folded, usage, now)
+            links.add_days(days, stats, since_ms, MT, lambda p, k=key: links.prompt_model(p) if by_model else k)
+            part = _delegation(_subagents(s["id"], [], stats, scrubber), stats, usage)
+            if part["subagents"]:
+                handed.append({"id": s["id"], **part, "session_cost_usd": usage["cost_usd"]})
             if group_by == "tool":
                 for tool, n in folded["by_tool"].items():
                     group(tool).update({"sessions": 1, **n})
                 continue
-            key = _group_key(group_by, s, folded, usage, now)
             group(key).update(row)
             if s.get("startedAt") and ran >= 0:
                 lengths.setdefault(key, []).append(ran)
@@ -1271,6 +1296,11 @@ def summary(window: str = "24h", group_by: str = "project", timeline: bool = Fal
         if timeline:
             for key, steps in lanes.items():
                 rows[key]["steps"] = steps
+        fan = links.fanout(handed, total["cost_usd"])
+        for r in fan["top"]:
+            s = next(x for x in raw if x["id"] == r["id"])
+            whole = fold_events(_session_events(s["id"]), s, scrubber, now)
+            r.update(id_short=s["id"][:8], title=_title(s, whole, scrubber), repo=repo_of(s), url=session_link(s))
         return _stamp({
             "available": True, "window": window or "24h", "group_by": group_by,
             **{k: total[k] for k in (*counts, "working")}, "sessions_truncated": len(raw) >= MAX_SESSIONS,
@@ -1278,6 +1308,7 @@ def summary(window: str = "24h", group_by: str = "project", timeline: bool = Fal
             **{f"{what}_by_tool": {t: n[what] for t, n in by_tool.items() if n[what]} for what in ("failures", "denials")},
             "causes": _causes(lost, scrubber),
             "groups": rows, **({"timeline": cells} if timeline else {}),
+            "days": links.day_rows(days), "days_split_by": "model" if by_model else group_by, "delegation": fan,
             **{k: round(total[k], 2) for k in spend},
             "coverage": coverage, "cost_label": COST_LABEL,
         }, newest)

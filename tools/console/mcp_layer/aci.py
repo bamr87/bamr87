@@ -97,7 +97,7 @@ OPEN: dict[tuple[str, str], str] = {
     ("refine_status", "section"): "the sections are the keys of the document the console returns; the tool lists them on a miss",
     ("work_board", "stage"): "a stage's values depend on the item's kind (an issue's pipeline stage, a PR's draft/open, a roadmap status)",
     ("pr_queue", "group"): "the groups are the ids the answer's own `groups` lists",
-    ("agent_observe_session", "include"): "a comma list of summary, prompts, tools, failures, subagents, usage and compactions; the console refuses an unknown part",
+    ("agent_observe_session", "include"): "a comma list of summary, prompts, tools, failures, subagents, usage, compactions and links; the console refuses an unknown part",
     ("agent_observe_sessions", "project"): "a project slug or name from agent_observe_status / the sessions themselves",
     ("agent_observe_sessions", "agent_class"): "an agent class the store recorded, e.g. claude-code; empty keeps every class",
     ("agent_observe_events", "hook"): "a hook name the store recorded, e.g. PreToolUse; empty keeps every hook",
@@ -147,7 +147,7 @@ PARAMS: dict[str, dict[str, str]] = {
         "timeline": "true adds each row's lane and the cells they share. Default false."},
     "agent_observe_session": {
         "session": "A session id or its first characters, e.g. `656b9c79`. A prefix that matches more than one session is refused.",
-        "include": "Comma list of parts to return. Default `summary`. Parts: summary, prompts, tools, failures, subagents, usage, compactions. Example: `subagents,usage`."},
+        "include": "Comma list of parts to return. Default `summary`. Parts: summary, prompts, tools, failures, subagents, usage, compactions, links. Example: `subagents,links`."},
     "agent_observe_events": {
         "session": "A session id or its first characters, e.g. `656b9c79`.",
         "since": "Start after this event id, unix time, ISO time, or a duration like `1h`. Empty starts at the page offset.",

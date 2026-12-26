@@ -2,8 +2,9 @@
 // or name stands in for a missing one), groups put the session that needs a person first and count cost
 // over the transcripts that were read, and no link points at a loopback address.
 import { describe, expect, it } from 'vitest';
-import type { ObserveSession, ObserveSubagent } from '../api/observeTypes';
+import type { ObserveRef, ObserveSession, ObserveSubagent } from '../api/observeTypes';
 import {
+  agentLabel,
   costOf,
   dashboardHref,
   foldQuiet,
@@ -14,6 +15,9 @@ import {
   promptText,
   pullsHref,
   quietLabel,
+  refAlso,
+  refGroups,
+  refName,
   sessionFacts,
   splitLive,
   subagentFacts,
@@ -158,7 +162,7 @@ describe('a subagent card', () => {
       Description: 'Review the diff',
       Type: 'Explore',
       Model: 'claude-haiku-5-5',
-      'Parent session': 'fix the adapter',
+      'Started by': 'fix the adapter',
       'Tool calls': '9',
       Cost: '$0.63 API-equivalent (estimate)',
     });
@@ -174,7 +178,7 @@ describe('a subagent card', () => {
     });
     const got = table(subagentFacts(a, 'parent'));
     expect(Object.keys(got)).toEqual([
-      'Parent session',
+      'Started by',
       'Started',
       'Ended',
       'Duration',
@@ -186,9 +190,7 @@ describe('a subagent card', () => {
 
   it('never makes up a name or a zero', () => {
     expect(subagentName(subagent())).toBeNull();
-    expect(subagentFacts(subagent(), 'parent')).toEqual([
-      { label: 'Parent session', value: 'parent' },
-    ]);
+    expect(subagentFacts(subagent(), 'parent')).toEqual([{ label: 'Started by', value: 'parent' }]);
   });
 });
 
@@ -244,6 +246,33 @@ describe('links', () => {
     expect(dashboardHref('https://observe.example.net/#/p/s')).toBe(
       'https://observe.example.net/#/p/s'
     );
+  });
+
+  it('opens a loopback address only from a console on the same machine', () => {
+    const phoenix = 'http://127.0.0.1:6006/redirects/sessions/a1';
+    expect(dashboardHref(phoenix, 'console.example.net')).toBeNull();
+    expect(dashboardHref(phoenix, 'localhost')).toBe(phoenix);
+    expect(dashboardHref(null, 'localhost')).toBeNull();
+  });
+
+  it('groups what a session touched by what it did, and names an issue as one', () => {
+    const ref = (number: number, more: Partial<ObserveRef>): ObserveRef => ({
+      repo: 'acme/hub',
+      number,
+      kind: 'pull',
+      how: 'read',
+      did: ['read'],
+      url: '',
+      ...more,
+    });
+    const groups = refGroups([ref(1, {}), ref(2, { how: 'opened' }), ref(3, { kind: 'issues' })]);
+    expect(groups.map((g) => [g.label, g.refs.map(refName)])).toEqual([
+      ['Opened', ['hub#2']],
+      ['Only read', ['hub#1', 'hub issue #3']],
+    ]);
+    expect(refGroups([])).toEqual([]);
+    expect(refAlso(ref(2, { how: 'opened', did: ['opened', 'merged', 'read'] }))).toBe('merged');
+    expect(refAlso(ref(2, { how: 'merged', did: ['merged'] }))).toBeNull();
   });
 
   it('looks for pull requests only from a branch that can have one', () => {
@@ -312,6 +341,12 @@ describe('words from the harness', () => {
       text: 'sent by another Claude session',
       harness: true,
     });
+    for (const said of [
+      '<ide_opened_file>The user opened a file',
+      'This session is being continued from a previous conversation that ran out',
+      '[Image: original 1335x8647, displayed at 398x2576]',
+    ])
+      expect(promptText(said).harness).toBe(true);
     expect(promptText('merge the lint PRs')).toEqual({
       text: 'merge the lint PRs',
       harness: false,
@@ -325,8 +360,16 @@ describe('words from the harness', () => {
       { agent_type: 'Explore' },
       { tool_calls: 3 },
       { cost_usd: 0.4 },
+      { parent: 'a1' },
+      { main: true },
     ])
       expect(traceless(subagent(kept))).toBe(false);
+  });
+
+  it('gives every agent in the tree something to be called', () => {
+    expect(agentLabel(subagent({ main: true }))).toBe('Main agent');
+    expect(agentLabel(subagent({ description: 'Find it' }))).toBe('Find it');
+    expect(agentLabel(subagent())).toBe('No name recorded');
   });
 });
 

@@ -1,0 +1,218 @@
+{
+  "id": "agent-session-links",
+  "title": "The published Costs page keeps its ledgers, and a session page says where it runs",
+  "features": ["HUB-NEW:agent-session-links"],
+  "path": "test/verify/scenarios/agent-session-links.yml",
+  "started": "2026-12-25T21:28:27.035Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/costs",
+          "ok": true,
+          "ms": 621
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Actions minutes by day"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main h2:has-text(\"Agent sessions by day\")",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "costs-published",
+          "ok": true,
+          "file": "test/evidence/agent-session-links/desktop-costs-published.png",
+          "ms": 39
+        },
+        {
+          "step": "goto",
+          "arg": "/activity/live",
+          "ok": true,
+          "ms": 546
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 1
+        }
+      ],
+      "console_errors": [],
+      "screenshots": ["test/evidence/agent-session-links/desktop-costs-published.png"],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4917/activity/live/"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/costs",
+          "ok": true,
+          "ms": 613
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Actions minutes by day"
+          },
+          "ok": true,
+          "ms": 3
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main h2:has-text(\"Agent sessions by day\")",
+              "max": 0
+            }
+          },
+          "ok": true,
+          "value": 0,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "costs-published",
+          "ok": true,
+          "file": "test/evidence/agent-session-links/mobile-costs-published.png",
+          "ms": 23
+        },
+        {
+          "step": "goto",
+          "arg": "/activity/live",
+          "ok": true,
+          "ms": 551
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 1
+        }
+      ],
+      "console_errors": [],
+      "screenshots": ["test/evidence/agent-session-links/mobile-costs-published.png"],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4917/activity/live/"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-25T21:28:29.509Z",
+  "base": "http://127.0.0.1:4917"
+}

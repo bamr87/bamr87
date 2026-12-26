@@ -14,7 +14,6 @@
   &[data-state='working'] { border-left-color: var(--good); }
   &[data-state='needs_you'] { border-left-color: var(--warning); }
   &[data-state='waiting'] { border-left-color: var(--accent); }
-  &[data-sub] { border-left-style: dashed; }
   &:hover { border-color: var(--accent); }
   &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
@@ -87,9 +86,40 @@
   & > * { min-width: max-content; }
 }
 
-/* A session's subagents hang from it. */
-.branches {
-  margin-left: var(--mantine-spacing-sm);
-  padding-left: var(--mantine-spacing-md);
-  border-left: 1px solid var(--grid);
+/* A subagent hangs from the one that started it: one step in for each level, with the corner that joins them. */
+.branch {
+  position: relative;
+  margin-left: calc((var(--depth) - 1) * rem(20px));
+  padding-left: rem(20px);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: rem(-10px);
+    left: rem(6px);
+    width: rem(10px);
+    height: rem(20px);
+    border: 1px solid color-mix(in srgb, var(--ink-2) 50%, transparent);
+    border-width: 0 0 1px 1px;
+    border-bottom-left-radius: rem(4px);
+  }
+
+  &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+
+.share { min-width: rem(32px); text-align: right; }
+
+/* What a session belongs to: what it did on the left, to what on the right. */
+.belongs {
+  margin: 0;
+
+  & > div {
+    display: grid;
+    grid-template-columns: rem(96px) minmax(0, 1fr);
+    gap: 0 var(--mantine-spacing-md);
+    align-items: baseline;
+    padding: rem(4px) 0;
+  }
+  & dt { color: var(--ink-2); font-size: var(--mantine-font-size-sm); }
+  & dd { display: flex; flex-wrap: wrap; gap: rem(2px) var(--mantine-spacing-md); margin: 0; }
 }

@@ -1,7 +1,13 @@
 // The rules the Agent sessions pages apply to /api/agents/observe/*: what a card says about a session or
 // a subagent (a fact the store does not have is left out, never shown as a zero or a guess), how sessions
 // group, and which links go somewhere for the person reading.
-import type { ObserveSession, ObserveSubagent, SessionState } from '../api/observeTypes';
+import type {
+  ObserveRef,
+  ObserveSession,
+  ObserveSubagent,
+  RefHow,
+  SessionState,
+} from '../api/observeTypes';
 import type { Fact } from '../components/FactCard';
 import type { Tone } from '../theme';
 import { fmt, seconds, sharePct, usd, when } from '../lib/format';
@@ -91,24 +97,35 @@ export const subagentName = (a: ObserveSubagent): string | null => a.name || a.d
 
 /** A subagent that left only its stop: no name, no call, no spend. Claude Code runs many of its own like this. */
 export const traceless = (a: ObserveSubagent): boolean =>
-  !subagentName(a) && !a.agent_type && !a.tool_calls && !a.cost_usd;
+  !a.main && !a.parent && !subagentName(a) && !a.agent_type && !a.tool_calls && !a.cost_usd;
 
 /** A prompt as a person reads it. One the harness sent (<task-notification>…) is named, not quoted. */
 export function promptText(text: string): { text: string; harness: boolean } {
   if (/^\s*Another Claude session sent a message\b/.test(text))
     return { text: 'sent by another Claude session', harness: true };
-  const tag = /^\s*<([a-z][a-z-]*)>/i.exec(text)?.[1];
+  if (/^\s*This session is being continued from a previous conversation\b/.test(text))
+    return {
+      text: 'the summary the session went on from when its context was full',
+      harness: true,
+    };
+  if (/^\s*\[Image: original \d/.test(text))
+    return { text: 'sent by the harness: the size of an image', harness: true };
+  const tag = /^\s*<([a-z][a-z_-]*)>/i.exec(text)?.[1];
   return tag
-    ? { text: `sent by the harness: ${tag.replace(/-/g, ' ')}`, harness: true }
+    ? { text: `sent by the harness: ${tag.replace(/[-_]/g, ' ')}`, harness: true }
     : { text, harness: false };
 }
 
-export function subagentFacts(a: ObserveSubagent, parentTitle: string): Fact[] {
+/** What an agent of a session is called where every row needs a name. */
+export const agentLabel = (a: ObserveSubagent): string =>
+  a.main ? 'Main agent' : (subagentName(a) ?? 'No name recorded');
+
+export function subagentFacts(a: ObserveSubagent, startedBy: string | null): Fact[] {
   return facts([
     ['Description', a.name && a.description !== a.name && a.description],
     ['Type', a.agent_type],
     ['Model', a.model, true],
-    ['Parent session', parentTitle],
+    ['Started by', startedBy],
     ['Started', a.started_at ? when(a.started_at) : null],
     ['Ended', a.ended_at ? when(a.ended_at) : null],
     ['Duration', span(a.duration_s)],
@@ -119,6 +136,24 @@ export function subagentFacts(a: ObserveSubagent, parentTitle: string): Fact[] {
     ['Cost', known(a.cost_usd) && `${usd(a.cost_usd)} ${COST_NOTE}`],
   ]);
 }
+
+const HOW: { how: RefHow; label: string }[] = [
+  { how: 'opened', label: 'Opened' },
+  { how: 'merged', label: 'Merged' },
+  { how: 'changed', label: 'Changed' },
+  { how: 'read', label: 'Only read' },
+];
+/** A session's pull requests and issues by what it did to them, the strongest first. */
+export const refGroups = (refs: ObserveRef[]) =>
+  HOW.map((h) => ({ ...h, refs: refs.filter((r) => r.how === h.how) })).filter(
+    (g) => g.refs.length
+  );
+/** A pull request this session both opened and merged says so where it is listed as opened. */
+export const refAlso = (r: ObserveRef): string | null =>
+  r.how !== 'merged' && r.did.includes('merged') ? 'merged' : null;
+/** "hub#1442", or "hub issue #12": the two share one numbering, so only an issue needs its kind said. */
+export const refName = (r: ObserveRef): string =>
+  `${r.repo.split('/')[1]}${r.kind === 'issues' ? ' issue ' : ''}#${r.number}`;
 
 export const GROUPS = ['repo', 'state', 'host', 'runtime', 'model', 'branch'] as const;
 export type GroupBy = (typeof GROUPS)[number];
@@ -236,12 +271,15 @@ export const matches = (s: ObserveSession, q: string): boolean =>
       .includes(q.trim().toLowerCase())
   );
 
-/** agents-observe's own page for a session, unless it is a loopback address: that opens only on the node itself. */
-export function dashboardHref(url: string | undefined): string | null {
+const LOOPBACK = /^(localhost|.*\.localhost|127\..*|0\.0\.0\.0|\[::1?\])$/i;
+
+/** A page of another local service, unless it is a loopback address and this console (`here`) is not on one:
+ * a loopback address opens only on the node itself. */
+export function dashboardHref(url: string | null | undefined, here = ''): string | null {
   if (!url || !URL.canParse(url)) return null;
   const { protocol, hostname } = new URL(url);
   if (protocol !== 'https:' && protocol !== 'http:') return null;
-  return /^(localhost|.*\.localhost|127\..*|0\.0\.0\.0|\[::1?\])$/i.test(hostname) ? null : url;
+  return LOOPBACK.test(hostname) && !LOOPBACK.test(here) ? null : url;
 }
 
 /** The pull requests opened from this branch. A default branch or a detached head has none to look for. */

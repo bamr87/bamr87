@@ -160,6 +160,17 @@ export const useObserveSession = (id: string, enabled = true) =>
     enabled: enabled && Boolean(id),
     refetchInterval: 15_000,
   });
+/** What a session belongs to. Read apart from the session: it also asks Phoenix, which may be slow or down. */
+export const useObserveLinks = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: ['observe-links', id],
+    queryFn: () =>
+      api<ObserveDetail>(
+        `/api/agents/observe/session?session=${encodeURIComponent(id)}&include=links`
+      ),
+    enabled: enabled && Boolean(id),
+    refetchInterval: 60_000,
+  });
 /** Rollups read every session's events, so they come every 30 s for a day or less and every 2 min for longer. */
 const rollupEvery = (window: string) => (window === '1h' || window === '24h' ? 30_000 : 120_000);
 export const useObserveSummary = (window: string, by: string, enabled = true) =>
