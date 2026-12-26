@@ -12,6 +12,7 @@ it). There is no third mode: a loop that follows an answer is a gated change wit
 
   python3 -m tools.jev typed status
   python3 -m tools.jev typed ask request.json      {"state": …, "questions": {…}}; `-` reads stdin
+  python3 -m tools.jev typed triage                the open issues the model would send to the owner, in shadow
 """
 from __future__ import annotations
 
@@ -32,6 +33,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from ..common import JevError, LocalPin, load_fleet, load_local_pins
+from ..decide.journal import main_root, read
 from .questions import (InvalidAnswer, InvalidQuestion, Question, Reply, parse_questions, parse_reply, reply_doc,
                         request_body)
 
@@ -118,7 +120,7 @@ def ask(pin: LocalPin, state: Any, questions: Mapping[str, Question], *, timeout
     return parse_reply(questions, raw)
 
 
-def _digest(value: Any) -> str:
+def digest(value: Any) -> str:
     return "sha256:" + hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
@@ -135,7 +137,7 @@ def _kept(doc: Mapping[str, Any], questions: Mapping[str, Question], reply: Repl
 
 def record(root: Path, row: Mapping[str, Any]) -> bool:
     """Append one record, readable by its owner only. False when it cannot be written: the answer stands."""
-    path = root / LOG
+    path = main_root(root) / LOG
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
@@ -145,6 +147,11 @@ def record(root: Path, row: Mapping[str, Any]) -> bool:
         sys.stderr.write(f"jev typed: the decision was not recorded ({exc})\n")
         return False
     return True
+
+
+def records(root: Path) -> list[dict[str, Any]]:
+    """What has been recorded, in the main checkout whichever worktree asks; a missing record is an empty one."""
+    return list(read(main_root(root) / LOG))
 
 
 def status(fleet: dict[str, Any], *, env: Mapping[str, str] | None = None,
@@ -160,9 +167,11 @@ def status(fleet: dict[str, Any], *, env: Mapping[str, str] | None = None,
     return {"ready": reason is None, "mode": cfg.mode, "model": cfg.pin.model if cfg.pin else None, "reason": reason}
 
 
-def answer(request: Any, *, fleet: dict[str, Any], root: Path = ROOT, caller: str = "", post: Post | None = None,
-           env: Mapping[str, str] | None = None, pin_problem: PinProblem | None = None) -> dict[str, Any]:
+def answer(request: Any, *, fleet: dict[str, Any], root: Path = ROOT, caller: str = "", about: str = "",
+           post: Post | None = None, env: Mapping[str, str] | None = None,
+           pin_problem: PinProblem | None = None) -> dict[str, Any]:
     """A whole System One request in, its response out, one record written. What the CLI and the HTTP API run.
+    `about` is the hub's own reference for what was asked about (`owner/repo#n`), so a result can be joined to it.
 
     The response adds `jev`: the decision's id, the mode, the milliseconds it took (the pin check
     included), and whether it was recorded. The record holds digests of the state and the questions, never their text
@@ -182,8 +191,8 @@ def answer(request: Any, *, fleet: dict[str, Any], root: Path = ROOT, caller: st
     row = {"schema": "typed-decision/v1", "decision_id": str(uuid.uuid4()), "caller": caller[:80], "mode": cfg.mode,
            "asked_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "model": cfg.pin.model,
            "model_digest": cfg.pin.digest, "questions": len(questions), "acted_on": False,
-           "questions_sha256": _digest(request["questions"]), "input_sha256": _digest(request.get("state")),
-           "cost_usd": 0, "cost_source": "local"}
+           "questions_sha256": digest(request["questions"]), "input_sha256": digest(request.get("state")),
+           "cost_usd": 0, "cost_source": "local", **({"about": about} if about else {})}
     try:
         reply = ask(cfg.pin, request.get("state"), questions, timeout_s=cfg.timeout_s, post=post, pin_problem=pin_problem)
     except (Unavailable, InvalidAnswer) as exc:
@@ -204,6 +213,9 @@ def add_arguments(ap: argparse.ArgumentParser) -> None:
     sub.add_parser("status", help="whether a question would be answered now, and why not")
     p = sub.add_parser("ask", help="answer one request (JSON with `state` and `questions`)")
     p.add_argument("file", help="the request's file, or - for stdin")
+    p = sub.add_parser("triage", help="ask, in shadow, which issues the rules give to an agent need the owner first")
+    p.add_argument("--limit", type=int, default=0, help="ask about at most this many new issues (default: all)")
+    p.add_argument("--json", action="store_true")
 
 
 def main(args: argparse.Namespace) -> int:
@@ -212,6 +224,9 @@ def main(args: argparse.Namespace) -> int:
         doc = status(fleet)
         print(json.dumps(doc, indent=1))
         return 0 if doc["ready"] else 1
+    if args.action == "triage":
+        from .. import triage  # noqa: PLC0415  one question of many; it reads the queue and the lake
+        return triage.main(args, fleet)
     try:
         text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
         print(json.dumps(answer(json.loads(text), fleet=fleet, caller="cli"), indent=1))

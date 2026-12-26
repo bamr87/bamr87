@@ -120,7 +120,7 @@ export function AgentTree({ all, cost }: { all: ObserveSubagent[]; cost: number 
       {hidden ? (
         <Group gap="xs" mt="sm">
           <Text size="xs" c="dimmed">
-            {fmt(hidden)} left only a stop event: no tool call or cost.
+            {fmt(hidden)} left only a stop event: no name, tool call or cost.
           </Text>
           <Button
             size="compact-xs"

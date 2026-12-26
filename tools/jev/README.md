@@ -149,13 +149,14 @@ Validation proves a resolution is sound, not that it kept both sides: a resoluti
 
 ## Typed questions and what a loop is worth
 
-[`typed/`](typed/SCHEMA.md) asks a decision model a yes/no, a choice or a score, and gets a probability for each allowed answer. The provider is a setting. [`value/`](value/SCHEMA.md) is `jevv`: what each loop achieved and what one accepted result cost, with no model call. [`decide/`](decide/SCHEMA.md) is `jevv`'s direction: who should act next on a prompt, a command, a CI failure or an issue, and which skill fits, from rules. All three are advice, all three are also on the console's API, and all are described in [JEV.md](../../docs/JEV.md#typed-decisions).
+[`typed/`](typed/SCHEMA.md) asks a decision model a yes/no, a choice or a score, and gets a probability for each allowed answer. The provider is a setting. [`triage.py`](triage.py) is its first standing question, in shadow: which issues need the owner before an agent. [`value/`](value/SCHEMA.md) is `jevv`: what each loop achieved and what one accepted result cost, with no model call. [`decide/`](decide/SCHEMA.md) is `jevv`'s direction: who should act next on a prompt, a command, a CI failure or an issue, and which skill fits, from rules. All of it is advice, the three packages are also on the console's API, and all are described in [JEV.md](../../docs/JEV.md#typed-decisions).
 
 ```bash
 python3 -m tools.jev value                              # each loop's outcomes, model cost and cost per accepted result
 python3 -m tools.jev decide queue --to person           # who should take each open issue; also ask, skills, report, replay
 python3 -m tools.jev typed status                       # would a typed question be answered now, and why not
 python3 -m tools.jev typed ask request.json             # {"state": …, "questions": {…}}
+python3 -m tools.jev typed triage                       # in shadow: which issues the rules give an agent need the owner first
 ```
 
 ## What JEV will not do
@@ -180,6 +181,7 @@ Swapping the model is a one-line change in `_data/fleet.yml` `jev.tiers.<tier>.m
 ```bash
 python3 tools/test_jev_number.py      # the compiler: assignment, slug refs, consumption, the lint
 python3 tools/test_jev_typed.py       # typed questions: malformed both ways, one confidence, the pin, the record, the wire, mypy
+python3 tools/test_jev_triage.py      # the owner question: who is asked about, what is sent, asked once, no text kept, its eval role
 python3 tools/test_jev_decide.py      # direction: each rule, the skill router, the record, the real hook and its time, the replay
 python3 tools/test_jev_value.py       # jevv: clean-ups, estimated spend, shared items, periods from git, no reach to a model
 python3 tools/test_jev_ratify.py      # ratify: triggers, skips, accept/complete, bytes, apply, check-diff, select, every guard branch, the PR body, the job

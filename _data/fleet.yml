@@ -708,7 +708,7 @@ flow:
     owners: [bamr87]
   freeze:
     until: '2027-01-31'
-    allow: [flow-first, lint-everywhere, build-align-reuse] # slugs and paths the cleanup itself adds
+    allow: [flow-first, lint-everywhere, build-align-reuse, ai-contributor-attribution] # slugs and paths the cleanup itself adds
   labels:
     held: ['agent:hold', 'needs-amr']
     max_age_days: 14
@@ -1108,9 +1108,10 @@ jev:
   # answer out, over the System One request (`POST /v1/systemone`) that Ollama and llama.cpp's server answer.
   # `model` is the one line that picks the provider: an `ai_models.local` pin with `api: systemone`. Empty, or
   # mode off: no call is made and the caller keeps its own rule. shadow = answer and record; nothing acts on it.
+  # On since 2026-12-24, on the x870e node only: a runner has no node to reach, so it gets no answer.
   typed:
-    mode: 'off' # off | shadow (quoted: a bare off is YAML for false)
-    model: ''
+    mode: shadow # 'off' | shadow (quote off: bare, it is YAML for false)
+    model: kev-4b
     timeout_s: 10
 
   # Path classes the classifier uses when a repo carries no `.gitattributes`
@@ -4611,6 +4612,7 @@ ai_models:
     local:
       - qwen3-8b-cc
       - nomic-embed-text   # the code index's embedder: an embedding job, never a session or a step
+      - kev-4b # answers typed questions only (jev.typed), in shadow: never a session or a step
 
   # The pins behind `allowed.local`. `digest` is the served manifest (Ollama
   # /api/tags); `weights` is the GGUF blob, the part that decides behaviour and
@@ -4643,6 +4645,18 @@ ai_models:
       context: 2048
       output: 768        # embedding dimensions: an embedder generates no tokens
       evals: [index-supplement]
+    # The decision model behind jev.typed (ADR 0036): Kev 4B, Apache 2.0, from the Ollama library, so there is no
+    # Modelfile: `ollama pull kev:4b-q8_0` gives this manifest or the check refuses. Chosen on 2026-12-24 from the
+    # four that fit beside qwen3-8b-cc on the 16 GB card (docs/JEV.md, "The owner question, in shadow").
+    kev-4b:
+      tag: kev:4b-q8_0
+      digest: sha256:46203beabf65d133ff2291c5482f37c9ce210175d162b2d49fc3c5f2ae3a83f8
+      weights: sha256:281ac659125382a7a92b2cf391fef127e7d4ce6f5b747fb596281d87d552d309
+      endpoint: http://127.0.0.1:11434 # the node's loopback Ollama (§ 30.1)
+      api: systemone
+      context: 73728
+      output: 1 # it scores the answers it is offered and generates no text
+      evals: [jev-owner-question]
 
   # Classes — the ONE place a kind of work is bound to a model (ADR 0019,
   # docs/AI-MODELS.md). AI-agnostic means a provider can be switched easily and
@@ -4661,6 +4675,7 @@ ai_models:
     fast: claude-haiku-5-5 # mechanical edits and classification
     local: qwen3-8b-cc # node-served and pinned in `local:` above; § 30.3 limits it to the roles its evals pass
     embed: nomic-embed-text # the code index's embedder, node-served and pinned in `local:` above
+    decide: kev-4b # answers typed questions (jev.typed), node-served and pinned in `local:` above; writes no text
 
   # Which agents each eval set covers (ids from _data/agents.yml). A switch is
   # safe for an agent only when every set that covers it has a recorded run on

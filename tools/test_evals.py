@@ -69,7 +69,7 @@ def write_set(data: dict) -> Path:
 class CommittedSets(unittest.TestCase):
     def test_roles_are_discovered(self):
         self.assertEqual(evals.roles(), ["console-assist", "index-supplement", "jev-classify", "jev-merge-judge",
-                                         "jev-tier1-local", "jevv-direction", "pr-ai-analysis", "qa-lead", "t1-intake"])
+                                         "jev-owner-question", "jev-tier1-local", "jevv-direction", "pr-ai-analysis", "qa-lead", "t1-intake"])
 
     def test_jev_merge_judge_set_is_well_formed_offline(self):
         """The judge's set (§ 30.3) points every case at a real jev-tier1-local conflict and holds both

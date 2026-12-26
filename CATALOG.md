@@ -57,7 +57,7 @@ Versioned file sets copied into repos by [`tools/fanout.sh`](tools/fanout.sh) an
 | [`instance/`](templates/instance/) | 0.1.0 | 2026-11-28 | tools/dash init --owner <owner> (tools/instance_kit.py); moved forward by tools/dash upgr… | `README.instance.md`, `README.md`, `gitignore`, `instance-check.yml`, `profile.README.md` |
 | [`issue-autopilot/`](templates/issue-autopilot/) | 0.1.0 | 2026-09-10 | .github/workflows/fanout.yml (kit standardize, artifact `issue-autopilot`, OPT-IN) via to… | `README.md`, `SKILL.template.md`, `dispatch.py`, `issue-resolver.template.md`, `issue-triager.template.md`, `issue-verifier.template.md`, `test_triage_engine.py`, `test_verify_close.py`, `triage.py`,… |
 | [`langchain/`](templates/langchain/) | 0.1.0 | 2026-12-01 | consumed BY DEPENDENCY: pip install "fleet-langchain[local] @ git+https://github.com/bamr… | `README.md`, `fleet_langchain/__init__.py`, `fleet_langchain/__main__.py`, `fleet_langchain/chain.py`, `fleet_langchain/claude_code.py`, `fleet_langchain/contract.py`, `fleet_langchain/fleet_models.j… |
-| [`lint/`](templates/lint/) | 0.1.0 | 2026-12-24 | tools/fanout.sh --kit lint [--format] | `lint_kit.py`, `pre-commit-config.yaml`, `ruff.toml`, `seed.sh`, `test_lint_kit.py` |
+| [`lint/`](templates/lint/) | 0.1.1 | 2026-12-24 | tools/fanout.sh --kit lint [--format] | `lint_kit.py`, `pre-commit-config.yaml`, `ruff.toml`, `seed.sh`, `test_lint_kit.py` |
 | [`pr-review/`](templates/pr-review/) | 0.5.0 | 2026-12-10 | tools/fanout.sh --kit pr-review (fanout.yml, kit pr-review) | `README.md`, `pr-events.yml`, `pr-review.yml` |
 | [`projects/`](templates/projects/) | unversioned | — | — | `auto-add.yml`, `framework.yml` |
 | [`prose/`](templates/prose/) | 0.6.0 | 2026-11-22 | tools/fanout.sh --kit prose | `markdown-oneline.yml`, `test_prose_kit.py` |
@@ -183,7 +183,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`eval_runs.py`](tools/eval_runs.py) | The model half of `evals.py`: one call through the runner the model's provider picks (`claude -p` for a hosted id, the fleet-langchain kit's local tier for a local pin),… |
 | [`evals.py`](tools/evals.py) | **The eval runner** (constitution § 13.1–13.2, [docs/EVALS.md](../docs/EVALS.md)): `list`, and `run <role> |
 | [`evals_index.py`](tools/evals_index.py) | The `index-supplement` eval role (test/evals/index-supplement, docs/EVALS.md): |
-| [`evals_jev.py`](tools/evals_jev.py) | The two JEV adapters of `evals.py`: `jev-tier1-local` (the conflict resolver's local tier on a real trial merge, graded by `validate()` and by the case's expected lines,… |
+| [`evals_jev.py`](tools/evals_jev.py) | The three JEV adapters of `evals.py`: `jev-tier1-local` (the conflict resolver's local tier on a real trial merge, graded by `validate()` and by the case's expected line… |
 | [`fanout.sh`](tools/fanout.sh) | Shared fan-out engine — clone→branch→seed→commit→PR loop with dry-run and external-upstream guard, called by `.github/workflows/fanout.yml` (one dispatch for every kit)… |
 | [`features_index.py`](tools/features_index.py) | **The fleet features index** (`dash features`): `check <repo>` validates a `features/features.yml` (schema `features/v1`; the legacy zer0/it-journey shape is accepted as… |
 | [`fleet-compose.py`](tools/fleet-compose.py) | Projects [`_data/ports.yml`](../_data/ports.yml) onto that stack — generates `compose/fleet.env` and `compose/overrides/*.yml`, and gates the allocation (bands, collisio… |
@@ -316,6 +316,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_jev_spec.py`](tools/test_jev_spec.py) | Fixture tests for tools/jev/spec.py — the loop step specs (#485, ADR 0002). |
 | [`test_jev_sprints.py`](tools/test_jev_sprints.py) | Fixture tests for tools/jev/sprints.py — an expedite sprint's ceiling and circuit breaker (constitution § 27.3, § 27.4, § 27.6; #689). |
 | [`test_jev_surface.py`](tools/test_jev_surface.py) | Fixture tests for tools/jev/surface.py — the harness surface (JEV capability three, docs/HARNESS-REFINEMENT.md). |
+| [`test_jev_triage.py`](tools/test_jev_triage.py) | Tests for tools/jev/triage.py — the one typed question issue triage asks, in shadow: only the issues the rules give to an agent are asked about, only a title and the sta… |
 | [`test_jev_typed.py`](tools/test_jev_typed.py) | Tests for tools/jev/typed/ — typed questions over the System One request: what is refused before asking, what is refused as an answer, one confidence for every provider,… |
 | [`test_jev_value.py`](tools/test_jev_value.py) | Tests for tools/jev/value/ — what each loop achieved and what one accepted result cost: a clean-up's closes are undecided, estimated spend never reads as measured, a sha… |
 | [`test_jev_workspace.py`](tools/test_jev_workspace.py) | Fixture tests for tools/jev/workspace.py — the local loop engine's throwaway workspaces (#486, ADR 0002 P1). |

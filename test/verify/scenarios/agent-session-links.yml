@@ -1,6 +1,6 @@
 # Costs has a section read from agents-observe, and a session page has links; both only where a console runs.
 id: agent-session-links
-feature: HUB-NEW:agent-session-links
+feature: HUB-185
 title: 'The published Costs page keeps its ledgers, and a session page says where it runs'
 description: "The agent sessions' cost by day, and a session's pull requests, run and traces, are read live from the node. The published site carries none of it: Costs shows its two ledgers with whole day labels and no empty section, and /activity/live says it runs on a console. The live parts are in the evidence README's console pass."
 viewports: [desktop, mobile]

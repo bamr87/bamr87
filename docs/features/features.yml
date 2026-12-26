@@ -5067,3 +5067,132 @@ features:
     - test/verify/scenarios/agent-fleet.yml
     evidence:
     - test/evidence/agent-fleet
+  - id: HUB-185
+    title: An agent session says what it worked on, who it started and what each day cost
+    description: 'A session page of the console (/activity/live/:session) lists the pull requests and issues
+      the session opened, merged, changed or only read, the harness run or loop that started it, and its
+      traces in Phoenix. Each link is an exact match: an address a tool returned, a repo and number a call
+      named, or the session id itself. Its agents are one tree: the main agent, what it started and what
+      those started, each with its own cost, its share of the session and the cost of everything under it,
+      and a card on hover or keyboard focus. The Agent fleet page adds the cost of each day, split by group
+      in a table, with how many transcripts that covers, and how much the sessions handed to subagents.
+      The Costs page shows the same days, 30 of them by model, beside the CI ledger, where a console runs.
+      All of it is in agent_observe_session (include=subagents,links) and agent_observe_summary (days, delegation).
+      Read-only. Phase 4 of #1412.'
+    implemented: true
+    status: shipped
+    prd:
+    - FR5
+    - FR26
+    - NFR9
+    surface: ui
+    link: /activity/fleet
+    docs: tools/console/docs/mcp-layer.md
+    tags:
+    - console
+    - agents
+    - observability
+    - agents-observe
+    - costs
+    date: 2026-12-25
+    tests:
+    - tools/console/test_observe_links.py
+    - tools/console/test_agents_observe.py
+    - tools/console/web/src/pages/fleetView.test.ts
+    - tools/console/web/src/pages/sessionsView.test.ts
+    scenarios:
+    - test/verify/scenarios/agent-session-links.yml
+    evidence:
+    - test/evidence/agent-session-links
+  - id: HUB-186
+    title: Typed questions to a local decision model, with a probability for every answer
+    description: 'Asks a decision model a yes/no, a choice or a score and gets back a probability for each
+      allowed answer. One request shape (System One) reaches any provider, and one line of `_data/fleet.yml`
+      picks it: a model pinned by digest on the x870e node, today Kev 4B. The command line, the console''s
+      GET /api/jev and POST /api/jev/v1/systemone, and the merge-intent judge use the same client. The first
+      standing question runs in shadow: `python3 -m tools.jev typed triage` asks which of the open issues
+      the rules give to an agent need the owner first. $0 metered, about 0.2 seconds each, and nothing acts
+      on an answer. The record holds digests and an issue''s reference, never text. Design in ADR 0036.'
+    implemented: true
+    status: shipped
+    surface: infra
+    link: tools/jev/typed/service.py
+    docs: docs/JEV.md
+    tags:
+    - jev
+    - jevv
+    - typed
+    - local-model
+    - ollama
+    - triage
+    - shadow
+    - api
+    date: 2026-12-24
+    tests:
+    - tools/test_jev_typed.py
+    - tools/test_jev_triage.py
+    - test/evals/jev-owner-question/cases.yml
+    - tools/console/test_jev_api.py
+    prd:
+    - FR178
+  - id: HUB-187
+    title: Who should act next, and with which skill, on every prompt, command, CI failure and issue
+    description: 'One rule engine names the cheapest party that can act: carry on, wait, re-run, one known
+      command, an agent of a given strength, or a person. It answers for a failed CI run (the Next line
+      of the pull request''s CI comment and `tools/dash workflows health`), for each open issue (`direction`
+      in the issue pipeline''s snapshot and `python3 -m tools.jev decide queue`), and for every prompt and
+      tool call of a Claude Code session in the hub, through one hook that names a fitting skill for a prompt
+      and otherwise only records. `decide replay` runs past sessions through today''s rules, `decide report`
+      sums up the month, and POST /api/jevv/decide answers one event. The record holds classes, sizes and
+      digests, never text. Advisory: it calls no model and blocks, assigns or labels nothing. Design in
+      ADR 0036.'
+    implemented: true
+    status: shipped
+    surface: infra
+    link: tools/jev/decide/engine.py
+    docs: docs/JEV.md
+    tags:
+    - jevv
+    - jev
+    - triage
+    - ci
+    - skills
+    - hooks
+    - advisory
+    date: 2026-12-24
+    tests:
+    - tools/test_jev_decide.py
+    - test/evals/jevv-direction/cases.yml
+    - tools/console/test_jev_api.py
+    prd:
+    - FR179
+    - FR161
+    - NFR35
+  - id: HUB-188
+    title: What each agent loop achieved, and what one accepted result cost
+    description: '`python3 -m tools.jev value` and GET /api/jevv/loops say, for every loop in `learning.loops`,
+      how many outputs it filed, how many were accepted, rejected or never judged, its accepted share as
+      a range, its model cost with the share that was measured, and the cost of one accepted result. It
+      reads the lake''s outcomes and the committed spend record for whole 14-day periods. A clean-up''s
+      closes are not counted as rejections, an unknown is named and never shown as zero, and no net gain
+      is given until the maintainer says what a result is worth. Advisory: it calls no model and changes
+      no loop, budget or switch. The first part of jevv (HUB-153) to be built; design in ADR 0036.'
+    implemented: true
+    status: shipped
+    surface: cli
+    link: tools/jev/value/evaluate.py
+    docs: docs/JEV.md
+    tags:
+    - jevv
+    - jev
+    - value
+    - loops
+    - advisory
+    date: 2026-12-24
+    tests:
+    - tools/test_jev_value.py
+    - tools/console/test_jev_api.py
+    prd:
+    - FR180
+    - FR161
+    - NFR35

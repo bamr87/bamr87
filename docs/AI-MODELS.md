@@ -49,6 +49,7 @@ ai_models:
     deep: <id>        # planning, diagnosis and changes across many files
     standard: <id>    # the default: review, triage, content, the assistant
     fast: <id>        # mechanical edits and classification
+    decide: <id> # typed questions: a probability for each allowed answer, no text (docs/JEV.md)
 ```
 
 A class is not an alias. It resolves to an exact id from `allowed:`, and changing its line is the same gated change as changing the list (§ 12.3). Its name says what the work needs and never which vendor serves it. Two classes bound to one model are reported, because a place that names that model could belong to either.

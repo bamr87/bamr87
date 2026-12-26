@@ -8,6 +8,7 @@ The hub's agent eval sets (constitution § 13.1–13.2). Each directory is one a
 | [`index-supplement/`](index-supplement/cases.yml) | model | 20 | the code index's embedder (§ 30.3) on the dot-directories the hub indexes itself: 20 questions local sessions had about `.github`, each passing when its file is in the first 10 hits; the set passes at 13, the baseline it was served at |
 | [`jev-classify/`](jev-classify/cases.yml) | deterministic | 31 | `tools/jev/classify.py` `classify()` + `kind_of()`: JEV's conflict tier ladder |
 | [`jev-merge-judge/`](jev-merge-judge/cases.yml) | model | 18 | the merge-intent judge (§ 30.3): the pinned local model labelling resolutions of the jev-tier1-local conflicts `keeps_both` or `drops_a_side`, the check JEV's `validate()` cannot make |
+| [`jev-owner-question/`](jev-owner-question/cases.yml) | model | 38 | the typed question of issue triage (`tools/jev/triage.py`, § 30.3): the pinned decision model saying which issues need the owner before an agent; passes at `min_pass` |
 | [`jev-tier1-local/`](jev-tier1-local/cases.yml) | model | 8 | JEV's local tier (§ 30.3): the pinned local model resolving real three-way conflicts through `resolve_with_model("tier1_local")`, graded by JEV's `validate()` and the kept lines |
 | [`jevv-direction/`](jevv-direction/cases.yml) | deterministic | 40 | `tools/jev/decide/engine.py` `ci()`: who should act on a failed CI run, against 40 real failures; passes at `min_pass` |
 | [`pr-ai-analysis/`](pr-ai-analysis/cases.yml) | model | 20 | the CI failure analyst of `pr-review.yml` (§ 19.11): its shipped prompt and parser, against past failed PR runs |
@@ -27,6 +28,7 @@ python3 tools/evals.py run jev-tier1-local               # $0 metered: the node'
 python3 tools/evals.py run jev-tier1-local --judge --phoenix   # …and judge each resolution; record the run as a Phoenix experiment
 python3 tools/evals.py run jev-tier1-local --model claude-haiku-5-5 --judge --phoenix   # SPENDS (~$0.02): the same cases on hosted tier 1, to compare
 python3 tools/evals.py run jev-merge-judge --phoenix    # $0 metered: the judge's own set, as an experiment
+python3 tools/evals.py run jev-owner-question --record  # $0 metered: the pinned decision model, 38 typed questions in about 10 seconds
 python3 tools/evals.py run --all --dry-run --json        # every set offline, as JSON
 python3 tools/evals.py run t1-intake                     # SPENDS: asks the set's pinned model, capped by budget.local_usd
 python3 tools/evals.py run t1-intake --model qwen3-8b-cc --record        # $0 metered: the node's pinned model, kept as a row

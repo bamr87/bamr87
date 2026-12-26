@@ -75,7 +75,7 @@ The last request adds a second question to the first. Beside what a loop is wort
 
 **Negative**
 
-- Typed questions are off until the maintainer starts Ollama on the node and a decision model is pinned. Nothing here has been run against a live model; the tests use the servers' published examples.
+- Typed questions need a decision model on the node. When this record was written there was none; `kev-4b` was pinned the same day and answers in shadow, after a comparison on real issues ([JEV.md](../JEV.md#the-owner-question-in-shadow)). A hosted runner reaches no node, so CI gets no answers.
 - Skill advice is right when given (4 of 5 on unseen prompts) and mostly absent: it missed 19 of 23.
 - An issue is sent to a person more often than before, and 10 of 55 times without need.
 - A loop's isolated run, a session in another repository and a plain terminal are not covered by the hook.

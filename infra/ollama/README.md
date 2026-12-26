@@ -24,6 +24,7 @@ cp infra/ollama/ollama.container ~/.config/containers/systemd/
 systemctl --user daemon-reload && systemctl --user restart ollama
 podman exec ollama ollama pull qwen3:8b
 podman exec ollama ollama pull nomic-embed-text          # the code index's embedder
+podman exec ollama ollama pull kev:4b-q8_0               # the decision model behind jev.typed (`kev-4b`), no Modelfile
 podman cp infra/ollama/qwen3-8b-cc.Modelfile ollama:/tmp/
 podman exec ollama ollama create qwen3-8b-cc -f /tmp/qwen3-8b-cc.Modelfile
 curl -s http://127.0.0.1:11434/api/tags                  # compare each digest with ai_models.local

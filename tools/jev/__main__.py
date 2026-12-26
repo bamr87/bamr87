@@ -32,7 +32,7 @@ Usage:
                                  | missions list|render | library list|show|add|check|index
   python3 -m tools.jev value     [--periods N] [--loop L] [--json]
   python3 -m tools.jev decide    ask FILE|- | skills TEXT | queue [--to WHO] | report | replay [--days N]
-  python3 -m tools.jev typed     status | ask FILE|-
+  python3 -m tools.jev typed     status | ask FILE|- | triage
 Exit: 0 clean, 1 a problem the caller must fix, 2 usage (`loop` adds 3 credential,
       4 host safety, 127 no claude CLI, 130 interrupted; docs/JEV.md).
 """

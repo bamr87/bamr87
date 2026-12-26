@@ -20,7 +20,7 @@ Numbers are marked as in the PRD: _measured_, _vendor claim_, _target_ or _examp
 | 5 Shadow | Advice logged beside what really happens | Adds log rows only | A short note on each piece of advice |
 | 6 Adopt | One loop at a time | Yes, one change per pull request | A gated merge or a switch for each |
 
-**Each phase has to earn the next.** Phase 1 is the cheapest version of JEVV and is useful alone. Phase 4 costs the most to build, so a loop starts using it only if phase 3 names one where a typed answer would pay. Its API and client came early, at the maintainer's request, and stay off.
+**Each phase has to earn the next.** Phase 1 is the cheapest version of JEVV and is useful alone. Phase 4 costs the most to build, so a loop starts using it only if phase 3 names one where a typed answer would pay. Its API and client came early, at the maintainer's request. One question runs in shadow since 2026-12-24, and nothing acts on its answers.
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,7 @@ flowchart LR
 
 ### Phase 0 — Decide scope
 
-- **Deliverables:** the maintainer's answers to PRD § 14; the ADR `jevv-value-model`, which § 35.10 already asks for, recording the evaluation rules, the typed-question design ADR 0017 decision 5 asks for, and the API; after approval, the feature, requirement and roadmap fragments, numbered at merge. Those fragments also settle the entries that still describe the withdrawn design: FR86 to FR88, NFR17, HUB-088, FF-0043 and [AGENTIC-SDLC.md](AGENTIC-SDLC.md).
+- **Deliverables:** the maintainer's answers to PRD § 14; the ADR `jevv-value-model`, which § 35.10 already asks for, recording the evaluation rules, the typed-question design ADR 0017 decision 5 asks for, and the API; after approval, the feature, requirement and roadmap fragments, numbered at merge (approved and written on 2026-12-24). Still to do: settle the entries that still describe the withdrawn design: FR86 to FR88, NFR17, HUB-088, FF-0043 and [AGENTIC-SDLC.md](AGENTIC-SDLC.md).
 - **Tests:** `tools/check-drift.sh`, `governance_lint.py check` and `number verify` pass on the pull request.
 - **Exit:** the ADR is accepted, and the six answers are recorded in it.
 - **Rollback:** close the pull request. Nothing else exists yet.
@@ -130,8 +130,8 @@ Starts only on a yes from phase 3, or because the maintainer wants the conflict 
 #### 4c. Local model route and calibration
 
 - **Deliverables, in this order:**
-  1. A decision model chosen, pulled and pinned on the node. Both installed servers contain the endpoint (measured), but neither was running on 2026-12-24, and starting one is the maintainer's step.
-  2. A latency check over 200 calls, and the merge-intent judge's eval set run on that model beside today's.
+  1. A decision model chosen, pulled and pinned on the node. **Done 2026-12-24:** `kev-4b`, chosen from the four candidates that fit the card.
+  2. A latency check over 200 calls, and the merge-intent judge's eval set run on that model beside today's. **Done 2026-12-24:** 152 live calls at 201 ms median and 281 ms p95; the judge's set passes 18 of 18, as on today's model, so there is no reason to move it.
   3. An eval set for the question, with about 20 real cases (§ 13.1) and some hostile ones, and the set's name added to the model's pin (§ 30.3).
   4. Replay of the 289 tier-1-sized conflicts through the local tier to label "will the local tier finish this?": about 11 hours and 3.6 kWh of GPU time (derived from measured averages), in batches.
   5. A calibrator per question, fitted on one part of the cases and judged on another, split by repository and date.
