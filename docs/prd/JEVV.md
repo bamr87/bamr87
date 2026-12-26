@@ -326,7 +326,7 @@ Every decision writes one record, and every result writes another that points to
 - **Human gates win.** A `needs-amr`, `agent:hold`, `blocked` or `jev:needs-human` label, a pin in `_data/work_queue.yml`, and the fleet pause are checked by the caller before it asks. A reply is not an approval.
 - **Budgets.** A paid route runs only if the full cap of the call fits the existing `budget.jev` or `budget.loops`. There is no new budget.
 - **Fallback.** Off, timeout, error, invalid answer or no confident route all mean the loop does what it does today.
-- **Off switch.** `_data/fleet.yml` `jev.typed.mode` is `off` or `shadow`. The default is `off`, which makes no call and reads no model. The fleet switches in § 17 win over it. A `decide` mode does not exist; phase 6 adds it, for one question at a time, in a gated change.
+- **Off switch.** `_data/fleet.yml` `jev.typed.mode` is `off` or `shadow`. `off` makes no call and reads no model, and is what an absent setting means. The fleet switches in § 17 win over it. A `decide` mode does not exist; phase 6 adds it, for one question at a time, in a gated change.
 - **Untrusted text.** Pull-request text can be written by anyone. A question's encoder passes features, not free text, unless its eval set includes hostile inputs.
 
 **Test:** for each failure above, the loop's result equals its result without JEVV; a high-risk action cannot be constructed; `off` performs no network call.

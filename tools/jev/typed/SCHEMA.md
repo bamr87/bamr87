@@ -18,13 +18,13 @@ coverage: listed
 | --- | --- | --- | --- |
 | `__init__.py` | file | The public names: the question and answer types, the two exceptions, the two parsers | required |
 | `questions.py` | file | The three question types, the answers, the checks both ways, one confidence formula per type, the request and response shapes; standard library only, no network, nothing imported from the hub | required |
-| `service.py` | file | `jev.typed` read and checked, the pin check before every request, `ask` (one request), `answer` (a whole request with its record: what the CLI and the console's API run), `status`, the owner-only record `.fleet/typed/decisions.jsonl` | required |
+| `service.py` | file | `jev.typed` read and checked, the pin check before every request, `ask` (one request), `answer` (a whole request with its record: what the CLI and the console's API run), `status`, the owner-only record `.fleet/typed/decisions.jsonl` (`records` reads it back; `about` names what a question was about) | required |
 
 ## Placement
 
 - A new question type or a change to the request's shape → `questions.py`, with a published example in `tools/test_jev_typed.py`.
 - A new provider → a pin in `_data/fleet.yml`, never a branch here; one that proves its weights another way → `conflicts.local_pin_problem`.
-- One loop's own question → that loop's module, with its eval set under `test/evals/`.
+- One loop's own question → that loop's module (issue triage: [`../triage.py`](../triage.py)), with its eval set under `test/evals/`.
 
 ## Forbidden
 

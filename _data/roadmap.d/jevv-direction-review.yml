@@ -1,0 +1,21 @@
+id: FF-NEW
+slug: jevv-direction-review
+title: Decide after 30 days of records whether jevv's direction earns its place, and cut what does not
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P2
+effort: S
+category: enhancement
+problem: >-
+  The direction rules were tested on past cases, not in use. On cases they had not seen they sent 10 of 55 issues to a person without need and missed 19 of 23 prompts a skill fitted. Nothing yet says whether their advice is followed.
+proposal: >-
+  After 30 days, read `decide report` with three things joined to it by hand or by query: whether a suggested skill was loaded, whether a CI failure was fixed by the party named, and whether an issue sent to a person was closed by an agent. Keep, change or remove each rule on that evidence, and add each wrong CI answer to the eval set before changing a rule.
+acceptance:
+  - The report says how often each kind of advice was followed, and names what it could not tell.
+  - A rule that never fired, or was wrong more often than right, is removed.
+  - Issues sent to a person without need fall below 10% on newly labelled cases, or the rule that sends them is dropped.
+  - The CI eval set passes at its floor or a higher one.
+source: manual
+created: 2026-12-24
+issue_url: null
