@@ -109,3 +109,23 @@ runs:
   secs: 9.0
   energy_wh: 0.71
   energy_source: GPU board power over the run (amdgpu hwmon, sampled at 1 Hz, idle draw included); excludes CPU, memory, disks and supply loss
+- role: lpic1-labs
+  model: qwen3-8b-cc
+  provider: local
+  date: '2026-12-26'
+  scope: all
+  passed: 12
+  failed: 4
+  set: sha256:c01f510f9b90efe4fa138b6a7e03589a863a1f34d24547de111ff0adea6fe12a
+  cost_usd: 0.0
+  cost_label: API-equivalent (estimate)
+  cost_source: local
+  runner: lpic1-pupil be2d64d142e9
+  digest: sha256:832ec0a2bf635292efd0e049165dfbaaddd50e0e5b209c4e1c150239c8d0eeac
+  turns: 61
+  tokens:
+    input: 134311
+    output: 14365
+  secs: 630.3
+  energy_wh: 35.13
+  energy_source: GPU board power over the run (amdgpu hwmon, sampled at 1 Hz, idle draw included); excludes CPU, memory, disks and supply loss
