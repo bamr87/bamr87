@@ -14,10 +14,21 @@ export function effectOf(o: Pick<Op, 'id' | 'remote_write' | 'confirm'>): Effect
   return o.confirm === 'spend' ? 'spends' : 'writes';
 }
 
-export const EFFECT: Record<Exclude<Effect, 'none'>, { label: string; color: string; says: string }> = {
+export const EFFECT: Record<
+  Exclude<Effect, 'none'>,
+  { label: string; color: string; says: string }
+> = {
   writes: { label: 'can write', color: 'yellow', says: 'Can write to GitHub. It asks you first.' },
-  spends: { label: 'spends budget', color: 'yellow', says: 'Spends Claude budget. It asks you first.' },
-  deletes: { label: 'deletes data', color: 'red', says: 'Deletes data that cannot be restored. It asks you first.' },
+  spends: {
+    label: 'spends budget',
+    color: 'yellow',
+    says: 'Spends Claude budget. It asks you first.',
+  },
+  deletes: {
+    label: 'deletes data',
+    color: 'red',
+    says: 'Deletes data that cannot be restored. It asks you first.',
+  },
 };
 
 interface GroupDef {
@@ -33,7 +44,11 @@ export const GROUPS: GroupDef[] = [
   { id: 'verify', label: 'Verify', says: 'gates and tests' },
   { id: 'lake', label: 'Lake', says: 'the local data lake and its traces' },
   { id: 'content', label: 'Content', says: 'the content sites and the voices' },
-  { id: 'deploy', label: 'Deploy', says: 'send changes to the fleet: a dry run unless you tick apply' },
+  {
+    id: 'deploy',
+    label: 'Deploy',
+    says: 'send changes to the fleet: a dry run unless you tick apply',
+  },
   { id: 'refine', label: 'Refine', says: 'the harness itself, and the assistant' },
 ];
 
@@ -56,14 +71,16 @@ function topicOf(o: Op): string | null {
 }
 
 // A sentence starts with a capital; a file or a key (fleet.yml, pr_queue) keeps its own spelling.
-const capital = (s: string) => (/^[a-z][a-z-]*(?![\w./])/.test(s) ? s[0].toUpperCase() + s.slice(1) : s);
+const capital = (s: string) =>
+  /^[a-z][a-z-]*(?![\w./])/.test(s) ? s[0].toUpperCase() + s.slice(1) : s;
 
 /** The title under its own heading: "Lake: status" listed under Lake reads "Status". */
 export function titleUnder(o: Op): string {
   const m = o.title.match(/^([^:]+): (.+)$/);
   if (!m) return o.title;
   const prefix = m[1].toLowerCase();
-  const said = prefix === o.group || (o.group === 'observe' && (prefix === 'dev stack' || prefix === 'stars'));
+  const said =
+    prefix === o.group || (o.group === 'observe' && (prefix === 'dev stack' || prefix === 'stars'));
   return said ? capital(m[2]) : o.title;
 }
 
@@ -78,7 +95,10 @@ export function summary(desc: string): string {
     .replace(/^(?:tools\/|dash-gen |docker compose ).{0,90}?(?: — |: |\)\. )/, '')
     .replace(/\s*\(docs\/[^)]*\)/g, '');
   const end = plain.search(/\.\s+(?=[A-Z])/);
-  const first = (end < 0 ? plain : plain.slice(0, end + 1)).replace(/\bDRY RUN\b/g, 'dry run').replace(/:\.$/, '.').trim();
+  const first = (end < 0 ? plain : plain.slice(0, end + 1))
+    .replace(/\bDRY RUN\b/g, 'dry run')
+    .replace(/:\.$/, '.')
+    .trim();
   // A description that is itself a command is left as typed.
   return desc.startsWith('`') ? first : capital(first);
 }
@@ -98,7 +118,10 @@ export function matches(o: Op, f: Filters): boolean {
   if (f.asks !== 'all' && (effectOf(o) === 'none') !== (f.asks === 'no')) return false;
   if (f.runnable && o.unavailable) return false;
   const text = [o.id, o.title, o.desc, o.group, topicOf(o) ?? ''].join(' ').toLowerCase();
-  return f.q.toLowerCase().split(/\s+/).every((word) => text.includes(word));
+  return f.q
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
 }
 
 /** Whether the list is narrowed enough to say what each operation does; the whole list is an index of titles. */
@@ -117,7 +140,10 @@ export function listed(ops: Op[]): Listed[] {
     const mine = ops.filter((o) => o.group === g.id);
     if (!mine.length) return [];
     const labels = g.id === 'observe' ? OBSERVE_TOPICS.map(([label]) => label) : [null];
-    const topics = labels.map((label) => ({ label, ops: mine.filter((o) => topicOf(o) === label) }));
+    const topics = labels.map((label) => ({
+      label,
+      ops: mine.filter((o) => topicOf(o) === label),
+    }));
     return [{ ...g, count: mine.length, topics: topics.filter((t) => t.ops.length) }];
   });
 }
@@ -139,7 +165,9 @@ export function recentRuns(ops: Op[], last: Map<string, Job>, limit = 3): { op: 
   return ops
     .flatMap((op) => {
       const job = last.get(op.id);
-      return job && !op.params.some((p) => p === 'plan_id' || p === 'conversation') ? [{ op, job }] : [];
+      return job && !op.params.some((p) => p === 'plan_id' || p === 'conversation')
+        ? [{ op, job }]
+        : [];
     })
     .sort((a, b) => at(b.job).localeCompare(at(a.job)))
     .slice(0, limit);

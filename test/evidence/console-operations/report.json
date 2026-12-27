@@ -1,9 +1,7 @@
 {
   "id": "console-operations",
   "title": "The Operations page finds an operation in one screen and says what running it can do",
-  "features": [
-    "HUB-NEW:console-operations-index"
-  ],
+  "features": ["HUB-NEW:console-operations-index"],
   "path": "test/verify/scenarios/console-operations.yml",
   "started": "2026-12-27T06:04:55.496Z",
   "viewports": [

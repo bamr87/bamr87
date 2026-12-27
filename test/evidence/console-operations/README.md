@@ -2,13 +2,13 @@
 
 > **Feature:** `HUB-NEW:console-operations-index` · **Scenario:** [`test/verify/scenarios/console-operations.yml`](../../verify/scenarios/console-operations.yml), passed at desktop and mobile widths against a local public build on 2026-12-26 · **Console half:** before and after pictures from the running console's data, and a browser session by hand with every request that is not a read blocked · **Not verified:** pressing Run again (it would start a real job); the three reworded descriptions of `status`, `audit` and `config-show` on a running console (they show once it restarts on this code).
 
-What changed for a person: the page was 89 equal cards, 42 of them under one heading, and most of its "can write" warnings were cut to "ca…". It now opens as an index of titles by topic, and a group, a word or *Asks first* narrows it and says what each operation does.
+What changed for a person: the page was 89 equal cards, 42 of them under one heading, and most of its "can write" warnings were cut to "ca…". It now opens as an index of titles by topic, and a group, a word or _Asks first_ narrows it and says what each operation does.
 
-| | Before | After |
+|  | Before | After |
 | --- | --- | --- |
 | Page height at 1335×954 | 4,699px | 1,992px |
 | Page height on a phone (390×844) | 12,270px | 5,001px |
-| What an operation can do | "can write", mostly cut short | *can write*, *spends budget* or *deletes data*, never cut |
+| What an operation can do | "can write", mostly cut short | _can write_, _spends budget_ or _deletes data_, never cut |
 | The 12 operations this console cannot run | looked like the rest | marked, with the reason, and can be hidden |
 | A search nothing matches | an empty page | says so and offers to clear the filters |
 
@@ -16,12 +16,12 @@ What changed for a person: the page was 89 equal cards, 42 of them under one hea
 
 | Image | Viewport | What to look at |
 | --- | --- | --- |
-| `before-desktop.png` / `after-desktop.png` | 1335×954, whole page | The wall of cards with "ca…" badges; then the index, with *Recently run* on top and *not here* on what this console cannot run |
+| `before-desktop.png` / `after-desktop.png` | 1335×954, whole page | The wall of cards with "ca…" badges; then the index, with _Recently run_ on top and _not here_ on what this console cannot run |
 | `before-phone.png` / `after-phone.png` | 390×844, whole page | The same on a phone |
 | `after-observe.png` | 1335×954, whole page | Observe chosen: seven topics, a sentence for each operation, when it last ran and whether that failed |
 | `desktop-index.png`, `mobile-index.png` | scenario | The public build: the same index, with the banner that says operations need a console |
-| `desktop-one-group.png`, `mobile-one-group.png` | scenario | Deploy chosen: only its operations, each marked *can write* |
-| `desktop-no-match.png`, `mobile-no-match.png` | scenario | A search nothing matches, and *Clear the filters* |
+| `desktop-one-group.png`, `mobile-one-group.png` | scenario | Deploy chosen: only its operations, each marked _can write_ |
+| `desktop-no-match.png`, `mobile-no-match.png` | scenario | A search nothing matches, and _Clear the filters_ |
 
 ## Checked by hand on the console's data
 
