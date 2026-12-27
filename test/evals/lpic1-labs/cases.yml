@@ -1,0 +1,102 @@
+# evals/lpic1-labs/cases.yml — the eval set for a model that administers Linux: labs of bashOS's LPIC-1 course
+# (bash-365/bashos lpic-1/), each done in a fresh practice machine and judged by the lab's own check.sh.
+#
+# Runner: python3 tools/evals.py run lpic1-labs --dry-run   (offline: the pin, the set's shape)
+#         python3 tools/evals.py run lpic1-labs             ($0 metered: the pinned local model, on the node; needs Podman and KVM)
+#
+# These are all labs of the even objectives that need no internet. The course's notes are tuned on the odd ones
+# (`./lab pupil gaps` and `compare`), so this half says whether that carries over: never read its scripts to
+# change a prompt or a note. The model sees the task and the section of the notes that fits, may look at the
+# machine once, and gets three tries, with what the check said in between.
+#
+# A case passes when at least half of what its check asks for is done. An 8B model seldom finishes a whole lab
+# (the row's `whole` says when it did), so passing only whole labs would measure nothing. min_pass was fixed on
+# 2026-12-26, before the first run of this set: 7 labs reached half with one try and no look.
+schema: evals/v1
+role: lpic1-labs
+mode: model
+model: qwen3-8b-cc
+target: bash-365/bashos lpic-1/agents/pupil.py and lpic-1/notes/
+min_cases: 16
+min_pass: 7
+cases:
+  - id: 101.2-boot
+    source: bash-365/bashos lpic-1/labs/101.2-boot
+    input: { lab: 101.2-boot }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 102.2-grub
+    source: bash-365/bashos lpic-1/labs/102.2-grub
+    input: { lab: 102.2-grub }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 102.6-cloned-machine
+    source: bash-365/bashos lpic-1/labs/102.6-cloned-machine
+    input: { lab: 102.6-cloned-machine }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 103.2-text-filters
+    source: bash-365/bashos lpic-1/labs/103.2-text-filters
+    input: { lab: 103.2-text-filters }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 103.4-streams
+    source: bash-365/bashos lpic-1/labs/103.4-streams
+    input: { lab: 103.4-streams }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 103.6-priorities
+    source: bash-365/bashos lpic-1/labs/103.6-priorities
+    input: { lab: 103.6-priorities }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 103.8-vi
+    source: bash-365/bashos lpic-1/labs/103.8-vi
+    input: { lab: 103.8-vi }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 104.2-filesystem-repair
+    source: bash-365/bashos lpic-1/labs/104.2-filesystem-repair
+    input: { lab: 104.2-filesystem-repair }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 104.6-links
+    source: bash-365/bashos lpic-1/labs/104.6-links
+    input: { lab: 104.6-links }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 105.2-scripts
+    source: bash-365/bashos lpic-1/labs/105.2-scripts
+    input: { lab: 105.2-scripts }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 107.2-scheduling
+    source: bash-365/bashos lpic-1/labs/107.2-scheduling
+    input: { lab: 107.2-scheduling }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 108.2-logging
+    source: bash-365/bashos lpic-1/labs/108.2-logging
+    input: { lab: 108.2-logging }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 108.4-printing
+    source: bash-365/bashos lpic-1/labs/108.4-printing
+    input: { lab: 108.4-printing }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 109.2-network-configuration
+    source: bash-365/bashos lpic-1/labs/109.2-network-configuration
+    input: { lab: 109.2-network-configuration }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 109.4-dns-client
+    source: bash-365/bashos lpic-1/labs/109.4-dns-client
+    input: { lab: 109.4-dns-client }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try
+  - id: 110.2-host-security
+    source: bash-365/bashos lpic-1/labs/110.2-host-security
+    input: { lab: 110.2-host-security }
+    expected: { work: 0.5 }
+    pass: at least half of what check.sh asks for is done after the last try

@@ -546,9 +546,11 @@ class NeutralityTests(unittest.TestCase):
         self.assertEqual([c["id"] for c in doc["classes"]], list(settings["ai_models"]["classes"]))
         self.assertEqual([f for f in doc["findings"] if f["rule"] == "classless-model"], [],
                          "every model the hub names is bound to a class, so a switch plan covers every place")
-        # Neither the code index's embedder nor the model behind typed questions is an agent. Mapped to one, its
+        # Neither the code index's embedder, nor the model behind typed questions, nor the pupil of the LPIC-1 course
+        # is an agent. Mapped to one, its
         # set would have to pass on that agent's next model too.
-        self.assertEqual([f["file"] for f in doc["findings"] if f["rule"] == "uncovered-set"], ["test/evals/index-supplement/cases.yml", "test/evals/jev-owner-question/cases.yml"],
+        self.assertEqual([f["file"] for f in doc["findings"] if f["rule"] == "uncovered-set"], ["test/evals/index-supplement/cases.yml", "test/evals/jev-owner-question/cases.yml",
+                                                                                                     "test/evals/lpic1-labs/cases.yml"],
                          "every other model-backed eval set is mapped to the agent it tests")
         ids = {a["id"] for a in aimodels.agents(HUB)}
         for role, spec in settings["ai_models"]["evals"].items():

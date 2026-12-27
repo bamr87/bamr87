@@ -1,0 +1,20 @@
+id: HUB-NEW
+slug: lpic1-labs-eval
+title: An eval set in which the local model administers a real machine
+description: >-
+  The eval set lpic1-labs has the node's pinned local model do 16 labs of bashOS's LPIC-1 course. Each runs in a fresh practice machine without internet, and the lab's own check says how much of the work is done. The course's harness (`lpic-1/lab pupil`) asks the model and runs its scripts, and `tools/evals.py` records the result with the model's digest, tokens, time and energy. The course's notes are tuned on the other half of its labs, so the set shows whether a change to them, to the model or to an adapter helps in general. $0 metered.
+implemented: true
+status: shipped
+surface: infra
+link: tools/evals_lpic1.py
+docs: docs/EVALS.md
+tags: [evals, local-model, ollama, lpic-1, bashos]
+date: 2026-12-26
+tests:
+  - tools/test_evals_lpic1.py
+  - test/evals/lpic1-labs/cases.yml
+prd: ['FR-NEW:lpic1-labs-eval']
+prd_new:
+  - key: lpic1-labs-eval
+    kind: FR
+    text: 'The hub must be able to score a pinned local model on whole administration tasks: each done in a fresh machine without internet and judged by a program that inspects the machine, on tasks that nobody tunes on, refusing a model whose served digest is not the pinned one, and recorded like every other eval run.'

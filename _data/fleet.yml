@@ -4638,8 +4638,9 @@ ai_models:
       context: 32768
       output: 8192
       # Each role this model may take, by the eval set it must pass (§ 30.3):
-      # JEV's local tier, and the merge-intent judge of the Phoenix evaluators.
-      evals: [jev-tier1-local, jev-merge-judge]
+      # JEV's local tier, the merge-intent judge of the Phoenix evaluators, and
+      # the pupil of bashOS's LPIC-1 course, whose scripts run in practice machines only.
+      evals: [jev-tier1-local, jev-merge-judge, lpic1-labs]
     # The embedder of the code index (observability.indexing.model). Kilo embeds
     # the workspace with it; the hub embeds the dot-directories Kilo's scanner
     # skips (`tools/dash index supplement --apply`), and that job checks this pin
