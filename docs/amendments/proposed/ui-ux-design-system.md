@@ -1,13 +1,13 @@
 <!-- kit: governance v0.1.0 -->
 
-# NEW — UI/UX design system: zer0-mistakes is the canonical core for every frontend framework
+# NEW — UI/UX design system: zer0-mistakes is the master theme repo for the entire fleet
 
 - **Status:** proposed
 - **Number:** NEW
 - **Date:** 2026-12-26
 - **Proposed by:** Grok Bot, at Amr's request on 2026-12-26: "i need to establish, define, organize, and centralized a UI/UX design system and framework that can be maintained and applied across any/all repos. We will use zer0-mistakes as the core repo for everything ui/UX design related but applies to all frontend frameworks, not just jekyll. this needs to be a constitutional amendment and epic. the design system should have a similar studio/integration as the bamr87/arch repo. add the project plan, backlog, etc."
 - **Ratified by:**
-- **Affects:** constitution § 38 (new); amends § 18.3 (token ownership moves from the hub to `bamr87/zer0-mistakes`; the hub keeps the app shell); PRD and feature ids: none
+- **Affects:** constitution § 38 (new); amends § 18.2 and § 18.3 (the shared app shell and the design tokens both move from the hub to `bamr87/zer0-mistakes`, the master theme repo for the entire fleet); PRD and feature ids: none
 - **Supersedes:** none (extends § 18 and § 33; does not replace the § 33 toolkit or the zer0 Jekyll theme)
 - **Related:** epic [#1450](https://github.com/bamr87/bamr87/issues/1450) (project plan and phased backlog DS-01 to DS-24); constitution § 15, § 18, § 24, § 26, § 33, § 36.4, § 36.6; amendment [0016](../0016-fleet-design-consistency.md); amendment [0041](../0041-standard-ui-ux-toolkit.md); amendment [0049](../0049-build-align-reuse.md); [docs/FRONTEND-PLATFORM.md](../../FRONTEND-PLATFORM.md); the closed keyboard-first UI draft (PR [#1366](https://github.com/bamr87/bamr87/pull/1366), branch `docs/ui-keyboard-a11y-amendment`)
 
@@ -22,6 +22,8 @@ The fleet already asks for one design language. § 18 requires shared design tok
 So a React, Django or console surface can follow a different token set from a Jekyll site, and nothing names one studio where the design system is inspected, checked and consumed.
 
 Amr asked on 2026-12-26 for one UI/UX design system, maintained in `bamr87/zer0-mistakes`, that applies to every frontend framework, with a studio and integration model like `bamr87/arch`.
+
+After reviewing the first draft of this proposal, Amr directed on 2026-12-26: "The app shell should be defined in zer0-mistakes as well. Converge, sync, and extend the design systems to be frontend framework agnostic. It will be the master theme repo for the entire fleet." This revision moves the app shell, as well as the tokens, to `bamr87/zer0-mistakes`, and requires the hub's `--fleet-*` tokens and app shell to converge into it and sync from it.
 
 ## Build, align, and reuse review (§ 10.8)
 
@@ -49,12 +51,22 @@ Add constitution § 38:
 >
 > _(amendment `ui-ux-design-system`)_
 >
-> 1. **One home** — `bamr87/zer0-mistakes` is the single canonical repository for the fleet's UI/UX design system: tokens, themes, component contracts, guidelines and the Design Studio. It applies to every frontend framework, including Jekyll, React, Vite, Next.js, Django and HTMX, static HTML, and the harness console and dashboards. This changes § 18.3: `bamr87/zer0-mistakes` owns the shared design tokens. The hub keeps the shared app shell. A repository may extend the design system, and does not fork it (§ 18.3).
-> 2. **Token-first, framework-agnostic contract** — the source of truth is one set of design tokens in the W3C Design Tokens (DTCG) JSON format, covering colour, typography, spacing, radii, elevation, motion, breakpoints and layers, with light, dark and high-contrast themes and the zer0 skins. A build compiles them into CSS custom properties, SCSS, JavaScript or TypeScript, and a JSON manifest. The existing `--zer0-*` names stay, and the hub's `--fleet-*` names stay available as aliases while repositories migrate. No repository invents a parallel palette, type scale or spacing scale.
+> 1. **One home** — `bamr87/zer0-mistakes` is the master theme repo for the entire fleet and the single canonical repository for the fleet's UI/UX design system. It owns the unified design tokens, skins, the app shell (navigation, header, sidebar, footer, layout chrome, the theme switcher, and the frontend shell contract), component primitives, guidelines and the Design Studio. It applies to every frontend framework, including Jekyll, React, Vite, Next.js, Django and HTMX, static HTML, and the harness console and dashboards. This changes § 18.2 and § 18.3: the shared app shell is defined in `bamr87/zer0-mistakes`, not in the hub. `bamr87/bamr87` and every other frontend repo consume the tokens and the shell from `bamr87/zer0-mistakes`. A repository may extend the design system, and does not fork it (§ 18.3).
+> 2. **Token-first, framework-agnostic contract** — the source of truth is one set of design tokens in the W3C Design Tokens (DTCG) JSON format, covering colour, typography, spacing, radii, elevation, motion, breakpoints and layers, with light, dark and high-contrast themes and the zer0 skins. A build compiles them into CSS custom properties, SCSS, JavaScript or TypeScript, and a JSON manifest. The existing `--zer0-*` names stay, and the hub's `--fleet-*` names stay available as aliases while repositories migrate. Existing fleet design systems, including the hub's `--fleet-*` tokens and the hub app shell described in `docs/FRONTEND-PLATFORM.md`, in `bamr87/arch` and in the harness console, converge into `bamr87/zer0-mistakes` and sync from it. They are extended there into framework-agnostic token and shell contracts, with adapters for Jekyll layouts, React/TypeScript, Django/HTMX base templates, plain HTML/CSS, and dashboards. No repository invents a parallel palette, type scale, spacing scale or app shell.
 > 3. **Design Studio and consumer integration, on the `bamr87/arch` model** — the design system is maintained in a Design Studio in `bamr87/zer0-mistakes`, extending the existing zer0 studio rather than adding another app. Like arch, the token files in git are the truth; generated outputs are never edited by hand; the studio, a command line and a read-only agent interface work on the same core; checks name the fix; a drift check compares each consumer with the pinned version; and a library holds guidelines and component contracts. Consumers take a pinned version through a thin adapter for their framework and record that pin in a small design manifest. Coding agents read a machine-readable contract (`DESIGN.md` and the token manifest) and use the design system's tokens and components instead of ad-hoc CSS.
 > 4. **Accessibility, keyboard and tooltip baseline** — the design system meets WCAG 2.2 AA: text contrast of at least 4.5:1 (3:1 for large text and user-interface parts) in every theme and skin, visible focus, and every control operable by keyboard. Keyboard navigation, remappable shortcuts and shortcut tooltips follow the fleet keyboard-first UI standard when one is ratified; until then they follow WCAG 2.2 and the WAI-ARIA Authoring Practices. The closed draft in PR #1366 is not in force.
 > 5. **Proportional adoption** — checks are warn-only for a repository until that repository's adoption pull request lands, then a hard failure for that repository (§ 18.4). Existing sites and apps migrate incrementally, and keep their current look through aliases until they do. Content-only repositories with no front end they control, CLIs, libraries without a UI, and archived or retired repositories are exempt, as in § 18.6.
 > 6. **Rollout** — Claude Code implements this after ratification (§ 26), following the epic [#1450](https://github.com/bamr87/bamr87/issues/1450): the token foundation, the Design Studio, the framework adapters, consumer pinning and drift checks, and documentation with visual regression. This amendment's pull request adds none of them. Nothing on the maintainer's machines changes until he approves that deploy (§ 10.5).
+
+Amend constitution § 18.2 from:
+
+> 2. **One shell** — app front-ends use the shared app shell from the hub (the Harness Console shell, roadmap FF-0032): collapsible, manageable, customizable regions with the same navigation model. Jekyll sites keep the zer0 theme (§ 14), which consumes the same tokens.
+
+to:
+
+> 2. **One shell** — app front-ends use the shared app shell defined in `bamr87/zer0-mistakes` (§ 38), the master theme repo for the entire fleet: collapsible, manageable, customizable regions with the same navigation model, covering navigation, header, sidebar, footer, layout chrome and the theme switcher. Jekyll sites keep the zer0 theme (§ 14), which consumes the same tokens and the same shell contract.
+
+§ 18.2 is amended with § 18.3 so the constitution does not still say the shared shell comes from the hub.
 
 Amend constitution § 18.3 from:
 
@@ -62,7 +74,7 @@ Amend constitution § 18.3 from:
 
 to:
 
-> 3. **Ownership** — `bamr87/zer0-mistakes` owns the shared design tokens (§ 38); the hub owns the shell package; Sites owns the zer0 theme family; a repo may extend but not fork them.
+> 3. **Ownership** — `bamr87/zer0-mistakes` is the master theme repo for the entire fleet. It owns the shared design tokens and the shared app shell (§ 38): navigation, header, sidebar, footer, layout chrome, the theme switcher, and the frontend shell contract. `bamr87/bamr87` and every other frontend repo, regardless of framework, consume them from `bamr87/zer0-mistakes` and do not maintain a separate hub-owned shell or token system. Sites owns the zer0 theme family as maintained in that repo. A repo may extend but not fork them.
 
 § 34 stays unused: amendment 0042 notes it is reserved by the draft Django amendment. § 38 is the next free section on `main` after § 37 (amendment 0050, #1447, merged). Closed, unmerged proposals previously drafted § 38 (repo genesis, PR #1364) and § 39 to § 42 (PR #1366). They are not on `main`. If one is revived, it takes the next free section when it lands.
 
@@ -72,7 +84,9 @@ to:
 
 ## Consequences
 
-- Every fleet front end has one design-system home, `bamr87/zer0-mistakes`, whatever framework it uses.
+- Every fleet front end has one design-system home, `bamr87/zer0-mistakes`, the master theme repo for the entire fleet, whatever framework it uses.
+- `bamr87/zer0-mistakes` owns the unified design tokens, skins, app shell and component primitives. The hub and every other frontend repo consume them from there.
+- Existing fleet design systems, including the hub's `--fleet-*` tokens and app shell, converge into `bamr87/zer0-mistakes` and sync from it, extended to be framework-agnostic.
 - Tokens have one framework-agnostic source, compiled into the formats each framework reads. `--zer0-*` and `--fleet-*` keep working during migration.
 - The existing zer0 studio grows into the Design Studio, with arch's contract: files in git, generated outputs, checks, drift, a library, and read-only access for agents.
 - Accessibility stays at WCAG 2.2 AA, and a later keyboard-first standard plugs in rather than competing.
