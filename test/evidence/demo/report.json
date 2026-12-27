@@ -1,9 +1,7 @@
 {
   "id": "demo",
   "title": "The Demo page replays the hub's recording as terminals and screens, one stop at a time",
-  "features": [
-    "HUB-NEW:demo-foundation"
-  ],
+  "features": ["HUB-NEW:demo-foundation"],
   "path": "test/verify/scenarios/demo.yml",
   "started": "2026-12-27T05:14:21.369Z",
   "viewports": [

@@ -156,7 +156,7 @@ checks:
       - docs/features/**
       - test/verify/scenarios/**
       - tools/demo.py
-      - "**/*.md"
+      - '**/*.md'
   - id: features
     title: The feature index is well formed
     run: tools/dash features check .
