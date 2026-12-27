@@ -1,0 +1,42 @@
+id: FF-NEW
+slug: eval-compare
+title: Compare two versions of a prompt, a document or a judge on the same eval cases, with their token and compute cost
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P2
+effort: M
+category: feature
+problem: >-
+  The hub's eval runner says whether one version of a role passes its cases, and records tokens, time and energy where it can measure them. It cannot say whether an edit to a prompt or an instruction file made the answers better, worse or only more expensive. gwtp's rule questions have no eval set either, so nothing shows how far an answer from JEV can be trusted.
+proposal: >-
+  Add a compare command to tools/evals.py that runs the same cases on two versions and reports which cases changed, and the difference in tokens, turns, time, energy and cost. Add two sets: gwtp-rule-judge (a rule and a change, with the ruling a person settled) and instruction-text (a task or question answered with a given prompt or document in context). It uses pinned local models only (maintainer decision, 2026-12-24), so no spending cap is needed.
+acceptance:
+  - '`python3 tools/evals.py compare <role>` takes two versions of the text under test, or two models, and runs both on the same cases.'
+  - 'The report lists cases that improved, got worse or stayed the same, and the difference in tokens, turns, seconds, energy and cost; a figure that was not measured is named, never shown as zero.'
+  - 'Each case can be repeated, and a difference smaller than the spread between repeats is reported as no clear change.'
+  - 'The gwtp-rule-judge set has about 20 cases from real fleet changes, each with a ruling a person settled, including kept, broken and cannot-tell.'
+  - 'Its cases hold the question gwtp printed and the gwtp version that made it; the hub runs no gwtp code, and no case says who made the change.'
+  - 'The instruction-text set covers at least one prompt and one AGENTS.md, with cases a script can grade.'
+  - 'Both sets validate offline in the existing eval check, with no model and no new workflow.'
+  - 'It refuses to run on a paid model.'
+scope:
+  in:
+    - 'the compare command and its report'
+    - 'the two eval sets, their adapters and their offline checks'
+    - "a first comparison on the node's pinned local model"
+  out:
+    - 'a second eval runner, or a model client in gwtp'
+    - 'a paid model, until the maintainer agrees a cap'
+    - 'a model call in CI or on a schedule'
+    - 'acting on an answer; it stays advice until a judge is seated or a gated change says otherwise'
+    - 'proposing prompt edits, which harness refinement plans, and the coding ladder in FF-0070'
+risks:
+  - 'Results vary between runs: docs/EVALS.md records the same local set passing 2 of 8 and then 4 of 8 an hour apart.'
+  - "The live rule-judge run waits for JEV's typed questions to be merged and a decision model to be pinned, and the request format may still change."
+  - 'gwtp has no settled precedents yet, so a person must settle the first cases.'
+  - 'Twenty cases show large changes only.'
+  - 'Open: which document is tested first.'
+source: scout
+created: 2026-12-24
+issue_url: null

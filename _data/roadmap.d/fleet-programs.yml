@@ -1,0 +1,43 @@
+id: FF-NEW
+slug: fleet-programs
+title: Give each governed repo a ratified .program/, with shared fleet rules inherited from one parent
+project: bamr87
+repo_url: https://github.com/bamr87/bamr87
+status: proposed
+priority: P1
+effort: L
+category: infra
+problem: >-
+  A repo's .program/ is meant to be the structured source of truth every change is judged against, but only Git with the Program (gwtp) has one. Drafts derived from the fleet's constitutions on 2026-12-24 hold 255 rules: 167 name no path and need a scope from a person, and 87 are identical text shared by five or more repos. Copying the shared ones would mean ratifying and maintaining the same rule many times.
+proposal: >-
+  First decide inheritance in a gwtp ADR: a parent program holds the shared fleet rules once, and a repo's program names the parent and a pinned version, adds its own rules, and may tighten an inherited one. Then roll out in small waves to the active and maintenance repos that have a constitution (24 on 2026-12-24), starting with the gitorio and label-studio drafts. Experiment repos come later. gwtp derives each draft, and a person sets the scopes, ratifies the rules and commits. Each repo's CI then runs gwtp program sync --check, so a constitution change and its program change land together.
+acceptance:
+  - 'An accepted gwtp ADR says what a program inherits, what it may tighten, how a relaxation is recorded, and how the parent is pinned.'
+  - "A shared rule is written once in the parent; `gwtp program show` marks it as inherited, and a sync does not add it again from the repo's own constitution."
+  - 'A new parent version reaches a repo only as a patch a person applies, and judging a change never needs the network or another checkout.'
+  - 'Every active and maintenance repo with a docs/constitution.md has a .program/ that passes `gwtp validate`, committed by a person.'
+  - 'Each ratified rule has a scope a person chose; a rule without one stays inferred and is not enforced.'
+  - "`gwtp program sync --check` runs in each of those repos' CI, reads only that repo and calls no model."
+  - 'No agent merges a pull request that changes .program/ (`weekly.closeout.gate_paths` in _data/fleet.yml).'
+  - 'One command lists, per repo, whether it has a program and how many rules are ratified, unscoped or inherited.'
+scope:
+  in:
+    - 'the inheritance ADR and its support in gwtp, and the parent program'
+    - "a way to run gwtp in another repo's CI"
+    - 'drafts, ratification and the sync check for the target repos, in waves'
+  out:
+    - 'agents writing or merging a change to .program/'
+    - 'asking a model about any rule'
+    - 'making .program/ a fleet-wide mandate, which would need an amendment after 2027-01-31'
+    - 'experiment repos, in the first rollout'
+    - 'archived, retired and forked repos'
+risks:
+  - "Scoping and ratifying is a person's time; without inheritance and small waves it will stall."
+  - 'At most five open pull requests per spoke, and gitorio is at five, so the gwtp work waits for room.'
+  - 'FF-0051 proposes a similar library-and-overrides model for product specs; two unrelated resolvers would be waste.'
+  - 'FF-0057 rewrites constitution section 1 in the same repos, and the charter is derived from it.'
+  - 'law-ai has no Invariants section, so a person must write one before it can have a program.'
+  - 'Open: where the parent program lives, and how gwtp is distributed.'
+source: scout
+created: 2026-12-24
+issue_url: null

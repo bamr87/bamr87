@@ -231,6 +231,7 @@ What the tools hold for the maintainer today is wider than § 12.3. The PR queue
 | `docs/constitution.md`, `docs/amendments/`, `docs/adr/`, `AGENTS.md`, `CLAUDE.md`, `CONSTITUTION.md`, `SECURITY.md`, `CODEOWNERS` | The governing documents |
 | `_data/fleet.yml`, `agents.yml`, `standards.yml`, `agent_roles.yml`, `specs.yml`, `mcp_servers.yml` | Budgets, switches, models, roles and standards |
 | `.claude/settings*.json`, `.claude/hooks/`, `.mcp.json`, `.env*`, `.pre-commit-config.yaml`, `.vscode/`, `.devcontainer/`, `.gitmodules`, `.gitattributes` | Credentials, permissions and what runs on a machine |
+| `.program/` | A repository's rules as data ([Git with the Program](https://github.com/bamr87/gitorio/tree/main/packages/git-with-the-program)): every change is judged against them, so only a person ratifies one |
 | `infra/`, `compose/`, compose files, Dockerfiles | What deploys |
 | `tools/dash`, `tools/dash-gen`, `tools/*.sh`, `tools/weekly/`, `tools/jev/`, `tools/fleetcore/`, `tools/console/*.py`, `tools/pm_review.py`, `tools/projects_backfill.py`, `tools/check_rollup.py`, a Python module at a repository's root | Code that runs unattended on the maintainer's machine, and the rule the gate's own check reads |
 

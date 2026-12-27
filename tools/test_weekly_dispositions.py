@@ -13,6 +13,8 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.weekly import closeout  # noqa: E402
 
@@ -361,6 +363,16 @@ class Gate(unittest.TestCase):
         gated = lambda path: closeout.gate_verdict(live(files=changed(path)), cfg, GATE, WHO, "o/r", FACTS)  # noqa: E731
         self.assertEqual(gated("extra/x")[0], "amr")
         self.assertEqual(gated("docs/constitution.md")[0], "amr")
+
+    def test_the_hubs_own_settings_keep_a_repos_program_with_the_maintainer(self):
+        """`.program/` holds the rules changes are judged by, so an agent must not merge a change to them."""
+        fleet = yaml.safe_load((Path(__file__).resolve().parents[1] / "_data" / "fleet.yml").read_text(encoding="utf-8"))
+        cfg = closeout.config(fleet)
+        of = lambda path: closeout.gate_verdict(live(files=changed(path)), cfg, GATE, WHO, "o/r", FACTS)  # noqa: E731
+        for path in (".program/invariants.yaml", "packages/engine/.program/charter.md"):
+            self.assertEqual((of(path) or ("merge",))[0], "amr", path)
+        for path in ("src/program/sync.ts", "docs/program/notes.md", "x.program/a.md"):
+            self.assertIsNone(of(path), path)
 
     def test_config_can_add_a_second_read_path_and_never_remove_one(self):
         for given, more in (([r"^extra/"], 1), ([], 0), (None, 0)):
