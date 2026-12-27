@@ -20,6 +20,8 @@ export const to = {
   portfolio: (category?: string) => `/portfolio${category ? `?category=${enc(category)}` : ''}`,
   blog: () => '/blog',
   post: (slug: string) => `/blog/${enc(slug)}`,
+  /** The demo, or one of its stops. */
+  demo: (stop?: string) => `/demo${stop ? `/${enc(stop)}` : ''}`,
   roadmap: (project?: string) => `/roadmap${project ? `?q=${enc(project)}` : ''}`,
   work: (f: { view?: 'board' | 'priority' | 'flow'; repo?: string; kind?: string; item?: string } = {}) => {
     const qs = new URLSearchParams();

@@ -548,6 +548,8 @@ def fleet(hub: Path) -> dict:
                  "status": "active", "category": "dash", "_path": hub}
     repos: list[dict] = []
     attention: list[dict] = []
+    import demo  # noqa: PLC0415  (demo.py reads this module, so not at the top)
+
     totals = {"repos_scanned": 0, "repos_with_index": 0, "repos_with_kit": 0, "repos_prose_only": 0, "repos_no_index": 0,
               "features": 0, "implemented": 0, "covered": 0, "evidenced": 0, "verified": 0, "ui": 0, "ui_covered": 0,
               "ui_verified": 0, "scenarios": 0, "screenshots": 0, "dangling": 0}
@@ -580,6 +582,9 @@ def fleet(hub: Path) -> dict:
             it["summary"] = f["description"][:240]
             it["urls"] = _gh_urls(e, f)
             items.append(it)
+        shown = demo.examine(Path(path))
+        if shown["recorded"]:
+            totals["repos_with_demo"] = totals.get("repos_with_demo", 0) + 1
         repos.append({
             "name": e.get("name"), "slug": e.get("slug") or e.get("name"), "repo_url": e.get("repo_url"),
             "live_url": e.get("live_url"), "branch": e.get("branch") or "main", "status": e.get("status"),
@@ -587,6 +592,7 @@ def fleet(hub: Path) -> dict:
             "index": {"path": res["index"], "format": res["format"], "valid": res["ok"],
                       "errors": res["errors"][:20], "warnings": res["warnings"][:40]},
             "kit": k, "counts": c, "pct": res.get("pct") or {"coverage": 0, "evidence": 0, "verified": 0},
+            **({"demo": {"tour": shown["tour"], "ok": shown["ok"], "recorded": shown["recorded"]["at"][:10], "totals": shown["totals"]}} if shown["recorded"] else {}),
             "last_run": res["last_run"], "gaps": gaps, "items": items, "truncated": len(res["features"]) > MAX_ITEMS,
         })
         # Attention: strongest first — an app/site with UI features nobody has

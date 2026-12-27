@@ -4252,3 +4252,165 @@
   source: manual
   created: 2026-12-24
   issue_url: null
+
+- id: FF-0089
+  title: Compare two versions of a prompt, a document or a judge on the same eval cases, with their token
+    and compute cost
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: M
+  category: feature
+  problem: The hub's eval runner says whether one version of a role passes its cases, and records tokens,
+    time and energy where it can measure them. It cannot say whether an edit to a prompt or an instruction
+    file made the answers better, worse or only more expensive. gwtp's rule questions have no eval set
+    either, so nothing shows how far an answer from JEV can be trusted.
+  proposal: 'Add a compare command to tools/evals.py that runs the same cases on two versions and reports
+    which cases changed, and the difference in tokens, turns, time, energy and cost. Add two sets: gwtp-rule-judge
+    (a rule and a change, with the ruling a person settled) and instruction-text (a task or question answered
+    with a given prompt or document in context). It uses pinned local models only (maintainer decision,
+    2026-12-24), so no spending cap is needed.'
+  acceptance:
+  - '`python3 tools/evals.py compare <role>` takes two versions of the text under test, or two models,
+    and runs both on the same cases.'
+  - The report lists cases that improved, got worse or stayed the same, and the difference in tokens,
+    turns, seconds, energy and cost; a figure that was not measured is named, never shown as zero.
+  - Each case can be repeated, and a difference smaller than the spread between repeats is reported as
+    no clear change.
+  - The gwtp-rule-judge set has about 20 cases from real fleet changes, each with a ruling a person settled,
+    including kept, broken and cannot-tell.
+  - Its cases hold the question gwtp printed and the gwtp version that made it; the hub runs no gwtp code,
+    and no case says who made the change.
+  - The instruction-text set covers at least one prompt and one AGENTS.md, with cases a script can grade.
+  - Both sets validate offline in the existing eval check, with no model and no new workflow.
+  - It refuses to run on a paid model.
+  scope:
+    in:
+    - the compare command and its report
+    - the two eval sets, their adapters and their offline checks
+    - a first comparison on the node's pinned local model
+    out:
+    - a second eval runner, or a model client in gwtp
+    - a paid model, until the maintainer agrees a cap
+    - a model call in CI or on a schedule
+    - acting on an answer; it stays advice until a judge is seated or a gated change says otherwise
+    - proposing prompt edits, which harness refinement plans, and the coding ladder in FF-0070
+  risks:
+  - 'Results vary between runs: docs/EVALS.md records the same local set passing 2 of 8 and then 4 of
+    8 an hour apart.'
+  - The live rule-judge run waits for JEV's typed questions to be merged and a decision model to be pinned,
+    and the request format may still change.
+  - gwtp has no settled precedents yet, so a person must settle the first cases.
+  - Twenty cases show large changes only.
+  - 'Open: which document is tested first.'
+  source: scout
+  created: 2026-12-24
+  issue_url: null
+
+- id: FF-0090
+  title: Give each governed repo a ratified .program/, with shared fleet rules inherited from one parent
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P1
+  effort: L
+  category: infra
+  problem: 'A repo''s .program/ is meant to be the structured source of truth every change is judged against,
+    but only Git with the Program (gwtp) has one. Drafts derived from the fleet''s constitutions on 2026-12-24
+    hold 255 rules: 167 name no path and need a scope from a person, and 87 are identical text shared
+    by five or more repos. Copying the shared ones would mean ratifying and maintaining the same rule
+    many times.'
+  proposal: 'First decide inheritance in a gwtp ADR: a parent program holds the shared fleet rules once,
+    and a repo''s program names the parent and a pinned version, adds its own rules, and may tighten an
+    inherited one. Then roll out in small waves to the active and maintenance repos that have a constitution
+    (24 on 2026-12-24), starting with the gitorio and label-studio drafts. Experiment repos come later.
+    gwtp derives each draft, and a person sets the scopes, ratifies the rules and commits. Each repo''s
+    CI then runs gwtp program sync --check, so a constitution change and its program change land together.'
+  acceptance:
+  - An accepted gwtp ADR says what a program inherits, what it may tighten, how a relaxation is recorded,
+    and how the parent is pinned.
+  - A shared rule is written once in the parent; `gwtp program show` marks it as inherited, and a sync
+    does not add it again from the repo's own constitution.
+  - A new parent version reaches a repo only as a patch a person applies, and judging a change never needs
+    the network or another checkout.
+  - Every active and maintenance repo with a docs/constitution.md has a .program/ that passes `gwtp validate`,
+    committed by a person.
+  - Each ratified rule has a scope a person chose; a rule without one stays inferred and is not enforced.
+  - '`gwtp program sync --check` runs in each of those repos'' CI, reads only that repo and calls no model.'
+  - No agent merges a pull request that changes .program/ (`weekly.closeout.gate_paths` in _data/fleet.yml).
+  - One command lists, per repo, whether it has a program and how many rules are ratified, unscoped or
+    inherited.
+  scope:
+    in:
+    - the inheritance ADR and its support in gwtp, and the parent program
+    - a way to run gwtp in another repo's CI
+    - drafts, ratification and the sync check for the target repos, in waves
+    out:
+    - agents writing or merging a change to .program/
+    - asking a model about any rule
+    - making .program/ a fleet-wide mandate, which would need an amendment after 2027-01-31
+    - experiment repos, in the first rollout
+    - archived, retired and forked repos
+  risks:
+  - Scoping and ratifying is a person's time; without inheritance and small waves it will stall.
+  - At most five open pull requests per spoke, and gitorio is at five, so the gwtp work waits for room.
+  - FF-0051 proposes a similar library-and-overrides model for product specs; two unrelated resolvers
+    would be waste.
+  - FF-0057 rewrites constitution section 1 in the same repos, and the charter is derived from it.
+  - law-ai has no Invariants section, so a person must write one before it can have a program.
+  - 'Open: where the parent program lives, and how gwtp is distributed.'
+  source: scout
+  created: 2026-12-24
+  issue_url: null
+
+- id: FF-0091
+  title: Program Studio in the GitFactory app, to view, edit and compare programs and answer agent requests
+  project: gitorio
+  repo_url: https://github.com/bamr87/gitorio
+  status: proposed
+  priority: P2
+  effort: L
+  category: feature
+  problem: A .program/ can only be changed by hand-editing YAML or applying a patch in a terminal. Most
+    derived rules still need a scope from a person, two programs cannot be compared, and an agent that
+    a person has asked to change a rule has no agreed way to request it.
+  proposal: A Program Studio in the app, built on the edit-and-open-a-pull-request flow Prompt Studio
+    uses. It shows each rule with its origin, scope, check and status, lets a person edit what people
+    own, and compares two programs. Agents file change requests in one checked format, and a person accepts,
+    edits or rejects each one. Every change is a pull request under that person's own login.
+  acceptance:
+  - Opening a repo shows its rules with origin (constitution, manual, or inherited once supported), scope,
+    check, enforcement and status.
+  - A person can edit scope, check, enforcement, weights and status and add a manual rule; the words of
+    a derived rule are read-only and link to the constitution.
+  - Editing a scope shows which files in the repo it matches.
+  - An edit that `gwtp validate` would reject cannot be saved, using the package's own rules and not a
+    copy.
+  - Saving shows the diff, asks for a confirm, and opens a pull request under the user's login; it never
+    commits to the default branch.
+  - 'Two programs can be compared: same rule, different words, or only in one.'
+  - An agent request names the rule, the proposed change, the reason and the human direction it follows,
+    and is refused if malformed.
+  - Accept, edit and reject each leave a record; an accepted change names the request in the rule's provenance.
+  - The Studio works in the tokenless demo and has a feature id, a scenario and an evidence bundle.
+  scope:
+    in:
+    - the Studio view, the comparison, the request format and its review list
+    - sharing gwtp's parsing and validation with the app
+    out:
+    - an agent writing, approving or merging a change to .program/
+    - editing the constitution, which stays an amendment
+    - a server or a new token; the app stays static
+    - designing inheritance, which FF-0090 decides
+  risks:
+  - The app imports nothing from the package today, and gwtp's constitution reader uses node:crypto, so
+    sharing code needs a browser-safe build.
+  - A request is untrusted text; it must be shown as data and never applied without the person seeing
+    the diff.
+  - The INV-001 check fails a commit with an agent co-author trailer, so how an accepted request credits
+    the agent must be decided openly.
+  - gitorio is at its limit of five open pull requests.
+  source: scout
+  created: 2026-12-24
+  issue_url: null

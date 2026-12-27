@@ -651,6 +651,50 @@ def _ui_verified(r, k):
     return _ok(f"{c['ui_verified']}/{c['ui']} verified")
 
 
+def _demo(r) -> dict:
+    """Lazy, once per repo: demo.py lives beside this file and reads the manifest, the record and the documents."""
+    if not hasattr(r, "_demo_res"):
+        import demo  # noqa: PLC0415
+        r._demo_res = demo.examine(r.path)
+    return r._demo_res
+
+
+@check("UPS-QA-70")
+def _demo_manifest(r, k):
+    res = _demo(r)
+    if not res["present"]:
+        return _no("no demo/demo.yml (seed: tools/fanout.sh --kit demo, docs/DEMO.md)")
+    bad = res["manifest"]
+    return _no(f"{len(bad)} error(s): {bad[0]}") if bad else _ok()
+
+
+@check("UPS-QA-71")
+def _demo_covers(r, k):
+    res = _demo(r)
+    if not res["present"]:
+        return _ok("no demo (UPS-QA-70)")
+    bad = res["unshown"]
+    return _no(f"{len(bad)} not in the demo: {bad[0]}") if bad else _ok(f"{res['shows']['features']} features, {res['shows']['foundations']} foundations")
+
+
+@check("UPS-QA-72")
+def _demo_recorded(r, k):
+    res = _demo(r)
+    if not res["present"] or res["manifest"]:
+        return _ok("no readable manifest (UPS-QA-70)")
+    bad = res["record"]
+    return _no(f"{len(bad)} problem(s): {bad[0]}") if bad else _ok("; ".join(res["notes"]))
+
+
+@check("UPS-QA-73")
+def _demo_documents(r, k):
+    res = _demo(r)
+    if not res["recorded"]:
+        return _ok("not recorded (UPS-QA-72)")
+    bad = res["stale"]
+    return _no(f"{len(bad)} stale: {bad[0]} (demo.py render --write)") if bad else _ok()
+
+
 @check("UPS-QA-20")
 def _ci_caller(r, k):
     t = r.read(".github/workflows/ci.yml")

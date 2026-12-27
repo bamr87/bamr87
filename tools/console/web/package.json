@@ -33,6 +33,7 @@
     "highlight.js": "*",
     "katex": "*",
     "marked": "*",
+    "mermaid": "*",
     "react": "*",
     "react-dom": "*",
     "react-is": "*",

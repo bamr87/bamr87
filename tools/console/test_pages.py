@@ -44,6 +44,7 @@ sys.path.insert(0, str(HERE.parent))
 
 import snapshot  # noqa: E402  (first: it points core at an empty lake)
 import site_docs  # noqa: E402
+from demo_sandbox import WORK as SANDBOX  # noqa: E402
 
 WEB = HERE / "web" / "src"
 _DOCS: dict | None = None
@@ -67,8 +68,11 @@ def test_the_snapshot_publishes_nothing_local():
     # (test_the_hub_docs_are_the_committed_text), and that text may name a
     # maintainer's path on purpose (docs/FORGE-HOST.md), so the path checks
     # read every other document. The credential check reads all of them.
-    blob = json.dumps({k: v for k, v in docs().items() if not _is_hub_doc(k)}, default=str)
     root = str(snapshot.core.REPO_ROOT)
+    # The demo's recording names the sandbox's own clone, and while it is being recorded this test runs in that
+    # clone, so there "this machine's path" is not a leak. Anywhere else the recording is checked like the rest.
+    own = {"data/demo"} if root == str(SANDBOX) else set()
+    blob = json.dumps({k: v for k, v in docs().items() if not _is_hub_doc(k) and k not in own}, default=str)
     assert root not in blob, "an absolute path of the build machine is in the snapshot"
     assert str(Path.home()) not in blob, "the build machine's home directory is in the snapshot"
     everything = json.dumps(docs(), default=str)

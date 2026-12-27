@@ -1,0 +1,33 @@
+/* A drawn diagram (lib/diagrams.ts). Mermaid reads its colours from these variables. Its font stays its
+   own: the boxes were sized for it. */
+.diagram {
+  margin: 0 0 var(--mantine-spacing-lg);
+
+  --mermaid-mainBkg: var(--surface);
+  --mermaid-nodeBorder: var(--accent);
+  --mermaid-primaryBorderColor: var(--accent);
+  --mermaid-nodeTextColor: var(--ink);
+  --mermaid-textColor: var(--ink);
+  --mermaid-titleColor: var(--ink);
+  --mermaid-lineColor: var(--ink-2);
+  --mermaid-arrowheadColor: var(--ink-2);
+  --mermaid-edgeLabelBackground: var(--page);
+  --mermaid-clusterBkg: transparent;
+  --mermaid-clusterBorder: var(--grid);
+  --mermaid-dropShadow: none;
+}
+
+.diagram > div {
+  overflow-x: auto;
+}
+
+.diagram svg {
+  display: block;
+  margin: 0 auto;
+}
+
+.diagram summary {
+  color: var(--ink-2);
+  font-size: var(--mantine-font-size-sm);
+  cursor: pointer;
+}

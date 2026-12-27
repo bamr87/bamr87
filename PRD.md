@@ -238,6 +238,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-186](docs/features/features.yml) | Typed questions to a local decision model, with a probability for every answer | shipped | [`tools/jev/typed/service.py`](tools/jev/typed/service.py) · [`docs/JEV.md`](docs/JEV.md) | FR178 |
 | [HUB-187](docs/features/features.yml) | Who should act next, and with which skill, on every prompt, command, CI failure and issue | shipped | [`tools/jev/decide/engine.py`](tools/jev/decide/engine.py) · [`docs/JEV.md`](docs/JEV.md) | FR179, FR161, NFR35 |
 | [HUB-188](docs/features/features.yml) | What each agent loop achieved, and what one accepted result cost | shipped | [`tools/jev/value/evaluate.py`](tools/jev/value/evaluate.py) · [`docs/JEV.md`](docs/JEV.md) | FR180, FR161, NFR35 |
+| [HUB-189](docs/features/features.yml) | The demo: the whole hub shown end to end, recorded in a sandbox, that the site, the documents and the evidence all read | shipped | route `/demo` · [`docs/DEMO.md`](docs/DEMO.md) | FR181 |
 
 **Requirement → feature trace**
 
@@ -458,6 +459,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR178 | HUB-186 |
 | FR179 | HUB-187 |
 | FR180 | HUB-188 |
+| FR181 | HUB-189 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -632,6 +634,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 - FR178: The hub must be able to ask a pinned decision model a yes/no, a choice or a score and get a checked probability for every allowed answer, through one request shape whichever provider serves it, chosen by one setting; a model whose served digest is not the pinned one is never asked, an answer nobody offered is refused, the record holds no text, and an answer is recorded in shadow and acted on by nothing until that question's own eval set and a gated change allow it.
 - FR179: Every failed CI run, open issue, prompt and tool call the hub can see must get one rule-based answer to who should act next, cheapest first, and which registered skill fits; the answer is advice that blocks, assigns and labels nothing, its record holds no text of what was said or run, an error in it never costs a session or a report, and the rules for CI failures are held to a labelled eval set.
 - FR180: The hub must be able to say, for each agent loop and any whole spend period, what it filed, what was accepted, what it cost and what one accepted result cost, from records it already keeps; an estimate is labelled, a cost or an outcome that is not known is named and never shown as zero, and a bulk clean-up is not counted as rejections.
+- FR181: Every fleet repository must keep one end-to-end demo of itself that shows every implemented feature and every part it is built on, recorded from a named commit in a container with no network and no credential, as pictures of what renders and text of what prints; the public site must show it, documents must quote it instead of pasted output, and a check must fail when something is shown by nothing, when a scene changed after it was recorded, or when a quote no longer matches the record.
 
 **Non-functional**
 

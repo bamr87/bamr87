@@ -62,6 +62,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - A session's agents are one tree with each agent's own cost, its share of the session, and the cost of everything it started. It replaces the cards and the table that showed the same subagents twice.
 - The Agent fleet page shows the cost of each day and how much was handed to subagents. The Costs page shows 30 days of agent sessions beside the CI ledger, where a console runs.
 - `agent_observe_session` takes `include=links` and gives each agent its `parent`, `depth` and `with_children`. `agent_observe_summary` returns `days` and `delegation`.
+- `fleet-demo.yml`: a reusable workflow that checks a repo's demo (`demo/demo.yml`), records the scenes a pull request changes in a container with no network and no credential, and uploads the result as `demo-bundle`. Advisory until the caller sets `gate: true`. The kit, `templates/demo/`, seeds the caller once a `v2` release carries this workflow ([DEMO.md](docs/DEMO.md)).
+- `conformance.py`: UPS-QA-70 to UPS-QA-73, whether a repo has a demo, shows every feature and foundation in it, has recorded it in the sandbox, and keeps its documents equal to the record. All four warn until the fleet has the kit.
 
 ### Changed
 
