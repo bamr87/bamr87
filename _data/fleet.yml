@@ -713,6 +713,7 @@ flow:
         lint-everywhere,
         build-align-reuse,
         ai-contributor-attribution,
+        ui-ux-design-system,
         demo-foundation,
       ] # slugs and paths the cleanup itself adds
   labels:
