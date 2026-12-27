@@ -41,6 +41,7 @@ The root [`README.md`](../README.md) is a GitHub profile. To work in the repo st
 | [`docs/DASH.md`](DASH.md) | The dash architecture — the registry as the source of truth, the surfaces, monitoring, the drift gates and the self-evolution loop. Start here for the machinery. |
 | [`docs/DECISION-INDEX.md`](DECISION-INDEX.md) | What waits on the maintainer across the whole fleet, answered in one call from a local index: `needs-amr` items, pull requests awaiting ratification, failing or major Dependabot pull requests and ready-to-merge pull requests. Read-only… |
 | [`docs/DEEP-DIVE.md`](DEEP-DIVE.md) | One bamr87 repo a day, every repo once per 42-day cycle: the ledger (`_data/deep-dive.yml`), its tool (`tools/deep_dive.py`), the daily refresh, the `/deep-dive` dashboard (HUB-029, PRD FR24–FR25) and each repo's showcase record. |
+| [`docs/DEMO.md`](DEMO.md) | Every repo has one demo: its whole story, run end to end in a sandbox, recorded in words and pictures, and shown on the site. Documents quote it and the feature index is proved by it. Rule: [constitution § 39](constitution.md#39-the-demo).… |
 | [`docs/DEPENDENCIES.md`](DEPENDENCIES.md) | The always-latest dependency policy: no exact pins, no ceilings, no committed lockfiles, and the few sanctioned exceptions. |
 | [`docs/DESIGN-HARMONIZATION.md`](DESIGN-HARMONIZATION.md) | How the fleet's front-ends move to one shell, layout and design language: inventory, shared tokens and shell, a warn-then-fail check, and fan-out PRs. Rule: proposed amendment… |
 | [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) | Prerequisites, getting the source, running the console and the site, containers, and which check to run for what you changed. |
@@ -119,6 +120,7 @@ The root [`README.md`](../README.md) is a GitHub profile. To work in the repo st
 | [`docs/amendments/`](amendments/README.md) | The append-only log of numbered changes to the constitution, ratified only when the maintainer merges the PR. |
 | [`docs/changelog.d/`](changelog.d/README.md) | Pending changelog entries, one fragment per file, folded into `CHANGELOG.md` at merge. |
 | [`docs/consolidation.d/`](consolidation.d/README.md) | What the hub did each time a repository was added, absorbed or retired, one file per move, so two such pull requests never edit the same line. |
+| [`docs/demo/`](demo/README.md) | One repository runs about forty others. This is all of it working, from the front page down to the rule that says an agent may not merge. |
 | [`docs/diagrams/`](diagrams/README.md) | The harness and its loops as validated archify diagrams: the JSON source and the HTML it compiles to. |
 | [`docs/features/`](features/README.md) | The hub's own feature index: what the dash does, where each feature lives and what proves it. |
 | [`docs/research/`](research/README.md) | Dated research filed by Researcher (Amr's research bot): reviews, source packs, briefs and deep dives, kept as filed. |

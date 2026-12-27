@@ -1,6 +1,6 @@
 # The demo page: the hub shown end to end from one recording, watched the way a visitor watches it.
 id: demo
-feature: HUB-NEW:demo-foundation
+feature: HUB-189
 title: "The Demo page replays the hub's recording as terminals and screens, one stop at a time"
 description: '/demo reads the committed recording (_data/demo.json, snapshot/data/demo.json). Its list of stops tells the story and then every other screen. A terminal stop opens on the finished screen, types itself again on Play, and can be read as text; a stop with screens shows them at each size. Next moves on, and each stop has an address of its own. Below it stand the parts the hub is built on and every feature with what showed it. Nothing scrolls sideways at phone width. Assertions name stops of the manifest, never counts, because the recording is regenerated.'
 viewports: [desktop, mobile]

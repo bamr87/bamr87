@@ -875,7 +875,7 @@ Each implemented feature of the index, and how this run showed it. A feature wit
 | <a id="hub-186"></a>HUB-186 | Typed questions to a local decision model, with a probability for every answer | its tests ran | pass | [`test_jev_typed.py`](../../tools/test_jev_typed.py), [`test_jev_triage.py`](../../tools/test_jev_triage.py), [`test_jev_api.py`](../../tools/console/test_jev_api.py) |
 | <a id="hub-187"></a>HUB-187 | Who should act next, and with which skill, on every prompt, command, CI failure and issue | run in the terminal | pass | [who-acts](#who-acts), [`test_jev_decide.py`](../../tools/test_jev_decide.py), [`test_jev_api.py`](../../tools/console/test_jev_api.py) |
 | <a id="hub-188"></a>HUB-188 | What each agent loop achieved, and what one accepted result cost | its tests ran | pass | [`test_jev_value.py`](../../tools/test_jev_value.py), [`test_jev_api.py`](../../tools/console/test_jev_api.py) |
-| <a id="hub-new-demo-foundation"></a>HUB-NEW:demo-foundation | The demo: the whole hub shown end to end, recorded in a sandbox, that the site, the documents and the evidence all read | seen in the browser | pass | scenario [demo](#walk-demo), [`test_demo.py`](../../tools/test_demo.py), [`test_demo_kit.py`](../../templates/demo/test_demo_kit.py), [`demoView.test.ts`](../../tools/console/web/src/pages/demoView.test.ts) |
+| <a id="hub-189"></a>HUB-189 | The demo: the whole hub shown end to end, recorded in a sandbox, that the site, the documents and the evidence all read | seen in the browser | pass | scenario [demo](#walk-demo), [`test_demo.py`](../../tools/test_demo.py), [`test_demo_kit.py`](../../templates/demo/test_demo_kit.py), [`demoView.test.ts`](../../tools/console/web/src/pages/demoView.test.ts) |
 
 ## On screen
 

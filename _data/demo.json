@@ -3098,7 +3098,7 @@
    ]
   },
   {
-   "id": "HUB-NEW:demo-foundation",
+   "id": "HUB-189",
    "title": "The demo: the whole hub shown end to end, recorded in a sandbox, that the site, the documents and the evidence all read",
    "surface": "ui",
    "link": "/demo",
@@ -7793,7 +7793,7 @@
    "proof": "scenario:demo",
    "title": "The Demo page replays the hub's recording as terminals and screens, one stop at a time",
    "features": [
-    "HUB-NEW:demo-foundation"
+    "HUB-189"
    ]
   },
   {

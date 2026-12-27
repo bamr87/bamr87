@@ -1,13 +1,13 @@
-# NEW — The demo: every repo shows all of itself, from one recording its documents and evidence come from
+# 0051 — The demo: every repo shows all of itself, from one recording its documents and evidence come from
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0051
 - **Date:** 2026-12-26
 - **Proposed by:** Claude Code, at Amr's direction on 2026-12-26: "build into the monorepo constitution and framework a demo requirement that applies to every repo and full end-to-end demo visually, and textually from a sandbox environment that can be showcased throughout the public site. this demo should be the basis/foundation of all documentation and test evidance that can be systematically generated, and covers all features and architectural foundations. everything should be part of the demo."
 - **Ratified by:**
-- **Affects:** constitution § 39 (new) and § 36.5 (the lite kit gains the demo kit); PRD: one new requirement, declared in [`demo-foundation.yml`](../../features/features.d/demo-foundation.yml)
+- **Affects:** constitution § 39 (new) and § 36.5 (the lite kit gains the demo kit); PRD: one new requirement, declared in [`demo-foundation.yml`](../features/features.d/demo-foundation.yml)
 - **Supersedes:** none
-- **Related:** constitution § 10.8 (build, align, and reuse), § 14 (public site), § 15 (evidence), § 24 (visuals in guides), § 36.4 (freeze); standard [docs/DEMO.md](../../DEMO.md)
+- **Related:** constitution § 10.8 (build, align, and reuse), § 14 (public site), § 15 (evidence), § 24 (visuals in guides), § 36.4 (freeze); standard [docs/DEMO.md](../DEMO.md)
 
 ## Context
 
@@ -26,7 +26,7 @@ The parts of a better answer already exist: a feature index with stable ids, a b
 | [asciinema-player](https://github.com/asciinema/asciinema-player) | Apache-2.0 | Reference | It is a WebAssembly module, and the site's content security policy does not allow one. |
 | [charmbracelet/vhs](https://github.com/charmbracelet/vhs) | MIT | Reference | It turns a script into a GIF of a terminal. A GIF cannot be read by a screen reader, searched, copied or compared, and it needs ttyd and ffmpeg. |
 | [runmedev/runme](https://github.com/runmedev/runme) and [nedbat/cog](https://github.com/nedbat/cog) | Apache-2.0, MIT | Reference | Both run what a document contains, so each document is its own source. Here the run is the source and many documents quote it. |
-| The join: one manifest over scenarios, tests and commands, its coverage of the feature index and the architecture, the sandbox, and the documents drawn from the record | — | Build | Nothing found does this over a feature index. It is two standard-library-plus-PyYAML files, [`tools/demo.py`](../../../tools/demo.py) and [`tools/demo_sandbox.py`](../../../tools/demo_sandbox.py). |
+| The join: one manifest over scenarios, tests and commands, its coverage of the feature index and the architecture, the sandbox, and the documents drawn from the record | — | Build | Nothing found does this over a feature index. It is two standard-library-plus-PyYAML files, [`tools/demo.py`](../../tools/demo.py) and [`tools/demo_sandbox.py`](../../tools/demo_sandbox.py). |
 
 ## Amendment
 
@@ -34,7 +34,7 @@ Add constitution § 39:
 
 > ## 39. The demo
 >
-> _(amendment `demo-foundation`; standard [DEMO.md](../../DEMO.md); tool [`demo.py`](../../../tools/demo.py))_
+> _(amendment `demo-foundation`; standard [DEMO.md](../DEMO.md); tool [`demo.py`](../../tools/demo.py))_
 >
 > 1. **One demo per repo** — every fleet repository, at every tier, keeps one end-to-end demo of itself: a manifest that names the foundations the repo is built on and tells its story in scenes, and the recording of that story.
 > 2. **Everything is in it** — every foundation is shown by at least one scene. Every implemented feature is shown by a scene, by its own scenarios or by its own tests, and one that nothing shows fails the check. There is no list of exceptions.
