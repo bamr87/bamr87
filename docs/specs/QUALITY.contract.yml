@@ -191,7 +191,7 @@ related:
     level: MUST
     applies: [all]
     rollout: warn
-    pass: "a demo/v1 manifest at demo/demo.yml (the hub: docs/demo/demo.yml) with no error in its shape or in what it points at"
+    pass: 'a demo/v1 manifest at demo/demo.yml (the hub: docs/demo/demo.yml) with no error in its shape or in what it points at'
     fail: no manifest, or the first such error
   UPS-QA-71:
     level: MUST
@@ -203,7 +203,7 @@ related:
     level: MUST
     applies: [all]
     rollout: warn
-    pass: "the record is of this manifest, from the sandbox, from a clean commit, and every scene in it passed"
+    pass: 'the record is of this manifest, from the sandbox, from a clean commit, and every scene in it passed'
     fail: no record; a record made another way; a scene that changed since, was never recorded or failed
     note: a feature newer than the record, and a record older than 90 days, are named in the detail and pass
   UPS-QA-73:

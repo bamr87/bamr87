@@ -117,8 +117,22 @@ createRoot(document.getElementById('root')!).render(
                   {desktopFirst ? <Route path="home" element={<Home />} /> : <Route index element={<Home />} />}
                   {PROFILE_PAGES.map((slug) => <Route key={slug} path={slug} element={<ProfilePage key={slug} slug={slug} />} />)}
                   <Route path="portfolio" element={<Portfolio />} />
-                  <Route path="demo" element={<Suspense fallback={null}><Demo /></Suspense>} />
-                  <Route path="demo/:stop" element={<Suspense fallback={null}><Demo /></Suspense>} />
+                  <Route
+                    path="demo"
+                    element={
+                      <Suspense fallback={null}>
+                        <Demo />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="demo/:stop"
+                    element={
+                      <Suspense fallback={null}>
+                        <Demo />
+                      </Suspense>
+                    }
+                  />
                   <Route path="blog" element={<Blog />} />
                   <Route path="blog/:slug" element={<Post />} />
                   <Route path="overview" element={<Overview />} />

@@ -72,8 +72,27 @@ export function Features() {
   const data = useData<Row>('features_index');
   return (
     <>
-      <PageHeader title="Features" description={<>What every repo does for a user and what proves it. Each repo's <Mono>features/features.yml</Mono> is aggregated by <Mono>dash features fleet --write</Mono>, and coverage is graded from files on disk: covered (a test or scenario), evidenced (an evidence bundle), verified (a stamp). Standard: <External href={gh.hubFile('docs/VERIFICATION.md')} size="sm">docs/VERIFICATION.md</External>.</>}
-        actions={<Button component={Link} to={to.demo()} size="xs" variant="light">See them in the demo</Button>} />
+      <PageHeader
+        title="Features"
+        description={
+          <>
+            What every repo does for a user and what proves it. Each repo's{' '}
+            <Mono>features/features.yml</Mono> is aggregated by{' '}
+            <Mono>dash features fleet --write</Mono>, and coverage is graded from files on disk:
+            covered (a test or scenario), evidenced (an evidence bundle), verified (a stamp).
+            Standard:{' '}
+            <External href={gh.hubFile('docs/VERIFICATION.md')} size="sm">
+              docs/VERIFICATION.md
+            </External>
+            .
+          </>
+        }
+        actions={
+          <Button component={Link} to={to.demo()} size="xs" variant="light">
+            See them in the demo
+          </Button>
+        }
+      />
       <Load q={data}>
         {(fx) => {
           if (!fx) return <Text c="dimmed">No index yet — the daily fleet-pulse run writes _data/features_index.yml.</Text>;

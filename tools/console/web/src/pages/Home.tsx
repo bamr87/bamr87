@@ -105,18 +105,42 @@ function SeeItRun() {
   const q = useData<DemoDoc>('demo');
   if (!q.data?.chapters) return null;
   const { totals: t, media } = q.data;
-  const cards = chaptersOf(q.data).flatMap((c) => c.stops).flatMap((s) => {
-    const shot = s.walks.flatMap((w) => w.views).flatMap((v) => v.shots).find((x) => x.viewport === 'desktop');
-    return shot ? [{ s, shot }] : [];
-  }).slice(0, 3);
+  const cards = chaptersOf(q.data)
+    .flatMap((c) => c.stops)
+    .flatMap((s) => {
+      const shot = s.walks
+        .flatMap((w) => w.views)
+        .flatMap((v) => v.shots)
+        .find((x) => x.viewport === 'desktop');
+      return shot ? [{ s, shot }] : [];
+    })
+    .slice(0, 3);
   return (
-    <Section title="See it run" actions={<Anchor component={Link} to={to.demo()} size="sm">The whole demo →</Anchor>}
-      description={`One recording of the hub from end to end, made in a sandbox: ${t.features.total} features, ${t.commands.total} commands and ${t.scenarios.total} screens.`}>
+    <Section
+      title="See it run"
+      actions={
+        <Anchor component={Link} to={to.demo()} size="sm">
+          The whole demo →
+        </Anchor>
+      }
+      description={`One recording of the hub from end to end, made in a sandbox: ${t.features.total} features, ${t.commands.total} commands and ${t.scenarios.total} screens.`}
+    >
       <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
         {cards.map(({ s, shot }) => (
           <Card key={s.id} padding="sm" component={Link} to={to.demo(s.id)} className={u.tileLink}>
-            <Card.Section mb="sm"><img src={asset(`doc-assets/${media}/${shot.file}`)} alt="" width={shot.width} height={shot.height} className={demo.card} loading="lazy" /></Card.Section>
-            <Text fw={600} size="sm">{s.title}</Text>
+            <Card.Section mb="sm">
+              <img
+                src={asset(`doc-assets/${media}/${shot.file}`)}
+                alt=""
+                width={shot.width}
+                height={shot.height}
+                className={demo.card}
+                loading="lazy"
+              />
+            </Card.Section>
+            <Text fw={600} size="sm">
+              {s.title}
+            </Text>
           </Card>
         ))}
       </SimpleGrid>
