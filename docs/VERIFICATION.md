@@ -50,6 +50,10 @@ The index is deliberately **the same file for humans, CI, and agents**. An agent
 
 The same eight steps are the `verify-feature` skill's body, so a hand pass and an automated pass produce the same shape.
 
+## The demo reads all of it
+
+A repo's [demo](DEMO.md) (constitution § 39) walks every scenario here and runs every test the index names, in one sandbox, and keeps what they showed. A scenario written for a feature is therefore also its place in the demo, on the public site and in any document that quotes it, and a feature with neither a scenario nor a test fails `tools/dash demo check`. The bundle under `test/evidence/<slug>/` stays what a pull request proves at the time it is made; the demo is what the repo shows today.
+
 ## The schemas
 
 ### `features/v1` (feature index)
@@ -113,6 +117,18 @@ tools/dash verify deploy --gaps        # fan the kit out to repos the index grad
 `_data/features_index.yml` (`schema: features-index/v1`, committed) is written by one workflow, [`fleet-snapshots.yml`](../.github/workflows/fleet-snapshots.yml), weekly and on dispatch: it checks out every registry submodule its probed token can read, runs `dash features fleet --write` (and `dash spec fleet --write` for `_data/conformance.yml`), and publishes only when the shrink guard [`tools/fleet_snapshots.py`](../tools/fleet_snapshots.py) finds the scan read no fewer repos than the committed index, within its tolerance. Until #775 fleet-pulse wrote it daily from a checkout with no submodules, so it graded the hub alone. The index carries per repo: index path/format/validity, kit presence, counts (features, implemented, covered, evidenced, verified, UI covered), percentages, the last runner report, gaps with levers, and every feature with absolute URLs for its route, docs, tests, scenarios, evidence, and raw screenshots — which is what lets `/features/` show a thumbnail next to each feature. The attention list ranks: failing scenarios (85) > invalid index (80) > user-facing repo with no index (70) > UI features uncovered (60+) > never verified (50) > dangling links (40).
 
 `tools/conformance.py` grades UPS-QA-50 (index present + valid), UPS-QA-51 (kit present — zer0-mistakes' evidence-kit + skill satisfy it as the precedent), and UPS-QA-53 (every implemented UI feature covered and at least one verified) from the same analysis, so the in-repo `conformance.yml` gate and the fleet snapshot agree.
+
+<!-- demo:scene features-page -->
+
+**Walked:** Fleet features index lists every repo's features with coverage (scenario `features`, 12 steps over desktop, mobile).
+
+| desktop (1280×800) | mobile (390×844) |
+| --- | --- |
+| ![Fleet features index lists every repo's features with coverage: features, desktop](demo/media/features--desktop-features.webp) | ![Fleet features index lists every repo's features with coverage: features, mobile](demo/media/features--mobile-features.webp) |
+
+From the demo: [What works, and what proves it](demo/README.md#features-page).
+
+<!-- /demo -->
 
 ## Adoption
 

@@ -184,6 +184,10 @@ The LangChain kit — the `fleet-langchain` Python package, **consumed by depend
 
 The fleet's pure engines as a package, `@bamr87/fleet-engines`, published by `publish-kits.yml` and **consumed by dependency** (not fanned out): the `fleet/v1` manifest parse + emit, workflow facts (which runner, which switch, which guards), the audit rulebook (the fleet's conventions as data), metrics, the harness scorecard + trip wires, the hub reader, and the `GithubClient` contract each console implements over its own fetch. Lifted from GitFactory so GitFactory and zer0-CMS run one implementation; tests and 39 real-fleet fixtures travel with it. See [`fleet-engines/README.md`](fleet-engines/README.md).
 
+## `demo/`
+
+One end-to-end demo per repo (constitution § 39, [docs/DEMO.md](../docs/DEMO.md)), seeded by `tools/fanout.sh --kit demo` (branch `docs/demo-kit`), in every tier. What each file is for is in the [kit's own README](demo/README.md).
+
 ## `lint/`
 
 The one list of lint and format checks, the same in every repo and tier (constitution § 36.5), seeded by `tools/fanout.sh --kit lint` (branch `chore/lint-kit`):

@@ -129,7 +129,7 @@ jobs:
         if: ${{ !inputs.dry-run }}
         uses: ./.github/actions/utilities/publish-data
         with:
-          paths: '_data/roadmap.yml _data/roadmap.d/ docs/ PRD.md CHANGELOG.md CATALOG.md README.md test/verify/scenarios/'
+          paths: '_data/roadmap.yml _data/roadmap.d/ _data/demo.json docs/ PRD.md CHANGELOG.md CATALOG.md README.md test/verify/scenarios/'
           message: 'chore(jev): assign ids and compile pending fragments'
           title: 'chore(jev): assign ids and compile pending fragments'
           body: |

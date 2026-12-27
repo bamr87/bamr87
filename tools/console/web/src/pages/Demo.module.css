@@ -1,0 +1,82 @@
+/* The stage: one frame for a terminal, its text or a picture, so stepping through the walk keeps its shape. */
+.stage {
+  border: rem(1px) solid var(--grid);
+  border-radius: var(--mantine-radius-md);
+  background: var(--page);
+  overflow: hidden;
+}
+
+.terminal {
+  padding: var(--mantine-spacing-sm);
+  overflow-x: auto;
+}
+
+.text {
+  margin: 0;
+  padding: var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cmd {
+  font-weight: 600;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A phone's or a tablet's screen at its own size, not stretched over the page. */
+.device {
+  composes: picture;
+  width: auto;
+  max-width: 100%;
+  margin-inline: auto;
+  border-inline: rem(1px) solid var(--grid);
+}
+
+.thumb {
+  display: block;
+  width: rem(96px);
+  height: rem(60px);
+  object-fit: cover;
+  object-position: top;
+  border: rem(1px) solid var(--grid);
+  border-radius: var(--mantine-radius-sm);
+
+  &[data-active] {
+    outline: rem(2px) solid var(--accent);
+  }
+}
+
+/* The list of stops is about as tall as a picture on the stage and scrolls on its own. */
+.stops {
+  max-height: min(rem(640px), calc(100vh - rem(140px)));
+  overflow-y: auto;
+}
+
+/* The words keep their room while the walk plays, so the stage does not jump between stops. */
+.say {
+  min-height: rem(66px);
+}
+
+@container page (max-width: 715px) {
+  .say {
+    min-height: 0;
+  }
+}
+
+/* A picture of the demo as a card's cover (Home): the top of the page, in the shape of a screen. */
+.card {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: top;
+  border-bottom: rem(1px) solid var(--grid);
+}

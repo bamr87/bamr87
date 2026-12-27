@@ -18,13 +18,17 @@
 // Python API reference). It is sanitized the same way; its own ids are kept,
 // with the same prefix, and its outline is its sections and the classes and
 // functions it documents.
-import { useEffect, useMemo, type MouseEvent } from 'react';
+//
+// A ```mermaid block is drawn, on every page that shows Markdown (lib/diagrams.ts).
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Typography } from '@mantine/core';
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { BASENAME } from '../api/backend';
+import { drawDiagrams, hasDiagram } from '../lib/diagrams';
 import { headingSlug } from '../lib/docLinks';
+import classes from './Markdown.module.css';
 
 const internal = (href: string) => href.startsWith('/') && !href.startsWith('//');
 
@@ -56,7 +60,7 @@ function scrollToAnchor(id: string): boolean {
 
 export function Markdown({ source, foreign, rewrite, format = 'markdown' }: { source: string; foreign?: { base: string }; rewrite?: Rewrite; format?: 'markdown' | 'html' }) {
   const navigate = useNavigate();
-  const { html, headings } = useMemo(() => {
+  const { html: written, headings } = useMemo(() => {
     let raw = format === 'html' ? source : (marked.parse(source, { gfm: true, async: false }) as string);
     if (format === 'html' && rewrite?.anchors) {
       // Sphinx names its own anchors (module-x, a section's slug, tools.fleetcore.apps.launcher): keep them,
@@ -160,6 +164,19 @@ export function Markdown({ source, foreign, rewrite, format = 'markdown' }: { so
     return { html: doc.body.innerHTML, headings: outline };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `rewrite` is rebuilt by its page with what it reads; the source and base decide the render
   }, [source, format, foreign?.base, rewrite?.link, rewrite?.image, rewrite?.anchors]);
+
+  const [drawn, setDrawn] = useState({ of: '', html: '' });
+  useEffect(() => {
+    if (!hasDiagram(written)) return undefined;
+    let live = true;
+    drawDiagrams(written, classes.diagram)
+      .then((html) => live && setDrawn({ of: written, html }))
+      .catch((e: unknown) => console.warn('The diagrams of this page stay as text:', e)); // the chunk did not load
+    return () => {
+      live = false;
+    };
+  }, [written]);
+  const html = drawn.of === written ? drawn.html || written : written;
 
   const onHeadings = rewrite?.onHeadings;
   useEffect(() => {

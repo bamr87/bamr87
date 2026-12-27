@@ -54,6 +54,28 @@ The inventory taken for ADR 0021 (2026-11-29). Paths are from the repository roo
 | No per-person store | Django has no models; the console is one operator with one token | S6 (after ADR 0006 B3) |
 | The config form's field list is written twice | `pages/ConfigPage.tsx` already renders each field by its kind, but from `CONFIG_SECTIONS`, not from the file's schema; every editable field is a flat value | S1 |
 
+<!-- demo:scene settings -->
+
+```console
+$ tools/dash config validate
+settings: ok
+```
+
+```console
+$ tools/dash config explain toolchain.python
+Python version
+  value      "3.12"
+  from       framework file
+  default    ""
+  accepts    version, matching ^[0-9][0-9A-Za-z.+\-]{0,31}$
+  edited in  the console or _data/fleet.yml
+  docs       docs/DASH.md
+```
+
+From the demo: [Every setting can explain itself](demo/README.md#settings).
+
+<!-- /demo -->
+
 ## The frontend, as a whole
 
 The console's frontend (`tools/console/web/`) is React with Mantine, TanStack Query and React Router, built by Vite and published two ways: served by the local console, and built static for GitHub Pages under `/bamr87/`. The settings work plugs into the structure it already has rather than adding a layer beside it.

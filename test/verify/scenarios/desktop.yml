@@ -22,11 +22,11 @@ steps:
   - wait: { selector: "text=No interface of its own" }
   - expect: { text: "In the shell" }
   - expect: { text: "A surface a browser cannot host" }
-  - expect: { text: "kvlite" }
+  - expect: { text: 'githubai' }
   - expect: { no_horizontal_scroll: true }
   - screenshot: fleet-window
-  - click: "button:has-text('kvlite')"
+  - click: "button:has-text('githubai')"
   - wait: { selector: "text=has no interface of its own" }
-  - expect: { text: "git clone https://github.com/bamr87/kvlite" }
+  - expect: { text: 'git clone https://github.com/bamr87/githubai' }
   - expect: { no_horizontal_scroll: true }
   - screenshot: repo-window

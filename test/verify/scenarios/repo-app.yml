@@ -9,15 +9,15 @@ steps:
   - goto: "/apps/?type=generated"
   - expect: { status: 200 }
   - wait: { selector: "text=opens as the generated repo app" }
-  - expect: { text: "kvlite" }
+  - expect: { text: 'githubai' }
   - expect: { count: { selector: "main a[href*='/apps/']", min: 10 } }
   - expect: { no_horizontal_scroll: true }
   - screenshot: no-interface-list
-  - goto: /apps/kvlite/
+  - goto: /apps/githubai/
   - expect: { status: 200 }
   - wait: { selector: "text=has no interface of its own" }
   - wait: { selector: "text=Last commit" }
-  - expect: { text: "git clone https://github.com/bamr87/kvlite" }
+  - expect: { text: 'git clone https://github.com/bamr87/githubai' }
   - expect: { text: "Standards" }
   - expect: { count: { selector: "iframe", max: 0 } }
   - expect: { no_horizontal_scroll: true }

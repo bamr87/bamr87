@@ -54,6 +54,9 @@ AMEND_INDEX = "docs/amendments/README.md"
 ROADMAP = "_data/roadmap.yml"
 ROADMAP_D = "_data/roadmap.d"
 SCENARIOS = "test/verify/scenarios"
+DEMO, DEMO_RECORD = "docs/demo/demo.yml", "_data/demo.json"
+#: The keys of the demo's record that hold what a command was and printed.
+PRINTED = {"cmd", "text", "tail", "cast"}
 PRD = "PRD.md"
 
 #: The placeholder a pull request writes instead of a number, and the shape of
@@ -603,12 +606,27 @@ def apply(repo: Path, *, write: bool = True) -> Plan:
 
     # A scenario lands with its feature and names it by slug, so its `feature:`
     # line takes the number here too: nothing else would ever rewrite it.
-    for scenario in sorted((repo / SCENARIOS).glob("*.yml")):
+    # The demo names features the same way, in its manifest and in its record; the
+    # documents drawn from them are rendered again by `generated regen`.
+    for scenario in [*sorted((repo / SCENARIOS).glob("*.yml")), *(f for f in [repo / DEMO] if f.is_file())]:
         text = scenario.read_text(encoding="utf-8")
         body = rewrite_refs(text, p.assignments)
         if body != text:
             scenario.write_text(body, encoding="utf-8")
+    record = repo / DEMO_RECORD
+    if record.is_file() and p.assignments:
+        renumbered = _renumber_record(json.loads(record.read_text(encoding="utf-8")), p.assignments)
+        record.write_text(json.dumps(renumbered, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return p
+
+
+def _renumber_record(node, assignments, key: str = ""):
+    """The demo's record with its ids numbered. What a command printed stays as it was printed."""
+    if isinstance(node, dict):
+        return {k: _renumber_record(v, assignments, k) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_renumber_record(v, assignments, key) for v in node]
+    return rewrite_refs(node, assignments) if isinstance(node, str) and key not in PRINTED else node
 
 
 # --------------------------------------------------------------------------- #
