@@ -1,10 +1,11 @@
 name: Demo
 
 # The hub's own caller of the reusable fleet-demo.yml. It takes the workflow and
-# the tooling from THIS checkout, so a change to either is tried here first. It records the scenes and features a pull request changed, in the
-# sandbox, and uploads them as the `demo-bundle` artifact. Dispatch it to record
-# the whole demo. Whether the committed recording is current is drift check (x),
-# which gates; this run is advisory. No schedule, no model, no secret.
+# the tooling from THIS checkout, so a change to either is tried here first. It
+# records the scenes and features a pull request changed, in the sandbox, and
+# uploads them as the `demo-bundle` artifact. Dispatch it to record the whole
+# demo. Whether the committed recording is current is drift check (x), which
+# gates; this run is advisory. No schedule, no model, no secret.
 # Doc: docs/DEMO.md
 
 on:
@@ -38,5 +39,5 @@ jobs:
       contents: read
     with:
       gate: false
-      hub-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      hub-ref: ''
       only: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}

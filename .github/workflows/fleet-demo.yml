@@ -32,7 +32,7 @@ on:
         type: boolean
         default: false
       hub-ref:
-        description: 'bamr87/bamr87 ref to take the tooling and the sandbox from'
+        description: 'bamr87/bamr87 ref to take the tooling and the sandbox from (empty = this checkout, for the hub itself)'
         type: string
         default: 'main'
       only:
@@ -44,7 +44,7 @@ permissions:
   contents: read
 
 env:
-  HUB: .fleet-hub
+  HUB: ${{ inputs.hub-ref != '' && '.fleet-hub' || '.' }}
 
 jobs:
   demo:
@@ -61,6 +61,7 @@ jobs:
           persist-credentials: false
 
       - name: Checkout the hub (tooling)
+        if: ${{ inputs.hub-ref != '' }}
         uses: actions/checkout@v7
         with:
           repository: bamr87/bamr87
