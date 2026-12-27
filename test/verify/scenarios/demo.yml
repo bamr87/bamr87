@@ -29,6 +29,12 @@ steps:
   - click: "role=button[name='Play']"
   - wait: { selector: "[data-demo-terminal='playing']" }
   - wait: { selector: "[data-demo-terminal='still']", timeout_ms: 30000 }
+  # A replay starts on an empty screen: nothing of the finished one stands above its first command.
+  - eval:
+      {
+        name: replay_starts_clean,
+        script: '(() => { const first = document.querySelector("[data-demo-terminal] .xterm-rows > div").textContent.trim(); if (!first.startsWith("$ sed")) throw new Error(`the replay starts with: ${first}`); return first; })()',
+      }
   - expect: { no_horizontal_scroll: true }
   - screenshot: demo-terminal
   - click: "main button:has-text('Next')"

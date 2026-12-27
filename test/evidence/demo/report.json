@@ -1,0 +1,572 @@
+{
+  "id": "demo",
+  "title": "The Demo page replays the hub's recording as terminals and screens, one stop at a time",
+  "features": [
+    "HUB-NEW:demo-foundation"
+  ],
+  "path": "test/verify/scenarios/demo.yml",
+  "started": "2026-12-27T05:14:21.369Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/demo",
+          "ok": true,
+          "ms": 671
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='The home page']"
+          },
+          "ok": true,
+          "ms": 17
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "text=Features shown"
+          },
+          "ok": true,
+          "ms": 6
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main img[alt$=' size']"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "picture_loaded",
+            "script": "(async () => { const i = document.querySelector(\"main img[alt$=' size']\"); await i.decode(); if (!i.naturalWidth) throw new Error('the picture did not load'); return `${i.naturalWidth}x${i.naturalHeight}`; })()"
+          },
+          "ok": true,
+          "value": "1280x800",
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "demo-screens",
+          "ok": true,
+          "file": "test/evidence/demo/desktop-demo-screens.png",
+          "ms": 32
+        },
+        {
+          "step": "goto",
+          "arg": "/demo/change-the-registry/",
+          "ok": true,
+          "ms": 606
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='Change one line']"
+          },
+          "ok": true,
+          "ms": 14
+        },
+        {
+          "step": "click",
+          "arg": "main label:has-text('Text')",
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "$ tools/check-drift.sh"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "demo-as-text",
+          "ok": true,
+          "file": "test/evidence/demo/desktop-demo-as-text.png",
+          "ms": 46
+        },
+        {
+          "step": "click",
+          "arg": "main label:has-text('Terminal')",
+          "ok": true,
+          "ms": 35
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-demo-terminal='still'] .xterm-rows"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name='Play']",
+          "ok": true,
+          "ms": 37
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-demo-terminal='playing']"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-demo-terminal='still']",
+            "timeout_ms": 30000
+          },
+          "ok": true,
+          "ms": 3288
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "replay_starts_clean",
+            "script": "(() => { const first = document.querySelector(\"[data-demo-terminal] .xterm-rows > div\").textContent.trim(); if (!first.startsWith(\"$ sed\")) throw new Error(`the replay starts with: ${first}`); return first; })()"
+          },
+          "ok": true,
+          "value": "$ sed -i 's/^\\(  description:\\) \"Retro gaming workspace:/\\1 \"A demo arcade:/' _data/projects.yml && git diff -",
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "demo-terminal",
+          "ok": true,
+          "file": "test/evidence/demo/desktop-demo-terminal.png",
+          "ms": 33
+        },
+        {
+          "step": "click",
+          "arg": "main button:has-text('Next')",
+          "ok": true,
+          "ms": 34
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/demo/regenerate"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "hover",
+          "arg": "text=What it is built on",
+          "ok": true,
+          "ms": 68
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "text=Registries"
+          },
+          "ok": true,
+          "ms": 7
+        },
+        {
+          "step": "screenshot",
+          "arg": "demo-foundations",
+          "ok": true,
+          "file": "test/evidence/demo/desktop-demo-foundations.png",
+          "ms": 29
+        },
+        {
+          "step": "hover",
+          "arg": "text=Every feature",
+          "ok": true,
+          "ms": 44
+        },
+        {
+          "step": "click",
+          "arg": "main label:has-text('Run ')",
+          "ok": true,
+          "ms": 38
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main tbody tr",
+              "min": 1
+            }
+          },
+          "ok": true,
+          "value": 15,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "demo-features",
+          "ok": true,
+          "file": "test/evidence/demo/desktop-demo-features.png",
+          "ms": 32
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/demo/desktop-demo-screens.png",
+        "test/evidence/demo/desktop-demo-as-text.png",
+        "test/evidence/demo/desktop-demo-terminal.png",
+        "test/evidence/demo/desktop-demo-foundations.png",
+        "test/evidence/demo/desktop-demo-features.png"
+      ],
+      "evals": {
+        "picture_loaded": "1280x800",
+        "replay_starts_clean": "$ sed -i 's/^\\(  description:\\) \"Retro gaming workspace:/\\1 \"A demo arcade:/' _data/projects.yml && git diff -"
+      },
+      "final_url": "http://127.0.0.1:4007/demo/regenerate"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/demo",
+          "ok": true,
+          "ms": 665
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='The home page']"
+          },
+          "ok": true,
+          "ms": 15
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "text=Features shown"
+          },
+          "ok": true,
+          "ms": 6
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main img[alt$=' size']"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "picture_loaded",
+            "script": "(async () => { const i = document.querySelector(\"main img[alt$=' size']\"); await i.decode(); if (!i.naturalWidth) throw new Error('the picture did not load'); return `${i.naturalWidth}x${i.naturalHeight}`; })()"
+          },
+          "ok": true,
+          "value": "390x844",
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "demo-screens",
+          "ok": true,
+          "file": "test/evidence/demo/mobile-demo-screens.png",
+          "ms": 15
+        },
+        {
+          "step": "goto",
+          "arg": "/demo/change-the-registry/",
+          "ok": true,
+          "ms": 597
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='Change one line']"
+          },
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "click",
+          "arg": "main label:has-text('Text')",
+          "ok": true,
+          "ms": 19
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "$ tools/check-drift.sh"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "demo-as-text",
+          "ok": true,
+          "file": "test/evidence/demo/mobile-demo-as-text.png",
+          "ms": 20
+        },
+        {
+          "step": "click",
+          "arg": "main label:has-text('Terminal')",
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-demo-terminal='still'] .xterm-rows"
+          },
+          "ok": true,
+          "ms": 779
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name='Play']",
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-demo-terminal='playing']"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-demo-terminal='still']",
+            "timeout_ms": 30000
+          },
+          "ok": true,
+          "ms": 3287
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "replay_starts_clean",
+            "script": "(() => { const first = document.querySelector(\"[data-demo-terminal] .xterm-rows > div\").textContent.trim(); if (!first.startsWith(\"$ sed\")) throw new Error(`the replay starts with: ${first}`); return first; })()"
+          },
+          "ok": true,
+          "value": "$ sed -i 's/^\\(  description:\\) \"Retro gaming workspace:/\\1 \"A demo arcade:/' _data/projects.yml && git diff -",
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "demo-terminal",
+          "ok": true,
+          "file": "test/evidence/demo/mobile-demo-terminal.png",
+          "ms": 25
+        },
+        {
+          "step": "click",
+          "arg": "main button:has-text('Next')",
+          "ok": true,
+          "ms": 29
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/demo/regenerate"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "hover",
+          "arg": "text=What it is built on",
+          "ok": true,
+          "ms": 65
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "text=Registries"
+          },
+          "ok": true,
+          "ms": 6
+        },
+        {
+          "step": "screenshot",
+          "arg": "demo-foundations",
+          "ok": true,
+          "file": "test/evidence/demo/mobile-demo-foundations.png",
+          "ms": 19
+        },
+        {
+          "step": "hover",
+          "arg": "text=Every feature",
+          "ok": true,
+          "ms": 58
+        },
+        {
+          "step": "click",
+          "arg": "main label:has-text('Run ')",
+          "ok": true,
+          "ms": 38
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "count": {
+              "selector": "main tbody tr",
+              "min": 1
+            }
+          },
+          "ok": true,
+          "value": 15,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "demo-features",
+          "ok": true,
+          "file": "test/evidence/demo/mobile-demo-features.png",
+          "ms": 19
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/demo/mobile-demo-screens.png",
+        "test/evidence/demo/mobile-demo-as-text.png",
+        "test/evidence/demo/mobile-demo-terminal.png",
+        "test/evidence/demo/mobile-demo-foundations.png",
+        "test/evidence/demo/mobile-demo-features.png"
+      ],
+      "evals": {
+        "picture_loaded": "390x844",
+        "replay_starts_clean": "$ sed -i 's/^\\(  description:\\) \"Retro gaming workspace:/\\1 \"A demo arcade:/' _data/projects.yml && git diff -"
+      },
+      "final_url": "http://127.0.0.1:4007/demo/regenerate"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-27T05:14:32.203Z",
+  "base": "http://127.0.0.1:4007"
+}

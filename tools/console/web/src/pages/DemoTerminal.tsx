@@ -9,6 +9,8 @@ import { COLS, script, type Screen } from './demoView';
 import classes from './Demo.module.css';
 
 const MAX_ROWS = 30;
+/** Clears the terminal in its turn: `reset()` would act before the writes xterm still has queued. */
+const CLEAR = '\x1bc';
 /** A monospace cell is about this much of its font size, so the recording's width fits the page's. */
 const CELL = 0.605;
 
@@ -66,6 +68,7 @@ export default function DemoTerminal({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
+  const ended = useRef(false); // a replay reached its end, so the finished screen is already there
   const done = useRef(onDone);
   done.current = onDone;
   const scheme = useComputedColorScheme('light');
@@ -91,6 +94,7 @@ export default function DemoTerminal({
       t.textarea.setAttribute('aria-hidden', 'true');
     }
     term.current = t;
+    ended.current = false;
     return () => {
       term.current = null;
       t.dispose();
@@ -100,15 +104,28 @@ export default function DemoTerminal({
   useEffect(() => {
     const t = term.current;
     if (!t) return undefined;
-    t.reset();
-    const events = screens.flatMap(script);
-    if (!playing) {
-      t.write(events.map((e) => e.data).join(''), () => t.scrollToTop());
+    if (!playing && ended.current) {
+      ended.current = false;
       return undefined;
     }
+    const events = screens.flatMap(script);
+    if (!playing) {
+      t.write(CLEAR + events.map((e) => e.data).join(''), () => t.scrollToTop());
+      return undefined;
+    }
+    t.write(CLEAR);
+    ended.current = false;
     let timer = 0;
+    let live = true;
     const next = (i: number) => {
-      if (i === events.length) return done.current();
+      if (i === events.length) {
+        t.write('', () => {
+          if (!live) return;
+          ended.current = true;
+          done.current();
+        });
+        return undefined;
+      }
       timer = window.setTimeout(() => {
         t.write(events[i].data);
         next(i + 1);
@@ -116,7 +133,10 @@ export default function DemoTerminal({
       return undefined;
     };
     next(0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
   }, [screens, playing, fontSize, scheme]);
 
   return (

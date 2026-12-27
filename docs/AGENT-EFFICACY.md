@@ -82,6 +82,7 @@ An agent with no model (`model: none`: tier 0, `workspace-sync`) has no R2 or R5
 The fix for a failure is always the same: `tools/dash agents`, then commit `_data/agents.yml`. Two PRs that both regenerate it conflict like any generated file; `.gitattributes` marks it `merge=jev-regen`, so the resolution is a rebuild, never a hand-merge.
 
 <!-- demo:scene inventory -->
+
 ```console
 $ tools/dash agents --check
   ! contract gaps (shadow: enforce is false, shadow until 2026-11-21): 92 of 137 agents — R1 56 · R2 17 · R5 8 · R6 73 (`tools/dash agents --verbose` lists them)
@@ -89,6 +90,7 @@ $ tools/dash agents --check
 ```
 
 From the demo: [Every agent is on one list](demo/README.md#inventory).
+
 <!-- /demo -->
 
 ## Adding an agent

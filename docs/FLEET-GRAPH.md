@@ -37,6 +37,7 @@ tools/dash graph diff --base-file /tmp/graph.json  # ...and later, what changed 
 A node is named `<kind>:<key>`, and any unique tail of an id is accepted: `claude-cost` finds `action:bamr87/bamr87:claude-cost`. An ambiguous tail lists what it matched.
 
 <!-- demo:scene what-it-reaches -->
+
 ```console
 $ tools/dash graph summary
 fleet graph · 2138 nodes · 3224 edges · hub bamr87/bamr87
@@ -64,6 +65,7 @@ $ tools/dash graph impact _data/fleet.yml
 ```
 
 From the demo: [Ask what a file reaches before changing it](demo/README.md#what-it-reaches).
+
 <!-- /demo -->
 
 ## Before a change: report and diff

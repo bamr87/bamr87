@@ -315,7 +315,7 @@ class Documents(Case):
         body = lambda what, arg: f"[{what} {arg}]\n```\nout\n```"  # noqa: E731
         text = "```markdown\n<!-- demo:scene a -->\nkeep\n<!-- /demo -->\n```\n<!-- demo:scene b -->\nold\n<!-- /demo -->\nend"
         got = demo.respan(text, body, "x.md")
-        self.assertEqual(got, "```markdown\n<!-- demo:scene a -->\nkeep\n<!-- /demo -->\n```\n<!-- demo:scene b -->\n[scene b]\n```\nout\n```\n<!-- /demo -->\nend")
+        self.assertEqual(got, "```markdown\n<!-- demo:scene a -->\nkeep\n<!-- /demo -->\n```\n<!-- demo:scene b -->\n\n[scene b]\n```\nout\n```\n\n<!-- /demo -->\nend")
         self.assertEqual(demo.respan(got, body, "x.md"), got)
         with self.assertRaisesRegex(demo.DemoError, "never closed"):
             demo.respan("<!-- demo:summary -->\n", body, "x.md")

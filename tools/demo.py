@@ -656,7 +656,7 @@ def respan(text: str, body, where: str) -> str:
         if m := SPAN_OPEN.match(line):
             if SPAN_CLOSE not in lines:             # reads on, up to and past the closing comment
                 raise DemoError(f"{where}: `{line}` is never closed with `{SPAN_CLOSE}`")
-            out += [*body(m[1], m[2]).split("\n"), SPAN_CLOSE]
+            out += ["", *body(m[1], m[2]).split("\n"), "", SPAN_CLOSE]     # the blank lines Prettier would add
     return "\n".join(out)
 
 

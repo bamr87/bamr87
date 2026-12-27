@@ -22,6 +22,7 @@ Constitution § 13 says every agent role keeps an eval set of about 20 real past
 Still to come, in later issues: issue-pipeline T2/T3, repo-scout, the fleet-pulse doctor, JEV's hosted model tiers and deep-dive.
 
 <!-- demo:scene evals -->
+
 ```console
 $ python3 tools/evals.py list
 console-assist
@@ -37,6 +38,7 @@ t1-intake
 ```
 
 From the demo: [Evals, by role](demo/README.md#evals).
+
 <!-- /demo -->
 
 ## Reproduce

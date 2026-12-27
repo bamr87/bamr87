@@ -55,6 +55,7 @@ The inventory taken for ADR 0021 (2026-11-29). Paths are from the repository roo
 | The config form's field list is written twice | `pages/ConfigPage.tsx` already renders each field by its kind, but from `CONFIG_SECTIONS`, not from the file's schema; every editable field is a flat value | S1 |
 
 <!-- demo:scene settings -->
+
 ```console
 $ tools/dash config validate
 settings: ok
@@ -72,6 +73,7 @@ Python version
 ```
 
 From the demo: [Every setting can explain itself](demo/README.md#settings).
+
 <!-- /demo -->
 
 ## The frontend, as a whole

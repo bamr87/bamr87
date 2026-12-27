@@ -17,6 +17,7 @@ The hub is a control plane: it holds about forty project submodules it never bui
 Data moves in one direction. The registries in `_data/` are written by hand, the generators turn them and GitHub's signals into committed snapshots and the local lake, the shared core loads those, and the surfaces serve them. Loops run the generators on a schedule and reach the fleet only through pull requests and issues. Gates hold the registries and their projections equal, and only the maintainer merges.
 
 <!-- demo:foundations -->
+
 ```mermaid
 flowchart TD
   f0["Registries"]
@@ -66,6 +67,7 @@ flowchart TD
 | [Nodes](PLATFORM.md) | The machines. Where each workload runs, what it listens on, and how a node is built from code. | `infra`, `compose`, `tools/observability` | [nodes](demo/README.md#nodes), [live-console](demo/README.md#live-console) |
 | [Evidence](DEMO.md) | The feature index, the scenarios a browser walks, and this demo, which the documents quote. | `docs/features/features.yml`, `test/verify`, `docs/demo` | [features-page](demo/README.md#features-page), [the-plan](demo/README.md#the-plan) |
 | [Governance](constitution.md) | The constitution every rule above comes from, and the amendments only the maintainer can ratify. | `docs/constitution.md`, `docs/amendments`, `PRD.md` | [constitution](demo/README.md#constitution), [numbering](demo/README.md#numbering) |
+
 <!-- /demo -->
 
 The hub's code is install-free on purpose. Every script runs from a checkout on a bare interpreter, in CI, in a fleet repo that has the hub at `.fleet-hub`, and as a vendored single file. Nothing therefore enforces a package boundary for it, and the contract below is that boundary written down.
@@ -81,6 +83,7 @@ Code units are ordered low to high: `generators`, `core`, `engines`, `surfaces`.
 When the check reports an upward import, move the shared code down a layer: a function two layers both need belongs in the lower one. If the change cannot wait for that, add a `layer_exceptions` entry by hand with a `why`. The tool never adds one.
 
 <!-- demo:scene layers -->
+
 ```console
 $ python3 tools/architecture.py check
 architecture: ok
@@ -100,6 +103,7 @@ layers (low to high): generators < core < engines < surfaces
 ```
 
 From the demo: [Layers, sizes and who may import whom](demo/README.md#layers).
+
 <!-- /demo -->
 
 ### Paths
@@ -145,6 +149,7 @@ python3 tools/focus.py --run --keep-going
 It adds no rule: each entry is an existing gate or test, and the registry only says which paths owe it. A check whose `needs:` is missing on this machine (`actionlint`, `shellcheck`, the console's `node_modules`) is reported as not run, never as passed. A new gate adds its entry to `_data/checks.yml` in the same change.
 
 <!-- demo:scene what-it-owes -->
+
 ```console
 $ echo '# a one-line change' >> tools/jev/number.py
 python3 tools/focus.py
@@ -166,6 +171,7 @@ run them: python3 tools/focus.py --run
 ```
 
 From the demo: [Ask which checks a change owes](demo/README.md#what-it-owes).
+
 <!-- /demo -->
 
 ## What is not decided here

@@ -64,6 +64,7 @@ Run against `main` before #422, the rules report what that pass found by hand: `
 **Known limits.** `kill-switch` checks that a scheduled Claude loop reads a `vars.*_ENABLED` variable somewhere, not that the variable gates every agent job. A scheduled workflow that reaches Claude only through a called workflow (a job with `uses: …/ai-lane.yml`) is not followed into it, so neither `kill-switch` nor `ai-budget` sees that call. The lane carries its own switch and cap inputs. `test_schedule.py` and `test_ai_budget.py` remain the authority for what they cover.
 
 <!-- demo:scene workflows -->
+
 ```console
 $ tools/dash workflows lint
   ⚠ warn  concurrency              .github/workflows/weekly-closeout.yml:1  Writes on a schedule or dispatch without a `concurrency:` group (on the workflow, or on `lane`).
@@ -75,6 +76,7 @@ $ tools/dash workflows lint
 ```
 
 From the demo: [The workflows are linted](demo/README.md#workflows).
+
 <!-- /demo -->
 
 ## Run health

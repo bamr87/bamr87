@@ -28,6 +28,7 @@ The GitHub mode applies the console's own rules, read from the snapshot (`github
 The token stays in the tab (sessionStorage) unless the visitor ticks *Remember on this device*, and it is sent only to `api.github.com`. Use a [fine-grained token](https://github.com/settings/personal-access-tokens/new) scoped to the fleet repos, with **Actions**, **Issues** and **Pull requests** read/write and **Contents** and **Metadata** read. The OAuth App flows stay console-only, because GitHub's OAuth endpoints do not answer a browser (no CORS).
 
 <!-- demo:scene home -->
+
 **Walked:** Home renders the profile, the fleet's vitals and the console navigation (scenario `home`, 18 steps over desktop, mobile).
 
 | desktop (1280×800) | mobile (390×844) |
@@ -35,6 +36,7 @@ The token stays in the tab (sessionStorage) unless the visitor ticks *Remember o
 | ![Home renders the profile, the fleet's vitals and the console navigation: home, desktop](demo/media/home--desktop-home.webp) | ![Home renders the profile, the fleet's vitals and the console navigation: home, mobile](demo/media/home--mobile-home.webp) |
 
 From the demo: [The home page](demo/README.md#home).
+
 <!-- /demo -->
 
 ## Connecting the public page to a console
@@ -84,7 +86,7 @@ Beside the documents it writes:
 | Registries the pages read | `site_docs.PUBLIC_DATA` — the only `_data` files served at `/api/data/<name>` |
 | The hub's technical documentation (Operate → Docs) | every Markdown document of the hub's own tree outside `pages/`, `_reports/` and the submodules, at `/documentation/<path without .md>`, its title and summary its own (`tools/docs_index.py`), in seven sections; the generated API reference at `/documentation/api/python/…` (Sphinx, `tools/apidocs/`) and `/documentation/api/http/…` (the console's OpenAPI document); the images a document shows; front matter `site: exclude` or a glob in the root `.siteignore` keeps a file off both faces (constitution § 14.2) |
 
-Markdown is rendered in the browser with `marked` and sanitized with DOMPurify. The public build also carries a Content-Security-Policy `<meta>`, because Pages cannot send headers: no inline script, network access only to itself, `api.github.com` and a console.
+Markdown is rendered in the browser with `marked` and sanitized with DOMPurify. A `mermaid` block is drawn with [Mermaid](https://github.com/mermaid-js/mermaid), in a chunk that loads only on a page that holds one, with its text folded under it (`src/lib/diagrams.ts`). The public build also carries a Content-Security-Policy `<meta>`, because Pages cannot send headers: no inline script, network access only to itself, `api.github.com` and a console.
 
 ## The retired Jekyll URLs
 

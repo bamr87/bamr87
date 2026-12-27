@@ -119,6 +119,7 @@ tools/dash verify deploy --gaps        # fan the kit out to repos the index grad
 `tools/conformance.py` grades UPS-QA-50 (index present + valid), UPS-QA-51 (kit present — zer0-mistakes' evidence-kit + skill satisfy it as the precedent), and UPS-QA-53 (every implemented UI feature covered and at least one verified) from the same analysis, so the in-repo `conformance.yml` gate and the fleet snapshot agree.
 
 <!-- demo:scene features-page -->
+
 **Walked:** Fleet features index lists every repo's features with coverage (scenario `features`, 12 steps over desktop, mobile).
 
 | desktop (1280×800) | mobile (390×844) |
@@ -126,6 +127,7 @@ tools/dash verify deploy --gaps        # fan the kit out to repos the index grad
 | ![Fleet features index lists every repo's features with coverage: features, desktop](demo/media/features--desktop-features.webp) | ![Fleet features index lists every repo's features with coverage: features, mobile](demo/media/features--mobile-features.webp) |
 
 From the demo: [What works, and what proves it](demo/README.md#features-page).
+
 <!-- /demo -->
 
 ## Adoption

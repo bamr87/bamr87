@@ -48,6 +48,7 @@ tools/check-drift.sh                        # full gate, including (h)
 Seeding is idempotent and additive-only: existing files are never overwritten, existing `SCHEMA.md` files are never touched, the protocol snippet is appended once. External submodules (e.g. `projects/skills` → microsoft/skills) are refused without `--force-external`.
 
 <!-- demo:scene schema-pyramid -->
+
 ```console
 $ python3 tools/schema_lint.py check .
 PASS: 0 error(s), 0 warning(s)
@@ -63,6 +64,7 @@ PASS: 0 error(s), 1 warning(s)
 ```
 
 From the demo: [Every folder says what belongs in it](demo/README.md#schema-pyramid).
+
 <!-- /demo -->
 
 ## Propagation via GitHub Actions
