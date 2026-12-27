@@ -40,7 +40,7 @@
      "recorded": true,
      "digest": "157d1aa64a96",
      "ok": true,
-     "commit": "dd7de99a1f11",
+     "commit": "95edcc528079",
      "at": "2026-12-27",
      "steps": [
       {
@@ -310,21 +310,21 @@
      ],
      "recorded": true,
      "digest": "4cbb11dc3375",
-     "ok": false,
-     "commit": "dd7de99a1f11",
+     "ok": true,
+     "commit": "95edcc528079",
      "at": "2026-12-27",
      "steps": [
       {
        "kind": "run",
        "cmd": "python3 tools/schema_lint.py check .",
-       "ok": false,
-       "error": "exit 1, expected 0",
-       "exit": 1,
-       "ms": 37,
-       "text": "ERROR    docs/demo: missing required file 'README.md'\n\nFAIL: 1 error(s), 0 warning(s)",
-       "lines": 3,
+       "ok": true,
+       "error": "",
+       "exit": 0,
+       "ms": 36,
+       "text": "PASS: 0 error(s), 0 warning(s)",
+       "lines": 1,
        "lines_cut": 0,
-       "cast": "{\"version\":2,\"width\":110,\"height\":32,\"title\":\"python3 tools/schema_lint.py check .\"}\n[0.03,\"o\",\"ERROR    docs/demo: missing required file 'README.md'\\r\\n\\r\\nFAIL: 1 error(s), 0 warning(s)\\r\\n\"]\n"
+       "cast": "{\"version\":2,\"width\":110,\"height\":32,\"title\":\"python3 tools/schema_lint.py check .\"}\n[0.03,\"o\",\"\\r\\nPASS: 0 error(s), 0 warning(s)\\r\\n\"]\n"
       },
       {
        "kind": "run",
@@ -332,11 +332,11 @@
        "ok": true,
        "error": "",
        "exit": 0,
-       "ms": 35,
-       "text": "ERROR    docs/demo: missing required file 'README.md'\nwarning  templates: unregistered entry 'stray.txt'\n\nFAIL: 1 error(s), 1 warning(s)",
-       "lines": 4,
+       "ms": 39,
+       "text": "warning  templates: unregistered entry 'stray.txt'\n\nPASS: 0 error(s), 1 warning(s)",
+       "lines": 3,
        "lines_cut": 0,
-       "cast": "{\"version\":2,\"width\":110,\"height\":32,\"title\":\"touch templates/stray.txt\\npython3 tools/schema_lint.py check .\\nrm templates/stray.txt\"}\n[0.03,\"o\",\"ERROR    docs/demo: missing required file 'README.md'\\r\\nwarning  templates: unregistered entry 'stray.txt'\\r\\n\\r\\nFAIL: 1 error(s), 1 warning(s)\\r\\n\"]\n"
+       "cast": "{\"version\":2,\"width\":110,\"height\":32,\"title\":\"touch templates/stray.txt\\npython3 tools/schema_lint.py check .\\nrm templates/stray.txt\"}\n[0.03,\"o\",\"warning  templates: unregistered entry 'stray.txt'\\r\\n\\r\\nPASS: 0 error(s), 1 warning(s)\\r\\n\"]\n"
       }
      ]
     },
@@ -1069,7 +1069,7 @@
    "link": "/portfolio",
    "docs": "docs/DASH.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [
     "home",
     "regenerate"
@@ -3104,7 +3104,7 @@
    "link": "/demo",
    "docs": "docs/DEMO.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [],
    "proofs": [
     "scenario:demo",
@@ -3724,43 +3724,43 @@
      "height": 844
     }
    ],
-   "commit": "dd7de99a1f11",
+   "commit": "95edcc528079",
    "at": "2026-12-27"
   },
   "scenario:demo": {
-   "ok": false,
+   "ok": true,
    "title": "The Demo page replays the hub's recording as terminals and screens, one stop at a time",
    "steps": 62,
    "viewports": [
     {
      "name": "desktop",
-     "ok": false,
-     "error": "wait: locator.waitFor: Timeout 15000ms exceeded."
+     "ok": true,
+     "error": ""
     },
     {
      "name": "mobile",
-     "ok": false,
-     "error": "wait: locator.waitFor: Timeout 15000ms exceeded."
+     "ok": true,
+     "error": ""
     }
    ],
    "error": "",
    "shots": [
     {
      "viewport": "desktop",
-     "name": "FAILED-step3",
-     "file": "demo--desktop-FAILED-step3.webp",
+     "name": "demo-screens",
+     "file": "demo--desktop-demo-screens.webp",
      "width": 1280,
      "height": 800
     },
     {
      "viewport": "mobile",
-     "name": "FAILED-step3",
-     "file": "demo--mobile-FAILED-step3.webp",
+     "name": "demo-screens",
+     "file": "demo--mobile-demo-screens.webp",
      "width": 390,
      "height": 844
     }
    ],
-   "commit": "dd7de99a1f11",
+   "commit": "95edcc528079",
    "at": "2026-12-27"
   },
   "scenario:desktop": {
@@ -4072,7 +4072,7 @@
      "height": 844
     }
    ],
-   "commit": "dd7de99a1f11",
+   "commit": "95edcc528079",
    "at": "2026-12-27"
   },
   "scenario:langchain": {
@@ -5400,18 +5400,18 @@
   },
   "test:templates/demo/test_demo_kit.py": {
    "ok": true,
-   "ms": 167,
+   "ms": 119,
    "exit": 0,
    "tail": [
     "test_the_fan_out_knows_the_kit_and_every_tier_gets_it (__main__.Kit.test_the_fan_out_knows_the_kit_and_every_tier_gets_it) ... ok",
     "test_the_hubs_caller_passes_only_inputs_the_workflow_has (__main__.Kit.test_the_hubs_caller_passes_only_inputs_the_workflow_has) ... ok",
     "test_version (__main__.Kit.test_version) ... ok",
     "----------------------------------------------------------------------",
-    "Ran 7 tests in 0.094s",
+    "Ran 7 tests in 0.066s",
     "OK"
    ],
    "cmd": "python3 templates/demo/test_demo_kit.py",
-   "commit": "dd7de99a1f11",
+   "commit": "95edcc528079",
    "at": "2026-12-27"
   },
   "test:templates/elk/tests/contract.test.mjs": {
@@ -5485,19 +5485,19 @@
    "at": "2026-12-27"
   },
   "test:tools/check-drift.sh": {
-   "ok": false,
-   "ms": 4456,
-   "exit": 1,
+   "ok": true,
+   "ms": 4571,
+   "exit": 0,
    "tail": [
     "(w) sprint freeze (_data/fleet.yml flow.freeze)",
     "  ✓ freeze until 2027-01-31: nothing added that it forbids",
     "(x) the demo (docs/demo/demo.yml)",
     "  ✓ demo: ok",
     "  ! this is the recording itself: only the manifest is judged, and the record once it is written",
-    "❌ 1 drift issue(s)."
+    "✅ No drift."
    ],
    "cmd": "bash tools/check-drift.sh",
-   "commit": "dd7de99a1f11",
+   "commit": "95edcc528079",
    "at": "2026-12-27"
   },
   "test:tools/console/test_agents_observe.py": {
@@ -5990,18 +5990,18 @@
   },
   "test:tools/console/web/src/pages/demoView.test.ts": {
    "ok": true,
-   "ms": 412,
+   "ms": 389,
    "exit": 0,
    "tail": [
     " RUN  v5.1.2 /showroom/tools/console/web",
     " ✓ src/pages/demoView.test.ts (7 tests) 3ms",
     " Test Files  1 passed (1)",
     "      Tests  7 passed (7)",
-    "   Start at  04:54:53",
-    "   Duration  88ms (transform 67%, import 17%, tests 10%, worker 6%)"
+    "   Start at  05:03:20",
+    "   Duration  79ms (transform 64%, import 18%, tests 10%, worker 8%)"
    ],
    "cmd": "npx vitest run src/pages/demoView.test.ts",
-   "commit": "dd7de99a1f11",
+   "commit": "95edcc528079",
    "at": "2026-12-27"
   },
   "test:tools/console/web/src/pages/fleetView.test.ts": {
@@ -6314,16 +6314,16 @@
   },
   "test:tools/test_demo.py": {
    "ok": true,
-   "ms": 2619,
+   "ms": 2149,
    "exit": 0,
    "tail": [
-    ".....................................",
+    ".........................................",
     "----------------------------------------------------------------------",
-    "Ran 37 tests in 2.518s",
+    "Ran 41 tests in 2.083s",
     "OK"
    ],
    "cmd": "python3 tools/test_demo.py",
-   "commit": "dd7de99a1f11",
+   "commit": "95edcc528079",
    "at": "2026-12-27"
   },
   "test:tools/test_docker_view.py": {
@@ -7976,27 +7976,27 @@
  "totals": {
   "scenes": {
    "total": 30,
-   "ok": 29
+   "ok": 30
   },
   "foundations": 12,
   "features": {
    "total": 134,
-   "ok": 132,
+   "ok": 134,
    "seen": 45,
    "run": 15,
    "tested": 74
   },
   "commands": {
    "total": 32,
-   "ok": 31
+   "ok": 32
   },
   "scenarios": {
    "total": 49,
-   "ok": 48
+   "ok": 49
   },
   "tests": {
    "total": 170,
-   "ok": 169
+   "ok": 170
   },
   "pictures": 94
  }

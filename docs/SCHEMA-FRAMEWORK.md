@@ -50,19 +50,16 @@ Seeding is idempotent and additive-only: existing files are never overwritten, e
 <!-- demo:scene schema-pyramid -->
 ```console
 $ python3 tools/schema_lint.py check .
-ERROR    docs/demo: missing required file 'README.md'
-
-FAIL: 1 error(s), 0 warning(s)
+PASS: 0 error(s), 0 warning(s)
 ```
 
 ```console
 $ touch templates/stray.txt
 python3 tools/schema_lint.py check .
 rm templates/stray.txt
-ERROR    docs/demo: missing required file 'README.md'
 warning  templates: unregistered entry 'stray.txt'
 
-FAIL: 1 error(s), 1 warning(s)
+PASS: 0 error(s), 1 warning(s)
 ```
 
 From the demo: [Every folder says what belongs in it](demo/README.md#schema-pyramid).

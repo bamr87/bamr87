@@ -252,19 +252,16 @@ Each directory carries a SCHEMA.md that lists its contents. A file nobody regist
 
 ```console
 $ python3 tools/schema_lint.py check .
-ERROR    docs/demo: missing required file 'README.md'
-
-FAIL: 1 error(s), 0 warning(s)
+PASS: 0 error(s), 0 warning(s)
 ```
 
 ```console
 $ touch templates/stray.txt
 python3 tools/schema_lint.py check .
 rm templates/stray.txt
-ERROR    docs/demo: missing required file 'README.md'
 warning  templates: unregistered entry 'stray.txt'
 
-FAIL: 1 error(s), 1 warning(s)
+PASS: 0 error(s), 1 warning(s)
 ```
 
 Shows: Gates.
@@ -745,7 +742,7 @@ Each implemented feature of the index, and how this run showed it. A feature wit
 
 | Feature | What | How | Result | Shown by |
 | --- | --- | --- | --- | --- |
-| <a id="hub-001"></a>HUB-001 | Portfolio + dashboard from the registry | seen in the browser | **fail** | [home](#home), [regenerate](#regenerate), scenario [home](#walk-home), scenario [dashboard](#walk-dashboard), [`check-drift.sh`](../../tools/check-drift.sh) |
+| <a id="hub-001"></a>HUB-001 | Portfolio + dashboard from the registry | seen in the browser | pass | [home](#home), [regenerate](#regenerate), scenario [home](#walk-home), scenario [dashboard](#walk-dashboard), [`check-drift.sh`](../../tools/check-drift.sh) |
 | <a id="hub-002"></a>HUB-002 | Projects board | seen in the browser | pass | scenario [monitor](#walk-monitor) |
 | <a id="hub-003"></a>HUB-003 | Fleet triage inbox | seen in the browser | pass | scenario [triage](#walk-triage), [`test_fleet_triage.py`](../../.github/scripts/dash-gen/test_fleet_triage.py), [`test_remediation.py`](../../.github/scripts/dash-gen/test_remediation.py), [`test_fleetcore.py`](../../tools/test_fleetcore.py) |
 | <a id="hub-004"></a>HUB-004 | Issue pipeline board | its tests ran | pass | [`test_issue_pipeline.py`](../../.github/scripts/dash-gen/test_issue_pipeline.py) |
@@ -878,7 +875,7 @@ Each implemented feature of the index, and how this run showed it. A feature wit
 | <a id="hub-186"></a>HUB-186 | Typed questions to a local decision model, with a probability for every answer | its tests ran | pass | [`test_jev_typed.py`](../../tools/test_jev_typed.py), [`test_jev_triage.py`](../../tools/test_jev_triage.py), [`test_jev_api.py`](../../tools/console/test_jev_api.py) |
 | <a id="hub-187"></a>HUB-187 | Who should act next, and with which skill, on every prompt, command, CI failure and issue | run in the terminal | pass | [who-acts](#who-acts), [`test_jev_decide.py`](../../tools/test_jev_decide.py), [`test_jev_api.py`](../../tools/console/test_jev_api.py) |
 | <a id="hub-188"></a>HUB-188 | What each agent loop achieved, and what one accepted result cost | its tests ran | pass | [`test_jev_value.py`](../../tools/test_jev_value.py), [`test_jev_api.py`](../../tools/console/test_jev_api.py) |
-| <a id="hub-new-demo-foundation"></a>HUB-NEW:demo-foundation | The demo: the whole hub shown end to end, recorded in a sandbox, that the site, the documents and the evidence all read | seen in the browser | **fail** | scenario [demo](#walk-demo), [`test_demo.py`](../../tools/test_demo.py), [`test_demo_kit.py`](../../templates/demo/test_demo_kit.py), [`demoView.test.ts`](../../tools/console/web/src/pages/demoView.test.ts) |
+| <a id="hub-new-demo-foundation"></a>HUB-NEW:demo-foundation | The demo: the whole hub shown end to end, recorded in a sandbox, that the site, the documents and the evidence all read | seen in the browser | pass | scenario [demo](#walk-demo), [`test_demo.py`](../../tools/test_demo.py), [`test_demo_kit.py`](../../templates/demo/test_demo_kit.py), [`demoView.test.ts`](../../tools/console/web/src/pages/demoView.test.ts) |
 
 ## On screen
 
@@ -1068,15 +1065,11 @@ Scenario `dashboard`: pass.
 
 ### The Demo page replays the hub's recording as terminals and screens, one stop at a time
 
-Scenario `demo`: **fail**.
-
-- desktop: wait: locator.waitFor: Timeout 15000ms exceeded.
-
-- mobile: wait: locator.waitFor: Timeout 15000ms exceeded.
+Scenario `demo`: pass.
 
 | desktop (1280×800) | mobile (390×844) |
 | --- | --- |
-| ![The Demo page replays the hub's recording as terminals and screens, one stop at a time: FAILED step3, desktop](media/demo--desktop-FAILED-step3.webp) | ![The Demo page replays the hub's recording as terminals and screens, one stop at a time: FAILED step3, mobile](media/demo--mobile-FAILED-step3.webp) |
+| ![The Demo page replays the hub's recording as terminals and screens, one stop at a time: demo screens, desktop](media/demo--desktop-demo-screens.webp) | ![The Demo page replays the hub's recording as terminals and screens, one stop at a time: demo screens, mobile](media/demo--mobile-demo-screens.webp) |
 
 <a id="walk-desktop"></a>
 
