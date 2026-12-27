@@ -48,6 +48,11 @@ steps:
       }
   - expect: { no_horizontal_scroll: true }
   - screenshot: docs-images
+  # A Mermaid block is a drawing with its text under it, and a wide one scrolls inside its own frame.
+  - goto: /documentation/docs/ARCHITECTURE
+  - wait: { selector: "main figure svg[role='img']" }
+  - expect: { visible: 'text=Diagram as text' }
+  - expect: { no_horizontal_scroll: true }
   - goto: /documentation/docs/CONSOLE-PAGES
   - wait: { selector: 'main h1' }
   - expect: { text: 'docs/CONSOLE-PAGES.md' }

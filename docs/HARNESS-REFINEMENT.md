@@ -36,6 +36,18 @@ tools/dash refine surface diff BEFORE AFTER
 
 The check reads a repository's surface and fails on what both sources say breaks a harness: an always-on chain over its cap, an empty one, a skill whose frontmatter is not YAML or has no `description` or whose `name` is not its directory, a subagent with no description, a hooks block with an unknown event, a non-list entry, an empty command or a `$CLAUDE_PROJECT_DIR/<script>` that does not exist, a settings or MCP file that is not JSON, and a script a context file, skill, command or agent names (`tools/x.py`, `.claude/hooks/x.py`) that is not in the repository. It warns on an always-on chain past 80% of the cap, a skill body past the runtime's per-skill load (`skill_max_chars`), a command with no description and prompt-injection phrasing in a file the agent reads as instructions, and it notes which skills no always-on line names (optional under deferred loading: the runtime advertises every skill's name and description). `tools/test_jev_surface.py` holds the hub's own surface clean; its first run found the `run-dash` skill's frontmatter invalid (an unquoted `Triggers:` colon) and that was fixed in the same change, which is the ratchet in [HARNESS.md](HARNESS.md) working as designed.
 
+<!-- demo:scene surface -->
+
+```console
+$ tools/dash refine surface check
+note  20 skill(s) never named in the always-on text (actions-triage, archify, deep-dive-showcase, drift-report, estimate-issue, evolve-project, issue-pipeline, new-project, onboard-dir, refresh-portfolio, run-dash, standardize-audit, standardize-project, sync-cv, sync-project-docs, triage-attention, update-registry, uplift, ux-evolve, verify-feature): the runtime still advertises each one's name and description (deferred loading), so a trigger line is optional — add one where a skill should fire on a situation its description does not name
+ok: 0 error(s), 0 warning(s), 1 note(s)
+```
+
+From the demo: [What every session has to read stays small](demo/README.md#surface).
+
+<!-- /demo -->
+
 ## The experience library
 
 `_data/harness_library/<loop>/<domain>/<entry>/experience.yml` ([`_data/harness_library/README.md`](../_data/harness_library/README.md)) holds, per adopted refinement, the cue (the shape of situation the lesson fires on, one line), the lesson (an operation on a harness, naming its component), the evidence (the edit rows and the execution contrast), a confidence, the per-edit verdicts (`helped`, `hurt`, `no observed effect`, `confounded`), and the adopted edits as `harness.diff`. `<loop>` is the workflow stem and `<domain>` the item's registry category, the grouping the category emphasis already uses.

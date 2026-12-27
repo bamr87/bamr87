@@ -237,6 +237,11 @@ class Pickers(unittest.TestCase):
         want = {p.stem for p in (ROOT / "test" / "verify" / "scenarios").glob("*.yml")}
         self.assertEqual(set(inputs(LAUNCH)["verifyScenario"]["options"]), want)
 
+    def test_demo_scene_picker_equals_the_demo(self):
+        demo = yaml.safe_load((ROOT / "docs" / "demo" / "demo.yml").read_text(encoding="utf-8"))
+        want = [s["id"] for c in demo["chapters"] for s in c["scenes"]]
+        self.assertEqual(inputs(LAUNCH)["demoScene"]["options"], want)
+
     def test_hub_profile_picker_is_a_subset_of_compose_profiles(self):
         declared = {p for s in COMPOSE["services"].values() for p in (s.get("profiles") or [])}
         self.assertTrue(set(inputs(LAUNCH)["hubProfile"]["options"]) <= declared,

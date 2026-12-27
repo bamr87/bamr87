@@ -1,0 +1,371 @@
+# docs/demo/demo.yml: the hub's demo, the one story its documents and its
+# evidence are drawn from (constitution § 39, docs/DEMO.md).
+#
+# Every implemented feature in docs/features/features.yml is in the demo: by a
+# scene below that names it, or by its own scenarios and tests, which a run
+# walks. Every foundation is shown by a scene. `tools/dash demo check` says what
+# is missing; `tools/dash demo run --write` records it.
+#
+# A scene is run in a clone, in a container with no network and no credential.
+# Scenes run in this order and share the clone, so a scene that changes a file
+# puts it back.
+schema: demo/v1
+title: The bamr87 fleet, end to end
+summary: One repository runs about forty others. This is all of it working, from the front page down to the rule that says an agent may not merge.
+repo: bamr87/bamr87
+site: https://bamr87.github.io/bamr87/demo/
+record: _data/demo.json
+
+sandbox:
+  packages: [gh]
+  setup:
+    - pip install --quiet -r tools/console/requirements.txt -r tools/console/requirements-mcp.txt pyyaml coverage jsonschema mypy types-PyYAML pytest httpx "templates/langchain[test]"
+    - npm install --prefix tools/console/web --no-audit --no-fund --no-package-lock --loglevel=error
+  services:
+    - start: cd tools/console && exec python3 -m uvicorn app:app --port 4001
+      ready: http://127.0.0.1:4001/api/health
+
+foundations:
+  - id: registries
+    title: Registries
+    summary: Hand-written YAML that says what the fleet is. Nothing else is a source of truth.
+    paths: [_data/projects.yml, _data/fleet.yml, _data/standards.yml]
+    docs: docs/FLEET-CONFIG.md
+  - id: generators
+    title: Generators
+    summary: Scripts that turn the registries and GitHub's signals into the README, the snapshots and the site's data.
+    paths: [.github/scripts/dash-gen]
+    docs: docs/ARCHITECTURE.md
+    needs: [registries]
+  - id: core
+    title: Shared core
+    summary: The one model of the fleet that every surface reads, so no two of them disagree.
+    paths: [tools/fleetcore]
+    docs: docs/ARCHITECTURE.md
+    needs: [registries, generators]
+  - id: engines
+    title: Engines
+    summary: What does the work between a decision and a pull request. The loop runner, numbering, conflicts, the weekly routine.
+    paths: [tools/jev, tools/weekly]
+    docs: docs/JEV.md
+    needs: [core]
+  - id: surfaces
+    title: Surfaces
+    summary: Four doors onto the same operations. The command line, the console, the terminal app and the MCP server.
+    paths: [tools/dash, tools/console, tools/tui]
+    docs: docs/DASH.md
+    needs: [core, engines]
+  - id: gates
+    title: Gates
+    summary: Checks that fail a change when a registry, a projection, a schema or the structure of the code is wrong.
+    paths: [tools/check-drift.sh, tools/architecture.py, tools/schema_lint.py, tools/focus.py]
+    docs: docs/ARCHITECTURE.md
+    needs: [registries, generators]
+  - id: standards
+    title: Standards and kits
+    summary: What every repo is built to, written once, checked by a program and sent out as pull requests.
+    paths: [docs/specs, templates, tools/conformance.py, tools/fanout.sh]
+    docs: docs/STANDARDS.md
+    needs: [registries, gates]
+  - id: loops
+    title: Loops
+    summary: Scheduled workflows and local agents, each with a switch, a budget and a place in one inventory.
+    paths: [.github/workflows, _data/agents.yml]
+    docs: docs/LOOPS.md
+    needs: [engines, standards]
+  - id: ai-layer
+    title: AI layer
+    summary: The skills, prompts, models and evals the agents work with, kept under a size limit and measured.
+    paths: [.claude, test/evals, .mcp.json]
+    docs: docs/HARNESS.md
+    needs: [loops]
+  - id: nodes
+    title: Nodes
+    summary: The machines. Where each workload runs, what it listens on, and how a node is built from code.
+    paths: [infra, compose, tools/observability]
+    docs: docs/PLATFORM.md
+    needs: [registries]
+  - id: evidence
+    title: Evidence
+    summary: The feature index, the scenarios a browser walks, and this demo, which the documents quote.
+    paths: [docs/features/features.yml, test/verify, docs/demo]
+    docs: docs/DEMO.md
+    needs: [surfaces, gates]
+  - id: governance
+    title: Governance
+    summary: The constitution every rule above comes from, and the amendments only the maintainer can ratify.
+    paths: [docs/constitution.md, docs/amendments, PRD.md]
+    docs: docs/constitution.md
+    needs: [standards, loops, evidence]
+
+chapters:
+  - id: front-door
+    title: The front door
+    summary: What a visitor sees first.
+    scenes:
+      - id: home
+        title: The home page
+        say: The public site is the console itself, built static. Every project on it is a row of the registry.
+        scenario: home
+        features: [HUB-001, HUB-022]
+        foundations: [surfaces, registries]
+      - id: overview
+        title: The fleet's health in one page
+        say: The Overview answers three questions in order. Is the fleet healthy, is the spending on track, and what waits on the maintainer.
+        scenario: overview-story
+        features: [HUB-126]
+        foundations: [surfaces]
+
+  - id: one-change
+    title: One change, from the registry to every surface
+    summary: The whole machine in four commands. A line changes in the registry, the gate refuses it, the generator carries it through, and the gate lets it pass.
+    scenes:
+      - id: change-the-registry
+        title: Change one line
+        say: One project's description is edited where it is defined. The gate notices that the README no longer says the same thing, and fails.
+        run:
+          - sed -i 's/^\(  description:\) "Retro gaming workspace:/\1 "A demo arcade:/' _data/projects.yml && git diff -U0 _data/projects.yml
+          - cmd: tools/check-drift.sh | grep -A2 '^(b)'
+            expect: { contains: [stale] }
+        features: [HUB-008]
+        foundations: [registries, gates]
+      - id: regenerate
+        title: Regenerate, and nothing else has to be edited
+        say: The generator rewrites the README's project list from the registry. The same check now passes. Then the change is undone.
+        run:
+          - tools/dash-gen readme && git diff -U0 README.md | tail -n +5
+          - tools/check-drift.sh | grep -A2 '^(b)'
+          - git checkout --quiet -- _data/projects.yml README.md && git status --short | wc -l
+        features: [HUB-001, HUB-008]
+        foundations: [generators, gates]
+      - id: what-it-reaches
+        title: Ask what a file reaches before changing it
+        say: The fleet graph knows every repo, workflow, agent, page and requirement, and how they are connected. Here it lists what depends on the settings file.
+        run:
+          - { cmd: tools/dash graph summary, lines: 4 }
+          - { cmd: tools/dash graph impact _data/fleet.yml, lines: 12 }
+        features: [HUB-096]
+        foundations: [core]
+      - id: what-it-owes
+        title: Ask which checks a change owes
+        say: A one-line change to the conflict engine is staged, and the focus tool names the few checks it owes, so nobody has to run everything to be sure.
+        run:
+          - |-
+            echo '# a one-line change' >> tools/jev/number.py
+            python3 tools/focus.py
+            git checkout --quiet -- tools/jev/number.py
+        features: [HUB-135]
+        foundations: [gates]
+
+  - id: structure
+    title: How the code is held together
+    summary: The hub's own code follows a written contract, and so does every folder in it.
+    scenes:
+      - id: layers
+        title: Layers, sizes and who may import whom
+        say: The structure is a contract a program checks. Generators, core, engines and surfaces, and an import that goes up a layer fails.
+        run:
+          - python3 tools/architecture.py check
+          - python3 tools/architecture.py report | grep -A8 '^layers'
+        features: [HUB-134]
+        foundations: [core, engines, gates]
+      - id: schema-pyramid
+        title: Every folder says what belongs in it
+        say: Each directory carries a SCHEMA.md that lists its contents. A file nobody registered is reported by name.
+        run:
+          - python3 tools/schema_lint.py check .
+          - cmd: |-
+              touch templates/stray.txt
+              python3 tools/schema_lint.py check .
+              rm templates/stray.txt
+            expect: { contains: [stray.txt] }
+        foundations: [gates]
+      - id: settings
+        title: Every setting can explain itself
+        say: The settings are checked against typed models, and any one of them says where its value came from.
+        run:
+          - tools/dash config validate
+          - tools/dash config explain toolchain.python
+        features: [HUB-162]
+        foundations: [registries, core]
+
+  - id: standards
+    title: One standard for forty repositories
+    summary: The rules are written once, in the hub. Repositories receive them as pull requests.
+    scenes:
+      - id: check-a-repo
+        title: Hold a repository to the standard
+        say: The conformance checker reads a repository and reports each rule by its id. It does not go easy on the hub, which is what it reads here.
+        run:
+          - { cmd: tools/dash spec check . --kinds site --tier active, lines: 14 }
+        foundations: [standards]
+      - id: new-fleet
+        title: A second fleet from the same framework
+        say: The hub is also a framework. One command writes another owner's fleet, and the instance check finds nothing wrong with it.
+        run:
+          - tools/dash init --owner bash-365 --out /tmp/second-fleet --write
+          - tools/dash instance check --instance /tmp/second-fleet
+        features: [HUB-140]
+        foundations: [standards, registries]
+      - id: fan-out
+        title: Send a kit out, or refuse to
+        say: Kits reach the repositories through one engine. It is a dry run unless told otherwise, and it refuses a kit whose workflow would not start in the repository that receives it.
+        test: tools/test_fanout_preflight.py
+        features: [HUB-009]
+        foundations: [standards]
+
+  - id: governance
+    title: Who decides
+    summary: The constitution is the highest rule. Agents propose changes to it and to everything else, and one person merges them.
+    scenes:
+      - id: constitution
+        title: The rules are linted like code
+        say: The constitution, its amendments, the requirements and the feature index refer to each other by id, and a broken reference fails.
+        run: python3 tools/governance_lint.py check .
+        features: [HUB-023]
+        foundations: [governance]
+      - id: numbering
+        title: Two proposals never fight over a number
+        say: A proposal says NEW instead of taking the next number, and gets the number when it is merged. Here is what a pending feature would become.
+        run:
+          - |-
+            cat > docs/features/features.d/not-real.yml <<END
+            id: HUB-NEW
+            title: A feature that is not real
+            description: It is here to be numbered.
+            implemented: false
+            status: planned
+            surface: cli
+            link: tools/dash
+            docs: docs/DASH.md
+            prd: [TBD]
+            END
+            python3 -m tools.jev number plan
+            rm docs/features/features.d/not-real.yml
+        features: [HUB-035, HUB-084]
+        foundations: [governance, engines]
+
+  - id: loops
+    title: The loops that keep it going
+    summary: Work happens on a schedule and in agents. All of it is listed, limited and can be switched off.
+    scenes:
+      - id: inventory
+        title: Every agent is on one list
+        say: The inventory is rebuilt from the workflows themselves, so an agent that nobody registered shows up as drift.
+        run: tools/dash agents --check
+        features: [HUB-092]
+        foundations: [loops]
+      - id: workflows
+        title: The workflows are linted
+        say: Each workflow is read as one model and held to the hub's own rules, such as a concurrency group on anything that writes.
+        run: tools/dash workflows lint
+        features: [HUB-034]
+        foundations: [loops, gates]
+      - id: who-acts
+        title: Who should act on a failure
+        say: A failed run is not always work for an agent. The rules send a refused credential to a person and a full usage window to nobody, because it clears by itself.
+        run:
+          - echo '{"kind":"ci","cause":"auth"}' | python3 -m tools.jev decide ask - | jq -c '{to, rule, why}'
+          - echo '{"kind":"ci","cause":"usage-limit"}' | python3 -m tools.jev decide ask - | jq -c '{to, rule, why}'
+          - echo '{"kind":"ci","cause":"lockfile-sync"}' | python3 -m tools.jev decide ask - | jq -c '{to, rule, why}'
+        features: [HUB-187]
+        foundations: [engines]
+      - id: budget
+        title: A loop knows what it may spend
+        say: Every agent step has a cap, and all of them together have a monthly one. A run that would pass it does not start.
+        run: python3 -m tools.jev loop budget
+        features: [HUB-060]
+        foundations: [loops, engines]
+
+  - id: ai-layer
+    title: What the agents work with
+    summary: Models, prompts and skills are configuration, and configuration is checked.
+    scenes:
+      - id: models
+        title: Which model does what, and how sure we are of it
+        say: Each class of work names one model. The table counts how many agents use it, and how many of those an eval has proved.
+        run:
+          - { cmd: tools/dash ai models, lines: 8 }
+        features: [HUB-156]
+        foundations: [ai-layer]
+      - id: surface
+        title: What every session has to read stays small
+        say: The text an agent always loads has a size limit, and the skills, hooks and server settings beside it are checked for form.
+        run: tools/dash refine surface check
+        features: [HUB-075]
+        foundations: [ai-layer]
+      - id: evals
+        title: Evals, by role
+        say: These are the jobs that have a graded test set. A model is changed when its set says so.
+        run: python3 tools/evals.py list
+        foundations: [ai-layer]
+
+  - id: machines
+    title: The machines underneath
+    summary: One laptop, one always-on node, and a rule about what may listen where.
+    scenes:
+      - id: nodes
+        title: The nodes, from code
+        say: Each node's role and state come from the settings. This sandbox can reach none of them, and the command says so instead of guessing.
+        run: tools/dash node status
+        features: [HUB-068]
+        foundations: [nodes]
+      - id: live-console
+        title: The console, running
+        say: This is the real console, started in the sandbox. It answers with its health and with what the fleet's agents are doing, which in here is nothing.
+        run:
+          - curl -s http://127.0.0.1:4001/api/health | jq '{ok, jobs, instance}'
+          - curl -s http://127.0.0.1:4001/api/live | jq 'del(.. | nulls)'
+        features: [HUB-013, HUB-030]
+        foundations: [surfaces, nodes]
+
+  - id: console
+    title: The console, page by page
+    summary: The rest of the site, walked by a browser the way a person would.
+    scenes:
+      - id: features-page
+        title: What works, and what proves it
+        say: Every feature in the fleet, with the tests and scenarios behind it.
+        scenario: features
+        features: [HUB-007]
+        foundations: [evidence]
+      - id: pull-requests
+        title: Every open pull request, and who moves it next
+        say: The queue groups the fleet's pull requests by what they wait for, and starts with what waits on the maintainer.
+        scenario: pr-queue
+        features: [HUB-117]
+        foundations: [surfaces]
+      - id: graph
+        title: The fleet, drawn
+        say: The same graph the command line asked, to look around in.
+        scenario: graph
+        features: [HUB-174]
+        foundations: [core, surfaces]
+      - id: harnesses
+        title: Every AI workflow, graded
+        say: Each repo's AI workflows, against the standard they should meet.
+        scenario: harnesses
+        features: [HUB-005, HUB-105]
+        foundations: [ai-layer, loops]
+      - id: desktop
+        title: The fleet as a desktop
+        say: An icon for each app, and every app opens in a window. It is the same site.
+        scenario: desktop
+        features: [HUB-079]
+        foundations: [surfaces]
+      - id: writing
+        title: What the fleet publishes
+        say: A featured piece from every publication the fleet runs.
+        scenario: writing
+        features: [HUB-171]
+        foundations: [surfaces]
+
+  - id: this-demo
+    title: This demo
+    summary: It was made by the same rules as everything else in it.
+    scenes:
+      - id: the-plan
+        title: Nothing is left out
+        say: The demo reads the feature index. A feature that no scene above shows is walked by its own scenarios and tests, and one with neither fails the check.
+        run: python3 tools/demo.py plan . | grep -E '^(commands|scenarios|tests)' | cut -c1-105
+        foundations: [evidence]

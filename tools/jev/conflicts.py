@@ -85,14 +85,14 @@ VALIDATORS: tuple[tuple[str, list[str]], ...] = (
     ("tools/docs_index.py", ["python3", "tools/docs_index.py", "--check"]),
     ("tools/run-all-tests.sh", ["bash", "tools/run-all-tests.sh"]),
 )
-#: Generators re-run when a tier-0 resolution takes "ours" on a generated file.
-#: Each entry is (the file that must exist, the command). A repo without the
-#: generator simply does not get that regeneration.
+#: Generators re-run when a tier-0 resolution takes "ours" on a generated file: (the file that
+#: must exist, the command). A repo without the generator does not get that regeneration.
 REGENERATORS: tuple[tuple[str, list[str]], ...] = (
     ("tools/gen-specs-data.py", ["python3", "tools/gen-specs-data.py"]),
     ("tools/gen-projects-schema.py", ["python3", "tools/gen-projects-schema.py"]),
     ("tools/gen-catalog.py", ["python3", "tools/gen-catalog.py"]),
     ("tools/governance_lint.py", ["python3", "tools/governance_lint.py", "prd-sync", ".", "--write"]),
+    ("tools/demo.py", ["python3", "tools/demo.py", "render", ".", "--write"]),
     ("tools/docs_index.py", ["python3", "tools/docs_index.py", "--write"]),
 )
 

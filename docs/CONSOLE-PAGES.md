@@ -27,6 +27,18 @@ The GitHub mode applies the console's own rules, read from the snapshot (`github
 
 The token stays in the tab (sessionStorage) unless the visitor ticks *Remember on this device*, and it is sent only to `api.github.com`. Use a [fine-grained token](https://github.com/settings/personal-access-tokens/new) scoped to the fleet repos, with **Actions**, **Issues** and **Pull requests** read/write and **Contents** and **Metadata** read. The OAuth App flows stay console-only, because GitHub's OAuth endpoints do not answer a browser (no CORS).
 
+<!-- demo:scene home -->
+
+**Walked:** Home renders the profile, the fleet's vitals and the console navigation (scenario `home`, 18 steps over desktop, mobile).
+
+| desktop (1280×800) | mobile (390×844) |
+| --- | --- |
+| ![Home renders the profile, the fleet's vitals and the console navigation: home, desktop](demo/media/home--desktop-home.webp) | ![Home renders the profile, the fleet's vitals and the console navigation: home, mobile](demo/media/home--mobile-home.webp) |
+
+From the demo: [The home page](demo/README.md#home).
+
+<!-- /demo -->
+
 ## Connecting the public page to a console
 
 ```bash
@@ -74,7 +86,7 @@ Beside the documents it writes:
 | Registries the pages read | `site_docs.PUBLIC_DATA` — the only `_data` files served at `/api/data/<name>` |
 | The hub's technical documentation (Operate → Docs) | every Markdown document of the hub's own tree outside `pages/`, `_reports/` and the submodules, at `/documentation/<path without .md>`, its title and summary its own (`tools/docs_index.py`), in seven sections; the generated API reference at `/documentation/api/python/…` (Sphinx, `tools/apidocs/`) and `/documentation/api/http/…` (the console's OpenAPI document); the images a document shows; front matter `site: exclude` or a glob in the root `.siteignore` keeps a file off both faces (constitution § 14.2) |
 
-Markdown is rendered in the browser with `marked` and sanitized with DOMPurify. The public build also carries a Content-Security-Policy `<meta>`, because Pages cannot send headers: no inline script, network access only to itself, `api.github.com` and a console.
+Markdown is rendered in the browser with `marked` and sanitized with DOMPurify. A `mermaid` block is drawn with [Mermaid](https://github.com/mermaid-js/mermaid), in a chunk that loads only on a page that holds one, with its text folded under it (`src/lib/diagrams.ts`). The public build also carries a Content-Security-Policy `<meta>`, because Pages cannot send headers: no inline script, network access only to itself, `api.github.com` and a console.
 
 ## The retired Jekyll URLs
 
@@ -127,7 +139,7 @@ node test/verify/runner.mjs --scenarios test/verify/sites --base http://127.0.0.
 
 The live site can be framed. Measured 2026-11-20: `https://www.bash-365.com/` (Azure Static Web Apps) answers 200 with neither `X-Frame-Options` nor a `frame-ancestors` policy, and `staticwebapp.config.json` in bash-365/bash-365.com sets no `globalHeaders`, so nothing in that repo blocks a frame (ADR 0005, level L1). What does block it on the default public build is this page's own `frame-src 'self'`, which a site build widens as described above. Evidence: `test/evidence/site-front-door/`.
 
-It is served from Azure Static Web Apps, at its own subdomain (`sites.bash-365.url`, `https://os.bash-365.com`). `build-dash.yml` builds it on every run, beside the default build, and its `deploy-portal` job publishes it from `main` while `vars.PORTAL_DEPLOY_ENABLED` is `true`. The job signs in with OIDC and holds a role on that one app, so no secret is stored. The resources are Bicep in [`infra/azure/portal/`](../infra/azure/portal/README.md); the maintainer creates them, adds the DNS record and switches the deploy on, as its runbook says. Response headers come from `infra/azure/portal/staticwebapp.config.json`: the portal is `noindex` while the Jekyll site at www.bash-365.com stays the one search engines read.
+It is served from Azure Static Web Apps, at its own subdomain (`sites.bash-365.url`, `https://os.bash-365.com`). `build-dash.yml` builds it on every run, beside the default build, and its `deploy-portal` job publishes it from `main` while `vars.PORTAL_DEPLOY_ENABLED` is `true`. The job signs in with OIDC and holds a role on that one app, so no secret is stored. The resources are Bicep in [`infra/azure/portal/`](../infra/azure/portal/README.md); the maintainer creates them, adds the DNS record and switches the deploy on, as its runbook says. Response headers come from `infra/azure/portal/staticwebapp.config.json`: the portal is `noindex` while the Jekyll site at <www.bash-365.com> stays the one search engines read.
 
 A subdomain rather than a path of the main domain, because:
 

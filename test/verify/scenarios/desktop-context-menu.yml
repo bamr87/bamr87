@@ -52,7 +52,7 @@ steps:
         (() => {
           const url = sessionStorage.getItem('verify_layout_link');
           sessionStorage.removeItem('bashos_desktop_layout');
-          setTimeout(() => location.assign(url), 0);
+          setTimeout(() => location.assign(url), 200);
           return new URL(url).search.length;
         })()
   - wait: { url: "windows=" }
@@ -71,7 +71,7 @@ steps:
             v: 1, e: 'os', f: 1, w: [win('left', 0), win('right', 50)],
             a: [{ t: 'local', d: 'mobile', p: '/docs/' }, { t: 'https://example.com', d: 'watch', p: 'https://example.com/elsewhere' }],
           };
-          setTimeout(() => location.assign(`/desktop?via=crafted&windows=${encodeURIComponent(btoa(JSON.stringify(layout)))}`), 0);
+          setTimeout(() => location.assign(`/desktop?via=crafted&windows=${encodeURIComponent(btoa(JSON.stringify(layout)))}`), 200);
           return layout.a;
         })()
   - wait: { url: "via=crafted" }
