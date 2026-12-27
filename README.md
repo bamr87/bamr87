@@ -10,7 +10,7 @@ I build sustainable enterprise systems and empower internal teams, transforming 
 
 **This profile is also a control plane:** one repository that manages, monitors and standardizes about forty others, their AI agents and budgets included.
 
-**[Live](https://bamr87.github.io/bamr87/)** · **[Source](https://github.com/bamr87/bamr87)** · **[Read the story](https://bamr87.github.io/posts/2026/11/02/quest-log-bamr87/)**
+**[Live](https://bamr87.github.io/bamr87/)** · **[Demo](https://bamr87.github.io/bamr87/demo/)** · **[Source](https://github.com/bamr87/bamr87)** · **[Read the story](https://bamr87.github.io/posts/2026/11/02/quest-log-bamr87/)**
 
 [![The Harness Console home page: Amr's profile card above tiles for projects, items that need attention, failing workflows, triage flags, Claude spend in CI and Actions hours, then cards for the portfolio, agentic harness management and GitHub orchestration](tools/console/web/public/readme-hero.jpg)](https://bamr87.github.io/bamr87/)
 
@@ -33,6 +33,15 @@ I'm a **Solutions Architect** and **ERP Specialist** based in Denver, CO, with *
 - 👥 **Employee Empowerment**: Transferring knowledge to make your team self-sufficient.
 - 📚 **Knowledge Sharing**: Advancing our collective capabilities through open-source education.
 - 🌍 **Balanced Innovation**: Integrating environmental and social impact as measurable business drivers.
+
+---
+
+## 🎬 See it run
+
+The whole control plane, shown from end to end in one recording: a line changes in the registry and every surface follows, a rule refuses what it should, and every screen of the site is walked.
+
+<!-- demo:summary -->
+<!-- /demo -->
 
 ---
 

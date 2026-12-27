@@ -36,6 +36,9 @@ tools/dash graph diff --base-file /tmp/graph.json  # ...and later, what changed 
 
 A node is named `<kind>:<key>`, and any unique tail of an id is accepted: `claude-cost` finds `action:bamr87/bamr87:claude-cost`. An ambiguous tail lists what it matched.
 
+<!-- demo:scene what-it-reaches -->
+<!-- /demo -->
+
 ## Before a change: report and diff
 
 `report` takes a node or a path in the hub (`.github/workflows/fleet-pulse.yml`, `_data/agents.yml`). A path names its own `file:` node and every hub node defined in it; another repo's file of the same name is not included. The report walks `impact` from each, keeps the shortest route to every node it reaches, and groups them by kind. It lists what would need regenerating or refreshing: a file a workflow publishes, with the workflow, and a source, with its declared writer (or none). It adds the open findings on anything it touched. `markdown` is the same, ready to paste into a pull request body, with each kind folded in a `<details>` block.

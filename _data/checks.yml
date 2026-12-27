@@ -147,6 +147,16 @@ checks:
       - docs/adr/**
       - PRD.md
       - docs/features/**
+  - id: demo
+    title: The demo's manifest, coverage, record and documents agree (constitution § 39)
+    run: python3 tools/demo.py check .
+    paths:
+      - docs/demo/**
+      - _data/demo.json
+      - docs/features/**
+      - test/verify/scenarios/**
+      - tools/demo.py
+      - "**/*.md"
   - id: features
     title: The feature index is well formed
     run: tools/dash features check .

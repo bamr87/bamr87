@@ -538,6 +538,30 @@
       "presentation": { "group": "2-site", "order": 6 }
     },
     {
+      "name": "🎬 Demo: check the manifest, the recording and every quote",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash demo check",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "2-site", "order": 7 }
+    },
+    {
+      "name": "🎬 Demo: record one scene in the sandbox (pick)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash demo run --only ${input:demoScene} --write",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "2-site", "order": 7 }
+    },
+    {
+      "name": "🎬 Demo: record everything in the sandbox",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash demo run --write",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "2-site", "order": 7 }
+    },
+    {
       "name": "🎨 UX: audit every console page against the UX contract (headless, :5173)",
       "type": "node-terminal",
       "request": "launch",
@@ -2186,11 +2210,19 @@
       "default": "bash-365"
     },
     {
+      // The scenes of docs/demo/demo.yml (tools/dash demo plan).
+      "id": "demoScene",
+      "description": "Demo scene (docs/demo/demo.yml)",
+      "type": "pickString",
+      "options": ["home", "overview", "change-the-registry", "regenerate", "what-it-reaches", "what-it-owes", "layers", "schema-pyramid", "settings", "check-a-repo", "new-fleet", "fan-out", "constitution", "numbering", "inventory", "workflows", "who-acts", "budget", "models", "surface", "evals", "nodes", "live-console", "features-page", "pull-requests", "graph", "harnesses", "desktop", "writing", "the-plan"],
+      "default": "home"
+    },
+    {
       // test/verify/scenarios/*.yml (tools/dash verify --list).
       "id": "verifyScenario",
       "description": "Scenario id (test/verify/scenarios/)",
       "type": "pickString",
-      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-layout", "console-nav", "desktop-context-menu", "nodes", "model-plane-page", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "pr-queue-ties", "release-notes", "assist-dock", "overview-story", "stars", "console-switches", "langchain", "console-ux-pass", "console-section-briefs", "graph", "console-docs", "writing", "profile-pages", "agent-sessions", "agent-fleet", "agent-session-links", "console-nav-rail", "console-nav-rail-phone"],
+      "options": ["home", "dashboard", "connect", "engagements", "features", "harnesses", "agents", "schedules", "monitor", "roadmap", "triage", "work", "workflows", "loop-run", "refine", "apps", "desktop", "repo-app", "desktop-pages", "console-shell", "console-layout", "console-nav", "desktop-context-menu", "nodes", "model-plane-page", "console-job-status", "gh-projects", "sprints", "voices", "pr-queue", "pr-queue-decisions", "pr-queue-ties", "release-notes", "assist-dock", "overview-story", "stars", "console-switches", "langchain", "console-ux-pass", "console-section-briefs", "graph", "console-docs", "writing", "profile-pages", "agent-sessions", "agent-fleet", "agent-session-links", "console-nav-rail", "console-nav-rail-phone", "demo"],
       "default": "home"
     },
     {

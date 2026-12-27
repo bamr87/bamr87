@@ -63,6 +63,9 @@ Run against `main` before #422, the rules report what that pass found by hand: `
 
 **Known limits.** `kill-switch` checks that a scheduled Claude loop reads a `vars.*_ENABLED` variable somewhere, not that the variable gates every agent job. A scheduled workflow that reaches Claude only through a called workflow (a job with `uses: …/ai-lane.yml`) is not followed into it, so neither `kill-switch` nor `ai-budget` sees that call. The lane carries its own switch and cap inputs. `test_schedule.py` and `test_ai_budget.py` remain the authority for what they cover.
 
+<!-- demo:scene workflows -->
+<!-- /demo -->
+
 ## Run health
 
 `lake_health()` reads the hub's runs from the [local lake](HARNESS-OPS.md) (`tools/dash lake sync`), and `classify_failure()` sorts each failed run into a cause and a class. It reads three pools in order:

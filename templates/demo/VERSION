@@ -1,0 +1,13 @@
+# Version of the demo kit (templates/demo/).
+#
+# `tools/fanout.sh --kit demo` seeds `.github/workflows/demo.yml` from this
+# directory with the version stamped in, drafts `demo/demo.yml` with
+# `tools/demo.py init`, and never replaces a manifest a repo already has: the
+# story is the repo's own. The Dockerfile is not copied into a repo; the
+# sandbox is always built from the hub's.
+#
+# Bump on any change to the caller, and move the old shape to archive/ so
+# `--upgrade` can recognise an untouched seed.
+#
+# 0.1.0  2026-12-26  first version (constitution § 39)
+version: 0.1.0

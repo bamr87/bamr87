@@ -53,6 +53,9 @@
 - name: Agent verification kit
   path: https://github.com/bamr87/bamr87/tree/main/templates/verify
   description: Feature index + user scenarios + Playwright runner + fleet-verify CI caller + verify-feature skill — prove features work the way a user experiences them (docs/VERIFICATION.md).
+- name: Demo kit
+  path: https://github.com/bamr87/bamr87/tree/main/templates/demo
+  description: "One end-to-end demo per repo (docs/DEMO.md) — a manifest of the features and foundations it shows, and the sandbox image it is recorded in; the site, the documents and the evidence read the recording. Fanned out with tools/fanout.sh --kit demo."
 - name: Site quality kit
   path: https://github.com/bamr87/bamr87/tree/main/templates/site-quality
   description: "Lighthouse CI + axe-core (390/1366 px) + pa11y contrast through one reusable workflow pinned @v1 — a fresh-theme Jekyll build or live URLs, graded by each repo's schema-validated .github/site-quality.yml with an expiring known-issue allowlist. Fanned out with tools/fanout.sh --kit site-quality."

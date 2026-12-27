@@ -16,15 +16,8 @@ The hub is a control plane: it holds about forty project submodules it never bui
 
 Data moves in one direction. The registries in `_data/` are written by hand, the generators turn them and GitHub's signals into committed snapshots and the local lake, the shared core loads those, and the surfaces serve them. Loops run the generators on a schedule and reach the fleet only through pull requests and issues. Gates hold the registries and their projections equal, and only the maintainer merges.
 
-| Layer | Where | What it does |
-| --- | --- | --- |
-| Registries and config | `_data/` | `projects.yml` is the source of truth; `fleet.yml` holds the control plane's settings |
-| Generators | `.github/scripts/dash-gen/` | Deterministic projections: snapshots, the lake, the README span, the atlases |
-| Shared core | `tools/fleetcore/` | The one model the surfaces share: fleet views, the graph, the PR queue, nodes |
-| Engines | `tools/jev/`, `tools/weekly/` | The local loop runner, conflict triage, numbering, the weekly routine |
-| Surfaces | `tools/console/`, `tools/tui/`, `tools/dash`, the MCP layer | Four front doors onto the same operations |
-| Gates | `tools/check-drift.sh`, `tools/conformance.py`, `tools/schema_lint.py`, `tools/architecture.py` | Fail a change that breaks a registry, a projection, a schema or the structure |
-| Standards and kits | `docs/specs/`, `templates/` | What every fleet repo is built to, fanned out as pull requests |
+<!-- demo:foundations -->
+<!-- /demo -->
 
 The hub's code is install-free on purpose. Every script runs from a checkout on a bare interpreter, in CI, in a fleet repo that has the hub at `.fleet-hub`, and as a vendored single file. Nothing therefore enforces a package boundary for it, and the contract below is that boundary written down.
 
@@ -37,6 +30,9 @@ Run `python3 tools/architecture.py report` to see every number behind them.
 Code units are ordered low to high: `generators`, `core`, `engines`, `surfaces`. A unit imports from its own layer or a lower one, never a higher one. The loose scripts directly under `tools/` are entry points and are not layered. An import that goes up today is listed in `layer_exceptions` with the file, the imported name and a `why`; each is a lazy import inside one function, and the `why` says where the shared code belongs.
 
 When the check reports an upward import, move the shared code down a layer: a function two layers both need belongs in the lower one. If the change cannot wait for that, add a `layer_exceptions` entry by hand with a `why`. The tool never adds one.
+
+<!-- demo:scene layers -->
+<!-- /demo -->
 
 ### Paths
 
@@ -79,6 +75,9 @@ python3 tools/focus.py --run --keep-going
 ```
 
 It adds no rule: each entry is an existing gate or test, and the registry only says which paths owe it. A check whose `needs:` is missing on this machine (`actionlint`, `shellcheck`, the console's `node_modules`) is reported as not run, never as passed. A new gate adds its entry to `_data/checks.yml` in the same change.
+
+<!-- demo:scene what-it-owes -->
+<!-- /demo -->
 
 ## What is not decided here
 

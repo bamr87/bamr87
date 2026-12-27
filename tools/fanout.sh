@@ -170,6 +170,9 @@
 #                kit artifacts — the sanctioned exception to ".claude/ never
 #                fans out"). runner.mjs and verify.yml are upgradeable
 #                machine seeds (archive/<file>-<ver>.yml).
+#   demo         branch docs/demo-kit; the DEMO kit (templates/demo/, docs/DEMO.md,
+#                constitution § 39), every tier: a drafted demo/demo.yml, only when
+#                the repo has none.
 #   pr-review    branch ci/pr-review; the fleet's one PR comment (templates/pr-review/,
 #                constitution § 19): the stub that calls the hub's reusable
 #                pr-review.yml, and pr-events.yml, which starts it on the
@@ -257,6 +260,7 @@ COMM_VERSION="$(kit_version community)"
 SDLC_VERSION="$(kit_version sdlc)"
 SD_VERSION="$(kit_version spec-driven)"
 GOV_VERSION="$(kit_version governance)"
+DEMO_VERSION="$(kit_version demo)"
 LINT_VERSION="$(kit_version lint)"
 # Major tag the sdlc release caller pins. The hub's reusable
 # release-please.yml first shipped in v2 (it is absent at v1), so @v1 would
@@ -357,8 +361,8 @@ seed_workflow_artifact() {  # $1 label, $2 dest, $3 template, $4 name, $5 branch
 }
 
 case "$KIT" in
-  standardize|schema|prose|deps-latest|docker|feedback|assist|elk|verify|pr-review|site-quality|community|sdlc|spec-driven|agent-context|governance|lint|backlog) ;;
-  *) echo "usage: tools/fanout.sh --kit <standardize|schema|prose|deps-latest|docker|feedback|assist|elk|verify|pr-review|site-quality|community|sdlc|spec-driven|agent-context|governance|lint|backlog> --target <name|all> [--artifacts csv] [--apply]" >&2
+  standardize|schema|prose|deps-latest|docker|feedback|assist|elk|verify|pr-review|site-quality|community|sdlc|spec-driven|agent-context|governance|lint|demo|backlog) ;;
+  *) echo "usage: tools/fanout.sh --kit <standardize|schema|prose|deps-latest|docker|feedback|assist|elk|verify|pr-review|site-quality|community|sdlc|spec-driven|agent-context|governance|lint|demo|backlog> --target <name|all> [--artifacts csv] [--apply]" >&2
      exit 2 ;;
 esac
 [[ -n "$TARGET" ]] || { echo "--target is required (submodule name, or 'all')" >&2; exit 2; }
@@ -387,6 +391,12 @@ case "$KIT" in
     COMMIT_MSG="chore(lint): adopt the fleet's pre-commit checks (kit v${LINT_VERSION})"
     PR_TITLE="chore(lint): adopt the fleet's pre-commit checks"
     PR_BODY="$(printf 'Automated by bamr87 tools/fanout.sh --kit lint: this repo now runs the same lint and format checks as every other fleet repo. `.pre-commit-config.yaml` is the one list; it runs on every local commit and in CI, on changed files only, so old code does not block new work.\n\n- `.pre-commit-config.yaml` and `.prettierrc` are the hub copies and replace any the repo had. `ruff.toml` is added only where there were no ruff settings.\n- Generated or upstream files, and files a test compares byte for byte, are listed in `.github/lint-exclude` where the repo has any.\n- `AGENTS.md` names the checks and says that pull requests land with a merge commit.\n- With this file in the repo, the shared CI gate fails when a check fails or when it ran no test at all.\n\nSet up once per clone: `pipx install pre-commit && pre-commit install`.\n\nGoverned by: bamr87/bamr87 docs/specs/QUALITY.md UPS-QA-01, UPS-QA-02, UPS-QA-06')"
+    ;;
+  demo)
+    BRANCH="docs/demo-kit"
+    COMMIT_MSG="docs(demo): adopt the fleet's demo kit (kit v${DEMO_VERSION})"
+    PR_TITLE="docs(demo): one end-to-end demo of this repo, recorded in a sandbox"
+    PR_BODY="$(printf 'Automated by bamr87 tools/fanout.sh --kit demo: every fleet repo keeps one demo of itself, run end to end in a sandbox, that its documents and evidence come from.\n\n- `demo/demo.yml` is a draft made from the README, the folders and the test command of this repo. It is valid as it stands and it is only a start: replace each `TODO`, and add the scenes that show what this repo is for.\n\n**Left to do here:** commit the finished manifest, then record it with `python3 <hub>/tools/demo.py run . --write`, which adds `demo/demo.json`, `demo/README.md` and the pictures. A recording is made in a container with no network and no credential.\n\nHow to write a scene: bamr87/bamr87 docs/DEMO.md.\n\nGoverned by: bamr87/bamr87 docs/constitution.md § 39, docs/specs/QUALITY.md UPS-QA-70, UPS-QA-71, UPS-QA-72, UPS-QA-73')"
     ;;
   feedback)
     BRANCH="feat/page-feedback"
@@ -1363,6 +1373,11 @@ seed_spec_driven() {  # cwd = target clone; $1 repo name, $2 default branch
   seed_once "docs/constitution.md" docs/constitution.md "$kit/constitution.template.md" "$name" "$def" "$SD_VERSION"
 }
 
+seed_demo() {  # cwd = target clone
+  # Additive: a manifest the repo already has is its own story and is never replaced.
+  "${PYTHON:-python3}" "$HUB/tools/demo.py" init . --write
+}
+
 seed_governance() {  # cwd = target clone; $1 repo name, $2 default branch
   local name="$1" def="$2" kit="$HUB/templates/governance" f today
   today="$(date +%Y-%m-%d)"
@@ -1461,6 +1476,7 @@ run_one() {
       spec-driven) seed_spec_driven "$(basename "${url%.git}")" "$def" ;;
       agent-context) seed_standardize "$(basename "${url%.git}")" "$def" ;;
       governance)  seed_governance "$(basename "${url%.git}")" "$def" ;;
+      demo)        seed_demo ;;
       lint)        seed_lint "$(basename "${url%.git}")" "$def" ;;
       backlog)     mkdir -p "$(dirname "$FANOUT_BACKLOG_PATH")"
                    cp "$FANOUT_BACKLOG_FILE" "$FANOUT_BACKLOG_PATH"

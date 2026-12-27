@@ -35,6 +35,8 @@ name: fanout
 #   schema       the Pyramid Schema kit (docs/SCHEMA-FRAMEWORK.md).
 #   verify       the agent-verification kit (docs/VERIFICATION.md); `target`
 #                defaults to `gaps` from the committed features index.
+#   demo         the demo kit (constitution § 39, docs/DEMO.md): a drafted
+#                demo/demo.yml, for every tier.
 #   pr-review    the fleet's one PR comment (constitution § 19): the stub that
 #                calls the hub's reusable pr-review.yml.
 #   feedback     the universal page-feedback widget (docs/specs/FEEDBACK.md). On a
@@ -64,7 +66,7 @@ on:
         description: "Kit to fan out"
         type: choice
         default: standardize
-        options: [standardize, harness, schema, verify, pr-review, feedback, deps-latest, docker]
+        options: [standardize, harness, schema, verify, demo, pr-review, feedback, deps-latest, docker]
       target:
         description: "Submodule/registry name, 'all', or 'gaps' (harness, verify). Empty = the kit's default: gaps for harness and verify, all otherwise"
         type: string
@@ -131,7 +133,7 @@ jobs:
             standardize) : "${artifacts:=editorconfig,ci}"; branch=chore/standardize-baseline ;;
             harness)     engine=standardize; : "${artifacts:=claude}" ;;
             schema)      branch=chore/schema-adoption ;;
-            verify|pr-review|feedback|deps-latest|docker) ;;
+            verify|demo|pr-review|feedback|deps-latest|docker) ;;
             *) echo "::error::unknown kit '$KIT'"; exit 1 ;;
           esac
           [ -n "$artifacts" ] && [ "$engine" != standardize ] && { echo "::warning::artifacts apply to the standardize engine only — ignored for kit '$KIT'"; artifacts=""; }
@@ -154,6 +156,7 @@ jobs:
           set -euo pipefail
           case "$KIT" in
             docker)   python3 tools/test_docker_harmonize.py ;;
+            demo)     python3 templates/demo/test_demo_kit.py ;;
             feedback) ( cd templates/feedback && npm test ) ;;
             *)        echo "no pre-flight for kit '$KIT'" ;;
           esac

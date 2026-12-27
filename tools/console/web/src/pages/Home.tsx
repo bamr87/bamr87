@@ -12,12 +12,14 @@ import {
   type Icon,
 } from '@tabler/icons-react';
 import { asset, mode } from '../api/backend';
-import { useFleet, useManifest, useSite, useStateDoc } from '../api/hooks';
+import { useData, useFleet, useManifest, useSite, useStateDoc } from '../api/hooks';
 import type { FleetRow, SitePostMeta } from '../api/types';
 import { LevelDot, Load, Section, StatTile } from '../components/ui';
 import { fmt, usd, when } from '../lib/format';
 import { to } from '../lib/links';
 import u from '../styles/utils.module.css';
+import { chaptersOf, type DemoDoc } from './demoView';
+import demo from './Demo.module.css';
 
 const LINK_ICON: Record<string, Icon> = { github: IconBrandGithub, linkedin: IconBrandLinkedin, world: IconWorld, mail: IconMail, 'file-cv': IconFileCv };
 
@@ -98,6 +100,30 @@ export function ProjectCard({ r }: { r: FleetRow }) {
   );
 }
 
+/** The first pictures of the demo's story, each opening its stop. Nothing until a demo is recorded. */
+function SeeItRun() {
+  const q = useData<DemoDoc>('demo');
+  if (!q.data?.chapters) return null;
+  const { totals: t, media } = q.data;
+  const cards = chaptersOf(q.data).flatMap((c) => c.stops).flatMap((s) => {
+    const shot = s.walks.flatMap((w) => w.views).flatMap((v) => v.shots).find((x) => x.viewport === 'desktop');
+    return shot ? [{ s, shot }] : [];
+  }).slice(0, 3);
+  return (
+    <Section title="See it run" actions={<Anchor component={Link} to={to.demo()} size="sm">The whole demo →</Anchor>}
+      description={`One recording of the hub from end to end, made in a sandbox: ${t.features.total} features, ${t.commands.total} commands and ${t.scenarios.total} screens.`}>
+      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
+        {cards.map(({ s, shot }) => (
+          <Card key={s.id} padding="sm" component={Link} to={to.demo(s.id)} className={u.tileLink}>
+            <Card.Section mb="sm"><img src={asset(`doc-assets/${media}/${shot.file}`)} alt="" width={shot.width} height={shot.height} className={demo.card} loading="lazy" /></Card.Section>
+            <Text fw={600} size="sm">{s.title}</Text>
+          </Card>
+        ))}
+      </SimpleGrid>
+    </Section>
+  );
+}
+
 function PostList({ posts }: { posts: SitePostMeta[] }) {
   if (!posts.length) return <Text size="sm" c="dimmed">No posts published yet.</Text>;
   return (
@@ -144,6 +170,7 @@ export function Home() {
         <Pillar icon={IconTopologyStar3} title="GitHub orchestration" body={`The ranked inbox of failing workflows, issues and pull requests across ${repos ? `the registry's ${repos} repos` : 'every registry repo'} — and the control-plane loops and fan-outs that act on them.`}
           links={[{ label: 'Overview', to: to.overview() }, { label: 'Inbox', to: to.inbox() }, { label: 'Loops', to: to.loops() }]} />
       </SimpleGrid>
+      <SeeItRun />
       <Section title="Featured projects" actions={<Anchor component={Link} to={to.portfolio()} size="sm">All projects →</Anchor>}>
         <Load q={fleet} rows={3}>
           {(v) => (

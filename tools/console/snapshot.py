@@ -96,6 +96,7 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "services": ("Services", ""),
     "contact": ("Contact", ""),
     "portfolio": ("Portfolio", "Every project in the fleet, featured first, with its live health."),
+    "demo": ("Demo", "The whole hub shown end to end: every feature and every part it is built on, recorded in a sandbox as terminals to replay and screens to look at."),
     "blog": ("Writing", "This site's posts and a featured sample from every publication in the fleet, in this account "
                         "and outside it, each linked where it lives."),
     "projects": ("Projects", "Every registry project with health, triage and CI state."),
@@ -362,6 +363,9 @@ def routes(docs: dict) -> dict[str, tuple[str, str]]:
         out[meta["slug"]] = (meta["title"], meta["description"])
     for meta in docs["site"]["posts"]:
         out[f"blog/{meta['slug']}"] = (meta["title"], meta["excerpt"])
+    demo = docs.get("data/demo") or {}
+    for stop in [s for c in demo.get("chapters", []) for s in c["scenes"]] + demo.get("others", []):
+        out[f"demo/{stop['id']}"] = (f"{stop['title']} · demo", stop.get("say") or demo["summary"])
     for group in docs["docs"]["groups"]:
         for meta in group["docs"]:
             out[f"documentation/{meta['address']}"] = (meta["title"], meta["summary"])

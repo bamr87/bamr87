@@ -29,6 +29,7 @@ SCHEMA.md
 /CHANGELOG.md
 /PRD.md
 /docs/README.md
+/docs/demo/README.md
 /docs/features/features.yml
 /_data/actions_usage.yml
 /_data/agents.yml
@@ -37,6 +38,7 @@ SCHEMA.md
 /_data/conformance.yml
 /_data/cv_portfolio.json
 /_data/deep_dive.json
+/_data/demo.json
 /_data/docker.yml
 /_data/features_index.yml
 /_data/fleet_triage.yml

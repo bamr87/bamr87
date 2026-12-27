@@ -47,6 +47,9 @@ tools/check-drift.sh                        # full gate, including (h)
 
 Seeding is idempotent and additive-only: existing files are never overwritten, existing `SCHEMA.md` files are never touched, the protocol snippet is appended once. External submodules (e.g. `projects/skills` → microsoft/skills) are refused without `--force-external`.
 
+<!-- demo:scene schema-pyramid -->
+<!-- /demo -->
+
 ## Propagation via GitHub Actions
 
 **`fanout.yml` (kit `schema`)** (dispatch-only, dry-run by default) is the fleet rollout mechanism, mirroring `fanout.yml` (kit `standardize`):

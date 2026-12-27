@@ -45,6 +45,8 @@ _data/features_index.yml   linguist-generated=true merge=jev-regen
 _data/deep_dive.json       linguist-generated=true merge=jev-regen
 _data/agents.yml           linguist-generated=true merge=jev-regen
 docs/README.md             merge=jev-regen jev-main-only
+docs/demo/README.md        linguist-generated=true merge=jev-regen
+_data/demo.json            linguist-generated=true
 
 # --- hand-written, with a generated span -------------------------------------
 # The span is regenerated on main by the same post-merge job; on a pull request

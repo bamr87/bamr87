@@ -81,6 +81,9 @@ An agent with no model (`model: none`: tier 0, `workspace-sync`) has no R2 or R5
 
 The fix for a failure is always the same: `tools/dash agents`, then commit `_data/agents.yml`. Two PRs that both regenerate it conflict like any generated file; `.gitattributes` marks it `merge=jev-regen`, so the resolution is a rebuild, never a hand-merge.
 
+<!-- demo:scene inventory -->
+<!-- /demo -->
+
 ## Adding an agent
 
 1. Add the workflow, step spec or installer as usual.

@@ -42,6 +42,7 @@ export const NAV: NavSection[] = [
       { label: 'About', to: '/about', icon: IconUser, hint: 'background and stack' },
       { label: 'Experience', to: '/experience', icon: IconBriefcase, hint: '15+ years across ERP, finance systems and engineering' },
       { label: 'Portfolio', to: '/portfolio', icon: IconLayoutGrid, hint: 'every project, featured first' },
+      { label: 'Demo', to: '/demo', icon: IconPlayerPlay, hint: 'the whole hub shown end to end: every feature and foundation, recorded in a sandbox' },
       { label: 'Writing', to: '/blog', icon: IconPencil, hint: 'posts' },
       { label: 'Services', to: '/services', icon: IconTool, hint: 'consulting' },
       { label: 'Contact', to: '/contact', icon: IconMail, hint: 'get in touch' },

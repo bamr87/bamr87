@@ -54,6 +54,7 @@ AMEND_INDEX = "docs/amendments/README.md"
 ROADMAP = "_data/roadmap.yml"
 ROADMAP_D = "_data/roadmap.d"
 SCENARIOS = "test/verify/scenarios"
+DEMO = ("docs/demo/demo.yml", "_data/demo.json")
 PRD = "PRD.md"
 
 #: The placeholder a pull request writes instead of a number, and the shape of
@@ -603,7 +604,9 @@ def apply(repo: Path, *, write: bool = True) -> Plan:
 
     # A scenario lands with its feature and names it by slug, so its `feature:`
     # line takes the number here too: nothing else would ever rewrite it.
-    for scenario in sorted((repo / SCENARIOS).glob("*.yml")):
+    # The demo names features the same way, in its manifest and in its record; the
+    # documents drawn from them are rendered again by `generated regen`.
+    for scenario in [*sorted((repo / SCENARIOS).glob("*.yml")), *(repo / d for d in DEMO if (repo / d).is_file())]:
         text = scenario.read_text(encoding="utf-8")
         body = rewrite_refs(text, p.assignments)
         if body != text:

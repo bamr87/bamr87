@@ -27,6 +27,9 @@ The GitHub mode applies the console's own rules, read from the snapshot (`github
 
 The token stays in the tab (sessionStorage) unless the visitor ticks *Remember on this device*, and it is sent only to `api.github.com`. Use a [fine-grained token](https://github.com/settings/personal-access-tokens/new) scoped to the fleet repos, with **Actions**, **Issues** and **Pull requests** read/write and **Contents** and **Metadata** read. The OAuth App flows stay console-only, because GitHub's OAuth endpoints do not answer a browser (no CORS).
 
+<!-- demo:scene home -->
+<!-- /demo -->
+
 ## Connecting the public page to a console
 
 ```bash
@@ -127,7 +130,7 @@ node test/verify/runner.mjs --scenarios test/verify/sites --base http://127.0.0.
 
 The live site can be framed. Measured 2026-11-20: `https://www.bash-365.com/` (Azure Static Web Apps) answers 200 with neither `X-Frame-Options` nor a `frame-ancestors` policy, and `staticwebapp.config.json` in bash-365/bash-365.com sets no `globalHeaders`, so nothing in that repo blocks a frame (ADR 0005, level L1). What does block it on the default public build is this page's own `frame-src 'self'`, which a site build widens as described above. Evidence: `test/evidence/site-front-door/`.
 
-It is served from Azure Static Web Apps, at its own subdomain (`sites.bash-365.url`, `https://os.bash-365.com`). `build-dash.yml` builds it on every run, beside the default build, and its `deploy-portal` job publishes it from `main` while `vars.PORTAL_DEPLOY_ENABLED` is `true`. The job signs in with OIDC and holds a role on that one app, so no secret is stored. The resources are Bicep in [`infra/azure/portal/`](../infra/azure/portal/README.md); the maintainer creates them, adds the DNS record and switches the deploy on, as its runbook says. Response headers come from `infra/azure/portal/staticwebapp.config.json`: the portal is `noindex` while the Jekyll site at www.bash-365.com stays the one search engines read.
+It is served from Azure Static Web Apps, at its own subdomain (`sites.bash-365.url`, `https://os.bash-365.com`). `build-dash.yml` builds it on every run, beside the default build, and its `deploy-portal` job publishes it from `main` while `vars.PORTAL_DEPLOY_ENABLED` is `true`. The job signs in with OIDC and holds a role on that one app, so no secret is stored. The resources are Bicep in [`infra/azure/portal/`](../infra/azure/portal/README.md); the maintainer creates them, adds the DNS record and switches the deploy on, as its runbook says. Response headers come from `infra/azure/portal/staticwebapp.config.json`: the portal is `noindex` while the Jekyll site at <www.bash-365.com> stays the one search engines read.
 
 A subdomain rather than a path of the main domain, because:
 

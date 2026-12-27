@@ -39,6 +39,9 @@ python3 tools/evals.py run <role> --model <id> --record   # SPENDS: runs the set
 
 Everything under `tools/dash ai models`, `bindings` and `switch` only reads files already on disk. It calls no model, opens no connection and writes nothing.
 
+<!-- demo:scene models -->
+<!-- /demo -->
+
 ## Classes
 
 ```yaml

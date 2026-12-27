@@ -1,0 +1,25 @@
+# demo/demo.yml: this repo's demo, the one story everything else is drawn from.
+# Standard: bamr87/bamr87 docs/DEMO.md (constitution § 39, UPS-QA-70..73).
+#
+#   foundations   what the repo is built on: the architecture. Every one is shown by a scene.
+#   chapters      the story, in order. A scene does something the viewer can see:
+#                   run: a command, recorded in a terminal    (a string, or {cmd, lines, expect: {exit, contains}, cwd, timeout_s})
+#                   scenario: a verify/scenarios/ id, walked in a browser    (or {id, shots: [name, ...]})
+#                   test: a test file
+#                 and says what to notice (`say`) and what it shows (`features`, `foundations`).
+#
+# Every implemented feature in features/features.yml is in the demo: by a scene
+# that names it, or by its own scenarios and tests, which a run walks for you.
+# Nothing is waived: a feature with neither fails the check.
+#
+#   python3 <hub>/tools/demo.py check .            what is missing
+#   python3 <hub>/tools/demo.py run . --write      record it in the sandbox, write demo.json and README.md
+#
+# The sandbox has no network while a scene runs, and no credential ever.
+#   sandbox:
+#     packages: [ruby-full]                 more apt packages
+#     setup: ["pip install -r dev.txt"]     instead of the default install; the network is on
+#     services: [{start: "npm start", ready: "http://127.0.0.1:3000/"}]    runs while the scenes do
+schema: demo/v1
+title: __TITLE__
+summary: __SUMMARY__

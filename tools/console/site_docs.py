@@ -80,6 +80,8 @@ PUBLIC_DATA = {
     "writing": "writing.yml",
     # Roles, skills, services and FAQ behind the interactive profile pages.
     "career": "career.yml",
+    # The hub's end-to-end demo, recorded in a sandbox (tools/demo.py, docs/DEMO.md).
+    "demo": "demo.json",
 }
 
 

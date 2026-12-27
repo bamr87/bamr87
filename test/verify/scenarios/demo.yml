@@ -1,0 +1,43 @@
+# The demo page: the hub shown end to end from one recording, watched the way a visitor watches it.
+id: demo
+feature: HUB-NEW:demo-foundation
+title: "The Demo page replays the hub's recording as terminals and screens, one stop at a time"
+description: '/demo reads the committed recording (_data/demo.json, snapshot/data/demo.json). Its list of stops tells the story and then every other screen. A terminal stop opens on the finished screen, types itself again on Play, and can be read as text; a stop with screens shows them at each size. Next moves on, and each stop has an address of its own. Below it stand the parts the hub is built on and every feature with what showed it. Nothing scrolls sideways at phone width. Assertions name stops of the manifest, never counts, because the recording is regenerated.'
+viewports: [desktop, mobile]
+ignore_console: ['Failed to load resource', 'net::ERR_']
+steps:
+  - goto: /demo
+  - expect: { status: 200 }
+  - wait: { selector: "role=heading[name='The home page']" }
+  - expect: { visible: 'text=Features shown' }
+  - wait: { selector: "main img[alt$=' size']" }
+  - eval:
+      {
+        name: picture_loaded,
+        script: '(async () => { const i = document.querySelector("main img[alt$='' size'']"); await i.decode(); if (!i.naturalWidth) throw new Error(''the picture did not load''); return `${i.naturalWidth}x${i.naturalHeight}`; })()',
+      }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: demo-screens
+  - goto: /demo/change-the-registry/
+  - wait: { selector: "role=heading[name='Change one line']" }
+  - click: "main label:has-text('Text')"
+  - expect: { text: '$ tools/check-drift.sh' }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: demo-as-text
+  - click: "main label:has-text('Terminal')"
+  - wait: { selector: "[data-demo-terminal='still'] .xterm-rows" }
+  - click: "role=button[name='Play']"
+  - wait: { selector: "[data-demo-terminal='playing']" }
+  - wait: { selector: "[data-demo-terminal='still']", timeout_ms: 30000 }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: demo-terminal
+  - click: "main button:has-text('Next')"
+  - expect: { url: '/demo/regenerate' }
+  - hover: 'text=What it is built on'
+  - expect: { visible: 'text=Registries' }
+  - screenshot: demo-foundations
+  - hover: 'text=Every feature'
+  - click: "main label:has-text('Run ')"
+  - expect: { count: { selector: 'main tbody tr', min: 1 } }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: demo-features
