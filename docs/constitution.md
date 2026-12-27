@@ -487,6 +487,7 @@ _(amendment `ui-ux-design-system`)_
 4. **Accessibility, keyboard and tooltip baseline** — the design system meets WCAG 2.2 AA: text contrast of at least 4.5:1 (3:1 for large text and user-interface parts) in every theme and skin, visible focus, and every control operable by keyboard. Keyboard navigation, remappable shortcuts and shortcut tooltips follow the fleet keyboard-first UI standard when one is ratified; until then they follow WCAG 2.2 and the WAI-ARIA Authoring Practices. The closed draft in PR #1366 is not in force.
 5. **Proportional adoption** — checks are warn-only for a repository until that repository's adoption pull request lands, then a hard failure for that repository (§ 18.4). Existing sites and apps migrate incrementally, and keep their current look through aliases until they do. Content-only repositories with no front end they control, CLIs, libraries without a UI, and archived or retired repositories are exempt, as in § 18.6.
 6. **Rollout** — Claude Code implements this after ratification (§ 26), following the epic [#1450](https://github.com/bamr87/bamr87/issues/1450): the token foundation, the Design Studio, the framework adapters, consumer pinning and drift checks, and documentation with visual regression. This amendment's pull request adds none of them. Nothing on the maintainer's machines changes until he approves that deploy (§ 10.5).
+
 ## 39. The demo
 
 _(amendment `demo-foundation`; standard [DEMO.md](DEMO.md); tool [`demo.py`](../tools/demo.py))_
