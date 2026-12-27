@@ -1190,7 +1190,7 @@
    "link": "/connect",
    "docs": "docs/CONSOLE-PAGES.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [
     "home"
    ],
@@ -1557,7 +1557,7 @@
    "link": "tools/console/gh_projects.py",
    "docs": "docs/PROJECTS-FRAMEWORK.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [],
    "proofs": [
     "scenario:gh-projects",
@@ -1743,7 +1743,7 @@
    "link": "tools/fleetcore/nodes.py",
    "docs": "docs/PLATFORM.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [
     "nodes"
    ],
@@ -1764,7 +1764,7 @@
    "link": "/loops/repo_scout",
    "docs": "tools/console/README.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [],
    "proofs": [
     "scenario:loop-run",
@@ -1833,7 +1833,7 @@
    "link": "/refine",
    "docs": "docs/HARNESS-REFINEMENT.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [
     "surface"
    ],
@@ -1881,7 +1881,7 @@
    "link": "/apps",
    "docs": "docs/FRONTEND-PLATFORM.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [],
    "proofs": [
     "scenario:apps",
@@ -1898,7 +1898,7 @@
    "link": "/desktop",
    "docs": "docs/FRONTEND-PLATFORM.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [
     "desktop"
    ],
@@ -1920,7 +1920,7 @@
    "link": "/apps/kvlite",
    "docs": "docs/FRONTEND-PLATFORM.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [],
    "proofs": [
     "scenario:repo-app",
@@ -1967,7 +1967,7 @@
    "link": "tools/console/web/src/components/Shell.tsx",
    "docs": "tools/console/web/README.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [],
    "proofs": [
     "scenario:console-shell",
@@ -2075,7 +2075,7 @@
    "link": "tools/console/decision_index.py",
    "docs": "docs/DECISION-INDEX.md",
    "level": "tested",
-   "ok": false,
+   "ok": true,
    "scenes": [],
    "proofs": [
     "test:tools/console/test_decision_index.py",
@@ -2246,7 +2246,7 @@
    "link": "/overview",
    "docs": "tools/console/README.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [
     "overview"
    ],
@@ -2312,7 +2312,7 @@
    "link": "tools/console/build-pages.sh",
    "docs": "docs/CONSOLE-PAGES.md",
    "level": "tested",
-   "ok": false,
+   "ok": true,
    "scenes": [],
    "proofs": [
     "test:tools/console/test_pages.py",
@@ -2567,7 +2567,7 @@
    "link": "/agents",
    "docs": "docs/ORCHESTRATION.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [],
    "proofs": [
     "scenario:agents",
@@ -2771,7 +2771,7 @@
    "link": "/documentation",
    "docs": "docs/CONSOLE-PAGES.md",
    "level": "seen",
-   "ok": false,
+   "ok": true,
    "scenes": [],
    "proofs": [
     "scenario:console-docs",
@@ -3400,7 +3400,7 @@
      "height": 844
     }
    ],
-   "commit": "de509b218f06",
+   "commit": "e21b386c70f6",
    "at": "2026-12-27"
   },
   "scenario:console-job-status": {
@@ -5518,16 +5518,16 @@
   },
   "test:tools/console/test_api_reference.py": {
    "ok": true,
-   "ms": 1073,
+   "ms": 919,
    "exit": 0,
    "tail": [
     ".....",
     "----------------------------------------------------------------------",
-    "Ran 5 tests in 1.017s",
+    "Ran 5 tests in 0.869s",
     "OK"
    ],
    "cmd": "python3 tools/console/test_api_reference.py",
-   "commit": "de509b218f06",
+   "commit": "e21b386c70f6",
    "at": "2026-12-27"
   },
   "test:tools/console/test_assist_briefs.py": {
@@ -5792,19 +5792,19 @@
    "at": "2026-12-27"
   },
   "test:tools/console/test_pages.py": {
-   "ok": false,
-   "ms": 30834,
-   "exit": 1,
+   "ok": true,
+   "ms": 31638,
+   "exit": 0,
    "tail": [
     "  ✓ test_the_hub_posts_have_one_address_each",
     "  ✓ test_the_lake_and_local_planes_are_absent_whatever_this_machine_holds",
     "  ✓ test_the_launcher_is_published_as_addresses_with_a_page_per_app",
     "  ✓ test_the_shell_keeps_its_keyboard_and_failure_contract",
-    "  ✗ test_the_snapshot_publishes_nothing_local: an absolute path of the build machine is in the snapshot",
-    "FAIL — public site tests"
+    "  ✓ test_the_snapshot_publishes_nothing_local",
+    "OK — public site tests"
    ],
    "cmd": "python3 tools/console/test_pages.py",
-   "commit": "de509b218f06",
+   "commit": "e21b386c70f6",
    "at": "2026-12-27"
   },
   "test:tools/console/test_pr_queue.py": {
@@ -5958,18 +5958,18 @@
   },
   "test:tools/console/web/src/lib/docLinks.test.ts": {
    "ok": true,
-   "ms": 397,
+   "ms": 390,
    "exit": 0,
    "tail": [
     " RUN  v5.1.2 /showroom/tools/console/web",
-    " ✓ src/lib/docLinks.test.ts (12 tests) 7ms",
+    " ✓ src/lib/docLinks.test.ts (12 tests) 5ms",
     " Test Files  1 passed (1)",
     "      Tests  12 passed (12)",
-    "   Start at  05:21:31",
-    "   Duration  104ms (transform 62%, import 18%, tests 14%, worker 6%)"
+    "   Start at  05:31:11",
+    "   Duration  89ms (transform 64%, import 16%, tests 15%, worker 5%)"
    ],
    "cmd": "npx vitest run src/lib/docLinks.test.ts",
-   "commit": "de509b218f06",
+   "commit": "e21b386c70f6",
    "at": "2026-12-27"
   },
   "test:tools/console/web/src/pages/careerView.test.ts": {
@@ -6198,18 +6198,18 @@
   },
   "test:tools/test_apidocs.py": {
    "ok": true,
-   "ms": 742,
+   "ms": 655,
    "exit": 0,
    "tail": [
     "/sandbox/venv/lib/python3.12/site-packages/sphinxcontrib/serializinghtml/__init__.py:100: RemovedInSphinx11Warning: 'sphinxcontrib.serializinghtml.JSONHTMLBuilder.app' is deprecated. Check CHANGES for",
     "  self.app.emit('html-page-context', pagename, templatename, ctx, event_arg)",
     "..",
     "----------------------------------------------------------------------",
-    "Ran 7 tests in 0.624s",
+    "Ran 7 tests in 0.550s",
     "OK"
    ],
    "cmd": "python3 tools/test_apidocs.py",
-   "commit": "de509b218f06",
+   "commit": "e21b386c70f6",
    "at": "2026-12-27"
   },
   "test:tools/test_architecture.py": {
@@ -7981,7 +7981,7 @@
   "foundations": 12,
   "features": {
    "total": 134,
-   "ok": 120,
+   "ok": 134,
    "seen": 45,
    "run": 15,
    "tested": 74
@@ -7996,7 +7996,7 @@
   },
   "tests": {
    "total": 170,
-   "ok": 169
+   "ok": 170
   },
   "pictures": 94
  }
