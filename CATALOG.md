@@ -188,6 +188,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`evals.py`](tools/evals.py) | **The eval runner** (constitution § 13.1–13.2, [docs/EVALS.md](../docs/EVALS.md)): `list`, and `run <role> \| --all [--json] [--dry-run] [--model ID] [--cases PATH]` over… |
 | [`evals_index.py`](tools/evals_index.py) | The `index-supplement` eval role (test/evals/index-supplement, docs/EVALS.md): |
 | [`evals_jev.py`](tools/evals_jev.py) | The three JEV adapters of `evals.py`: `jev-tier1-local` (the conflict resolver's local tier on a real trial merge, graded by `validate()` and by the case's expected line… |
+| [`evals_lpic1.py`](tools/evals_lpic1.py) | The `lpic1-labs` adapter of `evals.py`: the node's pinned model does labs of bashOS's LPIC-1 course through the course's own harness (`lpic-1/lab pupil`), and each lab's… |
 | [`fanout.sh`](tools/fanout.sh) | Shared fan-out engine — clone→branch→seed→commit→PR loop with dry-run and external-upstream guard, called by `.github/workflows/fanout.yml` (one dispatch for every kit)… |
 | [`features_index.py`](tools/features_index.py) | **The fleet features index** (`dash features`): `check <repo>` validates a `features/features.yml` (schema `features/v1`; the legacy zer0/it-journey shape is accepted as… |
 | [`fleet-compose.py`](tools/fleet-compose.py) | Projects [`_data/ports.yml`](../_data/ports.yml) onto that stack — generates `compose/fleet.env` and `compose/overrides/*.yml`, and gates the allocation (bands, collisio… |
@@ -261,6 +262,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_docker_view.py`](tools/test_docker_view.py) | Tests for `docker_view.py` — each one a mistake it actually made before it shipped: comparing majors instead of the contract's precision (which reported five repos on Py… |
 | [`test_docs_index.py`](tools/test_docs_index.py) | Fixture tests for `docs_index.py` — run by `run-all-tests.sh` |
 | [`test_evals.py`](tools/test_evals.py) | Tests for `evals.py`: the committed sets pass, the JSON shape, and a deliberately wrong expectation, a missing field, a duplicate id or too few cases each exit non-zero;… |
+| [`test_evals_lpic1.py`](tools/test_evals_lpic1.py) | Tests for tools/evals_lpic1.py: the LPIC-1 role, with a script in the place of the course's harness.""" from __future__ import annotations |
 | [`test_fanout_assist.py`](tools/test_fanout_assist.py) | Tests for the assistant arm of tools/fanout.sh (`--kit assist`): where the kit lands in a repo. |
 | [`test_fanout_preflight.py`](tools/test_fanout_preflight.py) | Tests for tools/fanout.sh's hub-pin pre-flight (FF-0037, bamr87/bamr87#610). |
 | [`test_fanout_upgrade.py`](tools/test_fanout_upgrade.py) | Tests for tools/fanout.sh's --upgrade matcher, `machine_seeded` (bamr87/bamr87#829). |
