@@ -39,5 +39,4 @@ jobs:
       contents: read
     with:
       gate: false
-      hub-ref: ''
       only: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}

@@ -3,7 +3,8 @@ name: fleet-demo
 # Reusable DEMO workflow: the in-repo half of the demo kit (templates/demo/,
 # constitution § 39, doc: docs/DEMO.md). A repo adopts it with the short caller
 # at the end of this comment. It checks the hub out beside the caller's tree for
-# the tooling, then:
+# the tooling, at the commit this workflow file itself came from, so the two are
+# always one version and no caller can name other code to run. Then:
 #
 #   1. checks the manifest, its coverage, the committed recording and every
 #      document drawn from it (tools/demo.py check);
@@ -22,7 +23,6 @@ name: fleet-demo
 #     demo:
 #       uses: bamr87/bamr87/.github/workflows/fleet-demo.yml@v2
 #       permissions: { contents: read }
-#       with: { hub-ref: v2 }
 
 on:
   workflow_call:
@@ -31,10 +31,6 @@ on:
         description: 'Fail the job when the check finds a problem or a scene fails'
         type: boolean
         default: false
-      hub-ref:
-        description: 'bamr87/bamr87 ref to take the tooling and the sandbox from (empty = this checkout, for the hub itself)'
-        type: string
-        default: 'main'
       only:
         description: 'Comma-separated scene or feature ids to record (empty = what the pull request changed, else all)'
         type: string
@@ -44,7 +40,7 @@ permissions:
   contents: read
 
 env:
-  HUB: ${{ inputs.hub-ref != '' && '.fleet-hub' || '.' }}
+  HUB: .fleet-hub
 
 jobs:
   demo:
@@ -60,12 +56,25 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # GitHub's job.workflow_repository and job.workflow_sha, read as JSON
+      # because actionlint 1.7.12 does not know the two fields.
+      - name: Find the commit this workflow came from
+        id: hub
+        env:
+          JOB: ${{ toJSON(job) }}
+        run: |
+          set -euo pipefail
+          repo=$(jq -er .workflow_repository <<<"$JOB")
+          version=$(jq -er .workflow_sha <<<"$JOB")
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "demo tooling: $repo@$version"
+
       - name: Checkout the hub (tooling)
-        if: ${{ inputs.hub-ref != '' }}
         uses: actions/checkout@v7
         with:
-          repository: bamr87/bamr87
-          ref: ${{ inputs.hub-ref }}
+          repository: ${{ steps.hub.outputs.repo }}
+          ref: ${{ steps.hub.outputs.version }}
           path: .fleet-hub
           persist-credentials: false
 

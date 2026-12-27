@@ -108,8 +108,10 @@ A record is of a commit, so commit first, then record, then commit the record.
 jobs:
   demo:
     uses: bamr87/bamr87/.github/workflows/fleet-demo.yml@v2
-    with: { gate: false, hub-ref: v2 }
+    with: { gate: false }
 ```
+
+The workflow takes the tooling and the sandbox from its own commit, so the tag a caller pins is the only version it names.
 
 A repo can call it from the first `v2` release that carries it. The kit seeds this caller from then on and not before, because a caller pinned to a tag without the file fails at startup ([WORKFLOW-VERSIONING.md](WORKFLOW-VERSIONING.md)).
 
