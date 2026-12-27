@@ -714,12 +714,9 @@ flow:
         lint-everywhere,
         build-align-reuse,
         ai-contributor-attribution,
-<<<<<<< HEAD
-        universal-documentation-standard,
-=======
         ui-ux-design-system,
         demo-foundation,
->>>>>>> origin/main
+        universal-documentation-standard,
       ] # slugs and paths the cleanup itself adds
   labels:
     held: ['agent:hold', 'needs-amr']
