@@ -1,0 +1,390 @@
+{
+  "id": "console-operations",
+  "title": "The Operations page finds an operation in one screen and says what running it can do",
+  "features": ["HUB-NEW:console-operations-index"],
+  "path": "test/verify/scenarios/console-operations.yml",
+  "started": "2026-12-27T06:04:55.496Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/ops",
+          "ok": true,
+          "ms": 606
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid='ops-index'] a[data-op='drift']"
+          },
+          "ok": true,
+          "ms": 13
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Fleet health"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "warnings_read_whole",
+            "script": "(() => { const b = [...document.querySelectorAll('main .mantine-Badge-label')]; const cut = b.filter((e) => e.scrollWidth > e.clientWidth + 1); if (!b.length) throw new Error('no operation carries a warning'); if (cut.length) throw new Error(`${cut.length} warnings are cut short`); return b.length; })()"
+          },
+          "ok": true,
+          "value": 19,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "index",
+          "ok": true,
+          "file": "test/evidence/console-operations/desktop-index.png",
+          "ms": 40
+        },
+        {
+          "step": "click",
+          "arg": "[data-testid='ops-filters'] label:has-text('Deploy')",
+          "ok": true,
+          "ms": 33
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "a[data-op='deploy-gaps']:has-text('Dry run')"
+          },
+          "ok": true,
+          "ms": 32
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "hidden": "[data-testid='ops-index']"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "group_is_in_the_address",
+            "script": "(() => { if (new URLSearchParams(location.search).get('group') !== 'deploy') throw new Error(location.search); const other = [...document.querySelectorAll('[data-op]')].filter((e) => e.dataset.op === 'drift'); if (other.length) throw new Error('an operation of another group is listed'); return document.querySelectorAll('[data-op]').length; })()"
+          },
+          "ok": true,
+          "value": 9,
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "one-group",
+          "ok": true,
+          "file": "test/evidence/console-operations/desktop-one-group.png",
+          "ms": 31
+        },
+        {
+          "step": "goto",
+          "arg": "/ops?asks=yes",
+          "ok": true,
+          "ms": 549
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "a[data-op='secrets-push']"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "every_one_is_marked",
+            "script": "(() => { const bare = [...document.querySelectorAll('[data-op]')].filter((e) => !/can write|spends budget|deletes data/.test(e.textContent)); if (bare.length) throw new Error(`not marked: ${bare.map((e) => e.dataset.op)}`); return document.querySelectorAll('[data-op]').length; })()"
+          },
+          "ok": true,
+          "value": 19,
+          "ms": 1
+        },
+        {
+          "step": "goto",
+          "arg": "/ops?q=no-such-operation",
+          "ok": true,
+          "ms": 545
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid='ops-none']"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "screenshot",
+          "arg": "no-match",
+          "ok": true,
+          "file": "test/evidence/console-operations/desktop-no-match.png",
+          "ms": 33
+        },
+        {
+          "step": "click",
+          "arg": "[data-testid='ops-none'] button",
+          "ok": true,
+          "ms": 67
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid='ops-index'] a[data-op='drift']"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-operations/desktop-index.png",
+        "test/evidence/console-operations/desktop-one-group.png",
+        "test/evidence/console-operations/desktop-no-match.png"
+      ],
+      "evals": {
+        "warnings_read_whole": 19,
+        "group_is_in_the_address": 9,
+        "every_one_is_marked": 19
+      },
+      "final_url": "http://127.0.0.1:4055/ops/"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/ops",
+          "ok": true,
+          "ms": 602
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid='ops-index'] a[data-op='drift']"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Fleet health"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "warnings_read_whole",
+            "script": "(() => { const b = [...document.querySelectorAll('main .mantine-Badge-label')]; const cut = b.filter((e) => e.scrollWidth > e.clientWidth + 1); if (!b.length) throw new Error('no operation carries a warning'); if (cut.length) throw new Error(`${cut.length} warnings are cut short`); return b.length; })()"
+          },
+          "ok": true,
+          "value": 19,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "index",
+          "ok": true,
+          "file": "test/evidence/console-operations/mobile-index.png",
+          "ms": 16
+        },
+        {
+          "step": "click",
+          "arg": "[data-testid='ops-filters'] label:has-text('Deploy')",
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "a[data-op='deploy-gaps']:has-text('Dry run')"
+          },
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "hidden": "[data-testid='ops-index']"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "group_is_in_the_address",
+            "script": "(() => { if (new URLSearchParams(location.search).get('group') !== 'deploy') throw new Error(location.search); const other = [...document.querySelectorAll('[data-op]')].filter((e) => e.dataset.op === 'drift'); if (other.length) throw new Error('an operation of another group is listed'); return document.querySelectorAll('[data-op]').length; })()"
+          },
+          "ok": true,
+          "value": 9,
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "one-group",
+          "ok": true,
+          "file": "test/evidence/console-operations/mobile-one-group.png",
+          "ms": 23
+        },
+        {
+          "step": "goto",
+          "arg": "/ops?asks=yes",
+          "ok": true,
+          "ms": 546
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "a[data-op='secrets-push']"
+          },
+          "ok": true,
+          "ms": 8
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "every_one_is_marked",
+            "script": "(() => { const bare = [...document.querySelectorAll('[data-op]')].filter((e) => !/can write|spends budget|deletes data/.test(e.textContent)); if (bare.length) throw new Error(`not marked: ${bare.map((e) => e.dataset.op)}`); return document.querySelectorAll('[data-op]').length; })()"
+          },
+          "ok": true,
+          "value": 19,
+          "ms": 1
+        },
+        {
+          "step": "goto",
+          "arg": "/ops?q=no-such-operation",
+          "ok": true,
+          "ms": 543
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid='ops-none']"
+          },
+          "ok": true,
+          "ms": 8
+        },
+        {
+          "step": "screenshot",
+          "arg": "no-match",
+          "ok": true,
+          "file": "test/evidence/console-operations/mobile-no-match.png",
+          "ms": 25
+        },
+        {
+          "step": "click",
+          "arg": "[data-testid='ops-none'] button",
+          "ok": true,
+          "ms": 57
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "[data-testid='ops-index'] a[data-op='drift']"
+          },
+          "ok": true,
+          "ms": 3
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/console-operations/mobile-index.png",
+        "test/evidence/console-operations/mobile-one-group.png",
+        "test/evidence/console-operations/mobile-no-match.png"
+      ],
+      "evals": {
+        "warnings_read_whole": 19,
+        "group_is_in_the_address": 9,
+        "every_one_is_marked": 19
+      },
+      "final_url": "http://127.0.0.1:4055/ops/"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-27T06:04:59.423Z",
+  "base": "http://127.0.0.1:4055"
+}
