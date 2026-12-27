@@ -1,22 +1,22 @@
 <!-- kit: governance v0.1.0 -->
 
-# NEW — UI/UX design system: zer0-mistakes is the master theme repo for the entire fleet
+# 0052 — UI/UX design system: zer0-mistakes is the master theme repo for the entire fleet
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0052
 - **Date:** 2026-12-26
 - **Proposed by:** Grok Bot, at Amr's request on 2026-12-26: "i need to establish, define, organize, and centralized a UI/UX design system and framework that can be maintained and applied across any/all repos. We will use zer0-mistakes as the core repo for everything ui/UX design related but applies to all frontend frameworks, not just jekyll. this needs to be a constitutional amendment and epic. the design system should have a similar studio/integration as the bamr87/arch repo. add the project plan, backlog, etc."
 - **Ratified by:**
 - **Affects:** constitution § 38 (new); amends § 18.2 and § 18.3 (the shared app shell and the design tokens both move from the hub to `bamr87/zer0-mistakes`, the master theme repo for the entire fleet); PRD and feature ids: none
 - **Supersedes:** none (extends § 18 and § 33; does not replace the § 33 toolkit or the zer0 Jekyll theme)
-- **Related:** epic [#1450](https://github.com/bamr87/bamr87/issues/1450) (project plan and phased backlog DS-01 to DS-24); constitution § 15, § 18, § 24, § 26, § 33, § 36.4, § 36.6; amendment [0016](../0016-fleet-design-consistency.md); amendment [0041](../0041-standard-ui-ux-toolkit.md); amendment [0049](../0049-build-align-reuse.md); [docs/FRONTEND-PLATFORM.md](../../FRONTEND-PLATFORM.md); the closed keyboard-first UI draft (PR [#1366](https://github.com/bamr87/bamr87/pull/1366), branch `docs/ui-keyboard-a11y-amendment`)
+- **Related:** epic [#1450](https://github.com/bamr87/bamr87/issues/1450) (project plan and phased backlog DS-01 to DS-24); constitution § 15, § 18, § 24, § 26, § 33, § 36.4, § 36.6; amendment [0016](0016-fleet-design-consistency.md); amendment [0041](0041-standard-ui-ux-toolkit.md); amendment [0049](0049-build-align-reuse.md); [docs/FRONTEND-PLATFORM.md](../FRONTEND-PLATFORM.md); the closed keyboard-first UI draft (PR [#1366](https://github.com/bamr87/bamr87/pull/1366), branch `docs/ui-keyboard-a11y-amendment`)
 
 ## Context
 
 The fleet already asks for one design language. § 18 requires shared design tokens and light and dark themes on every front end, and § 33 says the standard UI/UX toolkit consumes those tokens. The tokens themselves are not in one place that every framework can use:
 
 - `bamr87/zer0-mistakes` keeps the `--zer0-*` tokens in `_sass/tokens/` (colour, spacing, radius, typography, shadow, motion, breakpoints, layers), seven skins in `_sass/theme/_skins.scss`, and a Claude Design mirror in `_design-system/tokens/*.css`, kept in step by `scripts/design-system-check.rb`. Beside the theme is **zer0 studio** (`studio/`), a Rails workbench that edits tokens and skins, checks WCAG contrast, runs a design doctor, previews the docs site, audits consumer sites and reports pin drift from `_data/consumers.yml`.
-- The hub's [docs/FRONTEND-PLATFORM.md](../../FRONTEND-PLATFORM.md) plans one W3C Design Tokens JSON source, built with Style Dictionary into `--fleet-*` CSS custom properties as `@bamr87/fleet-tokens`. No such package or JSON source is committed in the hub. `bamr87/arch` follows those names in `frontend/src/theme.css`.
+- The hub's [docs/FRONTEND-PLATFORM.md](../FRONTEND-PLATFORM.md) plans one W3C Design Tokens JSON source, built with Style Dictionary into `--fleet-*` CSS custom properties as `@bamr87/fleet-tokens`. No such package or JSON source is committed in the hub. `bamr87/arch` follows those names in `frontend/src/theme.css`.
 - § 18.3 says the hub owns the tokens and the shell package, and Sites owns the zer0 theme family.
 
 So a React, Django or console surface can follow a different token set from a Jekyll site, and nothing names one studio where the design system is inspected, checked and consumed.
@@ -35,7 +35,7 @@ Internal reuse comes first. Licenses and star counts were read from GitHub on 20
 | zer0 studio (`studio/`: Design / Tokens, Skins, Doctor, Previews; Sites audit; Update / Consumers) | MIT | Reuse and extend | Already the theme's design workbench, with digest-guarded writes, contrast checks and consumer audit. It becomes the Design Studio. No second studio app. |
 | zer0 consumer kit (`_data/consumers.yml`, `scripts/propagate.rb`, `scripts/bin/audit-consumer`, `templates/consumer/`) | MIT | Reuse and extend | Existing pin registry, drift report and bump workflow for Jekyll consumers. Extend it to other frameworks. |
 | `bamr87/arch` studio model (one file contract in git, doors on one core, generated outputs, checks, drift, library, read-only MCP, loopback only) | MIT | Align | The studio and integration model Amr named. |
-| [docs/FRONTEND-PLATFORM.md](../../FRONTEND-PLATFORM.md) token layer and § 18 | — | Align | Already chooses W3C Design Tokens, Style Dictionary, `--fleet-*` names and a conformance registry. The `--fleet-*` names stay as aliases. |
+| [docs/FRONTEND-PLATFORM.md](../FRONTEND-PLATFORM.md) token layer and § 18 | — | Align | Already chooses W3C Design Tokens, Style Dictionary, `--fleet-*` names and a conformance registry. The `--fleet-*` names stay as aliases. |
 | [W3C Design Tokens Community Group format](https://www.designtokens.org/) | W3C specification | Adopt | Framework-agnostic JSON source of truth for colour, typography, spacing, radii, elevation, motion and layers. |
 | [style-dictionary/style-dictionary](https://github.com/style-dictionary/style-dictionary) | Apache-2.0 | Adopt | Compiles the tokens to CSS custom properties, SCSS, JS/TS, Tailwind and JSON. |
 | [storybookjs/storybook](https://github.com/storybookjs/storybook) | MIT | Reference | Component catalog. § 33 already requires it where a repo keeps a shared component library. Use it only if the studio cannot show the components; do not run a second catalog. |
