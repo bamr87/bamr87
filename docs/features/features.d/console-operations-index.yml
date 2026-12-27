@@ -1,0 +1,26 @@
+id: HUB-NEW
+slug: console-operations-index
+title: 'The Operations page finds an operation in one screen and says what running it can do'
+description: >-
+  The console's Operations page (/ops, tools/console/web/src/pages/Operations.tsx, its rules in opsView.ts)
+  opens as an index: every operation by title, a block to a topic, with Observe split into seven. What was run
+  last is on top, with Run again where nothing is asked and otherwise its form as it was last filled in, never
+  with Apply carried over. A filter bar that stays in view narrows the list by words, by group (each chip counts
+  what it would show), by whether an operation asks first and by whether this console can run it; the choice is
+  in the address. A narrowed list says in a sentence what each operation does. An operation that can write to
+  GitHub, spends Claude budget or deletes data says which, in full, at every width; one this console cannot run
+  is marked with the reason. No match says so and offers to clear the filters.
+implemented: true
+status: shipped
+surface: ui
+link: tools/console/web/src/pages/Operations.tsx
+docs: tools/console/README.md
+prd: [FR5]
+tags: [console, operations, navigation, accessibility]
+date: 2026-12-26
+tests:
+  - tools/console/web/src/pages/opsView.test.ts
+scenarios:
+  - test/verify/scenarios/console-operations.yml
+evidence:
+  - test/evidence/console-operations
