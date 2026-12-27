@@ -247,6 +247,12 @@ class Record(Case):
             self.record()
         res = demo.examine(self.root)
         self.assertIn("scene `greet` failed when it was recorded", res["record"])
+
+    def test_a_failed_test_is_reported_beside_a_scene_that_passed(self):
+        self.record(tests={"tests/test_app.py": {"ok": False, "exit": 1, "ms": 9, "tail": ["boom"]}})
+        res = demo.examine(self.root)
+        self.assertFalse(res["ok"])
+        self.assertTrue(any(x.startswith("APP-001 failed when it was recorded: tests/test_app.py") for x in res["record"]), res["record"])
         self.assertIn("**fail**", (self.root / "demo/README.md").read_text(encoding="utf-8"))
 
     def test_only_a_clean_sandbox_recording_counts(self):
@@ -286,6 +292,24 @@ class Documents(Case):
         self.assertIn("(demo/README.md#greet)", text)
         readme.write_text(text.replace("\nhello", "\ngoodbye"), encoding="utf-8")
         self.assertEqual(demo.examine(self.root)["stale"], ["README.md"])
+
+    def test_a_quote_links_by_the_shortest_way(self):
+        (self.root / "docs").mkdir()
+        (self.root / "docs/a.md").write_text("<!-- demo:scene greet -->\n<!-- /demo -->\n", encoding="utf-8")
+        self.record()
+        self.assertIn("(../demo/README.md#greet)", (self.root / "docs/a.md").read_text(encoding="utf-8"))
+        d = demo.Demo(self.root)
+        self.assertEqual(demo.link_from(d, self.root / "demo")("demo/README.md"), "README.md")
+
+    def test_quotes_are_found_whatever_git_is_set_to(self):
+        git(self.root, "config", "submodule.recurse", "true")
+        self.record()
+        self.assertIn("$ echo hello\nhello", (self.root / "README.md").read_text(encoding="utf-8"))
+
+    def test_a_git_error_is_not_read_as_no_quotes(self):
+        failed = subprocess.CompletedProcess([], 128, "", "fatal: no")
+        with mock.patch.object(demo.subprocess, "run", return_value=failed), self.assertRaisesRegex(demo.DemoError, "fatal: no"):
+            demo.span_documents(demo.Demo(self.root))
 
     def test_an_example_in_a_code_fence_stays(self):
         body = lambda what, arg: f"[{what} {arg}]\n```\nout\n```"  # noqa: E731

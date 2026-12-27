@@ -60,6 +60,28 @@ git config merge.jev-regen.driver "tools/jev/merge-regen.sh %O %A %B %P"
 Three files are marked `merge=union` instead, because they are append-only and order-free: `docs/amendments/README.md` and `docs/adr/README.md` (the index tables) and `_data/jev_resolutions.yml` (the ledger's record list). Union takes **both** sides and does not deduplicate, so it is correct only where a repeated or reordered line is harmless. It is not safe on a file with front matter, a header block, or a list that is read positionally — do not extend that list without checking.
 
 <!-- demo:scene numbering -->
+```console
+$ cat > docs/features/features.d/not-real.yml <<END
+id: HUB-NEW
+title: A feature that is not real
+description: It is here to be numbered.
+implemented: false
+status: planned
+surface: cli
+link: tools/dash
+docs: docs/DASH.md
+prd: [TBD]
+END
+python3 -m tools.jev number plan
+rm docs/features/features.d/not-real.yml
+  HUB-NEW:demo-foundation -> HUB-189
+  FR-NEW:demo-foundation -> FR181
+  HUB-NEW:not-real -> HUB-190
+  AMEND-NEW:demo-foundation -> 0051
+  FR FR181: Every fleet repository must keep one end-to-end demo of itself that sh
+```
+
+From the demo: [Two proposals never fight over a number](demo/README.md#numbering).
 <!-- /demo -->
 
 ### Main-only generated files
@@ -259,6 +281,16 @@ tools/dash loop budget                                  # the month against budg
 **From the console and the TUI (P2, #487).** The Harness Console's `loop-run` op is this runner as a job: every loop page lists the agent steps with a `local:` block and offers **Run locally** beside **Dispatch in CI** (the form takes the loop, the step and one target; `rehearse` for the $0 pass), the terminal dash's `L` runs the selected repo, and the `fleet` MCP's `run_op` reaches the same job API — one runtime, one allowlist, the same confirm gate: a live attempt spends, so it asks first, and two runs of one loop never overlap. The run record is parsed once (`tools/fleetcore/loopjob.py`) into the status, spend and per-item fields both surfaces show. `apply` is refused from there with #487 named until the maintainer's § 11 write-path decision; a preview is filed from a terminal with `loop publish <run_id> --apply` ([tools/console/README.md](../tools/console/README.md)).
 
 <!-- demo:scene budget -->
+```console
+$ python3 -m tools.jev loop budget
+loops (budget.loops)        2026-12: $0.00 of $50.00 spent; this run stops at $50.00
+jev conflicts (budget.jev)  2026-12: $0.00 of $10.00 spent; this run stops at $10.00
+sprint (budget.sprints)     no active expedite sprint (0 declared)
+both inside harnesses.budget.monthly_ai_usd $200 ($60 together)
+API-equivalent (estimate) — a throughput ceiling under OAuth, not an invoice
+```
+
+From the demo: [A loop knows what it may spend](demo/README.md#budget).
 <!-- /demo -->
 
 #### The context pack

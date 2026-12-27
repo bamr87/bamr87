@@ -82,6 +82,13 @@ A hundred rows are not a hundred decisions. The document's `groups` are the rows
 `hygiene` cuts across the groups: the gated pull requests with no `needs-amr` label (and how many sit in repos that have no such label), and the next-action comments a fact contradicts. Each is work an agent can close.
 
 <!-- demo:scene pull-requests -->
+**Walked:** The PR queue lists every open pull request, filters it, selects rows and plans a bulk action (scenario `pr-queue`, 18 steps over desktop, mobile).
+
+| desktop (1280×800) | mobile (390×844) |
+| --- | --- |
+| ![The PR queue lists every open pull request, filters it, selects rows and plans a bulk action: pr queue public, desktop](demo/media/pr-queue--desktop-pr-queue-public.webp) | ![The PR queue lists every open pull request, filters it, selects rows and plans a bulk action: pr queue public, mobile](demo/media/pr-queue--mobile-pr-queue-public.webp) |
+
+From the demo: [Every open pull request, and who moves it next](demo/README.md#pull-requests).
 <!-- /demo -->
 
 ## One pull request in full

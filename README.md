@@ -41,6 +41,7 @@ I'm a **Solutions Architect** and **ERP Specialist** based in Denver, CO, with *
 The whole control plane, shown from end to end in one recording: a line changes in the registry and every surface follows, a rule refuses what it should, and every screen of the site is walked.
 
 <!-- demo:summary -->
+134 features and 12 foundations: 32 commands run, 49 scenarios walked in a browser, 170 test files run. Recorded 2026-12-27 at commit [`dd7de99`](https://github.com/bamr87/bamr87/commit/dd7de99a1f1190136506d2386cb508e7f0d74edb) in a throwaway container (`mcr.microsoft.com/playwright:v1.66.1-noble`, Python 3.12.3, Node 26.15.1) with no network and no credential. [Take the tour](docs/demo/README.md), or [watch it](https://bamr87.github.io/bamr87/demo/).
 <!-- /demo -->
 
 ---

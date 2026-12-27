@@ -37,6 +37,33 @@ tools/dash graph diff --base-file /tmp/graph.json  # ...and later, what changed 
 A node is named `<kind>:<key>`, and any unique tail of an id is accepted: `claude-cost` finds `action:bamr87/bamr87:claude-cost`. An ambiguous tail lists what it matched.
 
 <!-- demo:scene what-it-reaches -->
+```console
+$ tools/dash graph summary
+fleet graph · 2138 nodes · 3224 edges · hub bamr87/bamr87
+  nodes  action 8 · adr 34 · agent 137 · amendment 50 · cmd 76 · ext 18 · feature 187 · file 480 · group 8 · issue 28 · loop 82 · op 89 · page 63 · repo 48 · req 214 · roadmap 82 · route 112 · secret 13 · source 24 · tool 76 · var 90 · workflow 219
+  edges  affects 75 · calls 77 · defined_in 137 · documented_in 187 · gated_by 230 · implemented_in 180 · in_group 82 · manages 45 · owns 435 · part_of 39 · publishes 26 · reads 313 · reads_secret 56 · reads_var 52 · runs 154 · serves 372 · stored_at 19 · targets 82 · tested_by 347 · tracked_by 30 · twin_of 10 · uses 210 · verified_by 53 · writes 13
+  hubs   repo:bamr87/bamr87 246 · source:github-live 127 · source:fleet-config 101 · repo:bamr87/it-journey 56 · repo:bamr87/lifehacker.dev 49 · ext:actions/checkout 46 · repo:bash-365/bash-365.com 30 · workflow:bamr87/bamr87:fleet-pulse 27
+… 17 more lines
+```
+
+```console
+$ tools/dash graph impact _data/fleet.yml
+102 node(s) depend on file:_data/fleet.yml within 3 step(s): agent 100 · source 2
+  source:fleet-config                                                depth 1 via stored_at
+  agent:ci:README:aggregate-docs                                     depth 2 via reads
+  agent:ci:ai-world-view.github.io:ai-content-review                 depth 2 via reads
+  agent:ci:ai-world-view.github.io:framework-pr-reviewer             depth 2 via reads
+  agent:ci:ai-world-view.github.io:grow-lineage                      depth 2 via reads
+  agent:ci:ai-world-view.github.io:plant-lineage                     depth 2 via reads
+  agent:ci:ai-world-view.github.io:secret-expiry-watch               depth 2 via reads
+  agent:ci:amrchy:upstream-sync                                      depth 2 via reads
+  agent:ci:bamr87:ai-lane                                            depth 2 via reads
+  agent:ci:bamr87:fanout                                             depth 2 via reads
+  agent:ci:bamr87:fleet-pulse                                        depth 2 via reads
+… 91 more lines
+```
+
+From the demo: [Ask what a file reaches before changing it](demo/README.md#what-it-reaches).
 <!-- /demo -->
 
 ## Before a change: report and diff

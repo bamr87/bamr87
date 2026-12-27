@@ -28,6 +28,13 @@ The GitHub mode applies the console's own rules, read from the snapshot (`github
 The token stays in the tab (sessionStorage) unless the visitor ticks *Remember on this device*, and it is sent only to `api.github.com`. Use a [fine-grained token](https://github.com/settings/personal-access-tokens/new) scoped to the fleet repos, with **Actions**, **Issues** and **Pull requests** read/write and **Contents** and **Metadata** read. The OAuth App flows stay console-only, because GitHub's OAuth endpoints do not answer a browser (no CORS).
 
 <!-- demo:scene home -->
+**Walked:** Home renders the profile, the fleet's vitals and the console navigation (scenario `home`, 18 steps over desktop, mobile).
+
+| desktop (1280×800) | mobile (390×844) |
+| --- | --- |
+| ![Home renders the profile, the fleet's vitals and the console navigation: home, desktop](demo/media/home--desktop-home.webp) | ![Home renders the profile, the fleet's vitals and the console navigation: home, mobile](demo/media/home--mobile-home.webp) |
+
+From the demo: [The home page](demo/README.md#home).
 <!-- /demo -->
 
 ## Connecting the public page to a console

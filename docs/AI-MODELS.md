@@ -40,6 +40,20 @@ python3 tools/evals.py run <role> --model <id> --record   # SPENDS: runs the set
 Everything under `tools/dash ai models`, `bindings` and `switch` only reads files already on disk. It calls no model, opens no connection and writes nothing.
 
 <!-- demo:scene models -->
+```console
+$ tools/dash ai models
+CLASS     MODEL              PROVIDER   SETTINGS  HUB LITERALS  FLEET LITERALS  EVAL PINS  AGENTS  PROVEN
+--------  -----------------  ---------  --------  ------------  --------------  ---------  ------  -------
+deep      claude-opus-5-5    anthropic  3         11            0               0          10      0 of 10
+standard  claude-sonnet-5-5  anthropic  11        21            0               2          72      0 of 72
+fast      claude-haiku-5-5   anthropic  1         1             0               0          4       0 of 4
+local     qwen3-8b-cc        local      3         13            0               0          3       0 of 3
+embed     nomic-embed-text   local      1         5             0               0          0       0 of 0
+decide    kev-4b             local      1         0             0               1          0       0 of 0
+… 6 more lines
+```
+
+From the demo: [Which model does what, and how sure we are of it](demo/README.md#models).
 <!-- /demo -->
 
 ## Classes
