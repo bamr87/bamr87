@@ -240,13 +240,14 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-188](docs/features/features.yml) | What each agent loop achieved, and what one accepted result cost | shipped | [`tools/jev/value/evaluate.py`](tools/jev/value/evaluate.py) · [`docs/JEV.md`](docs/JEV.md) | FR180, FR161, NFR35 |
 | [HUB-189](docs/features/features.yml) | The demo: the whole hub shown end to end, recorded in a sandbox, that the site, the documents and the evidence all read | shipped | route `/demo` · [`docs/DEMO.md`](docs/DEMO.md) | FR181 |
 | [HUB-190](docs/features/features.yml) | An eval set in which the local model administers a real machine | shipped | [`tools/evals_lpic1.py`](tools/evals_lpic1.py) · [`docs/EVALS.md`](docs/EVALS.md) | FR182 |
+| [HUB-191](docs/features/features.yml) | The Operations page finds an operation in one screen and says what running it can do | shipped | [`tools/console/web/src/pages/Operations.tsx`](tools/console/web/src/pages/Operations.tsx) · [`tools/console/README.md`](tools/console/README.md) | FR5 |
 
 **Requirement → feature trace**
 
 | Requirement | Features |
 | --- | --- |
 | FR2 | HUB-001, HUB-008 |
-| FR5 | HUB-001, HUB-002, HUB-003, HUB-004, HUB-005, HUB-006, HUB-007, HUB-013, HUB-022, HUB-015, HUB-016, HUB-017, HUB-028, HUB-030, HUB-034, HUB-072, HUB-082, HUB-105, HUB-119, HUB-177, HUB-180, HUB-182, HUB-183, HUB-184, HUB-185 |
+| FR5 | HUB-001, HUB-002, HUB-003, HUB-004, HUB-005, HUB-006, HUB-007, HUB-013, HUB-022, HUB-015, HUB-016, HUB-017, HUB-028, HUB-030, HUB-034, HUB-072, HUB-082, HUB-105, HUB-119, HUB-177, HUB-180, HUB-182, HUB-183, HUB-184, HUB-185, HUB-191 |
 | FR4 | HUB-007, HUB-023 |
 | FR1 | HUB-008, HUB-018 |
 | FR6 | HUB-009, HUB-010, HUB-019, HUB-023, HUB-027, HUB-028, HUB-033 |

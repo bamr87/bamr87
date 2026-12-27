@@ -1,6 +1,6 @@
 # The Operations page: an index of every operation, narrowed by group, by words and by what asks first.
 id: console-operations
-feature: HUB-NEW:console-operations-index
+feature: HUB-191
 title: 'The Operations page finds an operation in one screen and says what running it can do'
 description: "/ops on the public build opens as an index of every operation's title, under topic headings, with no warning cut short. Choosing a group shows its operations with a sentence each and puts the choice in the address; Asks first keeps only the marked ones; words narrow the list; a search nothing matches says so, and clearing the filters brings the index back. Nothing scrolls sideways. What only a running console shows (what ran last, Run again, what this console cannot run) is recorded in the evidence README."
 viewports: [desktop, mobile]
