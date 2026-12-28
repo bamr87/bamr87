@@ -25,7 +25,10 @@ coverage: listed
 | `index-supplement/` | dir | The code index's embedder on the dot-directories the hub indexes itself (`observability.indexing.supplement`, § 30.3): questions local sessions had about `.github` and the file that answers each; validated offline, model-run on the node at $0 metered against the built index | required |
 | `jev-classify/` | dir | JEV's deterministic conflict classifier (`tools/jev/classify.py`), run fully offline | required |
 | `jev-merge-judge/` | dir | The merge-intent judge (`tools/jev/judge.py`, § 30.3): resolutions of the jev-tier1-local conflicts, each with the verdict a correct judge returns (`keeps_both` / `drops_a_side`); model-run on the node at $0 metered | required |
+| `jev-owner-question/` | dir | The typed question issue triage asks in shadow (`tools/jev/triage.py`, § 30.3): public issues the rules give to an agent, labelled with who each needs first; validated offline, model-run on the node at $0 metered, with a floor (`min_pass`) | required |
 | `jev-tier1-local/` | dir | JEV's local tier (`jev.tiers.tier1_local`, § 30.3): real three-way conflicts resolved by the pinned local model through `resolve_with_model`; each case proven to conflict offline, model-run on the node at $0 metered | required |
+| `jevv-direction/` | dir | `jevv`'s rules for who acts on a failed CI run (`tools/jev/decide/engine.py`): real failures labelled by a reader who had not seen the rules; run fully offline, with a floor (`min_pass`) | required |
+| `lpic1-labs/` | dir | The pinned local model as an administrator (`tools/evals_lpic1.py`, § 30.3): the labs of bashOS's LPIC-1 course that nobody tunes on, done in fresh practice machines and judged by each lab's check; validated offline, model-run on the node at $0 metered, with a floor (`min_pass`) | required |
 | `pr-ai-analysis/` | dir | The CI failure analyst of `pr-review.yml` (§ 19.11): past failed PR runs, the caused-by-PR verdict and the root cause; schema-checked offline, model-run locally | required |
 | `qa-lead/` | dir | QA Lead, the § 15 completeness reviewer (`.github/scripts/dash-gen/qa_lead.py`): real past pull requests and the gate, event and lines each must get; run fully offline | required |
 | `t1-intake/` | dir | Issue-pipeline tier 1 intake: ready / blocked and the type label; schema-checked offline, model-run locally | required |
@@ -37,5 +40,5 @@ coverage: listed
 
 ## Forbidden
 
-- No secrets, tokens or private issue text in a case — `input` is a summary of a public issue.
+- No secrets, tokens or private issue text in a case — `input` is a summary of a public issue, or its opening lines where the role reads the issue itself.
 - No case invented to make a set pass. A case written for a rule is held to the convention above: it names the rule it tests, and it is never tuned to what a model happened to answer.

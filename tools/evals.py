@@ -89,7 +89,9 @@ if str(ROOT) not in sys.path:
 # The JEV pair of model roles (jev-tier1-local, jev-merge-judge) live beside this file; their names stay
 # reachable here, where the tests and the adapter table look for them.
 from evals_jev import (LOCAL_TIER, _judge_conflicts, _tier_for, content_problems,  # noqa: E402,F401
-                       run_jev_merge_judge, run_jev_tier1_local, validate_jev_merge_judge, validate_jev_tier1_local)
+                       run_jev_merge_judge, run_jev_owner_question, run_jev_tier1_local, validate_jev_merge_judge,
+                       validate_jev_owner_question, validate_jev_tier1_local)
+from evals_lpic1 import run_lpic1_labs  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #
@@ -1087,9 +1089,32 @@ def run_index_supplement(data: dict, res: RoleResult, *, cfg: dict, dry_run: boo
     evals_index.grade(data, res, cfg, *_index_config(cfg), ROOT, dry_run, CaseResult)
 
 
+# --------------------------------------------------------------------------- #
+# adapter: jevv-direction — deterministic, imports jevv's rules directly
+# --------------------------------------------------------------------------- #
+def run_jevv_direction(data: dict, res: RoleResult, **_) -> None:
+    from tools.jev.decide import engine  # noqa: PLC0415
+    res.min_pass = data.get("min_pass")
+    for case in data["cases"]:
+        exp = case["expected"]
+        fair = {exp.get("to"), *(exp.get("ok_too") or [])}
+        if not fair <= set(engine.DELEGATES):
+            res.cases.append(CaseResult(case["id"], False, exp, detail=f"malformed expectation: {sorted(map(str, fair))}"))
+            continue
+        try:
+            got = engine.decide({"kind": "ci", **case["input"]})
+        except engine.InvalidEvent as exc:
+            res.errors.append(f"{case['id']}: {exc}")
+            continue
+        res.cases.append(CaseResult(case["id"], got.to in fair, exp, {"to": got.to, "rule": got.rule},
+                                    "" if got.to in fair else f"{got.to} ({got.rule}) is not one of {sorted(fair)}"))
+
+
 ADAPTERS = {"console-assist": run_console_assist, "index-supplement": run_index_supplement,
             "jev-classify": run_jev_classify,
-            "jev-merge-judge": run_jev_merge_judge, "jev-tier1-local": run_jev_tier1_local,
+            "jev-merge-judge": run_jev_merge_judge, "jev-owner-question": run_jev_owner_question,
+            "jev-tier1-local": run_jev_tier1_local,
+            "jevv-direction": run_jevv_direction, "lpic1-labs": run_lpic1_labs,
             "pr-ai-analysis": run_pr_ai_analysis, "qa-lead": run_qa_lead, "t1-intake": run_t1_intake}
 
 

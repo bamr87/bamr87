@@ -51,6 +51,7 @@ Every scheduled agent loop (`fleet-pulse`, `issue-pipeline`, `repo-evolution`, `
 | `site-quality-selftest.yml` | PR, push `main` (site-quality runtime, workflows, fixtures, schema), dispatch | Runs the reusable `site-quality.yml` on a passing fixture, a failing fixture (asserted finding by finding, gate must reject) and a url-mode run. |
 | `ai-runner-contract.yml` | PR, push `main` (runner, lane, kit paths) | The `claude-run` runner's contract tests (stubbed `claude`, no credential). |
 | `langchain-kit.yml` | PR, push `main` (`templates/langchain/**`, `_data/fleet.yml`) | The LangChain kit's pre-flight gate (ADR 0024): installs `templates/langchain` with its test extra, checks the contract against `_data/fleet.yml` and runs the LangChain classes against a scripted Agent SDK — no credential, no model, no network beyond the package index. |
+| `demo.yml` | PR (the demo's own paths), dispatch | The hub's caller of `fleet-demo.yml` at the same checkout: the manifest is checked, and the scenes and features the pull request changed are recorded in the sandbox. A dispatch records everything. [DEMO.md](../../docs/DEMO.md) |
 | `fleet-engines-contract.yml` | PR, push `main` (`templates/fleet-engines/**`) | Typecheck, vitest, build, pack and VERSION ↔ `package.json` parity for `@bamr87/fleet-engines`. |
 | `publish-kits.yml` | push `main` (kit `package.json` / `VERSION`), dispatch | Packs and verifies every `templates/*/package.json`; publishes new versions to npm `@bamr87/*` with `NPM_TOKEN`, skipping versions already on the registry. |
 | `claude.yml` | `@claude` mention by an owner, member or collaborator | The agent-context kit's mention handler, kept so the hub meets its own UPS baseline (`claude_workflow`). Every other issue or comment event skips the job at no cost. Its `claude` job carries `contents`, `pull-requests` and `issues: write` so it can push its branch and open the pull request (kit 0.8.0, after bash-365/bash-365.com#116); the top level stays `contents: read`. |
@@ -62,7 +63,7 @@ Every scheduled agent loop (`fleet-pulse`, `issue-pipeline`, `repo-evolution`, `
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
-| `fanout.yml` | dispatch (`kit`, `target` = repo / `all` / `gaps`) | **One dispatch surface for every kit** the hub pushes down, through `tools/fanout.sh`: dry-run by default, PRs only, external upstreams skipped, additive. Kits: `standardize`, `harness`, `schema`, `verify`, `feedback`, `deps-latest`, `docker`. `plan` resolves the kit's defaults and pre-flight tests and, for `harness` / `verify`, `target: gaps` from the committed inventory; `fanout` opens one PR per target; `agent-fill` (standardize / schema, one target) fills scaffold TODOs on the PR branch. [STANDARDS.md](../../docs/STANDARDS.md), [HARNESS-OPS.md](../../docs/HARNESS-OPS.md) |
+| `fanout.yml` | dispatch (`kit`, `target` = repo / `all` / `gaps`) | **One dispatch surface for every kit** the hub pushes down, through `tools/fanout.sh`: dry-run by default, PRs only, external upstreams skipped, additive. Kits: `standardize`, `harness`, `schema`, `verify`, `feedback`, `deps-latest`, `docker`, `demo`. `plan` resolves the kit's defaults and pre-flight tests and, for `harness` / `verify`, `target: gaps` from the committed inventory; `fanout` opens one PR per target; `agent-fill` (standardize / schema, one target) fills scaffold TODOs on the PR branch. [STANDARDS.md](../../docs/STANDARDS.md), [HARNESS-OPS.md](../../docs/HARNESS-OPS.md) |
 
 `backlog-fanout.yml` (above) is the one scheduled fan-out.
 
@@ -81,6 +82,7 @@ Member repos call these by reference at a major tag (`@v1`, `@v2`; scheme in [WO
 | `site-quality.yml` | `workflow_call` | Lighthouse CI, axe-core at two widths and pa11y contrast, on a built Jekyll site or live URLs. Runtime in `.github/site-quality/` (exact pins, the hub's one sanctioned lockfile). |
 | `spec-gate.yml` | `workflow_call` | Validates a caller's `specs/` and `BACKLOG.md` with the spec-driven kit; optional stale-backlog issue. [SPEC-DRIVEN.md](../../docs/SPEC-DRIVEN.md) |
 | `fleet-verify.yml` | `workflow_call` | Agent verification: feature index, Playwright scenarios, optional Claude pass through the Playwright MCP. A repo with no app configured gets a "Not verified" warning in seconds, and an app that fails to build or start fails the job. Hub actions come from the `.fleet-hub` checkout at `hub-ref`. |
+| `fleet-demo.yml` | `workflow_call` | One repo's demo (constitution § 39): checks the manifest, records it in a container with no network and no credential, uploads `demo-bundle` and says in the summary what is shown and what failed. Advisory until the caller sets `gate: true`; it never commits. |
 | `ai-lane.yml` | `workflow_call` | The fleet's AI lane (kit `ai-runner`): kill switch, bot guard, credential check, concurrency, the `claude-run` step, result assertion. Inherits the caller's permissions. |
 
 ## Standards

@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import fnmatch
 import functools
+import json
 import os
 import posixpath
 import re
@@ -312,7 +313,19 @@ def assets(root: Path = REPO_ROOT, docs: list[dict] | None = None) -> list[str]:
             path = posixpath.normpath(ref.lstrip("/") if ref.startswith("/") else posixpath.join(d["dir"], ref))
             if path in files and os.path.splitext(path)[1].lower() in IMAGE_EXT:
                 found.add(path)
+    if docs is None:
+        found |= demo_pictures(root) & files
     return sorted(found)
+
+
+def demo_pictures(root: Path = REPO_ROOT) -> set[str]:
+    """Every picture of the recorded demo (_data/demo.json). The Demo page shows them all; the tour, a document,
+    names only those of the story."""
+    record = root / "_data" / "demo.json"
+    if not record.is_file():
+        return set()
+    demo = json.loads(record.read_text(encoding="utf-8"))
+    return {f"{demo['media']}/{shot['file']}" for proof in demo["proofs"].values() for shot in proof.get("shots") or ()}
 
 
 def image_size(full: Path) -> tuple[int, int] | None:

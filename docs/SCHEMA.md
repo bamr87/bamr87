@@ -20,6 +20,7 @@ coverage: listed
 | `consolidation.d/` | dir | One permanent record per repository added, absorbed or retired, `YYYY-MM-DD-<slug>.md`; the story is in `CONSOLIDATION.md` | |
 | `diagrams/` | dir | Harness + loop illustrations: archify JSON IR and the delivered HTML (tools/render-diagrams.sh) | required |
 | `features/` | dir | The hub's own feature index (`features/v1`): what the dash does for a user, where it lives, what proves it — aggregated fleet-wide by `dash features fleet` (docs/VERIFICATION.md) | required |
+| `demo/` | dir | The hub's end-to-end demo (constitution § 39, DEMO.md): the manifest `demo.yml`, and the tour and pictures its sandbox recording leaves; the record is `_data/demo.json` | required |
 | `prd/` | dir | Sub-PRDs — one `TOPIC.md` per feature area that needs more detail than the root `PRD.md`; requirement ids stay owned by the root `PRD.md` (Draft/proposed until shipped) | |
 | `research/` | dir | Dated research reports from Researcher — `YYYY-MM-DD-slug.md` reviews, source packs, briefs and deep dives, with a README index | |
 | `specs/` | dir | The Universal Project Standard: requirement specs every fleet repo is built to (twin: `_data/specs.yml`, generated) | required |

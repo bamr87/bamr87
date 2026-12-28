@@ -96,6 +96,7 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "services": ("Services", ""),
     "contact": ("Contact", ""),
     "portfolio": ("Portfolio", "Every project in the fleet, featured first, with its live health."),
+    "demo": ("Demo", "The whole hub shown end to end: every feature and every part it is built on, recorded in a sandbox as terminals to replay and screens to look at."),
     "blog": ("Writing", "This site's posts and a featured sample from every publication in the fleet, in this account "
                         "and outside it, each linked where it lives."),
     "projects": ("Projects", "Every registry project with health, triage and CI state."),
@@ -131,6 +132,8 @@ STATIC_ROUTES: dict[str, tuple[str, str]] = {
     "costs": ("Costs", "Claude spend and Actions minutes against budget."),
     "xe": ("xe", "This machine metered like AWS, Azure and GCP, including containers and local model tokens. Read on the operator's machine, never published."),
     "activity": ("Agent activity", "Local sessions and CI agent runs."),
+    "activity/live": ("Agent sessions", "Every agent session as it runs: what it is, where, its state, subagents and spend. Read on the operator's node, never published."),
+    "activity/fleet": ("Agent fleet", "All agent sessions together: activity by repo, who waits on a person, where time goes, slow tools, failures and cost. Read on the operator's node, never published."),
     "live": ("Live", "Real-time bot activity: sessions, live usage, jobs and spend."),
     "observe/traces": ("Traces", "The data lake and Phoenix traces."),
     "observe/lines": ("Lines", "Every workflow with provenance and kill switch."),
@@ -360,6 +363,9 @@ def routes(docs: dict) -> dict[str, tuple[str, str]]:
         out[meta["slug"]] = (meta["title"], meta["description"])
     for meta in docs["site"]["posts"]:
         out[f"blog/{meta['slug']}"] = (meta["title"], meta["excerpt"])
+    demo = docs.get("data/demo") or {}
+    for stop in [s for c in demo.get("chapters", []) for s in c["scenes"]] + demo.get("others", []):
+        out[f"demo/{stop['id']}"] = (f"{stop['title']} · demo", stop.get("say") or demo["summary"])
     for group in docs["docs"]["groups"]:
         for meta in group["docs"]:
             out[f"documentation/{meta['address']}"] = (meta["title"], meta["summary"])

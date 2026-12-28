@@ -25,7 +25,15 @@ type Row = Record<string, unknown>;
  * the same numbers.
  */
 export function ColumnChart({
-  rows, label, series, fmtLabel = (x) => String(x), height = 120, tone, title,
+  rows,
+  label,
+  series,
+  fmtLabel = (x) => String(x),
+  height = 120,
+  tone,
+  title,
+  table,
+  fmtValue = (v) => fmt(v, 2),
 }: {
   rows: Row[];
   label: string;
@@ -34,6 +42,10 @@ export function ColumnChart({
   height?: number;
   tone?: (row: Row) => string | undefined;
   title?: ReactNode;
+  /** The table view, when it has more to say than the plotted numbers. */
+  table?: ReactNode;
+  /** A value on the axis, in the tooltip and in the table. */
+  fmtValue?: (v: number) => string;
 }) {
   const [view, setView] = useState<'chart' | 'table'>('chart');
   const data = rows.map((r) => {
@@ -42,7 +54,6 @@ export function ColumnChart({
     out.__crit = tone?.(r) === 'crit';
     return out;
   });
-  const every = Math.max(1, Math.ceil(rows.length / 8));
 
   return (
     <div>
@@ -53,20 +64,42 @@ export function ColumnChart({
           aria-label={`Show ${series.map((s) => s.label).join(' and ')} by ${label} as a chart or a table`} />
       </Group>
       {view === 'table' ? (
-        <Table verticalSpacing={3}>
-          <Table.Thead>
-            <Table.Tr><Table.Th>{label}</Table.Th>{series.map((s) => <Table.Th key={s.key} data-num>{s.label}</Table.Th>)}</Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {rows.map((r, i) => (
-              <Table.Tr key={i}><Table.Td>{fmtLabel(r[label])}</Table.Td>{series.map((s) => <Table.Td key={s.key} data-num>{fmt(r[s.key] ?? 0, 2)}</Table.Td>)}</Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+        (table ?? (
+          <Table verticalSpacing={3}>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>{label}</Table.Th>
+                {series.map((s) => (
+                  <Table.Th key={s.key} data-num>
+                    {s.label}
+                  </Table.Th>
+                ))}
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {rows.map((r, i) => (
+                <Table.Tr key={i}>
+                  <Table.Td>{fmtLabel(r[label])}</Table.Td>
+                  {series.map((s) => (
+                    <Table.Td key={s.key} data-num>
+                      {fmtValue(Number(r[s.key]) || 0)}
+                    </Table.Td>
+                  ))}
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        ))
       ) : (
         <Suspense fallback={<Skeleton h={height} />}>
-          <Columns data={data} dataKey={label} series={series.map((s) => ({ name: s.label, s2: s.cls === 's2' }))} height={height} every={every}
-            critical={Boolean(tone)} valueFormatter={(v) => fmt(v, 2)} />
+          <Columns
+            data={data}
+            dataKey={label}
+            series={series.map((s) => ({ name: s.label, s2: s.cls === 's2' }))}
+            height={height}
+            critical={Boolean(tone)}
+            valueFormatter={fmtValue}
+          />
         </Suspense>
       )}
     </div>

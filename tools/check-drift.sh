@@ -2,7 +2,7 @@
 # ============================================================================
 # tools/check-drift.sh — hard drift gate for the dash
 #
-# Checks ((a,b,d,e,h,j,m,n,o,p,q,r,s) gate the exit status unless --report; (c,f,g,i,k,q) and (s)'s name check warn only):
+# Checks ((a,b,d,e,h,j,m,n,o,p,q,r,s,t,u,v,w,x) gate the exit status unless --report; (c,f,g,i,k,q) and (s)'s name check warn only):
 #   (a) registry <-> .gitmodules parity (paths, branches, AND urls) + no
 #       stray/unregistered project dirs. The url leg is offline, so it gates on
 #       every PR; the live GitHub side (renames/deletions) is (g) + `dash reconcile`.
@@ -82,6 +82,10 @@
 #   (u) the settings models (ADR 0021): schemas/settings/fleet.schema.json is what
 #       tools/fleetcore/settings/models.py generates, and _data/fleet.yml holds no
 #       value a model refuses. An unknown key only warns. Offline; needs pydantic.
+#   (x) the demo (constitution § 39, docs/DEMO.md): docs/demo/demo.yml shows every
+#       foundation and every implemented feature, _data/demo.json is a sandbox
+#       recording of it, and the tour and every quoted scene are what it says. A
+#       feature newer than the record, and an old record, only warn. Offline.
 #   (v) the agent-skills mirror: .agents/skills, read by agent hosts that do not
 #       read .claude/ (Codex, OpenCode-based hosts), holds the same tracked files
 #       as .claude/skills, byte for byte. .claude/skills is the one skills root;
@@ -923,7 +927,7 @@ if [[ -f "$ROOT/_data/ports.yml" ]]; then
   m_rc=$?
   if [[ $m_rc -eq 0 ]]; then
     ok "$(printf '%s' "$m_out" | sed -n 's/^  ✓ //p' | head -1)"
-  elif printf '%s' "$m_out" | grep -q 'PyYAML is required'; then
+  elif grep -q 'PyYAML is required' <<<"$m_out"; then
     warn "skipped (PyYAML unavailable)"
   else
     while IFS= read -r line; do
@@ -1223,6 +1227,26 @@ if [[ -f "$ROOT/tools/flow.py" ]] && "$PY" -c 'import yaml' >/dev/null 2>&1; the
   fi
 else
   warn "skipped (tools/flow.py or PyYAML unavailable)"
+fi
+
+# --- (x): the demo (constitution § 39) --------------------------------------
+# The hub is held to its own demo: the manifest shows every foundation and every
+# implemented feature, the record is of that manifest and from the sandbox, and
+# each document drawn from it is current. Offline, and it records nothing. A
+# number assigned on main and a feature newer than the record are notes.
+echo "(x) the demo (docs/demo/demo.yml)"
+if [[ -f "$ROOT/tools/demo.py" ]] && "$PY" -c 'import yaml' >/dev/null 2>&1; then
+  x_rc=0
+  x_out="$("$PY" "$ROOT/tools/demo.py" check "$ROOT" 2>&1)" || x_rc=$?
+  if [[ $x_rc -eq 0 ]]; then
+    ok "$(printf '%s' "$x_out" | grep '^demo: ' | head -1)"
+    while IFS= read -r x_note; do [[ -n "$x_note" ]] && warn "$x_note"; done <<<"$(printf '%s' "$x_out" | sed -n 's/^  ! //p')"
+  else
+    printf '%s\n' "$x_out" | sed '$d'
+    bad "$(printf '%s' "$x_out" | tail -1) (docs/DEMO.md)"
+  fi
+else
+  warn "skipped (tools/demo.py or PyYAML unavailable)"
 fi
 
 # --- (c): internal links ---------------------------------------------------

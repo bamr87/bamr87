@@ -8,6 +8,7 @@ Usage: python3 .github/scripts/dash-gen/test_pr_review.py
 """
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
@@ -16,6 +17,7 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pr_review as P  # noqa: E402
@@ -219,6 +221,37 @@ def test_the_same_failure_writes_nothing_twice():
     body = first.writes[0][2]
     again = world([run()], comments=[{"id": 9, "body": body}])
     assert go(again) == "comment is already current" and not again.writes
+
+
+def test_the_comment_says_who_acts_next_and_never_twice_for_a_flake():
+    for text, attempt, said in (("AssertionError: 1 != 2", 1, "The author or an agent fixes it"),
+                                ("Bad credentials", 1, "The repository's owner acts"),
+                                ("HTTP 502 from the registry", 1, "Re-run the failed jobs"),
+                                ("HTTP 502 from the registry", 2, "The author or an agent fixes it")):
+        gh = world([{**run(), "run_attempt": attempt}], logs={str(i): log(f"##[error]{text}") for i in range(1, 200)})
+        go(gh)
+        body = gh.writes[0][2]
+        assert f"- **Next:** {said}" in body, (text, body)
+
+
+def test_a_failure_is_still_explained_when_nobody_can_say_who_acts():
+    gh = world([run()], logs={str(i): log("##[error]AssertionError: 1 != 2") for i in range(1, 200)})
+    said = io.StringIO()
+    with mock.patch.dict(sys.modules, {"tools.jev.decide": None}), contextlib.redirect_stderr(said):
+        go(gh)
+    body = gh.writes[0][2]
+    assert "**Why:**" in body and "AssertionError: 1 != 2" in body and "- **Kind:**" in body and "**Next:**" not in body, body
+    assert "::warning::no direction for a failed run" in said.getvalue()
+
+
+def test_every_job_that_explains_a_run_checks_out_what_the_rules_import():
+    """The comment's Next line comes from tools/jev/decide, and a job's sparse checkout holds only what it names."""
+    text = (Path(__file__).resolve().parents[2] / "workflows" / "pr-review.yml").read_text(encoding="utf-8")
+    jobs = re.split(r"(?m)^  (?=[\w-]+:$)", text.split("\njobs:\n", 1)[1])
+    explains = [j for j in jobs if re.search(r"dash-gen/pr_(?:review|ai_analysis|readiness)\.py", j)]
+    assert len(explains) >= 3
+    for job in explains:
+        assert re.search(r"(?m)^            tools$", job), f"{job.splitlines()[0]} does not check out tools/"
 
 
 def test_a_new_failure_edits_the_comment_in_place():

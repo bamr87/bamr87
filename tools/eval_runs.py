@@ -167,6 +167,7 @@ def claude_json(argv: list[str]) -> dict:
 RUNNER_CLAUDE = "claude-code"          # the Claude Code CLI; on a local model, pointed at the node's Ollama
 RUNNER_LANGCHAIN = "fleet-langchain"   # ADR 0024's adapter, its `local` tier: one call, no tool loop
 RUNNER_OLLAMA = "ollama-chat"          # a direct /api/chat call to the node's model server
+RUNNER_SYSTEMONE = "ollama-systemone"  # a typed question to a decision model: probabilities, no text
 LOCAL_ASK = ROOT / "tools" / "eval_local_ask.py"
 KIT_DIR = ROOT / "templates" / "langchain"
 #: The Python that has fleet-langchain's `local` extra (langchain-core, langchain-ollama). The hub's

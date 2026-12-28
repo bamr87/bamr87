@@ -10,6 +10,7 @@ Run: python3 tools/test_jev_judge.py
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import sys
 from pathlib import Path
@@ -132,6 +133,28 @@ def test_the_request_is_pinned_deterministic_credential_free_and_reasons_first()
     for secret in ("authorization", "api_key", "x-api-key", "bearer"):
         assert secret not in flat, f"the judge's request must carry no credential ({secret})"
     assert "=== EVIDENCE for OURS ===" in body["messages"][1]["content"]
+
+
+def test_a_pin_that_takes_typed_questions_is_asked_the_same_two_and_its_failures_are_unclear():
+    typed_judge = dataclasses.replace(JUDGE, pin=dataclasses.replace(PIN, api="systemone"))
+    seen: list = []
+
+    def ask(ours: float, theirs: float):
+        def post(url, body, timeout):
+            seen.append((url, body, timeout))
+            return {"model": "tiny", "usage": {"input_tokens": 900, "output_tokens": 2},
+                    "answers": {"ours_kept": {"type": "noul", "noul": ours}, "theirs_kept": {"type": "noul", "noul": theirs}}}
+        return J.judge_merge(typed_judge, "limits.py", BASE, OURS, THEIRS, COMBINED, post=post, pin_problem=lambda pin: None)
+
+    v = ask(0.97, 0.91)
+    assert (v.label, v.decided_by, v.tokens_in, v.tokens_out, v.error) == ("keeps_both", "model", 900, 2, ""), v
+    assert "ours 0.97" in v.explanation
+    assert ask(0.97, 0.2).label == "drops_a_side"
+    url, body, timeout = seen[0]
+    assert (url, timeout, sorted(body["questions"])) == ("http://127.0.0.1:11434/v1/systemone", 60, ["ours_kept", "theirs_kept"])
+    assert "=== EVIDENCE for OURS ===" in body["state"]
+    v = ask(0.97, 1.7)
+    assert v.label == "unclear" and "not a probability" in v.error, v
 
 
 def test_an_unpinned_or_failing_model_is_unclear_never_a_verdict():

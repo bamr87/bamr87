@@ -20,6 +20,8 @@ export const to = {
   portfolio: (category?: string) => `/portfolio${category ? `?category=${enc(category)}` : ''}`,
   blog: () => '/blog',
   post: (slug: string) => `/blog/${enc(slug)}`,
+  /** The demo, or one of its stops. */
+  demo: (stop?: string) => `/demo${stop ? `/${enc(stop)}` : ''}`,
   roadmap: (project?: string) => `/roadmap${project ? `?q=${enc(project)}` : ''}`,
   work: (f: { view?: 'board' | 'priority' | 'flow'; repo?: string; kind?: string; item?: string } = {}) => {
     const qs = new URLSearchParams();
@@ -108,6 +110,13 @@ export const to = {
   langchain: (c?: string) => `/langchain${c ? `?c=${enc(c)}` : ''}`,
   costs: () => '/costs',
   activity: () => '/activity',
+  /** The live agent sessions (filtered, for a drill-down), or one session's card. */
+  agentSessions: (q?: Record<string, string>) => {
+    const s = new URLSearchParams(q ?? {}).toString();
+    return `/activity/live${s ? `?${s}` : ''}`;
+  },
+  agentFleet: () => '/activity/fleet',
+  agentSession: (id: string) => `/activity/live/${enc(id)}`,
   observe: (pane: 'logs' | 'metrics' | 'traces' | 'lines' | 'index') => `/observe/${pane}`,
   content: () => '/content',
   site: (name: string) => `/content/${enc(name)}`,

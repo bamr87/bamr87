@@ -1,5 +1,5 @@
 kit: lint
-version: 0.1.0
+version: 0.1.1
 source: bamr87/bamr87 templates/lint/
 seeded-by: tools/fanout.sh --kit lint [--format]
 files: pre-commit-config.yaml -> .pre-commit-config.yaml; the hub's own .prettierrc -> .prettierrc; ruff.toml -> ruff.toml (only where Python has no ruff settings); one or two lines in AGENTS.md
@@ -7,6 +7,8 @@ spec: docs/specs/QUALITY.md UPS-QA-01/02/04/05/06, docs/specs/AGENT-CONTEXT.md U
 tests: templates/lint/test_lint_kit.py
 updated: 2026-12-24
 changelog: |
+  0.1.1 — MD001 off: it refused the docs index that tools/docs_index.py generates, so no
+  commit that touched docs/README.md could pass.
   0.1.0 — initial kit. One list of checks that runs on every commit and again in
   the shared gate's `lint` job, on changed files only. Closes the `templates/lint/`
   gap in UPS-QA-01.

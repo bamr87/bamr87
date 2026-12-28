@@ -1,0 +1,35 @@
+# The Operations page: an index of every operation, narrowed by group, by words and by what asks first.
+id: console-operations
+feature: HUB-191
+title: 'The Operations page finds an operation in one screen and says what running it can do'
+description: "/ops on the public build opens as an index of every operation's title, under topic headings, with no warning cut short. Choosing a group shows its operations with a sentence each and puts the choice in the address; Asks first keeps only the marked ones; words narrow the list; a search nothing matches says so, and clearing the filters brings the index back. Nothing scrolls sideways. What only a running console shows (what ran last, Run again, what this console cannot run) is recorded in the evidence README."
+viewports: [desktop, mobile]
+ignore_console: ['Failed to load resource', 'net::ERR_']
+steps:
+  - goto: /ops
+  - expect: { status: 200 }
+  - wait: { selector: "[data-testid='ops-index'] a[data-op='drift']" }
+  - expect: { text: 'Fleet health' }
+  - eval:
+      name: warnings_read_whole
+      script: "(() => { const b = [...document.querySelectorAll('main .mantine-Badge-label')]; const cut = b.filter((e) => e.scrollWidth > e.clientWidth + 1); if (!b.length) throw new Error('no operation carries a warning'); if (cut.length) throw new Error(`${cut.length} warnings are cut short`); return b.length; })()"
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: index
+  - click: "[data-testid='ops-filters'] label:has-text('Deploy')"
+  - wait: { selector: "a[data-op='deploy-gaps']:has-text('Dry run')" }
+  - expect: { hidden: "[data-testid='ops-index']" }
+  - eval:
+      name: group_is_in_the_address
+      script: "(() => { if (new URLSearchParams(location.search).get('group') !== 'deploy') throw new Error(location.search); const other = [...document.querySelectorAll('[data-op]')].filter((e) => e.dataset.op === 'drift'); if (other.length) throw new Error('an operation of another group is listed'); return document.querySelectorAll('[data-op]').length; })()"
+  - screenshot: one-group
+  - goto: /ops?asks=yes
+  - wait: { selector: "a[data-op='secrets-push']" }
+  - eval:
+      name: every_one_is_marked
+      script: "(() => { const bare = [...document.querySelectorAll('[data-op]')].filter((e) => !/can write|spends budget|deletes data/.test(e.textContent)); if (bare.length) throw new Error(`not marked: ${bare.map((e) => e.dataset.op)}`); return document.querySelectorAll('[data-op]').length; })()"
+  - goto: /ops?q=no-such-operation
+  - wait: { selector: "[data-testid='ops-none']" }
+  - screenshot: no-match
+  - click: "[data-testid='ops-none'] button"
+  - wait: { selector: "[data-testid='ops-index'] a[data-op='drift']" }
+  - expect: { no_horizontal_scroll: true }

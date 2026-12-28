@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""evals_jev — the eval runner's two JEV model roles (tools/evals.py is the runner; docs/EVALS.md):
+"""evals_jev — the eval runner's three JEV model roles (tools/evals.py is the runner; docs/EVALS.md):
 
   jev-tier1-local   JEV's local tier resolving real three-way conflicts through
                     `resolve_with_model("tier1_local")`, graded by JEV's own `validate()` and the lines a
                     correct resolution keeps; `--model <hosted id>` runs the same cases on tier 1's envelope.
   jev-merge-judge   the merge-intent judge (tools/jev/judge.py) labelling resolutions of those conflicts.
+  jev-owner-question  the typed question of issue triage (tools/jev/triage.py): must the owner act first?
 
-Both run on the node's pinned local model at $0 metered (constitution § 30.3) and say how they ran: the
+All run on the node's pinned local model at $0 metered (constitution § 30.3) and say how they ran: the
 runner, the served digest, turns and tokens (ADR 0027 L3). Imported by tools/evals.py, which keeps their
 names; tests: tools/test_evals.py."""
 from __future__ import annotations
@@ -14,12 +15,13 @@ from __future__ import annotations
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 import yaml
 
 import eval_runs
-from eval_runs import EVALS_DIR, RUNNER_OLLAMA, CaseResult, RoleResult, claude_runner, load_set, stopped
+from eval_runs import EVALS_DIR, RUNNER_OLLAMA, RUNNER_SYSTEMONE, CaseResult, RoleResult, claude_runner, load_set, stopped
 
 
 # --------------------------------------------------------------------------- #
@@ -144,8 +146,6 @@ def run_jev_tier1_local(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool
                         judge: bool = False, **_) -> None:
     """`judge`: also ask the merge-intent judge (tools/jev/judge.py) about each resolution; its verdict goes
     into the case's `actual.judge` — reported, and recorded in a Phoenix experiment, never the case's grade."""
-    import time
-
     from tools.jev import classify as jcls
     from tools.jev import conflicts as cf
     from tools.jev.common import load_config
@@ -296,3 +296,64 @@ def run_jev_merge_judge(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool
                                     {"label": v.label, "decided_by": v.decided_by},
                                     (v.error or v.explanation)[:300], secs=round(v.secs, 1),
                                     turns=int(v.decided_by == "model"), tokens_in=v.tokens_in, tokens_out=v.tokens_out))
+
+
+# --------------------------------------------------------------------------- #
+# adapter: jev-owner-question — the typed question the pinned decision model answers about an issue
+# --------------------------------------------------------------------------- #
+def validate_jev_owner_question(data: dict, cfg: dict) -> list[str]:
+    """Offline: the pin takes typed questions and names this set, and the cases hold both answers."""
+    from tools.jev.common import JevError, load_local_pins
+    try:
+        pin = load_local_pins(cfg).get(str(data.get("model") or ""))
+    except JevError as exc:
+        return [str(exc)]
+    if pin is None or pin.api != "systemone":
+        return [f"model {data.get('model')!r} is not an ai_models.local pin with api: systemone"]
+    errs = []
+    if data.get("role") not in (cfg["ai_models"]["local"][pin.model].get("evals") or []):
+        errs.append(f"ai_models.local.{pin.model}.evals does not name this set ({data.get('role')})")
+    for case in data["cases"]:
+        if not all(isinstance(case["input"].get(k), str) for k in ("title", "body")):
+            errs.append(f"{case['id']}: input needs a title and a body")
+        if case["expected"].get("to") not in ("person", "agent"):
+            errs.append(f"{case['id']}: expected.to must be person or agent")
+    if len({c["expected"].get("to") for c in data["cases"]}) < 2:
+        errs.append("the set needs both answers, or a model that always says one passes it")
+    always = sum(1 for c in data["cases"] if c["expected"].get("to") == "agent")
+    if not isinstance(data.get("min_pass"), int) or data["min_pass"] <= always:
+        errs.append(f"min_pass must beat the rules, which say agent every time and pass {always}")
+    return errs
+
+
+def run_jev_owner_question(data: dict, res: RoleResult, *, cfg: dict, dry_run: bool, model: str | None = None,
+                           **_) -> None:
+    from tools.jev import triage
+    from tools.jev.common import load_local_pins
+    from tools.jev.typed import InvalidAnswer, parse_questions, service
+    errs = validate_jev_owner_question({**data, "model": model or data.get("model")}, cfg)
+    if errs:
+        res.errors.extend(errs)
+        return
+    res.min_pass = None if dry_run else data["min_pass"]
+    if dry_run:
+        res.cases = [CaseResult(c["id"], True, c["expected"], detail="well formed (dry run)") for c in data["cases"]]
+        return
+    pin = load_local_pins(cfg)[str(model or data["model"])]
+    res.model = pin.model
+    res.runner = f"{RUNNER_SYSTEMONE} {eval_runs.server_version(pin.endpoint)}".strip()
+    res.digest = eval_runs.served_digest(pin.endpoint, pin.tag) or None
+    questions = parse_questions(triage.QUESTIONS)
+    for case in data["cases"]:
+        started = time.monotonic()
+        try:
+            reply = service.ask(pin, triage.state(case["input"]["title"], case["input"]["body"]), questions, timeout_s=60)
+        except (service.Unavailable, InvalidAnswer) as exc:
+            res.errors.append(stopped(case["id"], exc, data, res))
+            return
+        chance = reply.noul("owner").probabilities["true"]
+        got, want = triage.says(chance), case["expected"]["to"]
+        res.cases.append(CaseResult(case["id"], got == want, case["expected"], {"to": got, "chance": round(chance, 3)},
+                                    "" if got == want else f"said {got} at {chance:.2f}, expected {want}",
+                                    secs=round(time.monotonic() - started, 1), turns=1,
+                                    tokens_in=reply.tokens_in, tokens_out=reply.tokens_out))

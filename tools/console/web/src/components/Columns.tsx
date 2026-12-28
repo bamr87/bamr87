@@ -21,12 +21,18 @@ export interface ColumnsProps {
   dataKey: string;
   series: { name: string; s2?: boolean }[];
   height: number;
-  every: number;
   critical: boolean;
   valueFormatter: (v: number) => string;
 }
 
-export default function Columns({ data, dataKey, series, height, every, critical, valueFormatter }: ColumnsProps) {
+export default function Columns({
+  data,
+  dataKey,
+  series,
+  height,
+  critical,
+  valueFormatter,
+}: ColumnsProps) {
   return (
     <BarChart
       h={height}
@@ -38,11 +44,18 @@ export default function Columns({ data, dataKey, series, height, every, critical
       legendProps={{ verticalAlign: 'top', height: 24 }}
       valueFormatter={valueFormatter}
       tickLine="none"
-      gridAxis="y"
+      gridAxis="x"
       strokeDasharray="2 4"
       maxBarWidth={28}
       barProps={critical ? { radius: [4, 4, 0, 0], isAnimationActive: false, shape: critShape } : { radius: [4, 4, 0, 0], isAnimationActive: false }}
-      xAxisProps={{ interval: every - 1, tickMargin: 6 }}
+      // As many labels as the width has room for. Taller than Recharts' 30: Mantine sets its labels 10 px
+      // down, and 30 cut them in half.
+      xAxisProps={{
+        interval: 'equidistantPreserveStart',
+        minTickGap: 12,
+        tickMargin: 6,
+        height: 40,
+      }}
       // Wide enough for a formatted tick such as "1,400" or "$1.20"; 40 clipped the leading digit.
       yAxisProps={{ width: 56, tickFormatter: (v: number) => valueFormatter(v) }}
       barChartProps={{ margin: { left: 0, right: 8, top: 4, bottom: 0 } }}

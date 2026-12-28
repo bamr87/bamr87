@@ -82,6 +82,8 @@ LEVELS = ("trace", "debug", "info", "warn", "error", "fatal", "critical")
 class UpstreamError(RuntimeError):
     """The telemetry store did not answer usefully: down, timed out, refused auth, or not JSON."""
 
+    code: int | None = None         # the HTTP status, when it did answer
+
 
 # --------------------------------------------------------------------------- redaction
 # Every pattern is linear in the length it reads: a repetition that must be
@@ -214,7 +216,9 @@ def _http_json(source: str, url: str, body: dict | None = None, headers: dict | 
         if e.code in (400, 422):
             raise ValueError(f"{source} refused the query: {redact(str(reason))}") from None
         hint = " — set PHOENIX_API_KEY for the console" if source == "phoenix" and e.code in (401, 403) else ""
-        raise UpstreamError(f"{source} answered {e.code}: {redact(str(reason))}{hint}") from None
+        failed = UpstreamError(f"{source} answered {e.code}: {redact(str(reason))}{hint}")
+        failed.code = e.code
+        raise failed from None
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise UpstreamError(f"{source} unreachable: {getattr(e, 'reason', e)}") from None
     except ValueError as e:  # the body was not JSON
@@ -527,13 +531,27 @@ _TRACE_ID = re.compile(r"[0-9a-fA-F]{32}")
 _SESSION_ID = re.compile(r"[0-9A-Za-z][0-9A-Za-z._:-]{3,127}")
 
 
-def _phoenix(path: str, params: list[tuple[str, str]]):
-    headers = {}
+def _phoenix_headers() -> dict[str, str]:
     key = os.environ.get("PHOENIX_API_KEY", "").strip()
-    if key:
-        headers["Authorization"] = f"Bearer {key}"
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
+def _phoenix(path: str, params: list[tuple[str, str]]):
     url = f"{PHOENIX}/v1/projects/{PHOENIX_PROJECT}/{path}?" + urllib.parse.urlencode(params)
-    return _http_json("phoenix", url, headers=headers)
+    return _http_json("phoenix", url, headers=_phoenix_headers())
+
+
+def phoenix_session(session: str) -> dict:
+    """Phoenix's record of one session, with its traces; {} when it has none under that id."""
+    try:
+        doc = _http_json("phoenix", f"{PHOENIX}/v1/sessions/{urllib.parse.quote(session, safe='')}",
+                         headers=_phoenix_headers())
+    except UpstreamError as e:
+        if e.code == 404:
+            return {}
+        raise
+    data = doc.get("data") if isinstance(doc, dict) else None
+    return data if isinstance(data, dict) else {}
 
 
 def _attr(attrs: dict, dotted: str):

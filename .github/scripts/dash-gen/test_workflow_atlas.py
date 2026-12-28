@@ -473,6 +473,25 @@ def test_run_health_rolls_up_verdicts_ghosts_and_capacity_skips():
     assert gone["ghost"] and gone["verdict"] == "skipping" and doc["ghosts"] == [".github/workflows/gone.yml"]
 
 
+def test_run_health_says_who_acts_and_counts_a_streak_per_branch():
+    def run(rid, branch, conclusion, attempt=1):
+        return {"id": rid, "workflow_path": ".github/workflows/a.yml", "event": "push", "status": "completed",
+                "conclusion": conclusion, "head_branch": branch, "run_attempt": attempt,
+                "created_at": f"2026-12-20T05:{rid:02}:00Z", "html_url": f"u{rid}"}
+    runs = [run(1, "main", "failure"), run(2, "main", "success"), run(3, "main", "failure"), run(4, "pr", "failure"),
+            run(5, "main", "failure"), run(6, "main", "failure"), run(7, "pr", "failure", attempt=2)]
+    logs = {i: [_log("AssertionError: 1 != 2")] for i in (1, 3, 5, 6)} | {i: [_log("HTTP 502 from the registry")] for i in (4, 7)}
+    rows = {f["id"]: f["direction"] for f in wa.run_health(runs, logs, {6: "tests › Run pytest"}, set())["workflows"][0]["failures"]}
+    assert [rows[i]["rule"] for i in (1, 3, 5, 6)] == ["ci.defect", "ci.defect", "ci.defect", "ci.stubborn"], rows
+    assert (rows[4]["to"], rows[7]["to"]) == ("rerun", "agent"), rows
+
+
+def test_an_npm_warning_does_not_explain_a_failure():
+    got = wa.classify_failure(["npm warn ERESOLVE overriding peer dependency\nFAILED tests/test_x.py::test_y"])
+    assert got["cause"] == "test", got
+    assert wa.classify_failure(["npm error code ERESOLVE"])["cause"] == "deps-install"
+
+
 # --------------------------------------------------------------------------- #
 # scaffold
 # --------------------------------------------------------------------------- #

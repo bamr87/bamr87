@@ -4124,3 +4124,293 @@
   source: manual
   created: 2026-12-23
   issue_url: null
+
+- id: FF-0085
+  title: Decide from new issues whether the local decision model should help jevv route issues to the
+    owner
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: S
+  category: enhancement
+  problem: On 93 issues neither had seen, the rules alone named the right party 73 times and the rules
+    with Kev 4B behind them 77 times. The model was right in 7 places the rules were wrong and wrong in
+    3 they were right, which can be chance (p = 0.34). It runs in shadow, so its answers are recorded
+    and used by nobody.
+  proposal: Run `python3 -m tools.jev typed triage` weekly. Once 100 issues opened after 2026-12-24 have
+    been asked about and closed, label who each one needed from its history, by a reader who does not
+    see the model's answer, and compare the rules alone with the rules plus the model. Keep the question
+    and the 0.30 bar fixed until then.
+  acceptance:
+  - At least 100 issues opened after the model was pinned are labelled without sight of its answer.
+  - The comparison states both error counts and the chance of seeing the difference by luck.
+  - If the model finds more owner issues at no more than one extra false alarm for each two it finds,
+    a gated pull request lets the queue show its answer. Otherwise the question is removed.
+  - The eval set gains every case where the model was confidently wrong.
+  source: manual
+  created: 2026-12-24
+  issue_url: null
+
+- id: FF-0086
+  title: Give direction to the loops' own runs and to sessions in other fleet repositories
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: M
+  category: enhancement
+  problem: The direction hook covers Claude Code sessions opened in the hub. A loop's isolated `claude
+    -p` run loads no project hooks (constitution § 13.8), and a session in a submodule or another repository
+    loads that repository's, so neither is seen.
+  proposal: Read the loops' own run logs after they finish instead of hooking them, with the code `decide
+    replay` uses for past sessions, so isolation stays whole. For other repositories, offer the hook as
+    an optional part of the agent-context kit that calls the hub's rules when the hub is checked out beside
+    it, and does nothing otherwise.
+  acceptance:
+  - A finished local loop run appears in `decide report` with its loop's name, and the run's isolation
+    flags are unchanged.
+  - A session in one pilot repository is recorded, and the same repository without the hub beside it behaves
+    as before.
+  - The record still holds no text, and the hook stays under the hub's 50 ms budget.
+  scope:
+    in:
+    - finished loop runs read from their logs
+    - one pilot repository through the agent-context kit
+    out:
+    - any hook inside an isolated run
+    - commands typed in a plain terminal
+  risks:
+  - A kit change reaches every repository that takes the kit, so the pilot comes first and the fan-out
+    is a separate decision.
+  source: manual
+  created: 2026-12-24
+  issue_url: null
+
+- id: FF-0087
+  title: Decide after 30 days of records whether jevv's direction earns its place, and cut what does not
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: S
+  category: enhancement
+  problem: The direction rules were tested on past cases, not in use. On cases they had not seen they
+    sent 10 of 55 issues to a person without need and missed 19 of 23 prompts a skill fitted. Nothing
+    yet says whether their advice is followed.
+  proposal: 'After 30 days, read `decide report` with three things joined to it by hand or by query: whether
+    a suggested skill was loaded, whether a CI failure was fixed by the party named, and whether an issue
+    sent to a person was closed by an agent. Keep, change or remove each rule on that evidence, and add
+    each wrong CI answer to the eval set before changing a rule.'
+  acceptance:
+  - The report says how often each kind of advice was followed, and names what it could not tell.
+  - A rule that never fired, or was wrong more often than right, is removed.
+  - Issues sent to a person without need fall below 10% on newly labelled cases, or the rule that sends
+    them is dropped.
+  - The CI eval set passes at its floor or a higher one.
+  source: manual
+  created: 2026-12-24
+  issue_url: null
+
+- id: FF-0088
+  title: Say whether each agent loop pays, against stopping it and against a cheaper way to do the same
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P1
+  effort: L
+  category: feature
+  problem: jevv reports what one accepted result of a loop cost, and stops there. It cannot say whether
+    the loop was worth running, because nothing records what a result is worth or how long a person spends
+    on each output. Six hub loops are switched off with no answer to whether any should start again.
+  proposal: Phases 2 and 3 of docs/prd/JEVV-PLAN.md. One value card per loop, drafted by an agent, with
+    the worth and the minutes set by the maintainer; the valuation from the jevv library (HUB-153, HUB-154);
+    a direction for each loop (keep, change, try, stop, define) with its best alternative; and a replay
+    of the alternatives past data can test, such as fewer runs or one digest a week. The first use is
+    a one-page restart review of the six loops that are off.
+  acceptance:
+  - At least 90% of the six loops' spend has a direction other than "define".
+  - Every direction names stopping and one other alternative, and says whether each is assumed, replayed
+    or measured.
+  - At least one alternative has moved from assumed to replayed or measured.
+  - The maintainer's answer to the restart review is recorded beside the advice.
+  - No switch, schedule, budget or label changes because of a report.
+  scope:
+    in:
+    - value cards
+    - the vendored jevv valuation library
+    - a restart review
+    - replays of cheaper alternatives
+    out:
+    - ranking people or content
+    - changing a loop from its value
+    - which needs an amendment to § 35
+  risks:
+  - Worth and minutes are the maintainer's estimates; if most advice flips inside their uncertainty, report
+    break-even only.
+  - The jevv library is planned in bamr87/fredgar-ai and has no code yet.
+  source: manual
+  created: 2026-12-24
+  issue_url: null
+
+- id: FF-0089
+  title: Compare two versions of a prompt, a document or a judge on the same eval cases, with their token
+    and compute cost
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P2
+  effort: M
+  category: feature
+  problem: The hub's eval runner says whether one version of a role passes its cases, and records tokens,
+    time and energy where it can measure them. It cannot say whether an edit to a prompt or an instruction
+    file made the answers better, worse or only more expensive. gwtp's rule questions have no eval set
+    either, so nothing shows how far an answer from JEV can be trusted.
+  proposal: 'Add a compare command to tools/evals.py that runs the same cases on two versions and reports
+    which cases changed, and the difference in tokens, turns, time, energy and cost. Add two sets: gwtp-rule-judge
+    (a rule and a change, with the ruling a person settled) and instruction-text (a task or question answered
+    with a given prompt or document in context). It uses pinned local models only (maintainer decision,
+    2026-12-24), so no spending cap is needed.'
+  acceptance:
+  - '`python3 tools/evals.py compare <role>` takes two versions of the text under test, or two models,
+    and runs both on the same cases.'
+  - The report lists cases that improved, got worse or stayed the same, and the difference in tokens,
+    turns, seconds, energy and cost; a figure that was not measured is named, never shown as zero.
+  - Each case can be repeated, and a difference smaller than the spread between repeats is reported as
+    no clear change.
+  - The gwtp-rule-judge set has about 20 cases from real fleet changes, each with a ruling a person settled,
+    including kept, broken and cannot-tell.
+  - Its cases hold the question gwtp printed and the gwtp version that made it; the hub runs no gwtp code,
+    and no case says who made the change.
+  - The instruction-text set covers at least one prompt and one AGENTS.md, with cases a script can grade.
+  - Both sets validate offline in the existing eval check, with no model and no new workflow.
+  - It refuses to run on a paid model.
+  scope:
+    in:
+    - the compare command and its report
+    - the two eval sets, their adapters and their offline checks
+    - a first comparison on the node's pinned local model
+    out:
+    - a second eval runner, or a model client in gwtp
+    - a paid model, until the maintainer agrees a cap
+    - a model call in CI or on a schedule
+    - acting on an answer; it stays advice until a judge is seated or a gated change says otherwise
+    - proposing prompt edits, which harness refinement plans, and the coding ladder in FF-0070
+  risks:
+  - 'Results vary between runs: docs/EVALS.md records the same local set passing 2 of 8 and then 4 of
+    8 an hour apart.'
+  - The live rule-judge run waits for JEV's typed questions to be merged and a decision model to be pinned,
+    and the request format may still change.
+  - gwtp has no settled precedents yet, so a person must settle the first cases.
+  - Twenty cases show large changes only.
+  - 'Open: which document is tested first.'
+  source: scout
+  created: 2026-12-24
+  issue_url: null
+
+- id: FF-0090
+  title: Give each governed repo a ratified .program/, with shared fleet rules inherited from one parent
+  project: bamr87
+  repo_url: https://github.com/bamr87/bamr87
+  status: proposed
+  priority: P1
+  effort: L
+  category: infra
+  problem: 'A repo''s .program/ is meant to be the structured source of truth every change is judged against,
+    but only Git with the Program (gwtp) has one. Drafts derived from the fleet''s constitutions on 2026-12-24
+    hold 255 rules: 167 name no path and need a scope from a person, and 87 are identical text shared
+    by five or more repos. Copying the shared ones would mean ratifying and maintaining the same rule
+    many times.'
+  proposal: 'First decide inheritance in a gwtp ADR: a parent program holds the shared fleet rules once,
+    and a repo''s program names the parent and a pinned version, adds its own rules, and may tighten an
+    inherited one. Then roll out in small waves to the active and maintenance repos that have a constitution
+    (24 on 2026-12-24), starting with the gitorio and label-studio drafts. Experiment repos come later.
+    gwtp derives each draft, and a person sets the scopes, ratifies the rules and commits. Each repo''s
+    CI then runs gwtp program sync --check, so a constitution change and its program change land together.'
+  acceptance:
+  - An accepted gwtp ADR says what a program inherits, what it may tighten, how a relaxation is recorded,
+    and how the parent is pinned.
+  - A shared rule is written once in the parent; `gwtp program show` marks it as inherited, and a sync
+    does not add it again from the repo's own constitution.
+  - A new parent version reaches a repo only as a patch a person applies, and judging a change never needs
+    the network or another checkout.
+  - Every active and maintenance repo with a docs/constitution.md has a .program/ that passes `gwtp validate`,
+    committed by a person.
+  - Each ratified rule has a scope a person chose; a rule without one stays inferred and is not enforced.
+  - '`gwtp program sync --check` runs in each of those repos'' CI, reads only that repo and calls no model.'
+  - No agent merges a pull request that changes .program/ (`weekly.closeout.gate_paths` in _data/fleet.yml).
+  - One command lists, per repo, whether it has a program and how many rules are ratified, unscoped or
+    inherited.
+  scope:
+    in:
+    - the inheritance ADR and its support in gwtp, and the parent program
+    - a way to run gwtp in another repo's CI
+    - drafts, ratification and the sync check for the target repos, in waves
+    out:
+    - agents writing or merging a change to .program/
+    - asking a model about any rule
+    - making .program/ a fleet-wide mandate, which would need an amendment after 2027-01-31
+    - experiment repos, in the first rollout
+    - archived, retired and forked repos
+  risks:
+  - Scoping and ratifying is a person's time; without inheritance and small waves it will stall.
+  - At most five open pull requests per spoke, and gitorio is at five, so the gwtp work waits for room.
+  - FF-0051 proposes a similar library-and-overrides model for product specs; two unrelated resolvers
+    would be waste.
+  - FF-0057 rewrites constitution section 1 in the same repos, and the charter is derived from it.
+  - law-ai has no Invariants section, so a person must write one before it can have a program.
+  - 'Open: where the parent program lives, and how gwtp is distributed.'
+  source: scout
+  created: 2026-12-24
+  issue_url: null
+
+- id: FF-0091
+  title: Program Studio in the GitFactory app, to view, edit and compare programs and answer agent requests
+  project: gitorio
+  repo_url: https://github.com/bamr87/gitorio
+  status: proposed
+  priority: P2
+  effort: L
+  category: feature
+  problem: A .program/ can only be changed by hand-editing YAML or applying a patch in a terminal. Most
+    derived rules still need a scope from a person, two programs cannot be compared, and an agent that
+    a person has asked to change a rule has no agreed way to request it.
+  proposal: A Program Studio in the app, built on the edit-and-open-a-pull-request flow Prompt Studio
+    uses. It shows each rule with its origin, scope, check and status, lets a person edit what people
+    own, and compares two programs. Agents file change requests in one checked format, and a person accepts,
+    edits or rejects each one. Every change is a pull request under that person's own login.
+  acceptance:
+  - Opening a repo shows its rules with origin (constitution, manual, or inherited once supported), scope,
+    check, enforcement and status.
+  - A person can edit scope, check, enforcement, weights and status and add a manual rule; the words of
+    a derived rule are read-only and link to the constitution.
+  - Editing a scope shows which files in the repo it matches.
+  - An edit that `gwtp validate` would reject cannot be saved, using the package's own rules and not a
+    copy.
+  - Saving shows the diff, asks for a confirm, and opens a pull request under the user's login; it never
+    commits to the default branch.
+  - 'Two programs can be compared: same rule, different words, or only in one.'
+  - An agent request names the rule, the proposed change, the reason and the human direction it follows,
+    and is refused if malformed.
+  - Accept, edit and reject each leave a record; an accepted change names the request in the rule's provenance.
+  - The Studio works in the tokenless demo and has a feature id, a scenario and an evidence bundle.
+  scope:
+    in:
+    - the Studio view, the comparison, the request format and its review list
+    - sharing gwtp's parsing and validation with the app
+    out:
+    - an agent writing, approving or merging a change to .program/
+    - editing the constitution, which stays an amendment
+    - a server or a new token; the app stays static
+    - designing inheritance, which FF-0090 decides
+  risks:
+  - The app imports nothing from the package today, and gwtp's constitution reader uses node:crypto, so
+    sharing code needs a browser-safe build.
+  - A request is untrusted text; it must be shown as data and never applied without the person seeing
+    the diff.
+  - The INV-001 check fails a commit with an agent co-author trailer, so how an accepted request credits
+    the agent must be decided openly.
+  - gitorio is at its limit of five open pull requests.
+  source: scout
+  created: 2026-12-24
+  issue_url: null

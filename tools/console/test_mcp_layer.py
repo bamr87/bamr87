@@ -1783,7 +1783,7 @@ class PageTools(unittest.TestCase):
 
 
 class ObserveTools(unittest.TestCase):
-    """The six agent_observe_* tools: one GET each, read-only, truncation names how to narrow."""
+    """The seven agent_observe_* tools: one GET each, read-only, truncation names how to narrow."""
 
     ROUTES = {
         "/api/agents/observe/status": {"available": True, "version": "0.9.12", "as_of": "t", "stale": False},
@@ -1792,14 +1792,15 @@ class ObserveTools(unittest.TestCase):
         "/api/agents/observe/events": {"available": True, "count": 1, "events": [{"hook": "Notification"}]},
         "/api/agents/observe/waiting": {"available": True, "waiting": [], "stale_pending": []},
         "/api/agents/observe/summary": {"available": True, "sessions": 1, "prompts": 2},
+        "/api/agents/observe/flow": {"available": True, "sessions": 1, "needs_amr": []},
     }
 
-    def test_the_six_tools_are_read_only_and_get_their_console_routes(self):
+    def test_the_seven_tools_are_read_only_and_get_their_console_routes(self):
         fc = FakeConsole(self.ROUTES)
         server = srv.build_server(fc, allow_writes=False, scopes="")
         names = tool_names(server)
         wanted = {"agent_observe_status", "agent_observe_sessions", "agent_observe_session",
-                  "agent_observe_events", "agent_observe_waiting", "agent_observe_summary"}
+                  "agent_observe_events", "agent_observe_waiting", "agent_observe_summary", "agent_observe_flow"}
         self.assertTrue(wanted <= names)
         tools = {t.name: t for t in anyio.run(server.list_tools)}
         for name in wanted:
@@ -1810,12 +1811,24 @@ class ObserveTools(unittest.TestCase):
         payload(*call(server, "agent_observe_events", {"session": "abc", "limit": 20}))
         payload(*call(server, "agent_observe_waiting", {"window": "24h"}))
         payload(*call(server, "agent_observe_summary", {"window": "24h", "group_by": "project"}))
+        payload(*call(server, "agent_observe_flow", {"window": "24h"}))
         paths = [c[1] for c in fc.calls if c[1].startswith("/api/agents/observe/")]
         self.assertEqual(paths, [
             "/api/agents/observe/status", "/api/agents/observe/sessions", "/api/agents/observe/session",
             "/api/agents/observe/events", "/api/agents/observe/waiting", "/api/agents/observe/summary",
+            "/api/agents/observe/flow",
         ])
         self.assertTrue(all(c[0] == "GET" for c in fc.calls if str(c[1]).startswith("/api/agents/observe/")))
+
+    def test_the_summary_takes_every_grouping_and_refuses_another(self):
+        fc = FakeConsole(self.ROUTES)
+        server = srv.build_server(fc)
+        for group in ("project", "host", "agent_class", "tool", "model", "repo", "branch", "state"):
+            payload(*call(server, "agent_observe_summary", {"group_by": group}))
+        before = len(fc.calls)
+        res, _text = call(server, "agent_observe_summary", {"group_by": "cost"})
+        self.assertTrue(is_err(res))
+        self.assertEqual(len(fc.calls), before)
 
     def test_a_cut_events_answer_says_how_to_narrow(self):
         huge = {"available": True, "events": [{"what": "x" * 200} for _ in range(400)]}

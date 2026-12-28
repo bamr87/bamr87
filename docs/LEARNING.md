@@ -34,6 +34,7 @@ tools/dash learn replay               # does knowing the repo predict the outcom
 | --- | --- | --- |
 | **landed** | a pull request merged, or an issue closed as completed | a success |
 | **rejected** | a pull request closed unmerged, or an issue closed as not planned or duplicate | a failure |
+| **bulk** | rejected in a clean-up: `bulk_close.count` or more of the loops' outputs closed unaccepted within `bulk_close.minutes` | nothing: folding many issues into a few is no verdict on any one |
 | **stale** | still open after `horizon_days`, with no label that says a later stage took it | a failure |
 | **working** | open, carrying one of `working_labels` | nothing yet |
 | **young** | open and younger than the horizon | nothing yet |
@@ -60,7 +61,7 @@ An arm is the repo a loop acted on. For each loop and each arm:
 | `hold` | `hold` weeks or more, or output open and nothing landed in four weeks |
 | `unread` | closed output whose outcome the lake has not stored |
 
-Where the lake has read an agent run's cost, the loop's row adds dollars per landed output. The figure is API-equivalent (estimate) and a floor: it says how many of the workflow's runs it covers.
+Where the lake has read an agent run's cost, the loop's row adds dollars per landed output. The figure is API-equivalent (estimate) and a floor: it says how many of the workflow's runs it covers. For the whole cost of a loop over a period, use [`python3 -m tools.jev value`](JEV.md#what-each-loop-is-worth).
 
 ## The plan
 

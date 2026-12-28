@@ -61,10 +61,11 @@ except ImportError:  # pragma: no cover
     sys.stderr.write("workflow_atlas requires PyYAML: pip install pyyaml\n")
     sys.exit(2)
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT_DEFAULT = Path(__file__).resolve().parents[3]
+# This directory first. The hub root last, for `tools.jev` (who_acts): nothing at the root may hide a module here.
+sys.path[:] = [str(Path(__file__).resolve().parent), *sys.path, str(ROOT_DEFAULT)]
 import harness_registry as hr  # noqa: E402  cron math + the shared regexes
 
-ROOT_DEFAULT = Path(__file__).resolve().parents[3]
 SCHEMA = "workflow-atlas/v1"   # bump on a breaking (non-additive) change
 HUB_DEFAULT = "bamr87/bamr87"
 README_DOC = ".github/workflows/README.md"
@@ -1082,6 +1083,9 @@ GENERIC_RX = re.compile(r"^Process completed with exit code \d+\.?$|^The operati
 # What an error looks like in plain output: a keyword, or a `SomethingError:` / `…Exception:` line.
 # A line about a retry is a symptom the step survived, not the reason it failed.
 RETRY_RX = re.compile(r"(?i)\bretrying\b|\bwill retry\b")
+# npm prints its warnings beside the real error: `npm warn ERESOLVE overriding peer dependency` is an install
+# that went through, and it named the cause of six failures that were a stale file or a failing test (ocrmd, 2026-12).
+WARNING_RX = re.compile(r"^npm (?:warn|WARN)\b")
 TAIL_RX = re.compile(r"(?i)\b(?:error|fatal|failed|failure|denied|refused|exceeded|timed out|no space)\b"
                      r"|\b\w*(?:Error|Exception)\b")
 
@@ -1107,7 +1111,7 @@ def _error_lines(texts) -> tuple[list[str], list[str], list[str]]:
                 errors.append(line.split("##[error]", 1)[1].strip())
             elif "##[warning]" in line:
                 warnings.append(line.split("##[warning]", 1)[1].strip())
-        tail += [line for line in kept[-300:] if "##[" not in line and not RETRY_RX.search(line)
+        tail += [line for line in kept[-300:] if "##[" not in line and not RETRY_RX.search(line) and not WARNING_RX.search(line)
                  and (TAIL_RX.search(line) or any(rx.search(line) for _, _, rx in CAUSES))]
     return errors, tail, warnings
 
@@ -1140,6 +1144,21 @@ def classify_failure(texts, conclusion: str | None = None, failed_step: str | No
             "failed_step": failed_step}
 
 
+def who_acts(found: dict, *, workflow: str = "", step: str = "", reason: str = "", attempt: int = 1,
+             failures: int = 1, on_main: bool | None = None) -> dict | None:
+    """Who should act on a classified failure: jevv's rules (tools/jev/decide/engine.py), so the PR comment, the
+    health table and the command line give one answer. `reason` is a better line than the evidence, when there is one.
+    None when the rules cannot be asked, with the reason on stderr: the failure itself is still explained."""
+    try:
+        from tools.jev.decide import engine  # noqa: PLC0415  only a failure needs it
+        got = engine.ci(cause=found["cause"], evidence=f"{reason} {found['evidence']}".strip(), workflow=workflow,
+                        step=step, attempt=attempt, failures=failures, on_main=on_main).doc()
+    except Exception as exc:  # noqa: BLE001  advice is an extra: it never costs the comment or the table
+        sys.stderr.write(f"::warning::no direction for a failed run ({type(exc).__name__}: {exc})\n")
+        return None
+    return {k: got[k] for k in ("to", "tier", "rule", "why", "skills")}
+
+
 FAILED = ("failure", "timed_out", "startup_failure")
 USAGE_SKIP_RX = re.compile(r"usage limit hit|HTTP 429|hit your (?:weekly|session|5-hour) limit", re.I)
 
@@ -1158,7 +1177,7 @@ def run_health(runs: list[dict], logs: dict, failed_steps: dict[int, str],
         w = per.setdefault(path, {"path": path, "runs": 0, "success": 0, "failure": 0, "cancelled": 0,
                                   "skipped": 0, "other": 0, "events": {}, "causes": {}, "classes": {},
                                   "capacity_skips": 0, "durations": [], "last": None, "last_failure": None,
-                                  "failures": []})
+                                  "failures": [], "order": []})
         w["runs"] += 1
         concl = str(r.get("conclusion") or "")
         key = ("failure" if concl in FAILED else concl if concl in ("success", "cancelled", "skipped") else "other")
@@ -1176,9 +1195,11 @@ def run_health(runs: list[dict], logs: dict, failed_steps: dict[int, str],
             w["classes"][c["class"]] = w["classes"].get(c["class"], 0) + 1
             row = {**brief, **c}
             w["failures"].append(row)
+            w["order"].append((r.get("head_branch"), r.get("run_attempt"), row))
             if w["last_failure"] is None:
                 w["last_failure"] = row
         elif concl == "success":
+            w["order"].append((r.get("head_branch"), None, None))
             errors, _, warnings = _error_lines(logs.get(r["id"]) or [])
             if any(USAGE_SKIP_RX.search(e) for e in errors + warnings):
                 w["capacity_skips"] += 1
@@ -1188,6 +1209,12 @@ def run_health(runs: list[dict], logs: dict, failed_steps: dict[int, str],
         w["p50_min"] = round(d[len(d) // 2], 1) if d else None
         decided = w["success"] + w["failure"]
         w["success_rate"] = round(100 * w["success"] / decided, 1) if decided else None
+        in_a_row: dict = {}     # branch → failures since its last pass, counted from the oldest run on
+        for branch, attempt, row in reversed(w.pop("order")):
+            in_a_row[branch] = in_a_row.get(branch, 0) + 1 if row else 0
+            if row:
+                row["direction"] = who_acts(row, workflow=w["path"], step=str(row["failed_step"] or "").rsplit(" › ", 1)[-1],
+                                            attempt=attempt or 1, failures=in_a_row[branch])
         w["failures"] = w["failures"][:10]
         last = (w["last"] or {}).get("conclusion")
         w["verdict"] = ("skipping" if w["runs"] and w["skipped"] == w["runs"]
@@ -1228,7 +1255,7 @@ def lake_health(lake_dir: Path | str | None = None, nwo: str = HUB_DEFAULT, days
     conn = fleet_lake.connect(d, create=False)
     try:
         runs = [dict(r) for r in conn.execute(
-            "SELECT id, workflow_path, workflow_name, event, status, conclusion, head_branch, created_at, "
+            "SELECT id, workflow_path, workflow_name, event, status, conclusion, head_branch, run_attempt, created_at, "
             "run_started_at, updated_at, html_url FROM runs WHERE nwo=? AND created_at>=? "
             "ORDER BY created_at DESC LIMIT 5000", (nwo, since))]
         ids = [r["id"] for r in runs if r["conclusion"] in FAILED or r["conclusion"] == "success"]
@@ -1642,7 +1669,8 @@ def cmd_health(args: argparse.Namespace) -> int:
         lf = w["last_failure"] or {}
         rate = f"{w['success_rate']:.0f}%" if w["success_rate"] is not None else "—"
         print(f"  {'👻' if w['ghost'] else '  '} {Path(w['path']).name:<30} {w['runs']:>4} runs {rate:>5}  "
-              f"{w['verdict']:<10} {lf.get('cause', '')}: {lf.get('evidence', '')[:70]}")
+              f"{w['verdict']:<10} {lf.get('cause', '')}: {lf.get('evidence', '')[:70]}"
+              + (f" → {lf['direction']['to']}" if lf.get("direction") else ""))
     return 0
 
 

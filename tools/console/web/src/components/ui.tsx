@@ -128,8 +128,14 @@ export function Section({
   return (
     <Box mt={mt} className={layout.section}>
       <Group justify="space-between" align="flex-end" mb={description ? 4 : 8} wrap="wrap" gap="xs">
-        <Title order={2} fz={15}>{title}</Title>
-        {actions ? <Group gap="xs" wrap="wrap">{actions}</Group> : null}
+        <Title order={2} fz={15} className={u.anywhere}>
+          {title}
+        </Title>
+        {actions ? (
+          <Group gap="xs" wrap="wrap">
+            {actions}
+          </Group>
+        ) : null}
       </Group>
       {description ? <Text size="sm" c="dimmed" mb="sm" maw={900}>{description}</Text> : null}
       {children}

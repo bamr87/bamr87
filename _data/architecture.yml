@@ -60,6 +60,9 @@ layer_exceptions:
   - file: .github/scripts/dash-gen/pr_ai_review.py
     imports: jev
     why: A local review session reuses the JEV runner's work-root helpers (tools.jev.headless). Those helpers belong in a unit both can import.
+  - file: .github/scripts/dash-gen/workflow_atlas.py
+    imports: jev
+    why: A classified failure is handed to jevv's rules for who acts on it (tools.jev.decide.engine). The rules import only the standard library and belong in a unit both can import.
   - file: tools/fleetcore/mcp_server.py
     imports: mcp_layer
     why: Compatibility entry point that hands over to the console's MCP layer, which replaced it. Goes when the stdlib fallback is retired.
@@ -176,7 +179,7 @@ ledger:
     tools/console/app.py: 1
     tools/console/assist_eval_console.py: 1
     tools/console/backend/manage.py: 2
-    tools/console/core.py: 5
+    tools/console/core.py: 3
     tools/console/core_adapters.py: 3
     tools/console/core_jobs.py: 2
     tools/console/core_refine.py: 1

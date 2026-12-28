@@ -150,11 +150,13 @@ def load_settings() -> dict:
     """fleet.yml as the instance shown sees it: its defaults plus its overlay (ADR 0011)."""
     return finstance.settings_for(DATA, INSTANCE)
 
-def _dash_gen_on_path() -> None:
-    """dash-gen's modules are imported by bare name. Once: these helpers run on
-    every request, and an insert per call grew sys.path without bound."""
-    if str(DASH_GEN_DIR) not in sys.path:
-        sys.path.insert(0, str(DASH_GEN_DIR))
+def on_path(folder: Path) -> None:
+    """The hub root for `tools.jev`, dash-gen for its bare names. Once: an insert per request grew sys.path without bound."""
+    if str(folder) not in sys.path:
+        sys.path.insert(0, str(folder))
+
+
+def _dash_gen_on_path() -> None: on_path(DASH_GEN_DIR)  # noqa: E704
 
 
 def parse_stamp(value) -> dt.datetime | None:
@@ -354,8 +356,7 @@ def agent_steps() -> list[dict]:
     steps: list[dict] = []
     error = None
     try:
-        if str(REPO_ROOT) not in sys.path:
-            sys.path.insert(0, str(REPO_ROOT))
+        on_path(REPO_ROOT)
         from tools.jev import loop as jev_loop
         fleet = jev_loop.load_fleet()
         for s in jev_loop.local_specs(fleet=fleet):
@@ -1056,8 +1057,7 @@ _REFINE_CACHE: dict = {"at": 0.0, "doc": None, "fleet_at": 0.0, "fleet": None}
 
 def _jev():
     """tools.jev, imported from the hub root (the loop runner's precedent in agent_steps)."""
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT))
+    on_path(REPO_ROOT)
     from tools.jev import library, refine, spec, surface  # noqa: PLC0415
     return refine, surface, library, spec
 
@@ -1390,9 +1390,9 @@ OPS: dict[str, dict] = {
                    argv=lambda p: [DASH_GEN, "health"], needs_token=True,
                    desc="Ephemeral per-project health → _data/project_health.yml (gitignored)."),
     "status": dict(title="Dash status (submodules, registry, drift)", group="observe",
-                   argv=lambda p: [DASH, "status"], needs_token=False, desc="`tools/dash status`."),
+                   argv=lambda p: [DASH, "status"], needs_token=False, desc="Each submodule's checked-out commit, the registry's counts and the drift report (`tools/dash status`)."),
     "audit": dict(title="Standardization conformance matrix", group="observe",
-                  argv=lambda p: [DASH, "audit"], needs_token=False, desc="`tools/dash audit`."),
+                  argv=lambda p: [DASH, "audit"], needs_token=False, desc="Each repo against its standardization tier's baseline (`tools/dash audit`)."),
     "secrets-audit": dict(title="Secrets & variables audit (fleet vs GitHub)", group="observe",
                           argv=lambda p: [DASH, "secrets"], needs_token=True,
                           desc="Per-repo matrix of declared vs actual secrets/variables — names only, never values."),
@@ -1400,7 +1400,7 @@ OPS: dict[str, dict] = {
                          argv=lambda p: [DASH, "secrets", "plan"], needs_token=True,
                          desc="Each repo's credential AGE and what a rotation would rewrite."),
     "config-show": dict(title="Show the fleet contract", group="observe",
-                        argv=_config_show, needs_token=False, desc="`tools/dash config show [key]`.", params=["key"]),
+                        argv=_config_show, needs_token=False, params=["key"], desc="What _data/fleet.yml declares: all of it, or one key (`tools/dash config show [key]`)."),
     # plan ---------------------------------------------------------------------
     "remediate": dict(title="Build the remediation queue", group="plan",
                       argv=lambda p: [DASH_GEN, "remediate"], needs_token=True,

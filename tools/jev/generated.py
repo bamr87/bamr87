@@ -51,6 +51,8 @@ REGENERATORS: tuple[tuple[str, list[str], str], ...] = (
     ("tools/gen-dash-cli-doc.py", ["python3", "tools/gen-dash-cli-doc.py"],
      "docs/DASH.md dash CLI reference (span)"),
     ("tools/dash-gen", ["tools/dash-gen", "readme"], "README.md AUTO:projects (span)"),
+    ("tools/demo.py", ["python3", "tools/demo.py", "render", ".", "--write"],
+     "docs/demo/README.md and every demo quote (spans)"),
     ("tools/docs_index.py", ["python3", "tools/docs_index.py", "--write"], "docs/README.md (main-only)"),
     ("tools/gen-catalog.py", ["python3", "tools/gen-catalog.py"], "CATALOG.md (main-only)"),
 )

@@ -34,8 +34,10 @@ Deliberately dependency-light — no network, no gh, no pytest. Needs only PyYAM
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import inspect
+import io
 import json
 import sys
 import tempfile
@@ -833,6 +835,27 @@ def test_real_fleet_config():
 # --------------------------------------------------------------------------- #
 # rendering — the work orders must never lie about an empty queue
 # --------------------------------------------------------------------------- #
+def test_directions():
+    print("\nwho should take each issue (jevv, advice)")
+    fix = dict(issue(7, title="dash triage crashes", body=GOOD_BUG), size="size:s", stage="ready")
+    owner = dict(issue(8, title="protect main", body="Branch protection is off; the maintainer enables it."), size="size:s", stage="ready")
+    repos = [{"nwo": "bamr87/x", "name": "x", "issues": [fix, owner]}]
+    ip.set_directions(repos)
+    check("a bug with nothing for a person goes to an agent", fix["direction"] == "agent/standard/issue.agent", fix["direction"])
+    check("a repository setting goes to a person, read from the body", owner["direction"] == "person//issue.owner", owner["direction"])
+    rows, _ = ip.backlog_list(repos)
+    kept = {r["number"]: r.get("direction") for r in rows}
+    check("the usual answer is left out of the snapshot and put back on reading", kept == {7: None, 8: "person//issue.owner"}
+          and ip.expand_backlog_row(rows[0] if rows[0]["number"] == 7 else rows[1])["direction"] == "agent/standard/issue.agent", str(kept))
+    held, ip.jev_module = ip.jev_module, lambda name: (_ for _ in ()).throw(ImportError(name))
+    try:
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            ip.set_directions([{"nwo": "bamr87/x", "name": "x", "issues": [dict(issue(9, title="x"))]}])
+    finally:
+        ip.jev_module = held
+    check("the snapshot is still written when the rules cannot be asked", "no direction for the open issues" in said.getvalue(), said.getvalue())
+
+
 def test_render():
     print("\nwork-order rendering")
     counts = {"repos": 3, "open_issues": 9}

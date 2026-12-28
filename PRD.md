@@ -231,13 +231,23 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-179](docs/features/features.yml) | The Models page: the Hugging Face model plane on the console, and MCP model_plane | shipped | [`tools/console/web/src/pages/ModelPlane.tsx`](tools/console/web/src/pages/ModelPlane.tsx) · [`docs/HUGGINGFACE.md`](docs/HUGGINGFACE.md) | FR176, FR177 |
 | [HUB-180](docs/features/features.yml) | Profile pages three ways: explore, read and slides | shipped | [`tools/console/web/src/pages/ProfilePage.tsx`](tools/console/web/src/pages/ProfilePage.tsx) · [`docs/CONSOLE-PAGES.md`](docs/CONSOLE-PAGES.md) | FR5 |
 | [HUB-181](docs/features/features.yml) | Prove the metrics path, and keep every port on loopback | shipped | [`tools/observability/smoke.sh`](tools/observability/smoke.sh) · [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) | NFR36 |
+| [HUB-182](docs/features/features.yml) | Agent activity over MCP shows branch, tokens, cost and who is waiting | shipped | [`tools/console/agents_observe.py`](tools/console/agents_observe.py) · [`tools/console/docs/mcp-layer.md`](tools/console/docs/mcp-layer.md) | FR5, FR26, NFR9 |
+| [HUB-183](docs/features/features.yml) | Agent sessions: a live map of every agent session, with a card for each session and subagent | shipped | route `/activity/live` · [`tools/console/docs/mcp-layer.md`](tools/console/docs/mcp-layer.md) | FR5, FR26, NFR9 |
+| [HUB-184](docs/features/features.yml) | Agent fleet: every agent session of a window together, by activity, waits, failures, tools and cost | shipped | route `/activity/fleet` · [`tools/console/docs/mcp-layer.md`](tools/console/docs/mcp-layer.md) | FR5, FR26, NFR9 |
+| [HUB-185](docs/features/features.yml) | An agent session says what it worked on, who it started and what each day cost | shipped | route `/activity/fleet` · [`tools/console/docs/mcp-layer.md`](tools/console/docs/mcp-layer.md) | FR5, FR26, NFR9 |
+| [HUB-186](docs/features/features.yml) | Typed questions to a local decision model, with a probability for every answer | shipped | [`tools/jev/typed/service.py`](tools/jev/typed/service.py) · [`docs/JEV.md`](docs/JEV.md) | FR178 |
+| [HUB-187](docs/features/features.yml) | Who should act next, and with which skill, on every prompt, command, CI failure and issue | shipped | [`tools/jev/decide/engine.py`](tools/jev/decide/engine.py) · [`docs/JEV.md`](docs/JEV.md) | FR179, FR161, NFR35 |
+| [HUB-188](docs/features/features.yml) | What each agent loop achieved, and what one accepted result cost | shipped | [`tools/jev/value/evaluate.py`](tools/jev/value/evaluate.py) · [`docs/JEV.md`](docs/JEV.md) | FR180, FR161, NFR35 |
+| [HUB-189](docs/features/features.yml) | The demo: the whole hub shown end to end, recorded in a sandbox, that the site, the documents and the evidence all read | shipped | route `/demo` · [`docs/DEMO.md`](docs/DEMO.md) | FR181 |
+| [HUB-190](docs/features/features.yml) | An eval set in which the local model administers a real machine | shipped | [`tools/evals_lpic1.py`](tools/evals_lpic1.py) · [`docs/EVALS.md`](docs/EVALS.md) | FR182 |
+| [HUB-191](docs/features/features.yml) | The Operations page finds an operation in one screen and says what running it can do | shipped | [`tools/console/web/src/pages/Operations.tsx`](tools/console/web/src/pages/Operations.tsx) · [`tools/console/README.md`](tools/console/README.md) | FR5 |
 
 **Requirement → feature trace**
 
 | Requirement | Features |
 | --- | --- |
 | FR2 | HUB-001, HUB-008 |
-| FR5 | HUB-001, HUB-002, HUB-003, HUB-004, HUB-005, HUB-006, HUB-007, HUB-013, HUB-022, HUB-015, HUB-016, HUB-017, HUB-028, HUB-030, HUB-034, HUB-072, HUB-082, HUB-105, HUB-119, HUB-177, HUB-180 |
+| FR5 | HUB-001, HUB-002, HUB-003, HUB-004, HUB-005, HUB-006, HUB-007, HUB-013, HUB-022, HUB-015, HUB-016, HUB-017, HUB-028, HUB-030, HUB-034, HUB-072, HUB-082, HUB-105, HUB-119, HUB-177, HUB-180, HUB-182, HUB-183, HUB-184, HUB-185, HUB-191 |
 | FR4 | HUB-007, HUB-023 |
 | FR1 | HUB-008, HUB-018 |
 | FR6 | HUB-009, HUB-010, HUB-019, HUB-023, HUB-027, HUB-028, HUB-033 |
@@ -267,8 +277,8 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR24 | HUB-029 |
 | FR25 | HUB-029 |
 | NFR8 | HUB-029, HUB-066 |
-| FR26 | HUB-031, HUB-072, HUB-073, HUB-082, HUB-088, HUB-090, HUB-106, HUB-120, HUB-123, HUB-177 |
-| NFR9 | HUB-031, HUB-072, HUB-073, HUB-082, HUB-088, HUB-090, HUB-177 |
+| FR26 | HUB-031, HUB-072, HUB-073, HUB-082, HUB-088, HUB-090, HUB-106, HUB-120, HUB-123, HUB-177, HUB-182, HUB-183, HUB-184, HUB-185 |
+| NFR9 | HUB-031, HUB-072, HUB-073, HUB-082, HUB-088, HUB-090, HUB-177, HUB-182, HUB-183, HUB-184, HUB-185 |
 | FR27 | HUB-032 |
 | NFR10 | HUB-032 |
 | FR3 | HUB-033 |
@@ -429,8 +439,8 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | NFR34 | HUB-144 |
 | FR159 | HUB-149 |
 | FR160 | HUB-151 |
-| FR161 | HUB-152, HUB-153 |
-| NFR35 | HUB-153 |
+| FR161 | HUB-152, HUB-153, HUB-187, HUB-188 |
+| NFR35 | HUB-153, HUB-187, HUB-188 |
 | FR162 | HUB-154 |
 | FR163 | HUB-155 |
 | FR164 | HUB-156 |
@@ -448,6 +458,11 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR176 | HUB-176, HUB-179 |
 | FR177 | HUB-176, HUB-179 |
 | NFR36 | HUB-181 |
+| FR178 | HUB-186 |
+| FR179 | HUB-187 |
+| FR180 | HUB-188 |
+| FR181 | HUB-189 |
+| FR182 | HUB-190 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -619,6 +634,11 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 - FR175: Every Harness Console module must be scored on visuals, tools, configuration, doors and evidence by one command that reads the checkout at no cost and returns the same document on the CLI, the API, MCP and the console page, the lowest first and each score with its reason, so the order of the module build-out epics is read rather than kept by hand.
 - FR176: Every open-weight model the fleet runs on its own hardware must come from one catalog that pins it by repository, commit and per-file digest under a trust policy (no executable weight formats, trusted publishers, permissive licences), names the runtime that serves it and the fleet repos that use it, and is checked by one read-only command against the node's store and servers; a download happens only on an explicit apply and records each verified file.
 - FR177: Every fleet repo that uses a local model must have a profile that names, for each role it fills, the model it loads, the runtime it reaches it through and the candidates to try; a choice between two models must be measured on a named benchmark, run on the node by one command and recorded with the model's pinned revision and the eval stack's version, so that a repo's switch of model carries its numbers; the profile reader names no model, benchmark or domain of its own.
+- FR178: The hub must be able to ask a pinned decision model a yes/no, a choice or a score and get a checked probability for every allowed answer, through one request shape whichever provider serves it, chosen by one setting; a model whose served digest is not the pinned one is never asked, an answer nobody offered is refused, the record holds no text, and an answer is recorded in shadow and acted on by nothing until that question's own eval set and a gated change allow it.
+- FR179: Every failed CI run, open issue, prompt and tool call the hub can see must get one rule-based answer to who should act next, cheapest first, and which registered skill fits; the answer is advice that blocks, assigns and labels nothing, its record holds no text of what was said or run, an error in it never costs a session or a report, and the rules for CI failures are held to a labelled eval set.
+- FR180: The hub must be able to say, for each agent loop and any whole spend period, what it filed, what was accepted, what it cost and what one accepted result cost, from records it already keeps; an estimate is labelled, a cost or an outcome that is not known is named and never shown as zero, and a bulk clean-up is not counted as rejections.
+- FR181: Every fleet repository must keep one end-to-end demo of itself that shows every implemented feature and every part it is built on, recorded from a named commit in a container with no network and no credential, as pictures of what renders and text of what prints; the public site must show it, documents must quote it instead of pasted output, and a check must fail when something is shown by nothing, when a scene changed after it was recorded, or when a quote no longer matches the record.
+- FR182: The hub must be able to score a pinned local model on whole administration tasks: each done in a fresh machine without internet and judged by a program that inspects the machine, on tasks that nobody tunes on, refusing a model whose served digest is not the pinned one, and recorded like every other eval run.
 
 **Non-functional**
 

@@ -53,6 +53,19 @@ Measured quality for Jekyll sites, run the same way everywhere: Lighthouse CI, a
 | UPS-QA-62 | SHOULD | site (Jekyll: root `_config.yml`) | No allowlist entry is past its `until` date. During rollout the workflow reports an expired entry as a warning (`allowlist.on_expired: warn`); the level moves to `error` through the config or the `expired-allowlist-level` input, not through this row. | no expired entries | renew the entry with a reason, or fix the linked issue and delete it |
 | UPS-QA-63 | SHOULD | site (Jekyll: root `_config.yml`) | Every run uploads its reports as an artifact (`report.json` in `site-quality-report/v1`, Lighthouse HTML/JSON, raw axe and pa11y results) and writes the job summary, including the resolved theme ref. Nothing disables the upload. | the reusable workflow's upload step | `site-quality.yml` (reusable) |
 
+## Demo
+
+> **`rollout: warn`** while the kit is fanned out. Until a rule's marker is removed from [`QUALITY.contract.yml`](QUALITY.contract.yml), a failing row is reported as a warning and does not gate. The hub is held to all four by drift check (x).
+
+One story per repo, run end to end in a sandbox, that the documents and the evidence come from ([constitution § 39](../constitution.md#39-the-demo), [docs/DEMO.md](../DEMO.md)). Verification above proves one feature at a time; the demo shows the whole, and it is made of the same scenarios and tests. The rules hold for every repo at every tier, whatever it is built with: a scene is a command, a browser walk or a test, so a library, a dotfiles repo and a web app all have something to show.
+
+| id | level | applies | requirement | satisfied by | seed |
+| --- | --- | --- | --- | --- | --- |
+| UPS-QA-70 | MUST | all | A **demo manifest** `demo/demo.yml` (`schema: demo/v1`) names the repo's foundations and tells its story in chapters of scenes. Each scene says what to notice, does something (`run`, `scenario` or `test`) and names the features and foundations it shows. Every path, feature, scenario and test it names exists. | `demo.py check` reads the manifest without an error | `templates/demo/`, `demo.py init --write` |
+| UPS-QA-71 | MUST | all | **Everything is in the demo.** Every foundation is shown by a scene, and every implemented feature of the index by a scene, its own scenarios or its own tests. A test entry that is only `na:` does not count. Nothing is waived. | the coverage half of `demo.py check` | a scene, a scenario or a test |
+| UPS-QA-72 | MUST | all | The **recording** `demo/demo.json` (`schema: demo-run/v1`) was made in the sandbox (a container, no network while a scene runs, no credential) from a commit with nothing uncommitted, has every scene as the manifest now describes it, and none of them failed. | `demo.py check` against the record | `demo.py run --write` |
+| UPS-QA-73 | MUST | all | The **documents** drawn from the recording are current: the tour `demo/README.md`, its pictures, and every `<!-- demo:… -->` quote in any other Markdown file. | `demo.py render` changes nothing | `demo.py render --write` |
+
 ## CI
 
 | id | level | applies | requirement | satisfied by | seed |

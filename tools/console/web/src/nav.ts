@@ -4,10 +4,10 @@
 // through the pages in this order — the same keys that move between tabs in
 // the terminal dash.
 import {
-  IconActivity, IconAppWindow, IconApps, IconBook, IconBox, IconDeviceDesktop, IconBrandGithub, IconBrandDocker, IconBriefcase, IconCalendarTime, IconChartBar, IconCoin,
+  IconActivity, IconAppWindow, IconApps, IconBook, IconBox, IconDeviceDesktop, IconBrandGithub, IconBrandDocker, IconBriefcase, IconCalendarTime, IconChartBar, IconChartHistogram, IconCoin,
   IconFileText, IconGauge, IconGitBranch, IconGitPullRequest, IconHeartbeat, IconHome, IconInbox, IconKey, IconLayoutBoardSplit, IconLayoutGrid, IconLayoutKanban, IconListCheck, IconMicroscope, IconListDetails, IconLogs,
   IconMail, IconMicrophone, IconPencil, IconPlayerPlay, IconPlugConnected, IconReceipt, IconRepeat, IconRoute, IconRoadSign, IconSearch, IconServer2, IconSettings,
-  IconTerminal2, IconToggleRight, IconTool, IconTools, IconTopologyStar3, IconUser, IconFlask, IconCube, IconSparkles, IconBolt, IconStar, IconTag, IconRobot, IconSchool, IconAffiliate, type Icon,
+  IconTerminal2, IconToggleRight, IconTool, IconTools, IconTopologyStar3, IconUser, IconUsersGroup, IconFlask, IconCube, IconSparkles, IconBolt, IconStar, IconTag, IconRobot, IconSchool, IconAffiliate, type Icon,
 } from '@tabler/icons-react';
 
 import { BASENAME } from './api/backend';
@@ -42,6 +42,7 @@ export const NAV: NavSection[] = [
       { label: 'About', to: '/about', icon: IconUser, hint: 'background and stack' },
       { label: 'Experience', to: '/experience', icon: IconBriefcase, hint: '15+ years across ERP, finance systems and engineering' },
       { label: 'Portfolio', to: '/portfolio', icon: IconLayoutGrid, hint: 'every project, featured first' },
+      { label: 'Demo', to: '/demo', icon: IconPlayerPlay, hint: 'the whole hub shown end to end: every feature and foundation, recorded in a sandbox' },
       { label: 'Writing', to: '/blog', icon: IconPencil, hint: 'posts' },
       { label: 'Services', to: '/services', icon: IconTool, hint: 'consulting' },
       { label: 'Contact', to: '/contact', icon: IconMail, hint: 'get in touch' },
@@ -92,6 +93,8 @@ export const NAV: NavSection[] = [
       { label: 'Costs', to: '/costs', icon: IconCoin, hint: 'Claude spend and Actions minutes vs budget' },
       { label: 'Live activity', to: '/live', icon: IconHeartbeat, hint: 'sessions, jobs, spend, health and deep-dive — pushed every 5 s' },
       { label: 'Agent activity', to: '/activity', icon: IconActivity, hint: 'local sessions + CI agent runs, from the lake' },
+      { label: 'Agent sessions', to: '/activity/live', icon: IconUsersGroup, hint: 'every agent session as it runs: what it is, where, its state, subagents and spend' },
+      { label: 'Agent fleet', to: '/activity/fleet', icon: IconChartHistogram, hint: 'all agent sessions together: activity by repo, who waits on you, where time goes, slow tools, failures and cost' },
     ],
   },
   {

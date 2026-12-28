@@ -45,6 +45,7 @@ repos:
           [
             --fix,
             --disable,
+            MD001,
             MD013,
             MD024,
             MD028,

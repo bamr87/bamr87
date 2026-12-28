@@ -4961,3 +4961,328 @@ features:
     - tools/test_check_compose_ports.py
     prd:
     - NFR36
+  - id: HUB-182
+    title: Agent activity over MCP shows branch, tokens, cost and who is waiting
+    description: 'The read-only agents-observe tools now return what the v0.9.12 store already holds. Status
+      has the real session and event counts. Each session row has a title, slug, repo, branch, model, duration,
+      subagent count, tokens and API-equivalent cost, and says when its transcript could not be read. One
+      session also gives the tokens and cost of each prompt, the type, description, model and cost of each
+      subagent with their share of the session, and when its context was compacted. The summary counts each
+      tool alone and also groups by model, repo, branch and state, with cost and transcript coverage. A
+      seventh tool, agent_observe_flow, and its route /api/agents/observe/flow split session time into working,
+      waiting and idle, list the sessions that need Amr with the age of each ask, and rank slow tools by
+      p50 and p95. Idle and connection notices no longer count as needing a person. Rows link to the console.
+      The routes stay GET-only. Extends HUB-177; Phase 1 of #1412.'
+    implemented: true
+    status: shipped
+    prd:
+    - FR5
+    - FR26
+    - NFR9
+    surface: infra
+    link: tools/console/agents_observe.py
+    docs: tools/console/docs/mcp-layer.md
+    tags:
+    - console
+    - mcp
+    - agents
+    - observability
+    - agents-observe
+    date: 2026-12-24
+    tests:
+    - tools/console/test_agents_observe.py
+    - tools/console/test_mcp_layer.py
+    - tools/console/test_mcp_aci.py
+  - id: HUB-183
+    title: 'Agent sessions: a live map of every agent session, with a card for each session and subagent'
+    description: 'The console page /activity/live shows every session agents-observe recorded in the last
+      hour, day, week or month, read from the token-protected GET /api/agents/observe routes and refreshed
+      as sessions run. It groups them by repo, state, host, runtime, model or branch, with a table of the
+      same rows. Resting on a session, or tabbing to it, opens a card: title and short id, repo, branch,
+      worktree, host, runtime, state and time in it, the current or last action, prompts, tool calls, failures,
+      denials, subagents, files edited and commits, tokens, cache hit rate, API-equivalent cost and models.
+      A session opens on its own page with its links and its subagents, each with a card for its name, type,
+      model, parent session, start and end, duration, tool calls, failures, cost and an excerpt of its last
+      message. A field the store does not have is left out, never shown as zero or guessed. Read-only: no
+      launch, resume or stop. Text is redacted by the lake Scrubber. The public site says it runs on a console.
+      Phase 3 of #1412.'
+    implemented: true
+    status: shipped
+    prd:
+    - FR5
+    - FR26
+    - NFR9
+    surface: ui
+    link: /activity/live
+    docs: tools/console/docs/mcp-layer.md
+    tags:
+    - console
+    - agents
+    - observability
+    - agents-observe
+    date: 2026-12-24
+    tests:
+    - tools/console/web/src/pages/sessionsView.test.ts
+    - tools/console/test_agents_observe.py
+    scenarios:
+    - test/verify/scenarios/agent-sessions.yml
+    evidence:
+    - test/evidence/agent-sessions
+  - id: HUB-184
+    title: 'Agent fleet: every agent session of a window together, by activity, waits, failures, tools and
+      cost'
+    description: 'The console page /activity/fleet reads GET /api/agents/observe/summary and /flow for the
+      last hour, day, week or month. It draws one activity lane per repo, state, host, runtime, model or
+      branch on a shared time axis and scale, with a table of the same groups: sessions, working now, prompts,
+      tool calls, failure rate, refusals, median length, tokens, API-equivalent cost and how many transcripts
+      that cost covers. It says how many sessions wait on a person and how long waits lasted, splits session
+      time into working and waiting, ranks what tool calls failed on or were refused for with the last session
+      each happened in, and lists every tool with its calls, failures, total time, median and p95. A group
+      opens its sessions. The Agent sessions page gains a timeline of when each session ran and when an
+      ask was open, folds what is over or was never used, and names the sessions that need a person first;
+      a session page adds its prompts with their cost, its tools and its failures. A cost with no readable
+      transcript is a dash, never $0. Read-only, and every number is also in agent_observe_summary and agent_observe_flow.
+      The public site says it runs on a console. Phase 4 of #1412.'
+    implemented: true
+    status: shipped
+    prd:
+    - FR5
+    - FR26
+    - NFR9
+    surface: ui
+    link: /activity/fleet
+    docs: tools/console/docs/mcp-layer.md
+    tags:
+    - console
+    - agents
+    - observability
+    - agents-observe
+    date: 2026-12-25
+    tests:
+    - tools/console/web/src/pages/fleetView.test.ts
+    - tools/console/web/src/pages/sessionsView.test.ts
+    - tools/console/web/src/components/lanes.test.ts
+    - tools/console/test_agents_observe.py
+    scenarios:
+    - test/verify/scenarios/agent-fleet.yml
+    evidence:
+    - test/evidence/agent-fleet
+  - id: HUB-185
+    title: An agent session says what it worked on, who it started and what each day cost
+    description: 'A session page of the console (/activity/live/:session) lists the pull requests and issues
+      the session opened, merged, changed or only read, the harness run or loop that started it, and its
+      traces in Phoenix. Each link is an exact match: an address a tool returned, a repo and number a call
+      named, or the session id itself. Its agents are one tree: the main agent, what it started and what
+      those started, each with its own cost, its share of the session and the cost of everything under it,
+      and a card on hover or keyboard focus. The Agent fleet page adds the cost of each day, split by group
+      in a table, with how many transcripts that covers, and how much the sessions handed to subagents.
+      The Costs page shows the same days, 30 of them by model, beside the CI ledger, where a console runs.
+      All of it is in agent_observe_session (include=subagents,links) and agent_observe_summary (days, delegation).
+      Read-only. Phase 4 of #1412.'
+    implemented: true
+    status: shipped
+    prd:
+    - FR5
+    - FR26
+    - NFR9
+    surface: ui
+    link: /activity/fleet
+    docs: tools/console/docs/mcp-layer.md
+    tags:
+    - console
+    - agents
+    - observability
+    - agents-observe
+    - costs
+    date: 2026-12-25
+    tests:
+    - tools/console/test_observe_links.py
+    - tools/console/test_agents_observe.py
+    - tools/console/web/src/pages/fleetView.test.ts
+    - tools/console/web/src/pages/sessionsView.test.ts
+    scenarios:
+    - test/verify/scenarios/agent-session-links.yml
+    evidence:
+    - test/evidence/agent-session-links
+  - id: HUB-186
+    title: Typed questions to a local decision model, with a probability for every answer
+    description: 'Asks a decision model a yes/no, a choice or a score and gets back a probability for each
+      allowed answer. One request shape (System One) reaches any provider, and one line of `_data/fleet.yml`
+      picks it: a model pinned by digest on the x870e node, today Kev 4B. The command line, the console''s
+      GET /api/jev and POST /api/jev/v1/systemone, and the merge-intent judge use the same client. The first
+      standing question runs in shadow: `python3 -m tools.jev typed triage` asks which of the open issues
+      the rules give to an agent need the owner first. $0 metered, about 0.2 seconds each, and nothing acts
+      on an answer. The record holds digests and an issue''s reference, never text. Design in ADR 0036.'
+    implemented: true
+    status: shipped
+    surface: infra
+    link: tools/jev/typed/service.py
+    docs: docs/JEV.md
+    tags:
+    - jev
+    - jevv
+    - typed
+    - local-model
+    - ollama
+    - triage
+    - shadow
+    - api
+    date: 2026-12-24
+    tests:
+    - tools/test_jev_typed.py
+    - tools/test_jev_triage.py
+    - test/evals/jev-owner-question/cases.yml
+    - tools/console/test_jev_api.py
+    prd:
+    - FR178
+  - id: HUB-187
+    title: Who should act next, and with which skill, on every prompt, command, CI failure and issue
+    description: 'One rule engine names the cheapest party that can act: carry on, wait, re-run, one known
+      command, an agent of a given strength, or a person. It answers for a failed CI run (the Next line
+      of the pull request''s CI comment and `tools/dash workflows health`), for each open issue (`direction`
+      in the issue pipeline''s snapshot and `python3 -m tools.jev decide queue`), and for every prompt and
+      tool call of a Claude Code session in the hub, through one hook that names a fitting skill for a prompt
+      and otherwise only records. `decide replay` runs past sessions through today''s rules, `decide report`
+      sums up the month, and POST /api/jevv/decide answers one event. The record holds classes, sizes and
+      digests, never text. Advisory: it calls no model and blocks, assigns or labels nothing. Design in
+      ADR 0036.'
+    implemented: true
+    status: shipped
+    surface: infra
+    link: tools/jev/decide/engine.py
+    docs: docs/JEV.md
+    tags:
+    - jevv
+    - jev
+    - triage
+    - ci
+    - skills
+    - hooks
+    - advisory
+    date: 2026-12-24
+    tests:
+    - tools/test_jev_decide.py
+    - test/evals/jevv-direction/cases.yml
+    - tools/console/test_jev_api.py
+    prd:
+    - FR179
+    - FR161
+    - NFR35
+  - id: HUB-188
+    title: What each agent loop achieved, and what one accepted result cost
+    description: '`python3 -m tools.jev value` and GET /api/jevv/loops say, for every loop in `learning.loops`,
+      how many outputs it filed, how many were accepted, rejected or never judged, its accepted share as
+      a range, its model cost with the share that was measured, and the cost of one accepted result. It
+      reads the lake''s outcomes and the committed spend record for whole 14-day periods. A clean-up''s
+      closes are not counted as rejections, an unknown is named and never shown as zero, and no net gain
+      is given until the maintainer says what a result is worth. Advisory: it calls no model and changes
+      no loop, budget or switch. The first part of jevv (HUB-153) to be built; design in ADR 0036.'
+    implemented: true
+    status: shipped
+    surface: cli
+    link: tools/jev/value/evaluate.py
+    docs: docs/JEV.md
+    tags:
+    - jevv
+    - jev
+    - value
+    - loops
+    - advisory
+    date: 2026-12-24
+    tests:
+    - tools/test_jev_value.py
+    - tools/console/test_jev_api.py
+    prd:
+    - FR180
+    - FR161
+    - NFR35
+  - id: HUB-189
+    title: 'The demo: the whole hub shown end to end, recorded in a sandbox, that the site, the documents
+      and the evidence all read'
+    description: One manifest (docs/demo/demo.yml) names the parts the hub is built on and tells its story
+      in scenes. `tools/dash demo run --write` clones the commit into a container with no network and no
+      credential, runs every scene's commands on a real terminal, walks every user scenario in a browser
+      and runs every feature's tests, and keeps the result as one record (_data/demo.json) with its pictures.
+      The site's /demo page replays it, the tour (docs/demo/README.md) is the same thing as a document,
+      and any Markdown file can quote a scene between two comments. `tools/dash demo check` fails when a
+      feature or a foundation is shown by nothing, when a scene changed after it was recorded, or when a
+      quote no longer matches; drift check (x) runs it on the hub, and UPS-QA-70 to UPS-QA-73 warn about
+      it on every fleet repo until the kit (templates/demo) has reached them.
+    implemented: true
+    status: shipped
+    surface: ui
+    link: /demo
+    docs: docs/DEMO.md
+    tags:
+    - demo
+    - documentation
+    - evidence
+    - sandbox
+    - site
+    - governance
+    date: 2026-12-26
+    tests:
+    - tools/test_demo.py
+    - templates/demo/test_demo_kit.py
+    - tools/console/web/src/pages/demoView.test.ts
+    scenarios:
+    - test/verify/scenarios/demo.yml
+    evidence:
+    - test/evidence/demo
+    prd:
+    - FR181
+  - id: HUB-190
+    title: An eval set in which the local model administers a real machine
+    description: The eval set lpic1-labs has the node's pinned local model do 16 labs of bashOS's LPIC-1
+      course. Each runs in a fresh practice machine without internet, and the lab's own check says how much
+      of the work is done. The course's harness (`lpic-1/lab pupil`) asks the model and runs its scripts,
+      and `tools/evals.py` records the result with the model's digest, tokens, time and energy. The course's
+      notes are tuned on the other half of its labs, so the set shows whether a change to them, to the model
+      or to an adapter helps in general. $0 metered.
+    implemented: true
+    status: shipped
+    surface: infra
+    link: tools/evals_lpic1.py
+    docs: docs/EVALS.md
+    tags:
+    - evals
+    - local-model
+    - ollama
+    - lpic-1
+    - bashos
+    date: 2026-12-26
+    tests:
+    - tools/test_evals_lpic1.py
+    - test/evals/lpic1-labs/cases.yml
+    prd:
+    - FR182
+  - id: HUB-191
+    title: The Operations page finds an operation in one screen and says what running it can do
+    description: 'The console''s Operations page (/ops, tools/console/web/src/pages/Operations.tsx, its
+      rules in opsView.ts) opens as an index: every operation by title, a block to a topic, with Observe
+      split into seven. What was run last is on top, with Run again where nothing is asked and otherwise
+      its form as it was last filled in, never with Apply carried over. A filter bar that stays in view
+      narrows the list by words, by group (each chip counts what it would show), by whether an operation
+      asks first and by whether this console can run it; the choice is in the address. A narrowed list says
+      in a sentence what each operation does. An operation that can write to GitHub, spends Claude budget
+      or deletes data says which, in full, at every width; one this console cannot run is marked with the
+      reason. No match says so and offers to clear the filters.'
+    implemented: true
+    status: shipped
+    surface: ui
+    link: tools/console/web/src/pages/Operations.tsx
+    docs: tools/console/README.md
+    prd:
+    - FR5
+    tags:
+    - console
+    - operations
+    - navigation
+    - accessibility
+    date: 2026-12-26
+    tests:
+    - tools/console/web/src/pages/opsView.test.ts
+    scenarios:
+    - test/verify/scenarios/console-operations.yml
+    evidence:
+    - test/evidence/console-operations

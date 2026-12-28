@@ -29,6 +29,7 @@ SCHEMA.md
 /CHANGELOG.md
 /PRD.md
 /docs/README.md
+/docs/demo/README.md
 /docs/features/features.yml
 /_data/actions_usage.yml
 /_data/agents.yml
@@ -37,6 +38,7 @@ SCHEMA.md
 /_data/conformance.yml
 /_data/cv_portfolio.json
 /_data/deep_dive.json
+/_data/demo.json
 /_data/docker.yml
 /_data/features_index.yml
 /_data/fleet_triage.yml
@@ -53,6 +55,10 @@ SCHEMA.md
 /_data/token_rotation.yml
 /_data/weekly_plan.yml
 /_data/writing.yml
+# Written by one command each, in that command's own layout: `tools/evals.py run … --record` and
+# `templates/langchain/test_langchain_kit.py --write-models` (whose test byte-compares it).
+/_data/eval_runs.yml
+/templates/langchain/fleet_langchain/fleet_models.json
 # fleet-pulse.yml's daily reports, written only by bamr87-bot.
 /_reports/
 

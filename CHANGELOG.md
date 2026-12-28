@@ -50,6 +50,20 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - `standard-ci.yml`: a `test-command` gets the fleet's Node or Python when only a subdirectory has a project file, and Go at the version in `go.mod`, so a repo can move its own test job into the gate.
 - `templates/lint/` and `tools/fanout.sh --kit lint [--format]`: the fleet's one list of lint and format checks (UPS-QA-06, now a MUST), the same in every repo and tier, on a commit and in CI.
 - `tools/conformance.py`: UPS-QA-06 compares the file with the hub's copy, UPS-QA-02 warns about ruff settings that differ from the fleet's, and UPS-AGENT-16 checks that `AGENTS.md` agrees with the merge-commit rule and names the checks.
+- `agent_observe_flow` (MCP) and `GET /api/agents/observe/flow`: working, waiting and idle time, the sessions that need a person with the age of each ask, and the slowest tools by p50 and p95. `agent_observe_summary` also groups by `model`, `repo`, `branch` and `state`, with cost and transcript coverage.
+- `agent_observe_session` returns the tokens and cost of each prompt (`include=usage`), the type, description, model and cost of each subagent with their share of the session (`include=subagents`), and the context compactions the hooks recorded (`include=compactions`).
+- The console's Agent sessions page (`/activity/live`): a live, read-only map and table of the sessions agents-observe records, with a card for each session and subagent on hover and on keyboard focus.
+- `agent_observe_sessions` and `agent_observe_session` rows also carry `runtime`, `worktree`, `time_in_state_s`, `denials`, `files_edited`, `commits`, `input_tokens`, `output_tokens`, `cache_hit_rate` and `models`. `url` opens the session's own console page. `agent_class` agrees with `runtime`: a Grok agent-host session, which the store files as `claude-code`, is `grok-agent-host`. `doing` is a short action, never a tool's input as JSON.
+- `agent_observe_session` subagent rows carry `started_at`, `ended_at`, `failures` and a redacted `last_message`, read from the subagent's own hook events.
+- The console's Agent fleet page (`/activity/fleet`): all agent sessions of a window together. Activity lanes and totals by repo, state, host, runtime, model or branch, with how many transcripts each cost covers; who waits on you and for how long; working against waiting time; what tool calls failed on; and every tool's calls, failures, total time, median and p95.
+- The Agent sessions page has a timeline of when each session ran and when an ask was open, and names the sessions that need you at the top. A session's page shows what each prompt cost, the tools it used, and why its calls failed.
+- `agent_observe_summary` returns `causes`, `failures_by_tool`, `denials_by_tool`, and `working` and `median_duration_s` per group, and groups by `runtime`. `agent_observe_flow` rows carry `title` and `total_s`. `timeline=true` adds activity lanes to `agent_observe_sessions` and `agent_observe_summary`.
+- An agent session's page lists what it worked on: the pull requests and issues it opened, merged, changed or only read, the harness run or loop that started it, and its traces in Phoenix.
+- A session's agents are one tree with each agent's own cost, its share of the session, and the cost of everything it started. It replaces the cards and the table that showed the same subagents twice.
+- The Agent fleet page shows the cost of each day and how much was handed to subagents. The Costs page shows 30 days of agent sessions beside the CI ledger, where a console runs.
+- `agent_observe_session` takes `include=links` and gives each agent its `parent`, `depth` and `with_children`. `agent_observe_summary` returns `days` and `delegation`.
+- `fleet-demo.yml`: a reusable workflow that checks a repo's demo (`demo/demo.yml`), records the scenes a pull request changes in a container with no network and no credential, and uploads the result as `demo-bundle`. Advisory until the caller sets `gate: true`. The kit, `templates/demo/`, seeds the caller once a `v2` release carries this workflow ([DEMO.md](docs/DEMO.md)).
+- `conformance.py`: UPS-QA-70 to UPS-QA-73, whether a repo has a demo, shows every feature and foundation in it, has recorded it in the sandbox, and keeps its documents equal to the record. All four warn until the fleet has the kit.
 
 ### Changed
 
@@ -73,6 +87,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - `_data/fleet.yml` is 4,651 lines instead of 5,309: the prose banner above each section moved verbatim to `docs/FLEET-CONFIG.md`, and the file keeps a one-line pointer per section and its inline comments.
 - The profile README is back under its UPS-DOC-08 budget (933 prose words, was 2,037): the experience, services and skills blocks link the site's profile pages instead of repeating them.
 - fleet-infra, kvlite and netprobe leave the weekly repo-evolution loop (`auto_evolve: false`): at the experiment tier they carry the lite kit only (constitution § 36.5).
+- The Agent sessions map keeps sessions in play as cards and shows the last three quiet ones of each group as lines; older and never-used sessions fold behind a button that says how many there are.
+- `doing` prefers a shell call's own description to its command. An open permission request still shows the command.
 
 ### Deprecated
 
@@ -104,6 +120,11 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - The CI-failure comment names GitHub's `pull_request_target` policy when a refused run is one of that event, where it used to suggest a missing `uses:` reference.
 - `tools/conformance.py` UPS-QA-10 (tests present) recognises Go `*_test.go`, Java/Kotlin `*Test` and `*Tests` files and Rust/Go/Java files in a tests directory, so a Go repo with root tests (netprobe) no longer fails it as having none (#1002).
 - `templates/agent-context/claude.yml` (kit 0.8.0): the `@claude` mention handler's `claude` job carries `contents: write`, `pull-requests: write` and `issues: write`, so a trusted work order ends in a pull request instead of a commit stranded on the runner (bash-365/bash-365.com#116: `git push` refused with 403 for `github-actions[bot]` under `contents: read`). The top-level `permissions:` stays `contents: read`, and the trusted-author gate, exact model, dollar ceiling, ordered credential and timeout are unchanged. The 0.7.0 shape is archived as `archive/claude-0.7.0.yml`, so `tools/fanout.sh --upgrade` reaches every untouched fleet copy; the hub's own `.github/workflows/claude.yml` is the kit rendered.
+- The `agent_observe_*` tools return the session and event counts, branch, tokens and API-equivalent cost that agents-observe v0.9.12 stores. `group_by=tool` counts each tool alone. Idle and connection notices are no longer `needs_you`. Session links open the console instead of `localhost:14981`.
+- A session's subagent count leaves out the agents that left only a stop event, so the map, the card and the page agree.
+- A prompt in a session's table is what the person wrote, not the open file an editor put in front of it.
+- The console's column charts cut their labels in half and drew their grid lines the wrong way.
+- `templates/lint/` 0.1.1: the kit no longer refuses the `docs/README.md` index that `tools/docs_index.py` generates (markdownlint MD001).
 
 ## [2.2.0] - 2026-11-16
 

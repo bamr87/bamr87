@@ -81,6 +81,18 @@ A hundred rows are not a hundred decisions. The document's `groups` are the rows
 
 `hygiene` cuts across the groups: the gated pull requests with no `needs-amr` label (and how many sit in repos that have no such label), and the next-action comments a fact contradicts. Each is work an agent can close.
 
+<!-- demo:scene pull-requests -->
+
+**Walked:** The PR queue lists every open pull request, filters it, selects rows and plans a bulk action (scenario `pr-queue`, 18 steps over desktop, mobile).
+
+| desktop (1280×800) | mobile (390×844) |
+| --- | --- |
+| ![The PR queue lists every open pull request, filters it, selects rows and plans a bulk action: pr queue public, desktop](demo/media/pr-queue--desktop-pr-queue-public.webp) | ![The PR queue lists every open pull request, filters it, selects rows and plans a bulk action: pr queue public, mobile](demo/media/pr-queue--mobile-pr-queue-public.webp) |
+
+From the demo: [Every open pull request, and who moves it next](demo/README.md#pull-requests).
+
+<!-- /demo -->
+
 ## One pull request in full
 
 `GET /api/prs/detail?pr=owner/repo#n`, the page's drawer, `tools/dash prs show` and the MCP's `pr_detail` read one pull request live with one GraphQL query: the queue's own row for it (so the readiness checklist is the same one), its description, its size, the changed files with the ones the review gate holds marked and listed first, the review threads still open with the comment that opened each, the reviews (the fleet's AI review is marked, with whether it reviewed the head commit), and the CI summary comment. Only a repo of the hub or the registry is read. Text that came from GitHub is data: HTML comments are dropped, secrets are redacted, long texts are cut, and the page renders it as sanitized Markdown. Nothing of it is cached.

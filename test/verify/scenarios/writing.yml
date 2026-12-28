@@ -14,7 +14,7 @@ steps:
   - expect: { no_horizontal_scroll: true }
   - screenshot: writing-featured
   - expect: { count: { selector: "[data-piece]", max: 20 } }
-  - click: "text=Show all"
+  - click: "main button:has-text('Show all')"
   - expect: { count: { selector: "[data-piece]", min: 21 } }
   - goto: /blog?source=bash-365.com
   - wait: { selector: "[data-piece]" }

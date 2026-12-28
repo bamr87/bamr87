@@ -3,15 +3,17 @@
 import { Link } from 'react-router';
 import { Anchor, Group, Paper, Stack, Table, Text , Box } from '@mantine/core';
 import { SimpleGrid } from '../components/Layout';
-import { useData, useStateDoc } from '../api/hooks';
+import { hasConsole } from '../api/backend';
+import { useData, useObserveSummary, useStateDoc } from '../api/hooks';
 import type { Dict, Trend } from '../api/types';
 import { DataTable } from '../components/DataTable';
 import { SubscriptionPanel } from '../components/SubscriptionPanel';
 import { ColumnChart } from '../components/Charts';
 import { Load, Meter, Mono, PageHeader, RepoLink, Section, Status } from '../components/ui';
 import { RunButton } from '../jobs/RunButton';
-import { fmt, repoName, usd } from '../lib/format';
+import { fmt, repoName, usd, usdShort } from '../lib/format';
 import { gh, to } from '../lib/links';
+import { CostByDay } from './CostByDay';
 
 type Row = Dict<any>;
 
@@ -151,6 +153,41 @@ function TrendCard({ title, t, money }: { title: string; t: Trend; money: boolea
   );
 }
 
+/** What the agent sessions on this node cost, beside what CI cost. Read live, so only where a console runs. */
+function AgentSessionCost() {
+  const q = useObserveSummary('30d', 'model', hasConsole());
+  if (!hasConsole()) return null;
+  return (
+    <Section
+      title="Agent sessions by day (30 days)"
+      description={
+        <>
+          What the prompts in the sessions agents-observe recorded cost at API prices, by model in
+          the table. Not billed, and not in the CI ledger above.{' '}
+          <Anchor component={Link} to={to.agentFleet()}>
+            Agent fleet
+          </Anchor>{' '}
+          splits it by repo, branch and host.
+        </>
+      }
+    >
+      <Load q={q}>
+        {(d) =>
+          d.available ? (
+            <Paper p="md">
+              <CostByDay doc={d} />
+            </Paper>
+          ) : (
+            <Text size="sm" c="dimmed">
+              agents-observe did not answer: {d.reason}
+            </Text>
+          )
+        }
+      </Load>
+    </Section>
+  );
+}
+
 export function Costs() {
   const state = useStateDoc();
   return (
@@ -183,7 +220,13 @@ export function Costs() {
               <Section mt={0} title={`Claude API-equivalent by day (${fmt(ai.window_days)}-day window)`}>
                 <Paper p="md">
                   <Stack gap={0}>
-                    <ColumnChart rows={(ai.by_day ?? []) as Record<string, unknown>[]} label="day" series={[{ key: 'cost_usd', label: 'USD' }]} fmtLabel={(x) => String(x).slice(5)} />
+                    <ColumnChart
+                      rows={(ai.by_day ?? []) as Record<string, unknown>[]}
+                      label="day"
+                      series={[{ key: 'cost_usd', label: 'USD' }]}
+                      fmtLabel={(x) => String(x).slice(5)}
+                      fmtValue={usdShort}
+                    />
                   </Stack>
                 </Paper>
               </Section>
@@ -193,6 +236,7 @@ export function Costs() {
                 </Paper>
               </Section>
             </SimpleGrid>
+            <AgentSessionCost />
             <Measurement />
             <Attribution />
           </>

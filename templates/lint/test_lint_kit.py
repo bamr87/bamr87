@@ -97,6 +97,12 @@ class Config(unittest.TestCase):
                      "hands you a key (`" + head.format("RSA ") + "`), which must be converted before use"):
             self.assertFalse(rx.search(text), text)
 
+    def test_no_rule_refuses_the_docs_index_the_hub_generates(self):
+        source = (HUB / "tools/docs_index.py").read_text(encoding="utf-8")
+        self.assertIn('"# %s documentation', source)
+        self.assertIn('"### Repository root"', source)  # an h3 straight after the h1
+        self.assertIn("MD001", hooks(CONFIG)["markdownlint"]["args"])
+
     def test_a_template_is_not_checked_as_the_language_of_its_extension(self):
         self.assertTrue(re.search(hooks(CONFIG)["check-yaml"]["exclude"], "charts/app/templates/deployment.yaml"))
         self.assertFalse(re.search(hooks(CONFIG)["check-yaml"]["exclude"], "charts/app/values.yaml"))

@@ -43,6 +43,8 @@ import { Inbox } from './pages/Inbox';
 const PrQueue = lazy(() => import('./pages/PrQueue').then((m) => ({ default: m.PrQueue })));
 const Releases = lazy(() => import('./pages/Releases').then((m) => ({ default: m.Releases })));  // console-only, like the PR queue
 const Stars = lazy(() => import('./pages/Stars').then((m) => ({ default: m.Stars })));  // its star map is heavy and it is rarely the first page
+// The demo's recording is a large document and few pages need it.
+const Demo = lazy(() => import('./pages/Demo').then((m) => ({ default: m.Demo })));
 import { Containers } from './pages/Containers';
 import { Nodes } from './pages/Nodes';
 import { ModelPlane } from './pages/ModelPlane';
@@ -63,6 +65,9 @@ import { ActionPage, WorkflowPage } from './pages/WorkflowPage';
 import { Costs } from './pages/Costs';
 import { XeMeter } from './pages/XeMeter';
 import { Activity } from './pages/Activity';
+import { AgentSessions } from './pages/AgentSessions';
+import { AgentSession } from './pages/AgentSession';
+import { AgentFleet } from './pages/AgentFleet';
 import { Live } from './pages/Live';
 import { Traces } from './pages/Traces';
 import { Lines } from './pages/Lines';
@@ -112,6 +117,22 @@ createRoot(document.getElementById('root')!).render(
                   {desktopFirst ? <Route path="home" element={<Home />} /> : <Route index element={<Home />} />}
                   {PROFILE_PAGES.map((slug) => <Route key={slug} path={slug} element={<ProfilePage key={slug} slug={slug} />} />)}
                   <Route path="portfolio" element={<Portfolio />} />
+                  <Route
+                    path="demo"
+                    element={
+                      <Suspense fallback={null}>
+                        <Demo />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="demo/:stop"
+                    element={
+                      <Suspense fallback={null}>
+                        <Demo />
+                      </Suspense>
+                    }
+                  />
                   <Route path="blog" element={<Blog />} />
                   <Route path="blog/:slug" element={<Post />} />
                   <Route path="overview" element={<Overview />} />
@@ -158,6 +179,9 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="costs" element={<Costs />} />
                   <Route path="xe" element={<XeMeter />} />
                   <Route path="activity" element={<Activity />} />
+                  <Route path="activity/fleet" element={<AgentFleet />} />
+                  <Route path="activity/live" element={<AgentSessions />} />
+                  <Route path="activity/live/:session" element={<AgentSession />} />
                   <Route path="live" element={<Live />} />
                   <Route path="observe/traces" element={<Traces />} />
                   <Route path="observe/lines" element={<Lines />} />

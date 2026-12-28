@@ -9,6 +9,7 @@ Run: python3 tools/test_jev_number.py
 """
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 from pathlib import Path
@@ -177,6 +178,23 @@ def test_a_scenario_takes_its_features_number():
     assert (d / "test/verify/scenarios/thing.yml").read_text() == "id: thing\nfeature: HUB-002\n"
     assert (d / "test/verify/scenarios/other.yml").read_text() == other, "a scenario with no slug is left alone"
     assert features_of(d)[1]["scenarios"] == ["test/verify/scenarios/thing.yml"]
+
+
+def test_the_demo_record_is_numbered_but_what_it_printed_is_not():
+    """The record names features by id, so its ids take the number. A recording is
+    what a command printed, and that is never edited afterwards."""
+    frag = yaml.safe_dump({"id": "HUB-NEW", "slug": "thing", "title": "A thing", "description": "does a thing", "status": "shipped"})
+    step = {"kind": "run", "cmd": "plan", "text": "HUB-NEW:thing -> HUB-002", "cast": '"HUB-NEW:thing"'}
+    record = {"features": [{"id": "HUB-NEW:thing"}], "chapters": [{"scenes": [{"features": ["HUB-NEW:thing"], "steps": [step]}]}],
+              "proofs": {"test:a": {"tail": ["HUB-NEW:thing"]}}}
+    d = mk({"docs/features/features.d/thing.yml": frag, "_data/demo.json": json.dumps(record, indent=1),
+            "docs/demo/demo.yml": "features: ['HUB-NEW:thing']\n"})
+    assert not n.apply(d).errors
+    got = json.loads((d / "_data/demo.json").read_text())
+    assert got["features"][0]["id"] == "HUB-002" and got["chapters"][0]["scenes"][0]["features"] == ["HUB-002"]
+    assert got["chapters"][0]["scenes"][0]["steps"] == [step]
+    assert got["proofs"] == record["proofs"]
+    assert (d / "docs/demo/demo.yml").read_text() == "features: ['HUB-002']\n"
 
 
 def test_two_fragments_get_two_different_numbers_in_filename_order():

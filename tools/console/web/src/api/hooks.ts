@@ -13,6 +13,7 @@ import type {
   WorkflowAtlas, WorkflowHealth, Scaffold, DraftLint, RefineDoc, EvidenceDoc, TextFile, AssistDoc, AssistActivity, LangChainDoc, JobTail, PrQueue, PrDetail, PrPlans, NodesDoc, SprintsDoc, VoicesDoc,
   GhProjectsDoc, GhProjectItemsDoc, DecisionsDoc, StarsDoc,
 } from './types';
+import type { ObserveDetail, ObserveFlow, ObserveSessions, ObserveSummary } from './observeTypes';
 import type { ReleaseNotes } from './releaseTypes';
 import type { SwitchesDoc } from './switchTypes';
 import type { DocsIndex, HubDoc } from './docsTypes';
@@ -136,6 +137,61 @@ export const useLakeReview = (days: number, repo?: string) =>
     queryKey: ['lake-review', days, repo ?? ''],
     queryFn: () => api<Dict<any>>(`/api/lake/review?days=${days}${repo ? `&repo=${encodeURIComponent(repo)}` : ''}&limit=15`),
     placeholderData: keepPreviousData,
+  });
+/** agents-observe sessions, read again every 15 s for a day or less and every minute for a longer window. */
+export const useObserveSessions = (window: string, enabled = true) =>
+  useQuery({
+    queryKey: ['observe-sessions', window],
+    queryFn: () =>
+      api<ObserveSessions>(
+        `/api/agents/observe/sessions?window=${encodeURIComponent(window)}&limit=100&timeline=true`
+      ),
+    enabled,
+    placeholderData: keepPreviousData,
+    refetchInterval: window === '1h' || window === '24h' ? 15_000 : 60_000,
+  });
+export const useObserveSession = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: ['observe-session', id],
+    queryFn: () =>
+      api<ObserveDetail>(
+        `/api/agents/observe/session?session=${encodeURIComponent(id)}&include=summary,subagents,usage,tools,failures`
+      ),
+    enabled: enabled && Boolean(id),
+    refetchInterval: 15_000,
+  });
+/** What a session belongs to. Read apart from the session: it also asks Phoenix, which may be slow or down. */
+export const useObserveLinks = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: ['observe-links', id],
+    queryFn: () =>
+      api<ObserveDetail>(
+        `/api/agents/observe/session?session=${encodeURIComponent(id)}&include=links`
+      ),
+    enabled: enabled && Boolean(id),
+    refetchInterval: 60_000,
+  });
+/** Rollups read every session's events, so they come every 30 s for a day or less and every 2 min for longer. */
+const rollupEvery = (window: string) => (window === '1h' || window === '24h' ? 30_000 : 120_000);
+export const useObserveSummary = (window: string, by: string, enabled = true) =>
+  useQuery({
+    queryKey: ['observe-summary', window, by],
+    queryFn: () =>
+      api<ObserveSummary>(
+        `/api/agents/observe/summary?window=${encodeURIComponent(window)}&group_by=${encodeURIComponent(by)}&timeline=true`
+      ),
+    enabled,
+    placeholderData: keepPreviousData,
+    refetchInterval: rollupEvery(window),
+  });
+export const useObserveFlow = (window: string, enabled = true) =>
+  useQuery({
+    queryKey: ['observe-flow', window],
+    queryFn: () =>
+      api<ObserveFlow>(`/api/agents/observe/flow?window=${encodeURIComponent(window)}`),
+    enabled,
+    placeholderData: keepPreviousData,
+    refetchInterval: rollupEvery(window),
   });
 export const useObservability = () =>
   useQuery({ queryKey: ['observability'], queryFn: () => api<Dict<any>>('/api/observability'), staleTime: 20_000 });

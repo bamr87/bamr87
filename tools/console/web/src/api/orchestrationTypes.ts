@@ -145,6 +145,8 @@ export interface OrchestrationLoopDoc {
 export interface LearnCounts {
   landed: number;
   rejected: number;
+  /** Closed unaccepted in one clean-up with others: no verdict on this output. */
+  bulk?: number;
   stale: number;
   working: number;
   young: number;

@@ -9,7 +9,8 @@
     ],
     "local": [
       "qwen3-8b-cc",
-      "nomic-embed-text"
+      "nomic-embed-text",
+      "kev-4b"
     ]
   },
   "local": {
@@ -26,6 +27,13 @@
       "endpoint": "http://127.0.0.1:11434",
       "context": 2048,
       "output": 768
+    },
+    "kev-4b": {
+      "tag": "kev:4b-q8_0",
+      "digest": "sha256:46203beabf65d133ff2291c5482f37c9ce210175d162b2d49fc3c5f2ae3a83f8",
+      "endpoint": "http://127.0.0.1:11434",
+      "context": 73728,
+      "output": 1
     }
   }
 }

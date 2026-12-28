@@ -11,6 +11,8 @@ the next output is to land.
 
   outcome   landed    a pull request merged, an issue closed as completed
             rejected  closed without merging, or closed as not planned / duplicate
+            bulk      rejected in a clean-up: `bulk_close.count` or more of the loops'
+                      outputs closed unaccepted within `bulk_close.minutes` — no verdict
             stale     still open after `horizon_days` with nobody working it
             working   open and carrying a label that says a later stage took it
             young     open and younger than the horizon — too early to count
@@ -55,10 +57,10 @@ SCHEMA = "learning/v1"
 ROOT_DEFAULT = Path(__file__).resolve().parents[2]
 COST_LABEL = "API-equivalent (estimate)"
 MODES = ("shadow",)  # anything that steers a loop is a later, gated decision (ADR 0010 decision 6)
-STATES = ("landed", "rejected", "stale", "working", "young", "unread")
+STATES = ("landed", "rejected", "bulk", "stale", "working", "young", "unread")
 RESOLVED = ("landed", "rejected", "stale")  # the states that count as evidence
 DEFAULTS = {"mode": "shadow", "window_days": 90, "horizon_days": 14, "half_life_days": 30, "prior_strength": 4,
-            "min_resolved": 8, "backlog_weeks": {"slow": 4, "hold": 12}, "working_labels": [], "loops": {}}
+            "min_resolved": 8, "backlog_weeks": {"slow": 4, "hold": 12}, "working_labels": [], "bulk_close": {"count": 5, "minutes": 60}, "loops": {}}
 REJECT_REASONS = ("not_planned", "duplicate")
 SIMULATIONS = 4000
 
@@ -94,6 +96,10 @@ def load_config(fleet: dict) -> dict:
     weeks = cfg["backlog_weeks"]
     if not isinstance(weeks, dict) or not 0 < weeks.get("slow", 0) < weeks.get("hold", 0):
         raise ConfigError("learning.backlog_weeks needs 0 < slow < hold")
+    burst = cfg["bulk_close"]
+    if not isinstance(burst, dict) or not all(type(burst.get(k)) is int for k in ("count", "minutes")) \
+            or burst["count"] < 2 or burst["minutes"] < 1:
+        raise ConfigError("learning.bulk_close needs a whole `count` of 2 or more and whole `minutes` of 1 or more")
     loops = cfg["loops"]
     if not isinstance(loops, dict) or not loops:
         raise ConfigError("learning.loops names no loop")
@@ -232,15 +238,33 @@ def decided_at(item: dict, state: str, cfg: dict) -> dt.datetime | None:
     item — the day its horizon ran out."""
     if state == "landed":
         return item["merged_at"] or item["closed_at"]
-    if state == "rejected":
+    if state in ("rejected", "bulk"):
         return item["closed_at"]
     if state == "stale" and item["created_at"]:
         return item["created_at"] + dt.timedelta(days=cfg["horizon_days"])
     return None
 
 
+def mark_bulk(rows: list[dict], cfg: dict) -> None:
+    """Turn the rejections of one clean-up into `bulk`, in place. Folding sixty issues into six closes
+    them all as not planned, and says nothing about any one of them (2026-12-19: 59 of the scout's 61
+    rejections, inside ten minutes). One clean-up runs across loops, so the count is of distinct items."""
+    count, span = cfg["bulk_close"]["count"], dt.timedelta(minutes=cfg["bulk_close"]["minutes"])
+    closes = sorted({(r["decided_at"], r["key"]) for r in rows if r["state"] == "rejected" and r["decided_at"]})
+    burst: set[str] = set()
+    first = 0
+    for last, (at, _) in enumerate(closes):
+        while at - closes[first][0] > span:
+            first += 1
+        if last - first + 1 >= count:
+            burst.update(key for _, key in closes[first:last + 1])
+    for r in rows:
+        if r["state"] == "rejected" and r["key"] in burst:
+            r["state"] = "bulk"
+
+
 def outcomes(items: list[dict], cfg: dict, now: dt.datetime) -> list[dict]:
-    out = []
+    out: list[dict] = []
     for item in items:
         loops = attribute(item, cfg)
         if not loops or not item["created_at"]:
@@ -250,6 +274,7 @@ def outcomes(items: list[dict], cfg: dict, now: dt.datetime) -> list[dict]:
                "created_at": item["created_at"], "decided_at": decided_at(item, state, cfg),
                "title": item["title"], "url": item["url"]}
         out.extend({**row, "loop": loop} for loop in loops)
+    mark_bulk(out, cfg)
     return out
 
 
@@ -533,7 +558,7 @@ def build(root: Path | str = ROOT_DEFAULT, *, items: list[dict] | None = None, l
         notes.append(f"{unread} closed output(s) have no stored reason yet; `{backfill_command(cfg)}` reads them")
     return {"schema": SCHEMA, "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "mode": cfg["mode"],
             "config": {k: cfg[k] for k in ("window_days", "horizon_days", "half_life_days", "prior_strength",
-                                           "min_resolved", "backlog_weeks", "working_labels")},
+                                           "min_resolved", "backlog_weeks", "working_labels", "bulk_close")},
             "source": source, "loops": loops, "notes": notes, "cost_label": COST_LABEL}
 
 
@@ -569,7 +594,7 @@ def print_status(doc: dict) -> None:
           f"{cfg['horizon_days']} days · {doc['source']['kind']} ({doc['source'].get('rows', 0)} rows)")
     for note in doc["notes"]:
         print(f"  note: {note}")
-    print(f"  {'loop':<16} {'out':>4} {'land':>5} {'rej':>4} {'stale':>5} {'work':>5} {'young':>5} {'unrd':>5}  "
+    print(f"  {'loop':<16} {'out':>4} {'land':>5} {'rej':>4} {'bulk':>4} {'stale':>5} {'work':>5} {'young':>5} {'unrd':>5}  "
           f"{'lands':>5}  {'90% range':<11} {'days':>5}  {'backlog':<22} advice")
     for lp in doc["loops"]:
         c, e, p = lp["counts"], lp["estimate"], lp["pressure"]
@@ -584,7 +609,7 @@ def print_status(doc: dict) -> None:
         days = "—" if lp["median_days_to_land"] is None else lp["median_days_to_land"]
         rng = f"{100 * e['low']:.0f}–{100 * e['high']:.0f}%" if lp["resolved"] else "—"
         few = "" if lp["enough"] else "  (too few resolved to trust)"
-        print(f"  {lp['loop']:<16} {lp['outputs']:>4} {c['landed']:>5} {c['rejected']:>4} {c['stale']:>5} "
+        print(f"  {lp['loop']:<16} {lp['outputs']:>4} {c['landed']:>5} {c['rejected']:>4} {c['bulk']:>4} {c['stale']:>5} "
               f"{c['working']:>5} {c['young']:>5} {c['unread']:>5}  {_pct(e['mean'] if lp['resolved'] else None)}  "
               f"{rng:<11} {days!s:>5}  {backlog:<22} {p['advice']}{few}")
         if lp.get("cost"):

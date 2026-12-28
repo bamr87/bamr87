@@ -1,0 +1,150 @@
+{
+  "id": "agent-fleet",
+  "title": "The Agent fleet page is live on a console, and the published page says where it runs",
+  "features": ["HUB-NEW:agent-fleet-view"],
+  "path": "test/verify/scenarios/agent-fleet.yml",
+  "started": "2026-12-25T20:58:04.317Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/activity/fleet",
+          "ok": true,
+          "ms": 596
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 14
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Agent fleet"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "agent-fleet-published",
+          "ok": true,
+          "file": "test/evidence/agent-fleet/desktop-agent-fleet-published.png",
+          "ms": 16
+        }
+      ],
+      "console_errors": [],
+      "screenshots": ["test/evidence/agent-fleet/desktop-agent-fleet-published.png"],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4917/activity/fleet/"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/activity/fleet",
+          "ok": true,
+          "ms": 584
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Agent fleet"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "agent-fleet-published",
+          "ok": true,
+          "file": "test/evidence/agent-fleet/mobile-agent-fleet-published.png",
+          "ms": 8
+        }
+      ],
+      "console_errors": [],
+      "screenshots": ["test/evidence/agent-fleet/mobile-agent-fleet-published.png"],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4917/activity/fleet/"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-25T20:58:05.584Z",
+  "base": "http://127.0.0.1:4917"
+}
