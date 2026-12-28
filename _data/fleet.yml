@@ -717,6 +717,7 @@ flow:
         ui-ux-design-system,
         demo-foundation,
         universal-documentation-standard,
+        frontend-github-source-link,
       ] # slugs and paths the cleanup itself adds
   labels:
     held: ['agent:hold', 'needs-amr']
