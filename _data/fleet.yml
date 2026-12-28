@@ -820,6 +820,7 @@ flow:
         demo-foundation,
         staged-promotion,
         .github/workflows/promote.yml,
+        universal-documentation-standard,
       ]
   labels:
     held: ['agent:hold', 'needs-amr']
