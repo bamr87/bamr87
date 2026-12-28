@@ -221,6 +221,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`literal_owners.py`](tools/literal_owners.py) | **The literal owners the framework still carries** (ADR 0011 decision 2), report only: `report` counts every owner written out in full under `templates/`, `tools/`, `.gi… |
 | [`macos-register-nerd-fonts.swift`](tools/macos-register-nerd-fonts.swift) | One-shot CoreText helper for `setup-terminal.sh` — registers the MesloLGS Nerd Font `.ttf`s with the user's font registry so Terminal.app can see them without a logout/l… |
 | [`mcp_servers_lint.py`](tools/mcp_servers_lint.py) | Warn-then-fail lint for MCP client configs, the hub MCP |
+| [`observe_enrich.py`](tools/observe_enrich.py) | Give agents-observe names a person can read, from what it already recorded. |
 | [`pg-major-upgrade.sh`](tools/pg-major-upgrade.sh) | Upgrade a compose service's Postgres across a MAJOR without losing data (`dash dev db-upgrade`; `--check` is the `dash up` and `dash dev up` preflight): backs up the raw… |
 | [`pipeline_map.py`](tools/pipeline_map.py) | pipeline_map.py — the data layer of the harness pipeline map (HUB-025, HUB-026). |
 | [`pm_review.py`](tools/pm_review.py) | The **routine PM review** (`dash pm`; [docs/PM.md](../docs/PM.md)). |
@@ -331,6 +332,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_literal_owners.py`](tools/test_literal_owners.py) | Tests for tools/literal_owners.py — the literal owners the framework's code carries, counted against a baseline that only shrinks (ADR 0011 decision 2). |
 | [`test_loop_switches.py`](tools/test_loop_switches.py) | Validate `_data/fleet.yml` `switches:` (constitution § 17, HUB-057 / FR54). |
 | [`test_mcp_servers_lint.py`](tools/test_mcp_servers_lint.py) | Fixture tests for tools/mcp_servers_lint.py (constitution § 25, and § 16.4's server.json).""" from __future__ import annotations |
+| [`test_observe_enrich.py`](tools/test_observe_enrich.py) | observe_enrich.py: a preview writes nothing, a person's names stay, a run can be undone, and no secret or prompt goes where it should not. |
 | [`test_pin_policy.py`](tools/test_pin_policy.py) | Fixture tests for the UPS-QA-40 pin policy in tools/conformance.py. |
 | [`test_pipeline_map.py`](tools/test_pipeline_map.py) | Offline tests for tools/pipeline_map.py (HUB-025, HUB-026): pipeline definition integrity, status derivation over the EXAMPLE fixture, drill-down, unavailable log, workf… |
 | [`test_pm_review.py`](tools/test_pm_review.py) | Offline tests for `pm_review.py`: the scope, the gather against a recording fake `gh` that would see a write, each lane's rules, the preview the § 11 service accepts, th… |

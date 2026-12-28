@@ -64,6 +64,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - `agent_observe_session` takes `include=links` and gives each agent its `parent`, `depth` and `with_children`. `agent_observe_summary` returns `days` and `delegation`.
 - `fleet-demo.yml`: a reusable workflow that checks a repo's demo (`demo/demo.yml`), records the scenes a pull request changes in a container with no network and no credential, and uploads the result as `demo-bundle`. Advisory until the caller sets `gate: true`. The kit, `templates/demo/`, seeds the caller once a `v2` release carries this workflow ([DEMO.md](docs/DEMO.md)).
 - `conformance.py`: UPS-QA-70 to UPS-QA-73, whether a repo has a demo, shows every feature and foundation in it, has recorded it in the sandbox, and keeps its documents equal to the record. All four warn until the fleet has the kit.
+- `tools/observe_enrich.py` gives agents-observe's sessions and subagents readable names, files each session under its repo, and records the pull requests, issues and harness run it belongs to. It previews by default, journals every write and can undo a run.
 
 ### Changed
 
@@ -125,6 +126,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - A prompt in a session's table is what the person wrote, not the open file an editor put in front of it.
 - The console's column charts cut their labels in half and drew their grid lines the wrong way.
 - `templates/lint/` 0.1.1: the kit no longer refuses the `docs/README.md` index that `tools/docs_index.py` generates (markdownlint MD001).
+- A session whose first prompt came with an open file from the editor is titled by the prompt, not by its repo and branch.
+- With `AGENTS_OBSERVE_TEXT=0`, a session's stored name is passed on only when the hook made it, because a name can quote a prompt.
 
 ## [2.2.0] - 2026-11-16
 
