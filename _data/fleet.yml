@@ -716,6 +716,7 @@ flow:
         ai-contributor-attribution,
         ui-ux-design-system,
         demo-foundation,
+        universal-documentation-standard,
       ] # slugs and paths the cleanup itself adds
   labels:
     held: ['agent:hold', 'needs-amr']
