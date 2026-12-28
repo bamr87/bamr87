@@ -211,6 +211,38 @@ podman stop xe-grafana xe-prometheus xe-node-exporter            # stop, do not 
 
 Rollback: `podman start xe-prometheus xe-grafana xe-node-exporter`.
 
+## 9. Readable names in agents-observe
+
+agents-observe files a session under the name of its folder, so a worktree, `/tmp` and the home folder each become a project, and it calls the session `main:1a2b3c4d:claude`. Most subagents have no name. [`tools/observe_enrich.py`](../tools/observe_enrich.py) works the right names out from what the store already holds and writes them back over loopback. It needs no change to the hooks, the container or the unit.
+
+Run it in a terminal of XE itself. A terminal inside a Flatpak app (VS Code) has its own state folder, so a run made there cannot be undone from outside.
+
+```bash
+cd ~/bamr87
+tools/observe_enrich.py --window all --full                      # what would change; writes nothing
+python3 - <<'PY'                                                 # the way back for everything: a copy of the database
+import os, sqlite3, time
+home = os.path.expanduser("~/.local/share/agents-observe")
+dst = f"{home}/observe-before-enrich-{time.strftime('%Y%m%d')}.db"
+with sqlite3.connect(f"file:{home}/data/observe.db?mode=ro", uri=True) as a, sqlite3.connect(dst) as b:
+    a.backup(b)
+os.chmod(dst, 0o600); print(dst, os.path.getsize(dst) >> 20, "MB")
+PY
+tools/observe_enrich.py --window all --apply                     # prints the run's id
+tools/observe_enrich.py --runs                                   # every run that wrote, newest first
+```
+
+Run it again whenever the names have fallen behind: `tools/observe_enrich.py --apply --changed --window 7d` reads only the sessions with activity since the last such run. Nothing schedules it: a timer would be a net new agent, which waits for the end of the freeze ([FLOW.md](FLOW.md#the-freeze--364)) or for Amr to allow it.
+
+Sessions that have no project at all are a separate choice, because agents-observe has no way to take a project away again: `tools/observe_enrich.py --window all --parts unassigned`, then the same with `--apply`. The projects this leaves empty (`deck`, `tmp`, `work`) are yours to delete in agents-observe's own settings; the tool never deletes one.
+
+Rollback: `tools/observe_enrich.py --undo <run> --apply`. It leaves alone what changed since, and says so. A session that had no name keeps the start of its id, which is what the dashboard shows for no name. The database copy restores the rest.
+
+What this step does not do, and why (checked on 2026-12-25 on a copy of the store):
+
+- **No mount for Grok's transcripts.** With `~/.grok/agent-host` mapped, agents-observe v0.9.12 opens those files and reads 0 calls and 0 tokens. They hold roles, text and tool calls, but no usage, model or time, so there is nothing to count.
+- **No sync of the Mac's transcripts.** The store holds 19 sessions from the Mac, the newest from 2026-12-16. XE's lake has none of them: each machine's lake reads its own `~/.claude/projects`. The place to look for their cost is the Mac itself (`tools/dash lake sessions`, then `tools/dash lake review`, run there). Copying transcripts between machines is worth deciding again if the Mac sends sessions once more.
+
 ## Verification queries, all in one place
 
 | What | Command | Healthy reads |

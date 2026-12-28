@@ -92,12 +92,26 @@ export function sessionFacts(s: ObserveSession): Fact[] {
 export const plain = (said: string | null | undefined): string | null =>
   said?.replace(/^\s*(<\/?(summary|analysis|result)>\s*)+/i, '').trim() || null;
 
-/** What the store calls a subagent, or null: a name is never made up from its id. */
-export const subagentName = (a: ObserveSubagent): string | null => a.name || a.description || null;
+/**
+ * What the store calls a subagent, or null: a name is never made up from its id. tools/observe_enrich.py names one
+ * `<its task> (<type>, <model>)` for agents-observe's own dashboard; here type and model have their own place.
+ */
+export function subagentName(a: ObserveSubagent): string | null {
+  const task = / \([^()]*\)$/.test(a.name ?? '') && a.name!.replace(/…? \([^()]*\)$/, '');
+  return (
+    (task && a.description?.startsWith(task) && a.description) || a.name || a.description || null
+  );
+}
 
-/** A subagent that left only its stop: no name, no call, no spend. Claude Code runs many of its own like this. */
-export const traceless = (a: ObserveSubagent): boolean =>
-  !a.main && !a.parent && !subagentName(a) && !a.agent_type && !a.tool_calls && !a.cost_usd;
+/** The name tools/observe_enrich.py gives Claude Code's own calls: suggestions, summaries, progress lines. */
+const SIDE_CALL = /^side call\b/;
+
+/** A subagent that left only its stop: no call, no spend, and no name but the one a side call is given. */
+export const traceless = (a: ObserveSubagent): boolean => {
+  const name = subagentName(a);
+  const unnamed = !name || SIDE_CALL.test(name);
+  return !a.main && !a.parent && unnamed && !a.agent_type && !a.tool_calls && !a.cost_usd;
+};
 
 /** A prompt as a person reads it. One the harness sent (<task-notification>…) is named, not quoted. */
 export function promptText(text: string): { text: string; harness: boolean } {
@@ -122,7 +136,7 @@ export const agentLabel = (a: ObserveSubagent): string =>
 
 export function subagentFacts(a: ObserveSubagent, startedBy: string | null): Fact[] {
   return facts([
-    ['Description', a.name && a.description !== a.name && a.description],
+    ['Description', a.description !== subagentName(a) && a.description],
     ['Type', a.agent_type],
     ['Model', a.model, true],
     ['Started by', startedBy],

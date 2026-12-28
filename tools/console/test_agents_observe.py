@@ -377,6 +377,17 @@ class Reads(ObserveCase):
             doc = ao.session_detail(SID, include="prompts")
         self.assertEqual(doc["prompts"][0]["what"], "")
 
+    def test_metadata_only_hides_the_prompt_in_a_title_the_store_holds(self):
+        """tools/observe_enrich.py names a session after its first prompt; the hook's own name has none."""
+        for slug, shown in (("mail the client · bamr87@fix/x", ""), ("mail the client", ""),
+                            (f"fix/x:{SID[:8]}:claude", f"fix/x:{SID[:8]}:claude"), (None, "")):
+            row = _session(SID, slug=slug, startCwd=None, projectSlug=None, metadata={})
+            with mock.patch.dict(SESSIONS, {SID: row}):
+                self.assertEqual(ao.session_detail(SID)["session"]["slug"], slug or "")
+                with mock.patch.dict(os.environ, {"AGENTS_OBSERVE_TEXT": "0"}):
+                    doc = ao.session_detail(SID)["session"]
+            self.assertEqual((doc["slug"], doc["title"]), (shown, shown or SID[:8]))
+
 
 def rows_by_id(**kw):
     return {r["id"]: r for r in ao.sessions(window="24h", limit=100, **kw)["sessions"]}
@@ -525,12 +536,20 @@ class LiveShapes(ObserveCase):
         self.assertEqual(ao.state_since("ended", {"stoppedAt": 7}, {"marks": marks, "active": 6}), 7)
         self.assertIsNone(ao.state_since("idle", {}, {"marks": []}))
 
+    def test_the_first_prompt_is_the_persons_words(self):
+        for prompt, want in (("<ide_opened_file>/x is open</ide_opened_file>\nfix  the adapter", "fix the adapter"),
+                             ("<ide_selection>a</ide_selection>\n<ide_opened_file>b</ide_opened_file> go on", "go on"),
+                             ("<ide_opened_file>/x is open</ide_opened_file>", ""), ("a < b", "a < b"), (None, ""),
+                             ("<task-notification>done</task-notification>", "")):
+            self.assertEqual(ao.own_words(prompt), want, prompt)
+
     def test_repo_is_read_from_the_directory(self):
         for cwd, want in (
             ("/home/deck/bamr87", "bamr87"), ("/home/deck/bamr87/tools/console", "bamr87"),
             ("/home/deck/bamr87/.fleet/wt/agents-observe-phase1", "bamr87"),
             ("/Users/amr/bamr87/.claude/worktrees/friendly-rhodes", "bamr87"),
             ("/home/deck/bamr87/projects/ragio-ai", "ragio-ai"), ("/home/deck/github/bookstore", "bookstore"),
+            ("/Users/amr/work/bamr87-hub", "bamr87"),       # the hub, cloned under another name
             ("/home/deck", ""), ("/home/deck/.var/app/com.visualstudio.code/cache/tmp/notes-1/work", ""),
         ):
             self.assertEqual(ao.repo_of({"startCwd": cwd, "projectSlug": "other"}), want, cwd)

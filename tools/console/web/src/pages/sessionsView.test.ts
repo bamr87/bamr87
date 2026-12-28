@@ -353,8 +353,26 @@ describe('words from the harness', () => {
     });
   });
 
+  it('leaves the type and model out of a name made from the task', () => {
+    const description = 'Review the diff of the export page';
+    for (const name of [`${description} (Explore, Haiku 5.5)`, 'Review the diff… (Explore)']) {
+      const a = subagent({ name, description });
+      expect(subagentName(a)).toBe(description);
+      expect(table(subagentFacts(a, null)).Description).toBeUndefined();
+    }
+    expect(subagentName(subagent({ name: 'watcher (night)', description }))).toBe(
+      'watcher (night)'
+    );
+    expect(subagentName(subagent({ name: 'It is sound. (Opus 5.5)' }))).toBe(
+      'It is sound. (Opus 5.5)'
+    );
+  });
+
   it('calls a subagent traceless only when it left nothing to show', () => {
     expect(traceless(subagent({ tool_calls: 0, model: 'claude-opus-5-6' }))).toBe(true);
+    // The name tools/observe_enrich.py gives Claude Code's own calls does not bring them back.
+    expect(traceless(subagent({ name: 'side call · yes, open the PR (Haiku 5.5)' }))).toBe(true);
+    expect(traceless(subagent({ name: 'side call', cost_usd: 0.1 }))).toBe(false);
     for (const kept of [
       { name: 'watcher' },
       { agent_type: 'Explore' },
