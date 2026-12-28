@@ -29,7 +29,7 @@ This is a plan, so it is deleted when it has shipped (UPS-DOC-06). Nothing here 
 | `markdown-oneline.yml` is copied, not called | 30 full copies, 8 variants, 2,533 lines. |
 | Two sites carry the same pipeline twice | `year-of-ai.github.io` and `ai-world-view.github.io` share 14 workflows beyond the kit set (5,668 lines); 10 of the 14 pairs have drifted apart. |
 | One job has many homes | AI review of a pull request: at least 10 workflows beside the fleet's `pr-ai-review.yml`. Issue automation: the hub's pipeline, the `issue-autopilot` kit, two copies of it and at least five more. Auto-merge: 8 workflows in 5 repositories. Deploying a site: 8 file names. CodeQL: 7 copies under 2 names. `release-please.yml` exists as a reusable workflow in the hub (26 callers) and in `bamr87/.github` (3 callers). |
-| Experiment repositories carry the full kit | 15 experiment-tier repositories hold 89 workflow files, 63 of them beyond the lite kit of `ci.yml` and `claude.yml` (§ 36.5). 54 of the 63 are heavy-kit callers. |
+| Experiment repositories carry the full kit | 15 experiment-tier repositories hold 89 workflow files, 63 of them beyond the lite kit of `ci.yml` and `claude.yml` (§ 36.5). 54 of the 63 are heavy-kit callers. Amr decided on 2026-12-26 that they keep it (decision 3). |
 | Logic lives in YAML | 15 files are over 450 lines (`issue-pipeline.yml` 1,174, `quest-perfection.yml` 1,078), and 10 files hold a single `run:` block of more than 80 lines. |
 | One caller was seeded unrendered | `bash-365/posthog-xe` `release.yml` triggers on `branches: [__DEFAULT_BRANCH__]`, so a push to `main` never starts it. |
 
@@ -94,7 +94,7 @@ A workflow file in a spoke is one of two things. A **caller** runs a fleet job: 
 
 | Tier | Callers |
 | --- | --- |
-| experiment | `ci.yml`, `claude.yml` (the lite kit, § 36.5), plus the three callers every repository must carry: `release.yml` (UPS-REPO-21), `pr-review.yml` (UPS-WORK-17) and `markdown-oneline.yml` (UPS-QA-05); `verify.yml` only where it starts the app and runs scenarios |
+| experiment | the same callers as active: the experiment tier is not exempted (decision 3) |
 | active | the lite kit, `pr-review.yml`, `release.yml`, `conformance.yml`, `markdown-oneline.yml`; `verify.yml` with an app; `site-quality.yml` with a site |
 | fork | its upstream's own |
 
@@ -143,7 +143,7 @@ The order is the point: retire before converging, converge before polishing. Eve
 | # | Phase | Slices | Done when | Tracked by |
 | --- | --- | --- | --- | --- |
 | 0 | Decide | Done 2026-12-18: Amr took the six recommendations below. | The answers are recorded here. |  |
-| 1 | Subtract | (a) Render `posthog-xe` `release.yml`. (b) The experiment tier sheds what no rule requires: `conformance.yml` in 10 repositories and `godotgo`'s empty `verify.yml` (see [Phase 1 scope](#phase-1-scope)). (c) Dead triggers: `master` and `develop`, in 3 repositories. (d) Switch off the scheduled agents that fail § 36.7's test, from `tools/dash agents`, including the 5 experiment-tier `evolve.yml` lanes. (e) Copies of a hub job: `lint-workflows` ×2, unstamped `site-quality` ×3, `codeql-analysis` renamed. | No experiment repository carries more than the experiment row of [What a repository carries](#what-a-repository-carries) and its own product workflows. |  |
+| 1 | Subtract | (a) Render `posthog-xe` `release.yml`. (b) Restore the two conformance callers already removed from experiment-tier repositories (see [Phase 1 scope](#phase-1-scope)); the tier keeps the full kit. (c) Dead triggers: `master` and `develop`, in 3 repositories. (d) Switch off the scheduled agents that fail § 36.7's test, from `tools/dash agents`, including the 5 experiment-tier `evolve.yml` lanes. (e) Copies of a hub job: `lint-workflows` ×2, unstamped `site-quality` ×3, `codeql-analysis` renamed. | Every repository carries its row of [What a repository carries](#what-a-repository-carries), and no dead trigger is left. |  |
 | 2 | Converge the kit layer | Hub first, one pull request each: the three `./` self-references and the three missing concurrency groups; `markdown-oneline.yml` as a reusable workflow; `standard-ci.yml` detects Cargo, Go, Gradle, OpenTofu and shell, and no longer passes empty (#329); kit headers lose their template residue. Amr cuts the tag. Then one "kit callers to current" pull request per active repository (29), which also moves every `@main` to the tag. | No `@main`. Every caller is byte-equal to its kit. | #1182, #329 |
 | 3 | Consolidate the families | One family at a time. (a) Pull-request comments become `fleet-findings`, and the cost table becomes a summary: `it-journey`, `lifehacker.dev`, `zer0-mistakes`, the two twin sites, `githubai`. (b) One auto-merge gate, with a merge commit and no approval. (c) The twin sites call one set of shared workflows. (d) Site deploys become `pages.yml`. (e) The PAT names collapse to `FLEET_TOKEN`: a plan, since secrets are Amr's to apply. (f) Bare pushes go through `publish-data`. | The atlas reports no `pr-comment`, `bare-push` or `pr-token` finding in the fleet. | #1187, #1185 |
 | 4 | Conventions | The contract goes into the [workflow standards](../.github/workflows/README.md#standards) with five atlas rules at `warn`: `name-style`, `header`, `toolchain-literal`, `bot-identity`, `merge-method`. The hub applies them to itself in four pull requests: reusable workflows, gates, loops, then the README and LOOPS tables generated from the headers. A spoke takes them with its phase 2 and 3 pull requests and whenever a file is touched, never in a rename-only pull request. | The hub lints clean on the five rules. |  |
@@ -151,30 +151,31 @@ The order is the point: retire before converging, converge before polishing. Eve
 
 ### Phase 1 scope
 
-Starting phase 1 on 2026-12-19 showed that decision 3 meets three ratified rows that apply to every repository, whatever its tier: UPS-REPO-21 (`release.yml`), UPS-WORK-17 (`pr-review.yml`, constitution § 19.1) and UPS-QA-05 (`markdown-oneline.yml`). Those callers stay in the experiment tier until an amendment says otherwise. Three more facts narrowed the slice:
+On 2026-12-26 Amr decided that experiment-tier repositories keep the full kit and are not exempted from the standards, which reverses decision 3. The two conformance-caller removals that had merged (bamr87/law-ai#299, bamr87/outbox#27) are reverted by bamr87/law-ai#304 and bamr87/outbox#30, and the removals still open were closed unmerged: bamr87/bamr87#1439, bash-365/djangoerp#71, bamr87/godotgo#55, bamr87/netprobe#31, bamr87/zer0-id#25, bamr87/sec-lab#33, bamr87/fleet-infra#30, bamr87/law-ai#303 and bamr87/outbox#29. bamr87/kvlite#28 stays open on an archived repository, which cannot be changed.
 
-- **`verify.yml` is real in three repositories.** `law-ai`, `outbox` and `djangoerp` start their app and run scenarios, so they keep it. Only `godotgo`'s is empty.
-- **`evolve.yml` is an agent.** Each of the five experiment-tier lanes is registered in `_data/agents.yml` and `_data/harness_registry.yml`, so removing one is retiring an agent: slice (d), not (b).
+The decision conflicts with rules that were ratified on 2026-12-19 in amendment `flow-first` (#1389). Changing them is an amendment, which § 36.4's freeze holds until 2027-01-31 unless Amr names it in `flow.freeze.allow`:
+
+- **§ 36.5** says an experiment-tier repository carries the lite kit only, and that the governance, SDLC, conformance, PR-review, evolve, community and AI-ready kits apply from the active tier.
+- **`tools/fanout.sh`** refuses those kits for an experiment-tier target, so no fan-out can restore or upgrade them in these repositories until it changes.
+- **bamr87/fleet-mobile#33**, the amendment's companion, merged and left `fleet-mobile` with only `ci.yml` and `claude.yml`.
+
+What the first pass found still holds:
+
+- **`verify.yml` is real in three repositories.** `law-ai`, `outbox` and `djangoerp` start their app and run scenarios; `godotgo`'s configures no app and checks nothing.
 - **`pull_request_target` is a design change.** The three workflows that use it auto-merge bot pull requests, which a `pull_request` run cannot do with the same token. They stay with #1179 and phase 3 (b).
-
-The proposed § 36.5 ([#1389](https://github.com/bamr87/bamr87/pull/1389)) relaxes §§ 14, 16, 18, 20.5 to 20.8, 21, 24, 32 and 33 for the experiment tier, not § 19 or the three rows, while its companion bamr87/fleet-mobile#33 deletes `pr-review.yml` and `markdown-oneline.yml`. Either the amendment adds the experiment tier to those rows, or the companion keeps the two callers.
-
-Two repositories need more than a pull request:
-
 - **`it-journey`'s Warden Pact** (`AGENTS.md`) says an agent never modifies `.github/workflows/`, and that a prompt cannot override it. Its four `master` triggers, and every later phase's change to its 38 workflows, need Amr to make the change or to amend the pact.
-- **`recon-engine`'s constitution** names `.github/workflows/conformance.yml` in its quality gates (§ 7), so dropping the caller there is an amendment, which Amr ratifies by merging.
 
-Wave 1, opened 2026-12-19: bash-365/posthog-xe#4 (a), bamr87/law-ai#299, bamr87/outbox#27 and bash-365/djangoerp#71 (b), bamr87/fredgar-ai#181 (c). Wave 2: bamr87/godotgo#55 and bamr87/kvlite#28 (b), bamr87/bashcrawl#175 (c).
+Phase 1 pull requests: bash-365/posthog-xe#4 (a); bamr87/law-ai#304 and bamr87/outbox#30 (b); bamr87/fredgar-ai#181, merged, and bamr87/bashcrawl#175 (c).
 
 ## Decisions
 
-Amr decided all six on 2026-12-18 by taking the recommendation for each. The one name still to confirm is in decision 6.
+Amr decided all six on 2026-12-18 by taking the recommendation for each, and revised decision 3 on 2026-12-26. The one name still to confirm is in decision 6.
 
 | # | Question | Decided |
 | --- | --- | --- |
 | 1 | The display-name style. | Sentence case with no emoji. The kit callers and the hub's plain names already fit. About 225 files change: 96 that show their file stem (38 of them `markdown-oneline` and `evolve`, which phases 1 and 2 rewrite anyway), 70 in Title Case, 50 with an emoji. The hub's change in phase 4 and a spoke's on touch. |
 | 2 | Major tags or SHA pins. | Major tags for GitHub's own actions and the fleet's; a full SHA with a version comment for the 28 actions from 21 other publishers (242 uses, 2 of them pinned by SHA today), kept fresh by Dependabot. The atlas `sha-pin` rule changes to say so in phase 4, which settles #1183. A kit caller takes its pin from the kit, so one kit release moves it everywhere. |
-| 3 | The experiment tier. | All of it moves to the lite kit. `law-ai` and `godotgo` keep their own product workflows and lose only the heavy-kit callers. An experiment that publishes a package keeps `release.yml`. Applied within the ratified standards: see [Phase 1 scope](#phase-1-scope). |
+| 3 | The experiment tier. | Revised 2026-12-26: the experiment tier keeps the full kit, and no repository is exempted from the standards by its tier. (On 2026-12-18 it was to move to the lite kit.) See [Phase 1 scope](#phase-1-scope). |
 | 4 | Second homes for reusable workflows. | The hub is the home. The three callers of `bamr87/.github`'s `release-please.yml` move to the hub's and that copy is retired; `publish.yml` stays where UPS-QA-32 names it. `zer0-CMS` tags the three workflows other sites call. |
 | 5 | The per-repository AI loops. | § 36.7's test decides: no accepted outcome in 30 days, off. It applies once #1389 is ratified. AI review of a pull request is the fleet's `pr-ai-review.yml` and nothing else. |
 | 6 | Where the twin sites' shared workflows live. | In the repository that owns their framework, as tagged reusable workflows. The candidate is `year-of-ai/year-of-ai.github.io`: it alone carries `genome-sync.yml`, the gate for the framework's genome, and both sites' workflows guard the same `lineage/framework/**` paths. Amr confirms the name when phase 3 (c) opens. |
