@@ -1,15 +1,15 @@
 <!-- kit: governance v0.1.0 -->
 
-# NEW — Frontend GitHub source-link control: the GitHub mark in every app shell links to the page's source file or the repository
+# 0054 — Frontend GitHub source-link control: the GitHub mark in every app shell links to the page's source file or the repository
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0054
 - **Date:** 2026-12-27
 - **Proposed by:** Grok Bot, at Amr's request on 2026-12-27: "need to establish and roll out a new UI standard for all frontends that contain the github repo link to either the main repo, or to the specific page/file in the repo that corresponds to the browser page. the link should be the github logo/favicon."
 - **Ratified by:**
 - **Affects:** constitution § 38 (new item 7); PRD and feature ids: none
 - **Supersedes:** none (extends § 18.2, § 18.3 and § 38; does not change the app-shell contract beyond adding one control)
-- **Related:** rollout epic [#1466](https://github.com/bamr87/bamr87/issues/1466) (specification and phased backlog GSL-01 to GSL-14); design-system epic [#1450](https://github.com/bamr87/bamr87/issues/1450) (app-shell contract DS-25, shell adapters DS-27, compliance check DS-19); amendment [0052](../0052-ui-ux-design-system.md) (§ 38); amendment [0016](../0016-fleet-design-consistency.md) (§ 18); constitution § 8, § 10.8, § 15, § 18, § 26, § 36.4, § 36.6, § 38
+- **Related:** rollout epic [#1466](https://github.com/bamr87/bamr87/issues/1466) (specification and phased backlog GSL-01 to GSL-14); design-system epic [#1450](https://github.com/bamr87/bamr87/issues/1450) (app-shell contract DS-25, shell adapters DS-27, compliance check DS-19); amendment [0052](0052-ui-ux-design-system.md) (§ 38); amendment [0016](0016-fleet-design-consistency.md) (§ 18); constitution § 8, § 10.8, § 15, § 18, § 26, § 36.4, § 36.6, § 38
 
 ## Context
 
