@@ -52,7 +52,7 @@ A trial merge of each branch conflicts, mostly in shared index and registry file
 
 The console's palette and component styling become the base that every theme starts from. Today they live in `tools/fleetcore/theme.py`, `tools/console/web/src/theme.ts` and the console's CSS modules; they move into the token source in zer0-mistakes, and the console and the terminal dash then read them from there.
 
-| | Same everywhere | A site may change |
+|  | Same everywhere | A site may change |
 | --- | --- | --- |
 | Structure | Shell regions, navigation model, page header, one `main`, skip link, source link | Which regions show, navigation items, brand name and logo |
 | Components | Parts, states, spacing steps, focus ring, keyboard behaviour | Density (comfortable or compact), corner radius, card style |
