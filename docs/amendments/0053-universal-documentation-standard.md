@@ -1,21 +1,21 @@
 <!-- kit: governance v0.1.0 -->
 
-# NEW — Universal documentation standard: pandoc-forge is the core documentation repo for the fleet
+# 0053 — Universal documentation standard: pandoc-forge is the core documentation repo for the fleet
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0053
 - **Date:** 2026-12-26
 - **Proposed by:** Grok Bot, at Amr's request on 2026-12-26: "I need another epic and amendment surrounding documentation. it should be self explanatory, but it needs to be enforced, reviewed, optimized, embedded, chunked, indexed, automated, aligned, complete, accurate, extensible, embedded, informative, MCP enabled, universal, convertible, versioned, audit-able, governing, consistent, referenced, etc." He then directed: "make pandoc the main/core repo for this". On 2026-12-26 he added: "also incorporate evaluation harnesses of such documentation with a qwen3 local LLM using a sandbox environment."
 - **Ratified by:**
 - **Affects:** constitution § 40 (new); PRD and feature ids: none
-- **Supersedes:** none (extends § 14, § 16.3 and § 24 and the UPS-DOC rules in [`docs/specs/DOCS.md`](../../specs/DOCS.md); revives the closed, unmerged proposal [PR #1348](https://github.com/bamr87/bamr87/pull/1348) inside this standard)
+- **Supersedes:** none (extends § 14, § 16.3 and § 24 and the UPS-DOC rules in [`docs/specs/DOCS.md`](../specs/DOCS.md); revives the closed, unmerged proposal [PR #1348](https://github.com/bamr87/bamr87/pull/1348) inside this standard)
 - **Related:** epic [#1453](https://github.com/bamr87/bamr87/issues/1453) (project plan and phased backlog DOC-01 to DOC-29); epic [#1415](https://github.com/bamr87/bamr87/issues/1415) (dynamic, illustrated documentation and context integrity) and its draft [PR #1416](https://github.com/bamr87/bamr87/pull/1416); pandoc-forge epic [#1333](https://github.com/bamr87/bamr87/issues/1333) (closed as not planned); [#1450](https://github.com/bamr87/bamr87/issues/1450) and [PR #1451](https://github.com/bamr87/bamr87/pull/1451) (zer0-mistakes master theme repo, § 38, merged); [PR #1452](https://github.com/bamr87/bamr87/pull/1452) (demo foundation, § 39, merged); constitution § 8, § 10.8, § 13, § 14, § 15, § 16, § 17, § 24, § 25, § 26, § 30.3, § 36.4, § 36.6, § 38, § 39
 
 ## Context
 
 The fleet already has documentation rules, but no single home for the documentation framework and no rule that makes documentation retrievable by agents with citations:
 
-- [`docs/specs/DOCS.md`](../../specs/DOCS.md) (UPS-DOC) says each fact has one home, every document has one H1 and a one-sentence summary, `docs/README.md` is a generated index, and derivable reference is generated. § 14 publishes every repo's docs on GitHub Pages with the zer0 theme. § 16.3 asks for `llms.txt`. § 24 asks for visuals in guides.
+- [`docs/specs/DOCS.md`](../specs/DOCS.md) (UPS-DOC) says each fact has one home, every document has one H1 and a one-sentence summary, `docs/README.md` is a generated index, and derivable reference is generated. § 14 publishes every repo's docs on GitHub Pages with the zer0 theme. § 16.3 asks for `llms.txt`. § 24 asks for visuals in guides.
 - [bamr87/pandoc-forge](https://github.com/bamr87/pandoc-forge) (MIT) was built on 2026-12-16 as the universal, pluggable document I/O layer: pandoc profiles (`generic`, `jekyll-zer0`, `django-docs`, `harness-docs`, `slides-revealjs`, `print-pdf-typst`), Lua filters, a plugin manifest with a JSON Schema, a core library, a CLI, a GitHub Action and a VS Code extension. Its governance amendment, PR #1348, was closed unmerged in the 2026-12-18 backlog reset, and pandoc-forge is not a hub submodule today.
 - [#1415](https://github.com/bamr87/bamr87/issues/1415) asks for generated, dynamic, illustrated documentation and automated context-integrity checks, reusing the `bamr87/README` context engine. Its draft PR #1416 changes no files. No amendment for it exists.
 - There is no repository named `bamr87/pandoc`. The pandoc repository is `bamr87/pandoc-forge`, so this record names `bamr87/pandoc-forge` as the core repo Amr asked for.
