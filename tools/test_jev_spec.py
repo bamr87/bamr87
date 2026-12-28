@@ -741,9 +741,10 @@ def test_switch_parity_holds_the_workflow_gate_to_the_spec_default():
 # --------------------------------------------------------------------------- #
 DOCTOR_WORKFLOW = ROOT / ".github" / "workflows" / "fleet-pulse.yml"
 # The YAML-parsed `prompt: |` of fleet-pulse.yml (job doctor, step fix) at d05df58,
-# the last commit before the prompt became the spec — the bytes the doctor ran on.
-DOCTOR_PROMPT_SHA256 = "019a7f40e2dee00b43725368a210473432a1f754afc59800277ed605550508f0"
-DOCTOR_PROMPT_BYTES = 5394
+# the last commit before the prompt became the spec, with one edit since: the base of a hub
+# fix is read from the branch policy, not written as `main` (ADR 0035 P1).
+DOCTOR_PROMPT_SHA256 = "966de70698c0854e46220bea49eee8bcd3d85d9c66227b53ddd851e832d3b6da"
+DOCTOR_PROMPT_BYTES = 5543
 
 
 def doctor(**kw) -> S.StepSpec:

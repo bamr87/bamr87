@@ -76,7 +76,7 @@ from . import headless
 from . import library as lib
 from . import refine as R
 from . import spec as S
-from .common import HUB, REGISTRY_YML, JevError, gh, git, hub_repo, run
+from .common import HUB, REGISTRY_YML, JevError, gh, git, hub_repo, run, work_base
 
 SCHEMA = "jev-reflect-run/v1"
 PROPOSALS_SCHEMA = "jev-reflect-proposals/v1"
@@ -887,11 +887,12 @@ def file_entries(stamp: str, *, apply: bool, fleet: Mapping, hub: Path = HUB, al
     git_env = {"GH_TOKEN": env["GH_TOKEN"]} if env.get("GH_TOKEN") else None
     work = Path(tempfile.mkdtemp(prefix=f"{DIR_PREFIX}pr-{stamp}-", dir=engine.private_work_root()))
     wt = work / "hub"
+    base_branch = work_base(hub)   # devl while the stages are in force (docs/BRANCHING.md)
     added = False
     try:
-        fetched = git(["fetch", "-q", "--no-tags", "origin", "main"], cwd=hub, env=git_env, timeout=600)
+        fetched = git(["fetch", "-q", "--no-tags", "origin", base_branch], cwd=hub, env=git_env, timeout=600)
         if not fetched.ok:
-            return done(engine.EXIT["attention"], "failed", f"git fetch origin main: {fetched.err.strip()[-200:]}")
+            return done(engine.EXIT["attention"], "failed", f"git fetch origin {base_branch}: {fetched.err.strip()[-200:]}")
         made = git(["-c", "submodule.recurse=false", "worktree", "add", "-q", "--detach", str(wt), "FETCH_HEAD"],
                    cwd=hub)
         if not made.ok:
@@ -936,7 +937,7 @@ def file_entries(stamp: str, *, apply: bool, fleet: Mapping, hub: Path = HUB, al
         # from here the branch exists on GitHub: a failure is never retried blind (a person looks first)
         body_file = work / "body.md"
         body_file.write_text(pr_body(stamp, record, kept, cfg.library_dir, dropped), encoding="utf-8")
-        argv = ["pr", "create", "-R", repo, "--draft", "--base", "main", "--head", branch, "--title", title,
+        argv = ["pr", "create", "-R", repo, "--draft", "--base", base_branch, "--head", branch, "--title", title,
                 "--body-file", str(body_file)]
         for label in PR_LABELS:
             argv += ["--label", label]

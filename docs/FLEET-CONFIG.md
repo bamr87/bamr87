@@ -38,7 +38,7 @@ Applied by: tools/unpin-deps.sh (one repo), the deps-latest kit in tools/fanout.
 
 Branches — the fleet's branch model, declared once (docs/BRANCHING.md, ADR 0015, UPS-QA-35/36).
 
-One long-lived branch per repo; every other branch is short-lived and lands by pull request with a MERGE COMMIT (constitution § 12.2: never squash or rebase). tools/branch_policy.py reads this block to classify a branch name (`classify`), and to plan, apply or audit the default branch's protection as ONE named ruleset per repo (`dash protect`: a dry run unless --apply; `--check` audits). test_branch_policy.py holds every branch name the hub's own tools create to a prefix declared here, and jev ratify's automation prefixes to the `automation` list.
+One long-lived branch per repo, unless the repo declares stage branches (`stages:`, ADR 0035, [BRANCHING.md](BRANCHING.md#stages)); every other branch is short-lived and lands by pull request with a MERGE COMMIT (constitution § 12.2: never squash or rebase). tools/branch_policy.py reads this block to classify a branch name (`classify`), and to plan, apply or audit the default branch's protection as ONE named ruleset per repo (`dash protect`: a dry run unless --apply; `--check` audits). test_branch_policy.py holds every branch name the hub's own tools create to a prefix declared here, and jev ratify's automation prefixes to the `automation` list.
 
 A prefix is matched literally against the start of the name; the most specific (longest) declared prefix wins, so `chore/jev-ratify` is automation although `chore/` is a work prefix. A loop that reuses one stable branch under a work prefix (`chore/standardize-baseline`, `ci/pr-review`, …) names it in its own code; jev ratify reads those from the workflows' `branch:`.
 

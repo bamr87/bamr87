@@ -46,7 +46,9 @@ The file is in this checkout. Fix it here:
   AUTO span, `projects/SCHEMA.md`).
 - Commit with Conventional Commits (`fix(ci): …` / `ci(scope): …`),
   push, and open a **draft** PR:
-  `gh pr create --draft --base main --label fleet-doctor --label automation --title "<title>" --body "<body>"`
+  `gh pr create --draft --base <base> --label fleet-doctor --label automation --title "<title>" --body "<body>"`
+  where `<base>` is `branches.default` in `_data/fleet.yml`, or the first
+  `branches.stages.chain` branch when `branches.stages.enabled` is true.
 
 ## Step 3b — `submodule` candidates: fix them IN THEIR OWN REPO
 This is the point of the loop. Only attempt it when `FLEET_WRITE_TOKEN`

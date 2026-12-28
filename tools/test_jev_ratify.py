@@ -371,6 +371,50 @@ def test_a_pr_merged_into_another_branch_does_not_ratify():
     assert "docs/amendments/0002-alpha.md" in {s["record"] for s in p.skipped}
 
 
+STAGED_FLEET = ("hub:\n  repo: o/r\nbranches:\n  default: main\n  stages:\n    enabled: true\n    chain:\n"
+                "      - branch: devl\n      - branch: staging\n      - branch: main\n")
+
+
+def staged(fleet: str = STAGED_FLEET) -> tuple[Path, FakeGitHub]:
+    """alpha (#10) was merged into devl and reached main inside release #40."""
+    repo, shas = build()
+    write(repo, "_data/fleet.yml", fleet)
+    commit(repo, "chore: declare the stages")
+    fake = FakeGitHub(shas)
+    fake.pulls[10] = pr(10, base="devl")
+    fake.pulls[40] = pr(40, base="main", head="promote/main/v1.0.0-abc", day="2026-11-04")
+    fake.commit_pulls[shas["alpha"]] = [40, 10]
+    return repo, fake
+
+
+def test_a_record_merged_into_a_stage_branch_is_credited_to_its_own_pr():
+    repo, fake = staged()
+    p = planned(repo, fake)
+    edits = [e for e in p.edits if e.record == "docs/amendments/0002-alpha.md"]
+    assert edits and {e.trigger["number"] for e in edits} == {10}, p.skipped
+
+
+def test_an_agents_merge_into_a_stage_branch_is_not_ratified_by_the_release():
+    repo, fake = staged()
+    fake.pulls[10] = pr(10, base="devl", by="agent")
+    p = planned(repo, fake)
+    assert "PR #10 was merged by @agent" in skip_of(p, "docs/amendments/0002-alpha.md")["reason"]
+
+
+def test_a_promotion_is_never_a_records_own_pr():
+    repo, fake = staged()
+    fake.pulls[30] = pr(30, base="staging", head="promote/staging/v1.0.0-abc", day="2026-10-29")
+    fake.commit_pulls = {k: ([30, *v] if 10 in v else v) for k, v in fake.commit_pulls.items()}
+    p = planned(repo, fake)
+    assert {e.trigger["number"] for e in p.edits if e.record == "docs/amendments/0002-alpha.md"} == {10}
+
+
+def test_a_branch_the_policy_does_not_declare_is_not_a_stage():
+    repo, fake = staged("hub:\n  repo: o/r\nbranches:\n  default: main\n")
+    p = planned(repo, fake)
+    assert not [e for e in p.edits if e.trigger.get("number") == 10]
+
+
 def test_a_commit_github_has_never_seen_is_skipped_not_fatal():
     repo, shas = build()
     fake = FakeGitHub(shas)
