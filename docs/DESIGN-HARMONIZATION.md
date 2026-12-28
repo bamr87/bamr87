@@ -2,7 +2,7 @@
 
 > One look and one set of behaviours for every fleet frontend, drawn from the Harness Console, owned by zer0-mistakes, delivered through the standard component library each framework already uses, with a theme each site edits, previews and commits from its own screen. Rule: constitution [§ 18 and § 38](constitution.md#38-uiux-design-system) ([amendment 0052](amendments/0052-ui-ux-design-system.md)). Work: epic [#1450](https://github.com/bamr87/bamr87/issues/1450) (items DS-01 to DS-28) and [#1466](https://github.com/bamr87/bamr87/issues/1466) (the GitHub source link).
 
-Status: proposed 2026-12-28, waiting on the [decisions](#decisions-for-amr) below. Nothing here has been implemented by this document.
+Status: Amr settled the [decisions](#decisions) on 2026-12-28. The November branches are on GitHub; the rest of Phase 0 is next.
 
 ## What this delivers
 
@@ -15,9 +15,9 @@ Status: proposed 2026-12-28, waiting on the [decisions](#decisions-for-amr) belo
 
 Measured on 2026-12-28 from the submodule checkouts and GitHub.
 
-### Most of the foundation is written and unpushed
+### Most of the foundation is written and not merged
 
-On 2026-11-20 the token package, the shell and a theme workspace were built on six local branches. None is on GitHub; a bundle of each is in `~/bamr87-archive/workspace-cleanup-2026-12-20/`. The epic was written later and does not mention them.
+On 2026-11-20 the token package, the shell and a theme workspace were built on six local branches. They were pushed to GitHub on 2026-12-28, without pull requests. The epic was written before that and does not mention them.
 
 | Repo and branch | Commits (behind `main`) | What it holds | Epic items it covers |
 | --- | --- | --- | --- |
@@ -187,7 +187,7 @@ Phases 2 and 3 both need only Phase 1, so they can run side by side. The shortes
 
 | Work | Repo | Done when |
 | --- | --- | --- |
-| Push the six November branches | six repos | Each is on GitHub |
+| Push the six November branches (done 2026-12-28) | six repos | Each is on GitHub |
 | Pin every Jekyll site to the first release holding today's `main` (1.35.0, waiting in zer0-mistakes [#717](https://github.com/bamr87/zer0-mistakes/pull/717)) | six sites | Each `remote_theme` names a tag and the site builds unchanged |
 | Replace the missing `dark` skin with a named one | it-journey, bamr87.github.io | The page looks the same and its contrast is reported |
 | Update the epic: mark what is built, add the theme screen and the console base | hub | #1450 matches this plan |
@@ -270,14 +270,16 @@ Delete `tools/console/design-system`, the console's own shell code, the theme's 
 | Three libraries drift apart | The shared sample screen is compared in CI on every zer0-mistakes change |
 | Too many pull requests in flight | Waves of five, and a wave waits for room under § 36 |
 
-## Decisions for Amr
+## Decisions
 
-| # | Question | Recommendation | If the answer is no |
-| --- | --- | --- | --- |
-| 1 | Should the Jekyll sites move to the console look, or only share its tokens and shell? | Move, one pull request per site, keeping each site's colours | They stay on `classic`; the fleet shares colour roles and shell but not component style |
-| 2 | Keep Mantine for the console and zer0-CMS? § 33 names shadcn as the standard and allows Mantine only until a rework | Keep it and record an ADR. The console is the reference and has about 60 pages on Mantine | The console is rebuilt on shadcn before Phase 2, which delays everything after it |
-| 3 | Is a draft pull request the right meaning of "commit"? | Yes: it matches § 11.8, and the build checks the theme before it goes live | Direct commits to `main` need a rule change |
-| 4 | Ship the package by npm as well as by copied, checksummed files? | Copied files first; publish when a React repo asks for it | Publishing is a release you approve either way |
+Settled by Amr on 2026-12-28.
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Do the Jekyll sites take the console look? | Yes, one pull request per site, each keeping its own colours |
+| 2 | Does Mantine stay for the console and zer0-CMS? | Yes, recorded in [ADR 0037](adr/0037-one-component-contract-three-libraries.md) |
+| 3 | What does "commit" mean on the theme screen? | A draft pull request, never a commit to `main` |
+| 4 | How is the package delivered? | Copied, checksummed files first. npm later, when a React repo asks for it, as a release Amr approves |
 
 ## Not verified
 
