@@ -28,8 +28,11 @@ export const COLOURS: { value: Colour; label: string }[] = [
 export const TABS = ['map', 'review', 'files'] as const;
 export type Tab = (typeof TABS)[number];
 
-export const oneOf = <T extends string>(all: readonly T[], v: string | null | undefined, fallback: T): T =>
-  all.includes(v as T) ? (v as T) : fallback;
+export const oneOf = <T extends string>(
+  all: readonly T[],
+  v: string | null | undefined,
+  fallback: T
+): T => (all.includes(v as T) ? (v as T) : fallback);
 
 /** The theme's roles (theme.ts): five hues checked against each other on every pair, since any two types can touch
  *  in the map. Archives and what no rule recognises are the neutrals. */
@@ -51,7 +54,8 @@ export const AGES = [
   { id: 3, label: '1 to 2 years', days: 730 },
   { id: 4, label: 'over 2 years', days: Infinity },
 ] as const;
-export const ageColor = (band: number | null): string => (band === null ? 'var(--grid)' : `var(--age-${band + 1})`);
+export const ageColor = (band: number | null): string =>
+  band === null ? 'var(--grid)' : `var(--age-${band + 1})`;
 
 /** What a file is marked with when the map is coloured by review. */
 export type Mark = 'bloat' | 'organize';
@@ -101,13 +105,15 @@ export function size(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return '—';
   let value = n;
   for (const unit of ['B', 'KB', 'MB', 'GB']) {
-    if (value < 1000 || unit === 'GB') return `${unit === 'B' || value >= 100 ? Math.round(value) : value.toFixed(1)} ${unit}`;
+    if (value < 1000 || unit === 'GB')
+      return `${unit === 'B' || value >= 100 ? Math.round(value) : value.toFixed(1)} ${unit}`;
     value /= 1024;
   }
   return `${n} B`;
 }
 
-const plural = (n: number, noun: string): string => `${n.toLocaleString('en-US')} ${noun}${n === 1 ? '' : 's'}`;
+const plural = (n: number, noun: string): string =>
+  `${n.toLocaleString('en-US')} ${noun}${n === 1 ? '' : 's'}`;
 export const files = (n: number): string => plural(n, 'file');
 
 /** An amount in the measure the map is sized by. */
@@ -121,18 +127,32 @@ export const share = (part: number, whole: number): string => {
   return p > 0 && p < 0.5 ? '<1%' : `${Math.round(p)}%`;
 };
 
-export const inside = (path: string, folder: string): boolean => !folder || path === folder || path.startsWith(`${folder}/`);
+export const inside = (path: string, folder: string): boolean =>
+  !folder || path === folder || path.startsWith(`${folder}/`);
 export const parent = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')));
 
 /** The way down to a folder: each step's name and its path, the root left out. */
 export const crumbs = (path: string): { name: string; path: string }[] =>
-  path ? path.split('/').map((name, i, all) => ({ name, path: all.slice(0, i + 1).join('/') })) : [];
+  path
+    ? path.split('/').map((name, i, all) => ({ name, path: all.slice(0, i + 1).join('/') }))
+    : [];
 
-const newest = (a: number | null, b: number | null): number | null => (a === null ? b : b === null ? a : Math.max(a, b));
+const newest = (a: number | null, b: number | null): number | null =>
+  a === null ? b : b === null ? a : Math.max(a, b);
 
 /** Every folder of `list` from `root` down, each with its totals. */
 export function tree(list: SpaceFile[], root = ''): Folder {
-  const make = (path: string): Folder => ({ path, name: path.slice(path.lastIndexOf('/') + 1), bytes: 0, files: 0, lines: 0, kinds: {}, changed: null, folders: [], own: [] });
+  const make = (path: string): Folder => ({
+    path,
+    name: path.slice(path.lastIndexOf('/') + 1),
+    bytes: 0,
+    files: 0,
+    lines: 0,
+    kinds: {},
+    changed: null,
+    folders: [],
+    own: [],
+  });
   const top = make(root);
   const byPath = new Map<string, Folder>([[root, top]]);
   const at = (path: string): Folder => {
@@ -179,7 +199,10 @@ export function joined(d: Folder): Folder {
 export function mostly(kinds: SpaceKinds, by: SpaceMeasure = 'bytes'): SpaceKind {
   let best: SpaceKind = 'other';
   let most = -1;
-  for (const [k, v] of Object.entries(kinds) as [SpaceKind, { bytes: number; files: number; lines: number }][])
+  for (const [k, v] of Object.entries(kinds) as [
+    SpaceKind,
+    { bytes: number; files: number; lines: number },
+  ][])
     if (v[by] > most) [best, most] = [k, v[by]];
   return best;
 }
@@ -202,23 +225,32 @@ export function marks(findings: SpaceFinding[], list: SpaceFile[]): Map<string, 
     if (f.rule === 'history') continue;
     for (const i of f.items) {
       if (f.rule === 'copy') (i.others ?? []).forEach((p) => put(p, f.family));
-      else if (i.folder) folders.push({ path: i.path, mark: f.family, direct: f.rule === 'crowded-folder' });
+      else if (i.folder)
+        folders.push({ path: i.path, mark: f.family, direct: f.rule === 'crowded-folder' });
       else put(i.path, f.family);
     }
   }
   for (const d of folders)
     for (const x of list)
-      if (d.direct ? parent(x.path) === d.path && x.kind === 'code' : inside(x.path, d.path)) put(x.path, d.mark);
+      if (d.direct ? parent(x.path) === d.path && x.kind === 'code' : inside(x.path, d.path))
+        put(x.path, d.mark);
   return out;
 }
 
 /** The findings that name `path` itself, or, for a folder, anything inside it. */
-export function findingsAt(findings: SpaceFinding[], path: string): { finding: SpaceFinding; items: SpaceItem[] }[] {
+export function findingsAt(
+  findings: SpaceFinding[],
+  path: string
+): { finding: SpaceFinding; items: SpaceItem[] }[] {
   return findings
     .map((finding) => ({
       finding,
       items: finding.items.filter((i) =>
-        path ? inside(i.path, path) || (i.others ?? []).some((o) => inside(o, path)) || Boolean(i.folder && i.path && inside(path, i.path) && finding.rule !== 'crowded-folder') : true,
+        path
+          ? inside(i.path, path) ||
+            (i.others ?? []).some((o) => inside(o, path)) ||
+            Boolean(i.folder && i.path && inside(path, i.path) && finding.rule !== 'crowded-folder')
+          : true
       ),
     }))
     .filter((r) => r.items.length);
@@ -248,16 +280,25 @@ export interface Paint {
 const when = (changed: number | null, now: number): string => {
   if (changed === null) return 'last change unknown';
   const days = Math.floor((now - changed) / 86400);
-  return days < 1 ? 'changed today' : `changed ${days < 60 ? plural(days, 'day') : days < 730 ? plural(Math.round(days / 30.4), 'month') : plural(Math.floor(days / 365), 'year')} ago`;
+  return days < 1
+    ? 'changed today'
+    : `changed ${days < 60 ? plural(days, 'day') : days < 730 ? plural(Math.round(days / 30.4), 'month') : plural(Math.floor(days / 365), 'year')} ago`;
 };
 
 const fileColor = (f: SpaceFile, p: Paint): string =>
-  p.colour === 'type' ? KIND_COLOR[f.kind] : p.colour === 'age' ? ageColor(ageBand(f.changed, p.now)) : MARKS.find((m) => m.id === (p.marks.get(f.path) ?? 'none'))!.color;
+  p.colour === 'type'
+    ? KIND_COLOR[f.kind]
+    : p.colour === 'age'
+      ? ageColor(ageBand(f.changed, p.now))
+      : MARKS.find((m) => m.id === (p.marks.get(f.path) ?? 'none'))!.color;
 
 /** The colour that covers the most of some tiles, for a folder drawn too small to open. */
 function covers(all: Tile[]): string {
   const by = new Map<string, number>();
-  const add = (list: Tile[]) => list.forEach((t) => (t.children ? add(t.children) : by.set(t.color, (by.get(t.color) ?? 0) + t.value)));
+  const add = (list: Tile[]) =>
+    list.forEach((t) =>
+      t.children ? add(t.children) : by.set(t.color, (by.get(t.color) ?? 0) + t.value)
+    );
   add(all);
   return [...by].reduce<[string, number]>((a, b) => (b[1] > a[1] ? b : a), ['var(--grid)', -1])[0];
 }
@@ -265,7 +306,8 @@ function covers(all: Tile[]): string {
 /** The map of one folder: its folders and files, all the way down. A tile takes no room when it has none of the
  *  measure (an image has no lines), so it is left out. */
 export function tiles(d: Folder, p: Paint): Tile[] {
-  const value = (x: { bytes: number; lines: number | null }) => (p.by === 'files' ? 1 : p.by === 'bytes' ? x.bytes : (x.lines ?? 0));
+  const value = (x: { bytes: number; lines: number | null }) =>
+    p.by === 'files' ? 1 : p.by === 'bytes' ? x.bytes : (x.lines ?? 0);
   const own = d.own
     .filter((f) => value(f) > 0)
     .map<Tile>((f) => ({
@@ -275,7 +317,11 @@ export function tiles(d: Folder, p: Paint): Tile[] {
       path: f.path,
       folder: false,
       color: fileColor(f, p),
-      tip: [f.path, `${p.kinds[f.kind] ?? f.kind} · ${size(f.bytes)}${f.lines ? ` · ${plural(f.lines, 'line')}` : ''}`, when(f.changed, p.now)],
+      tip: [
+        f.path,
+        `${p.kinds[f.kind] ?? f.kind} · ${size(f.bytes)}${f.lines ? ` · ${plural(f.lines, 'line')}` : ''}`,
+        when(f.changed, p.now),
+      ],
     }));
   const down = d.folders
     .map((x) => joined(x))
@@ -289,7 +335,11 @@ export function tiles(d: Folder, p: Paint): Tile[] {
         path: x.path,
         folder: true,
         color: covers(inner),
-        tip: [`${x.path}/`, `${files(x.files)} · ${size(x.bytes)}${x.lines ? ` · ${plural(x.lines, 'line')}` : ''}`, `mostly ${(p.kinds[mostly(x.kinds, p.by)] ?? '').toLowerCase()}`],
+        tip: [
+          `${x.path}/`,
+          `${files(x.files)} · ${size(x.bytes)}${x.lines ? ` · ${plural(x.lines, 'line')}` : ''}`,
+          `mostly ${(p.kinds[mostly(x.kinds, p.by)] ?? '').toLowerCase()}`,
+        ],
         children: inner,
       };
     });
@@ -307,7 +357,11 @@ export function fleetTiles(doc: Pick<SpaceFleetDoc, 'repos' | 'kinds'>, by: Spac
       path: r.name,
       folder: true,
       color: KIND_COLOR[mostly(r.kinds, by)],
-      tip: [r.name, `${files(r.files)} · ${size(r.bytes)} · git history ${size(r.history_bytes)}`, `${size(r.review.bytes)} to review`],
+      tip: [
+        r.name,
+        `${files(r.files)} · ${size(r.bytes)} · git history ${size(r.history_bytes)}`,
+        `${size(r.review.bytes)} to review`,
+      ],
       children: doc.kinds
         .filter((k) => (r.kinds[k.id]?.[by] ?? 0) > 0)
         .map<Tile>((k) => ({
@@ -317,7 +371,11 @@ export function fleetTiles(doc: Pick<SpaceFleetDoc, 'repos' | 'kinds'>, by: Spac
           path: `${r.name}?${k.id}`,
           folder: false,
           color: KIND_COLOR[k.id],
-          tip: [`${r.name}: ${k.label.toLowerCase()}`, `${files(r.kinds[k.id]!.files)} · ${size(r.kinds[k.id]!.bytes)}`, `${share(r.kinds[k.id]![by], r[by])} of the repository`],
+          tip: [
+            `${r.name}: ${k.label.toLowerCase()}`,
+            `${files(r.kinds[k.id]!.files)} · ${size(r.kinds[k.id]!.bytes)}`,
+            `${share(r.kinds[k.id]![by], r[by])} of the repository`,
+          ],
         })),
     }));
 }
@@ -337,8 +395,17 @@ export function whereToStart(doc: Pick<SpaceFleetDoc, 'repos' | 'rules'>, top = 
   return doc.repos
     .flatMap((r) =>
       Object.entries(r.findings)
-        .filter(([rule, f]) => doc.rules[rule]?.family === 'bloat' && rule !== 'history' && f.once.files > 0)
-        .map(([rule, f]) => ({ key: `${r.name} ${rule}`, repo: r.name, rule, title: doc.rules[rule].title, ...f.once })),
+        .filter(
+          ([rule, f]) =>
+            doc.rules[rule]?.family === 'bloat' && rule !== 'history' && f.once.files > 0
+        )
+        .map(([rule, f]) => ({
+          key: `${r.name} ${rule}`,
+          repo: r.name,
+          rule,
+          title: doc.rules[rule].title,
+          ...f.once,
+        }))
     )
     .sort((a, b) => b.bytes - a.bytes || a.key.localeCompare(b.key))
     .slice(0, top);
@@ -346,7 +413,10 @@ export function whereToStart(doc: Pick<SpaceFleetDoc, 'repos' | 'rules'>, top = 
 
 /** A finding's files by the folder they are in, so a long list is read as a few places. Two levels down is where a
  *  repository's own division usually shows. */
-export function places(items: SpaceItem[], top = 6): { path: string; count: number; bytes: number }[] {
+export function places(
+  items: SpaceItem[],
+  top = 6
+): { path: string; count: number; bytes: number }[] {
   const by = new Map<string, { path: string; count: number; bytes: number }>();
   for (const i of items) {
     const path = (i.folder ? i.path : parent(i.path)).split('/').slice(0, 2).join('/');
@@ -355,7 +425,9 @@ export function places(items: SpaceItem[], top = 6): { path: string; count: numb
     p.bytes += i.bytes;
     by.set(path, p);
   }
-  return [...by.values()].sort((a, b) => b.bytes - a.bytes || a.path.localeCompare(b.path)).slice(0, top);
+  return [...by.values()]
+    .sort((a, b) => b.bytes - a.bytes || a.path.localeCompare(b.path))
+    .slice(0, top);
 }
 
 /** The one number that says why an item is listed. */
@@ -367,21 +439,39 @@ export function because(rule: string, i: SpaceItem): string {
   return i.folder ? files(i.files ?? 0) : '';
 }
 
-export const isShown = (f: SpaceFile, q: { path?: string; kind?: string; text?: string }): boolean =>
-  inside(f.path, q.path ?? '') && (!q.kind || f.kind === q.kind) && (!q.text || f.path.toLowerCase().includes(q.text.toLowerCase()));
+export const isShown = (
+  f: SpaceFile,
+  q: { path?: string; kind?: string; text?: string }
+): boolean =>
+  inside(f.path, q.path ?? '') &&
+  (!q.kind || f.kind === q.kind) &&
+  (!q.text || f.path.toLowerCase().includes(q.text.toLowerCase()));
 
 const enc = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
 /** The file or folder on GitHub at the commit that was read, so the link shows what the map counted. */
-export const onGitHub = (r: Pick<SpaceRepoFacts, 'nwo' | 'head'>, path: string, folder = false): string | null =>
-  r.nwo ? `https://github.com/${r.nwo}/${folder ? 'tree' : 'blob'}/${r.head}${path ? `/${enc(path)}` : ''}` : null;
+export const onGitHub = (
+  r: Pick<SpaceRepoFacts, 'nwo' | 'head'>,
+  path: string,
+  folder = false
+): string | null =>
+  r.nwo
+    ? `https://github.com/${r.nwo}/${folder ? 'tree' : 'blob'}/${r.head}${path ? `/${enc(path)}` : ''}`
+    : null;
 
 const code = (s: string): string => (s.includes('`') ? `\`\` ${s} \`\`` : `\`${s}\``);
 
 /** A finding as the body of an issue: what was found, what to do, and the files. The page files nothing itself. */
-export function issueText(r: Pick<SpaceRepoFacts, 'name' | 'nwo' | 'head'>, f: SpaceFinding, rule: SpaceRule, most = 50): string {
+export function issueText(
+  r: Pick<SpaceRepoFacts, 'name' | 'nwo' | 'head'>,
+  f: SpaceFinding,
+  rule: SpaceRule,
+  most = 50
+): string {
   const rows = f.items.slice(0, most).map((i) => {
     const note = because(f.rule, i);
-    const also = i.others?.length ? ` (also ${i.others.slice(0, 5).map(code).join(', ')}${i.others.length > 5 ? `, and ${i.others.length - 5} more` : ''})` : '';
+    const also = i.others?.length
+      ? ` (also ${i.others.slice(0, 5).map(code).join(', ')}${i.others.length > 5 ? `, and ${i.others.length - 5} more` : ''})`
+      : '';
     return `- [ ] ${i.path ? code(i.path) : 'git history'}: ${size(i.bytes)}${note ? `, ${note}` : ''}${also}`;
   });
   if (f.items.length > most) rows.push(`- and ${f.items.length - most} more`);
@@ -399,4 +489,5 @@ export function issueText(r: Pick<SpaceRepoFacts, 'name' | 'nwo' | 'head'>, f: S
   ].join('\n');
 }
 
-export const kindLabels = (kinds: SpaceKindInfo[]): Record<string, string> => Object.fromEntries(kinds.map((k) => [k.id, k.label]));
+export const kindLabels = (kinds: SpaceKindInfo[]): Record<string, string> =>
+  Object.fromEntries(kinds.map((k) => [k.id, k.label]));

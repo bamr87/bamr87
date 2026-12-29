@@ -72,7 +72,14 @@ export const to = {
   /** The space map: the fleet, or one repository opened on a tab, a folder, a file or a finding. */
   space: (
     repo?: string,
-    f: { tab?: string; path?: string; file?: string; type?: string; rule?: string; colour?: string } = {}
+    f: {
+      tab?: string;
+      path?: string;
+      file?: string;
+      type?: string;
+      rule?: string;
+      colour?: string;
+    } = {}
   ) => {
     if (!repo) return '/space';
     const qs = new URLSearchParams();

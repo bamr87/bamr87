@@ -157,8 +157,22 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="containers" element={<Containers />} />
                   <Route path="nodes" element={<Nodes />} />
                   <Route path="models" element={<ModelPlane />} />
-                  <Route path="space" element={<Suspense fallback={null}><Space /></Suspense>} />
-                  <Route path="space/:repo" element={<Suspense fallback={null}><SpaceRepo /></Suspense>} />
+                  <Route
+                    path="space"
+                    element={
+                      <Suspense fallback={null}>
+                        <Space />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="space/:repo"
+                    element={
+                      <Suspense fallback={null}>
+                        <SpaceRepo />
+                      </Suspense>
+                    }
+                  />
                   <Route path="github" element={<GithubPage />} />
                   <Route path="github/:owner/:repo" element={<GithubRepoPage />} />
                   <Route path="gh-projects" element={<GhProjects />} />

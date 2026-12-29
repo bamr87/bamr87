@@ -35,7 +35,13 @@ const OPENED = 4600;
 
 /** A tile as ECharts reads it, its colour role resolved and its name in the ink that reads on that colour. A tile too
  *  small for its name has none: one letter of it is noise, and the tooltip has the whole path. */
-function paint(t: Tile, fill: (role: string) => string, picked: string, ink: string, perUnit: number): object {
+function paint(
+  t: Tile,
+  fill: (role: string) => string,
+  picked: string,
+  ink: string,
+  perUnit: number
+): object {
   const color = fill(t.color);
   return {
     id: t.id,
@@ -43,13 +49,32 @@ function paint(t: Tile, fill: (role: string) => string, picked: string, ink: str
     value: t.value,
     tile: t,
     // A border is a folder's margin around what it holds; on a file it would only eat the tile.
-    itemStyle: { color, ...(t.folder ? {} : t.path === picked ? { borderColor: ink, borderWidth: 3 } : { borderWidth: 0 }) },
+    itemStyle: {
+      color,
+      ...(t.folder
+        ? {}
+        : t.path === picked
+          ? { borderColor: ink, borderWidth: 3 }
+          : { borderWidth: 0 }),
+    },
     label: { show: t.value * perUnit >= NAMED, color: inkOn(color) },
-    ...(t.children?.length ? { children: t.children.map((c) => paint(c, fill, picked, ink, perUnit)) } : {}),
+    ...(t.children?.length
+      ? { children: t.children.map((c) => paint(c, fill, picked, ink, perUnit)) }
+      : {}),
   };
 }
 
-export default function SpaceTreemap({ data, label, picked = '', onPick }: { data: Tile[]; label: string; picked?: string; onPick: (t: Tile) => void }) {
+export default function SpaceTreemap({
+  data,
+  label,
+  picked = '',
+  onPick,
+}: {
+  data: Tile[];
+  label: string;
+  picked?: string;
+  onPick: (t: Tile) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<EChartsType | null>(null);
   const pick = useRef(onPick);
@@ -89,10 +114,30 @@ export default function SpaceTreemap({ data, label, picked = '', onPick }: { dat
       known.set(role, made);
       return made;
     };
-    const [ink, ink2, surface, panel, grid] = [hex('var(--ink)', '#20262c'), hex('var(--ink-2)', '#4b5560'), hex('var(--surface)', '#ffffff'), hex('var(--panel)', '#e8ecf0'), hex('var(--grid)', '#d4dae0')];
-    const perUnit = area / Math.max(1, data.reduce((n, t) => n + t.value, 0));
+    const [ink, ink2, surface, panel, grid] = [
+      hex('var(--ink)', '#20262c'),
+      hex('var(--ink-2)', '#4b5560'),
+      hex('var(--surface)', '#ffffff'),
+      hex('var(--panel)', '#e8ecf0'),
+      hex('var(--grid)', '#d4dae0'),
+    ];
+    const perUnit =
+      area /
+      Math.max(
+        1,
+        data.reduce((n, t) => n + t.value, 0)
+      );
     const group = (height: number, bold: number) => ({
-      upperLabel: { show: true, height, color: ink, fontFamily: FONT, fontSize: height > 18 ? 12 : 11, fontWeight: bold, overflow: 'truncate' as const, padding: [0, 4] },
+      upperLabel: {
+        show: true,
+        height,
+        color: ink,
+        fontFamily: FONT,
+        fontSize: height > 18 ? 12 : 11,
+        fontWeight: bold,
+        overflow: 'truncate' as const,
+        padding: [0, 4],
+      },
       itemStyle: { borderColor: panel, borderWidth: 2, gapWidth: 1 },
     });
     chart.current?.setOption(
@@ -123,12 +168,18 @@ export default function SpaceTreemap({ data, label, picked = '', onPick }: { dat
             label: { show: true, fontFamily: FONT, fontSize: 11, overflow: 'truncate', padding: 3 },
             itemStyle: { borderColor: surface, borderWidth: 0, gapWidth: 1 },
             emphasis: { itemStyle: { borderColor: ink2 }, upperLabel: { show: true, color: ink } },
-            levels: [{ itemStyle: { borderWidth: 0, gapWidth: 4, borderColor: surface } }, group(22, 600), group(17, 500), group(16, 400), { itemStyle: { borderColor: grid, borderWidth: 1, gapWidth: 1 } }],
+            levels: [
+              { itemStyle: { borderWidth: 0, gapWidth: 4, borderColor: surface } },
+              group(22, 600),
+              group(17, 500),
+              group(16, 400),
+              { itemStyle: { borderColor: grid, borderWidth: 1, gapWidth: 1 } },
+            ],
             data: data.map((t) => paint(t, fill, picked, ink, perUnit)),
           },
         ],
       },
-      { replaceMerge: ['series'] },
+      { replaceMerge: ['series'] }
     );
     done();
   }, [data, picked, scheme, still, area]);

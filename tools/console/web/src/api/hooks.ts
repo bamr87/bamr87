@@ -485,6 +485,10 @@ export const useGraph = <A extends keyof GraphAnswer>(
 ) => useQuery({ ...graphQuery(action, q), enabled });
 
 /** What every repository commits, and one of them file by file (docs/SPACE-MAP.md), read from a console's checkouts. */
-export const useSpaceFleet = () => useQuery({ queryKey: ['space'], queryFn: () => api<SpaceFleetDoc>('/api/space') });
+export const useSpaceFleet = () =>
+  useQuery({ queryKey: ['space'], queryFn: () => api<SpaceFleetDoc>('/api/space') });
 export const useSpaceRepo = (repo: string) =>
-  useQuery({ queryKey: ['space', repo], queryFn: () => api<SpaceRepoDoc>(`/api/space/${encodeURIComponent(repo)}`) });
+  useQuery({
+    queryKey: ['space', repo],
+    queryFn: () => api<SpaceRepoDoc>(`/api/space/${encodeURIComponent(repo)}`),
+  });

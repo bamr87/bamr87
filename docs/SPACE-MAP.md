@@ -4,7 +4,7 @@
 
 [Constitution § 41](constitution.md) limits what a repository may hold. The space map is where a person sees it: a map of the fleet, a map of one repository down to a single file, and a list of findings that each say why and what to do. It proposes; it never deletes, moves or files anything.
 
-| | |
+|  |  |
 | --- | --- |
 | **Page** | Fleet → **Space map** (`/space`, and `/space/<repo>` for one repository), on a console only |
 | **CLI** | `tools/dash space [repo] [--path FOLDER] [--rule RULE] [--limit N] [--json]` |

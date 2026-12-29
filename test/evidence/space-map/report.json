@@ -1,9 +1,7 @@
 {
   "id": "space-map",
   "title": "The Space map draws what every repository commits on a console, and the published page says where it runs",
-  "features": [
-    "HUB-NEW:space-map"
-  ],
+  "features": ["HUB-NEW:space-map"],
   "path": "test/verify/scenarios/space-map.yml",
   "started": "2026-12-29T05:28:02.031Z",
   "viewports": [
@@ -80,9 +78,7 @@
         }
       ],
       "console_errors": [],
-      "screenshots": [
-        "test/evidence/space-map/desktop-space-published.png"
-      ],
+      "screenshots": ["test/evidence/space-map/desktop-space-published.png"],
       "evals": {},
       "final_url": "http://127.0.0.1:4037/space/"
     },
@@ -159,9 +155,7 @@
         }
       ],
       "console_errors": [],
-      "screenshots": [
-        "test/evidence/space-map/mobile-space-published.png"
-      ],
+      "screenshots": ["test/evidence/space-map/mobile-space-published.png"],
       "evals": {},
       "final_url": "http://127.0.0.1:4037/space/"
     }

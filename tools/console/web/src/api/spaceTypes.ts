@@ -63,7 +63,10 @@ export interface SpaceRepoFacts extends SpaceRepoHead, SpaceCount {
 
 export interface SpaceFleetRow extends SpaceRepoFacts {
   /** `once`: the files this finding names and no earlier one does, so the sum over the findings is `review`. */
-  findings: Record<string, { count: number; bytes: number; level: SpaceLevel; once: { files: number; bytes: number } }>;
+  findings: Record<
+    string,
+    { count: number; bytes: number; level: SpaceLevel; once: { files: number; bytes: number } }
+  >;
 }
 
 export interface SpaceShared {
@@ -81,7 +84,12 @@ export interface SpaceFleetDoc {
   limits: SpaceLimits;
   repos: SpaceFleetRow[];
   absent: SpaceAbsent[];
-  totals: SpaceCount & { history_bytes: number; repos: number; kinds: SpaceKinds; review: { files: number; bytes: number } };
+  totals: SpaceCount & {
+    history_bytes: number;
+    repos: number;
+    kinds: SpaceKinds;
+    review: { files: number; bytes: number };
+  };
   shared: SpaceShared;
 }
 
@@ -116,4 +124,11 @@ interface SpaceRepoShared {
 }
 
 export type SpaceRepoDoc = SpaceRepoShared &
-  (SpaceAbsent | (SpaceRepoFacts & { findings: SpaceFinding[]; file_columns: string[]; files_table: SpaceFileRow[] }));
+  (
+    | SpaceAbsent
+    | (SpaceRepoFacts & {
+        findings: SpaceFinding[];
+        file_columns: string[];
+        files_table: SpaceFileRow[];
+      })
+  );
