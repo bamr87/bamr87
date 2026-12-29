@@ -1194,6 +1194,32 @@
     entry_url: null
     shell: own
 
+- name: observe-ai
+  slug: observe-ai
+  submodule_path: projects/observe-ai
+  branch: main
+  repo_url: https://github.com/bamr87/observe-ai
+  description: "Observability for AI agents: a live dashboard of what every coding agent does, with tenants, roles and masking, plus the collectors and the metrics, logs and traces stack behind it."
+  stack: [typescript, node, react, sqlite, opentelemetry, prometheus, elasticsearch, docker-compose]
+  category: dev-tools
+  status: experiment
+  featured: false
+  maintained: true
+  auto_evolve: false
+  live_url: null
+  docs_url: https://github.com/bamr87/observe-ai/blob/main/docs/OPERATIONS.md
+  schema:
+    status: none
+  license: MIT
+  frontend:
+    type: app
+    tier: shell
+    framework: react-vite+hono
+    surfaces: [browser]
+    token_version: none
+    entry_url: null
+    shell: own
+
 - name: posthog-xe
   slug: posthog-xe
   submodule_path: projects/posthog-xe
