@@ -1,15 +1,15 @@
 <!-- kit: governance v0.1.0 -->
 
-# NEW — observe-ai: the observability toolset gets its own repository in the bamr87 account, with its consolidation deferred
+# 0057 — observe-ai: the observability toolset gets its own repository in the bamr87 account, with its consolidation deferred
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0057
 - **Date:** 2026-12-29
 - **Proposed by:** Claude Code, at Amr's request on 2026-12-29: "keep this in bamr87. no need to consolidate anything yet. add an amendment for the deviation. access is not being sold on this."
 - **Ratified by:**
 - **Affects:** constitution § 36.6 (a deviation added) and § 22 (new item 6); PRD and feature ids: none
 - **Supersedes:** none
-- **Related:** epic [#1473](https://github.com/bamr87/bamr87/issues/1473) (observe-ai); [#1412](https://github.com/bamr87/bamr87/issues/1412) (agents-observe enrichment); [#1444](https://github.com/bamr87/bamr87/issues/1444) (OpenLIT evaluation); amendments [0023](../0023-repo-cap-42.md) (§ 22), [0047](../0047-flow-first.md) (§ 36.6) and [0049](../0049-build-align-reuse.md) (§ 10.8)
+- **Related:** epic [#1473](https://github.com/bamr87/bamr87/issues/1473) (observe-ai); [#1412](https://github.com/bamr87/bamr87/issues/1412) (agents-observe enrichment); [#1444](https://github.com/bamr87/bamr87/issues/1444) (OpenLIT evaluation); amendments [0023](0023-repo-cap-42.md) (§ 22), [0047](0047-flow-first.md) (§ 36.6) and [0049](0049-build-align-reuse.md) (§ 10.8)
 
 ## Context
 
