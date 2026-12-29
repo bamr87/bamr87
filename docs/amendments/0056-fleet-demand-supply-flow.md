@@ -1,15 +1,15 @@
 <!-- kit: governance v0.1.0 -->
 
-# NEW — Fleet demand–supply flow: one demand ledger, WIP accounting across every owner on the board, and time and tokens tied to the work
+# 0056 — Fleet demand–supply flow: one demand ledger, WIP accounting across every owner on the board, and time and tokens tied to the work
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0056
 - **Date:** 2026-12-28
 - **Proposed by:** Grok Bot, at Amr's request on 2026-12-28: "review gitorio, law-ai, bamr87, and other repos that are organized with backlogs, roadmaps, features, etc., and summarize the design, conformance, flow, etc., and identify improvements. the goal is to have a system of inputs/requirements/demands and the outputs/solutions/supply that can be measured, monitored, managed, throttled, directed, etc. systematically, agentically, and consistently. time and tokens are the main resources to balance." Amr answered the review's five decisions the same day: "yes to all. no caps yet. grant freeze exception".
 - **Ratified by:**
 - **Affects:** constitution § 9 (Work tracking) and § 36 (Flow: finish before starting, new items 8 to 12); PRD and feature ids: none
 - **Supersedes:** none (updates the § 9 status lifecycle to the live Fleet Project #14 options; extends § 10.1, § 29 and § 35; leaves § 36.1 to § 36.7 as they are, including § 36.3)
-- **Related:** execution epic [#1475](https://github.com/bamr87/bamr87/issues/1475) (phased backlog FLW-01 to FLW-20); session evaluation epic [#1465](https://github.com/bamr87/bamr87/issues/1465); observe-ai epic [#1473](https://github.com/bamr87/bamr87/issues/1473); release magazine epic [#1470](https://github.com/bamr87/bamr87/issues/1470) and amendment PR [#1471](https://github.com/bamr87/bamr87/pull/1471); epic progression loop [#1435](https://github.com/bamr87/bamr87/issues/1435); amendments [0003](../0003-github-projects-work-tracking.md) and [`flow-first`](../0047-flow-first.md); [PROJECTS-FRAMEWORK.md](../../PROJECTS-FRAMEWORK.md); [FLOW.md](../../FLOW.md); constitution § 8, § 10.8, § 26, § 36.4
+- **Related:** execution epic [#1475](https://github.com/bamr87/bamr87/issues/1475) (phased backlog FLW-01 to FLW-20); session evaluation epic [#1465](https://github.com/bamr87/bamr87/issues/1465); observe-ai epic [#1473](https://github.com/bamr87/bamr87/issues/1473); release magazine epic [#1470](https://github.com/bamr87/bamr87/issues/1470) and amendment PR [#1471](https://github.com/bamr87/bamr87/pull/1471); epic progression loop [#1435](https://github.com/bamr87/bamr87/issues/1435); amendments [0003](0003-github-projects-work-tracking.md) and [`flow-first`](0047-flow-first.md); [PROJECTS-FRAMEWORK.md](../PROJECTS-FRAMEWORK.md); [FLOW.md](../FLOW.md); constitution § 8, § 10.8, § 26, § 36.4
 
 ## Context
 
@@ -49,7 +49,7 @@ In constitution § 9, replace the status lifecycle bullet:
 
 with:
 
-> - Status lifecycle on the live Fleet project (#14): Inbox → Triage → Ready → In progress → In review → Done, with Needs Amr and Hold for items that wait on the maintainer or are paused. Labels mirror fields; the project wins on conflict. [templates/projects/framework.yml](../templates/projects/framework.yml) is aligned to these live options by the rollout. _(amendment `fleet-demand-supply-flow`)_
+> - Status lifecycle on the live Fleet project (#14): Inbox → Triage → Ready → In progress → In review → Done, with Needs Amr and Hold for items that wait on the maintainer or are paused. Labels mirror fields; the project wins on conflict. [templates/projects/framework.yml](../../templates/projects/framework.yml) is aligned to these live options by the rollout. _(amendment `fleet-demand-supply-flow`)_
 
 and add to § 9:
 
