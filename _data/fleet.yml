@@ -718,6 +718,7 @@ flow:
         demo-foundation,
         universal-documentation-standard,
         frontend-github-source-link,
+        space-budgets,
       ] # slugs and paths the cleanup itself adds
   labels:
     held: ['agent:hold', 'needs-amr']
