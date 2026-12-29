@@ -16,6 +16,7 @@ import type {
 import type { ObserveDetail, ObserveFlow, ObserveSessions, ObserveSummary } from './observeTypes';
 import type { ReleaseNotes } from './releaseTypes';
 import type { SwitchesDoc } from './switchTypes';
+import type { SpaceFleetDoc, SpaceRepoDoc } from './spaceTypes';
 import type { DocsIndex, HubDoc } from './docsTypes';
 import type {
   GraphCheck,
@@ -482,3 +483,12 @@ export const useGraph = <A extends keyof GraphAnswer>(
   q: GraphQuery = {},
   enabled = true
 ) => useQuery({ ...graphQuery(action, q), enabled });
+
+/** What every repository commits, and one of them file by file (docs/SPACE-MAP.md), read from a console's checkouts. */
+export const useSpaceFleet = () =>
+  useQuery({ queryKey: ['space'], queryFn: () => api<SpaceFleetDoc>('/api/space') });
+export const useSpaceRepo = (repo: string) =>
+  useQuery({
+    queryKey: ['space', repo],
+    queryFn: () => api<SpaceRepoDoc>(`/api/space/${encodeURIComponent(repo)}`),
+  });

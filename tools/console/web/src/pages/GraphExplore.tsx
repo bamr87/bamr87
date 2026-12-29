@@ -38,6 +38,7 @@ import { extremityArrow, layerPlain, pathLine } from 'sigma/rendering';
 import { useGraph } from '../api/hooks';
 import type { GraphExport, GraphSummary } from '../api/orchestrationTypes';
 import { Load, Mono } from '../components/ui';
+import { colorReader } from '../lib/themeColor';
 import c from './GraphExplore.module.css';
 import { FamilyChips, NodePicker } from './GraphParts';
 import {
@@ -87,23 +88,7 @@ interface Palette {
 
 /** The theme's colours as hex, read through a probe inside `host` so the active colour scheme decides. */
 function readPalette(host: HTMLElement, families: readonly string[]): Palette {
-  const probe = document.createElement('span');
-  probe.style.display = 'none';
-  host.appendChild(probe);
-  const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext(
-    '2d',
-    { willReadFrequently: true }
-  );
-  const hex = (css: string, fallback: string): string => {
-    probe.style.color = css;
-    const seen = getComputedStyle(probe).color;
-    if (!ctx || !seen) return fallback;
-    ctx.clearRect(0, 0, 1, 1);
-    ctx.fillStyle = seen;
-    ctx.fillRect(0, 0, 1, 1);
-    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
-    return a ? `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}` : fallback;
-  };
+  const { hex, done } = colorReader(host);
   const p: Palette = {
     ink: hex('var(--ink)', '#20262c'),
     muted: hex('var(--muted)', '#6b7580'),
@@ -114,7 +99,7 @@ function readPalette(host: HTMLElement, families: readonly string[]): Palette {
   };
   p.edge = ramp(p.muted, p.ink, STOPS);
   for (const f of families) p.families[f] = hex(FAMILY_COLOR[f] ?? 'var(--muted)', p.muted);
-  probe.remove();
+  done();
   return p;
 }
 

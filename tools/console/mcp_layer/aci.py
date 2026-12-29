@@ -48,6 +48,8 @@ GRAPH_ACTIONS = ("summary", "find", "show", "impact", "lineage", "path", "check"
 GRAPH_KINDS = ("repo", "workflow", "action", "ext", "loop", "group", "var", "secret", "file", "source", "agent",
                "feature", "req", "roadmap", "adr", "amendment", "issue", "cmd", "op", "route", "tool",
                "page")                                                               # fleetcore.graph.KINDS
+SPACE_RULES = ("large-file", "heavy-image", "copy", "built", "unnamed-file", "history", "crowded-folder", "long-file",
+               "deep-path")                                                          # fleetcore.space.RULES
 STAR_KINDS = ("summary", "starred", "trending", "incorporate", "fleet", "feed", "gaining", "repo")  # fleetcore.stars.KINDS
 PR_KINDS = ("security", "dependabot", "release", "batch", "harness", "ratification", "draft")       # fleetcore.prqueue.KINDS
 AGENT_TASKS = ("fix-ci", "address-review")                                          # pr_queue.AGENT_TASKS
@@ -76,6 +78,7 @@ ENUMS: dict[tuple[str, str], tuple[str, ...]] = {
     ("jobs_list", "status"): _or_all(JOB_STATUSES),
     ("fleet_graph", "action"): GRAPH_ACTIONS,
     ("fleet_graph", "kind"): _or_all(GRAPH_KINDS),
+    ("fleet_space", "rule"): _or_all(SPACE_RULES),
     ("fleet_stars", "kind"): STAR_KINDS,
     ("pr_queue", "kind"): _or_all(PR_KINDS),
     ("pr_queue_plan", "task"): _or_all(AGENT_TASKS),
@@ -128,6 +131,11 @@ PARAMS: dict[str, dict[str, str]] = {
     "model_plane": {
         "repo": "A registry name with a model profile, e.g. `law-ai`, for that repo's roles, candidates and scores. "
                 "Empty returns the whole plane."},
+    "fleet_space": {
+        "repo": f"One repository in detail: {_REPO}. {_OWNER} Empty returns every repository, one line each.",
+        "path": "With `repo`: one folder of it from its root, e.g. `assets/images`. Empty is the whole repository.",
+        "rule": "With `repo`: keep one finding. Empty keeps every finding.",
+        "limit": "With `repo`: rows in each list (folders, largest files, a finding's files), 1–200 (clamped). Default 15."},
     "project_detail": {
         "name": f"The project's registry name as fleet_status lists it in `name`, e.g. `zer0-mistakes`. {_OWNER}"},
     "harness_scorecard": {
@@ -563,7 +571,7 @@ NARROW: dict[str, str] = {
 }
 # Tools that answer from the checkout or from GitHub when no console is running.
 OFFLINE = ("fleet_overview", "fleet_apps", "fleet_inbox", "fleet_work", "fleet_workflows", "workflow_lint",
-           "fleet_graph", "fleet_learning", "fleet_stars", "fleet_nodes", "model_plane", "decision_queue",
+           "fleet_graph", "fleet_learning", "fleet_stars", "fleet_nodes", "model_plane", "fleet_space", "decision_queue",
            "gh_projects", "gh_project_items")
 OFFLINE_HINT = (" No console answered, so every tool that asks it fails the same way. These still work: "
                 + ", ".join(OFFLINE) + ". To start the console: `tools/dash up`.")

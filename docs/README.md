@@ -95,6 +95,7 @@ The root [`README.md`](../README.md) is a GitHub profile. To work in the repo st
 | [`docs/SETTINGS.md`](SETTINGS.md) | The plan behind [ADR 0021](adr/0021-one-settings-framework.md): every setting is declared once as a typed model, and the CLI, the API, the console's forms, the command palette and the editor are all derived from it. Status: S1 is built… |
 | [`docs/SHOWCASE.md`](SHOWCASE.md) | The Quest Log campaign: each repo the daily deep dive processes is also showcased on LinkedIn (an article and a post on Amr's profile, a post on the BASH Consulting page) and given a better first screen, each piece a PR Amr merges. |
 | [`docs/SMOKE.md`](SMOKE.md) | The live smoke test: record every running container's probes, then re-run them and fail on any regression. |
+| [`docs/SPACE-MAP.md`](SPACE-MAP.md) | What every fleet repository commits, by size, type and folder, and what is worth making smaller or reorganizing. |
 | [`docs/SPEC-DRIVEN.md`](SPEC-DRIVEN.md) | How a fleet repo turns a backlog item into a merged change with a machine-checked spec record, using machinery the hub owns. |
 | [`docs/STANDARDS.md`](STANDARDS.md) | The tiered standardization baseline — which files each kind of repository must have — and the way to the Universal Project Standard in `docs/specs/`. |
 | [`docs/STANDING-RULES.md`](STANDING-RULES.md) | The hub's standing rules for workflows and agents, and the local-session gotchas, moved out of AGENTS.md so the file every session loads stays inside its UPS-DOC-08 budget. |

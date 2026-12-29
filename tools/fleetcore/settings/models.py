@@ -435,6 +435,49 @@ class Graph(Block):
                                                  "each with why (the command-without-operation rule)")
 
 
+class SpaceFile(Block):
+    max_kb: int = by_file(1000, "the largest file a repository commits, in KB of 1,024 bytes: the lint kit's own limit")
+    level: Literal["off", "warn", "error"] = by_file("error")
+
+
+class SpaceImage(Block):
+    max_kb: int = by_file(500, "the largest image a repository commits, in KB of 1,024 bytes")
+    level: Literal["off", "warn", "error"] = by_file("warn")
+
+
+class SpaceUnused(Block):
+    keep: list[str] = by_file([], "paths kept although nothing names them, as shell patterns (docs/shots/*)")
+    level: Literal["off", "warn", "error"] = by_file("warn")
+
+
+class SpaceDefaults(Block):
+    committed_file: SpaceFile = block(SpaceFile)
+    image: SpaceImage = block(SpaceImage)
+    unused_files: SpaceUnused = block(SpaceUnused)
+
+
+class SpaceReview(Block):
+    copy_min_kb: int = whole(10, "a file smaller than this is not reported when it is committed twice, KB")
+    unnamed_min_kb: int = whole(20, "an image, sound, video or font smaller than this is not reported when nothing names it, KB")
+    folder_files: int = whole(60, "code files directly in one folder before the folder is reported as crowded")
+    folder_depth: int = whole(8, "folders a file may sit under before its path is reported as deep")
+    file_lines: int = whole(1500, "lines of one source file before it is reported as long (the hub's own limit, _data/architecture.yml)")
+    history_ratio: int = whole(5, "how many times larger than its files a repository's git history is before it is reported")
+    history_min_mb: int = whole(100, "a git history smaller than this is never reported, MB")
+
+
+class Space(Block):
+    model_config = section("Space", "docs/SPACE-MAP.md",
+                           "How large what the fleet commits may be (constitution § 41) and what the console's Space map "
+                           "reports for review. The limits, their levels and the values for one repository change only in the "
+                           "file, by pull request; the console edits `review`, which is what the map points out and no rule.")
+    defaults: SpaceDefaults = block(SpaceDefaults)
+    review: SpaceReview = block(SpaceReview)
+    overrides: dict[str, dict[str, Any]] = by_file({}, "limits for one repository, by its name in _data/projects.yml: the "
+                                                       "options of `defaults` it changes, a `reason`, and `until` (a date) when "
+                                                       "it loosens one")
+
+
 class Hub(Block):
     model_config = section("Hub — who this instance is", "docs/adr/0011-one-framework-many-instances.md",
                            "The instance's identity, read through fleetcore.identity. Changed only in the file, by PR.")
@@ -457,6 +500,7 @@ class FleetSettings(Block):
     evolution: Evolution = block(Evolution)
     harness: Harness = block(Harness)
     graph: Graph = block(Graph)
+    space: Space = block(Space)
     harnesses: Harnesses = block(Harnesses)
     observability: Observability = block(Observability)
     ai_auth: AiAuth = block(AiAuth)

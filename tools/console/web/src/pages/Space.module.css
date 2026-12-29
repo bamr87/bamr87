@@ -1,0 +1,107 @@
+/* The Space map (Space.tsx, SpaceRepo.tsx, SpaceParts.tsx). Colours are the theme's `--type-*` and `--age-*` roles. */
+
+.map {
+  height: min(66vh, 640px);
+  min-height: 360px;
+  border-radius: var(--mantine-radius-sm);
+  overflow: hidden;
+}
+
+/* The drawing with the open folder's list beside it; one above the other when the page is narrow. */
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+
+  @container page (min-width: 716px) { grid-template-columns: minmax(0, 1fr) rem(300px); }
+}
+
+.tipName { font-weight: 600; }
+.tipMore { color: var(--ink-2); }
+
+/* Parts of a whole by file type, 2px of surface between them. */
+.mix {
+  display: flex;
+  gap: 2px;
+  height: var(--mix-height, 10px);
+  min-width: rem(90px);
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.part { flex: var(--grow) 1 0; min-width: 0; background: var(--swatch); }
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--swatch);
+}
+
+/* One entry of the legend. Where the type also filters, it is a button that stays pressed. */
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-xl);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--ink-2);
+}
+
+button.key {
+  border-color: var(--grid);
+
+  @mixin hover { background: var(--panel); }
+}
+
+.key[data-on] {
+  border-color: var(--accent);
+  color: var(--ink);
+  background: var(--panel);
+}
+
+.key[data-off] { opacity: 0.55; }
+
+/* A folder or a file in the open folder: its name and size over a bar of its share. */
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: var(--mantine-radius-sm);
+
+  @mixin hover { background: var(--panel); }
+}
+
+.row[data-on] { background: var(--panel); }
+
+.rowName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowBar {
+  grid-column: 2 / -1;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--swatch) var(--pct), var(--grid) var(--pct));
+}
+
+.icon { color: var(--muted); flex: none; }
+
+.path {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: rem(12.5px);
+  overflow-wrap: anywhere;
+}
+
+/* A size, a date or a type in a table beside long paths. */
+.oneLine { white-space: nowrap; }

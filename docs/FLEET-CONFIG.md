@@ -116,7 +116,7 @@ The work is split by constitution § 26. Claude Code executes: the stages, and `
 
 PM — the routine PM review (docs/PM.md, fleet-pm.yml, `tools/dash pm`).
 
-Every day it reads the open issues and pull requests of the registry repos, their pull-request state, recent comments, releases and the Fleet project, and reports what is out of line with three records: the Fleet project (constitution § 9, § 10), the roadmap (_data/roadmap.yml) and each repo's release train (docs/RELEASES.md). It is read-only. What it plans for the project is applied through the § 11 service after a person has read it (`tools/dash projects apply`); roadmap edits land in the working tree. Status / Priority / Area rules are the reviewed ones in _data/projects_backfill.yml `board:`, not a second copy here.
+Every day it reads the open issues and pull requests of the registry repos, their pull-request state, recent comments, releases and the Fleet project, and reports what is out of line with three records: the Fleet project (constitution § 9, § 10), the roadmap (`_data/roadmap.yml`) and each repo's release train (docs/RELEASES.md). It is read-only. What it plans for the project is applied through the § 11 service after a person has read it (`tools/dash projects apply`); roadmap edits land in the working tree. Status / Priority / Area rules are the reviewed ones in `_data/projects_backfill.yml` `board:`, not a second copy here.
 
 ## uplift
 
@@ -257,6 +257,16 @@ The fleet graph — what the control plane manages and how it relates, as one mo
 
 Read from the checkout, offline, $0. No switch lives here (constitution § 17.2): the graph runs no loop. The console edits the four knobs at the top; a rule's severity, the parity exemptions and the builders change only here, by pull request: an error fails `dash graph check` and the hub's graph test, and an exemption hides a parity gap for good.
 
+## space
+
+Space budgets — what a repository may commit, and what the space map points out (constitution § 41; docs/SPACE-MAP.md; `tools/dash space`, tools/fleetcore/space.py, the model in tools/fleetcore/settings/models.py).
+
+`defaults` holds § 41's limits for every repository: `committed_file` and `image` in KB, and `unused_files.keep`, the shell patterns of files that stay although no text names them. Each has a `level` of `off`, `warn` or `error`. Today the levels only label a finding on the map: the pre-commit hook of the lint kit is what stops a large file. The other options § 41 names are added with the checks that read them.
+
+`review` holds the sizes at which the map points something out for a person to judge: copies, crowded folders, deep paths, long source files, and a history far larger than the files. Nothing fails on them.
+
+`overrides` gives one repository its own values, by its registry name. The most specific value wins, option by option. An override carries a `reason`, one that loosens a limit carries `until`, and after that date the default applies again (§ 41.2).
+
 ## learning
 
 Learning — what happened to each loop's output, and where its next slots would pay (ADR 0010; docs/LEARNING.md; `tools/dash learn`, tools/fleetcore/learn.py).
@@ -269,7 +279,7 @@ SHADOW ONLY. `mode` accepts nothing else: the plan is printed, steers no loop an
 
 Harnesses — the fleet-wide AI-HARNESS DEPLOYMENT contract.
 
-`harness:` above watches the hub's own six layers; THIS block governs the harnesses deployed ACROSS the fleet: which repos must carry the agent-context kit, how much SCHEDULED agent work the fleet may commit itself to, and what the projected spend may grow to before somebody is told. Observed reality is gathered daily by `dash-gen harnesses` (harness_registry.py) into _data/harness_registry.yml — the read-only inventory the /harnesses/ dash page renders and the fanout.yml harness kit's `gaps` target deploys from. Full doc: docs/HARNESS-OPS.md
+`harness:` above watches the hub's own six layers; THIS block governs the harnesses deployed ACROSS the fleet: which repos must carry the agent-context kit, how much SCHEDULED agent work the fleet may commit itself to, and what the projected spend may grow to before somebody is told. Observed reality is gathered daily by `dash-gen harnesses` (harness_registry.py) into `_data/harness_registry.yml` — the read-only inventory the /harnesses/ dash page renders and the fanout.yml harness kit's `gaps` target deploys from. Full doc: docs/HARNESS-OPS.md
 
 ## observability
 
@@ -292,9 +302,9 @@ Full doc: docs/OBSERVABILITY.md
 
 Content — the CONTENT ATLAS: observability + editorial direction for the fleet's content sites (docs/CONTENT-ATLAS.md).
 
-The other planes watch the machinery (runs, cost, logs, traces). This block names the sites whose CONTENT is watched: what they publish, about what, how fresh it is, and whether the mix still matches the narrative a human set in _data/editorial.yml. `dash content sync` reads each site from a local checkout when one exists (sibling dirs under search_roots, the submodule), else a blob-less clone cached in the gitignored lake — so the atlas works on a laptop with none of the submodules checked out.
+The other planes watch the machinery (runs, cost, logs, traces). This block names the sites whose CONTENT is watched: what they publish, about what, how fresh it is, and whether the mix still matches the narrative a human set in `_data/editorial.yml`. `dash content sync` reads each site from a local checkout when one exists (sibling dirs under search_roots, the submodule), else a blob-less clone cached in the gitignored lake — so the atlas works on a laptop with none of the submodules checked out.
 
-A site entry names a registry project (repo/live_url/branch come from _data/projects.yml) or, for a site outside the registry, carries `repo:`. `roots:` overrides the scan root (default: the Jekyll collections_dir); `exclude:` skips paths that are structure rather than content (a directory prefix, or a glob matched against the repo-relative path); `quality:` overrides the hygiene rules for a site whose schema differs; `dates: git` dates publication by first commit, for knowledge bases whose front-matter `date` is the subject's date rather than the publish date.
+A site entry names a registry project (repo/live_url/branch come from `_data/projects.yml`) or, for a site outside the registry, carries `repo:`. `roots:` overrides the scan root (default: the Jekyll collections_dir); `exclude:` skips paths that are structure rather than content (a directory prefix, or a glob matched against the repo-relative path); `quality:` overrides the hygiene rules for a site whose schema differs; `dates: git` dates publication by first commit, for knowledge bases whose front-matter `date` is the subject's date rather than the publish date.
 
 ```text
 Consumed by:
