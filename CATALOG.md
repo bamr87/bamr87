@@ -578,7 +578,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`DEEP-DIVE.md`](docs/DEEP-DIVE.md) | One bamr87 repo a day, every repo once per 42-day cycle: the ledger (`_data/deep-dive.yml`), its tool (`tools/deep_dive.py`), the daily refresh, the `/deep-dive` dashboa… |
 | [`DEMO.md`](docs/DEMO.md) | Every repo has one demo: its whole story, run end to end in a sandbox, recorded in words and pictures, and shown on the site. |
 | [`DEPENDENCIES.md`](docs/DEPENDENCIES.md) | The always-latest dependency policy: no exact pins, no ceilings, no committed lockfiles, and the few sanctioned exceptions. |
-| [`DESIGN-HARMONIZATION.md`](docs/DESIGN-HARMONIZATION.md) | How the fleet's front-ends move to one shell, layout and design language: inventory, shared tokens and shell, a warn-then-fail check, and fan-out PRs. |
+| [`DESIGN-HARMONIZATION.md`](docs/DESIGN-HARMONIZATION.md) | One look and one set of behaviours for every fleet frontend, drawn from the Harness Console, owned by zer0-mistakes, delivered through the standard component library eac… |
 | [`DEVELOPMENT.md`](docs/DEVELOPMENT.md) | Prerequisites, getting the source, running the console and the site, containers, and which check to run for what you changed. |
 | [`DNS.md`](docs/DNS.md) | Where the fleet's own domain is registered and answered from, what it holds, and the runbook for moving its DNS to Azure. |
 | [`DOCKER.md`](docs/DOCKER.md) | One image standard for every Dockerfile and compose file in the fleet — versions from `_data/fleet.yml`, a harmonizer, a fan-out — and the `/docker/` view. |
