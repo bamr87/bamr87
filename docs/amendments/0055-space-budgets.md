@@ -1,15 +1,15 @@
 <!-- kit: governance v0.1.0 -->
 
-# NEW — Space budgets: files, builds and stored artifacts stay small, within limits set at the hub
+# 0055 — Space budgets: files, builds and stored artifacts stay small, within limits set at the hub
 
 - **Status:** proposed
-- **Number:** NEW
+- **Number:** 0055
 - **Date:** 2026-12-28
 - **Proposed by:** Claude Code, at Amr's request on 2026-12-28: "do the banner conversion and image cleanup PR. also draft a constituional requirement for these kinds of space optimizations and practices with configurable options at the hub."
 - **Ratified by:**
 - **Affects:** constitution § 41 (new); PRD and feature ids: none
 - **Supersedes:** none (extends § 36.5; container images stay under § 21)
-- **Related:** the work that prompted it, [bash-365/bash-365.com#125](https://github.com/bash-365/bash-365.com/pull/125) (merged) and [bash-365/bash-365.com#126](https://github.com/bash-365/bash-365.com/pull/126) (open); constitution § 8, § 10.8, § 13, § 18.4, § 21, § 26, § 36.4, § 36.5, § 36.6; amendment [0048](../0048-lint-everywhere.md) (the lint kit); [`docs/specs/FRONTEND.md`](../../specs/FRONTEND.md) UPS-FE-41
+- **Related:** the work that prompted it, [bash-365/bash-365.com#125](https://github.com/bash-365/bash-365.com/pull/125) (merged) and [bash-365/bash-365.com#126](https://github.com/bash-365/bash-365.com/pull/126) (open); constitution § 8, § 10.8, § 13, § 18.4, § 21, § 26, § 36.4, § 36.5, § 36.6; amendment [0048](0048-lint-everywhere.md) (the lint kit); [`docs/specs/FRONTEND.md`](../specs/FRONTEND.md) UPS-FE-41
 
 ## Context
 
