@@ -1361,6 +1361,175 @@
       },
       "type": "object"
     },
+    "Space": {
+      "additionalProperties": true,
+      "description": "How large what the fleet commits may be (constitution § 41) and what the console's Space map reports for review. The limits, their levels and the values for one repository change only in the file, by pull request; the console edits `review`, which is what the map points out and no rule.",
+      "properties": {
+        "defaults": {
+          "$ref": "#/$defs/SpaceDefaults"
+        },
+        "review": {
+          "$ref": "#/$defs/SpaceReview"
+        },
+        "overrides": {
+          "additionalProperties": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "description": "limits for one repository, by its name in _data/projects.yml: the options of `defaults` it changes, a `reason`, and `until` (a date) when it loosens one",
+          "type": "object",
+          "x-edit": "file"
+        }
+      },
+      "title": "Space",
+      "type": "object",
+      "x-docs": "docs/SPACE-MAP.md"
+    },
+    "SpaceDefaults": {
+      "additionalProperties": true,
+      "properties": {
+        "committed_file": {
+          "$ref": "#/$defs/SpaceFile"
+        },
+        "image": {
+          "$ref": "#/$defs/SpaceImage"
+        },
+        "unused_files": {
+          "$ref": "#/$defs/SpaceUnused"
+        }
+      },
+      "type": "object"
+    },
+    "SpaceFile": {
+      "additionalProperties": true,
+      "properties": {
+        "max_kb": {
+          "default": 1000,
+          "description": "the largest file a repository commits, in KB of 1,024 bytes: the lint kit's own limit",
+          "type": "integer",
+          "x-edit": "file"
+        },
+        "level": {
+          "default": "error",
+          "enum": [
+            "off",
+            "warn",
+            "error"
+          ],
+          "type": "string",
+          "x-edit": "file"
+        }
+      },
+      "type": "object"
+    },
+    "SpaceImage": {
+      "additionalProperties": true,
+      "properties": {
+        "max_kb": {
+          "default": 500,
+          "description": "the largest image a repository commits, in KB of 1,024 bytes",
+          "type": "integer",
+          "x-edit": "file"
+        },
+        "level": {
+          "default": "warn",
+          "enum": [
+            "off",
+            "warn",
+            "error"
+          ],
+          "type": "string",
+          "x-edit": "file"
+        }
+      },
+      "type": "object"
+    },
+    "SpaceReview": {
+      "additionalProperties": true,
+      "properties": {
+        "copy_min_kb": {
+          "default": 10,
+          "description": "a file smaller than this is not reported when it is committed twice, KB",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "unnamed_min_kb": {
+          "default": 20,
+          "description": "an image, sound, video or font smaller than this is not reported when nothing names it, KB",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "folder_files": {
+          "default": 60,
+          "description": "code files directly in one folder before the folder is reported as crowded",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "folder_depth": {
+          "default": 8,
+          "description": "folders a file may sit under before its path is reported as deep",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "file_lines": {
+          "default": 1500,
+          "description": "lines of one source file before it is reported as long (the hub's own limit, _data/architecture.yml)",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "history_ratio": {
+          "default": 5,
+          "description": "how many times larger than its files a repository's git history is before it is reported",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        },
+        "history_min_mb": {
+          "default": 100,
+          "description": "a git history smaller than this is never reported, MB",
+          "minimum": 0,
+          "type": "integer",
+          "x-edit": "console",
+          "x-kind": "int"
+        }
+      },
+      "type": "object"
+    },
+    "SpaceUnused": {
+      "additionalProperties": true,
+      "properties": {
+        "keep": {
+          "description": "paths kept although nothing names them, as shell patterns (docs/shots/*)",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-edit": "file"
+        },
+        "level": {
+          "default": "warn",
+          "enum": [
+            "off",
+            "warn",
+            "error"
+          ],
+          "type": "string",
+          "x-edit": "file"
+        }
+      },
+      "type": "object"
+    },
     "Throughput": {
       "additionalProperties": true,
       "properties": {
@@ -1584,6 +1753,9 @@
     },
     "graph": {
       "$ref": "#/$defs/Graph"
+    },
+    "space": {
+      "$ref": "#/$defs/Space"
     },
     "harnesses": {
       "$ref": "#/$defs/Harnesses"

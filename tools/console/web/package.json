@@ -28,6 +28,7 @@
     "@xterm/xterm": "*",
     "@xyflow/react": "*",
     "dompurify": "*",
+    "echarts": "*",
     "graphology": "*",
     "graphology-layout-forceatlas2": "*",
     "highlight.js": "*",

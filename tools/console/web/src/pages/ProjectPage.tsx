@@ -6,6 +6,7 @@
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Anchor, Badge, Group, Paper, Stack, Table, Tabs, Text } from '@mantine/core';
 import { SimpleGrid } from '../components/Layout';
+import { hasConsole } from '../api/backend';
 import { useApps, useContent, useProject } from '../api/hooks';
 import type { Dict, HarnessRepo, InboxItem, LakeLine, LakeRun, ProjectDetail, ScheduleEntry } from '../api/types';
 import { DataTable } from '../components/DataTable';
@@ -307,6 +308,7 @@ export function ProjectPage() {
             <External href={row.repo_url} size="sm">repository</External>
             {row.live_url ? <External href={row.live_url} size="sm">live site</External> : null}
             {row.docs_url ? <External href={row.docs_url} size="sm">docs</External> : null}
+            {hasConsole() ? <Anchor component={Link} to={to.space(name)} size="sm">space map</Anchor> : null}
           </>
         ) : null}
       />

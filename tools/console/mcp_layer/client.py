@@ -87,7 +87,7 @@ class Console:
             raise ConsoleError(f"console {method} {path} answered with something that is not JSON "
                                f"(it starts {raw.strip()[:80]!r}): is {self.url} the Harness Console?") from None
 
-    def get(self, path: str, **query):
+    def get(self, path: str, /, **query):
         return self.request("GET", path, query=query)
 
     def post(self, path: str, body: dict, timeout: float | None = None):

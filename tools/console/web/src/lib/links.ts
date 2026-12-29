@@ -69,6 +69,17 @@ export const to = {
   nodes: () => '/nodes',
   /** The model plane; `tab` is models, repos, runtimes or account. */
   models: (tab?: string) => `/models${tab ? `?tab=${enc(tab)}` : ''}`,
+  /** The space map: the fleet, or one repository opened on a tab, a folder, a file or a finding. */
+  space: (
+    repo?: string,
+    f: { tab?: string; path?: string; file?: string; type?: string; rule?: string; colour?: string } = {}
+  ) => {
+    if (!repo) return '/space';
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(f)) if (v && !(k === 'tab' && v === 'map')) qs.set(k, v);
+    const s = qs.toString();
+    return `/space/${enc(repo)}${s ? `?${s}` : ''}`;
+  },
   ghProjects: (f: { project?: string; view?: 'table' | 'board' } = {}) => {
     const qs = new URLSearchParams();
     if (f.project) qs.set('project', f.project);

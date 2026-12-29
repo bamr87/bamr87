@@ -1872,6 +1872,34 @@ graph:
     ops: "runs the console's operations from a terminal: it is that surface (tools/console/ops_cli.py)"
 
 # --------------------------------------------------------------------------- #
+# Space (constitution § 41; docs/FLEET-CONFIG.md#space, docs/SPACE-MAP.md)
+# --------------------------------------------------------------------------- #
+space:
+  # The limits § 41 names, for every repository. Only what something reads is here:
+  # `image.max_width_px`, `output`, `artifacts`, `previews`, `hosts` and `kinds`
+  # (amendment 0055) land with the checks that read them.
+  defaults:
+    committed_file: { max_kb: 1000, level: error } # the lint kit's own limit (check-added-large-files)
+    image: { max_kb: 500, level: warn }
+    unused_files: { keep: [], level: warn } # shell patterns of files kept although nothing names them
+  # What the Space map points out for a person to judge. Opinions, not rules: nothing fails on them.
+  review:
+    copy_min_kb: 10
+    unnamed_min_kb: 20
+    folder_files: 60 # code files directly in one folder
+    folder_depth: 8
+    file_lines: 1500 # _data/architecture.yml limits.module_lines
+    history_ratio: 5 # git history against the files it leads to
+    history_min_mb: 100
+  # One repository's own values, by its name in _data/projects.yml. The most specific value wins,
+  # option by option. Each needs a `reason`; one that loosens a limit needs `until` too (§ 41.2):
+  #   some-repo:
+  #     unused_files: { keep: ["themes/*/backgrounds/*"] }
+  #     reason: Loaded by folder, so no text names them.
+  #     until: 2027-06-30
+  overrides: {}
+
+# --------------------------------------------------------------------------- #
 # Learning (docs/FLEET-CONFIG.md#learning)
 # --------------------------------------------------------------------------- #
 learning:
