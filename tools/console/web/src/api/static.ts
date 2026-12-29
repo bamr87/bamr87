@@ -75,6 +75,8 @@ export async function staticGet<T>(path: string): Promise<T> {
   if (p === 'xe/meter') localOnly('The xe meter (it reads this machine)');
   if (p === 'model-plane' || p.startsWith('model-plane/'))
     localOnly('The model plane (it runs projects/model-plane on this machine)');
+  // It names every file of every checkout, a private repository's included.
+  if (p === 'space' || p.startsWith('space/')) localOnly('The space map (it reads the checkouts)');
   if (/^content\/[^/]+\/docs$/.test(p)) return [] as T;
   if (/^content\/[^/]+\/brief$/.test(p)) localOnly('The content brief (it reads the data lake)');
   if (/^jobs\/[^/]+$/.test(p)) localOnly('A console job');

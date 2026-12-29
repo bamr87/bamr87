@@ -98,6 +98,12 @@ const shared = {
 // worst adjacent pair is ΔE 16 under colour-vision deficiency in both schemes).
 // They are marks, never text: the ANSI roles are tuned for text and fail the
 // dark surface's lightness band as fills.
+//
+// The Space map's file types (pages/spaceView.ts KIND_COLOR) are a third set,
+// because in a treemap any two types can touch: five hues checked on ALL pairs
+// (the worst is ΔE 12.4 under colour-vision deficiency on the light surface and
+// 10.8 on the dark one), with archives and the unrecognised as neutrals. The
+// `--age-*` steps are one hue in order, the longest untouched the strongest.
 const lightRoles = {
   '--series-1': '#0096a6',
   '--series-2': '#e0622e',
@@ -105,6 +111,18 @@ const lightRoles = {
   '--family-agents': '#9c3f9c',
   '--family-surfaces': '#8a6100',
   '--family-governance': '#1f63b8',
+  '--type-docs': '#1a41be',
+  '--type-code': '#1aa0b9',
+  '--type-image': '#e1755a',
+  '--type-data': '#8d1767',
+  '--type-media': '#686800',
+  '--type-binary': '#5b646e',
+  '--type-other': '#9aa4ae',
+  '--age-1': '#59bbfb',
+  '--age-2': '#379ddb',
+  '--age-3': '#027fbb',
+  '--age-4': '#0b6291',
+  '--age-5': '#04476b',
   '--ansi-red': '#c02b2b',
   '--ansi-green': '#006300',
   '--ansi-yellow': '#8a6100',
@@ -119,6 +137,18 @@ const darkRoles = {
   '--family-agents': '#a76fa7',
   '--family-surfaces': '#b68b09',
   '--family-governance': '#4583c7',
+  '--type-docs': '#105fd9',
+  '--type-code': '#1baaaa',
+  '--type-image': '#cf7b66',
+  '--type-data': '#b73095',
+  '--type-media': '#6d6e0a',
+  '--type-binary': '#8b95a0',
+  '--type-other': '#5b646e',
+  '--age-1': '#03527b',
+  '--age-2': '#0a6ea2',
+  '--age-3': '#1f8cc9',
+  '--age-4': '#46aae8',
+  '--age-5': '#78c7fd',
   '--ansi-red': '#f08a8a',
   '--ansi-green': '#5fd35f',
   '--ansi-yellow': '#e5b53f',

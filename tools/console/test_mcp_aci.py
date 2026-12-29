@@ -169,11 +169,12 @@ class ClosedSets(unittest.TestCase):
         self.assertEqual(state, [""] + re.findall(r'"([a-z]+)"', declared))
 
     def test_the_graph_the_radar_and_the_pr_queue(self):
-        from fleetcore import graph, prqueue, stars
+        from fleetcore import graph, prqueue, space, stars
         import pr_queue
         self.assertEqual(aci.GRAPH_ACTIONS, tuple(graph.ACTIONS))
         self.assertEqual(aci.GRAPH_KINDS, tuple(graph.KINDS))
         self.assertEqual(set(aci.STAR_KINDS), set(stars.KINDS))
+        self.assertEqual(aci.SPACE_RULES, tuple(space.RULES))
         self.assertEqual(aci.PR_KINDS, tuple(prqueue.KINDS))
         self.assertEqual(aci.AGENT_TASKS, tuple(pr_queue.AGENT_TASKS))
 

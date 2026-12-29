@@ -421,6 +421,40 @@ class ReadTools(unittest.TestCase):
                 if err is None:
                     self.assertEqual([c for c in fc.calls if "model-plane" in c[1]], [], "a bad name never reaches the console")
 
+    def test_fleet_space_asks_for_the_brief_view(self):
+        fc = FakeConsole({"/api/space": {"repos": []}, "/api/space/bash-365.com": {"name": "bash-365.com"}})
+        s = srv.build_server(fc)
+        self.assertEqual(payload(*call(s, "fleet_space")), {"repos": []})
+        self.assertEqual(payload(*call(s, "fleet_space", {"repo": "bash-365.com", "path": "assets", "rule": "copy"}))["name"], "bash-365.com")
+        self.assertEqual([c for c in fc.calls if "/api/space" in c[1]], [
+            ("GET", "/api/space", {"view": "brief"}, None),
+            ("GET", "/api/space/bash-365.com", {"view": "brief", "path": "assets", "rule": "copy", "limit": 15}, None)])
+
+    def test_fleet_space_without_a_console_is_the_reader_in_process(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from fleetcore import mcp_server as legacy
+        seen = []
+        for err in (ConsoleError("console unreachable at http://fake: refused"),
+                    ConsoleError("console GET /api/space/app -> 404: Not Found", 404)):
+            with mock.patch.object(legacy, "t_space", lambda a: seen.append(a) or {"name": "app"}):
+                res, text = call(srv.build_server(FakeConsole({"/api/space/app": err})), "fleet_space", {"repo": "app", "limit": 3})
+            self.assertFalse(res.is_error, text)
+        self.assertEqual(seen, [{"repo": "app", "path": "", "rule": "", "limit": 3}] * 2)
+
+    def test_fleet_space_refusals_are_tool_errors(self):
+        cases = (({"repo": "app"}, ConsoleError("console GET /api/space/app -> 404: app is not a repository of this fleet", 404), "not a repository"),
+                 ({"repo": "app", "path": "x"}, ConsoleError("console GET /api/space/app -> 404: app has no folder or file x", 404), "has no folder"),
+                 ({"repo": "app"}, ConsoleError("console GET /api/space/app -> 401: bad token", 401), "401"),
+                 ({"path": "x"}, None, "need a repo"))
+        for args, err, want in cases:
+            with self.subTest(args=args):
+                fc = FakeConsole({"/api/space/app": err} if err else {})
+                res, text = call(srv.build_server(fc), "fleet_space", args)
+                self.assertTrue(res.is_error, text)
+                self.assertIn(want, text)
+                if err is None:
+                    self.assertEqual([c for c in fc.calls if "/api/space" in c[1]], [])
+
     def test_clip_marks_truncation(self):
         out = srv.clip({"a": "y" * 5000}, limit=100)
         self.assertTrue(out["truncated"])
@@ -996,7 +1030,7 @@ class TelemetryQueryTools(unittest.TestCase):
 class MergedFleet(unittest.TestCase):
     """tools/fleetcore/mcp_server.py folded in: same names, the legacy writes only on --fleet-compat or writes on."""
     LEGACY_READ = {"fleet_overview", "fleet_apps", "fleet_inbox", "fleet_docker", "fleet_nodes", "model_plane", "fleet_work",
-                   "fleet_workflows", "workflow_lint", "fleet_graph", "fleet_learning", "fleet_stars",
+                   "fleet_workflows", "workflow_lint", "fleet_graph", "fleet_learning", "fleet_stars", "fleet_space",
                    "console_ops", "console_jobs", "console_job_log"}
 
     def test_every_tool_of_the_old_server_is_served_under_its_name(self):

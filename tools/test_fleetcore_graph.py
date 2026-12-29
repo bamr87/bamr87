@@ -925,6 +925,12 @@ class ModulesTests(unittest.TestCase):
             self.assertEqual(modules.visuals(root, pages["/map"])[0], 2)       # React Flow, one import down
             self.assertEqual(modules.visuals(root, pages["/desk"])[0], 1)      # the chart components
             self.assertEqual(modules.visuals(root, None)[0], 0)
+            main = root / "tools/console/web/src/main.tsx"                     # the same table as Prettier breaks it
+            main.write_text(main.read_text().replace(
+                '<Route path="map" element={<Map />} />',
+                '<Route\n  path="map"\n  element={\n    <Suspense fallback={null}>\n      <Map />\n    </Suspense>\n  }\n/>'))
+            self.assertIn("<Route\n", main.read_text())
+            self.assertEqual(modules.page_files(root), pages)
             self.assertEqual(modules.sections(root), {"docs/MAP.md": {"key": "map", "console_fields": 1}})
             self.assertEqual(modules.slash_ops(root), {"graph-check": "/harness:map"})
             self.assertEqual(modules.tui_pages(root), {"/map"})

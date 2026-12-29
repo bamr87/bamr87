@@ -16,7 +16,7 @@ other MCP host gets the views a person sees and can run what a person can run �
 no more.
 
   read     fleet_overview · fleet_apps · fleet_inbox · fleet_docker ·
-           fleet_nodes · model_plane · fleet_work · fleet_workflows (the fleet model with fleet=true) ·
+           fleet_nodes · model_plane · fleet_space · fleet_work · fleet_workflows (the fleet model with fleet=true) ·
            workflow_lint · fleet_graph · fleet_learning · fleet_stars — straight from
            fleetcore (and dash-gen's work_board and workflow_atlas) over the
            committed signals, the checkout and the local lake; work with no
@@ -128,6 +128,17 @@ def t_model_plane(a: dict) -> dict:
         return modelplane.profile(ROOT, repo)
     except (modelplane.PlaneUnavailable, modelplane.PlaneError) as exc:
         raise ValueError(str(exc)) from exc
+
+
+def t_space(a: dict) -> dict:
+    """The space map (tools/fleetcore/space.py): every repository on a line each, or one repository or folder with
+    its largest files and what is worth cleaning up."""
+    from fleetcore import identity, space
+    try:
+        return space.view(identity.home(), str(a.get("repo") or "").strip(), str(a.get("path") or ""), str(a.get("rule") or ""),
+                          int(a.get("limit") or 0))
+    except KeyError as exc:
+        raise ValueError(str(exc.args[0])) from exc
 
 
 WORK_FIELDS = ("key", "kind", "repo", "ref", "title", "lane", "priority", "priority_source", "rank", "loop",
@@ -315,6 +326,16 @@ TOOLS: dict[str, dict] = {
         "(counts only). With `repo`, that repo's profile: each role's model, candidates, state and latest scores. "
         "`available: false` carries the reason (the submodule not checked out). Read-only."),
         schema=_schema({"repo": {"type": "string", "description": "a registry name with a model profile, e.g. law-ai"}})),
+    "fleet_space": dict(fn=t_space, annotations=READ, description=(
+        "What each repository commits, by size, type and folder, and what is worth cleaning up (constitution § 41, "
+        "docs/SPACE-MAP.md), read from git at each checkout's HEAD. Without `repo`: every repository, largest first, "
+        "and the files several of them each keep. With `repo`: that repository or one folder of it (`path`), its "
+        "largest files, and each finding with the files behind it. A finding is a question, not a verdict. Read-only."),
+        schema=_schema({
+            "repo": {"type": "string", "description": "a registry name, e.g. zer0-mistakes; empty for the fleet"},
+            "path": {"type": "string", "description": "one folder of that repository, e.g. assets/images"},
+            "rule": {"type": "string", "description": "one finding, e.g. heavy-image"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 200}})),
     "fleet_work": dict(fn=t_work, annotations=READ, description=(
         "Every open issue, PR, roadmap spec, spec package and BACKLOG.md item, in the order the loops take "
         "it (the Work board): the human's pins and priority overrides first, the next run's picks marked, "

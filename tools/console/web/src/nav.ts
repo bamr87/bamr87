@@ -7,7 +7,7 @@ import {
   IconActivity, IconAppWindow, IconApps, IconBook, IconBox, IconDeviceDesktop, IconBrandGithub, IconBrandDocker, IconBriefcase, IconCalendarTime, IconChartBar, IconChartHistogram, IconCoin,
   IconFileText, IconGauge, IconGitBranch, IconGitPullRequest, IconHeartbeat, IconHome, IconInbox, IconKey, IconLayoutBoardSplit, IconLayoutGrid, IconLayoutKanban, IconListCheck, IconMicroscope, IconListDetails, IconLogs,
   IconMail, IconMicrophone, IconPencil, IconPlayerPlay, IconPlugConnected, IconReceipt, IconRepeat, IconRoute, IconRoadSign, IconSearch, IconServer2, IconSettings,
-  IconTerminal2, IconToggleRight, IconTool, IconTools, IconTopologyStar3, IconUser, IconUsersGroup, IconFlask, IconCube, IconSparkles, IconBolt, IconStar, IconTag, IconRobot, IconSchool, IconAffiliate, type Icon,
+  IconTerminal2, IconToggleRight, IconTool, IconTools, IconTopologyStar3, IconUser, IconUsersGroup, IconFlask, IconCube, IconSparkles, IconBolt, IconStar, IconTag, IconRobot, IconSchool, IconAffiliate, IconChartTreemap, type Icon,
 } from '@tabler/icons-react';
 
 import { BASENAME } from './api/backend';
@@ -67,6 +67,7 @@ export const NAV: NavSection[] = [
       { label: 'Containers', to: '/containers', icon: IconBrandDocker, hint: 'containers on every Docker host' },
       { label: 'Nodes', to: '/nodes', icon: IconServer2, hint: 'where hub workloads run: each node’s role, on/off state, reachability, capacity and placed services' },
       { label: 'Models', to: '/models', icon: IconCube, hint: 'the Hugging Face model plane: every pinned open-weight model, what the node holds and serves, each repo’s profile, the account’s collections' },
+      { label: 'Space map', to: '/space', icon: IconChartTreemap, hint: 'what every repo holds, drawn by size, type and folder, and what is worth cleaning up: heavy images, copies, build output, crowded folders' },
     ],
   },
   {

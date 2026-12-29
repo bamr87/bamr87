@@ -6,6 +6,7 @@
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Anchor, Badge, Group, Paper, Stack, Table, Tabs, Text } from '@mantine/core';
 import { SimpleGrid } from '../components/Layout';
+import { hasConsole } from '../api/backend';
 import { useApps, useContent, useProject } from '../api/hooks';
 import type { Dict, HarnessRepo, InboxItem, LakeLine, LakeRun, ProjectDetail, ScheduleEntry } from '../api/types';
 import { DataTable } from '../components/DataTable';
@@ -300,15 +301,39 @@ export function ProjectPage() {
           </>
         ) : null}
         description={row?.description}
-        actions={row ? (
-          <>
-            <AskAgent question={`What needs attention in ${name} right now, and what is the one next step for each?`} label="Ask about this project" />
-            {app ? <Anchor component={Link} to={to.app(app.id)} size="sm">open in the console</Anchor> : null}
-            <External href={row.repo_url} size="sm">repository</External>
-            {row.live_url ? <External href={row.live_url} size="sm">live site</External> : null}
-            {row.docs_url ? <External href={row.docs_url} size="sm">docs</External> : null}
-          </>
-        ) : null}
+        actions={
+          row ? (
+            <>
+              <AskAgent
+                question={`What needs attention in ${name} right now, and what is the one next step for each?`}
+                label="Ask about this project"
+              />
+              {app ? (
+                <Anchor component={Link} to={to.app(app.id)} size="sm">
+                  open in the console
+                </Anchor>
+              ) : null}
+              <External href={row.repo_url} size="sm">
+                repository
+              </External>
+              {row.live_url ? (
+                <External href={row.live_url} size="sm">
+                  live site
+                </External>
+              ) : null}
+              {row.docs_url ? (
+                <External href={row.docs_url} size="sm">
+                  docs
+                </External>
+              ) : null}
+              {hasConsole() ? (
+                <Anchor component={Link} to={to.space(name)} size="sm">
+                  space map
+                </Anchor>
+              ) : null}
+            </>
+          ) : null
+        }
       />
       {row?.stack?.length ? <Group gap={6} mb="md">{row.stack.map((s) => <Badge key={s} variant="outline" size="sm">{s}</Badge>)}</Group> : null}
       <Load q={q} rows={8}>

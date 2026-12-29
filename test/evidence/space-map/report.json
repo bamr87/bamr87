@@ -1,0 +1,166 @@
+{
+  "id": "space-map",
+  "title": "The Space map draws what every repository commits on a console, and the published page says where it runs",
+  "features": ["HUB-NEW:space-map"],
+  "path": "test/verify/scenarios/space-map.yml",
+  "started": "2026-12-29T05:28:02.031Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/space",
+          "ok": true,
+          "ms": 592
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 13
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Space map"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "The space map reads the checkouts on the operator's machine"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "space-published",
+          "ok": true,
+          "file": "test/evidence/space-map/desktop-space-published.png",
+          "ms": 19
+        }
+      ],
+      "console_errors": [],
+      "screenshots": ["test/evidence/space-map/desktop-space-published.png"],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4037/space/"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/space",
+          "ok": true,
+          "ms": 583
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "status": 200
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "main h1"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Space map"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Runs on a console"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "The space map reads the checkouts on the operator's machine"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "space-published",
+          "ok": true,
+          "file": "test/evidence/space-map/mobile-space-published.png",
+          "ms": 6
+        }
+      ],
+      "console_errors": [],
+      "screenshots": ["test/evidence/space-map/mobile-space-published.png"],
+      "evals": {},
+      "final_url": "http://127.0.0.1:4037/space/"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-29T05:28:03.294Z",
+  "base": "http://127.0.0.1:4037"
+}

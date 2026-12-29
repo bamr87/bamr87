@@ -45,6 +45,9 @@ const Releases = lazy(() => import('./pages/Releases').then((m) => ({ default: m
 const Stars = lazy(() => import('./pages/Stars').then((m) => ({ default: m.Stars })));  // its star map is heavy and it is rarely the first page
 // The demo's recording is a large document and few pages need it.
 const Demo = lazy(() => import('./pages/Demo').then((m) => ({ default: m.Demo })));
+// The space map runs on a console only, and its drawing library is a chunk of its own inside it.
+const Space = lazy(() => import('./pages/Space').then((m) => ({ default: m.Space })));
+const SpaceRepo = lazy(() => import('./pages/SpaceRepo').then((m) => ({ default: m.SpaceRepo })));
 import { Containers } from './pages/Containers';
 import { Nodes } from './pages/Nodes';
 import { ModelPlane } from './pages/ModelPlane';
@@ -154,6 +157,22 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="containers" element={<Containers />} />
                   <Route path="nodes" element={<Nodes />} />
                   <Route path="models" element={<ModelPlane />} />
+                  <Route
+                    path="space"
+                    element={
+                      <Suspense fallback={null}>
+                        <Space />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="space/:repo"
+                    element={
+                      <Suspense fallback={null}>
+                        <SpaceRepo />
+                      </Suspense>
+                    }
+                  />
                   <Route path="github" element={<GithubPage />} />
                   <Route path="github/:owner/:repo" element={<GithubRepoPage />} />
                   <Route path="gh-projects" element={<GhProjects />} />
