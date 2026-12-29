@@ -92,7 +92,8 @@ def page_files(root: Path) -> dict[str, str]:
     # An element held in a constant (`const desktop = <ErrorBoundary …><Desktop />`) or
     # chosen by a condition (`hasConsole() ? <AuthPage /> : …`) renders its first component.
     held = dict(re.findall(r"const (\w+) = <ErrorBoundary[^>]*><(\w+)", src))
-    routes = re.findall(r'<Route path="([^"]+)" element=\{(?:<Suspense[^>]*>)?(?:[\w.()]+ \? )?<?(\w+)', src)
+    # Prettier breaks a long route over several lines, so any white space may stand between its parts.
+    routes = re.findall(r'<Route\s+path="([^"]+)"\s+element=\{\s*(?:<Suspense[^>]*>\s*)?(?:[\w.()]+\s+\?\s+)?<?(\w+)', src)
     return {f"/{path}": files[held.get(comp, comp)] for path, comp in routes if held.get(comp, comp) in files}
 
 
