@@ -242,6 +242,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | [HUB-190](docs/features/features.yml) | An eval set in which the local model administers a real machine | shipped | [`tools/evals_lpic1.py`](tools/evals_lpic1.py) · [`docs/EVALS.md`](docs/EVALS.md) | FR182 |
 | [HUB-191](docs/features/features.yml) | The Operations page finds an operation in one screen and says what running it can do | shipped | [`tools/console/web/src/pages/Operations.tsx`](tools/console/web/src/pages/Operations.tsx) · [`tools/console/README.md`](tools/console/README.md) | FR5 |
 | [HUB-192](docs/features/features.yml) | agents-observe names a session by what was asked and files it under its repo | shipped | [`docs/XE-RUNBOOK.md`](docs/XE-RUNBOOK.md) | FR5, FR26, NFR9 |
+| [HUB-193](docs/features/features.yml) | The space map: what every repository commits, drawn, and what is worth cleaning up | shipped | [`tools/console/web/src/pages/Space.tsx`](tools/console/web/src/pages/Space.tsx) · [`docs/SPACE-MAP.md`](docs/SPACE-MAP.md) | FR183 |
 
 **Requirement → feature trace**
 
@@ -464,6 +465,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 | FR180 | HUB-188 |
 | FR181 | HUB-189 |
 | FR182 | HUB-190 |
+| FR183 | HUB-193 |
 <!-- features:end -->
 
 ## 5. Requirements
@@ -640,6 +642,7 @@ Every user-facing capability has a stable id in the feature catalog [`docs/featu
 - FR180: The hub must be able to say, for each agent loop and any whole spend period, what it filed, what was accepted, what it cost and what one accepted result cost, from records it already keeps; an estimate is labelled, a cost or an outcome that is not known is named and never shown as zero, and a bulk clean-up is not counted as rejections.
 - FR181: Every fleet repository must keep one end-to-end demo of itself that shows every implemented feature and every part it is built on, recorded from a named commit in a container with no network and no credential, as pictures of what renders and text of what prints; the public site must show it, documents must quote it instead of pasted output, and a check must fail when something is shown by nothing, when a scene changed after it was recorded, or when a quote no longer matches the record.
 - FR182: The hub must be able to score a pinned local model on whole administration tasks: each done in a fresh machine without internet and judged by a program that inspects the machine, on tasks that nobody tunes on, refusing a model whose served digest is not the pinned one, and recorded like every other eval run.
+- FR183: The console must show what each fleet repository commits by size, type and folder, down to one file, and list what is worth making smaller or reorganizing with the reason, the fix and the files, without changing anything.
 
 **Non-functional**
 

@@ -1,6 +1,6 @@
 # The Space map: what every repository commits on a console; on the published site, a banner that says where it runs.
 id: space-map
-feature: HUB-NEW:space-map
+feature: HUB-193
 title: 'The Space map draws what every repository commits on a console, and the published page says where it runs'
 description: "/space (Fleet → Space map) reads every checkout through /api/space on a console: four headline numbers, a map of the repositories by type, where to start, every repository and the files several of them share; /space/<repo> opens one repository on its Map, Review and Files tabs (evidence: the console screenshots in test/evidence/space-map). The published site reads no checkout and must not name a private repository's files, so the page names itself, says it runs on a console and asks for nothing. Nothing scrolls sideways."
 viewports: [desktop, mobile]

@@ -293,6 +293,7 @@ Operator scripts, gates, and generators; index in [`tools/README.md`](tools/READ
 | [`test_fleetcore_prqueue.py`](tools/test_fleetcore_prqueue.py) | Tests for tools/fleetcore/prqueue.py — the PR queue's model: collapsing superseded check runs, the review gate as tools/weekly/closeout.py encodes it, who moves each pul… |
 | [`test_fleetcore_releasenotes.py`](tools/test_fleetcore_releasenotes.py) | Tests for tools/fleetcore/releasenotes.py: the changelog parse, the bump check, the flags, the reviewer's prompt and the hold on its answer, the document and the Markdow… |
 | [`test_fleetcore_settings.py`](tools/test_fleetcore_settings.py) | Tests for tools/fleetcore/settings/ — every setting of _data/fleet.yml declared once (ADR 0021 S1): the loader, the models, the generated schema and what is read from it. |
+| [`test_fleetcore_space.py`](tools/test_fleetcore_space.py) | Tests for the space map's reader (tools/fleetcore/space.py, docs/SPACE-MAP.md): a file's type, size, lines and last change as git has them, § 41's limits with their over… |
 | [`test_fleetcore_workflows.py`](tools/test_fleetcore_workflows.py) | Fixture tests for the fleet workflow model (tools/fleetcore/workflows.py, fleet-workflows/v1) and the sync that fills it (.github/scripts/dash-gen/ workflow_sync.py, `to… |
 | [`test_fleetcore_yamlio.py`](tools/test_fleetcore_yamlio.py) | Tests for tools/fleetcore/yamlio.py — the one YAML reader the surfaces share: the same objects `yaml.safe_load` builds, one parse per version of a file, a private copy p… |
 | [`test_flow.py`](tools/test_flow.py) | Tests for tools/flow.py — the flow rules (constitution § 36). |
@@ -626,6 +627,7 @@ Index in [`docs/README.md`](docs/README.md). One UPPERCASE-TOPIC.md per concern;
 | [`SETTINGS.md`](docs/SETTINGS.md) | The plan behind [ADR 0021](adr/0021-one-settings-framework.md): every setting is declared once as a typed model, and the CLI, the API, the console's forms, the command p… |
 | [`SHOWCASE.md`](docs/SHOWCASE.md) | The Quest Log campaign: each repo the daily deep dive processes is also showcased on LinkedIn (an article and a post on Amr's profile, a post on the BASH Consulting page… |
 | [`SMOKE.md`](docs/SMOKE.md) | The live smoke test: record every running container's probes, then re-run them and fail on any regression. |
+| [`SPACE-MAP.md`](docs/SPACE-MAP.md) | What every fleet repository commits, by size, type and folder, and what is worth making smaller or reorganizing. |
 | [`SPEC-DRIVEN.md`](docs/SPEC-DRIVEN.md) | How a fleet repo turns a backlog item into a merged change with a machine-checked spec record, using machinery the hub owns. |
 | [`STANDARDS.md`](docs/STANDARDS.md) | The tiered standardization baseline — which files each kind of repository must have — and the way to the Universal Project Standard in `docs/specs/`. |
 | [`STANDING-RULES.md`](docs/STANDING-RULES.md) | The hub's standing rules for workflows and agents, and the local-session gotchas, moved out of AGENTS.md so the file every session loads stays inside its UPS-DOC-08 budg… |
@@ -682,6 +684,7 @@ The pages of the public site — the Harness Console built static ([`docs/CONSOL
 | Fleet | Containers | `/containers` | containers on every Docker host |
 | Fleet | Nodes | `/nodes` | where hub workloads run: each node’s role, on/off state, reachability, capacity and placed services |
 | Fleet | Models | `/models` | the Hugging Face model plane: every pinned open-weight model, what the node holds and serves, each repo’s profile, the account’s collections |
+| Fleet | Space map | `/space` | what every repo holds, drawn by size, type and folder, and what is worth cleaning up: heavy images, copies, build output, crowded folders |
 | Harnesses | Agents | `/agents` | every loop: schedule, switches, agents, caps and every setting, in one record |
 | Harnesses | Inventory | `/harnesses` | every AI workflow, graded against the harness standard |
 | Harnesses | Health | `/harnesses/health` | trip wires and the six-layer scorecard |
