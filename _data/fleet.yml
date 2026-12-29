@@ -720,6 +720,7 @@ flow:
         frontend-github-source-link,
         space-budgets,
         fleet-demand-supply-flow,
+        observe-ai-home,
       ] # slugs and paths the cleanup itself adds
   labels:
     held: ['agent:hold', 'needs-amr']
