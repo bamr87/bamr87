@@ -44,7 +44,7 @@ A repo at the `experiment` tier (`_data/standards.yml`) carries the lite kit: RE
 
 ## One home per concern (§ 36.6)
 
-Observability's home is the hub's plane ([OBSERVABILITY.md](OBSERVABILITY.md)); bamr87/fleet-observe is retired and absorbed into it ([CONSOLIDATION.md](CONSOLIDATION.md)). A second home found later is merged into the first or retired.
+Observability's home is [bamr87/observe-ai](https://github.com/bamr87/observe-ai), which the hub plugs in as a submodule; until that move is done, the hub's own plane runs ([OBSERVABILITY.md](OBSERVABILITY.md)). bamr87/fleet-observe is retired and absorbed ([CONSOLIDATION.md](CONSOLIDATION.md)). A second home found later is merged into the first or retired.
 
 ## Agents earn their place (§ 36.7)
 
