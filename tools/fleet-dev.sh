@@ -6,8 +6,8 @@
 #                `tools/dash dev` both run this.
 # Author:        bamr87
 # Created:       2026-09-20
-# Last Modified: 2026-12-03
-# Version:       2.0.0
+# Last Modified: 2026-12-29
+# Version:       2.1.0
 # Usage:
 #   tools/fleet-dev.sh up [hub] [project...]     start (default: hub, the core)
 #   tools/fleet-dev.sh up --group G [project...] a collection from _data/fleet.yml containers.groups, without the core (`dash up --group G` adds it)
@@ -16,6 +16,8 @@
 #   tools/fleet-dev.sh up <project> --profile P  ...plus a compose profile (zer0-cms: imagegen)
 #   tools/fleet-dev.sh up <project> --wait S     ...wait up to S seconds for it to answer (default 300)
 #   tools/fleet-dev.sh up <project> --no-wait    ...return once the containers are created
+#   tools/fleet-dev.sh up hub -- devenv          the workspace container alone, without the core's stores and console
+#   tools/dash dev <up|down|ps|logs|...> --node N   the same command in node N's checkout over SSH (read by tools/dash, not here)
 #   tools/fleet-dev.sh down [hub] [project...|--group G|--all] [-- -v]
 #                                                stop (the core last); `-- -v` drops volumes too
 #   tools/fleet-dev.sh build <project> [svc...]  build images
@@ -423,6 +425,38 @@ provision_databases() {
     || c_warn "  databases not provisioned (db not ready); the next \`tools/dash up\` does it"
 }
 
+# A core port that a native process or the link already holds (on the edge: the
+# console on 4001, x870e's 5432 and 6379) fails compose half-way, after it has
+# recreated the containers. Say so before anything is touched.
+hub_ports_free() {
+  local a svcs=() cfg
+  for a in ${EXTRA[@]+"${EXTRA[@]}"}; do [[ "$a" == -* ]] || svcs+=("$a"); done
+  cfg="$(dc hub config --format json ${svcs[@]+"${svcs[@]}"} </dev/null 2>/dev/null)" || return 0
+  [[ -n "$cfg" ]] || return 0
+  printf '%s' "$cfg" | RUNNING="$(dc hub ps --services --status running </dev/null 2>/dev/null)" "$PY" -c '
+import json, os, socket, sys
+try:
+    services = json.load(sys.stdin).get("services") or {}
+except ValueError:
+    sys.exit(0)
+taken = []
+for name, svc in sorted(services.items()):
+    if name in os.environ["RUNNING"].split():
+        continue
+    for p in svc.get("ports") or []:
+        port = str(p.get("published") or "")
+        with socket.socket() as s:
+            s.settimeout(0.3)
+            if port.isdigit() and s.connect_ex(("127.0.0.1", int(port))) == 0:
+                taken.append(f"{name} :{port}")
+if taken:
+    print("  not starting the core: something else on this machine already holds " + ", ".join(taken), file=sys.stderr)
+    print("    the core runs on a node:       tools/dash node run x870e -- up", file=sys.stderr)
+    print("    the workspace container here:  tools/dash up -- devenv", file=sys.stderr)
+    sys.exit(1)
+'
+}
+
 up_hub() {
   # A `fleet-hub` stack started before the launchers merged (2026-12-03) holds
   # 4000/4001, and nothing here stops it any more: `hub` means the core.
@@ -430,10 +464,13 @@ up_hub() {
     c_warn "  a leftover fleet-hub stack is running (from before 2026-12-03); stop it first:"
     c_warn "    docker compose -p fleet-hub --profile '*' down"
   fi
+  hub_ports_free || return 1
   pg_preflight hub </dev/null || return 1
   prepare_networks hub
   dc hub up -d ${EXTRA[@]+"${EXTRA[@]}"} || return 1
-  provision_databases
+  # `up -- devenv` is the workspace alone (what the edge runs for its frontends):
+  # with no database started, waiting a minute for one only delays the entry.
+  [[ -z "$(dc hub ps -q db </dev/null 2>/dev/null)" ]] || provision_databases
   print_urls hub
 }
 

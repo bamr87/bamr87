@@ -35,8 +35,11 @@ The fleet is **not one compose project, and cannot be**. Compose's `include:` do
 
 ## Operate — the short card
 
+The core runs on the x870e node. From the Mac, put `tools/dash node run x870e --` in front of a core command and `--node x870e` on a `dash dev` one ([PLATFORM.md](PLATFORM.md#operate--the-short-card)); `tools/dash up` there refuses to start, because the native console and the link hold the core's ports.
+
 ```bash
 tools/dash up                          # the shared core: devenv, console, db, redis
+tools/dash up -- devenv                # the workspace container alone: what the Mac runs, for the frontends
 tools/dash up it-journey law-ai        # …plus those projects
 tools/dash up --group jekyll           # …plus a group from _data/fleet.yml
 tools/dash up --all [--force]          # …every checked-out project, capped by max_projects

@@ -103,14 +103,16 @@ ${c_bold}dash${c_off} — central CLI for the bamr87 development dash
   ${c_bold}dash dev <cmd> [project...]${c_off} the fleet DEV STACK — launch/debug any submodule from the hub
                          up|down|ps|logs|exec|build|config|ports|list|groups; --all for everything,
                          --group G for a collection (containers.groups),
-                         --debug to layer a repo's own debugpy compose (docs/FLEET-COMPOSE.md)
+                         --debug to layer a repo's own debugpy compose (docs/FLEET-COMPOSE.md);
+                         --node N (or DASH_DEV_NODE) runs it in that node's checkout, and \`logs\` holds
+                         the stack's ports on this loopback while it follows (docs/PLATFORM.md)
   ${c_bold}dash docker <cmd>${c_off}       the fleet Docker standard — audit|apply|check|tags|fleet; image versions live
                          in _data/fleet.yml \`images:\`, fan-out via fanout.yml (kit: docker; docs/DOCKER.md).
                          \`view [--write]\` builds the consolidated /docker/ dashboard (_data/docker.yml)
   ${c_bold}dash serve${c_off}             build the public site (the console, static) and serve it on :4000; CONSOLE_SITE=<key> builds one of the other sites \`_data/profile.yml\` declares (docs/CONSOLE-PAGES.md)
   ${c_bold}dash tui [--docker]${c_off}    terminal command center — registry, health, triage inbox, harness wires + live Docker (DASH_DOCKER_HOST, default local,ssh://forge)
   ${c_bold}dash host [setup|ps|up|rebuild --wipe-all]${c_off}  forge Docker host — up a submodule, or the legacy whole-hub rebuild (deletes every container and volume on forge, so it needs --wipe-all)
-  ${c_bold}dash node [status|plan|gen|key]${c_off}  where hub workloads run — the Mac edge and the x870e workload node, from _data/fleet.yml \`nodes:\` (docs/PLATFORM.md); read-only except gen, which writes .fleet/nodes/
+  ${c_bold}dash node [status|plan|gen|key|run]${c_off}  where hub workloads run — the Mac edge and the x870e workload node, from _data/fleet.yml \`nodes:\` (docs/PLATFORM.md); read-only except gen, which writes .fleet/nodes/, and \`run <node> -- <args>\`, which runs \`dash <args>\` in that node's own checkout over SSH
   ${c_bold}dash infra [plan|apply] [node]${c_off}  the IaC layer — OpenTofu plans a workload node's network and volumes (infra/); apply needs --yes and a saved plan of the current inputs
   ${c_bold}dash cloud [status|map|check|json]${c_off}  where each repo's deliverable runs when it is not on a fleet node — every deployment read from the repos' own workflows and infrastructure files, by provider (_data/fleet.yml \`clouds:\`; docs/CLOUDS.md): \`map [--provider P] [--repo R]\` the deployments, \`check [--strict]\` the findings (a stored credential where the rule is a federated login, a credential the token contract does not name, resources no file declares), \`--instance DIR\` another control plane's repos; read-only, no network, calls no provider
   ${c_bold}dash apps [list|url|open|check|plan|assist|json]${c_off}  the app portal's launcher — every fleet frontend with its live address and its local dev stack's (registry \`frontend:\` ⨝ _data/ports.yml; docs/FRONTEND-PLATFORM.md); \`open <app> [--target local]\` opens it in the console, \`check\` asks each address whether it answers and can be framed, \`plan\` lists every repo's frontend component and what it is owed, \`assist\` the assistant baseline each repo's platform gets (the page bridge and its adapter, or the agent context; ADR 0014), \`assist activity [--days N] [--json]\` what the console's assistant did (its messages from the AI ledger and its page audit; tools/fleetcore/assistlog.py); read-only
@@ -195,8 +197,28 @@ PY
 # The fleet dev stack. Thin delegation on purpose: fleet-dev.sh is also the
 # entry point .vscode/launch.json and tasks.json call, and a second
 # implementation here would be a second thing to keep correct.
+#
+# `--node N` (or DASH_DEV_NODE=N, for a machine whose stacks belong on a node:
+# the console's dev-stack jobs then follow it too) runs the same command in node
+# N's checkout instead (fleetcore/noderun.py, ADR 0023); `--node <the edge>` keeps
+# it here. Everything after `exec` or `--` is the container's own, so there the
+# default is all that is read.
 cmd_dev() {
-  exec "$ROOT/tools/fleet-dev.sh" "$@"
+  local node="${DASH_DEV_NODE:-}" args=() a want=0 own=0
+  [[ "${1:-}" == "exec" ]] && own=1
+  for a in "$@"; do
+    if [[ $want -eq 1 ]]; then node="$a"; want=0
+    elif [[ $own -eq 1 ]]; then args+=("$a")
+    elif [[ "$a" == "--" ]]; then own=1; args+=("$a")
+    elif [[ "$a" == "--node" ]]; then want=1
+    elif [[ "$a" == --node=* ]]; then node="${a#--node=}"
+    else args+=("$a"); fi
+  done
+  [[ $want -eq 0 ]] || { echo "dash dev: --node needs a name (_data/fleet.yml nodes.hosts)" >&2; return 2; }
+  # What only reads the registry is the same everywhere: answer it here.
+  case "${args[0]:-help}" in help|-h|--help|list|groups|ports) node="" ;; esac
+  if [[ -n "$node" ]]; then cmd_node run "$node" -- dev "${args[@]}"; return; fi
+  exec "$ROOT/tools/fleet-dev.sh" ${args[@]+"${args[@]}"}
 }
 
 # The fleet Docker standard. Delegation only — the transformer is also what
@@ -324,8 +346,13 @@ REMOTE
 # Fleet nodes (ADR 0003, docs/PLATFORM.md): where each hub workload runs — the
 # Mac edge and the x870e workload node — resolved from _data/fleet.yml
 # `nodes:` against docker-compose.yml (tools/fleetcore/nodes.py, the core the
-# console and MCP share). status/plan/key only read; gen writes .fleet/nodes/.
-cmd_node() { (cd "$TOOLS" && "$PY" -m fleetcore.nodes "$@"); }
+# console and MCP share). status/plan/key only read; gen writes .fleet/nodes/;
+# `run <node> -- <args>` runs `tools/dash <args>` in that node's own checkout over
+# SSH (tools/fleetcore/noderun.py), so it does there whatever <args> does.
+cmd_node() {
+  if [[ "${1:-}" == "run" ]]; then shift; (cd "$TOOLS" && "$PY" -m fleetcore.noderun "$@"); return; fi
+  (cd "$TOOLS" && "$PY" -m fleetcore.nodes "$@")
+}
 
 # The Hugging Face model plane on the node (ADR 0033, docs/HUGGINGFACE.md) is its
 # own repository, the projects/model-plane submodule: its catalog against the
@@ -1130,8 +1157,12 @@ cmd_ps() {
   for n in "$net" fleet-net; do
     echo
     echo "network ${n}:"
-    docker network inspect "$n" --format '{{range .Containers}}  {{.Name}} {{.IPv4Address}}
-{{end}}' 2>/dev/null || echo "  (not created — run: tools/dash up)"
+    # Asked of `ps`, not of the network: Podman's inspect names its fields otherwise.
+    if docker network inspect "$n" >/dev/null 2>&1; then
+      docker ps --filter "network=$n" --format '  {{.Names}}' | sort
+    else
+      echo "  (not created — run: tools/dash up)"
+    fi
   done
 }
 

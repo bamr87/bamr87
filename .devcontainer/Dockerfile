@@ -114,7 +114,8 @@ RUN mkdir -p /workspace/.venv-console \
              /workspace/.venv-tui \
              /workspace/.venv-docs \
              /workspace/projects/README/.venv \
-             /workspace/projects/cv-builder-pro/node_modules \
+             /workspace/projects/cv-pro/app/node_modules \
+             /workspace/tools/console/web/node_modules \
     && chown -R ${USERNAME}:${USERNAME} /workspace
 
 # Gems install here (not under /usr/local, which root owns) so `bundle install`

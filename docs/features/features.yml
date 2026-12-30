@@ -1352,6 +1352,7 @@ features:
     date: 2026-11-02
     tests:
     - tools/test_fleetcore_nodes.py
+    - tools/test_fleetcore_noderun.py
     - tools/test_fleetcore_mcp.py
     - tools/console/test_console.py
     - tools/console/test_mcp_layer.py

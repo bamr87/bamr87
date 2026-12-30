@@ -4,11 +4,15 @@
 #
 # This file is the SHARED HALF of a fleet of ~24 compose files. It runs the
 # services every project needs one of — a workspace, the console, one Postgres,
-# one Redis — on a network named `fleet` that every submodule's own compose
-# project attaches to. The submodules keep their own compose files and their
-# own project names; `tools/dash up` brings them up beside this one with a
-# generated port/network override, so nothing is ever written into a submodule
-# repo. See docs/CONTAINERS.md.
+# one Redis — on a network named `fleet`, which no project joins. The submodules
+# keep their own compose files and their own project names; `tools/dash up`
+# brings them up beside this one with a generated port/network override
+# (compose/overrides/), so nothing is ever written into a submodule repo, and
+# they reach the few services they share over `fleet-net`. See docs/CONTAINERS.md.
+#
+# WHERE it runs: on a workload node. The Mac edge holds these ports with its
+# link to the node (5432, 6379, the planes) and its native console (4001), so
+# there only `devenv` starts, for the frontends (docs/PLATFORM.md, ADR 0023).
 #
 # Why not one big compose project: `include:` does not namespace service names.
 # Five submodules define a service called `jekyll`, and compose merges them —
@@ -17,6 +21,8 @@
 #
 # Usage:
 #   tools/dash up                            # this file's core services
+#   tools/dash up -- devenv                  # the workspace alone (the Mac edge)
+#   tools/dash node run x870e -- up          # the core, on the node, from the edge
 #   tools/dash up it-journey zer0-pages      # …plus those projects
 #   tools/dash up --group jekyll             # …plus a whole group
 #   tools/dash up --all                      # everything registered (heavy)
@@ -26,7 +32,8 @@
 #   docker compose up -d                     # core only, without the orchestrator
 #   docker compose --profile traces up -d    # + Phoenix (:6006)
 #   docker compose --profile docs up -d      # + MkDocs (:8001) and Wiki.js (:3000)
-#   docker compose --profile elk up -d       # + the log/metrics planes (:5601, :3001)
+#   docker compose --profile elk up -d       # + the log plane, Grafana and Qdrant (:5601, :3001, :6333)
+#   docker compose --profile metrics up -d   # + Prometheus (:9090), the OTel collector (:4318), Grafana
 #   docker compose --profile admin up -d     # + pgAdmin (:5050)
 #   docker compose --profile langchain up -d # + the LangGraph server (:8120) for the LangChain page
 #   docker compose exec devenv bash          # a shell in the workspace
@@ -408,7 +415,7 @@ services:
   #     group elsewhere. Like filebeat's, the :ro states intent and is not a
   #     sandbox — the socket reaches the whole API either way, which is why the
   #     next mount adds nothing a socket holder could not already reach.
-  #   - ~/.ssh read-only, for `ssh://forge`: the `forge` alias, its key and its
+  #   - ~/.ssh read-only, for `ssh://x870e`: the node's alias, its key and its
   #     known_hosts. Point TUI_SSH_DIR at an empty directory to withhold it.
   #   - GH_TOKEN (by name, from .env like console's), for `R` → dash-gen health.
   #
@@ -450,7 +457,7 @@ services:
       - PYTHONDONTWRITEBYTECODE=1
       - TERM=${TERM:-xterm-256color}
       - COLORTERM=${COLORTERM:-}
-      - DASH_DOCKER_HOST=${DASH_DOCKER_HOST-local,ssh://forge}
+      - DASH_DOCKER_HOST=${DASH_DOCKER_HOST-local,ssh://x870e}
       - TUI_SKIP_INSTALL=${TUI_SKIP_INSTALL:-0}
       - GH_TOKEN=${GH_TOKEN:-${FLEET_TOKEN:-${GITHUB_TOKEN:-}}}
       - DASH_CONSOLE_URL=${DASH_CONSOLE_URL:-unix:///home/vscode/.dash-run/console.sock}
@@ -559,38 +566,37 @@ services:
     networks:
       - fleet
     restart: unless-stopped
-
-    # ==========================================================================
-    # Observability — the LOG and METRICS planes (profile: elk)
-    #
-    # Phoenix above is the traces plane; these five are the other two. All are
-    # OPT-IN behind `--profile elk` because Elasticsearch alone is ~1 GB of heap
-    # and most days you do not need it:
-    #
-    #   docker compose --profile elk up -d       # the whole log + metrics stack
-    #   tools/dash observe up                    # …and install ILM + dashboards
-    #
-    # LOCAL-ONLY BY CONSTRUCTION (docs/COCKPIT.md non-negotiable 4): every port
-    # binds 127.0.0.1, every byte lives in a named volume, none of this runs in
-    # CI, and nothing reaches Pages. That is the whole reason Elasticsearch runs
-    # with security off and Grafana with an anonymous viewer — settings that
-    # would be indefensible on any listening interface. Contract and rationale:
-    # _data/fleet.yml `observability:` · docs/OBSERVABILITY.md
-    # ==========================================================================
-
-    # --------------------------------------------------------------------------
-    # Elasticsearch - the log store
-    #
-    # Single-node, security off. Heap is set on BOTH -Xms and -Xmx to the same
-    # value: a JVM that is allowed to grow its heap will, and an ES that grows
-    # into the laptop's memory is how the rest of the compose stack starts
-    # getting OOM-killed. Retention is ILM's job, not this file's — the policies
-    # are rendered from fleet.yml `retention_days` by `dash observe verify`.
-    # --------------------------------------------------------------------------
     profiles:
       # Opt-in: the console and `dash lake review` both degrade cleanly without it.
       - traces
 
+  # ==========================================================================
+  # Observability — the LOG and METRICS planes (profile: elk)
+  #
+  # Phoenix above is the traces plane; these five are the other two. All are
+  # OPT-IN behind `--profile elk` because Elasticsearch alone is ~1 GB of heap
+  # and most days you do not need it:
+  #
+  #   docker compose --profile elk up -d       # the whole log + metrics stack
+  #   tools/dash observe up                    # …and install ILM + dashboards
+  #
+  # LOCAL-ONLY BY CONSTRUCTION (docs/COCKPIT.md non-negotiable 4): every port
+  # binds 127.0.0.1, every byte lives in a named volume, none of this runs in
+  # CI, and nothing reaches Pages. That is the whole reason Elasticsearch runs
+  # with security off and Grafana with an anonymous viewer — settings that
+  # would be indefensible on any listening interface. Contract and rationale:
+  # _data/fleet.yml `observability:` · docs/OBSERVABILITY.md
+  # ==========================================================================
+
+  # --------------------------------------------------------------------------
+  # Elasticsearch - the log store
+  #
+  # Single-node, security off. Heap is set on BOTH -Xms and -Xmx to the same
+  # value: a JVM that is allowed to grow its heap will, and an ES that grows
+  # into the laptop's memory is how the rest of the compose stack starts
+  # getting OOM-killed. Retention is ILM's job, not this file's — the policies
+  # are rendered from fleet.yml `retention_days` by `dash observe verify`.
+  # --------------------------------------------------------------------------
   elasticsearch:
     image: elasticsearch:${ELASTIC_VERSION:-9.5.3}
     environment:
@@ -874,8 +880,8 @@ services:
   # Starts with the elk profile because `dash observe up` is the one command
   # that brings the local planes up, and the code index is reported from the
   # same status. Labelled, unlike the shipper stack above: its logs are a
-  # producer, not the shipper's own output. The embedder is native Ollama on
-  # the Mac, not a container — see _data/fleet.yml `observability.indexing`.
+  # producer, not the shipper's own output. The embedder is the node's Ollama,
+  # not a service of this file — see _data/fleet.yml `observability.indexing`.
   # --------------------------------------------------------------------------
   qdrant:
     labels:
@@ -925,14 +931,13 @@ services:
     networks:
       - fleet
     restart: unless-stopped
-
-    # --------------------------------------------------------------------------
-    # Wiki.js - Knowledge base and documentation wiki
-    # --------------------------------------------------------------------------
     profiles:
       # Opt-in: the README submodule's site, not needed to work on the hub.
       - docs
 
+  # --------------------------------------------------------------------------
+  # Wiki.js - Knowledge base and documentation wiki
+  # --------------------------------------------------------------------------
   wiki:
     labels:
       <<: *fleet-labels
@@ -971,14 +976,13 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
-
-    # --------------------------------------------------------------------------
-    # PostgreSQL - Database for Wiki.js and other services
-    # --------------------------------------------------------------------------
     profiles:
       # Opt-in, and the only other consumer of the shared Postgres by default.
       - docs
 
+  # --------------------------------------------------------------------------
+  # PostgreSQL - Database for Wiki.js and other services
+  # --------------------------------------------------------------------------
   db:
     # A major bump orphans the `db-data` volume: 18 refuses a cluster written by
     # an older major, and it also moved the data directory (a single mount at
@@ -1135,9 +1139,10 @@ volumes:
 networks:
   # Declared here, NOT external: the hub creates it, so `docker compose up`
   # works from a clean machine with no prerequisite command. `name:` pins the
-  # real network name to `fleet` instead of `<project>_fleet`, which is what
-  # lets every submodule's own compose project attach to it as `external: true`
-  # and reach `db`, `redis` and `phoenix` by service name.
+  # real network name to `fleet` instead of `<project>_fleet`. Projects do not
+  # join it: `db` and `redis` would then name two containers each. They reach
+  # the shared services as `fleet-db`, `fleet-redis` and `phoenix` on
+  # `fleet-net`, which tools/fleet-dev.sh creates and attaches (ADR 0026).
   fleet:
     name: ${FLEET_NETWORK:-fleet}
     driver: bridge

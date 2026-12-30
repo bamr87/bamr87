@@ -25,8 +25,10 @@
 
 import contextlib
 import io
+import json
 import os
 import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -788,6 +790,42 @@ class OneLauncher(unittest.TestCase):
         self.assertNotIn("waiting for", proc.stdout)
         proc, _ = self.run_tool("fleet-dev.sh", "up", "hub", "--debug", "--wait", "5")
         self.assertIn("waiting for", proc.stdout)
+
+    def stub(self, body=""):
+        """A `docker` that logs its arguments and answers what `body` says."""
+        log = os.path.join(self.tmp, "calls.log")
+        with open(os.path.join(self.tmp, "docker"), "w", encoding="utf-8") as fh:
+            fh.write(f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{log}"\ncase " $* " in\n{body}\n*) ;;\nesac\nexit 0\n')
+        open(log, "w").close()
+        return lambda: [c for c in open(log, encoding="utf-8").read().splitlines() if c.startswith("compose ")]
+
+    def test_the_workspace_alone_waits_for_no_database(self):
+        # `up -- devenv` starts no `db` (the stub's `ps -q db` answers nothing), and
+        # the provisioning loop used to poll one for a minute before giving up.
+        calls = self.stub()
+        proc, _ = self.run_tool("fleet-dev.sh", "up", "hub", "--no-wait", "--", "devenv")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertTrue([c for c in calls() if c.endswith(" up -d devenv")], calls())
+        self.assertFalse([c for c in calls() if " exec " in c], calls())
+
+    def test_the_core_is_not_half_started_over_a_port_someone_holds(self):
+        # 2026-12-29: on the edge the native console has 4001 and the link 5432 and
+        # 6379. Compose recreated the core's containers and then failed on the first.
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            s.listen()
+            port = s.getsockname()[1]
+            config = json.dumps({"services": {"console": {"ports": [{"published": str(port)}]}}})
+            for running, code in (("", 1), ("console", 0)):
+                calls = self.stub(f"""*" config --format json "*) echo '{config}' ;;\n*" ps --services "*) echo '{running}' ;;""")
+                proc, _ = self.run_tool("fleet-dev.sh", "up", "hub", "--no-wait")
+                self.assertEqual(proc.returncode, code, proc.stdout + proc.stderr)
+                started = [c for c in calls() if " up -d" in c]
+                if code:
+                    self.assertIn(f"console :{port}", proc.stderr)
+                    self.assertEqual(started, [], "compose ran although a port was taken")
+                else:
+                    self.assertTrue(started, "a core that is already running must stay startable")
 
     def test_up_waits_only_for_the_service_named_after_the_dashes(self):
         # `up hub -- console` with a mkdocs left exited by an earlier start: the

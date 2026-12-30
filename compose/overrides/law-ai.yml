@@ -40,6 +40,9 @@ services:
   redis:
     ports: !override
       - "127.0.0.1:${LAW_AI_REDIS_PORT:-6391}:6379"
+  ollama:
+    ports: !override
+      - "127.0.0.1:${LAW_AI_OLLAMA_PORT:-8122}:11434"
   worker:
     # debugpy attach point (see .vscode/launch.json)
     ports: !override
@@ -52,10 +55,6 @@ services:
     ports: !override
       - "127.0.0.1:${LAW_AI_NEO4J_PORT:-7474}:7474"
       - "127.0.0.1:${LAW_AI_NEO4J_7687_PORT:-7687}:7687"
-  ollama:
-    # bound to loopback (was published on every interface)
-    ports: !override
-      - "127.0.0.1:${LAW_AI_OLLAMA_PORT:-11434}:11434"
 
 networks:
   fleet-net:
