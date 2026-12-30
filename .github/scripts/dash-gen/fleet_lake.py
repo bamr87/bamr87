@@ -83,6 +83,7 @@ except ImportError:  # pragma: no cover
 
 import actions_analytics  # registry path + owner_repo + token resolution
 import harness_registry   # workflow classification (kind/auth/switch/factory)
+import lake_store         # how the file is opened: a reader, or the one writer
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 FLEET_DEFAULT = REPO_ROOT / "_data" / "fleet.yml"
@@ -273,27 +274,27 @@ def lake_paths(lake_dir: Path | str | None = None) -> tuple[Path, Path]:
     return d, d / DB_NAME
 
 
-LOCK_TIMEOUT_S = 60
-
-
 def connect(lake_dir: Path | str | None = None, create: bool = True) -> sqlite3.Connection:
-    d, db = lake_paths(lake_dir)
-    if create:
-        d.mkdir(parents=True, exist_ok=True)
-    # Wait for a lock instead of failing at sqlite's 5 s default: a sync holds
-    # its write lock across a repo, so a reader or a second writer (the CLI
-    # beside the console) used to die on "database is locked" within seconds.
-    # Not WAL — the file is shared between macOS and the Docker VM, and WAL's
-    # shared-memory index does not work across that boundary.
-    conn = sqlite3.connect(str(db), timeout=LOCK_TIMEOUT_S)
-    conn.row_factory = sqlite3.Row
-    if create:
-        conn.executescript(SCHEMA_SQL)
-        _add_columns(conn)
+    """The lake as its one writer, made and migrated (`create`), or as a reader that cannot change it.
+    lake_store.py says why there are exactly these two. Close a writer as soon as its work is done."""
+    _, db = lake_paths(lake_dir)
+    if not create:
+        return lake_store.open_reader(db)
+    conn = lake_store.open_writer(db)
+    try:
+        _build(conn)
         conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', ?)",
                      (str(SCHEMA_VERSION),))
         conn.commit()
+    except BaseException:
+        conn.close()
+        raise
     return conn
+
+
+def _build(conn: sqlite3.Connection) -> None:
+    conn.executescript(SCHEMA_SQL)
+    _add_columns(conn)
 
 
 # Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS never
@@ -1133,6 +1134,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
          f"jobs={args.jobs} logs={args.logs} agent_runs={totals['agent']} "
          f"reparsed={totals['reparsed']}"))
     conn.commit()
+    conn.close()
     _, db = lake_paths(args.lake)
     sys.stderr.write(
         f"lake: {db} — {totals['repos']} repos, {totals['runs']} runs, {totals['jobs']} jobs, "
@@ -2232,12 +2234,9 @@ def review(lake_dir: Path | str | None = None, days: int = 30, repo: str | None 
                  "local": {}, "ci": {}, "totals": {}, "findings": []}
     if not db.exists():
         return out
-    # create=True, deliberately: SCHEMA_SQL is entirely CREATE ... IF NOT EXISTS,
-    # so applying it to a lake that predates the session tables ADDS them (empty)
-    # and is a no-op otherwise. That is what upgrades a v1 lake in place — without
-    # it, `review` on a lake built before `sessions` existed dies on "no such
-    # table: sessions" instead of reporting an empty local plane.
-    conn = connect(d)
+    # A reader: this is the console's Agent activity page, and looking must not
+    # write. On a lake that predates `sessions` it reports an empty local plane.
+    conn = lake_store.open_reader(db, _build)
     try:
         rf, rargs = repo_filter("repo", repo)
         rp = [cutoff] + rargs

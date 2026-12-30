@@ -1255,11 +1255,11 @@ def cmd_ship(args) -> int:
     batch_size = int(contract["logs"]["ship"]["batch"])
     projects = registry_index()
 
-    try:
-        conn = fleet_lake.connect(args.lake, create=False)
-    except Exception as exc:
-        print(f"no lake to ship from ({exc}). Run `tools/dash lake sync` first.", file=sys.stderr)
+    db = fleet_lake.lake_paths(args.lake)[1]
+    if not db.exists():
+        print(f"no lake to ship from ({db}). Run `tools/dash lake sync` first.", file=sys.stderr)
         return 1
+    conn = fleet_lake.connect(args.lake, create=not args.dry_run)      # a real run writes the shipments ledger
 
     since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=args.days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     sql = ("SELECT * FROM runs WHERE status = 'completed' AND COALESCE(created_at, '') >= ?")
@@ -1333,6 +1333,7 @@ def cmd_ship(args) -> int:
         totals["bytes"] += nbytes
         if args.limit and totals["runs"] >= args.limit:
             break
+    conn.close()
 
     if args.dry_run:
         out = Path(fleet_lake.lake_paths(args.lake)[0]) / "observe-preview.json"

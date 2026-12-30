@@ -142,6 +142,7 @@ import fleet_compose
 import content_atlas
 import fleet_context
 import fleet_lake
+import lake_store
 import fleet_index
 import fleet_observe
 import fleet_triage
@@ -841,7 +842,11 @@ def main(argv: list[str] | None = None) -> int:
     repo_scout.add_file_arguments(p_scout_file)
 
     args = parser.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except lake_store.LakeBusy as exc:       # not a fault: somebody else is writing
+        sys.stderr.write(f"{exc}\n")
+        return 1
 
 
 if __name__ == "__main__":
