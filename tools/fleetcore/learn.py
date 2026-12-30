@@ -581,6 +581,28 @@ def view(root: Path | str = ROOT_DEFAULT, loop: str = "", slots: int = 5, limit:
     return doc | {"available": True}
 
 
+def brief(doc: dict) -> dict:
+    """`view` for a reader that pays by the character (the MCP's fleet_learning): each repo once per loop, with
+    its outcomes, its estimate and its share of the next slots together. `view` lists the arms twice, by landing
+    rate and by share, because the console draws two tables. An outcome with a count of zero is left out."""
+    loops = []
+    for lp in doc["loops"]:
+        share = {a["arm"]: a for a in lp["plan"]["arms"]}
+        filed = {a["arm"]: a for a in lp["arms"]}
+        arms = []
+        for arm in dict.fromkeys([*share, *filed]):
+            est = share.get(arm) or filed[arm]["estimate"]
+            row = {"arm": arm, **{k: est[k] for k in ("mean", "low", "high", "evidence")}}
+            row |= {k: share[arm][k] for k in ("share", "slots", "filed_recently", "actual_share")
+                    if arm in share and share[arm][k] is not None}
+            row["counts"] = {k: n for k, n in filed[arm]["counts"].items() if n} if arm in filed else None
+            arms.append(row)
+        plan = {k: v for k, v in lp["plan"].items() if k not in ("arms", "arm_count")}
+        loops.append({**{k: v for k, v in lp.items() if k not in ("arms", "plan")},
+                      "arm_count": max(lp["arm_count"], lp["plan"]["arm_count"]), "plan": plan, "arms": arms})
+    return {**doc, "loops": loops}
+
+
 # --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #

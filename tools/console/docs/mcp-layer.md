@@ -347,6 +347,8 @@ A tool whose route answers `404: no such API route` is talking to a console that
 
 ## Result size
 
+Every JSON answer is one line (`aci.compact`). The SDK indents a dict it is handed, and over 173 answers of this server recorded in local sessions that whitespace was 23% of the text (33% of `pr_queue` and `decision_queue`, 47% of `fleet_learning`). The published schemas drop the `title` pydantic derives from every parameter name (`aci.untitled`), and `test_mcp_aci.py` keeps the whole tool list under 90,000 characters. `fleet_learning` lists each repo once per loop (`learn.brief`), where `/api/learn` keeps the two lists the console draws as two tables.
+
 `HARNESS_MCP_MAX_CHARS` (60,000) is the last line of defence: a result over it becomes `{truncated, total_chars, json_prefix, how_to_narrow}`. The prefix alone is read as nothing useful, so `how_to_narrow` names the parameters of that tool that make the answer smaller. So a tool whose route answers with the whole of something pages instead of relying on the clip. `work_board` is the one that needs it — `/api/work` is ~390,000 characters over ~400 items, a quarter of it each item's `detail` record — so it defaults to `summary=true` and 40 items (~25,000 characters) and reports `matched`, `matched_by_lane` and `next_offset` so the rest can be walked. `summary=false` returns full items and caps `limit` at 25; one item's whole record is `work_item` / `fleet_work`. `fleet_status`, `jobs_list`, `lake_runs`, `workflow_lines` and `job_log` take the same shape of limit.
 
 ## Reaching the planes from a container

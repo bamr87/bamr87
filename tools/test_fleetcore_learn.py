@@ -353,6 +353,24 @@ class LakeAndDocumentTests(unittest.TestCase):
         self.assertEqual(arms, {"o/a", "o/fresh"})
         self.assertEqual({a["arm"] for a in self.loops(doc)["evolve"]["plan"]["arms"]}, {"o/a"})
 
+    def test_brief_lists_each_arm_once_and_loses_no_number(self):
+        doc = learn.build(self.root, items=self.items, now=NOW) | {"available": True}
+        for lp in doc["loops"]:
+            lp["arm_count"], lp["plan"]["arm_count"] = len(lp["arms"]), len(lp["plan"]["arms"])
+        small = learn.brief(doc)
+        self.assertLess(len(json.dumps(small)), len(json.dumps(doc)))
+        for whole, lp in zip(doc["loops"], small["loops"]):
+            rows = {a["arm"]: a for a in lp["arms"]}
+            self.assertEqual((len(rows), len(lp["arms"])), (lp["arm_count"], lp["arm_count"]))
+            self.assertEqual((lp["counts"], lp["estimate"], lp["replay"], lp["pressure"]),
+                             (whole["counts"], whole["estimate"], whole["replay"], whole["pressure"]))
+            for a in whole["plan"]["arms"]:
+                self.assertEqual([rows[a["arm"]][k] for k in ("share", "slots", "mean", "low", "high", "evidence")],
+                                 [a[k] for k in ("share", "slots", "mean", "low", "high", "evidence")])
+            for a in whole["arms"]:
+                self.assertEqual(rows[a["arm"]]["counts"], {k: n for k, n in a["counts"].items() if n})
+        self.assertEqual(learn.brief({"available": False, "loops": []})["loops"], [])
+
     def test_one_loop_can_be_asked_for_and_an_unknown_one_is_refused(self):
         doc = learn.build(self.root, items=self.items, now=NOW, loop="evolve")
         self.assertEqual([lp["loop"] for lp in doc["loops"]], ["evolve"])
