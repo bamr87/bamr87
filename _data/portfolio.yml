@@ -97,6 +97,7 @@ members:
   'ragio-ai': ai
   '1984-bookstore': business
   'arch': platform
+  'observe-ai': agents
 
 extra:
   - name: amrchy

@@ -110,6 +110,7 @@ Frameworks that put AI agents to work on repositories.
 - **[bashos](https://github.com/bash-365/bashos)**: Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto the OpenCode engine.
 - **[githubai](https://github.com/bamr87/githubai)**: Claude Code SDLC framework: reusable GitHub Actions that triage issues, implement work, review PRs and cut releases.
 - **[gitorio](https://github.com/bamr87/gitorio)**: Factorio-style factory builder for GitHub automation: blueprints compile to Actions workflows running Claude Code. · [live site](https://bamr87.github.io/gitorio/)
+- **[observe-ai](https://github.com/bamr87/observe-ai)**: Observability for AI agents: a live dashboard of what every coding agent does, with tenants, roles and masking, plus the collectors and the metrics, logs and traces stack behind it. · `🧪 experimental`
 
 ### 💼 Business & career apps
 

@@ -167,3 +167,7 @@
 	path = projects/arch
 	url = https://github.com/bamr87/arch.git
 	branch = main
+[submodule "projects/observe-ai"]
+	path = projects/observe-ai
+	url = https://github.com/bamr87/observe-ai.git
+	branch = main

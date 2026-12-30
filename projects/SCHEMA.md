@@ -45,6 +45,7 @@ coverage: listed
 | `lifehacker.dev/` | dir | Tech knowledge, tools and comedy at lifehacker.dev: a Jekyll site on the zer0-mistakes theme, run b… | terminal |
 | `model-plane/` | dir | The fleet's Hugging Face model plane: the open-weight model catalog, each repo's model profile and… | terminal |
 | `netprobe/` | dir | A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP prob… | terminal |
+| `observe-ai/` | dir | Observability for AI agents: a live dashboard of what every coding agent does, with tenants, roles… | terminal |
 | `ocrmd/` | dir | Scan books and pages into cross-checked Markdown: local OCR diffed against a Claude vision read, wi… | terminal |
 | `outbox/` | dir | Async competitive outbox harness for three agents: mailbox protocol, injected lag, confidence race… | terminal |
 | `posthog-xe/` | dir | Self-hosted PostHog on the XE node: the pinned hobby Compose stack, env templates, PostgreSQL and C… | terminal |
