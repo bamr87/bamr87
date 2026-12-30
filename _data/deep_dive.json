@@ -2,15 +2,15 @@
   "schema": "deep-dive/v1",
   "owner": "bamr87",
   "label": "deep-dive",
-  "refreshed_at": "2026-12-29T12:24:34Z",
+  "refreshed_at": "2026-12-30T12:25:15Z",
   "summary": {
-    "as_of": "2026-12-29",
+    "as_of": "2026-12-30",
     "cycle": 1,
     "cycle_start": "2026-10-30",
     "cycle_end": "2026-12-10",
     "cycle_days": 42,
     "total": 41,
-    "day": 61,
+    "day": 62,
     "processed": 31,
     "counts": {
       "pending": 7,
@@ -20,17 +20,17 @@
     },
     "progress": 0.7561,
     "today": {
-      "date": "2026-12-29",
+      "date": "2026-12-30",
       "cycle": 1,
-      "day": 61,
+      "day": 62,
       "cycle_days": 42,
       "kind": "cycle_over",
       "repo": null
     },
     "next": {
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "cycle": 1,
-      "day": 62,
+      "day": 63,
       "cycle_days": 42,
       "kind": "cycle_over",
       "repo": null
