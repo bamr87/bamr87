@@ -28,7 +28,14 @@
       "command": "tools/dash up --no-wait -- devenv",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
-      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
+      "presentation": {
+        "echo": true,
+        "reveal": "silent",
+        "focus": false,
+        "panel": "shared",
+        "showReuseMessage": false,
+        "clear": false
+      },
       "problemMatcher": []
     },
     {
@@ -105,11 +112,22 @@
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
       "isBackground": true,
-      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "dedicated", "showReuseMessage": false, "clear": true },
+      "presentation": {
+        "echo": true,
+        "reveal": "silent",
+        "focus": false,
+        "panel": "dedicated",
+        "showReuseMessage": false,
+        "clear": true
+      },
       "problemMatcher": {
         "owner": "fleet-node",
         "pattern": [{ "regexp": "^\\b$", "file": 1, "location": 2, "message": 3 }],
-        "background": { "activeOnStart": true, "beginsPattern": "→ x870e: tools/dash dev up", "endsPattern": "ports held on 127\\.0\\.0\\.1" }
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "→ x870e: tools/dash dev up",
+          "endsPattern": "ports held on 127\\.0\\.0\\.1"
+        }
       }
     },
     {
@@ -120,11 +138,22 @@
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
       "isBackground": true,
-      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "dedicated", "showReuseMessage": false, "clear": true },
+      "presentation": {
+        "echo": true,
+        "reveal": "silent",
+        "focus": false,
+        "panel": "dedicated",
+        "showReuseMessage": false,
+        "clear": true
+      },
       "problemMatcher": {
         "owner": "fleet-node",
         "pattern": [{ "regexp": "^\\b$", "file": 1, "location": 2, "message": 3 }],
-        "background": { "activeOnStart": true, "beginsPattern": "→ x870e: tools/dash dev up", "endsPattern": "ports held on 127\\.0\\.0\\.1" }
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "→ x870e: tools/dash dev up",
+          "endsPattern": "ports held on 127\\.0\\.0\\.1"
+        }
       }
     },
     {
@@ -135,11 +164,22 @@
       "options": { "cwd": "${workspaceFolder}", "env": { "DEBUGPY_ENABLE": "1" } },
       "group": "build",
       "isBackground": true,
-      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "dedicated", "showReuseMessage": false, "clear": true },
+      "presentation": {
+        "echo": true,
+        "reveal": "silent",
+        "focus": false,
+        "panel": "dedicated",
+        "showReuseMessage": false,
+        "clear": true
+      },
       "problemMatcher": {
         "owner": "fleet-node",
         "pattern": [{ "regexp": "^\\b$", "file": 1, "location": 2, "message": 3 }],
-        "background": { "activeOnStart": true, "beginsPattern": "→ x870e: tools/dash dev up", "endsPattern": "ports held on 127\\.0\\.0\\.1" }
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "→ x870e: tools/dash dev up",
+          "endsPattern": "ports held on 127\\.0\\.0\\.1"
+        }
       }
     },
 
@@ -252,7 +292,14 @@
       "command": "[ \"$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:6006/healthz)\" = 200 ] || tools/dash node run x870e -- up --profile traces",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
-      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
+      "presentation": {
+        "echo": true,
+        "reveal": "silent",
+        "focus": false,
+        "panel": "shared",
+        "showReuseMessage": false,
+        "clear": false
+      },
       "problemMatcher": []
     },
     {

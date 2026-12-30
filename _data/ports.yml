@@ -153,7 +153,7 @@ projects:
       postgres:      { port: 5442, band: database, var: LAW_AI_DB_PORT, shared: false }
       redis:         { port: 6391, band: cache,    var: LAW_AI_REDIS_PORT, shared: false }
       # Not 11434: the node's own Ollama has it on x870e, and the link to that one has it on the Mac.
-      ollama:        { port: 8122, band: api,      var: LAW_AI_OLLAMA_PORT }
+      ollama: { port: 8122, band: api, var: LAW_AI_OLLAMA_PORT }
     debug:
       # Needs `fleet-dev.sh up law-ai --debug`, which layers the repo's own
       # docker-compose.debug.yml in. Note the worker listens on 5679 INSIDE the
