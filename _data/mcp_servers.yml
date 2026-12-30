@@ -66,6 +66,16 @@ servers:
     server_json: tools/console/server.json
     notes: 'HUB-031; agent name fleet (--fleet-compat). Compose profiles mcp / mcp-tunnel. server_json: MCP Registry manifest io.github.bamr87/fleet (§ 16.4), not published.'
 
+  - id: readme-context-engine
+    role: spoke-server
+    status: canonical
+    owner: bamr87/README
+    path: mcp/server.py
+    transports: [stdio]
+    entrypoint: 'python3 projects/README/mcp/server.py'
+    secret_env: []
+    notes: 'The documentation of every fleet repository, read by section: search_context finds the section that answers and get_doc reads it alone. Read-only, standard library, Python 3.9+. Needs the projects/README submodule; section search needs its local index once per clone or pull (python3 -m scripts.context_engine index, run in projects/README). `fleet` answers from the live control plane and the code index, this one from the crawled documentation'
+
   - id: fleet-legacy-stdlib
     role: hub-server
     status: legacy

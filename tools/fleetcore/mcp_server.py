@@ -244,8 +244,8 @@ def t_learning(a: dict) -> dict:
     to each loop's output and where its next slots would pay."""
     from fleetcore import learn as flearn
     try:
-        return flearn.view(ROOT, loop=str(a.get("loop") or ""), slots=int(a.get("slots") or 5),
-                           limit=int(a.get("limit") or 12))
+        return flearn.brief(flearn.view(ROOT, loop=str(a.get("loop") or ""), slots=int(a.get("slots") or 5),
+                                        limit=int(a.get("limit") or 12)))
     except flearn.ConfigError as exc:
         raise ValueError(str(exc)) from None
 

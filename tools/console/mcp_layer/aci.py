@@ -11,7 +11,8 @@ server, so `server.py` stays inside its size (docs/ARCHITECTURE.md):
   OPEN     string parameters that name a set and stay open on purpose, each with its reason.
   NOTES    which of two similar tools to use, appended to each one's description.
   NARROW   how to ask a tool with no filter of its own for less, when its answer is cut.
-  Server   an `MCPServer` whose `tool()` applies the three tables as each tool is registered.
+  Server   an `MCPServer` whose `tool()` applies the three tables as each tool is registered, and which
+           writes an answer and a schema without the characters a model pays for and learns nothing from.
   lint     the check over the published tools: `../test_mcp_aci.py` runs it in python-tests, and so does
            `python3 -m mcp_layer.aci` from tools/console.
 
@@ -30,6 +31,7 @@ import typing
 import urllib.parse
 from typing import Annotated, Any, Callable, Literal
 
+import pydantic_core
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import Icon, ToolAnnotations
 from pydantic import Field
@@ -667,8 +669,25 @@ def annotate(fn: Callable[..., Any], tool: str) -> Callable[..., Any]:
     return fn
 
 
+def compact(out: Any) -> Any:
+    """A JSON answer on one line. The SDK indents a dict it is handed, and over 173 recorded answers of this
+    server that whitespace was 23% of the text; a string it passes on as it is."""
+    return pydantic_core.to_json(out, fallback=str).decode() if isinstance(out, dict) else out
+
+
+def untitled(schema: Any) -> Any:
+    """A JSON schema without the `title` pydantic derives from each name (`run_id` -> "Run Id"). A parameter
+    that is itself called `title` is a schema, not a string, and stays."""
+    if isinstance(schema, dict):
+        return {k: untitled(v) for k, v in schema.items() if k != "title" or not isinstance(v, str)}
+    return [untitled(v) for v in schema] if isinstance(schema, list) else schema
+
+
 class Server(MCPServer):
     """An MCPServer whose tools carry this module's parameter docs, enums, twin notes and cut-answer hints."""
+
+    async def list_tools(self) -> list[Any]:
+        return [t.model_copy(update={"input_schema": untitled(t.input_schema)}) for t in await super().list_tools()]
 
     def tool(self, name: str | None = None, title: str | None = None, description: str | None = None,
              annotations: ToolAnnotations | None = None, icons: list[Icon] | None = None,
@@ -685,7 +704,7 @@ class Server(MCPServer):
             def hinted(out: Any) -> Any:
                 if isinstance(out, dict) and out.get("truncated") is True and "json_prefix" in out:
                     out = {**out, "how_to_narrow": narrow_hint(tool, params)}
-                return out
+                return compact(out)
 
             async def awaited(*a: Any, **kw: Any) -> Any:
                 return hinted(await fn(*a, **kw))

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import copy
 import inspect
+import json
 import os
 import re
 import sys
@@ -385,6 +386,41 @@ class Wrapper(unittest.TestCase):
         p = payload(*call(s, "later", {"limit": 2}))
         self.assertEqual(p["limit"], 2)
         self.assertEqual(p["how_to_narrow"], "narrow it with later's own parameters: limit")
+
+
+class AnswerSize(unittest.TestCase):
+    """What a model pays for before it learns anything (docs/mcp-layer.md, "Result size")."""
+
+    def test_an_answer_is_one_line_of_json_with_the_same_content(self):
+        doc = {"items": [{"name": "zér0", "n": 1}, {"at": None}], "count": 2}
+        s = aci.Server("size-test")
+
+        @s.tool()
+        def read() -> dict:
+            """A document as a console route returns it, nested and with a letter outside ASCII."""
+            return doc
+        res, text = call(s, "read")
+        self.assertEqual(payload(res, text), doc)
+        self.assertEqual(text, '{"items":[{"name":"zér0","n":1},{"at":null}],"count":2}')
+        for given in ("plain text", None, 3, ["a"]):
+            self.assertIs(aci.compact(given), given)
+
+    def test_the_schemas_carry_no_derived_titles_and_keep_a_parameter_called_title(self):
+        def titles(schema) -> int:
+            if isinstance(schema, dict):
+                return isinstance(schema.get("title"), str) + sum(titles(v) for v in schema.values())
+            return sum(titles(v) for v in schema) if isinstance(schema, list) else 0
+        self.assertEqual({t.name: n for t in published(full_server()) if (n := titles(t.input_schema))}, {})
+        named = {"title": "Args", "properties": {"title": {"title": "Title", "type": "string"}}}
+        self.assertEqual(aci.untitled(named), {"properties": {"title": {"type": "string"}}})
+
+    def test_the_tool_list_stays_inside_its_budget(self):
+        """A client that loads every schema at once pays this on every session. Shorten a description, or
+        give one tool a parameter instead of adding a second tool, before raising it."""
+        server = srv.build_server(FakeConsole(), fleet_compat=True)
+        size = sum(len(json.dumps(t.model_dump(mode="json", by_alias=True, exclude_none=True), separators=(",", ":")))
+                   for t in published(server))
+        self.assertLess(size, 90_000)
 
 
 class Addresses(unittest.TestCase):

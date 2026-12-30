@@ -47,6 +47,10 @@
       "args": [
         "--fleet-compat"
       ]
+    },
+    "readme-context-engine": {
+      "command": "python3",
+      "args": ["projects/README/mcp/server.py"]
     }
   }
 }
