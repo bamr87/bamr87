@@ -43,7 +43,7 @@ The **Mac is the edge**: the editor, Claude Code, the browser, the working tree,
 
 Placement as committed. While x870e is disabled every row runs on the Mac. `tools/dash node plan --assume-enabled` prints the move.
 
-**What actually runs, since 2026-12-01.** The Mac runs no standing containers: the core's were stopped by hand, the console runs natively, and a hand-written SSH link carries its ports to x870e, which runs the whole core under rootless podman on SteamOS. Docker Desktop stays for the repos launched from the Mac (`tools/dash dev up <project…>` or `--group`), and its VM sleeps between them. The committed placement above has not caught up. [ADR 0023](adr/0023-edge-only-mac.md) (accepted) turns that state into the model: a native edge that launches repos, every store on x870e, a generated and restricted link, a buffering edge agent, and a one-time backfill of the Mac's monitoring history.
+**What actually runs, since 2026-12-01.** The Mac runs no standing containers: the core's were stopped by hand, the console runs natively, and a hand-written SSH link carries its ports to x870e, which runs the whole core under rootless podman on SteamOS. Since 2026-12-29 the Mac's Docker is for the frontends: the workspace container (`tools/dash up -- devenv`), it-journey and gitorio. Every backend stack runs on x870e, `tools/dash dev up <project> --node x870e`, and the Mac's VM sleeps between uses. The committed placement above has not caught up. [ADR 0023](adr/0023-edge-only-mac.md) (accepted) turns that state into the model: a native edge that launches repos, every store on x870e, a generated and restricted link, a buffering edge agent, and a one-time backfill of the Mac's monitoring history.
 
 | Service | Placed on | Why |
 | --- | --- | --- |
@@ -67,11 +67,14 @@ tools/dash node status                    # reachability, capacity, and drift be
 tools/dash node plan [--assume-enabled]   # what runs where, what would move, the link's ports, what OpenTofu holds
 tools/dash node gen [--assume-enabled]    # write .fleet/nodes/: <node>.yml, <node>.tfvars.json, inventory.yml (gitignored)
 tools/dash node key                       # the forwarding-only authorized_keys line for the link key
+tools/dash node run x870e -- up           # any dash command in the node's own checkout, over SSH
+tools/dash dev up law-ai --node x870e     # one project's stack there (DASH_DEV_NODE sets the default)
+tools/dash dev logs law-ai --node x870e   # follow it, holding its ports on this loopback until you stop
 tools/dash infra plan x870e               # OpenTofu: the network and volumes x870e needs, saved as a plan
 tools/dash infra apply x870e --yes        # apply that plan (deploy step, § 10.5)
 ```
 
-`status`, `plan` and `key` only read. `plan` lists the running containers on every node's Docker endpoint, a node that is off included, so it dials `ssh://x870e`; `plan --offline` skips that read. `gen` writes only `.fleet/nodes/`. Nothing in `dash node` starts, stops or deletes a container. Those verbs arrive with the phases that need them, each an approved deploy.
+`status`, `plan` and `key` only read. `plan` lists the running containers on every node's Docker endpoint, a node that is off included, so it dials `ssh://x870e`; `plan --offline` skips that read. `gen` writes only `.fleet/nodes/`. Of the `dash node` verbs only `run` can start, stop or delete a container, and only by running the `dash` command you typed on the node you named ([`tools/fleetcore/noderun.py`](../tools/fleetcore/noderun.py)); the others change nothing on a node. `run` uses your own SSH key, forwards nothing but the stack's allocated ports, leaves out a port this machine already holds, and passes no environment except `DEBUGPY_ENABLE`. The node's checkout is what runs: push and pull there first.
 
 ## Surfaces
 
@@ -113,7 +116,7 @@ Ansible and Salt have different jobs, and **every managed resource has exactly o
 - packages, the Docker engine, users and SSH hardening;
 - `vm.max_map_count=262144` for Elasticsearch, and the firewall;
 - the forwarding-only link key line from `tools/dash node key`;
-- the hub's git checkout at `~/dev/bamr87` (on x870e bashOS clones it there when it is absent);
+- the hub's git checkout, at the node's `checkout:` in `_data/fleet.yml` (`~/bamr87` on x870e);
 - the off-box backup;
 - bashOS's installer, as one task (on x870e bashOS is the operating system already, installed from its ISO, so this is a re-run that changes nothing);
 - the Salt minion, installed and enrolled.
@@ -186,7 +189,8 @@ Beacons watch disk use, services and OOM kills. The reactor answers them, and th
 | `_data/fleet.yml` `nodes:` | The model: nodes, placement, durable volumes, the link and infrastructure settings |
 | `tools/fleetcore/nodes.py` | Resolve, validate, plan, generate; `dash node` and `dash infra` |
 | `tools/fleetcore/nodes.py` `status_doc()` | The one status document behind `dash node status --json`, `GET /api/nodes`, the Nodes page and MCP `fleet_nodes` |
-| `tools/test_fleetcore_nodes.py` | Fixture tests, the committed model included |
+| `tools/fleetcore/noderun.py` | `dash node run` and `dash dev … --node`: a `dash` command in a node's checkout, with a followed stack's ports on this loopback |
+| `tools/test_fleetcore_nodes.py`, `tools/test_fleetcore_noderun.py` | Fixture tests, the committed model included |
 | `infra/node/*.tf` | OpenTofu: a node's network and volumes |
 | `.github/workflows/infra.yml` | `fmt` and `validate` for every root module |
 | `.fleet/nodes/` | Generated overlays, OpenTofu inputs and the Ansible inventory (gitignored) |

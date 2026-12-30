@@ -21,10 +21,21 @@
   "tasks": [
     // ----------------------------------------------------------------- FLEET
     {
-      "label": "Fleet: up core",
-      "detail": "tools/dash up — devenv, console (:4001), db, redis on the `fleet` network (docs/CONTAINERS.md)",
+      // What the devenv entries need, and all of the core that starts on this machine.
+      "label": "Fleet: up workspace",
+      "detail": "tools/dash up -- devenv — the workspace container alone, for the frontends (docs/CONTAINERS.md)",
       "type": "shell",
-      "command": "tools/dash up",
+      "command": "tools/dash up --no-wait -- devenv",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
+      "problemMatcher": []
+    },
+    {
+      "label": "Fleet: up core",
+      "detail": "tools/dash up on x870e — devenv, console, db, redis on its `fleet` network (docs/CONTAINERS.md)",
+      "type": "shell",
+      "command": "tools/dash node run x870e -- up",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
       "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
@@ -32,9 +43,9 @@
     },
     {
       "label": "Fleet: up core + traces",
-      "detail": "tools/dash up --profile traces — the core plus Phoenix (:6006)",
+      "detail": "tools/dash up --profile traces on x870e — the core plus Phoenix (:6006)",
       "type": "shell",
-      "command": "tools/dash up --profile traces",
+      "command": "tools/dash node run x870e -- up --profile traces",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
       "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
@@ -42,9 +53,9 @@
     },
     {
       "label": "Fleet: up core + docs",
-      "detail": "tools/dash up --profile docs — the core plus MkDocs (:8001) and Wiki.js (:3000)",
+      "detail": "tools/dash up --profile docs on x870e — the core plus MkDocs (:8001) and Wiki.js (:3000)",
       "type": "shell",
-      "command": "tools/dash up --profile docs",
+      "command": "tools/dash node run x870e -- up --profile docs",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
       "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
@@ -52,9 +63,9 @@
     },
     {
       "label": "Fleet: down core",
-      "detail": "tools/dash down — stop the shared core (projects stay up; `tools/dash down --all` for everything)",
+      "detail": "tools/dash down on x870e — stop the shared core there (projects stay up; `tools/dash down --all` for everything)",
       "type": "shell",
-      "command": "tools/dash down",
+      "command": "tools/dash node run x870e -- down",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
       "presentation": { "echo": true, "reveal": "always", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
@@ -62,9 +73,9 @@
     },
     {
       "label": "Fleet: ps",
-      "detail": "tools/dash ps — every container fleet-wide and who is on the network",
+      "detail": "tools/dash ps on x870e — every container there and who is on the network",
       "type": "shell",
-      "command": "tools/dash ps",
+      "command": "tools/dash node run x870e -- ps",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "test",
       "presentation": { "echo": true, "reveal": "always", "focus": true, "panel": "shared", "showReuseMessage": false, "clear": true },
@@ -83,35 +94,53 @@
     // The attach entries' preLaunch: the project's stack with its debugpy layer.
     // law-ai and fredgar-ai ship a docker-compose.debug.yml that --debug layers in;
     // djangoerp's MAIN compose is already debug-capable behind DEBUGPY_ENABLE.
+    // The stack starts on x870e; following its logs is what holds its debugpy ports
+    // on this loopback, so the task stays in the background and the debugger
+    // attaches once the ports are held.
     {
       "label": "Fleet: dev up law-ai (debug)",
       "detail": "tools/dash dev up law-ai --debug — backend debugpy :5713, worker :5714",
       "type": "shell",
-      "command": "tools/dash dev up law-ai --debug",
+      "command": "tools/dash dev up law-ai --debug --node x870e && tools/dash dev logs law-ai --node x870e",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
-      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
-      "problemMatcher": []
+      "isBackground": true,
+      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "dedicated", "showReuseMessage": false, "clear": true },
+      "problemMatcher": {
+        "owner": "fleet-node",
+        "pattern": [{ "regexp": "^\\b$", "file": 1, "location": 2, "message": 3 }],
+        "background": { "activeOnStart": true, "beginsPattern": "→ x870e: tools/dash dev up", "endsPattern": "ports held on 127\\.0\\.0\\.1" }
+      }
     },
     {
       "label": "Fleet: dev up fredgar-ai (debug)",
       "detail": "tools/dash dev up fredgar-ai --debug — web debugpy :5712",
       "type": "shell",
-      "command": "tools/dash dev up fredgar-ai --debug",
+      "command": "tools/dash dev up fredgar-ai --debug --node x870e && tools/dash dev logs fredgar-ai --node x870e",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
-      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
-      "problemMatcher": []
+      "isBackground": true,
+      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "dedicated", "showReuseMessage": false, "clear": true },
+      "problemMatcher": {
+        "owner": "fleet-node",
+        "pattern": [{ "regexp": "^\\b$", "file": 1, "location": 2, "message": 3 }],
+        "background": { "activeOnStart": true, "beginsPattern": "→ x870e: tools/dash dev up", "endsPattern": "ports held on 127\\.0\\.0\\.1" }
+      }
     },
     {
       "label": "Fleet: dev up djangoerp (debug)",
       "detail": "DEBUGPY_ENABLE=1 tools/dash dev up djangoerp — web debugpy :5710, worker :5711",
       "type": "shell",
-      "command": "tools/dash dev up djangoerp",
+      "command": "tools/dash dev up djangoerp --node x870e && tools/dash dev logs djangoerp --node x870e",
       "options": { "cwd": "${workspaceFolder}", "env": { "DEBUGPY_ENABLE": "1" } },
       "group": "build",
-      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
-      "problemMatcher": []
+      "isBackground": true,
+      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "dedicated", "showReuseMessage": false, "clear": true },
+      "problemMatcher": {
+        "owner": "fleet-node",
+        "pattern": [{ "regexp": "^\\b$", "file": 1, "location": 2, "message": 3 }],
+        "background": { "activeOnStart": true, "beginsPattern": "→ x870e: tools/dash dev up", "endsPattern": "ports held on 127\\.0\\.0\\.1" }
+      }
     },
 
     // --------------------------------------------------------------- CONSOLE
@@ -162,8 +191,8 @@
     {
       // Background: VS Code waits for Vite's "Local:" line before launching
       // the browser entry that depends on this task.
-      "label": "Console: web dev server (→ compose console :4001)",
-      "detail": "Vite on :5173 with hot reload, /api proxied to the compose console",
+      "label": "Console: web dev server (→ console :4001)",
+      "detail": "Vite on :5173 with hot reload, /api proxied to the console running on :4001",
       "type": "shell",
       "command": "npx vite",
       "options": { "cwd": "${workspaceFolder}/tools/console/web", "env": { "CONSOLE_URL": "http://127.0.0.1:4001" } },
@@ -216,10 +245,21 @@
 
     // --------------------------------------------------------------- OBSERVE
     {
-      "label": "Observe: up",
-      "detail": "tools/dash observe up — ELK + Grafana + Qdrant + OTel collector + Prometheus, then ILM + dashboards",
+      // Phoenix runs on x870e and the link carries :6006, so most of the time there is nothing to start.
+      "label": "Observe: ensure Phoenix answers",
+      "detail": "start the traces profile on x870e only when :6006 does not answer here",
       "type": "shell",
-      "command": "tools/dash observe up",
+      "command": "[ \"$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:6006/healthz)\" = 200 ] || tools/dash node run x870e -- up --profile traces",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "presentation": { "echo": true, "reveal": "silent", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
+      "problemMatcher": []
+    },
+    {
+      "label": "Observe: up",
+      "detail": "tools/dash observe up on x870e — ELK + Grafana + Qdrant + OTel collector + Prometheus, then ILM + dashboards",
+      "type": "shell",
+      "command": "tools/dash node run x870e -- observe up",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
       "presentation": { "echo": true, "reveal": "always", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
@@ -250,7 +290,7 @@
       "type": "shell",
       "command": "docker compose exec -T -w /workspace/projects/vs-sonic-pi devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; npm run build'",
       "options": { "cwd": "${workspaceFolder}" },
-      "dependsOn": ["Fleet: up core"],
+      "dependsOn": ["Fleet: up workspace"],
       "problemMatcher": ["$tsc"]
     },
     {
@@ -259,7 +299,7 @@
       "type": "shell",
       "command": "docker compose exec -T -w /workspace/projects/label-studio devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; npm run compile'",
       "options": { "cwd": "${workspaceFolder}" },
-      "dependsOn": ["Fleet: up core"],
+      "dependsOn": ["Fleet: up workspace"],
       "problemMatcher": ["$tsc"]
     },
     {
@@ -268,7 +308,7 @@
       "type": "shell",
       "command": "docker compose exec -T -w /workspace/projects/zer0-cms devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; npm run compile'",
       "options": { "cwd": "${workspaceFolder}" },
-      "dependsOn": ["Fleet: up core"],
+      "dependsOn": ["Fleet: up workspace"],
       "problemMatcher": ["$tsc"]
     },
     {
@@ -277,7 +317,7 @@
       "type": "shell",
       "command": "docker compose exec -T -w /workspace/projects/${input:submodule} devenv bundle install",
       "options": { "cwd": "${workspaceFolder}" },
-      "dependsOn": ["Fleet: up core"],
+      "dependsOn": ["Fleet: up workspace"],
       "group": "build",
       "presentation": { "echo": true, "reveal": "always", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
       "problemMatcher": []
@@ -288,7 +328,7 @@
       "type": "shell",
       "command": "docker compose exec -T -w /workspace/projects/${input:submodule} devenv npm install --no-package-lock --no-audit --no-fund",
       "options": { "cwd": "${workspaceFolder}" },
-      "dependsOn": ["Fleet: up core"],
+      "dependsOn": ["Fleet: up workspace"],
       "group": "build",
       "presentation": { "echo": true, "reveal": "always", "focus": false, "panel": "shared", "showReuseMessage": false, "clear": false },
       "problemMatcher": []
@@ -297,7 +337,7 @@
       "label": "Django: migrate (djangoerp)",
       "detail": "tools/dash dev exec djangoerp web python manage.py migrate",
       "type": "shell",
-      "command": "tools/dash dev exec djangoerp web python manage.py migrate",
+      "command": "tools/dash node run x870e -- dev exec djangoerp web python manage.py migrate",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
       "presentation": { "echo": true, "reveal": "always", "focus": false, "panel": "shared", "clear": false },
@@ -307,7 +347,7 @@
       "label": "Django: createsuperuser (djangoerp)",
       "detail": "tools/dash dev exec djangoerp web python manage.py createsuperuser",
       "type": "shell",
-      "command": "tools/dash dev exec djangoerp web python manage.py createsuperuser",
+      "command": "tools/dash node run x870e -- dev exec djangoerp web python manage.py createsuperuser",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
       "presentation": { "echo": true, "reveal": "always", "focus": true, "panel": "shared", "clear": false },
@@ -545,9 +585,9 @@
     // ---------------------------------------------------------------- DOCKER
     {
       "label": "Docker: core logs",
-      "detail": "docker compose logs -f --tail=100 — the hub project's services",
+      "detail": "tools/dash dev logs hub on x870e — the core's services",
       "type": "shell",
-      "command": "docker compose logs -f --tail=100",
+      "command": "tools/dash dev logs hub --node x870e",
       "options": { "cwd": "${workspaceFolder}" },
       "group": "test",
       "isBackground": true,

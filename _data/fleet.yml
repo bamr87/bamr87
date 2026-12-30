@@ -2644,7 +2644,8 @@ nodes:
       enabled: false # the deploy switch — false: everything placed here stays on the edge
       ssh: x870e # ~/.ssh/config alias for the hostname bashOS seeds (x870e.local); SSH is the only API
       docker: ssh://x870e
-      checkout: ~/dev/bamr87 # a git clone of the hub on the node (bashOS's BASHOS_HUB_DIR); compose runs FROM it
+      hostname: steamdeck # what the node calls itself, so a command meant for it runs directly when typed there
+      checkout: ~/bamr87 # the hub clone that owns the node's `fleet` compose project (ADR 0023 decision 7); compose and `dash node run` run FROM it
       capacity: { cpus: 32, mem_gb: 64, disk_gb: 2000 } # threads, RAM, the SATA SSD bashOS installs onto
       backup: null # an OFF-box restic target; durable volumes may not move here until set
 

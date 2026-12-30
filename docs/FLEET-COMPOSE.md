@@ -11,6 +11,7 @@ tools/dash dev list                     # every project and how it is hosted
 tools/dash up                           # the hub's core (devenv, console, db, redis) — `dash dev up hub` is the same
 tools/dash dev up law-ai                # one project, its whole stack
 tools/dash dev up law-ai --debug        # ...with the repo's own debugpy layer
+tools/dash dev up law-ai --node x870e   # ...on that node, in its checkout; `dev logs … --node` holds its ports here (PLATFORM.md)
 tools/dash dev up zer0-cms --profile imagegen   # ...plus a compose profile the project keeps opt-in
 tools/dash dev up law-ai --wait 600     # ...waiting up to 600s for it to answer (default 300)
 tools/dash dev up law-ai --no-wait      # ...returning once the containers exist

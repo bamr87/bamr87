@@ -218,6 +218,9 @@ class Pickers(unittest.TestCase):
         self.assertEqual(picker["options"], list(groups), "fleetGroup ≠ _data/fleet.yml containers.groups")
         self.assertIn(picker["default"], picker["options"])
 
+    def test_fleet_node_picker_equals_the_node_model(self):
+        self.assertEqual(set(inputs(LAUNCH)["fleetNode"]["options"]), set(FLEET["nodes"]["hosts"]), "fleetNode ≠ _data/fleet.yml nodes.hosts")
+
     def test_submodule_pickers_equal_gitmodules(self):
         want = gitmodule_dirs()
         for label, doc in (("launch", LAUNCH), ("tasks", TASKS)):
@@ -343,6 +346,36 @@ class FrontDoor(unittest.TestCase):
         for text in texts:
             for bad in FORBIDDEN:
                 self.assertNotIn(bad, text, f"{text!r} contains {bad!r} (.vscode/README.md 'Ports': never beside the running core)")
+
+
+class Placement(unittest.TestCase):
+    """ADR 0023 — the edge runs the console, the frontends and the link; the core and
+    the backends run on a node. `tools/dash up` on the edge fails on the ports the
+    link and the native console hold, so an entry that starts containers says where."""
+
+    ALL = commands() + [(t.get("label"), str(t.get("command", ""))) for t in TASKS.get("tasks") or []]
+
+    def test_every_node_named_is_a_node_with_an_address(self):
+        hosts = FLEET["nodes"]["hosts"]
+        for name, cmd in self.ALL:
+            for node in re.findall(r"(?:--node[ =]|\bnode run )(\S+)", cmd):
+                if not node.startswith("${"):
+                    self.assertTrue((hosts.get(node) or {}).get("ssh"), f"{name}: {node!r} is no workload node of _data/fleet.yml nodes.hosts")
+
+    def test_the_core_never_starts_on_the_edge(self):
+        for name, cmd in self.ALL:
+            for part in re.split(r"&&|;|\|\|", cmd):
+                if re.match(r"\s*tools/dash (up|observe up)\b", part):
+                    self.assertRegex(part, r"-- devenv\s*$", f"{name}: {part.strip()!r} starts the core on this machine; use `tools/dash node run <node> -- …`")
+
+    def test_a_devenv_entry_starts_only_the_workspace(self):
+        for c in CONFIGS:
+            if "docker compose exec" in str(c.get("command", "")):
+                self.assertEqual(c.get("preLaunchTask"), "Fleet: up workspace", c["name"])
+
+    def test_every_compose_project_has_an_entry(self):
+        started = {m.group(1) for _, cmd in commands() for m in [re.search(r"tools/dash dev up ([a-z0-9.-]+)", cmd)] if m}
+        self.assertEqual(compose_hosted() - started, set(), "a compose-hosted project of _data/ports.yml has no launch entry")
 
 
 class Readme(unittest.TestCase):

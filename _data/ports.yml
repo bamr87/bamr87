@@ -152,6 +152,8 @@ projects:
       langgraph-api: { port: 8115, band: api,      var: LAW_AI_LANGGRAPH_PORT }
       postgres:      { port: 5442, band: database, var: LAW_AI_DB_PORT, shared: false }
       redis:         { port: 6391, band: cache,    var: LAW_AI_REDIS_PORT, shared: false }
+      # Not 11434: the node's own Ollama has it on x870e, and the link to that one has it on the Mac.
+      ollama:        { port: 8122, band: api,      var: LAW_AI_OLLAMA_PORT }
     debug:
       # Needs `fleet-dev.sh up law-ai --debug`, which layers the repo's own
       # docker-compose.debug.yml in. Note the worker listens on 5679 INSIDE the
@@ -163,7 +165,6 @@ projects:
     unique:
       # Already collision-free fleet-wide — left exactly as the submodule has them.
       neo4j: [7474, 7687]
-      ollama: [11434]
     notes: >-
       Its own Postgres stays: the compose file pins postgres:16-alpine with an
       explicit "bumping the major version needs dump/restore" comment.
@@ -314,8 +315,11 @@ nodes:
       kilo:              { port: 4096, bind: loopback, owner: Kilo Code server (docs/KILO.md), probe: "TCP" }
       # The Hugging Face model plane (projects/model-plane, docs/HUGGINGFACE.md), deployed 2026-12-20 (H1);
       # both units are started by hand, as Ollama is.
-      # Ollama itself (11434) has no row yet: law-ai's own Ollama claims the same
-      # port (projects.law-ai.unique), the conflict law-ai's profile in the plane's catalog/profiles.yml records.
+      ollama:
+        port: 11434
+        bind: loopback
+        owner: Ollama on the node's GPU (infra/ollama/ollama.container); the link carries it to the Mac
+        probe: 'GET /api/version'
       llama-server:
         port: 11435
         bind: loopback

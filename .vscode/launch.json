@@ -14,7 +14,9 @@
   //   the shared core   `tools/dash up`: compose project `fleet` from
   //                     docker-compose.yml — devenv (the workspace), console
   //                     (:4001), db, redis; phoenix / docs / elk / mcp behind
-  //                     profiles (docs/CONTAINERS.md). The workspace-hosted
+  //                     profiles (docs/CONTAINERS.md). It runs on the x870e
+  //                     node. On this machine only devenv starts (`tools/dash
+  //                     up -- devenv`), for the frontends: the workspace-hosted
   //                     projects below (no compose file of their own) run
   //                     INSIDE devenv on its workspace block: Jekyll 4040-4049
   //                     (+ livereload 35760-35769), Vite 5000-5001, MkDocs 8000.
@@ -24,6 +26,14 @@
   //                     committed compose/overrides/ (docs/FLEET-COMPOSE.md;
   //                     drift check (m) gates the map). `--debug` layers the
   //                     repo's debugpy compose for the attach entries.
+  //
+  // WHERE A CONTAINER RUNS. The Mac runs the console, the frontends and the link;
+  // x870e hosts the containers (ADR 0023, docs/PLATFORM.md). An entry that starts
+  // a backend says `--node x870e` (or `tools/dash node run x870e -- …`): it runs in
+  // the NODE's checkout, so push and pull there before expecting an edit to show.
+  // `dev logs … --node` holds the stack's ports on this loopback while it follows,
+  // so keep that terminal open while you use the app. Opened on x870e itself, the
+  // same entries run directly.
   //
   // PORTS ARE NEVER INVENTED HERE. Compose-hosted ports come from
   // _data/ports.yml; workspace ports from _data/fleet.yml `containers.ports.
@@ -51,34 +61,42 @@
   "configurations": [
     // ----------------------------------------------------------------- FLEET
     {
-      "name": "🏗️ Fleet: up core (devenv, console, db, redis)",
+      "name": "🏗️ Fleet: up core on x870e (devenv, console, db, redis)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash up",
+      "command": "tools/dash node run x870e -- up",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 1 }
     },
     {
-      "name": "🏗️ Fleet: up core + a profile (traces, docs, admin, mcp, elk, metrics)",
+      "name": "🏗️ Fleet: up core + a profile on x870e (traces, docs, admin, mcp, elk, metrics)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash up --profile ${input:hubProfile}",
+      "command": "tools/dash node run x870e -- up --profile ${input:hubProfile}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 2 }
     },
     {
-      "name": "🚀 Fleet: dev up (pick a project)",
+      "name": "🧰 Fleet: up the workspace here (devenv alone, for the frontends)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev up ${input:fleetProject}",
+      "command": "tools/dash up -- devenv",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "0-fleet", "order": 2 }
+    },
+    {
+      "name": "🚀 Fleet: dev up (pick a project and a node)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash dev up ${input:fleetProject} --node ${input:fleetNode} && tools/dash dev logs ${input:fleetProject} --node ${input:fleetNode}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 3 }
     },
     {
-      "name": "🐞 Fleet: dev up --debug (pick a project)",
+      "name": "🐞 Fleet: dev up --debug (pick a project and a node)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev up ${input:fleetProject} --debug",
+      "command": "tools/dash dev up ${input:fleetProject} --debug --node ${input:fleetNode} && tools/dash dev logs ${input:fleetProject} --node ${input:fleetNode}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 4 }
     },
@@ -86,7 +104,7 @@
       "name": "🌍 Fleet: dev up several projects…",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev up ${input:fleetProjects}",
+      "command": "tools/dash dev up ${input:fleetProjects} --node ${input:fleetNode}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 5 }
     },
@@ -94,7 +112,7 @@
       "name": "🌍 Fleet: dev up a group (pick a collection)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev up --group ${input:fleetGroup}",
+      "command": "tools/dash dev up --group ${input:fleetGroup} --node ${input:fleetNode}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 5 }
     },
@@ -102,7 +120,7 @@
       "name": "📋 Fleet: ps (fleet-wide, who is on the network)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash ps",
+      "command": "tools/dash node run ${input:fleetNode} -- ps",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 6 }
     },
@@ -110,7 +128,7 @@
       "name": "📋 Fleet: dev ps --all (per project, with URLs)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev ps --all",
+      "command": "tools/dash dev ps --all --node ${input:fleetNode}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 7 }
     },
@@ -211,10 +229,10 @@
       "presentation": { "group": "0-fleet", "order": 8 }
     },
     {
-      "name": "📜 Fleet: dev logs (pick a project)",
+      "name": "📜 Fleet: dev logs (pick a project and a node; holds its ports here)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev logs ${input:fleetProject}",
+      "command": "tools/dash dev logs ${input:fleetProject} --node ${input:fleetNode}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 9 }
     },
@@ -222,7 +240,7 @@
       "name": "🧪 Fleet: smoke check (every running container vs _data/smoke.yml)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev smoke check",
+      "command": "tools/dash dev smoke check --node ${input:fleetNode}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 10 }
     },
@@ -254,7 +272,7 @@
       "name": "🛑 Fleet: dev down (pick a project)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev down ${input:fleetProject}",
+      "command": "tools/dash dev down ${input:fleetProject} --node ${input:fleetNode}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 14 }
     },
@@ -262,19 +280,22 @@
       "name": "🛑 Fleet: down core (and every project with --all)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash down ${input:downScope}",
+      "command": "tools/dash node run ${input:fleetNode} -- down ${input:downScope}",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "0-fleet", "order": 15 }
     },
 
     // --------------------------------------------------------------- CONSOLE
     // The Harness Console (tools/console/README.md): the write-capable front
-    // end, every allowlisted `dash` operation as a job. Three ways to run it:
+    // end, every allowlisted `dash` operation as a job. It runs on this machine and
+    // reads x870e's containers and planes over the link. Three ways to run it:
     //   native debug  uvicorn under debugpy on :4004 (so it never fights the
-    //                 compose console on :4001); breakpoints in app.py/core.py
+    //                 console on :4001); breakpoints in app.py/core.py
     //                 and the Django backend (backend/, ADR 0006)
-    //   compose       `tools/dash console --docker` — the long-lived service
-    //   native        `CONSOLE_RELOAD=1 tools/dash console` on :4001
+    //   native        `tools/dash console` on :4001, where a LaunchAgent may already
+    //                 keep one (`launchctl kickstart -k gui/$UID/dev.bamr87.console`)
+    //   compose       `tools/dash console --docker` — a node's own copy, never beside
+    //                 a native one: both want :4001
     // The page is a Vite app (tools/console/web); its dev server on :5173
     // proxies /api to whichever console the task names.
     {
@@ -292,6 +313,13 @@
       "justMyCode": false,
       "env": {
         "CONSOLE_PORT": "4004",
+        // The planes and the containers are x870e's, over the link; dev stacks started
+        // from the page run there too.
+        "DASH_DOCKER_HOST": "local,unix://${env:HOME}/.dash-run/x870e.sock",
+        "DASH_DEV_NODE": "x870e",
+        "PROMETHEUS_URL": "http://127.0.0.1:9090",
+        "ES_URL": "http://127.0.0.1:9200",
+        "OLLAMA_URL": "http://127.0.0.1:11434",
         // The page's dev server origin, so the Terminal page's WebSocket is admitted.
         "DASH_CONSOLE_ALLOWED_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173",
         "PYTHONDONTWRITEBYTECODE": "1"
@@ -317,7 +345,7 @@
       "presentation": { "group": "1-console", "order": 2 }
     },
     {
-      "name": "🎛️ Console: page in Edge (:5173 → compose console :4001)",
+      "name": "🎛️ Console: page in Edge (:5173 → console :4001)",
       "type": "msedge",
       "request": "launch",
       "url": "http://127.0.0.1:5173/",
@@ -325,11 +353,11 @@
       "sourceMaps": true,
       "smartStep": true,
       "skipFiles": ["<node_internals>/**"],
-      "preLaunchTask": "Console: web dev server (→ compose console :4001)",
+      "preLaunchTask": "Console: web dev server (→ console :4001)",
       "presentation": { "group": "1-console", "order": 3 }
     },
     {
-      "name": "🎛️ Console: compose service (:4001, follow logs)",
+      "name": "🎛️ Console: compose service (:4001, follow logs; not beside a native console)",
       "type": "node-terminal",
       "request": "launch",
       "command": "tools/dash console --docker && docker compose logs -f --tail=50 console",
@@ -342,11 +370,22 @@
       "presentation": { "group": "1-console", "order": 4 }
     },
     {
-      "name": "🎛️ Console: native with auto-reload (:4001; stop the compose console first)",
+      "name": "🎛️ Console: native with auto-reload (:4001; stop the running console first)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "CONSOLE_RELOAD=1 DASH_CONSOLE_ALLOWED_ORIGINS=http://localhost:5173 tools/dash console",
+      "command": "tools/dash console",
       "cwd": "${workspaceFolder}",
+      "env": {
+        "CONSOLE_RELOAD": "1",
+        "DASH_CONSOLE_ALLOWED_ORIGINS": "http://localhost:5173",
+        // The planes and the containers are x870e's, over the link; dev stacks started
+        // from the page run there too.
+        "DASH_DOCKER_HOST": "local,unix://${env:HOME}/.dash-run/x870e.sock",
+        "DASH_DEV_NODE": "x870e",
+        "PROMETHEUS_URL": "http://127.0.0.1:9090",
+        "ES_URL": "http://127.0.0.1:9200",
+        "OLLAMA_URL": "http://127.0.0.1:11434"
+      },
       "serverReadyAction": {
         "pattern": "Uvicorn running on (https?://[^\\s]+)",
         "uriFormat": "http://127.0.0.1:4001/",
@@ -414,7 +453,7 @@
       "name": "🔌 MCP: compose service + tunnel URL",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash up --profile mcp --profile mcp-tunnel && tools/dash mcp --tunnel-url",
+      "command": "tools/dash node run x870e -- up --profile mcp --profile mcp-tunnel && tools/dash node run x870e -- mcp --tunnel-url",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "1-console", "order": 12 }
     },
@@ -423,7 +462,7 @@
       "name": "🦜 LangChain: LangGraph server (:8120, langchain profile) + the LangChain page",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash up --profile langchain && docker compose --profile langchain logs -f --tail=50 langgraph",
+      "command": "tools/dash node run x870e -- up --profile langchain && tools/dash dev logs hub langgraph --profile langchain --node x870e",
       "cwd": "${workspaceFolder}",
       "serverReadyAction": { "pattern": "API: (https?://\\S+)", "uriFormat": "http://127.0.0.1:4001/langchain?via=server", "action": "openExternally" },
       "presentation": { "group": "1-console", "order": 12 }
@@ -668,7 +707,7 @@
       "request": "launch",
       "command": "tools/dash lake export --local --dry-run",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core + traces",
+      "preLaunchTask": "Observe: ensure Phoenix answers",
       "presentation": { "group": "3-observe", "order": 5 }
     },
     {
@@ -677,7 +716,7 @@
       "request": "launch",
       "command": "tools/dash lake export --local && echo 'phoenix: http://127.0.0.1:6006/projects'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core + traces",
+      "preLaunchTask": "Observe: ensure Phoenix answers",
       "serverReadyAction": {
         "pattern": "phoenix: (http://\\S+)",
         "uriFormat": "http://127.0.0.1:6006/projects",
@@ -697,7 +736,7 @@
       "name": "🔭 Observe: up (ELK + Grafana + Qdrant + OTel + Prometheus) and open the Observe tab",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash observe up && tools/dash observe open",
+      "command": "tools/dash node run x870e -- observe up && tools/dash observe open",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "3-observe", "order": 8 }
     },
@@ -729,7 +768,7 @@
       "name": "🔭 Observe: down (keeps the data)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash observe down",
+      "command": "tools/dash node run x870e -- observe down",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "3-observe", "order": 11 }
     },
@@ -1542,7 +1581,7 @@
       "request": "launch",
       "command": "docker compose exec -T -w /workspace devenv python3 \"${relativeFile}\"",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "6-verify", "order": 9 }
     },
     {
@@ -1602,7 +1641,7 @@
       "name": "🐍 law-ai: backend (:8110) — up the whole stack",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev up law-ai && tools/dash dev logs law-ai backend",
+      "command": "tools/dash dev up law-ai --node x870e && tools/dash dev logs law-ai backend --node x870e",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "7-projects", "order": 4 }
     },
@@ -1610,7 +1649,7 @@
       "name": "⚡ law-ai: frontend (:5110)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev up law-ai && tools/dash dev logs law-ai frontend",
+      "command": "tools/dash dev up law-ai --node x870e && tools/dash dev logs law-ai frontend --node x870e",
       "cwd": "${workspaceFolder}",
       "serverReadyAction": {
         "pattern": "Local:\\s+(https?://\\S+)",
@@ -1643,7 +1682,7 @@
       "name": "🐍 djangoerp: web (:8111) — up the whole stack",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev up djangoerp && tools/dash dev logs djangoerp web",
+      "command": "tools/dash dev up djangoerp --node x870e && tools/dash dev logs djangoerp web --node x870e",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "7-projects", "order": 8 }
     },
@@ -1671,7 +1710,7 @@
       "name": "🐍 fredgar-ai: web (:8112) — up the whole stack",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev up fredgar-ai && tools/dash dev logs fredgar-ai web",
+      "command": "tools/dash dev up fredgar-ai --node x870e && tools/dash dev logs fredgar-ai web --node x870e",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "7-projects", "order": 11 }
     },
@@ -1679,7 +1718,7 @@
       "name": "⚡ fredgar-ai: frontend (:5111)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev up fredgar-ai && tools/dash dev logs fredgar-ai frontend",
+      "command": "tools/dash dev up fredgar-ai --node x870e && tools/dash dev logs fredgar-ai frontend --node x870e",
       "cwd": "${workspaceFolder}",
       "serverReadyAction": {
         "pattern": "Local:\\s+(https?://\\S+)",
@@ -1692,7 +1731,7 @@
       "name": "⚡ fredgar-ai: frontend-prod (:5115)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev up fredgar-ai && tools/dash dev logs fredgar-ai frontend-prod",
+      "command": "tools/dash dev up fredgar-ai --node x870e && tools/dash dev logs fredgar-ai frontend-prod --node x870e",
       "cwd": "${workspaceFolder}",
       "serverReadyAction": {
         "pattern": "Local:\\s+(https?://\\S+)",
@@ -1715,7 +1754,7 @@
       "name": "🐍 bashos: langgraph-dev (:8116)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev up bashos && tools/dash dev logs bashos langgraph-dev",
+      "command": "tools/dash dev up bashos --node x870e && tools/dash dev logs bashos langgraph-dev --node x870e",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "7-projects", "order": 15 }
     },
@@ -1723,9 +1762,25 @@
       "name": "🧩 zer0-cms: content (:8117)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash dev up zer0-cms && tools/dash dev logs zer0-cms",
+      "command": "tools/dash dev up zer0-cms --node x870e && tools/dash dev logs zer0-cms --node x870e",
       "cwd": "${workspaceFolder}",
       "presentation": { "group": "7-projects", "order": 16 }
+    },
+    {
+      "name": "📚 1984-bookstore: app (:8113)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash dev up 1984-bookstore --node x870e && tools/dash dev logs 1984-bookstore app --node x870e",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "7-projects", "order": 17 }
+    },
+    {
+      "name": "🏛️ arch: archstudio (:8121)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "tools/dash dev up arch --node x870e && tools/dash dev logs arch archstudio --node x870e",
+      "cwd": "${workspaceFolder}",
+      "presentation": { "group": "7-projects", "order": 18 }
     },
 
     // ------------------------------------------------------------- WORKSPACE
@@ -1740,7 +1795,7 @@
       "request": "launch",
       "command": "docker compose exec -w /workspace/projects/bamr87.github.io devenv sh -c 'bundle check >/dev/null 2>&1 || bundle install; exec bundle exec jekyll serve --host 0.0.0.0 --port 4040 --livereload --livereload-port 35760'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "serverReadyAction": {
         "pattern": "Server address: (https?://\\S+)",
         "uriFormat": "http://127.0.0.1:4040/",
@@ -1754,7 +1809,7 @@
       "request": "launch",
       "command": "docker compose exec -w /workspace/projects/lifehacker.dev devenv sh -c 'bundle check >/dev/null 2>&1 || bundle install; exec bundle exec jekyll serve --host 0.0.0.0 --port 4041 --livereload --livereload-port 35761'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "serverReadyAction": {
         "pattern": "Server address: (https?://\\S+)",
         "uriFormat": "http://127.0.0.1:4041/",
@@ -1768,7 +1823,7 @@
       "request": "launch",
       "command": "docker compose exec -w /workspace/projects/zer0-mistakes devenv sh -c 'bundle check >/dev/null 2>&1 || bundle install; exec bundle exec jekyll serve --host 0.0.0.0 --port 4042 --livereload --livereload-port 35762'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "serverReadyAction": {
         "pattern": "Server address: (https?://\\S+)",
         "uriFormat": "http://127.0.0.1:4042/",
@@ -1782,7 +1837,7 @@
       "request": "launch",
       "command": "docker compose exec -w /workspace/projects/year-of-ai.github.io devenv sh -c 'bundle check >/dev/null 2>&1 || bundle install; exec bundle exec jekyll serve --host 0.0.0.0 --port 4043 --livereload --livereload-port 35763'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "serverReadyAction": {
         "pattern": "Server address: (https?://\\S+)",
         "uriFormat": "http://127.0.0.1:4043/",
@@ -1796,7 +1851,7 @@
       "request": "launch",
       "command": "docker compose exec -w /workspace/projects/ai-world-view.github.io devenv sh -c 'bundle check >/dev/null 2>&1 || bundle install; exec bundle exec jekyll serve --host 0.0.0.0 --port 4044 --livereload --livereload-port 35764'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "serverReadyAction": {
         "pattern": "Server address: (https?://\\S+)",
         "uriFormat": "http://127.0.0.1:4044/",
@@ -1810,7 +1865,7 @@
       "request": "launch",
       "command": "docker compose exec -w /workspace/projects/bash-365.com devenv sh -c 'bundle check >/dev/null 2>&1 || bundle install; exec bundle exec jekyll serve --host 0.0.0.0 --port 4045 --livereload --livereload-port 35765'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "serverReadyAction": {
         "pattern": "Server address: (https?://\\S+)",
         "uriFormat": "http://127.0.0.1:4045/",
@@ -1824,7 +1879,7 @@
       "request": "launch",
       "command": "docker compose exec -w /workspace/projects/cv-pro/app devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; exec npx vite --host 0.0.0.0 --port 5000'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "serverReadyAction": {
         "pattern": "Local:\\s+(https?://\\S+)",
         "uriFormat": "http://127.0.0.1:5000/",
@@ -1838,7 +1893,7 @@
       "request": "launch",
       "command": "docker compose exec -w /workspace/projects/rewind-arcade/arcade devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; exec npx vite --host 0.0.0.0 --port 5001'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "serverReadyAction": {
         "pattern": "Local:\\s+(https?://\\S+)",
         "uriFormat": "http://127.0.0.1:5001/",
@@ -1852,7 +1907,7 @@
       "request": "launch",
       "command": "docker compose exec -w /workspace/projects/gitorio/packages/gitnexus devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; exec npm run dev'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "serverReadyAction": {
         "pattern": "Local:\\s+(https?://\\S+)",
         "uriFormat": "http://127.0.0.1:8080/",
@@ -1866,7 +1921,7 @@
       "request": "launch",
       "command": "docker compose exec -w /workspace/projects/README devenv mkdocs serve --dev-addr 0.0.0.0:8000",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "serverReadyAction": {
         "pattern": "Serving on (https?://\\S+)",
         "uriFormat": "http://127.0.0.1:8000/",
@@ -1878,7 +1933,7 @@
       "name": "📚 MkDocs: compose service (:8001, docs profile)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "tools/dash up --profile docs && docker compose --profile docs logs -f --tail=50 mkdocs",
+      "command": "tools/dash node run x870e -- up --profile docs && tools/dash dev logs hub mkdocs --profile docs --node x870e",
       "cwd": "${workspaceFolder}",
       "serverReadyAction": {
         "pattern": "Serving on (https?://\\S+)",
@@ -1893,7 +1948,7 @@
       "request": "launch",
       "command": "docker compose exec -T -w /workspace/projects/README devenv mkdocs build --strict --clean",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "8-workspace", "order": 12 }
     },
     {
@@ -1902,7 +1957,7 @@
       "request": "launch",
       "command": "docker compose exec devenv bash",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "8-workspace", "order": 13 }
     },
     {
@@ -1911,7 +1966,7 @@
       "request": "launch",
       "command": "docker compose exec -w /workspace/projects/${input:submodule} devenv ${input:devenvCommand}",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "8-workspace", "order": 14 }
     },
 
@@ -1953,7 +2008,7 @@
       "request": "launch",
       "command": "docker compose exec -T -w /workspace/projects/bashos -e PYTHONPATH=/workspace/projects/bashos/src devenv python3 -m bashos.shell.cli --help",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "10-cli", "order": 1 }
     },
     {
@@ -1962,7 +2017,7 @@
       "request": "launch",
       "command": "docker compose exec -T -w /workspace/projects/ocrmd devenv python3 -m ocrmd.cli --help",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "10-cli", "order": 2 }
     },
     {
@@ -1971,7 +2026,7 @@
       "request": "launch",
       "command": "docker compose exec -T -w /workspace/projects/gitorio/packages/wtd devenv python3 -m wtd.cli --help",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "10-cli", "order": 3 }
     },
     {
@@ -1980,7 +2035,7 @@
       "request": "launch",
       "command": "docker compose exec -T -w /workspace/projects/gitorio/packages/git-with-the-program devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; npx tsx src/cli/index.ts --help'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "10-cli", "order": 4 }
     },
     {
@@ -1989,7 +2044,7 @@
       "request": "launch",
       "command": "docker compose exec -T -w /workspace/projects/bashcrawl devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; npm test'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "10-cli", "order": 5 }
     },
     {
@@ -1998,7 +2053,7 @@
       "request": "launch",
       "command": "docker compose exec -T -w /workspace/projects/githubai devenv python3 -m pytest -q",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "10-cli", "order": 6 }
     },
     {
@@ -2007,7 +2062,7 @@
       "request": "launch",
       "command": "docker compose exec -T -w /workspace/projects/${input:submodule} devenv python3 -m pytest -q",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "10-cli", "order": 7 }
     },
     {
@@ -2016,7 +2071,7 @@
       "request": "launch",
       "command": "docker compose exec -T -w /workspace/projects/${input:submodule} devenv sh -c '[ -d node_modules/.bin ] || npm install --no-package-lock --no-audit --no-fund; npm run ${input:npmScript}'",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "10-cli", "order": 8 }
     },
     {
@@ -2025,7 +2080,7 @@
       "request": "launch",
       "command": "docker compose exec -T -w /workspace/projects/scripts devenv python3 \"/workspace/${relativeFile}\"",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "10-cli", "order": 9 }
     },
     {
@@ -2034,7 +2089,7 @@
       "request": "launch",
       "command": "docker compose exec -T devenv head -n 80 /workspace/projects/skills/Agents.md",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Fleet: up core",
+      "preLaunchTask": "Fleet: up workspace",
       "presentation": { "group": "10-cli", "order": 10 }
     }
   ],
@@ -2081,10 +2136,19 @@
     },
     {
       "id": "downScope",
-      "description": "tools/dash down: the core only, or every project too",
+      // `hub` is the core's name in the launcher; `core` was read as a project and failed.
+      "description": "tools/dash down: the core only (hub), or every project too",
       "type": "pickString",
-      "options": ["core", "--all"],
-      "default": "core"
+      "options": ["hub", "--all"],
+      "default": "hub"
+    },
+    {
+      // _data/fleet.yml nodes.hosts: x870e hosts the containers, mac is this machine.
+      "id": "fleetNode",
+      "description": "Which node runs it (_data/fleet.yml nodes.hosts)",
+      "type": "pickString",
+      "options": ["x870e", "mac"],
+      "default": "x870e"
     },
     {
       // docker-compose.yml profiles beyond the always-on core.
