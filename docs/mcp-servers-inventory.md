@@ -6,7 +6,7 @@
 
 ## Hub — client configs
 
-- [ ] `.mcp.json` — root agent MCP client: `github`, `memory`, `sequentialthinking`, `context7`, `playwright`, `fleet`
+- [ ] `.mcp.json` — root agent MCP client: `github`, `memory`, `sequentialthinking`, `context7`, `playwright`, `fleet`, `readme-context-engine`
 - [ ] `verify/mcp.json` — verify-kit Playwright MCP for Claude Code evidence passes
 - [ ] `templates/verify/mcp.json` — seed copy of verify Playwright MCP for fan-out
 

@@ -12,9 +12,10 @@ Hub highlights:
 
 | Kind | Where | Notes |
 | --- | --- | --- |
-| Agent client config | [`.mcp.json`](../.mcp.json) | `github`, `memory`, `sequentialthinking`, `context7`, `playwright`, `fleet` |
+| Agent client config | [`.mcp.json`](../.mcp.json) | `github`, `memory`, `sequentialthinking`, `context7`, `playwright`, `fleet`, `readme-context-engine` |
 | Verify kit client | [`verify/mcp.json`](../test/verify/mcp.json) | Playwright only |
 | Console MCP server | `tools/console/mcp_layer/` | stdio + HTTP `:4002`; `tools/dash mcp` |
+| Fleet documentation | [`projects/README/mcp/`](https://github.com/bamr87/README/blob/main/mcp/README.md) | stdio, read-only: every repository's crawled documents, found and read by section. Ask it before opening another repository's README, constitution or docs; the section costs less than half of the page |
 | Compose | profiles `mcp`, `mcp-tunnel` | Opt-in sidecar + cloudflared quick tunnel |
 | Legacy | `tools/fleetcore/mcp_server.py` | Delegates to mcp_layer |
 

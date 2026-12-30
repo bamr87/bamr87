@@ -96,7 +96,7 @@ Every loop and operator surface (the scheduled workflows, the `tools/dash` subco
 
 ## Gotchas
 
-The full list is in [docs/STANDING-RULES.md](docs/STANDING-RULES.md#gotchas). The ones that bite most: the site is served under `/bamr87/`, so links go through `basename` and `asset()`; the fleet is many compose projects sharing `fleet-net`, never one `include:`; shared surface code lives in `tools/fleetcore/`; local sessions run zsh on macOS (quote globs, no bare `echo ====`, no `timeout`); wait with `run_in_background`, never `sleep`; search the `fleet` MCP index before grepping.
+The full list is in [docs/STANDING-RULES.md](docs/STANDING-RULES.md#gotchas). The ones that bite most: the site is served under `/bamr87/`, so links go through `basename` and `asset()`; the fleet is many compose projects sharing `fleet-net`, never one `include:`; shared surface code lives in `tools/fleetcore/`; local sessions run zsh on macOS (quote globs, no bare `echo ====`, no `timeout`); wait with `run_in_background`, never `sleep`; search the `fleet` MCP index before grepping, and read a fleet document by section with `readme-context-engine` (`search_context`, `get_doc`).
 
 ## Fleet context
 
