@@ -62,8 +62,8 @@
      "recorded": true,
      "digest": "40a2865a7385",
      "ok": true,
-     "commit": "de509b218f06",
-     "at": "2026-12-27",
+     "commit": "86a45b3d0280",
+     "at": "2027-01-01",
      "steps": [
       {
        "kind": "scenario",
@@ -3112,6 +3112,33 @@
     "test:templates/demo/test_demo_kit.py",
     "test:tools/console/web/src/pages/demoView.test.ts"
    ]
+  },
+  {
+   "id": "HUB-192",
+   "title": "agents-observe names a session by what was asked and files it under its repo",
+   "surface": "cli",
+   "link": null,
+   "docs": "docs/XE-RUNBOOK.md",
+   "level": "tested",
+   "ok": true,
+   "scenes": [],
+   "proofs": [
+    "test:tools/console/test_agents_observe.py",
+    "test:tools/console/web/src/pages/sessionsView.test.ts"
+   ]
+  },
+  {
+   "id": "HUB-193",
+   "title": "The space map: what every repository commits, drawn, and what is worth cleaning up",
+   "surface": "ui",
+   "link": "tools/console/web/src/pages/Space.tsx",
+   "docs": "docs/SPACE-MAP.md",
+   "level": "tested",
+   "ok": true,
+   "scenes": [],
+   "proofs": [
+    "test:tools/console/test_mcp_layer.py"
+   ]
   }
  ],
  "proofs": {
@@ -4258,7 +4285,7 @@
   "scenario:overview-story": {
    "ok": true,
    "title": "The Overview reads as a story: health, budget direction, what waits, the standard, flow, and one freshness timeline",
-   "steps": 40,
+   "steps": 44,
    "viewports": [
     {
      "name": "desktop",
@@ -4288,8 +4315,8 @@
      "height": 844
     }
    ],
-   "commit": "de509b218f06",
-   "at": "2026-12-27"
+   "commit": "86a45b3d0280",
+   "at": "2027-01-01"
   },
   "scenario:pr-queue": {
    "ok": true,
@@ -7980,11 +8007,11 @@
   },
   "foundations": 12,
   "features": {
-   "total": 134,
-   "ok": 134,
+   "total": 136,
+   "ok": 136,
    "seen": 45,
    "run": 15,
-   "tested": 74
+   "tested": 76
   },
   "commands": {
    "total": 32,

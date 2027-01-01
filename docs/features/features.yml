@@ -1364,6 +1364,9 @@ features:
     - test/evidence/nodes
     prd:
     - FR64
+    verified:
+      date: 2027-01-01
+      by: agent
   - id: HUB-069
     title: Run a loop's agent step locally from the console, the TUI and the MCP (loop-run)
     description: 'P2 of epic #484 (bamr87/bamr87#487): the JEV loop runner as the console''s `loop-run`
@@ -3178,6 +3181,9 @@ features:
     - test/evidence/overview-story
     prd:
     - FR140
+    verified:
+      date: 2027-01-01
+      by: agent
   - id: HUB-127
     title: 'The fleet assistant baseline: any fleet page can be shared with a Claude Code session, through
       one page bridge with an adapter per platform'
@@ -3854,6 +3860,9 @@ features:
     - test/evidence/console-ux-pass
     prd:
     - FR139
+    verified:
+      date: 2027-01-01
+      by: agent
   - id: HUB-147
     title: 'The UX harness: every page judged against the fleet''s UX contract, its history, its own evals,
       and a live session an agent and a person share'

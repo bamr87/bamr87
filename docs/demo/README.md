@@ -6,7 +6,7 @@
 
 Recorded 2026-12-27 at commit [`de509b2`](https://github.com/bamr87/bamr87/commit/de509b218f06ea4caaea7f62a19cc8de3fdc4b57) in a throwaway container (`mcr.microsoft.com/playwright:v1.66.1-noble`, Python 3.12.3, Node 26.15.1) with no network and no credential.
 
-134 features and 12 foundations: 32 commands run, 49 scenarios walked in a browser, 170 test files run.
+136 features and 12 foundations: 32 commands run, 49 scenarios walked in a browser, 170 test files run.
 
 Watch it on the site: <https://bamr87.github.io/bamr87/demo>.
 
@@ -86,7 +86,7 @@ Shows: [HUB-001](#hub-001), [HUB-022](#hub-022), Surfaces, Registries.
 
 The Overview answers three questions in order. Is the fleet healthy, is the spending on track, and what waits on the maintainer.
 
-**Walked:** The Overview reads as a story: health, budget direction, what waits, the standard, flow, and one freshness timeline (scenario `overview-story`, 40 steps over desktop, mobile).
+**Walked:** The Overview reads as a story: health, budget direction, what waits, the standard, flow, and one freshness timeline (scenario `overview-story`, 44 steps over desktop, mobile).
 
 | desktop (1280×800) | mobile (390×844) |
 | --- | --- |
@@ -876,6 +876,8 @@ Each implemented feature of the index, and how this run showed it. A feature wit
 | <a id="hub-187"></a>HUB-187 | Who should act next, and with which skill, on every prompt, command, CI failure and issue | run in the terminal | pass | [who-acts](#who-acts), [`test_jev_decide.py`](../../tools/test_jev_decide.py), [`test_jev_api.py`](../../tools/console/test_jev_api.py) |
 | <a id="hub-188"></a>HUB-188 | What each agent loop achieved, and what one accepted result cost | its tests ran | pass | [`test_jev_value.py`](../../tools/test_jev_value.py), [`test_jev_api.py`](../../tools/console/test_jev_api.py) |
 | <a id="hub-189"></a>HUB-189 | The demo: the whole hub shown end to end, recorded in a sandbox, that the site, the documents and the evidence all read | seen in the browser | pass | scenario [demo](#walk-demo), [`test_demo.py`](../../tools/test_demo.py), [`test_demo_kit.py`](../../templates/demo/test_demo_kit.py), [`demoView.test.ts`](../../tools/console/web/src/pages/demoView.test.ts) |
+| <a id="hub-192"></a>HUB-192 | agents-observe names a session by what was asked and files it under its repo | its tests ran | pass | [`test_agents_observe.py`](../../tools/console/test_agents_observe.py), [`sessionsView.test.ts`](../../tools/console/web/src/pages/sessionsView.test.ts) |
+| <a id="hub-193"></a>HUB-193 | The space map: what every repository commits, drawn, and what is worth cleaning up | its tests ran | pass | [`test_mcp_layer.py`](../../tools/console/test_mcp_layer.py) |
 
 ## On screen
 
