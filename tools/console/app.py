@@ -43,6 +43,7 @@ import math
 import os
 import re
 import secrets as _secrets
+import sqlite3
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -75,7 +76,7 @@ import orchestration_api  # /api/orchestration: the loop index, one record per l
 # renders, the keys v1 table, and the bashOS palette.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import xe_api, agents_observe_api, model_plane_api, jev_api, space_api  # noqa: E402  /api/xe/meter; /api/agents/observe/*; /api/model-plane, /api/space (read-only); /api/jevv/*, /api/jev/*
-from fleetcore import capacity as fcapacity  # noqa: E402
+from fleetcore import capacity as fcapacity, resources as fresources  # noqa: E402
 from fleetcore import apps as fapps  # noqa: E402
 from fleetcore import graph as fgraph  # noqa: E402
 from fleetcore import keys as fkeys  # noqa: E402
@@ -684,6 +685,36 @@ def work() -> dict:
     BACKLOG.md item on six lanes, in the order the loops take them, with each
     loop's capacity and the next run's cut line (dash-gen work_board.py)."""
     return core.work_board()
+
+
+def _resource_db():
+    state = Path(os.environ.get("DASH_CONSOLE_STATE") or core.INSTANCE / ".fleet" / "console")
+    return state / "resource-ledger.sqlite3"
+
+
+@app.post("/api/capacity/record", dependencies=[Depends(require_token)])
+def capacity_record(request: dict) -> dict:
+    """Journal existing fleet meters locally. No caller readings, probes or job submission."""
+    if request:
+        raise HTTPException(status_code=422, detail="Expected an empty object")
+    docs = [core.load_yaml(core.DATA / f"{name}.yml")
+            for name in ("actions_usage", "harness_registry", "ai_usage")]
+    rows = fresources.readings(*docs, core._NODES.get("doc", {}))
+    try:
+        return fresources.record(_resource_db(), rows)
+    except (OSError, sqlite3.Error, ValueError):
+        raise HTTPException(status_code=503, detail="Local resource ledger unavailable") from None
+
+
+@app.post("/api/capacity/replay", dependencies=[Depends(require_token)])
+def capacity_replay(request: dict) -> dict:
+    """Run an advisory as-of scenario on a recorded meter."""
+    try:
+        return fresources.replay(_resource_db(), request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    except (OSError, sqlite3.Error):
+        raise HTTPException(status_code=503, detail="Local resource ledger unavailable") from None
 
 
 @app.post("/api/capacity/preview", dependencies=[Depends(require_token)])

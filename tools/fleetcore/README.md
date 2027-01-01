@@ -101,3 +101,21 @@ A needs four jobs after subtracting accepted, cancelled and covered receipt quan
 - For one batch replace orders with top-level `quantity` and add `perJob` to each pool. Use up to 128 pools and 500 orders. Counts and totals must fit JavaScript safe integers.
 
 All inputs come from the caller. Results are advisory and carry no reservation, dispatch authority or spending permission. Replaying a scenario reads no live meters and persists nothing. Run `python tools/console/test_capacity.py` with Console dependencies to verify the example and interface parity.
+
+### Resource master and transaction ledger
+
+`fleetcore.resources.readings(actions, registry, ai, nodes)` normalizes the existing source documents. `record(path, rows)` atomically journals the resulting snapshots in SQLite. The versioned master stores resource identity, owner, source, unit and basis. A changed definition requires a new revision. Each entry pins that definition, period, source time, evidence quality, quantity and any matched ceiling. The ledger records measurements at the source's granularity. It cannot attribute aggregate cost to individual jobs.
+
+| Resource | Accounting rule |
+| --- | --- |
+| Actions billed minutes | Use account billing with matching fetch date and month. Attach the registry ceiling only for a same-day billing observation with the same total. Subtract the cumulative reading once. Show signed changes only within a month and revision. |
+| Actions job time | Convert reported job-minutes to seconds. Flag incomplete coverage. Keep separate from billing. |
+| CI tokens | Sum each reported counter across distinct repositories. Missing counts stay unknown. Input, output and both caches remain separate. |
+| CI cost | Separate measured and estimated API-equivalent USD cents. Neither establishes a cash charge or an entitlement. |
+| Node memory and disk | Record free bytes from an enabled, successfully probed, reachable node. Free capacity is already net. Never pool hosts or convert these gauges to hours. |
+
+The Console journals locally on request. Repeated resource and observation times are idempotent. Conflicting or older values are withheld. A later corrected billing counter creates a new entry with a signed change. Gauges and rolling totals replace earlier snapshots in planning. Never sum those readings. Missing observations stay unavailable, including when older history exists.
+
+`replay(path, {"entry": 1, "quantity": 5, "perJob": 10})` reads a pinned entry and invokes the capacity engine. Units are those of the selected meter. Only an unbounded usage counter accepts an optional hypothetical total `allowance`. Without one its capacity is unknown. Replay is single-resource analysis. Historical observations remain replayable, with a stale flag after 36 hours, a billing month boundary or 120 seconds for a node gauge. Partial evidence can understate usage. Neither observed headroom nor a successful simulation authorizes work.
+
+Run `python tools/console/test_resources.py` with Console dependencies. The tests use temporary databases and fixtures.

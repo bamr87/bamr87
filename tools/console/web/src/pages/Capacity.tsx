@@ -6,6 +6,7 @@ import { SimpleGrid } from '../components/Layout';
 import { Load, Status } from '../components/ui';
 import { fmt, usd } from '../lib/format';
 import { to } from '../lib/links';
+import { ResourceLedger } from './ResourceLedger';
 import { CapacityScenario } from './CapacityScenario';
 import { available, projection, reportedTokens, tokenKeys, type UsageLedger } from './capacityView';
 
@@ -24,6 +25,7 @@ export function Capacity({ state }: { state: StateDoc }) {
   return (
     <Stack gap="sm">
       <Text size="sm">Planning view only. Each row has its own unit and time period. A dash means the source did not report a value.</Text>
+      <ResourceLedger eligible={work.data?.loops.find(loop => loop.id === 't2')?.eligible} />
       <details>
         <summary>Plan weekly resource demand</summary>
         <CapacityScenario loops={work.data?.loops ?? []} />
