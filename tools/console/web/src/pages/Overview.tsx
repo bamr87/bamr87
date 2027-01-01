@@ -21,6 +21,7 @@ import { useRunner } from '../jobs/JobRunner';
 import { age, cronDays, cronHours, fmt, usd } from '../lib/format';
 import { SOURCE_HOME, to } from '../lib/links';
 import u from '../styles/utils.module.css';
+import { FactoryPanel } from './FactoryPanel';
 import { leverFor, leverKey } from './levers';
 import { STALE_DAYS, judgedAgo, signalVerdict } from './signals';
 
@@ -599,6 +600,7 @@ export function Overview() {
               actions={<RunButton op="harnesses-offline">Recompute harness analytics</RunButton>}
             />
             <StatusStrip s={s} points={points} />
+            <FactoryPanel state={s} />
             <NodesLine />
             <Section title="Budget direction" description="The projected month against each ceiling, the week-over-week turn, and the last fifteen days.">
               <Budgets s={s} />

@@ -69,3 +69,9 @@ Rules the tests keep:
 - **Both addresses.** Anything that builds a URL is tried at `/` (a console) and at `/bamr87/` (GitHub Pages).
 - **No network.** `fetch` is always a stub that records what was asked, so a test can also assert that nothing was asked (a refused write, a local-only route).
 - **A test file is source under `src/`, so the hub's source checks read it too.** `../test_console.py` requires any file that spells the confirm a page sends (`confirm: true`) to gather it in a confirm modal, so a test passes it through a named constant; `../test_pages.py` allows no site's name, address or mark from `_data/profile.yml` `sites:` anywhere in `src/`.
+
+## Software factory on Overview
+
+Open `/overview?factory=review` in the Harness Console (HUB-013, FR5). The six views link to existing pages and use the same backend selection, query cache and permissions as the rest of the console. Review shows the queues, Manage opens controls, Observe links to runtime evidence and Track follows work through release. Each source retains its own timestamp. Unknown counts require more evidence.
+
+Test and Evaluate show the latest available job per operation on a local or connected console. Selecting an operation opens its form without submitting it. Phoenix evaluation starts with a one-day dry-run preset. Inspect the log before treating a completed process as a passing check. The snapshot offers Connect instead of local jobs. No separate review ledger or credentials are stored by the panel.
