@@ -75,6 +75,7 @@ import orchestration_api  # /api/orchestration: the loop index, one record per l
 # renders, the keys v1 table, and the bashOS palette.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import xe_api, agents_observe_api, model_plane_api, jev_api, space_api  # noqa: E402  /api/xe/meter; /api/agents/observe/*; /api/model-plane, /api/space (read-only); /api/jevv/*, /api/jev/*
+from fleetcore import capacity as fcapacity  # noqa: E402
 from fleetcore import apps as fapps  # noqa: E402
 from fleetcore import graph as fgraph  # noqa: E402
 from fleetcore import keys as fkeys  # noqa: E402
@@ -683,6 +684,15 @@ def work() -> dict:
     BACKLOG.md item on six lanes, in the order the loops take them, with each
     loop's capacity and the next run's cut line (dash-gen work_board.py)."""
     return core.work_board()
+
+
+@app.post("/api/capacity/preview", dependencies=[Depends(require_token)])
+def capacity_preview(scenario: dict) -> dict:
+    """Read-only fleet-capacity/v1 projection. Does not reserve, dispatch or write settings."""
+    try:
+        return fcapacity.plan(scenario)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
 
 
 @app.post("/api/work/preview", dependencies=[Depends(require_token)])

@@ -125,6 +125,16 @@ class ReadTools(unittest.TestCase):
         for t in anyio.run(srv.build_server(FakeConsole(), allow_writes=False, scopes="").list_tools):
             self.assertTrue(t.annotations.read_only_hint, t.name)
 
+    def test_capacity_offline_and_read_only(self):
+        fc = FakeConsole()
+        server = srv.build_server(fc, allow_writes=False, scopes="")
+        scenario = {"quantity": 3, "resources": [{"resource": "runner", "unit": "min", "supply": 5, "perJob": 2}]}
+        report = payload(*call(server, "fleet_capacity", {"scenario": scenario}))
+        self.assertEqual(report["feasible"], 2)
+        self.assertTrue(report["advisoryOnly"])
+        res, _ = call(server, "fleet_capacity", {"scenario": dict(scenario, apply=True)})
+        self.assertTrue(res.is_error if hasattr(res, "is_error") else res.isError)
+
     def test_harness_health_tripped_first(self):
         res, text = call(srv.build_server(FakeConsole()), "harness_health")
         self.assertFalse(res.is_error if hasattr(res, "is_error") else res.isError)
@@ -1029,7 +1039,7 @@ class TelemetryQueryTools(unittest.TestCase):
 
 class MergedFleet(unittest.TestCase):
     """tools/fleetcore/mcp_server.py folded in: same names, the legacy writes only on --fleet-compat or writes on."""
-    LEGACY_READ = {"fleet_overview", "fleet_apps", "fleet_inbox", "fleet_docker", "fleet_nodes", "model_plane", "fleet_work",
+    LEGACY_READ = {"fleet_capacity", "fleet_overview", "fleet_apps", "fleet_inbox", "fleet_docker", "fleet_nodes", "model_plane", "fleet_work",
                    "fleet_workflows", "workflow_lint", "fleet_graph", "fleet_learning", "fleet_stars", "fleet_space",
                    "console_ops", "console_jobs", "console_job_log"}
 

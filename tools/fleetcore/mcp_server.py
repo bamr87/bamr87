@@ -109,6 +109,12 @@ def t_docker(_: dict) -> dict:
     return views.docker_view(fl.load_snapshot(ROOT).rows)
 
 
+def t_capacity(args: dict) -> dict:
+    """Local read-only scenario, also exposed by the console MCP layer."""
+    from fleetcore.capacity import plan
+    return plan(args["scenario"])
+
+
 def t_nodes(_: dict) -> dict:
     """Where hub workloads run (tools/fleetcore/nodes.py): the document `tools/dash
     node status --json` prints and the console's /api/nodes serves. A node that
@@ -310,6 +316,10 @@ TOOLS: dict[str, dict] = {
             "limit": {"type": "integer", "minimum": 1, "maximum": 150}})),
     "fleet_docker": dict(fn=t_docker, annotations={"readOnlyHint": True, "openWorldHint": True},
                          schema=_schema(), description="Containers on every DASH_DOCKER_HOST, attributed to projects."),
+    "fleet_capacity": dict(fn=t_capacity, annotations=READ,
+                           schema=_schema({"scenario": {"type": "object"}}, ["scenario"]),
+                           description="Preview fleet-capacity/v1 resources against quantity or ordered demands. "
+                                       "Read-only. No reservation or dispatch."),
     "fleet_nodes": dict(fn=t_nodes, annotations={"readOnlyHint": True, "openWorldHint": True}, schema=_schema(),
                         description=(
         "Where hub workloads run (_data/fleet.yml `nodes:`, docs/PLATFORM.md): each node's role, on/off state, "

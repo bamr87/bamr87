@@ -350,6 +350,7 @@ PARAMS: dict[str, dict[str, str]] = {
         "repo": "Every open item of one repository instead of the flagged inbox: its registry name, e.g. "
                 f"`zer0-mistakes`. {_OWNER}",
         "limit": "Items returned, highest priority first, 1–150 (clamped). Default 30."},
+    "fleet_capacity": {"scenario": "One fleet-capacity/v1 object with 1–128 resources and quantity or 1–500 ordered demands."},
     "fleet_work": {
         "lane": "Keep one lane.",
         "repo": f"Keep one repository's items: its registry name, e.g. `zer0-mistakes`. {_OWNER}",
@@ -554,6 +555,7 @@ NARROWING = ("limit", "offset", "summary", "max_chars", "tail_chars", "section",
              "workflow", "node", "loop", "owner", "project", "category", "key", "name")
 # A tool with no such parameter: what to read instead.
 NARROW: dict[str, str] = {
+    "fleet_capacity": "use fewer orders for inspection, preserving all competing demand for a decision. Use dash capacity for the full scenario",
     "ux_dev": "its answer is small: ask for fewer `events`",
     "live_snapshot": "read one part instead: sessions, jobs_list, spend_vs_budget, harness_health or observability",
     "console_overview": "read one part instead: harness_health, spend_vs_budget or fleet_status with a small limit",
@@ -572,7 +574,7 @@ NARROW: dict[str, str] = {
     "agent_observe_session": "drop include parts, or read agent_observe_events with a small limit",
 }
 # Tools that answer from the checkout or from GitHub when no console is running.
-OFFLINE = ("fleet_overview", "fleet_apps", "fleet_inbox", "fleet_work", "fleet_workflows", "workflow_lint",
+OFFLINE = ("fleet_overview", "fleet_apps", "fleet_capacity", "fleet_inbox", "fleet_work", "fleet_workflows", "workflow_lint",
            "fleet_graph", "fleet_learning", "fleet_stars", "fleet_nodes", "model_plane", "fleet_space", "decision_queue",
            "gh_projects", "gh_project_items")
 OFFLINE_HINT = (" No console answered, so every tool that asks it fails the same way. These still work: "

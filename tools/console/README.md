@@ -52,6 +52,8 @@ Both commands have an F5 entry in the **1-console** group. The public site never
 
 ## The page
 
+Open `/overview?factory=capacity` to compare work against shared resources. The connected page posts a [scenario](../fleetcore/README.md#resource-planning) to `/api/capacity/preview` under the normal Console token policy. Invalid scenarios return 422. No job is created.
+
 A React + TypeScript app on **Mantine** (app shell, Spotlight palette, modals, notifications), **TanStack Query** (one cache for every API document) and **React Router** (every view is a URL), built with Vite from [`web/`](web/README.md) into `web/dist/`, which `app.py` serves. `run.sh` rebuilds it whenever a source file is newer than the last build, at latest versions and without a lockfile, like the venv. Without `npm` the API still serves, and `/` says how to build the page.
 
 Nine sections, each a group of pages, with a drill-down for every entity. Every repo name, operation, job, loop, site and config block is a link to its own page.

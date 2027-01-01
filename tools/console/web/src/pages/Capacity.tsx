@@ -25,8 +25,8 @@ export function Capacity({ state }: { state: StateDoc }) {
     <Stack gap="sm">
       <Text size="sm">Planning view only. Each row has its own unit and time period. A dash means the source did not report a value.</Text>
       <details>
-        <summary>Simulate a weekly batch with example inputs</summary>
-        <CapacityScenario />
+        <summary>Plan weekly resource demand</summary>
+        <CapacityScenario loops={work.data?.loops ?? []} />
       </details>
       <Paper p="md">
         <Group justify="space-between"><Text fw={600}>Work centers · next run</Text><Anchor component={Link} to={to.work({ view: 'flow' })}>Work board</Anchor></Group>

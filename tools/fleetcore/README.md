@@ -77,3 +77,27 @@ To try it by hand: `FLEET_MCP_STDLIB=1 python3 tools/fleetcore/mcp_server.py` (w
 ## Tests
 
 `python3 tools/test_fleetcore_assistlog.py` (the assistant's two records read back, and the activity document), `python3 tools/test_fleetcore_modelplane.py` (the model plane's document over a stand-in command: composition, `--offline`, the collections' links, no plane, a failing plane, a profile and a name that is not a repo), `python3 tools/test_fleetcore_space.py` (the space map over temporary repositories: types, limits and overrides, every finding, the documents, the CLI), `python3 tools/test_fleetcore_prdecide.py` (a question written, read back and answered in its comment, the queue's groups, the compact row, standing approval), `python3 tools/test_fleetcore_clouds.py` (the cloud map: recognition from data alone, how a deployment signs in, the findings, the document, and that the reader names no provider), `python3 tools/test_fleetcore_aimodels.py` (model classes, every place a model is named, recorded eval runs, the switch plan, and that the reader names no provider and no model), `python3 tools/test_fleetcore_graph.py` (the graph: model, builders, checks, its settings, report and diff, a base read from git objects, the hub's own graph, and the module scorecard), `python3 tools/test_fleetcore_orchestration.py` (the loop index complete, each finding rule, every setting with its path), `python3 tools/test_fleetcore_learn.py` (outcomes, the estimate, the plan, the replay, the lake reader), `python3 tools/test_fleetcore_prqueue.py` (the PR queue: the check collapse, the gate, who moves next, batches, the triage hint, plan identity), `python3 tools/test_fleetcore_prdeps.py` (ties, clusters, hot paths, priority, the merge order and its script), `python3 tools/test_fleetcore_releasenotes.py` (the release notes: the changelog parse, the bump check, the flags, the reviewer's prompt and the hold on its answer, the Markdown notes), `python3 tools/test_fleetcore_workflows.py` (the fleet workflow model and the sync that fills it, over a fake GitHub), `python3 tools/test_tui_fleet.py` (data layer), `python3 tools/test_fleetcore_apps.py` (the launcher: targets, the ports join, embed rules, address resolution), `python3 tools/test_fleetcore_yamlio.py` (the reader: what `yaml.safe_load` builds, one parse per version of a file, never a stale one), `python3 tools/test_fleetcore.py` (keys, theme, client, the MCP protocol, and the inbox priorities and merge items held equal to `fleet_triage`) and `python3 tools/test_fleetcore_nodes.py` (placement, overlays, the link key, the infra gate, and the committed model), all on PyYAML alone. `tools/console/test_console.py` asserts the console serves exactly these objects and reaches the job API over the socket. `tools/tui/test_app.py` drives the keys and the Jobs tab against a fake console.
+
+## Resource planning
+
+Use `fleetcore.capacity.plan(scenario)` for a deterministic preview of one period. Pass the same JSON object to `POST /api/capacity/preview` or as the `scenario` argument to MCP `fleet_capacity`. From the repository root run
+
+```sh
+tools/dash capacity <<'JSON'
+{"schema":"fleet-capacity/v1","period":"week",
+ "resources":[{"resource":"GPU","unit":"min","supply":100},
+              {"resource":"CI","unit":"min","supply":30}],
+ "orders":[{"id":"A","quantity":8,"accepted":2,"cancelled":1,"receipts":1,
+            "requirements":{"GPU":20,"CI":5}},
+           {"id":"B","quantity":5,"requirements":{"GPU":10,"CI":5}}]}
+JSON
+```
+
+A needs four jobs after subtracting accepted, cancelled and covered receipt quantities. Use mutually exclusive credits. A takes 80 GPU and 20 CI minutes. B can fit two jobs before both pools run out. The three deferred jobs require 30 more GPU and 15 more CI minutes. Input order sets priority. The planner does no reordering or cross-period carryover.
+
+- Give each independent pool a unique ID and a single whole unit, such as cents, output tokens, runner minutes or node slots. Keep overlapping supply in one pool. Never add unlike units or treat estimated cost as spendable cash.
+- Balance is gross supply less unavailable, used and outstanding committed amounts. Exclude work already covered by commitments from new demand. Use explicit `null` supply for unknown capacity. An unknown required pool leaves the order unallocated pending evidence. Zero is measured and can bind.
+- Every order needs a positive rate for at least one binding pool. The smallest whole-job capacity limits allocation. Advisory pools such as review minutes record load and can go negative without blocking jobs. Shortfall measures full open demand less balance, floored at zero. Remaining supply deducts only feasible allocations.
+- For one batch replace orders with top-level `quantity` and add `perJob` to each pool. Use up to 128 pools and 500 orders. Counts and totals must fit JavaScript safe integers.
+
+All inputs come from the caller. Results are advisory and carry no reservation, dispatch authority or spending permission. Replaying a scenario reads no live meters and persists nothing. Run `python tools/console/test_capacity.py` with Console dependencies to verify the example and interface parity.

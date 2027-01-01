@@ -1432,6 +1432,13 @@ def build_server(console: Console | None = None, allow_writes: bool | None = Non
         return local("t_inbox", {"repo": reg(repo), "limit": max(1, min(limit, 150))})
 
     @mcp.tool(annotations=READ)
+    def fleet_capacity(scenario: dict[str, Any]) -> Any:
+        """Preview fleet-capacity/v1 without dispatch. Pass resources (resource, unit, supply, perJob)
+        and quantity, or replace quantity and perJob with orders (id, quantity, requirements by resource ID).
+        Supply is gross. Optional deductions are used, unavailable and committed. Advisory rows never limit."""
+        return local("t_capacity", {"scenario": scenario})
+
+    @mcp.tool(annotations=READ)
     def fleet_work(lane: str = "", repo: str = "", kind: str = "", next_only: bool = False, limit: int = 25) -> Any:
         """The Work board in the order the loops take it, pins and overrides applied, next run's picks marked."""
         return local("t_work", {"lane": lane, "repo": reg(repo), "kind": kind, "next_only": next_only,
