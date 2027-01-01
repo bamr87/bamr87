@@ -203,7 +203,7 @@ export function Costs() {
               description={<>From the committed ledgers. Ceilings and the growth threshold are <Anchor component={Link} to={to.config('harnesses')}>harnesses.budget</Anchor>. Per-run agent cost is on <Anchor component={Link} to={to.activity()}>Agent activity</Anchor>; attribution by workflow and repo is below.</>}
               actions={
                 <>
-                  <RunButton op="ai-usage">Refresh Claude ledger</RunButton>
+                  <Anchor component={Link} to={to.capacity()} size="sm">Capacity plan</Anchor> <RunButton op="ai-usage">Refresh Claude ledger</RunButton>
                   <RunButton op="actions">Refresh Actions analytics</RunButton>
                   <RunButton op="harnesses-offline">Recompute trends</RunButton>
                 </>

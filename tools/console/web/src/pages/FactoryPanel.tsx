@@ -5,6 +5,7 @@ import { useJobs } from '../api/hooks';
 import type { StateDoc } from '../api/types';
 import { SimpleGrid } from '../components/Layout';
 import { Section } from '../components/ui';
+import { Capacity } from './Capacity';
 import { lastRuns } from './opsView';
 import { JobStatus } from '../jobs/JobStatus';
 import { to } from '../lib/links';
@@ -63,14 +64,14 @@ export function FactoryPanel({ state }: { state: StateDoc }) {
               }}>{v}</Button>
           ))}
         </Group>
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
+        {view === 'Capacity' ? <Capacity state={state} /> : <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
           {destinations[view].map(([label, path, text]) => (
             <Paper p="sm" key={path}>
               <Anchor component={Link} to={path} fw={600}>{label}</Anchor>
               <Text size="sm" c="dimmed">{text}</Text>
             </Paper>
           ))}
-        </SimpleGrid>
+        </SimpleGrid>}
         {view === 'Test' || view === 'Evaluate' ? backend === 'snapshot'
           ? <Anchor component={Link} to={to.connect()}>Connect to inspect and run console jobs</Anchor>
           : <CheckHistory view={view} /> : null}

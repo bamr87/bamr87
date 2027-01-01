@@ -72,6 +72,12 @@ Rules the tests keep:
 
 ## Software factory on Overview
 
-Open `/overview?factory=review` in the Harness Console (HUB-013, FR5). The six views link to existing pages and use the same backend selection, query cache and permissions as the rest of the console. Review shows the queues, Manage opens controls, Observe links to runtime evidence and Track follows work through release. Each source retains its own timestamp. Unknown counts require more evidence.
+Open `/overview?factory=review` in the Harness Console (HUB-013, FR5). The seven views link to existing pages and use the same backend selection, query cache and permissions as the rest of the console. Review shows the queues, Manage opens controls, Observe links to runtime evidence and Track follows work through release. Each source retains its own timestamp. Unknown counts require more evidence.
 
 Test and Evaluate show the latest available job per operation on a local or connected console. Selecting an operation opens its form without submitting it. Phoenix evaluation starts with a one-day dry-run preset. Inspect the log before treating a completed process as a passing check. The snapshot offers Connect instead of local jobs. No separate review ledger or credentials are stored by the panel.
+
+### Capacity planning
+
+Open `/overview?factory=capacity` or follow Capacity plan from Work, Nodes or Costs. The work board supplies demand, run limits, predicted selections and queue drain times. The same board counts a reviewer queue without applying a limit. Node readings require a successful probe. A monthly forecast can exceed its ceiling. The panel keeps token counters, estimated API equivalents, runner time and billed minutes separate, alongside their source dates.
+
+Expand the weekly example to model one route for similar jobs. Each row uses its own whole unit. For example, enter 400 cents for four dollars. Starting supply less outages, used amounts and remaining commitments gives net supply. The smallest whole-job capacity among required rows limits the batch. Reviewer minutes show workload only. Empty fields invalidate the result. The scenario runs in memory and never edits the board, schedules work, changes budgets or reserves resources.

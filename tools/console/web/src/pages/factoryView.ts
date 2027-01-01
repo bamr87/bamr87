@@ -1,7 +1,7 @@
 import type { StateDoc } from '../api/types';
 import { to } from '../lib/links';
 
-export const views = ['Review', 'Manage', 'Observe', 'Track', 'Test', 'Evaluate'] as const;
+export const views = ['Review', 'Manage', 'Observe', 'Track', 'Capacity', 'Test', 'Evaluate'] as const;
 export type View = typeof views[number];
 
 export function factoryView(value: string | null): View {
@@ -37,6 +37,7 @@ export const destinations: Record<View, Destination[]> = {
     ['Features', to.features(), 'Find feature IDs and requirements.'],
     ['Releases', to.releases(), 'Follow release readiness and delivery.'],
   ],
+  Capacity: [], // Capacity renders its own source links beside the figures.
   Test: [
     ['Workflows', to.workflows(), 'Inspect workflow definitions and checks.'],
     ['Dependency graph', to.graphTool('check'), 'Check the relationships between fleet assets.'],

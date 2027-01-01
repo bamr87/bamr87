@@ -73,7 +73,7 @@ export function Work() {
     <>
       <PageHeader
         title="Work board"
-        description={<>Every open issue, pull request, roadmap spec, spec package and backlog item, in the order the loops will take it. Drag a card <b>within</b> a lane to set that order, <b>across</b> lanes to move its stage, or across the priority columns to reprioritise. Nothing is written until you apply. The order lands in <Mono>_data/work_queue.yml</Mono>, which the issue pipeline and repo-evolution read. Keys: <Mono>Alt+↑/↓</Mono> reorder, <Mono>Alt+←/→</Mono> move. See <Anchor href={gh.hubFile('docs/WORK-BOARD.md')} target="_blank" size="sm">docs/WORK-BOARD.md</Anchor>.</>}
+        description={<>Every open issue, pull request, roadmap spec, spec package and backlog item, in the order the loops will take it. Drag a card <b>within</b> a lane to set that order, <b>across</b> lanes to move its stage, or across the priority columns to reprioritise. Nothing is written until you apply. The order lands in <Mono>_data/work_queue.yml</Mono>, which the issue pipeline and repo-evolution read. Keys: <Mono>Alt+↑/↓</Mono> reorder, <Mono>Alt+←/→</Mono> move. <Anchor component={Link} to={to.capacity()} size="sm">Capacity plan</Anchor> See <Anchor href={gh.hubFile('docs/WORK-BOARD.md')} target="_blank" size="sm">docs/WORK-BOARD.md</Anchor>.</>}
         actions={canWrite ? (
           <>
             <RunButton op="issues">Refresh issues</RunButton>

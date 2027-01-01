@@ -8,7 +8,15 @@ import type { StateDoc } from '../api/types';
 import { FactoryPanel } from './FactoryPanel';
 
 const backend = vi.hoisted(() => ({ value: 'snapshot', jobs: vi.fn() }));
-vi.mock('../api/hooks', () => ({ useJobs: backend.jobs }));
+vi.mock('../api/hooks', () => ({
+  useJobs: backend.jobs,
+  useWork: () => ({ data: { sources: { issue_pipeline: { full: false } }, loops: [
+    { id: 't3', label: 'Complete', eligible: 3, cap: 4, next_run: 2, drain_days: 1 },
+    { id: 'human', label: 'Review', eligible: 6 },
+  ] } }),
+  useNodes: () => ({ data: { nodes: [{ name: 'XE', status: 'unprobed' }] } }),
+  useData: () => ({ data: { totals: { truncated: true, runs_missed: 67 } } }),
+}));
 vi.mock('../api/backend', () => ({ mode: () => backend.value, FRONT_DOOR: 'home' }));
 
 function render(view: string, mode: string) {
@@ -26,6 +34,16 @@ function render(view: string, mode: string) {
 }
 
 describe('Factory panel', () => {
+  it('reports incomplete supply without enabling dispatch', () => {
+    const panel = render('capacity', 'snapshot');
+    expect(panel.text).toContain('12 fit');
+    expect(panel.text).toContain('Limited by Output');
+    expect(panel.text).toContain('Uncapped');
+    expect(panel.text).toContain('No confirmed capacity');
+    expect(panel.text).toContain('67 runs missed');
+    expect(panel.text).toContain('Projection or ceiling unavailable');
+    expect(backend.jobs).not.toHaveBeenCalled();
+  });
   it('does not request console jobs on the snapshot', () => {
     const snapshot = render('test', 'snapshot');
     expect(snapshot.links).toContain('/connect');

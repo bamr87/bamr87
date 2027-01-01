@@ -15,6 +15,7 @@ export const onDesktop = (pathname: string): boolean =>
 
 export const to = {
   home: () => (DESKTOP_FIRST ? '/home' : '/'),
+  capacity: () => '/overview?factory=capacity',
   overview: () => '/overview',
   page: (slug: string) => `/${enc(slug)}`,
   portfolio: (category?: string) => `/portfolio${category ? `?category=${enc(category)}` : ''}`,
