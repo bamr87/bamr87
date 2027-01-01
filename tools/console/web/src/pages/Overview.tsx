@@ -1,16 +1,17 @@
 // The front door, told as a story: a status strip (how healthy, how far from
 // budget, what waits on the maintainer, how current the signals are), the two
 // budgets with their direction, the harnesses against the standard, how work
-// flows, the hub's own scorecard, when the AI crons fire, the attention queue
-// grouped by the lever that clears it, and one timeline of signal freshness.
-// Every number links to the page that explains it; the caveats are a footnote.
+// flows, the hub's own scorecard, when the AI crons can start, the attention
+// queue grouped by lever, and one timeline of signal freshness. Each block dates
+// the signal it reads, and a reading that is missing or old says so where its
+// verdict would be (the rules are signals.ts).
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Anchor, Badge, Button, Group, Paper, SegmentedControl, Skeleton, Stack, Text, Tooltip } from '@mantine/core';
 import { SimpleGrid } from '../components/Layout';
 import { useDecisionCounts, useJobs, useNodes, useStateDoc } from '../api/hooks';
 import { STATIC } from '../api/backend';
-import type { Attention, Dict, HarnessRepo, HistoryPoint, ScheduleEntry, ScoreMetric, StateDoc, Trend } from '../api/types';
+import type { Attention, Dict, HarnessRepo, HistoryPoint, ScheduleEntry, ScoreMetric, SourceMeta, StateDoc, Trend } from '../api/types';
 import { HBars } from '../components/Charts';
 import { DataTable } from '../components/DataTable';
 import { Load, Meter, PageHeader, RepoLink, Section, Status, type Tone } from '../components/ui';
@@ -22,7 +23,10 @@ import { age, cronDays, cronHours, fmt, usd } from '../lib/format';
 import { SOURCE_HOME, to } from '../lib/links';
 import u from '../styles/utils.module.css';
 import { leverFor, leverKey } from './levers';
-import { STALE_DAYS, judgedAgo, signalVerdict } from './signals';
+import {
+  STALE_DAYS, asOf, attentionCount, budgetVerdict, dayCost, daysBetween, fleetHealth, healthInputs, inputState, judgedAgo, monthOf,
+  nodeView, readingNote, readingsAtCap, recordedVerdict, scanLabel, scheduleStates, signalVerdict, sweepGap, wireVerdict, type BudgetVerdict,
+} from './signals';
 
 /** A finding's severity band: the number stays in a tooltip; the band is what a row shows. */
 const band = (sev: number): Tone => (sev >= 80 ? 'crit' : sev >= 60 ? 'warn' : 'info');
@@ -56,7 +60,7 @@ export function AttentionTable({ rows, showRepo = true, dense = false }: { rows:
       tone={(a) => (a.severity >= 80 ? 'crit' : a.severity >= 60 ? 'warn' : undefined)}
       href={(a) => (a.repo ? to.project(a.repo) : leverFor(a)?.page)}
       initialSort={{ key: 'sev', desc: true }}
-      empty={<Status tone="good">nothing needs attention</Status>}
+      empty={<Status tone="good">no findings in this scan</Status>}
       columns={[
         {
           key: 'sev', header: 'sev', sort: (a) => a.severity, width: 104, render: (a) => (
@@ -101,7 +105,7 @@ function AttentionByLever({ rows }: { rows: Attention[] }) {
       .map(([key, items]) => ({ key, items, top: Math.max(...items.map((a) => a.severity)), lever: leverFor(items[0]) }))
       .sort((x, y) => y.top - x.top || y.items.length - x.items.length);
   }, [rows]);
-  if (!rows.length) return <Status tone="good">nothing needs attention</Status>;
+  if (!rows.length) return <Status tone="good">no findings in this scan</Status>;
   return (
     <Stack gap="sm">
       {groups.map((g) => (
@@ -111,7 +115,7 @@ function AttentionByLever({ rows }: { rows: Attention[] }) {
             <Text size="sm" fw={600}>{g.lever?.label ?? `By hand: ${g.items[0].kind}`}</Text>
             <Text size="xs" c="dimmed">
               {g.items.length === 1 ? '1 finding' : `${g.items.length} findings`}
-              {g.lever?.op ? ' · one run works the whole group' : g.lever?.page ? ' · worked from one page' : " · a setting or a commit: the maintainer's"}
+              {g.lever?.op ? ' · check the next scan for results' : g.lever?.page ? ' · review together' : " · manual review"}
             </Text>
           </Group>
           <AttentionTable rows={g.items} dense />
@@ -121,23 +125,39 @@ function AttentionByLever({ rows }: { rows: Attention[] }) {
   );
 }
 
-function AttentionQueue({ rows }: { rows: Attention[] }) {
+/** The generator keeps the strongest `attention_max` findings, so the list can be shorter than the count. */
+const attentionCap = (s: StateDoc) => Number((s.contract.harnesses as Dict<unknown> | undefined)?.attention_max ?? 20) || 20;
+const countAttention = (s: StateDoc) => attentionCount(s.harnesses?.attention?.length, s.harnesses?.totals?.attention_total, attentionCap(s));
+
+function AttentionQueue({ s }: { s: StateDoc }) {
   const [view, setView] = useState<'lever' | 'flat'>('lever');
+  const rows = s.harnesses?.attention;
+  const count = countAttention(s);
   return (
     <Section
       title="Attention queue"
-      description="Every finding with the lever that clears it. By lever, the findings one run or one page works sit together; a row still opens its project, and a lever's job shows its outcome in the row."
+      description={`${count.partial ? `The ${rows?.length ?? 0} strongest of ${count.headline} findings` : 'The findings'}. Groups share a suggested action. Check each result after the next scan.`}
       actions={<SegmentedControl size="xs" value={view} onChange={(v) => setView(v as 'lever' | 'flat')} data={[{ label: 'By lever', value: 'lever' }, { label: 'Flat', value: 'flat' }]} />}
     >
-      {view === 'lever' ? <AttentionByLever rows={rows} /> : <AttentionTable rows={rows} />}
+      {!rows ? <Text size="sm" c="dimmed">This snapshot has no attention list: the harness inventory is missing.</Text>
+        : view === 'lever' ? <AttentionByLever rows={rows} /> : <AttentionTable rows={rows} />}
     </Section>
   );
 }
 
 const Big = ({ children }: { children: ReactNode }) => <Text fz={26} fw={600} lh={1.1}>{children}</Text>;
 const Small = ({ children }: { children: ReactNode }) => <Text span size="xs" c="dimmed" fw={400}>{children}</Text>;
+const minutes = (v: unknown) => (v == null || v === '' ? '—' : `${fmt(v, 0)} min`);
 
-/** One cell of the status strip: its title is the link to the page that explains it (never the whole tile, whose body holds links of its own). */
+/** Which reading a block shows, and how old it is; coloured once it is too old to pass for today's. */
+const AsOf = ({ what, meta }: { what: string; meta?: SourceMeta }) => (
+  <Text size="xs" c={inputState(meta) === 'current' ? 'dimmed' : 'var(--warning)'}>{what}: {asOf(meta)}</Text>
+);
+
+/** Whose repos the triage scores. */
+const triageScope = (s: StateDoc) => (s.triage.owners?.length ? `repos owned by ${s.triage.owners.join(', ')}` : 'owners not recorded');
+
+/** One cell of the status strip: a title with a page behind it is the link (never the whole tile, whose body holds links of its own). */
 function Cell({ title, href, anchor, pill, children }: { title: string; href?: string; anchor?: string; pill?: ReactNode; children: ReactNode }) {
   const label = href
     ? <Anchor component={Link} to={href} size="sm" fw={600}>{title}</Anchor>
@@ -152,19 +172,25 @@ function Cell({ title, href, anchor, pill, children }: { title: string; href?: s
   );
 }
 
-function BudgetLine({ label, value, ceiling, pct, breach }: { label: string; value: string; ceiling: string; pct: number | null | undefined; breach: boolean }) {
+function BudgetLine({ label, trend, format, verdict, meta }: {
+  label: string; trend: Trend; format: (v: unknown) => string; verdict: BudgetVerdict; meta?: SourceMeta;
+}) {
+  const why = recordedVerdict(verdict, meta) ?? (meta?.present ? verdict.why : null);
   return (
-    <Group gap={6} wrap="wrap" justify="space-between">
-      <Text size="sm">
-        <Text span fw={600} c={breach ? 'var(--critical)' : undefined}>{value}</Text>
-        {' '}<Text span size="xs" c="dimmed">{label} · ceiling {ceiling}</Text>
-      </Text>
-      <Delta pct={pct} better="down" />
-    </Group>
+    <div>
+      <Group gap={6} wrap="wrap" justify="space-between">
+        <Text size="sm">
+          <Text span fw={600} c={verdict.state === 'over' ? 'var(--critical)' : undefined}>{format(trend.projected_monthly)}</Text>
+          {' '}<Text span size="xs" c="dimmed">{label} · ceiling {format(trend.budget_monthly)}</Text>
+        </Text>
+        <Delta pct={trend.wow_delta_pct} better="down" />
+      </Group>
+      <Text size="xs" c={verdict.state === 'unknown' ? 'var(--warning)' : 'dimmed'}>usage data: {asOf(meta)}{why ? ` · ${why}` : ''}</Text>
+    </div>
   );
 }
 
-const DECISION_KIND: Record<string, string> = { needs_amr: 'needs Amr', ratification: 'awaiting ratification', dependabot: 'Dependabot', ready_to_merge: 'ready to merge' };
+const DECISION_KIND: Record<string, string> = { needs_amr: 'needs Amr', ratification: 'awaiting ratification', dependabot: 'Dependabot', ready_to_merge: 'flagged ready' };
 
 /** What waits on the maintainer: the decision index's counts, read on a console; the published page never carries them. */
 function Decisions() {
@@ -173,89 +199,100 @@ function Decisions() {
   const stale = d ? d.status !== 'fresh' : false;
   const pill = STATIC ? <Status tone="info">console</Status>
     : q.isError ? <Status tone="warn">index unavailable</Status>
-      : d ? <Status tone={d.total ? (stale ? 'warn' : 'info') : 'good'}>{d.status}</Status> : null;
+      : d ? <Status tone={stale ? 'warn' : d.total ? 'info' : 'good'}>{d.status}</Status> : null;
   const read = d?.age_s == null ? 'index age unknown' : `index read ${d.age_s < 3600 ? `${Math.round(d.age_s / 60)} min` : `${(d.age_s / 3600).toFixed(1)} h`} ago`;
   return (
-    <Cell title="Waiting on you" href={to.prs()} pill={pill}>
+    <Cell title="Waiting on you" pill={pill}>
       {STATIC ? <Text size="sm" c="dimmed">The decision index is read on a console with the operator's token; the published page never carries it.</Text>
         : q.isError ? <Text size="sm" c="dimmed">{(q.error as Error).message}</Text>
           : !d ? <Skeleton h={30} />
             : d.status === 'unavailable' ? <Text size="sm" c="dimmed">No decision index on this console yet: <code>tools/dash decisions refresh</code> builds it from GitHub.</Text>
             : (
               <>
-                <Big>{fmt(d.total, 0)} <Small>decisions across the fleet</Small></Big>
+                <Big>{fmt(d.total, 0)} <Small>issues and pull requests</Small></Big>
                 <Group gap={4} wrap="wrap">
                   {Object.entries(d.counts).map(([k, v]) => <Badge key={k} variant="light" size="sm" color={v ? undefined : 'gray'}>{DECISION_KIND[k] ?? k} {v}</Badge>)}
                 </Group>
-                <Text size="xs" c="dimmed">{read}{d.warnings?.length ? ` · ${d.warnings.length} caveat(s)` : ''}</Text>
+                <Text size="xs" c="dimmed">groups can overlap · {read}{d.warnings?.length ? ` · ${d.warnings.length} caveat(s)` : ''}</Text>
               </>
             )}
+      <Anchor component={Link} to={to.prs()} size="xs">PR queue (pull requests only)</Anchor>
     </Cell>
   );
 }
 
 function StatusStrip({ s, points }: { s: StateDoc; points: HistoryPoint[] }) {
   const hr = s.harnesses ?? {};
-  const t = hr.totals ?? {};
-  const attention = hr.attention ?? [];
+  const attention = hr.attention;
   const tri = s.triage.totals ?? {};
-  const red = tri.repos_red ?? 0;
-  const amber = tri.repos_amber ?? 0;
-  const scanned = s.triage.repos_scanned ?? t.repos_scanned ?? red + amber;
-  const green = Math.max(0, scanned - red - amber);
-  // The generator keeps the strongest `attention_max` findings: a count at the cap is a floor, not a total.
-  const cap = Number((s.contract.harnesses as Dict<unknown> | undefined)?.attention_max ?? 20) || 20;
-  const total = t.attention ?? attention.length;
-  const capped = total >= cap;
+  const health = fleetHealth(s.triage);
+  const triageCurrent = inputState(s.sources.fleet_triage) === 'current';
+  const cap = attentionCap(s);
+  const found = countAttention(s);
   const counts = { crit: 0, warn: 0, info: 0 };
   const levers = new Map<string, number>();
-  for (const a of attention) {
+  for (const a of attention ?? []) {
     const b = band(a.severity);
     if (b !== 'good') counts[b] += 1;
     levers.set(leverKey(a), (levers.get(leverKey(a)) ?? 0) + 1);
   }
   const biggest = Math.max(0, ...[...levers.values()]);
-  const newestFirst = [...points].reverse();
-  const below = newestFirst.findIndex((p) => p.attention != null && p.attention < cap);
-  const daysAtCap = capped ? (below === -1 ? newestFirst.length : below) : 0;
+  const full = found.partial ? readingsAtCap(points, cap) : null;
   const ai = hr.trends?.ai_cost_usd ?? {};
   const mins = hr.trends?.actions_minutes ?? {};
-  const breaches = [ai, mins].filter((x) => x.status === 'breach').length;
+  const aiVerdict = budgetVerdict(ai, s.sources.ai_usage, s.generated_at);
+  const minsVerdict = budgetVerdict(mins, s.sources.actions_usage, s.generated_at);
+  const over = [aiVerdict, minsVerdict].filter((v) => v.state === 'over').length;
+  const unknown = [aiVerdict, minsVerdict].filter((v) => v.state === 'unknown').length;
+  const budgetPill = [over ? `${over} over` : '', unknown ? `${unknown} unknown` : ''].filter(Boolean).join(' · ') || 'within';
   const inputs = signalVerdict(s.sources, SOURCE_HOME);
-  const inputsPill = inputs.missing.length ? `${inputs.missing.length} missing` : inputs.stale.length ? `${inputs.stale.length} stale` : inputs.regenerated ? 'fresh' : 'no stamps';
-  const healthTone: Tone = red ? 'crit' : amber ? 'warn' : 'good';
+  const inputsPill = inputs.missing.length ? `${inputs.missing.length} missing` : inputs.stale.length ? `${inputs.stale.length} stale` : inputs.undated.length ? 'undated' : inputs.regenerated ? 'fresh' : 'no stamps';
+  const healthTone: Tone = health.tone === 'info' || triageCurrent ? health.tone : 'warn';
   const healthSegs: Segment[] = [
-    { key: 'red', label: 'red', value: red, tone: 'crit', href: to.inbox() },
-    { key: 'amber', label: 'amber', value: amber, tone: 'warn', href: to.projects() },
-    { key: 'green', label: 'green', value: green, tone: 'good', href: to.projects() },
+    { key: 'red', label: 'red', value: health.red ?? 0, tone: 'crit', href: to.inbox() },
+    { key: 'amber', label: 'amber', value: health.amber ?? 0, tone: 'warn', href: to.projects() },
+    { key: 'green', label: 'green', value: health.green ?? 0, tone: 'good', href: to.projects() },
   ];
   const sevSegs: Segment[] = [
     { key: 'crit', label: 'critical', value: counts.crit, tone: 'crit' },
     { key: 'warn', label: 'warning', value: counts.warn, tone: 'warn' },
     { key: 'info', label: 'advisory', value: counts.info, tone: 'info' },
   ];
-  const attentionPill = counts.crit ? <Status tone="crit">{counts.crit} critical</Status>
-    : counts.warn ? <Status tone="warn">{counts.warn} warning</Status>
-      : attention.length ? <Status tone="info">advisory only</Status> : <Status tone="good">clear</Status>;
+  const shown = found.partial ? ' shown' : '';
+  // The inventory can be rebuilt today from an older scan, so the findings are as old as the scan.
+  const scanCurrent = (daysBetween(hr.scan?.scanned_at, s.generated_at) ?? Infinity) <= STALE_DAYS;
+  const attentionPill = !attention ? <Status tone="info">unknown</Status>
+    : counts.crit ? <Status tone="crit">{counts.crit} critical{shown}</Status>
+      : counts.warn ? <Status tone="warn">{counts.warn} warning{shown}</Status>
+        : attention.length ? <Status tone="info">advisory only</Status>
+          : <Status tone={scanCurrent ? 'good' : 'info'}>no findings</Status>;
   return (
     <SimpleGrid cols={{ base: 1, xs: 2, lg: 5 }} spacing="md" data-status-strip>
-      <Cell title="Fleet health" href={to.projects()} pill={<Status tone={healthTone}>{red ? `${red} red` : amber ? `${amber} amber` : 'all green'}</Status>}>
-        <Big>{fmt(green, 0)} <Small>of {fmt(scanned, 0)} repos green</Small></Big>
-        <SegmentBar segments={healthSegs} label="repos by health" />
-        <Text size="xs" c="dimmed">{fmt(tri.failing_workflows, 0)} standing failures · {fmt(tri.prs_ci_failing, 0)} PRs with CI red</Text>
+      <Cell title="Fleet health" href={to.projects()} pill={<Status tone={healthTone}>{health.label}</Status>}>
+        <Big>{fmt(health.green, 0)} <Small>of {fmt(health.scored, 0)} scored repos green</Small></Big>
+        {health.green != null ? <SegmentBar segments={healthSegs} label="scored repos by health" />
+          : <Text size="xs" c="dimmed">{fmt(health.red, 0)} red · {fmt(health.amber, 0)} amber · this snapshot gives no green count</Text>}
+        <Text size="xs" c="dimmed">{fmt(health.unscored, 0)} unscored · {triageScope(s)} scored</Text>
+        <Text size="xs" c="dimmed">{fmt(tri.failing_workflows, 0)} standing failures · {fmt(tri.prs_ci_failing, 0)} non-draft PRs with CI red</Text>
+        <AsOf what="triage" meta={s.sources.fleet_triage} />
       </Cell>
       <Cell title="Attention" anchor="#attention" pill={attentionPill}>
-        <Big>{capped ? `${cap}+` : fmt(total, 0)} <Small>findings{capped ? ', the list stops there' : ''}</Small></Big>
-        <SegmentBar segments={sevSegs} label="findings by severity" />
-        <Text size="xs" c="dimmed">
-          {levers.size} levers · the biggest clears {biggest}
-          {capped && daysAtCap ? ` · at the cap ${daysAtCap === 1 ? 'for a day' : `for ${daysAtCap} days`}` : ''}
-        </Text>
+        <Big>{found.headline} <Small>findings{found.partial ? `, ${attention?.length ?? 0} shown` : ''}</Small></Big>
+        {attention ? (
+          <>
+            <SegmentBar segments={sevSegs} label={found.partial ? 'shown findings by severity' : 'findings by severity'} />
+            <Text size="xs" c="dimmed">
+              {levers.size} action groups · largest group {biggest}{found.partial ? ' shown' : ''}
+              {full ? ` · at the ${cap} limit in ${full.n} snapshots, ${full.n === 1 ? full.to : `${full.from} to ${full.to}`}` : ''}
+            </Text>
+          </>
+        ) : null}
+        <Text size="xs" c={scanCurrent ? 'dimmed' : 'var(--warning)'}>{scanLabel(hr, s.generated_at)}</Text>
       </Cell>
-      <Cell title="Budgets" href={to.costs()} pill={<Status tone={breaches ? 'crit' : 'good'}>{breaches ? `${breaches} breached` : 'within'}</Status>}>
-        <BudgetLine label="Claude" value={usd(ai.projected_monthly)} ceiling={usd(ai.budget_monthly)} pct={ai.wow_delta_pct} breach={ai.status === 'breach'} />
-        <BudgetLine label="Actions" value={`${fmt(mins.projected_monthly, 0)} min`} ceiling={`${fmt(mins.budget_monthly, 0)} min`} pct={mins.wow_delta_pct} breach={mins.status === 'breach'} />
-        <Text size="xs" c="dimmed">the projected month against the ceilings in fleet.yml</Text>
+      <Cell title="Budgets" href={to.costs()} pill={<Status tone={over ? 'crit' : unknown ? 'info' : 'good'}>{budgetPill}</Status>}>
+        <BudgetLine label="Claude" trend={ai} format={usd} verdict={aiVerdict} meta={s.sources.ai_usage} />
+        <BudgetLine label="Actions" trend={mins} format={minutes} verdict={minsVerdict} meta={s.sources.actions_usage} />
+        <Text size="xs" c="dimmed">projected month against the ceilings in fleet.yml</Text>
       </Cell>
       <Decisions />
       <Cell title="Signals" anchor="#freshness" pill={<Status tone={inputs.tone}>{inputsPill}</Status>}>
@@ -265,10 +302,11 @@ function StatusStrip({ s, points }: { s: StateDoc; points: HistoryPoint[] }) {
             <Text size="xs" data-testid="signals-stale">{inputs.stale.map((x) => x.key).join(', ')}</Text>
           </>
         ) : (
-          <Big>{fmt(inputs.fresh, 0)} <Small>of {fmt(inputs.regenerated, 0)} regenerated within a day</Small></Big>
+          <Big>{inputs.regenerated ? fmt(inputs.fresh, 0) : '—'} <Small>{inputs.regenerated ? `of ${fmt(inputs.regenerated, 0)} regenerated within a day` : 'no dated signals'}</Small></Big>
         )}
         <Text size="xs" c="dimmed">
           {inputs.missing.length ? `missing: ${inputs.missing.join(', ')} · ` : ''}
+          {inputs.undated.length ? `undated: ${inputs.undated.join(', ')} · ` : ''}
           {inputs.handKept.length ? `kept by hand: ${inputs.handKept.map((x) => `${x.key} ${age(x.age)}`).join(', ')} · ` : ''}
           snapshot {s.generated_at}
         </Text>
@@ -278,7 +316,8 @@ function StatusStrip({ s, points }: { s: StateDoc; points: HistoryPoint[] }) {
 }
 
 /** Where hub workloads run, in one line (the Nodes page in full): each node's
- * state and the placement-drift count. The published page probes nothing, so
+ * state (signals.ts nodeView, which tells disabled deployment, no answer and an
+ * unavailable engine apart) and the placement-drift count. The published page probes nothing, so
  * it says drift is read on a console; a console that could read no node's
  * containers says it is not read. Neither shows a zero it never measured. */
 function NodesLine() {
@@ -292,11 +331,14 @@ function NodesLine() {
       <Group justify="space-between" wrap="wrap" gap="xs">
         <Group gap="xs" wrap="wrap">
           <Anchor component={Link} to={to.nodes()} fw={600} size="sm">Nodes</Anchor>
-          {d.nodes.map((n) => (
-            <Text key={n.name} size="sm" c={n.status === 'unknown' ? 'var(--warning)' : n.status === 'up' ? undefined : 'dimmed'}>
-              {n.name} <Text span size="xs" c="dimmed">{n.role} · {n.status === 'unprobed' ? 'not probed' : n.status}</Text>
-            </Text>
-          ))}
+          {d.nodes.map((n) => {
+            const v = nodeView(n);
+            return (
+              <Text key={n.name} size="sm" title={v.title} c={v.tone === 'warn' ? 'var(--warning)' : v.tone === 'good' ? undefined : 'dimmed'}>
+                {n.name} <Text span size="xs" c="dimmed">{n.role} · {v.label}</Text>
+              </Text>
+            );
+          })}
         </Group>
         <Status tone={tone}>placement drift: {drift}{d.problems.length ? ` · ${d.problems.length} problem(s)` : ''}</Status>
       </Group>
@@ -304,28 +346,36 @@ function NodesLine() {
   );
 }
 
-function BudgetCard({ title, trend, format, values, labels, sub }: {
-  title: string; trend: Trend; format: (v: unknown) => string; values: number[]; labels: string[]; sub: string;
+function BudgetCard({ title, trend, verdict, meta, gap, format, days, sub }: {
+  title: string; trend: Trend; verdict: BudgetVerdict; meta?: SourceMeta; gap: string | null; format: (v: unknown) => string;
+  /** One reading per day; a day with no figure is left out of the line. */
+  days: { day: string; value: number | null }[]; sub: string;
 }) {
-  const breach = trend.status === 'breach';
+  const over = verdict.state === 'over';
+  const recorded = recordedVerdict(verdict, meta);
+  const daily = days.flatMap((d) => (d.value == null ? [] : [{ day: d.day, value: d.value }]));
   return (
     <Paper p="md" data-budget={title}>
       <Stack gap={6}>
         <Group justify="space-between" gap={6} wrap="nowrap">
           <Anchor component={Link} to={to.costs()} size="sm" fw={600}>{title}</Anchor>
-          <Status tone={breach ? 'crit' : 'good'}>{breach ? 'over ceiling' : 'within ceiling'}</Status>
+          <Status tone={over ? 'crit' : verdict.state === 'within' ? 'good' : 'info'}>{verdict.state === 'unknown' ? 'unknown' : `${verdict.state} ceiling`}</Status>
         </Group>
+        {verdict.why ? <Text size="xs" c="var(--warning)">Status unknown: {verdict.why}{recorded ? `. It was ${recorded}` : ''}.</Text> : null}
         <Group gap={8} align="baseline" wrap="wrap">
-          <Text fz={26} fw={600} lh={1.1} c={breach ? 'var(--critical)' : undefined}>{format(trend.projected_monthly)}</Text>
-          <Text size="xs" c="dimmed">projected this month · ceiling {format(trend.budget_monthly)}</Text>
+          <Text fz={26} fw={600} lh={1.1} c={over ? 'var(--critical)' : undefined}>{format(trend.projected_monthly)}</Text>
+          <Text size="xs" c="dimmed">projected for {monthOf(meta?.generated_at) ?? 'an unknown month'} · ceiling {format(trend.budget_monthly)}</Text>
         </Group>
-        <Meter value={trend.projected_monthly ?? 0} cap={trend.budget_monthly ?? 1} />
+        {trend.projected_monthly != null && trend.budget_monthly
+          ? <Meter value={trend.projected_monthly} cap={trend.budget_monthly} tone={verdict.state === 'unknown' ? 'info' : undefined} /> : null}
         <Group gap="sm" wrap="wrap">
           <Delta pct={trend.wow_delta_pct} better="down" />
-          <Text size="xs" c="dimmed">last 7 days {format(trend.last7)} · the 7 before {format(trend.prior7)}</Text>
+          <Text size="xs" c="dimmed">last 7 days {format(trend.last7)} · prior 7 days {format(trend.prior7)}</Text>
         </Group>
-        <Sparkline values={values} labels={labels} label={`${title} by day`} format={(v) => format(v)} />
+        <Sparkline values={daily.map((d) => d.value)} labels={daily.map((d) => d.day)} label={`${title} by day`} format={(v) => format(v)} />
         <Text size="xs" c="dimmed">{sub}</Text>
+        <AsOf what="usage data" meta={meta} />
+        {gap ? <Text size="xs" c="var(--warning)">{gap}</Text> : null}
       </Stack>
     </Paper>
   );
@@ -336,18 +386,21 @@ function Budgets({ s }: { s: StateDoc }) {
   const mins = s.harnesses?.trends?.actions_minutes ?? {};
   const aiDays = s.usage.ai?.by_day ?? [];
   const acDays = s.usage.actions?.by_day ?? [];
-  const minutes = (v: unknown) => (v == null || v === '' ? '—' : `${fmt(v, 0)} min`);
+  const { ai_usage: aiMeta, actions_usage: minsMeta } = s.sources;
   const aiSub = ai.measured_total != null
     ? `measured ${usd(ai.measured_total)} · estimated ${usd(ai.estimated_total)} (${fmt(ai.estimated_share_pct)}% of the window) · API-equivalent (estimate)`
     : 'API-equivalent (estimate)';
-  const mom = mins.mom_delta_pct == null ? '' : ` (${mins.mom_delta_pct > 0 ? '+' : ''}${fmt(mins.mom_delta_pct)}% month over month)`;
+  // The generator compares the projected month with what the month before was billed (harness_registry.py _apply_billing).
+  const mom = mins.mom_delta_pct == null ? '' : ` · projection ${mins.mom_delta_pct > 0 ? '+' : ''}${fmt(mins.mom_delta_pct)}% against the month before`;
   const minsSub = mins.billed_this_month != null
-    ? `billing meter: ${fmt(mins.billed_this_month, 0)} min this month · ${fmt(mins.billed_previous_month, 0)} last month${mom}`
-    : `source: ${mins.source ?? 'runs'}`;
+    ? `billing meter: ${minutes(mins.billed_this_month)} so far in ${monthOf(minsMeta?.generated_at) ?? 'an unknown month'} · ${minutes(mins.billed_previous_month)} in the month before${mom} · the daily line shows job minutes`
+    : `source: ${mins.source === 'proxy' ? 'job-minute estimate' : mins.source ?? 'runs'}`;
   return (
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-      <BudgetCard title="Claude spend" trend={ai} format={usd} values={aiDays.map((d) => Number(d.cost_usd) || 0)} labels={aiDays.map((d) => d.day)} sub={aiSub} />
-      <BudgetCard title="Actions minutes" trend={mins} format={minutes} values={acDays.map((d) => Number(d.total_min) || 0)} labels={acDays.map((d) => d.date)} sub={minsSub} />
+      <BudgetCard title="Claude spend" trend={ai} verdict={budgetVerdict(ai, aiMeta, s.generated_at)} meta={aiMeta} gap={sweepGap(s.usage.ai)}
+        format={usd} days={aiDays.map((d) => ({ day: d.day, value: dayCost(d) }))} sub={aiSub} />
+      <BudgetCard title="Actions minutes" trend={mins} verdict={budgetVerdict(mins, minsMeta, s.generated_at)} meta={minsMeta} gap={sweepGap(s.usage.actions)}
+        format={minutes} days={acDays.map((d) => ({ day: d.date, value: d.total_min ?? null }))} sub={minsSub} />
     </SimpleGrid>
   );
 }
@@ -364,13 +417,13 @@ function Harnesses({ s, points }: { s: StateDoc; points: HistoryPoint[] }) {
   const t = hr.totals ?? {};
   const cat = hr.catalog ?? {};
   const tp = hr.throughput ?? {};
-  const graded = cat.graded ?? t.harnesses_graded ?? 0;
-  const conformant = cat.conformant ?? t.harnesses_conformant ?? 0;
-  const retired = cat.retired ?? t.harnesses_retired ?? 0;
-  const dormant = cat.dormant ?? t.harnesses_dormant ?? 0;
+  const graded = cat.graded ?? t.harnesses_graded ?? null;
+  const conformant = cat.conformant ?? t.harnesses_conformant ?? null;
+  const retired = cat.retired ?? t.harnesses_retired;
+  const dormant = cat.dormant ?? t.harnesses_dormant;
   // The catalog counts live harnesses (dormant ones, in archived repos, are outside it); graded = live with a verdict.
-  const ungraded = Math.max(0, (cat.harnesses ?? graded) - graded);
-  const segs: Segment[] = [
+  const ungraded = Math.max(0, (cat.harnesses ?? graded ?? 0) - (graded ?? 0));
+  const segs: Segment[] = graded == null || conformant == null ? [] : [
     { key: 'ok', label: 'conformant', value: conformant, tone: 'good', href: to.harnesses() },
     { key: 'off', label: 'off the standard', value: Math.max(0, graded - conformant), tone: 'warn', href: to.harnesses('gaps') },
     { key: 'ungraded', label: 'not graded', value: ungraded, tone: 'muted', hint: 'live, but without a verdict against the standard' },
@@ -379,12 +432,13 @@ function Harnesses({ s, points }: { s: StateDoc; points: HistoryPoint[] }) {
   const missing = Object.entries(cat.missing_by_control ?? missingFromRepos(hr.repos))
     .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([control, n]) => ({ control, n }));
   const series = points.filter((p) => p.harnesses_conformant != null);
-  const sched = tp.est_scheduled_ai_per_day ?? 0;
-  const observed = tp.observed_ai_runs_per_day ?? 0;
-  const cap = tp.cap_fleet ?? 0;
-  const top = Math.max(sched, observed, cap) * 1.1 || 1;
-  const baseTotal = (t.baseline_ok ?? 0) + (t.baseline_gaps ?? 0);
-  const share = graded ? Math.round((100 * conformant) / graded) : null;
+  const sched = tp.est_scheduled_ai_per_day ?? null;
+  const observed = tp.observed_ai_runs_per_day ?? null;
+  const cap = tp.cap_fleet ?? null;
+  const overCap = sched == null || cap == null ? null : sched > cap;
+  const states = scheduleStates(tp);
+  const baseTotal = t.baseline_ok == null || t.baseline_gaps == null ? null : t.baseline_ok + t.baseline_gaps;
+  const share = graded && conformant != null ? Math.round((100 * conformant) / graded) : null;
   return (
     <SimpleGrid cols={{ base: 1, md: 3 }} spacing="md">
       <Paper p="md">
@@ -394,31 +448,41 @@ function Harnesses({ s, points }: { s: StateDoc; points: HistoryPoint[] }) {
             <Status tone={share == null ? 'info' : share === 100 ? 'good' : 'warn'}>{share == null ? 'none graded' : `${share}% conformant`}</Status>
           </Group>
           <Big>{fmt(conformant, 0)} <Small>of {fmt(graded, 0)} harnesses meet it</Small></Big>
-          <SegmentBar segments={segs} label="harnesses against the standard" />
+          {segs.length ? <SegmentBar segments={segs} label="harnesses against the standard" /> : null}
           {series.length >= 2
-            ? <Sparkline values={series.map((p) => p.harnesses_conformant ?? 0)} labels={series.map((p) => p.at)} label="conformant harnesses by day" format={(v) => fmt(v, 0)} height={32} />
+            ? <Sparkline values={series.map((p) => p.harnesses_conformant ?? 0)} labels={series.map((p) => p.at)} label="conformant harnesses by dated reading" format={(v) => fmt(v, 0)} height={32} />
             : null}
-          <Text size="xs" c="dimmed">baseline seeded in {fmt(t.baseline_ok, 0)} of {baseTotal} repos · {fmt(t.kit_upgradeable, 0)} machine seeds upgradeable · {outside}</Text>
+          <Text size="xs" c="dimmed">baseline seeded in {fmt(t.baseline_ok, 0)} of {fmt(baseTotal, 0)} repos · {fmt(t.kit_upgradeable, 0)} machine seeds upgradeable · {outside}</Text>
         </Stack>
       </Paper>
       <Paper p="md">
         <Stack gap={6}>
           <Anchor component={Link} to={to.harnesses('gaps')} size="sm" fw={600}>Most-missed controls</Anchor>
-          <HBars rows={missing} label="control" value="n" />
+          {cat.missing_by_control || hr.repos ? <HBars rows={missing} label="control" value="n" />
+            : <Text size="sm" c="dimmed">this snapshot has no grading</Text>}
           <Text size="xs" c="dimmed">graded harnesses missing each control; one harness can miss several</Text>
         </Stack>
       </Paper>
       <Paper p="md">
         <Stack gap={6}>
-          <Group justify="space-between" gap={6} wrap="nowrap">
+          <Group justify="space-between" gap={6} wrap="wrap">
             <Anchor component={Link} to={to.schedules()} size="sm" fw={600}>AI runs per day</Anchor>
-            <Status tone={observed > cap ? 'warn' : 'good'}>{observed > cap ? 'observed over the cap' : 'under the cap'}</Status>
+            <Status tone={overCap == null ? 'info' : overCap ? 'crit' : 'good'}>{overCap == null ? 'unknown' : overCap ? 'schedule over the cap' : 'schedule within the cap'}</Status>
           </Group>
-          <Bullet label="scheduled (estimate)" value={sched} max={top} threshold={cap} tone={sched > cap ? 'crit' : 'info'} format={(v) => fmt(v)} />
-          <Bullet label="observed, all triggers" value={observed} max={top} threshold={cap} tone={observed > cap ? 'warn' : 'info'} format={(v) => fmt(v)} />
+          {sched != null
+            ? <Bullet label="scheduled (estimate)" value={sched} max={Math.max(sched, cap ?? 0) * 1.1 || 1} threshold={cap} tone={overCap ? 'crit' : 'info'} format={(v) => fmt(v)} />
+            : <Text size="sm" c="dimmed">no schedule estimate in this snapshot</Text>}
+          {/* Every trigger, so the schedule's cap is no scale for it: a value with no track and no tick. */}
+          {observed != null
+            ? <Bullet label="observed, all triggers" value={observed} max={0} format={(v) => fmt(v)} />
+            : <Text size="sm" c="dimmed">no observed runs in this snapshot</Text>}
           <Text size="xs" c="dimmed">
-            the tick is the fleet cap of {fmt(cap, 0)} a day · {(tp.hour_collisions ?? []).length} crowded UTC hour(s) ·
-            {' '}{fmt(t.scheduled_agents, 0)} scheduled agents, {fmt(t.scheduled_switched, 0)} with a kill switch
+            The cap is {fmt(cap, 0)} scheduled runs a day. The observed figure includes pushes, pull requests, mentions and crons,
+            averaged over {fmt(s.usage.ai?.window_days, 0)} days of AI usage through {asOf(s.sources.ai_usage)}.
+          </Text>
+          <Text size="xs" c="dimmed">
+            {fmt(t.scheduled_agents, 0)} scheduled agents, including disabled workflows · {fmt(t.scheduled_switched, 0)} have a kill switch ·
+            {' '}{states ? `Actions inventory (${asOf(s.sources.actions_usage)}): ${states}` : 'live state not in this scan'} · {fmt(tp.hour_collisions?.length, 0)} crowded UTC hours
           </Text>
         </Stack>
       </Paper>
@@ -433,11 +497,14 @@ function Flow({ s }: { s: StateDoc }) {
   const rows = [...order.filter((k) => k in stages), ...Object.keys(stages).filter((k) => !order.includes(k) && k !== 'hold')]
     .map((k) => ({ stage: k, n: stages[k] ?? 0 }));
   const tri = s.triage.totals ?? {};
-  const prs = tri.open_prs ?? 0;
-  const drafts = tri.draft_prs ?? 0;
-  const prSegs: Segment[] = [
-    { key: 'ready', label: 'ready for review', value: Math.max(0, prs - drafts), tone: 'info', href: to.prs() },
-    { key: 'draft', label: 'drafts', value: drafts, tone: 'muted', href: to.prs({ kind: 'draft' }) },
+  const prs = tri.open_prs ?? null;
+  const drafts = tri.draft_prs ?? null;
+  const ciRed = tri.prs_ci_failing ?? null;
+  const triageCurrent = inputState(s.sources.fleet_triage) === 'current';
+  // No links from these counts: the PR queue reads other owners at another time, so it would answer with other numbers.
+  const prSegs: Segment[] = prs == null || drafts == null ? [] : [
+    { key: 'open', label: 'non-drafts', value: Math.max(0, prs - drafts), tone: 'info' },
+    { key: 'draft', label: 'drafts', value: drafts, tone: 'muted' },
   ];
   const queued = ['intake', 'implement', 'complete'].map((k) => `${k} ${fmt(pipe[`queued_${k}`], 0)}`).join(' · ');
   return (
@@ -448,24 +515,32 @@ function Flow({ s }: { s: StateDoc }) {
             <Anchor component={Link} to={to.loop('issue_pipeline')} size="sm" fw={600}>Issue pipeline</Anchor>
             <Text size="xs" c="dimmed">{fmt(pipe.pipeline_prs, 0)} agent PRs open</Text>
           </Group>
-          {rows.length ? <HBars rows={rows} label="stage" value="n" /> : <Text size="sm" c="dimmed">no stages</Text>}
+          {rows.length ? <HBars rows={rows} label="stage" value="n" /> : <Text size="sm" c="dimmed">no stages in this snapshot</Text>}
           <Text size="xs" c="dimmed">on hold {fmt(stages.hold, 0)} · queued for the next run: {queued}</Text>
+          <Text size="xs" c="dimmed">{fmt(pipe.open_issues, 0)} open issues across {fmt(s.pipeline.repos_scanned, 0)} pipeline repositories, excluding archived and external repositories</Text>
+          <AsOf what="pipeline" meta={s.sources.issue_pipeline} />
         </Stack>
       </Paper>
       <Paper p="md">
         <Stack gap={6}>
-          <Group justify="space-between" gap={6} wrap="nowrap">
-            <Anchor component={Link} to={to.prs()} size="sm" fw={600}>Pull requests and issues</Anchor>
-            <Status tone={tri.prs_ci_failing ? 'warn' : 'good'}>{fmt(tri.prs_ci_failing, 0)} with CI red</Status>
+          <Group justify="space-between" gap={6} wrap="wrap">
+            <Text size="sm" fw={600}>Pull requests and issues</Text>
+            <Status tone={ciRed == null ? 'info' : ciRed ? 'warn' : triageCurrent ? 'good' : 'info'} title="read on the most recently updated non-draft pull requests of each repo">
+              {ciRed == null ? 'CI unknown' : `${fmt(ciRed, 0)} non-drafts with CI red`}
+            </Status>
           </Group>
-          <Big>{fmt(prs, 0)} <Small>pull requests open</Small></Big>
-          <SegmentBar segments={prSegs} label="open pull requests" />
+          <Big>{fmt(prs, 0)} <Small>pull requests open at the last triage</Small></Big>
+          {prSegs.length ? <SegmentBar segments={prSegs} label="open pull requests" /> : null}
           <Text size="xs" c="dimmed">{fmt(tri.dependabot_prs, 0)} Dependabot · {fmt(tri.stale_prs, 0)} stale</Text>
           <Text size="sm" mt={4}>
             <Text span fw={600}>{fmt(tri.open_issues, 0)}</Text>
             {' '}<Text span size="xs" c="dimmed">issues open · {fmt(tri.open_bugs, 0)} bugs · {fmt(tri.stale_issues, 0)} stale ·</Text>
             {' '}<Anchor component={Link} to={to.inbox()} size="xs">inbox</Anchor>
           </Text>
+          <Text size="xs" c="dimmed">
+            scope: {triageScope(s)} · the <Anchor component={Link} to={to.prs()} size="xs">live PR queue</Anchor> reads several owners separately, so counts can differ
+          </Text>
+          <AsOf what="triage" meta={s.sources.fleet_triage} />
         </Stack>
       </Paper>
     </SimpleGrid>
@@ -473,10 +548,10 @@ function Flow({ s }: { s: StateDoc }) {
 }
 
 const SCORE: Record<string, { label: string; unit: string; max?: number }> = {
-  completion_rate_pct: { label: 'completion rate', unit: '%', max: 100 },
+  completion_rate_pct: { label: 'workflow success rate', unit: '%', max: 100 },
   effectiveness_pct: { label: 'effectiveness', unit: '%', max: 100 },
   waste_hours: { label: 'wasted hours', unit: ' h' },
-  cost_min_per_verified_run: { label: 'minutes per verified run', unit: ' min' },
+  cost_min_per_verified_run: { label: 'minutes per successful run', unit: ' min' },
   standing_failures: { label: 'standing failures', unit: '' },
   repos_red: { label: 'repos red', unit: '' },
   escalations_open: { label: 'escalations open', unit: '' },
@@ -485,53 +560,82 @@ const SCORE: Record<string, { label: string; unit: string; max?: number }> = {
 };
 
 function Health({ s }: { s: StateDoc }) {
-  const wires = [...(s.health?.trip_wires ?? [])].sort((a, b) => Number(b.tripped) - Number(a.tripped));
-  const tripped = wires.filter((w) => w.tripped).length;
+  const wires = [...(s.health?.trip_wires ?? [])].sort((a, b) => Number(b.tripped) - Number(a.tripped))
+    .map((w) => ({ ...w, ...wireVerdict(w, s.health) }));
+  const tripped = wires.filter((w) => w.state === 'tripped').length;
+  const unread = wires.filter((w) => w.state === 'unknown').length;
   const score = Object.entries(s.health?.scorecard ?? {}) as [string, ScoreMetric][];
+  const inputs = healthInputs(s.health?.sources);
   // A verdict judged days ago reads as today's unless it says so: the wires below were set on its inputs then.
-  const ago = judgedAgo(s.sources.harness_health?.age_days);
+  const evaluatedAt = s.health?.evaluated_at ?? s.health?.generated_at;
+  const ago = judgedAgo(daysBetween(evaluatedAt, s.generated_at) ?? s.sources.harness_health?.age_days);
   return (
     <Stack gap="sm">
     {ago != null ? (
       <Group gap="xs" wrap="wrap" data-testid="health-judged-ago">
         <Status tone={ago > 7 ? 'crit' : 'warn'}>judged {age(ago)} ago</Status>
-        <Text size="xs" c="dimmed">The scorecard and the trip wires describe {s.health?.generated_at ?? 'an older snapshot'}, not today: recompute them from the committed signals, and refresh those first if they are stale too.</Text>
+        <Text size="xs" c="dimmed">The scorecard and the trip wires describe {evaluatedAt ?? 'an older snapshot'}. Refresh any input listed as old, then recompute them.</Text>
         <RunButton op="harness" variant="light" size="compact-xs">Recompute health</RunButton>
       </Group>
+    ) : null}
+    {score.length || wires.length ? (
+      inputs?.length ? (
+        <Group gap="xs" wrap="wrap" data-testid="health-inputs">
+          <Status tone="warn">{inputs.length} inputs need review</Status>
+          <Text size="xs" c="dimmed">{inputs.join(' · ')}. Readings taken from them are marked below.</Text>
+        </Group>
+      ) : <Text size="xs" c="dimmed" data-testid="health-inputs">{inputs ? 'Every input is within its age limit.' : 'This verdict recorded no input ages, so its readings are marked missing.'}</Text>
     ) : null}
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
       <Paper p="md">
         <Stack gap={2}>
           <Group justify="space-between" gap={6} wrap="nowrap" mb={4}>
             <Anchor component={Link} to={to.health()} size="sm" fw={600}>Scorecard</Anchor>
-            <Text size="xs" c={ago != null ? 'orange' : 'dimmed'}>{s.health?.generated_at ?? 'not generated'}</Text>
+            <Text size="xs" c={ago != null ? 'orange' : 'dimmed'}>{evaluatedAt ?? 'not generated'}</Text>
           </Group>
           {score.length ? score.map(([k, m]) => {
             const meta = SCORE[k] ?? { label: k.replace(/_/g, ' '), unit: '' };
-            const v = m.value ?? 0;
+            const note = readingNote(k, s.health?.sources);
+            if (m.value == null) {
+              return (
+                <Group key={k} justify="space-between" gap={6} wrap="wrap">
+                  <Text size="sm">{meta.label}</Text>
+                  <Text size="xs" c="dimmed">no reading{note ? ` · ${note}` : ''}</Text>
+                </Group>
+              );
+            }
+            const v = m.value;
             const max = meta.max ?? (m.threshold != null ? Math.max(v, m.threshold) * 1.25 : 0);
-            const tone: Tone = m.status === 'ok' ? 'good' : m.status === 'warn' ? 'warn' : m.status ? 'crit' : 'info';
+            // A status is a claim about now: a reading from an old input keeps its value and loses its colour.
+            const tone: Tone = note || m.status === 'unknown' ? 'info' : m.status === 'ok' ? 'good' : m.status === 'warn' ? 'warn' : m.status ? 'crit' : 'info';
             const better = m.direction === 'up' || m.direction === 'down' || m.direction === 'steady' ? m.direction : undefined;
             const edge = m.direction === 'down' ? 'ceiling' : 'floor';
             return (
-              <Bullet key={k} label={meta.label} value={v} max={max} threshold={m.threshold} tone={tone} better={better}
-                format={(x) => `${fmt(x)}${meta.unit}`} sub={m.threshold != null ? `${edge} ${fmt(m.threshold)}${meta.unit}` : undefined} />
+              <div key={k}>
+                <Bullet label={meta.label} value={v} max={max} threshold={m.threshold} tone={tone} better={better}
+                  format={(x) => `${fmt(x)}${meta.unit}`} sub={m.threshold != null ? `${edge} ${fmt(m.threshold)}${meta.unit}` : undefined} />
+                {note ? <Text size="xs" c="var(--warning)">{note}</Text> : null}
+              </div>
             );
           }) : <Text size="sm" c="dimmed">the scorecard has not been generated</Text>}
         </Stack>
       </Paper>
       <Paper p="md">
         <Stack gap={6}>
-          <Group justify="space-between" gap={6} wrap="nowrap">
-            <Anchor component={Link} to={to.health()} size="sm" fw={600}>Trip wires</Anchor>
-            <Status tone={tripped ? 'crit' : 'good'}>{tripped} of {wires.length} tripped</Status>
+          <Group justify="space-between" gap={6} wrap="wrap">
+            <Anchor component={Link} to={to.health()} size="sm" fw={600}>Trip wires (snapshot)</Anchor>
+            {wires.length ? (
+              <Status tone={tripped ? 'crit' : unread ? 'info' : 'good'}>{tripped} of {wires.length} tripped{unread ? ` · ${unread} unknown` : ''}</Status>
+            ) : <Status tone="info">unknown</Status>}
           </Group>
+          <Text size="xs" c="dimmed">as judged {evaluatedAt ?? 'at an unknown time'}</Text>
           {wires.length ? wires.map((w) => (
             <Group key={w.id} gap={8} wrap="nowrap" align="flex-start">
-              <Status tone={w.tripped ? 'crit' : 'good'}>{w.tripped ? 'tripped' : 'ok'}</Status>
+              <Status tone={w.state === 'tripped' ? 'crit' : w.state === 'ok' ? 'good' : 'info'}>{w.state}</Status>
               <div>
                 <Text size="sm" ff="monospace" fz={12.5}>{w.id}</Text>
                 <Text size="xs" c="dimmed">{w.summary}</Text>
+                {w.note ? <Text size="xs" c="var(--warning)">{w.note}</Text> : null}
               </div>
             </Group>
           )) : <Text size="sm" c="dimmed">no trip wires — the scorecard has not been generated</Text>}
@@ -542,7 +646,7 @@ function Health({ s }: { s: StateDoc }) {
   );
 }
 
-/** Every AI cron's cells, weekday × UTC hour: a cron contributes one to each cell it can fire in (hourly crons to every hour). */
+/** Every configured AI cron's cells, weekday × UTC hour: a cron adds one to each cell it can start in (hourly crons to every hour). */
 function heatCells(entries: ScheduleEntry[]): number[][] {
   const cells = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
   for (const e of entries) {
@@ -561,7 +665,8 @@ function Crons({ s }: { s: StateDoc }) {
     for (const c of collisions ?? []) for (const d of c.days ?? []) set.add(`${d}:${parseInt(c.utc_hour, 10)}`);
     return set;
   }, [collisions]);
-  return <HeatStrip cells={cells} crowded={crowded} cap={s.harnesses?.throughput?.cap_per_utc_hour} />;
+  if (!schedule) return <Text size="sm" c="dimmed">This snapshot has no schedule: the harness inventory is missing.</Text>;
+  return <HeatStrip cells={cells} crowded={crowded} cap={s.harnesses?.throughput?.cap_per_utc_hour} unit="configured AI crons" />;
 }
 
 function Freshness({ s }: { s: StateDoc }) {
@@ -588,44 +693,43 @@ export function Overview() {
   return (
     <Load q={state} rows={8}>
       {(s) => {
-        const attention = s.harnesses?.attention ?? [];
         const points = s.history?.points ?? [];
-        const history = s.history?.source === 'git' ? `${s.history.days ?? points.length} day(s) of it here` : 'none here';
+        const history = s.history?.source === 'git' ? `${s.history.days ?? points.length} dated reading(s) here` : 'none here';
         return (
           <>
             <PageHeader
               title="Overview"
-              description="The fleet in one screen: how healthy, how far from budget, what waits on you, and how current the signals are. Every number links to the page that explains it."
+              description="Check fleet health, budget projections and pending decisions. Each section shows when its data was collected."
               actions={<RunButton op="harnesses-offline">Recompute harness analytics</RunButton>}
             />
             <StatusStrip s={s} points={points} />
             <NodesLine />
-            <Section title="Budget direction" description="The projected month against each ceiling, the week-over-week turn, and the last fifteen days.">
+            <Section title="Budget direction" description={`Monthly projections use the limits in fleet.yml. A current verdict needs data from this month, at most ${STALE_DAYS} days old.`}>
               <Budgets s={s} />
             </Section>
-            <Section title="Harnesses" description="Every AI workflow graded against the harness standard, the controls they most often lack, and how often the scheduled agents run.">
+            <Section title="Harnesses" description={`Every AI workflow in the inventory graded against the harness standard, the controls they most often lack, and how often agents are scheduled and seen to run. Inventory: ${scanLabel(s.harnesses ?? {}, s.generated_at)}.`}>
               <Harnesses s={s} points={points} />
             </Section>
-            <Section title="Flow" description="Where open work sits in the issue pipeline, and the open pull requests and issues across the fleet.">
+            <Section title="Flow" description="Where open work sits in the issue pipeline, and the open pull requests and issues at the last triage. Each report has its own scope and collection time.">
               <Flow s={s} />
             </Section>
-            <Section title="Health" description="The hub's own scorecard against its thresholds, and the trip wires.">
+            <Section title="Health" description="The scorecard and trip wires use the latest available reports. Check input ages before acting.">
               <Health s={s} />
             </Section>
-            <Section title="When the AI crons fire" description="Every scheduled AI workflow by weekday and UTC hour. The Claude loops share one OAuth account's rate limit, so a crowded hour is a real risk, not a cosmetic one.">
+            <Section title="When AI crons can start" description="How many AI crons are configured for each weekday and UTC hour, disabled workflows included. Actual activity appears on the Costs page. The Claude loops share one OAuth account's rate limit, so a crowded hour can hold them all up.">
               <Crons s={s} />
             </Section>
             <div id="attention">
-              <AttentionQueue rows={attention} />
+              <AttentionQueue s={s} />
             </div>
             <div id="freshness">
-              <Section title="Signal freshness" description="Each committed signal on one timeline (log scale: now, a day, a week, a month, a year), the page that renders it, and the operation that regenerates it.">
+              <Section title="Signal freshness" description="Each signal file on one timeline (log scale: now, a day, a week, a month, a year), the page that renders it, and the operation that regenerates it.">
                 <Freshness s={s} />
               </Section>
             </div>
             <Text size="xs" c="dimmed" mt="xl" maw={900}>
-              Computed offline from the committed fleet signals, ranked strongest first from <code>_data/harness_registry.yml</code>; the trends are that file's own git history ({history}).
-              Snapshot {s.generated_at}. Nothing here writes to a fleet repo by itself: deploys are dry runs unless you confirm apply, and the console never commits — review generated data in git and commit it yourself.
+              Snapshot built {s.generated_at} from the reports in this checkout. Findings combine the inventory and usage reports. The conformance line shows the registry’s git history ({history}).
+              On a console, the decision index and the node probes are read separately. Deployment requires confirmation.
             </Text>
           </>
         );

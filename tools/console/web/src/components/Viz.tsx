@@ -242,7 +242,8 @@ export function FreshnessTimeline({ rows }: { rows: FreshnessRow[] }) {
         <span className={classes.tlSpacer} />
       </div>
       {rows.map((r) => {
-        const state = r.present ? (r.age_days == null ? 'present' : `${age(r.age_days)} old`) : 'missing';
+        const elapsed = r.age_days == null ? null : age(r.age_days);
+        const state = !r.present ? 'missing' : !elapsed ? 'undated' : elapsed === 'now' ? elapsed : `${elapsed} old`;
         return (
           <div key={r.key} className={classes.tlRow}>
             <span className={classes.tlLabel}>{r.label}</span>

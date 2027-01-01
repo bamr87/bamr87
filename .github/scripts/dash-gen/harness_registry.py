@@ -374,7 +374,11 @@ def load_standard(raw) -> dict:
 
 
 def load_config(fleet_path: Path) -> dict:
-    fleet = load_yaml(fleet_path)
+    return config_from_fleet(load_yaml(fleet_path))
+
+
+def config_from_fleet(fleet: dict) -> dict:
+    """Apply generator defaults to the same settings the console has loaded."""
     cfg = fleet.get("harnesses") or {}
     hub = fleet.get("hub") or {}
     hub_nwo = hub.get("repo") or "bamr87/bamr87"
@@ -1059,6 +1063,11 @@ def join_usage(repos: list[dict], ai_usage: dict, actions_usage: dict) -> None:
         for w in actions_usage.get("workflows") or []
         if isinstance(w, dict)
     }
+    # GitHub retains the cron in YAML when a workflow is disabled. State
+    # comes from the Actions listing, including workflows idle in the window.
+    states = {(r.get("repo"), r.get("path")): r.get("state")
+              for r in actions_usage.get("inactive") or [] if isinstance(r, dict)}
+    states.update({key: row["state"] for key, row in act_by_path.items() if row.get("state")})
     for repo in repos:
         a = ai_by_repo.get(repo.get("repo"))
         if a:
@@ -1079,7 +1088,10 @@ def join_usage(repos: list[dict], ai_usage: dict, actions_usage: dict) -> None:
             u = ai_by_wf.get(wf_key)
             h["cost_usd_window"] = u.get("cost_usd") if u else None
             h["runs_window"] = u.get("runs") if u else None
-            act = act_by_path.get((repo.get("repo"), h.get("path")))
+            key = (repo.get("repo"), h.get("path"))
+            if h.get("kind") == "scheduled-agent":
+                h["workflow_state"] = states.get(key) or "unknown"
+            act = act_by_path.get(key)
             if act:
                 h["last_conclusion"] = act.get("last_conclusion")
                 h["flags"] = act.get("flags") or []
@@ -1197,11 +1209,16 @@ def build_throughput(repos: list[dict], cfg: dict, ai_usage: dict) -> dict:
     ]
     # UTC-hour adjacency: only single-shot AI crons (fixed hour set) count —
     # an hourly agent is a per-repo/fleet cap problem, not an adjacency one.
+    states = {"active_scheduled": 0, "disabled_scheduled": 0, "unknown_scheduled": 0}
     hour_load: dict[int, list[tuple[str, set[int], set[int]]]] = {}
     for r in repos:
         if is_dormant(r):
             continue
         for h in r.get("harnesses") or []:
+            if h.get("kind") == "scheduled-agent":
+                state = h.get("workflow_state") or ""
+                bucket = "active" if state == "active" else "disabled" if state.startswith("disabled") else "unknown"
+                states[f"{bucket}_scheduled"] += 1
             for cron in h.get("crons") or []:
                 p = parse_cron(cron)
                 if p is None or len(p["hours"]) > 3:
@@ -1217,6 +1234,7 @@ def build_throughput(repos: list[dict], cfg: dict, ai_usage: dict) -> dict:
     if totals.get("ci_runs") is not None and window:
         observed = round(totals["ci_runs"] / float(window), 1)
     return {
+        **states,
         "est_scheduled_ai_per_day": fleet_est,
         "cap_fleet": caps["max_scheduled_ai_per_day_fleet"],
         "fleet_over_cap": fleet_est > caps["max_scheduled_ai_per_day_fleet"],
@@ -1328,6 +1346,11 @@ def build_trends(ai_usage: dict, actions_usage: dict, cfg: dict) -> dict:
     if isinstance(billing, dict) and not billing.get("error"):
         actions = _apply_billing(actions, billing, budget.get("monthly_actions_minutes"),
                                  budget["trend_warn_pct"])
+    else:
+        # Keep the job-minute estimate for context. Only the meter can
+        # determine the billed budget status or raise a breach finding.
+        actions["source"] = "proxy"
+        actions["status"] = "no-data"
     ai = _series_trend(ai_series, budget.get("monthly_ai_usd"),
                        budget["trend_warn_pct"])
     # State the confidence beside the number: how much of the window was
@@ -1349,7 +1372,7 @@ def build_trends(ai_usage: dict, actions_usage: dict, cfg: dict) -> dict:
 # attention (ranked findings — observations with the lever named, never writes)
 # --------------------------------------------------------------------------- #
 def build_attention(repos: list[dict], throughput: dict, trends: dict, cfg: dict,
-                    catalog: dict | None = None) -> list[dict]:
+                    catalog: dict | None = None, *, capped: bool = True) -> list[dict]:
     items: list[dict] = []
 
     def add(severity: int, kind: str, summary: str, action: str, repo: str | None = None,
@@ -1444,8 +1467,11 @@ def build_attention(repos: list[dict], throughput: dict, trends: dict, cfg: dict
                 fix[0] + (f" ({fix[1]})" if len(fix) > 1 else ""), repo=r["repo"])
         for h in r.get("harnesses") or []:
             if h.get("last_conclusion") == "failure" or "failing" in (h.get("flags") or []):
+                conclusion = h.get("last_conclusion")
+                reason = "last run failed" if conclusion == "failure" else (
+                    f"flagged for failures (last run: {conclusion or 'unknown'})")
                 add(75, "harness-failing",
-                    f"{h['path']} last run failed",
+                    f"{h['path']} {reason}",
                     "the fleet-pulse doctor queue owns the fix; see the Inbox (/inbox)", repo=r["repo"])
             if h.get("auth") in ("api-key", "none"):
                 add(60, "auth-drift",
@@ -1496,7 +1522,7 @@ def build_attention(repos: list[dict], throughput: dict, trends: dict, cfg: dict
                 repo=r["repo"])
 
     items.sort(key=lambda i: (-i["severity"], i.get("repo") or "", i["kind"]))
-    return items[: cfg["attention_max"]]
+    return items[: cfg["attention_max"]] if capped else items
 
 
 # --------------------------------------------------------------------------- #
@@ -1726,7 +1752,8 @@ def finalize(repos: list[dict], cfg: dict, hub_version: str | None, ai_usage: di
     throughput = build_throughput(repos, cfg, ai_usage)
     trends = build_trends(ai_usage, actions_usage, cfg)
     catalog = build_catalog(repos, cfg)
-    attention = build_attention(repos, throughput, trends, cfg, catalog)
+    findings = build_attention(repos, throughput, trends, cfg, catalog, capped=False)
+    attention = findings[:cfg["attention_max"]]
 
     calendar = []
     for r in repos:
@@ -1761,6 +1788,7 @@ def finalize(repos: list[dict], cfg: dict, hub_version: str | None, ai_usage: di
         "scheduled_switched": sum(1 for h in all_harnesses
                                   if h.get("kind") == "scheduled-agent" and h.get("switch")),
         "attention": len(attention),
+        "attention_total": len(findings),
         "harnesses_graded": catalog["graded"],
         "harnesses_conformant": catalog["conformant"],
         "harnesses_retired": catalog["retired"],

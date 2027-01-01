@@ -142,7 +142,11 @@ def load_yaml(path: Path) -> dict:
 
 
 def load_config(fleet_path: Path) -> dict:
-    fleet = load_yaml(fleet_path)
+    return config_from_fleet(load_yaml(fleet_path))
+
+
+def config_from_fleet(fleet: dict) -> dict:
+    """Apply generator defaults to the same settings the console has loaded."""
     cfg = fleet.get("harness") or {}
     hub = fleet.get("hub") if isinstance(fleet.get("hub"), dict) else {}
     sources = cfg.get("sources")
@@ -262,9 +266,9 @@ def build_scorecard(cfg: dict, usage: dict, triage: dict, pipeline: dict, rotati
     verified_runs = None
     workflows = usage.get("workflows")
     if isinstance(workflows, list) and workflows:
-        verified_runs = sum(int(w.get("success") or 0) for w in workflows)
+        verified_runs = sum(int(w.get("success") or 0) for w in workflows if not w.get("external"))
     cost_per_verified = None
-    if verified_runs and u_tot.get("total_min"):
+    if verified_runs and u_tot.get("total_min") is not None:
         cost_per_verified = round(float(u_tot["total_min"]) / verified_runs, 2)
 
     oldest_credential = None
@@ -310,6 +314,14 @@ def build_scorecard(cfg: dict, usage: dict, triage: dict, pipeline: dict, rotati
 # --------------------------------------------------------------------------- #
 # trip wires
 # --------------------------------------------------------------------------- #
+def freshness_limit(cfg: dict, source: str) -> int:
+    """Maximum input age in days for health reports and the Overview."""
+    if source == "token_rotation":
+        return 10  # weekly rotation
+    key = "conformance_stale_days" if source == "conformance" else "stale_data_days"
+    return cfg["trip_wires"][key]
+
+
 def evaluate_trip_wires(
     cfg: dict,
     usage: dict,
@@ -324,8 +336,10 @@ def evaluate_trip_wires(
     tw = cfg["trip_wires"]
     wires: list[dict] = []
 
-    def wire(wire_id: str, tripped: bool, summary: str, detail: list | None = None):
+    def wire(wire_id: str, tripped: bool, summary: str, detail: list | None = None, *, measured: bool = True):
         entry = {"id": wire_id, "tripped": bool(tripped), "summary": summary}
+        if not measured:
+            entry["measured"] = False
         if detail:
             entry["detail"] = detail
         wires.append(entry)
@@ -348,12 +362,7 @@ def evaluate_trip_wires(
         sources["conformance"] = conformance
     stale = []
     for name, data in sources.items():
-        if name == "token_rotation":
-            limit = 10  # weekly loop: a fortnight-old ledger is one missed run
-        elif name == "conformance":
-            limit = tw["conformance_stale_days"]
-        else:
-            limit = tw["stale_data_days"]
+        limit = freshness_limit(cfg, name)
         age = source_age_days(data, now)
         if not data:
             stale.append({"source": name, "age_days": None, "why": "missing"})
@@ -375,17 +384,20 @@ def evaluate_trip_wires(
     wire(
         "pass-rate-floor",
         rate is not None and rate < tw["pass_rate_floor_pct"],
-        f"fleet workflow success rate {rate}% vs floor {tw['pass_rate_floor_pct']}%",
+        f"fleet workflow success rate {rate}% vs floor {tw['pass_rate_floor_pct']}%"
+        if rate is not None else "no recorded workflow success rate",
     )
 
     # 3. waste-ceiling — minutes ending in non-success, as a share of all minutes.
     waste_pct = None
-    if u_tot.get("total_min"):
-        waste_pct = round(100 * float(u_tot.get("waste_min") or 0) / float(u_tot["total_min"]), 1)
+    if u_tot.get("total_min") and u_tot.get("waste_min") is not None:
+        waste_pct = round(100 * float(u_tot["waste_min"]) / float(u_tot["total_min"]), 1)
     wire(
         "waste-ceiling",
         waste_pct is not None and waste_pct > tw["waste_ceiling_pct"],
-        f"wasted minutes {waste_pct}% of total vs ceiling {tw['waste_ceiling_pct']}%",
+        f"wasted minutes {waste_pct}% of total vs ceiling {tw['waste_ceiling_pct']}%"
+        if waste_pct is not None else "no recorded waste percentage",
+        measured=waste_pct is not None,
     )
 
     # 4. cost-spike — a workflow whose average run dwarfs the fleet median.
@@ -410,7 +422,8 @@ def evaluate_trip_wires(
     wire(
         "cost-spike",
         bool(spikes),
-        f"workflows averaging ≥{tw['cost_spike_multiplier']}× the fleet median ({med} min)"
+        f"workflows with ≥{tw['cost_spike_min_runs']} runs averaging ≥{threshold:g} min "
+        f"({tw['cost_spike_multiplier']}× median, floor {tw['cost_spike_min_avg_min']} min)"
         if med else "no usable per-workflow cost data",
         [
             {
@@ -422,6 +435,7 @@ def evaluate_trip_wires(
             }
             for w in spikes
         ],
+        measured=bool(med),
     )
 
     # 5. standing-failures — the backlog the doctor drains is growing past what
@@ -430,7 +444,8 @@ def evaluate_trip_wires(
     wire(
         "standing-failures",
         failing is not None and failing > tw["standing_failures_max"],
-        f"{failing} standing red workflows vs max {tw['standing_failures_max']}",
+        f"{failing} standing red workflows vs max {tw['standing_failures_max']}"
+        if failing is not None else "no recorded count of standing failures",
     )
 
     # 6. credential-overdue — a fleet credential aged past its own rotation
@@ -450,7 +465,7 @@ def evaluate_trip_wires(
         "credential-overdue",
         bool(overdue),
         "a fleet credential is past its rotation policy plus grace"
-        if overdue else "credential ages within policy",
+        if overdue else f"no recorded age exceeds policy plus {tw['credential_grace_days']} days of grace",
         overdue,
     )
 

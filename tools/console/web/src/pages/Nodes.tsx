@@ -1,42 +1,37 @@
 // Where hub workloads run (tools/fleetcore/nodes.py, docs/PLATFORM.md): a card
-// per node — role, on/off, reachability, capacity, the hub services placed on
-// and running on it — then the drift and the placement table. The document is
-// fleetcore.nodes.status_doc, the one `tools/dash node status --json` prints and
-// the MCP's fleet_nodes returns. Read-only: placement changes by a reviewed PR,
-// and `enabled: true` in _data/fleet.yml is the deploy step. A node that is off
-// is never probed; the published page probes nothing and says so.
+// per node — role, deployment, reachability, its Docker engine, capacity, the hub
+// services placed on and running on it — then the drift and the placement table.
+// The document is fleetcore.nodes.status_doc, the one `tools/dash node status
+// --json` prints and the MCP's fleet_nodes returns. Read-only: placement changes
+// by a reviewed PR, and `enabled: true` in _data/fleet.yml is the deploy step. A
+// node with deployment disabled is never probed, so its power state is unknown
+// here; the published page probes nothing and says so. The states are signals.ts.
 import { Link } from 'react-router';
 import { Anchor, Badge, Group, Paper, Stack, Text } from '@mantine/core';
 import { SimpleGrid } from '../components/Layout';
 import { useNodes } from '../api/hooks';
-import type { FleetNode, NodePlanRow, NodeState, NodesDoc } from '../api/types';
+import type { FleetNode, NodePlanRow, NodesDoc } from '../api/types';
 import { DataTable } from '../components/DataTable';
-import { Banner, External, Load, Mono, PageHeader, Section, Status, type Tone } from '../components/ui';
+import { Banner, External, Load, Mono, PageHeader, Section, Status } from '../components/ui';
 import { to } from '../lib/links';
+import { measuredCapacity, nodeView } from './signals';
 
 const DOC = 'https://github.com/bamr87/bamr87/blob/main/docs/PLATFORM.md';
-
-export const NODE_STATE: Record<NodeState, { tone: Tone; label: string; title: string }> = {
-  up: { tone: 'good', label: 'up', title: 'reached within the probe time limit' },
-  unknown: { tone: 'warn', label: 'unknown', title: 'probed, and it did not answer within the time limit' },
-  off: { tone: 'info', label: 'off', title: 'not enabled in _data/fleet.yml — never probed' },
-  unprobed: { tone: 'info', label: 'not probed', title: 'read on the operator’s machine, not in the published page' },
-};
 
 const gib = (n?: number | null): string => (n == null ? '—' : `${(n / 2 ** 30).toFixed(1)} GiB`);
 
 function Capacity({ n }: { n: FleetNode }) {
-  const c = n.capacity;
+  const c = measuredCapacity(n);
   const d = n.declared;
   const declared = d ? `${d.cpus ?? '?'} CPUs · ${d.mem_gb ?? '?'} GB RAM · ${d.disk_gb ?? '?'} GB disk` : null;
   return (
     <Stack gap={2}>
       {c?.via === 'engine' ? (
-        <Text size="sm">{c.cpus} CPUs · {gib(c.mem_total)} in the Docker engine · {c.containers_running ?? 0} containers running</Text>
+        <Text size="sm">{c.cpus} CPUs · {gib(c.mem_total)} in the Docker engine · {c.containers_running ?? '—'} containers running</Text>
       ) : c?.via === 'ssh' ? (
         <Text size="sm">{c.cpus} CPUs · {gib(c.mem_available)} of {gib(c.mem_total)} RAM free · {gib(c.disk_free)} of {gib(c.disk_total)} disk free</Text>
       ) : n.probed ? (
-        <Text size="sm" c="dimmed">capacity not measured: the probe did not answer</Text>
+        <Text size="sm" c="dimmed">capacity not measured: {n.status !== 'up' ? 'the probe did not answer' : n.role === 'edge' ? 'the Docker engine is unavailable' : 'the capacity probe gave no reading'}</Text>
       ) : declared ? null : (
         <Text size="sm" c="dimmed">capacity not measured</Text>
       )}
@@ -46,7 +41,7 @@ function Capacity({ n }: { n: FleetNode }) {
 }
 
 function NodeCard({ n }: { n: FleetNode }) {
-  const st = NODE_STATE[n.status] ?? NODE_STATE.unknown;
+  const st = nodeView(n);
   return (
     <Paper p="md" withBorder>
       <Stack gap="xs">
@@ -54,7 +49,10 @@ function NodeCard({ n }: { n: FleetNode }) {
           <Group gap="xs" wrap="wrap">
             <Text fw={600} ff="monospace">{n.name}</Text>
             <Badge variant="default" size="sm">{n.role}</Badge>
-            <Badge variant={n.enabled ? 'light' : 'default'} color={n.enabled ? 'teal' : 'gray'} size="sm">{n.enabled ? 'on' : 'off'}</Badge>
+            {/* The status pill already says it when deployment is disabled and nothing was probed. */}
+            {n.status === 'off' ? null : (
+              <Badge variant={n.enabled ? 'light' : 'default'} color={n.enabled ? 'teal' : 'gray'} size="sm">deployment {n.enabled ? 'enabled' : 'disabled'}</Badge>
+            )}
           </Group>
           <Status tone={st.tone} title={st.title}>{st.label}</Status>
         </Group>
@@ -127,7 +125,7 @@ export function Nodes() {
     <>
       <PageHeader
         title="Nodes"
-        description="Where each hub service runs: the Mac is the edge, x870e a workload node, and _data/fleet.yml nodes: places every compose service. A node that is not enabled is never probed. Nothing here changes a machine: placement changes by a reviewed pull request, and enabled: true is the deploy step."
+        description="Where each hub service runs: the Mac is the edge, x870e a workload node, and _data/fleet.yml nodes: places every compose service. A node with deployment disabled is never probed, so its power state is unknown here. Nothing here changes a machine: placement changes by a reviewed pull request, and enabled: true is the deploy step."
         actions={<Group gap="sm"><Anchor component={Link} to={to.containers()} size="sm">Containers</Anchor><External href={DOC} size="sm">docs/PLATFORM.md</External></Group>}
       />
       <Load q={q}>
@@ -155,7 +153,7 @@ export function Nodes() {
                 </Stack>
               ) : <Status tone="good">every running hub service is where it is placed</Status>}
             </Section>
-            <Section title="Placement" description={<>Every compose service, where fleet.yml places it and where it resolves to while each node is on or off. <Mono>tools/dash node plan --assume-enabled</Mono> previews the move.</>}>
+            <Section title="Placement" description={<>Every compose service, where fleet.yml places it and where it runs given which nodes have deployment enabled. <Mono>tools/dash node plan --assume-enabled</Mono> previews the move.</>}>
               <Placement d={d} />
             </Section>
           </Stack>

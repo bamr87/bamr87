@@ -8,6 +8,7 @@ export type Level = 'red' | 'amber' | 'green';
 export type Dict<T = unknown> = Record<string, T>;
 
 export interface SourceMeta {
+  limit_days?: number;
   present: boolean;
   generated_at?: string | null;
   age_days?: number | null;
@@ -135,6 +136,9 @@ export interface DecisionsDoc {
 }
 
 export interface Throughput {
+  active_scheduled?: number;
+  disabled_scheduled?: number;
+  unknown_scheduled?: number;
   est_scheduled_ai_per_day?: number | null;
   observed_ai_runs_per_day?: number | null;
   cap_fleet?: number | null;
@@ -194,6 +198,7 @@ export interface HarnessRegistry {
 }
 
 export interface TripWire {
+  measured?: boolean;
   id: string;
   tripped: boolean;
   summary: string;
@@ -253,10 +258,10 @@ export interface StateDoc {
     projects: { name: string; category?: string; status?: string; submodule: boolean; repo_url?: string; auto_evolve: boolean }[];
   };
   harnesses: HarnessRegistry;
-  health: { generated_at?: string; scorecard?: Dict<ScoreMetric>; trip_wires?: TripWire[]; note?: string };
+  health: { generated_at?: string; evaluated_at?: string; sources?: Dict<SourceMeta>; scorecard?: Dict<ScoreMetric>; trip_wires?: TripWire[]; note?: string };
   /** `inbox` is the top of the list; `inbox_total` counts all of it. */
-  triage: { generated_at?: string; repos_scanned?: number | null; totals: Dict<number>; inbox: Dict<unknown>[]; inbox_total?: number };
-  pipeline: { generated_at?: string; totals: Dict<unknown> };
+  triage: { generated_at?: string; scored?: number; unscored?: number; owners?: string[]; repos_scanned?: number | null; totals: Dict<number>; inbox: Dict<unknown>[]; inbox_total?: number };
+  pipeline: { generated_at?: string; repos_scanned?: number | null; totals: Dict<unknown> };
   /** The registry file's git history, one point per committed day, oldest first; `source` is git or none. */
   history?: { source: string; points: HistoryPoint[]; days?: number; note?: string; reason?: string };
   rotation: {
@@ -264,8 +269,8 @@ export interface StateDoc {
     tokens: { name: string; scope?: string; oldest_age_days?: number; max_age_days?: number; counts?: Dict<number> }[];
   };
   usage: {
-    actions: { window_days?: number; by_day?: { date: string; runs?: number; total_min?: number }[] };
-    ai: { window_days?: number; by_day?: { day: string; runs?: number; cost_usd?: number }[] };
+    actions: { generated_at?: string; coverage?: { truncated?: boolean; sampled?: boolean } | null; window_days?: number; by_day?: { date: string; runs?: number; total_min?: number }[] };
+    ai: { generated?: string; coverage?: { truncated?: boolean; sampled?: boolean } | null; window_days?: number; by_day?: { day: string; runs?: number; cost_usd?: number; est_cost_usd?: number; accounted_usd?: number | null }[] };
   };
   subscription?: SubscriptionModel;
   loops: Loop[];

@@ -985,8 +985,11 @@ def build_report(targets: list[dict], api, *, days: int = 14, max_runs: int = 0,
                 fold(agg.setdefault(key, new_bucket()), rec)
 
         for wid, b in wf_buckets.items():
-            workflows.append(workflow_record(b, repo=name, repo_url=repo["repo_url"],
-                                             external=external, weeks=weeks))
+            record = workflow_record(b, repo=name, repo_url=repo["repo_url"], external=external, weeks=weeks)
+            # A disabled workflow can still have runs in the window. Retain
+            # the same GitHub state already reported for idle workflows.
+            record["state"] = wf_meta.get(wid, {}).get("state")
+            workflows.append(record)
 
         # workflows that exist but never ran in the window (dead weight)
         ran = set(wf_buckets)
