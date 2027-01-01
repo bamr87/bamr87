@@ -27,11 +27,21 @@ function Capacity({ n }: { n: FleetNode }) {
   return (
     <Stack gap={2}>
       {c?.via === 'engine' ? (
-        <Text size="sm">{c.cpus} CPUs · {gib(c.mem_total)} in the Docker engine · {c.containers_running ?? '—'} containers running</Text>
+        <Text size="sm">
+          {c.cpus} CPUs · {gib(c.mem_total)} in the Docker engine · {c.containers_running ?? '—'}{' '}
+          containers running
+        </Text>
       ) : c?.via === 'ssh' ? (
         <Text size="sm">{c.cpus} CPUs · {gib(c.mem_available)} of {gib(c.mem_total)} RAM free · {gib(c.disk_free)} of {gib(c.disk_total)} disk free</Text>
       ) : n.probed ? (
-        <Text size="sm" c="dimmed">capacity not measured: {n.status !== 'up' ? 'the probe did not answer' : n.role === 'edge' ? 'the Docker engine is unavailable' : 'the capacity probe gave no reading'}</Text>
+        <Text size="sm" c="dimmed">
+          capacity not measured:{' '}
+          {n.status !== 'up'
+            ? 'the probe did not answer'
+            : n.role === 'edge'
+              ? 'the Docker engine is unavailable'
+              : 'the capacity probe gave no reading'}
+        </Text>
       ) : declared ? null : (
         <Text size="sm" c="dimmed">capacity not measured</Text>
       )}
@@ -51,7 +61,13 @@ function NodeCard({ n }: { n: FleetNode }) {
             <Badge variant="default" size="sm">{n.role}</Badge>
             {/* The status pill already says it when deployment is disabled and nothing was probed. */}
             {n.status === 'off' ? null : (
-              <Badge variant={n.enabled ? 'light' : 'default'} color={n.enabled ? 'teal' : 'gray'} size="sm">deployment {n.enabled ? 'enabled' : 'disabled'}</Badge>
+              <Badge
+                variant={n.enabled ? 'light' : 'default'}
+                color={n.enabled ? 'teal' : 'gray'}
+                size="sm"
+              >
+                deployment {n.enabled ? 'enabled' : 'disabled'}
+              </Badge>
             )}
           </Group>
           <Status tone={st.tone} title={st.title}>{st.label}</Status>
@@ -153,7 +169,16 @@ export function Nodes() {
                 </Stack>
               ) : <Status tone="good">every running hub service is where it is placed</Status>}
             </Section>
-            <Section title="Placement" description={<>Every compose service, where fleet.yml places it and where it runs given which nodes have deployment enabled. <Mono>tools/dash node plan --assume-enabled</Mono> previews the move.</>}>
+            <Section
+              title="Placement"
+              description={
+                <>
+                  Every compose service, where fleet.yml places it and where it runs given which
+                  nodes have deployment enabled. <Mono>tools/dash node plan --assume-enabled</Mono>{' '}
+                  previews the move.
+                </>
+              }
+            >
               <Placement d={d} />
             </Section>
           </Stack>

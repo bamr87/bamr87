@@ -243,7 +243,13 @@ export function FreshnessTimeline({ rows }: { rows: FreshnessRow[] }) {
       </div>
       {rows.map((r) => {
         const elapsed = r.age_days == null ? null : age(r.age_days);
-        const state = !r.present ? 'missing' : !elapsed ? 'undated' : elapsed === 'now' ? elapsed : `${elapsed} old`;
+        const state = !r.present
+          ? 'missing'
+          : !elapsed
+            ? 'undated'
+            : elapsed === 'now'
+              ? elapsed
+              : `${elapsed} old`;
         return (
           <div key={r.key} className={classes.tlRow}>
             <span className={classes.tlLabel}>{r.label}</span>

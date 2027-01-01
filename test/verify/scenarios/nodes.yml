@@ -1,7 +1,7 @@
 id: nodes
 feature: [HUB-068]
 title: "The Nodes page shows where hub workloads run, and the published page says it probed nothing"
-description: "The Nodes page and Overview distinguish a disabled deployment target from an enabled target that has yet to be probed. The public build shows declared capacity and leaves placement drift unknown."
+description: 'The Nodes page and Overview distinguish a disabled deployment target from an enabled target that has yet to be probed. The public build shows declared capacity and leaves placement drift unknown.'
 viewports: [desktop, mobile]
 ignore_console: ["Failed to load resource", "net::ERR_"]
 steps:
@@ -10,8 +10,8 @@ steps:
   - wait: { selector: "main table" }
   - expect: { text: "The committed model, nothing probed" }
   - expect: { text: "x870e" }
-  - expect: { text: "deployment disabled" }
-  - expect: { text: "not probed" }
+  - expect: { text: 'deployment disabled' }
+  - expect: { text: 'not probed' }
   - expect: { text: "placed here once it is enabled" }
   - expect: { text: "declared in fleet.yml" }
   - expect: { text: "Placement drift: not read" }
@@ -22,7 +22,7 @@ steps:
   - goto: /overview
   - wait: { selector: "main a[href$='/nodes']" }
   - expect: { text: "placement drift: read on a console" }
-  - expect: { text: "deployment disabled" }
+  - expect: { text: 'deployment disabled' }
   - expect: { no_horizontal_scroll: true }
   - hover: "main a[href$='/nodes']"
   - screenshot: overview-nodes

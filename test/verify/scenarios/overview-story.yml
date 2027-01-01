@@ -2,7 +2,7 @@
 id: overview-story
 feature: HUB-126
 title: "The Overview reads as a story: health, budget direction, what waits, the standard, flow, and one freshness timeline"
-description: "Check the scored fleet denominator and dated budget inputs, the configured schedule grid, the number of findings in grouped and flat views, the freshness timeline and the phone layout."
+description: 'Check the scored fleet denominator and dated budget inputs, the configured schedule grid, the number of findings in grouped and flat views, the freshness timeline and the phone layout.'
 viewports: [desktop, mobile]
 ignore_console: ["Failed to load resource", "net::ERR_"]
 steps:
@@ -35,12 +35,20 @@ steps:
   - expect: { visible: "[data-budget='Claude spend'] svg" }
   - expect: { visible: "[data-budget='Actions minutes'] svg" }
   - expect: { count: { selector: "[role='table'] [role='cell']", min: 168, max: 168 } }
-  - expect: { visible: "[data-lever-group]" }
-  - eval: { name: grouped_by_lever, script: "(() => { const g = document.querySelectorAll('[data-lever-group]').length; const rows = document.querySelectorAll('[data-lever-group] tbody tr').length; if (!g || rows < g || rows !== window.overviewRows) throw new Error(`${g} groups, ${rows} rows`); return `${g} groups, ${rows} findings`; })()" }
+  - expect: { visible: '[data-lever-group]' }
+  - eval:
+      {
+        name: grouped_by_lever,
+        script: "(() => { const g = document.querySelectorAll('[data-lever-group]').length; const rows = document.querySelectorAll('[data-lever-group] tbody tr').length; if (!g || rows < g || rows !== window.overviewRows) throw new Error(`${g} groups, ${rows} rows`); return `${g} groups, ${rows} findings`; })()",
+      }
   - screenshot: overview-full
     full_page: true
   - click: "label:has-text('Flat')"
   - expect: { visible: "table th:has-text('sev')" }
-  - eval: { name: flat_is_one_table, script: "(() => { if (document.querySelectorAll('[data-lever-group]').length) throw new Error('groups still shown'); const n = document.querySelectorAll('table tbody tr').length; if (n !== window.overviewRows) throw new Error('finding count changed'); return n; })()" }
+  - eval:
+      {
+        name: flat_is_one_table,
+        script: "(() => { if (document.querySelectorAll('[data-lever-group]').length) throw new Error('groups still shown'); const n = document.querySelectorAll('table tbody tr').length; if (n !== window.overviewRows) throw new Error('finding count changed'); return n; })()",
+      }
   - expect: { count: { selector: "#freshness [role='img'][aria-label$=' old']", min: 1 } }
   - expect: { no_horizontal_scroll: true }
