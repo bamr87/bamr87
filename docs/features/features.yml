@@ -301,6 +301,7 @@ features:
     tags: [ lake, traces, local ]
     tests:
       - .github/scripts/dash-gen/test_fleet_lake.py
+      - .github/scripts/dash-gen/test_lake_store.py
   - id: HUB-018
     title: "Registry reconciliation"
     description: "Nightly comparison of the registry, .gitmodules, and GitHub reality; authoritative drift (renames, url mismatches) is auto-fixed by PR, advisory drift (404s, branch) becomes a tracking issue."

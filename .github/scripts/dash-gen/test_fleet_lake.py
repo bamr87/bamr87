@@ -417,7 +417,10 @@ def test_review_unifies_both_planes_and_finds_problems():
         fl.record_agent_run(conn, run["id"], run["nwo"], fl.parse_agent_log(DOCTOR_LOG))
         conn.commit()
         conn.close()
+        before = (tmp / fl.DB_NAME).read_bytes()
         doc = fl.review(tmp, days=36500)
+        assert (tmp / fl.DB_NAME).read_bytes() == before, "looking at Agent activity wrote to the lake"
+        assert sorted(p.name for p in tmp.iterdir()) == [fl.DB_NAME], "and left a file beside it"
         assert doc["present"]
         assert doc["local"]["sessions"] == 1 and doc["local"]["turns"] == 2
         assert doc["ci"]["agent_runs"] == 1 and doc["ci"]["runs"] == 1
@@ -473,11 +476,14 @@ def test_review_survives_a_lake_that_predates_the_session_tables():
         conn = fl.connect(tmp)
         for t in ("sessions", "session_turns", "session_tools"):
             conn.execute(f"DROP TABLE {t}")
+        conn.execute("ALTER TABLE agent_runs DROP COLUMN cost_source")
         conn.execute("UPDATE meta SET value='1' WHERE key='schema_version'")
         conn.commit()
         conn.close()
+        before = (tmp / fl.DB_NAME).read_bytes()
         doc = fl.review(tmp, days=36500)          # must not raise
         assert doc["present"] and doc["local"]["sessions"] == 0
+        assert (tmp / fl.DB_NAME).read_bytes() == before, "looking at Agent activity upgraded the lake"
         assert fl.status_dict(tmp, probe=False)["present"]     # guarded the same way
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -1347,15 +1353,30 @@ def test_the_cost_label_is_the_fleet_one():
 
 
 # --------------------------------------------------------------------------- #
-def test_every_writer_of_the_lake_waits_the_same_for_its_lock():
-    """fleet_lake and content_atlas open the SAME sqlite file. At sqlite's
-    5 s default, a sync holding the write lock made the other die on
-    "database is locked" — content-sync did, mid-refresh. Both wait now, and
-    for the same budget, so neither is the one that gives up first."""
+def test_every_writer_of_the_lake_takes_the_same_lock():
+    """fleet_lake and content_atlas open the SAME sqlite file, so one waits for the other: at sqlite's 5 s
+    default content-sync died on "database is locked" mid-refresh, and across the Docker VM boundary sqlite's
+    lock is not seen at all (lake_store.py)."""
     import content_atlas
-    assert fl.LOCK_TIMEOUT_S >= 30, fl.LOCK_TIMEOUT_S
-    assert content_atlas.LOCK_TIMEOUT_S == fl.LOCK_TIMEOUT_S
+    import lake_store
+    assert lake_store.LOCK_TIMEOUT_S >= 30 and lake_store.WAIT_S > lake_store.STALE_S
     assert content_atlas.DB_NAME == Path(fl.lake_paths(None)[1]).name
+    tmp = Path(tempfile.mkdtemp())
+    wait, lake_store.WAIT_S = lake_store.WAIT_S, 0.1
+    try:
+        for first, second in ((fl, content_atlas), (content_atlas, fl)):
+            conn = first.connect(tmp)
+            try:
+                second.connect(tmp).close()
+                raise AssertionError(f"{second.__name__} wrote beside {first.__name__}")
+            except lake_store.LakeBusy:
+                pass
+            finally:
+                conn.close()
+            second.connect(tmp).close()
+    finally:
+        lake_store.WAIT_S = wait
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 # --------------------------------------------------------------------------- #

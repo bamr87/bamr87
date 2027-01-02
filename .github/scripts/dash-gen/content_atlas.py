@@ -68,12 +68,13 @@ except ImportError:  # pragma: no cover
     sys.stderr.write("content_atlas requires PyYAML: pip install pyyaml\n")
     sys.exit(2)
 
+import lake_store  # noqa: E402  how the lake file is opened: a reader, or the one writer
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 FLEET_DEFAULT = REPO_ROOT / "_data" / "fleet.yml"
 REGISTRY_DEFAULT = REPO_ROOT / "_data" / "projects.yml"
 PLAN_DEFAULT = Path(os.environ.get("DASH_EDITORIAL_PLAN") or (REPO_ROOT / "_data" / "editorial.yml"))
 LAKE_DIR_DEFAULT = Path(os.environ.get("DASH_LAKE_DIR") or (REPO_ROOT / ".dash-lake"))
-LOCK_TIMEOUT_S = 60               # = fleet_lake.LOCK_TIMEOUT_S — one file, one lock budget
 DB_NAME = "fleet.sqlite"          # the ONE lake file; these tables sit beside fleet_lake's
 PLAN_SCHEMA = "editorial/v1"
 MARKER = "editorial-directive"    # <!-- editorial-directive key=… site=… -->
@@ -530,18 +531,15 @@ def git_history(tree: Path, since_days: int, now: dt.date | None = None) -> tupl
 # STORE
 # --------------------------------------------------------------------------- #
 def connect(lake_dir: Path | str | None = None, create: bool = True) -> sqlite3.Connection:
-    d = Path(lake_dir) if lake_dir else LAKE_DIR_DEFAULT
+    """fleet_lake's file, opened its way (lake_store.py): as its one writer, or as a reader that cannot change it."""
+    db = (Path(lake_dir) if lake_dir else LAKE_DIR_DEFAULT) / DB_NAME
     if create:
-        d.mkdir(parents=True, exist_ok=True)
-    elif not (d / DB_NAME).exists():
-        raise FileNotFoundError(str(d / DB_NAME))
-    # Same file as fleet_lake, so the same lock wait (fleet_lake.LOCK_TIMEOUT_S):
-    # at sqlite's 5 s default a sync that held the write lock made this die on
-    # "database is locked" before writing a single site.
-    conn = sqlite3.connect(str(d / DB_NAME), timeout=LOCK_TIMEOUT_S)
-    conn.row_factory = sqlite3.Row
-    conn.executescript(SCHEMA_SQL)
-    return conn
+        conn = lake_store.open_writer(db)
+        conn.executescript(SCHEMA_SQL)
+        return conn
+    if not db.exists():
+        raise FileNotFoundError(str(db))
+    return lake_store.open_reader(db, lambda conn: conn.executescript(SCHEMA_SQL))
 
 
 def store_site(conn: sqlite3.Connection, site: dict, source: str, tree: Path | None, docs: list[dict],
@@ -598,6 +596,7 @@ def sync(contract: dict, lake_dir: Path | str | None = None, only: list[str] | N
         store_site(conn, site, source, tree, docs, history, commits, skipped)
         log(f"  ✓ {site['name']:<26} {len(docs):>5} docs  {len(commits):>5} commits  ({source}: {tree})")
         results.append({"site": site["name"], "docs": len(docs), "commits": len(commits), "source": source})
+    conn.close()
     return results
 
 
