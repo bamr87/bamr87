@@ -48,6 +48,83 @@ from fleetcore import yamlio  # noqa: E402  (core put tools/ on sys.path)
 
 
 # --------------------------------------------------------------------------- #
+# OVERVIEW — read-only projections for the live and published consoles
+# --------------------------------------------------------------------------- #
+def _triage_scope(triage: dict) -> dict:
+    """Match fleet_triage's denominator only when all rows carry ownership."""
+    rows = triage.get("by_repo")
+    if not isinstance(rows, list) or len(rows) != triage.get("repos_scanned"):
+        return {}
+    if any(not isinstance(r, dict) or not isinstance(r.get("external"), bool) for r in rows):
+        return {}
+    scored = [r for r in rows if not r["external"]]
+    owners = sorted({r["nwo"].split("/", 1)[0] for r in scored if r.get("nwo")})
+    return {"scored": len(scored), "unscored": len(rows) - len(scored), "owners": owners}
+
+
+def overview_signals(fleet: dict, raw: dict, sources: dict, now: dt.datetime) -> dict:
+    """Use the generators' rules on the same input versions as the charts.
+
+    Never change cached YAML or run a scan on a page read. The agentic layer
+    retains its recorded shadow history and the inventory its original scan date.
+    """
+    core._dash_gen_on_path()
+    import harness
+    import harness_registry as registry
+
+    def data(name):
+        value = raw.get(name)
+        return value if isinstance(value, dict) else {}
+
+    triage, pipeline = data("fleet_triage"), data("issue_pipeline")
+    actions, ai = data("actions_usage"), data("ai_usage")
+    rotation = data("token_rotation")
+    health = data("harness_health")
+    conformance = core.load_yaml(core.DATA / "conformance.yml")
+    inputs = {k: sources[k] for k in ("actions_usage", "ai_usage", "fleet_triage", "issue_pipeline", "token_rotation")}
+    inputs["conformance"] = core.source_meta(conformance, now)
+    cfg = harness.config_from_fleet(fleet)
+    wires = harness.evaluate_trip_wires(cfg, actions, triage, pipeline, rotation, now,
+                                        conformance=conformance if isinstance(conformance, dict) else {})
+    health = {
+        **health,
+        "evaluated_at": now.strftime("%Y-%m-%d %H:%M UTC"),
+        "sources": {k: {**v, "limit_days": harness.freshness_limit(cfg, k)} for k, v in inputs.items()},
+        "scorecard": harness.build_scorecard(cfg, actions, triage, pipeline, rotation),
+        "trip_wires": wires,
+        "tripped_count": sum(w["tripped"] for w in wires) + len(harness.live_trips(health.get("agentic") or [])),
+    }
+    hr = data("harness_registry")
+    config = registry.config_from_fleet(fleet)
+    trends = registry.build_trends(ai, actions, config)
+    hr = {**hr, "trends": trends}
+    repos = hr.get("repos")
+    if isinstance(repos, list) and repos:
+        # join_usage writes only to repo and harness rows. Copy those levels
+        # so concurrent page reads never change yamlio's shared objects.
+        repos = [{**r, "harnesses": [dict(h) for h in r.get("harnesses") or []]} for r in repos]
+        registry.join_usage(repos, ai, actions)
+        hr["repos"] = repos
+        throughput = registry.build_throughput(repos, config, ai)
+        findings = registry.build_attention(repos, throughput, trends, config, hr.get("catalog"), capped=False)
+        shown = findings[:config["attention_max"]]
+        hr.update(throughput=throughput, attention=shown,
+                  totals={**(hr.get("totals") or {}), "attention": len(shown), "attention_total": len(findings)})
+    return {
+        "harnesses": hr,
+        "health": health,
+        "triage": {
+            **_triage_scope(triage),
+            "generated_at": triage.get("generated_at"),
+            "repos_scanned": triage.get("repos_scanned"),
+            "totals": triage.get("totals") or {},
+            "inbox": (triage.get("inbox") or [])[:20],
+            "inbox_total": len(triage.get("inbox") or []),
+        },
+    }
+
+
+# --------------------------------------------------------------------------- #
 # CAPABILITIES — what this console can reach (names and booleans only)
 # --------------------------------------------------------------------------- #
 def _has_module(name: str) -> bool:

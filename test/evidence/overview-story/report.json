@@ -1,11 +1,9 @@
 {
   "id": "overview-story",
   "title": "The Overview reads as a story: health, budget direction, what waits, the standard, flow, and one freshness timeline",
-  "features": [
-    "HUB-NEW:overview-story"
-  ],
-  "path": "verify/scenarios/overview-story.yml",
-  "started": "2026-11-20T01:12:15.809Z",
+  "features": ["HUB-126"],
+  "path": "test/verify/scenarios/overview-story.yml",
+  "started": "2027-01-01T07:05:33.678Z",
   "viewports": [
     {
       "name": "desktop",
@@ -17,7 +15,7 @@
           "step": "goto",
           "arg": "/overview",
           "ok": true,
-          "ms": 791
+          "ms": 649
         },
         {
           "step": "wait",
@@ -25,7 +23,7 @@
             "selector": "[data-status-strip]"
           },
           "ok": true,
-          "ms": 34
+          "ms": 10
         },
         {
           "step": "expect",
@@ -33,7 +31,7 @@
             "visible": "[data-cell='Fleet health']"
           },
           "ok": true,
-          "ms": 2
+          "ms": 1
         },
         {
           "step": "expect",
@@ -41,7 +39,7 @@
             "visible": "[data-cell='Attention']"
           },
           "ok": true,
-          "ms": 2
+          "ms": 1
         },
         {
           "step": "expect",
@@ -57,7 +55,7 @@
             "visible": "[data-cell='Waiting on you']:has-text('published page never carries it')"
           },
           "ok": true,
-          "ms": 2
+          "ms": 1
         },
         {
           "step": "expect",
@@ -74,7 +72,29 @@
             "script": "(() => { const r = document.querySelector(\"[data-status-strip]\").getBoundingClientRect(); if (r.top > window.innerHeight) throw new Error(`the strip starts at y=${r.top}`); return Math.round(r.top); })()"
           },
           "ok": true,
-          "value": 171,
+          "value": 150,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "[data-cell='Fleet health']:has-text('unscored')"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "scored_repos",
+            "script": "(async () => {\n  const {triage, harnesses, sources} = await (await fetch('/snapshot/state.json')).json();\n  const health = document.querySelector('[data-cell=\"Fleet health\"]').textContent;\n  const green = triage.scored - triage.totals.repos_red - triage.totals.repos_amber;\n  if (!health.includes(`${green} of ${triage.scored} scored`) || !health.includes(`${triage.unscored} unscored`)) throw Error(health);\n  for (const [title, meta] of [['Claude spend', sources.ai_usage], ['Actions minutes', sources.actions_usage]]) {\n    const card = document.querySelector(`[data-budget=\"${title}\"]`).textContent;\n    if (meta.generated_at && !card.includes(meta.generated_at.slice(0, 10))) throw Error(card);\n    if (meta.age_days > 3 && !/unknown/i.test(card)) throw Error(card);\n  }\n  window.overviewRows = harnesses.attention.length;\n  return {green, scored: triage.scored, unscored: triage.unscored};\n})()\n"
+          },
+          "ok": true,
+          "value": {
+            "green": 5,
+            "scored": 33,
+            "unscored": 12
+          },
           "ms": 2
         },
         {
@@ -82,7 +102,7 @@
           "arg": "overview-top",
           "ok": true,
           "file": "test/evidence/overview-story/desktop-overview-top.png",
-          "ms": 70
+          "ms": 30
         },
         {
           "step": "expect",
@@ -98,7 +118,7 @@
             "visible": "[data-budget='Actions minutes'] svg"
           },
           "ok": true,
-          "ms": 2
+          "ms": 1
         },
         {
           "step": "expect",
@@ -119,16 +139,16 @@
             "visible": "[data-lever-group]"
           },
           "ok": true,
-          "ms": 1
+          "ms": 2
         },
         {
           "step": "eval",
           "arg": {
             "name": "grouped_by_lever",
-            "script": "(() => { const g = document.querySelectorAll('[data-lever-group]').length; const rows = document.querySelectorAll('[data-lever-group] tbody tr').length; if (!g || rows < g) throw new Error(`${g} groups, ${rows} rows`); return `${g} groups, ${rows} findings`; })()"
+            "script": "(() => { const g = document.querySelectorAll('[data-lever-group]').length; const rows = document.querySelectorAll('[data-lever-group] tbody tr').length; if (!g || rows < g || rows !== window.overviewRows) throw new Error(`${g} groups, ${rows} rows`); return `${g} groups, ${rows} findings`; })()"
           },
           "ok": true,
-          "value": "7 groups, 20 findings",
+          "value": "5 groups, 20 findings",
           "ms": 0
         },
         {
@@ -136,13 +156,13 @@
           "arg": "overview-full",
           "ok": true,
           "file": "test/evidence/overview-story/desktop-overview-full.png",
-          "ms": 208
+          "ms": 172
         },
         {
           "step": "click",
           "arg": "label:has-text('Flat')",
           "ok": true,
-          "ms": 59
+          "ms": 38
         },
         {
           "step": "expect",
@@ -150,17 +170,17 @@
             "visible": "table th:has-text('sev')"
           },
           "ok": true,
-          "ms": 2
+          "ms": 1
         },
         {
           "step": "eval",
           "arg": {
             "name": "flat_is_one_table",
-            "script": "(() => { if (document.querySelectorAll('[data-lever-group]').length) throw new Error('groups still shown'); return document.querySelectorAll('table tbody tr').length; })()"
+            "script": "(() => { if (document.querySelectorAll('[data-lever-group]').length) throw new Error('groups still shown'); const n = document.querySelectorAll('table tbody tr').length; if (n !== window.overviewRows) throw new Error('finding count changed'); return n; })()"
           },
           "ok": true,
           "value": 20,
-          "ms": 0
+          "ms": 1
         },
         {
           "step": "expect",
@@ -171,8 +191,8 @@
             }
           },
           "ok": true,
-          "value": 8,
-          "ms": 1
+          "value": 9,
+          "ms": 0
         },
         {
           "step": "expect",
@@ -193,11 +213,16 @@
         "test/evidence/overview-story/desktop-overview-full.png"
       ],
       "evals": {
-        "strip_above_the_fold": 171,
-        "grouped_by_lever": "7 groups, 20 findings",
+        "strip_above_the_fold": 150,
+        "scored_repos": {
+          "green": 5,
+          "scored": 33,
+          "unscored": 12
+        },
+        "grouped_by_lever": "5 groups, 20 findings",
         "flat_is_one_table": 20
       },
-      "final_url": "http://127.0.0.1:4031/overview/"
+      "final_url": "http://127.0.0.1:4227/overview/"
     },
     {
       "name": "mobile",
@@ -209,7 +234,7 @@
           "step": "goto",
           "arg": "/overview",
           "ok": true,
-          "ms": 697
+          "ms": 659
         },
         {
           "step": "wait",
@@ -217,7 +242,7 @@
             "selector": "[data-status-strip]"
           },
           "ok": true,
-          "ms": 24
+          "ms": 10
         },
         {
           "step": "expect",
@@ -225,7 +250,7 @@
             "visible": "[data-cell='Fleet health']"
           },
           "ok": true,
-          "ms": 2
+          "ms": 1
         },
         {
           "step": "expect",
@@ -249,7 +274,7 @@
             "visible": "[data-cell='Waiting on you']:has-text('published page never carries it')"
           },
           "ok": true,
-          "ms": 2
+          "ms": 3
         },
         {
           "step": "expect",
@@ -257,7 +282,7 @@
             "visible": "[data-cell='Signals']"
           },
           "ok": true,
-          "ms": 2
+          "ms": 1
         },
         {
           "step": "eval",
@@ -266,15 +291,37 @@
             "script": "(() => { const r = document.querySelector(\"[data-status-strip]\").getBoundingClientRect(); if (r.top > window.innerHeight) throw new Error(`the strip starts at y=${r.top}`); return Math.round(r.top); })()"
           },
           "ok": true,
-          "value": 211,
+          "value": 231,
           "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "[data-cell='Fleet health']:has-text('unscored')"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "eval",
+          "arg": {
+            "name": "scored_repos",
+            "script": "(async () => {\n  const {triage, harnesses, sources} = await (await fetch('/snapshot/state.json')).json();\n  const health = document.querySelector('[data-cell=\"Fleet health\"]').textContent;\n  const green = triage.scored - triage.totals.repos_red - triage.totals.repos_amber;\n  if (!health.includes(`${green} of ${triage.scored} scored`) || !health.includes(`${triage.unscored} unscored`)) throw Error(health);\n  for (const [title, meta] of [['Claude spend', sources.ai_usage], ['Actions minutes', sources.actions_usage]]) {\n    const card = document.querySelector(`[data-budget=\"${title}\"]`).textContent;\n    if (meta.generated_at && !card.includes(meta.generated_at.slice(0, 10))) throw Error(card);\n    if (meta.age_days > 3 && !/unknown/i.test(card)) throw Error(card);\n  }\n  window.overviewRows = harnesses.attention.length;\n  return {green, scored: triage.scored, unscored: triage.unscored};\n})()\n"
+          },
+          "ok": true,
+          "value": {
+            "green": 5,
+            "scored": 33,
+            "unscored": 12
+          },
+          "ms": 3
         },
         {
           "step": "screenshot",
           "arg": "overview-top",
           "ok": true,
           "file": "test/evidence/overview-story/mobile-overview-top.png",
-          "ms": 21
+          "ms": 24
         },
         {
           "step": "expect",
@@ -282,7 +329,7 @@
             "visible": "[data-budget='Claude spend'] svg"
           },
           "ok": true,
-          "ms": 3
+          "ms": 1
         },
         {
           "step": "expect",
@@ -311,16 +358,16 @@
             "visible": "[data-lever-group]"
           },
           "ok": true,
-          "ms": 1
+          "ms": 0
         },
         {
           "step": "eval",
           "arg": {
             "name": "grouped_by_lever",
-            "script": "(() => { const g = document.querySelectorAll('[data-lever-group]').length; const rows = document.querySelectorAll('[data-lever-group] tbody tr').length; if (!g || rows < g) throw new Error(`${g} groups, ${rows} rows`); return `${g} groups, ${rows} findings`; })()"
+            "script": "(() => { const g = document.querySelectorAll('[data-lever-group]').length; const rows = document.querySelectorAll('[data-lever-group] tbody tr').length; if (!g || rows < g || rows !== window.overviewRows) throw new Error(`${g} groups, ${rows} rows`); return `${g} groups, ${rows} findings`; })()"
           },
           "ok": true,
-          "value": "7 groups, 20 findings",
+          "value": "5 groups, 20 findings",
           "ms": 1
         },
         {
@@ -328,13 +375,13 @@
           "arg": "overview-full",
           "ok": true,
           "file": "test/evidence/overview-story/mobile-overview-full.png",
-          "ms": 164
+          "ms": 120
         },
         {
           "step": "click",
           "arg": "label:has-text('Flat')",
           "ok": true,
-          "ms": 48
+          "ms": 32
         },
         {
           "step": "expect",
@@ -342,17 +389,17 @@
             "visible": "table th:has-text('sev')"
           },
           "ok": true,
-          "ms": 13
+          "ms": 1
         },
         {
           "step": "eval",
           "arg": {
             "name": "flat_is_one_table",
-            "script": "(() => { if (document.querySelectorAll('[data-lever-group]').length) throw new Error('groups still shown'); return document.querySelectorAll('table tbody tr').length; })()"
+            "script": "(() => { if (document.querySelectorAll('[data-lever-group]').length) throw new Error('groups still shown'); const n = document.querySelectorAll('table tbody tr').length; if (n !== window.overviewRows) throw new Error('finding count changed'); return n; })()"
           },
           "ok": true,
           "value": 20,
-          "ms": 1
+          "ms": 0
         },
         {
           "step": "expect",
@@ -363,7 +410,7 @@
             }
           },
           "ok": true,
-          "value": 8,
+          "value": 9,
           "ms": 1
         },
         {
@@ -385,14 +432,19 @@
         "test/evidence/overview-story/mobile-overview-full.png"
       ],
       "evals": {
-        "strip_above_the_fold": 211,
-        "grouped_by_lever": "7 groups, 20 findings",
+        "strip_above_the_fold": 231,
+        "scored_repos": {
+          "green": 5,
+          "scored": 33,
+          "unscored": 12
+        },
+        "grouped_by_lever": "5 groups, 20 findings",
         "flat_is_one_table": 20
       },
-      "final_url": "http://127.0.0.1:4031/overview/"
+      "final_url": "http://127.0.0.1:4227/overview/"
     }
   ],
   "ok": true,
-  "finished": "2026-11-20T01:12:18.159Z",
-  "base": "http://127.0.0.1:4031"
+  "finished": "2027-01-01T07:05:35.488Z",
+  "base": "http://127.0.0.1:4227"
 }

@@ -278,6 +278,18 @@ def test_finalize_stamps_schema_marker_and_factory_totals():
     assert row["factory"] is True and row["factory_blueprints"] == ["blueprint.json"]
 
 
+def test_finding_count_before_limit_and_last_conclusion():
+    row = repo_row(harnesses=[harness_row(path="check.yml", last_conclusion="skipped", flags=["failing"])])
+    cfg = dict(CFG, attention_max=1)
+    ai = {"by_day": [{"day": "2026-12-02", "cost_usd": 500}]}
+    out = hr.finalize([row], cfg, "0.4.0", ai, {}, "reused", None,
+                      dt.datetime(2026, 12, 2, tzinfo=dt.timezone.utc))
+    assert out["totals"]["attention"] == len(out["attention"]) == 1
+    assert out["totals"]["attention_total"] > 1
+    all_rows = hr.build_attention([row], {}, {}, cfg, capped=False)
+    assert any("last run: skipped" in r["summary"] for r in all_rows)
+
+
 def test_classify_non_ai_and_broken_yaml_degrade():
     info = hr.classify_workflow(".github/workflows/ci.yml", PLAIN_CI)
     assert not info["ai"] and "push" in info["triggers"]
@@ -507,6 +519,13 @@ def test_day_of_month_cron_can_meet_any_weekday():
 # --------------------------------------------------------------------------- #
 # trends
 # --------------------------------------------------------------------------- #
+def test_job_minutes_alone_cannot_prove_a_billing_breach():
+    ledger = {"by_day": [{"date": "2026-12-31", "total_min": 900000}], "billing": {"error": "unavailable"}}
+    trends = hr.build_trends({}, ledger, CFG)
+    assert trends["actions_minutes"]["source"] == "proxy"
+    assert not hr.build_attention([], {}, trends, CFG)
+
+
 def test_trends_wow_projection_and_budget_status():
     ai = {"window_days": 14, "by_day": (
         [{"day": f"2026-08-{d:02d}", "cost_usd": 1.0} for d in range(10, 17)]
@@ -670,10 +689,10 @@ def test_trends_price_actions_from_the_billing_meter_when_present():
     # the ceiling is judged on billed minutes, never on the proxy
     tight = dict(CFG, budget={**CFG["budget"], "monthly_actions_minutes": 30000})
     assert hr.build_trends({}, act, tight)["actions_minutes"]["status"] == "breach"
-    # an errored billing block leaves the proxy in charge, and says nothing about billing
+    # Failed billing retains a labeled estimate with no billed budget verdict.
     act["billing"] = {"error": "403 scope"}
     t = hr.build_trends({}, act, CFG)["actions_minutes"]
-    assert "source" not in t and t["projected_monthly"] > 200000
+    assert t["source"] == "proxy" and t["status"] == "no-data" and t["projected_monthly"] > 200000
 
 
 # --------------------------------------------------------------------------- #
@@ -1427,6 +1446,17 @@ class _Gh:
         if nwo not in self.repos:
             raise RuntimeError("404")
         return self.repos[nwo]
+
+
+def test_counts_workflow_state_once_per_scheduled_agent():
+    scheduled = [harness_row(kind="scheduled-agent", path=name, crons=["0 3 * * *", "0 4 * * *"])
+                 for name in ("a", "b", "c")]
+    repos = [repo_row(name="demo", harnesses=scheduled)]
+    assert hr.build_throughput(repos, CFG, {})["unknown_scheduled"] == 3
+    hr.join_usage(repos, {}, {"inactive": [{"repo": "demo", "path": "a", "state": "active"}],
+                              "workflows": [{"repo": "demo", "path": "b", "state": "disabled_manually"}]})
+    counts = hr.build_throughput(repos, CFG, {})
+    assert [counts[k + "_scheduled"] for k in ("active", "disabled", "unknown")] == [1, 1, 1]
 
 
 def _pin(target: str, ref: str) -> str:

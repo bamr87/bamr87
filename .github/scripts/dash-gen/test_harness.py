@@ -306,6 +306,13 @@ def test_scorecard_thresholds_and_cost_per_verified_run():
     assert sc["escalations_open"]["value"] == 5  # 4 blocked + 1 hold
     assert sc["oldest_credential_age_days"]["value"] == 10
 
+    mixed = usage()
+    mixed["workflows"].append(dict(wf(), external=True, success=500))
+    score = harness.build_scorecard(CFG, mixed, {}, {}, {})
+    assert score["cost_min_per_verified_run"]["value"] == 20.0
+    mixed["totals"]["total_min"] = 0
+    assert harness.build_scorecard(CFG, mixed, {}, {}, {})["cost_min_per_verified_run"]["value"] == 0
+
     low = usage(success_rate_pct=50.0)
     sc = harness.build_scorecard(CFG, low, triage(), pipeline(), rotation())
     assert sc["completion_rate_pct"]["status"] == "warn"

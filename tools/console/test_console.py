@@ -1611,6 +1611,41 @@ def test_state_document_degrades_without_signals(monkeypatch_dir=None):
     assert core.source_meta(None, core.dt.datetime.now(core.dt.timezone.utc))["present"] is False
 
 
+def test_overview_uses_current_inputs_without_modifying_the_cached_reports():
+    now = core.dt.datetime(2027, 1, 1, tzinfo=core.dt.timezone.utc)
+    raw = {
+        "fleet_triage": {"generated_at": "2026-12-31", "repos_scanned": 2,
+                         "totals": {"repos_red": 1, "failing_workflows": 17},
+                         "by_repo": [{"nwo": "owner/a", "external": False}, {"nwo": "mirror/b", "external": True}]},
+        "harness_health": {"scorecard": {"repos_red": {"value": 9}}},
+        "harness_registry": {"trends": {}, "repos": [{"repo": "a", "harnesses": []}]},
+        "ai_usage": {"generated": "2026-12-15", "by_day": [{"day": "2026-12-15", "cost_usd": 3, "est_cost_usd": 4}]},
+        "issue_pipeline": {"totals": {"pipeline_prs": 3}},
+    }
+    sources = {k: core.source_meta(raw.get(k), now) for k in core.SOURCES}
+    doc = core.overview_signals({}, raw, sources, now)
+    triage = doc["triage"]
+    assert (triage["scored"], triage["unscored"], triage["owners"]) == (1, 1, ["owner"])
+    health = doc["health"]
+    assert health["scorecard"]["repos_red"]["value"] == 1
+    assert health["scorecard"]["agent_prs_open"]["value"] == 3
+    assert health["sources"]["issue_pipeline"]["age_days"] is None
+    assert any(w["id"] == "cost-spike" and w.get("measured") is False for w in health["trip_wires"])
+    assert not health["sources"]["token_rotation"]["present"]
+    assert health["sources"]["ai_usage"]["age_days"] == 17
+    assert health["sources"]["token_rotation"]["limit_days"] == 10
+    assert health["evaluated_at"] == "2027-01-01 00:00 UTC"
+    assert any(w["id"] == "stale-data" and w["tripped"] for w in health["trip_wires"])
+    assert doc["harnesses"]["trends"]["ai_cost_usd"]["window_total"] == 7
+    assert doc["harnesses"]["trends"]["actions_minutes"]["source"] == "proxy"
+    assert raw["harness_registry"]["trends"] == {}
+    assert raw["harness_health"]["scorecard"]["repos_red"]["value"] == 9
+    for row in ({}, {"repos_scanned": 2, "by_repo": [{"external": False}]}, {"repos_scanned": 1, "by_repo": [{}]}):
+        legacy = core.overview_signals({}, {"fleet_triage": row}, sources, now)
+        assert "scored" not in legacy["triage"]
+        assert legacy["health"]["scorecard"]["standing_failures"]["value"] is None
+
+
 def test_state_usage_carries_the_measurement_contract():
     """actions-usage/v2: the state says what the minutes are, how far they sit
     from the billing meter, and whether the sweep saw the whole window — and a

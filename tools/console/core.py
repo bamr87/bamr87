@@ -412,9 +412,6 @@ def load_state(now: dt.datetime | None = None) -> dict:
     raw = {name: load_yaml(DATA / fname) for name, fname in SOURCES.items()}
     sources = {name: source_meta(data, now) for name, data in raw.items()}
 
-    hr = raw["harness_registry"] if isinstance(raw["harness_registry"], dict) else {}
-    health = raw["harness_health"] if isinstance(raw["harness_health"], dict) else {}
-    triage = raw["fleet_triage"] if isinstance(raw["fleet_triage"], dict) else {}
     pipeline = raw["issue_pipeline"] if isinstance(raw["issue_pipeline"], dict) else {}
     rotation = raw["token_rotation"] if isinstance(raw["token_rotation"], dict) else {}
     actions = raw["actions_usage"] if isinstance(raw["actions_usage"], dict) else {}
@@ -448,18 +445,11 @@ def load_state(now: dt.datetime | None = None) -> dict:
                 for p in registry if isinstance(p, dict)
             ],
         },
-        "harnesses": hr,
-        "health": health,
-        "triage": {
-            "generated_at": triage.get("generated_at"),
-            "repos_scanned": triage.get("repos_scanned"),
-            "totals": triage.get("totals") or {},
-            "inbox": (triage.get("inbox") or [])[:20],
-            "inbox_total": len(triage.get("inbox") or []),
-        },
+        **overview_signals(fleet, raw, sources, now),
         # the Overview's trends: the registry file's git history (registry_history)
         "history": registry_history(),
-        "pipeline": {"generated_at": pipeline.get("generated_at"), "totals": pipeline.get("totals") or {}},
+        "pipeline": {"generated_at": pipeline.get("generated_at"), "repos_scanned": pipeline.get("repos_scanned"),
+                     "totals": pipeline.get("totals") or {}},
         "rotation": {
             "generated_at": rotation.get("generated_at"),
             "tokens": [
@@ -1983,7 +1973,7 @@ ENV_FILE = Path(os.environ.get("DASH_CONSOLE_ENV_FILE") or (REPO_ROOT / ".env"))
 # `core.<name>` answers for all of them as it did before the split. `_rel` is
 # re-bound to core_refine's, which is the definition that already won in this file.
 from core_adapters import (  # noqa: E402,F401
-    _has_module, capabilities, _lake_module, lake_status, _observe_module, _index_module, index_query,
+    overview_signals, _has_module, capabilities, _lake_module, lake_status, _observe_module, _index_module, index_query,
     index_coverage, observability_planes, observe_status, observe_embeds, frame_src, lake_runs, lake_lines,
     lake_review, lake_recall, project_detail, README_NAMES, README_CAP, project_readme, EDITORIAL, CONTENT_VIEWS,
     _content_module, _content_inputs, content_report, content_documents, _plan_diff, editorial_decide,

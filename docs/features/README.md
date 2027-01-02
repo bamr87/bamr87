@@ -4,6 +4,8 @@
 
 The hub's own **feature index** — the file an agent reads before touching an area of the dash: what it does for a user, where it lives, where it is documented, and what proves it works. Schema `features/v1` (field reference in [`templates/verify/features.template.yml`](../../templates/verify/features.template.yml)); the fleet standard is [`docs/VERIFICATION.md`](../VERIFICATION.md).
 
+For example, HUB-126 links the Overview metrics to the browser scenario that compares the displayed numbers with the published state.
+
 | File | Purpose |
 | --- | --- |
 | `features.yml` | One entry per capability: `HUB-NNN` id, `surface` (`ui` for a dash page, `infra` for a loop/gate, `cli`), `link`, `docs`, `tests`, `scenarios` (`test/verify/scenarios/*.yml`), `evidence` (`test/evidence/<slug>/`), `verified` stamp |

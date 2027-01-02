@@ -228,6 +228,7 @@ def case_zero_job_failure_is_caught_by_the_job_list() -> None:
     rep = report_of([HUB], api, max_job_calls=1)
     check("a short job budget is spent on the wall-clock suspect first", api.job_requests == [1])
     w = rep["workflows"][0]
+    check("the active workflow keeps its GitHub state", w["state"] == "active")
     check("the proven-jobless run adds 0 wall minutes (only the estimate's 3)", w["wall_min"] == 3.0)
 
 

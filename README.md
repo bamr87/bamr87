@@ -42,7 +42,7 @@ The whole control plane, shown from end to end in one recording: a line changes 
 
 <!-- demo:summary -->
 
-134 features and 12 foundations: 32 commands run, 49 scenarios walked in a browser, 170 test files run. Recorded 2026-12-27 at commit [`de509b2`](https://github.com/bamr87/bamr87/commit/de509b218f06ea4caaea7f62a19cc8de3fdc4b57) in a throwaway container (`mcr.microsoft.com/playwright:v1.66.1-noble`, Python 3.12.3, Node 26.15.1) with no network and no credential. [Take the tour](docs/demo/README.md), or [watch it](https://bamr87.github.io/bamr87/demo/).
+136 features and 12 foundations: 32 commands run, 49 scenarios walked in a browser, 170 test files run. Recorded 2026-12-27 at commit [`de509b2`](https://github.com/bamr87/bamr87/commit/de509b218f06ea4caaea7f62a19cc8de3fdc4b57) in a throwaway container (`mcr.microsoft.com/playwright:v1.66.1-noble`, Python 3.12.3, Node 26.15.1) with no network and no credential. [Take the tour](docs/demo/README.md), or [watch it](https://bamr87.github.io/bamr87/demo/).
 
 <!-- /demo -->
 

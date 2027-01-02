@@ -1,11 +1,9 @@
 {
   "id": "nodes",
   "title": "The Nodes page shows where hub workloads run, and the published page says it probed nothing",
-  "features": [
-    "HUB-068"
-  ],
-  "path": "verify/scenarios/nodes.yml",
-  "started": "2026-11-16T06:47:41.973Z",
+  "features": ["HUB-068"],
+  "path": "test/verify/scenarios/nodes.yml",
+  "started": "2027-01-01T07:05:30.897Z",
   "viewports": [
     {
       "name": "desktop",
@@ -17,7 +15,7 @@
           "step": "goto",
           "arg": "/nodes",
           "ok": true,
-          "ms": 691
+          "ms": 593
         },
         {
           "step": "expect",
@@ -33,7 +31,7 @@
             "selector": "main table"
           },
           "ok": true,
-          "ms": 25
+          "ms": 10
         },
         {
           "step": "expect",
@@ -41,15 +39,31 @@
             "text": "The committed model, nothing probed"
           },
           "ok": true,
-          "ms": 2
+          "ms": 1
         },
         {
           "step": "expect",
           "arg": {
-            "text": "forge"
+            "text": "x870e"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "deployment disabled"
           },
           "ok": true,
           "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "not probed"
+          },
+          "ok": true,
+          "ms": 0
         },
         {
           "step": "expect",
@@ -57,7 +71,7 @@
             "text": "placed here once it is enabled"
           },
           "ok": true,
-          "ms": 1
+          "ms": 0
         },
         {
           "step": "expect",
@@ -73,7 +87,7 @@
             "text": "Placement drift: not read"
           },
           "ok": true,
-          "ms": 1
+          "ms": 0
         },
         {
           "step": "expect",
@@ -92,20 +106,20 @@
           "arg": "nodes",
           "ok": true,
           "file": "test/evidence/nodes/desktop-nodes.png",
-          "ms": 64
+          "ms": 23
         },
         {
           "step": "screenshot",
           "arg": "nodes-full",
           "ok": true,
           "file": "test/evidence/nodes/desktop-nodes-full.png",
-          "ms": 81
+          "ms": 55
         },
         {
           "step": "goto",
           "arg": "/overview",
           "ok": true,
-          "ms": 587
+          "ms": 626
         },
         {
           "step": "wait",
@@ -126,6 +140,14 @@
         {
           "step": "expect",
           "arg": {
+            "text": "deployment disabled"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
             "no_horizontal_scroll": true
           },
           "ok": true,
@@ -139,14 +161,14 @@
           "step": "hover",
           "arg": "main a[href$='/nodes']",
           "ok": true,
-          "ms": 33
+          "ms": 38
         },
         {
           "step": "screenshot",
           "arg": "overview-nodes",
           "ok": true,
           "file": "test/evidence/nodes/desktop-overview-nodes.png",
-          "ms": 31
+          "ms": 36
         }
       ],
       "console_errors": [],
@@ -156,7 +178,7 @@
         "test/evidence/nodes/desktop-overview-nodes.png"
       ],
       "evals": {},
-      "final_url": "http://127.0.0.1:4605/overview/"
+      "final_url": "http://127.0.0.1:4227/overview/"
     },
     {
       "name": "mobile",
@@ -168,7 +190,7 @@
           "step": "goto",
           "arg": "/nodes",
           "ok": true,
-          "ms": 617
+          "ms": 593
         },
         {
           "step": "expect",
@@ -192,12 +214,28 @@
             "text": "The committed model, nothing probed"
           },
           "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "x870e"
+          },
+          "ok": true,
           "ms": 1
         },
         {
           "step": "expect",
           "arg": {
-            "text": "forge"
+            "text": "deployment disabled"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "not probed"
           },
           "ok": true,
           "ms": 1
@@ -216,7 +254,7 @@
             "text": "declared in fleet.yml"
           },
           "ok": true,
-          "ms": 0
+          "ms": 1
         },
         {
           "step": "expect",
@@ -224,7 +262,7 @@
             "text": "Placement drift: not read"
           },
           "ok": true,
-          "ms": 1
+          "ms": 0
         },
         {
           "step": "expect",
@@ -243,20 +281,20 @@
           "arg": "nodes",
           "ok": true,
           "file": "test/evidence/nodes/mobile-nodes.png",
-          "ms": 12
+          "ms": 16
         },
         {
           "step": "screenshot",
           "arg": "nodes-full",
           "ok": true,
           "file": "test/evidence/nodes/mobile-nodes-full.png",
-          "ms": 63
+          "ms": 57
         },
         {
           "step": "goto",
           "arg": "/overview",
           "ok": true,
-          "ms": 584
+          "ms": 616
         },
         {
           "step": "wait",
@@ -264,12 +302,20 @@
             "selector": "main a[href$='/nodes']"
           },
           "ok": true,
-          "ms": 11
+          "ms": 10
         },
         {
           "step": "expect",
           "arg": {
             "text": "placement drift: read on a console"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "deployment disabled"
           },
           "ok": true,
           "ms": 1
@@ -284,20 +330,20 @@
             "sw": 390,
             "cw": 390
           },
-          "ms": 1
+          "ms": 0
         },
         {
           "step": "hover",
           "arg": "main a[href$='/nodes']",
           "ok": true,
-          "ms": 63
+          "ms": 26
         },
         {
           "step": "screenshot",
           "arg": "overview-nodes",
           "ok": true,
           "file": "test/evidence/nodes/mobile-overview-nodes.png",
-          "ms": 44
+          "ms": 23
         }
       ],
       "console_errors": [],
@@ -307,10 +353,10 @@
         "test/evidence/nodes/mobile-overview-nodes.png"
       ],
       "evals": {},
-      "final_url": "http://127.0.0.1:4605/overview/"
+      "final_url": "http://127.0.0.1:4227/overview/"
     }
   ],
   "ok": true,
-  "finished": "2026-11-16T06:47:45.100Z",
-  "base": "http://127.0.0.1:4605"
+  "finished": "2027-01-01T07:05:33.678Z",
+  "base": "http://127.0.0.1:4227"
 }

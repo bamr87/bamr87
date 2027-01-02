@@ -2,7 +2,7 @@
 id: overview-story
 feature: HUB-126
 title: "The Overview reads as a story: health, budget direction, what waits, the standard, flow, and one freshness timeline"
-description: "The strip at the top answers its four questions before any scrolling; both budgets carry a sparkline; the cron heat strip has a cell for every weekday and UTC hour; the attention queue groups the findings one lever clears and can be read flat; every stamped signal sits on one timeline; the published page says the decision index is read on a console; nothing scrolls sideways at phone width."
+description: 'Check the scored fleet denominator and dated budget inputs, the configured schedule grid, the number of findings in grouped and flat views, the freshness timeline and the phone layout.'
 viewports: [desktop, mobile]
 ignore_console: ["Failed to load resource", "net::ERR_"]
 steps:
@@ -14,16 +14,41 @@ steps:
   - expect: { visible: "[data-cell='Waiting on you']:has-text('published page never carries it')" }
   - expect: { visible: "[data-cell='Signals']" }
   - eval: { name: strip_above_the_fold, script: "(() => { const r = document.querySelector(\"[data-status-strip]\").getBoundingClientRect(); if (r.top > window.innerHeight) throw new Error(`the strip starts at y=${r.top}`); return Math.round(r.top); })()" }
+  - expect: { visible: "[data-cell='Fleet health']:has-text('unscored')" }
+  - eval:
+      name: scored_repos
+      script: |
+        (async () => {
+          const {triage, harnesses, sources} = await (await fetch('/snapshot/state.json')).json();
+          const health = document.querySelector('[data-cell="Fleet health"]').textContent;
+          const green = triage.scored - triage.totals.repos_red - triage.totals.repos_amber;
+          if (!health.includes(`${green} of ${triage.scored} scored`) || !health.includes(`${triage.unscored} unscored`)) throw Error(health);
+          for (const [title, meta] of [['Claude spend', sources.ai_usage], ['Actions minutes', sources.actions_usage]]) {
+            const card = document.querySelector(`[data-budget="${title}"]`).textContent;
+            if (meta.generated_at && !card.includes(meta.generated_at.slice(0, 10))) throw Error(card);
+            if (meta.age_days > 3 && !/unknown/i.test(card)) throw Error(card);
+          }
+          window.overviewRows = harnesses.attention.length;
+          return {green, scored: triage.scored, unscored: triage.unscored};
+        })()
   - screenshot: overview-top
   - expect: { visible: "[data-budget='Claude spend'] svg" }
   - expect: { visible: "[data-budget='Actions minutes'] svg" }
   - expect: { count: { selector: "[role='table'] [role='cell']", min: 168, max: 168 } }
-  - expect: { visible: "[data-lever-group]" }
-  - eval: { name: grouped_by_lever, script: "(() => { const g = document.querySelectorAll('[data-lever-group]').length; const rows = document.querySelectorAll('[data-lever-group] tbody tr').length; if (!g || rows < g) throw new Error(`${g} groups, ${rows} rows`); return `${g} groups, ${rows} findings`; })()" }
+  - expect: { visible: '[data-lever-group]' }
+  - eval:
+      {
+        name: grouped_by_lever,
+        script: "(() => { const g = document.querySelectorAll('[data-lever-group]').length; const rows = document.querySelectorAll('[data-lever-group] tbody tr').length; if (!g || rows < g || rows !== window.overviewRows) throw new Error(`${g} groups, ${rows} rows`); return `${g} groups, ${rows} findings`; })()",
+      }
   - screenshot: overview-full
     full_page: true
   - click: "label:has-text('Flat')"
   - expect: { visible: "table th:has-text('sev')" }
-  - eval: { name: flat_is_one_table, script: "(() => { if (document.querySelectorAll('[data-lever-group]').length) throw new Error('groups still shown'); return document.querySelectorAll('table tbody tr').length; })()" }
+  - eval:
+      {
+        name: flat_is_one_table,
+        script: "(() => { if (document.querySelectorAll('[data-lever-group]').length) throw new Error('groups still shown'); const n = document.querySelectorAll('table tbody tr').length; if (n !== window.overviewRows) throw new Error('finding count changed'); return n; })()",
+      }
   - expect: { count: { selector: "#freshness [role='img'][aria-label$=' old']", min: 1 } }
   - expect: { no_horizontal_scroll: true }
